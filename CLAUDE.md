@@ -24,7 +24,9 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions the owner may
 - The great hall in the middle (the Hollow) stays. The owner also wants huge halls of different sizes and purposes (docking and repair of smaller ships, cargo, heavy machinery), and cinemas, shopping malls, diners.
 - Today's 8 km is probably too big. A lift shaft should let the player explore height and depth.
 - Windows along the hull look out on a fascinating but realistic deep space: distant stars all but stand still, some closer ones move.
-- Outer shape and layout are chosen with `blueprint.html` (data in `src/blueprint/ships.js`). Nothing is settled until the owner picks one.
+- Outer shape and layout are chosen with `blueprint.html` (data in `src/blueprint/ships.js`). The owner leans towards the Long Hall, but **nothing is written in stone**: do not detail it extensively yet.
+- Some system in the layout, but always with random parts and surprises, so exploring stays fun. We find out by trying what works and what does not.
+- Water belongs in the lower parts, sections you descend into. There must be a believable reason it does not run into a pumped section (the owner suggested automatically closing doors). Today's floods on middle decks do not follow this yet.
 
 ## Story
 - He wakes from cryo-sleep long after everybody else and does not know what happened.

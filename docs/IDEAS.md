@@ -7,6 +7,12 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 - **A home you build up.** Pick any room, clean it, get light and heat working, grow food, hang up things you have found. A warm, lit place to come back to.
 - **A cat that chooses you.** Feed the same cat a few times and it follows you. It stares at doors with something behind them, hunts rats, sleeps on your bunk.
 
+## From the owner, wanted but not designed yet
+- **Teleporters** throughout the ship: jump to a random place (perhaps with a wait before the next jump) or to one visited before. Fast travel, and a push towards new places.
+- **More room types:** labs, large retro server rooms, cosy rooms, weird technical rooms with hatches leading on into specialised, stranger ones.
+- **Terminals** with different things on their screens, some able to operate equipment.
+- **Seeds and options,** perhaps only during development, to try out what is fun.
+
 ## More to discover
 - **Lives in the rooms.** Follow one crew member through cabin, workplace, notes and locker. Personal stories only, nothing about why he was left asleep.
 - **Spacewalks.** Suit up at an airlock and cross the hull to sections that cannot be reached from inside. Near silence, breathing, stars.
