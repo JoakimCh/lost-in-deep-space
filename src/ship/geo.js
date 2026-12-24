@@ -1,0 +1,195 @@
+// Tiny geometry kit. Everything in the ship is merged into one vertex format so a whole room is one draw call.
+// Vertex: position f32x3 | normal snorm8x4 | uv f32x2 (metres) | color unorm8x4 (tint, ao) | mat uint8x4 (layer, rust, growth, extra)
+import { VOX } from './core.js'
+export const M = {
+  PANEL: 0, STEEL: 1, RUST: 2, TREAD: 3, GRATE: 4, RUBBER: 5, MOSS: 6, FLESH: 7, BARK: 8, FABRIC: 9, TILE: 10, DIRT: 11,
+  LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19
+}
+const V = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
+}
+export { V }
+
+export class Geo {
+  constructor(rng) {
+    this.n = 0; this.ni = 0; this.cap = 4096; this.icap = 8192; this.rng = rng
+    this.pos = new Float32Array(this.cap * 3); this.nor = new Int8Array(this.cap * 4); this.uv = new Float32Array(this.cap * 2)
+    this.col = new Uint8Array(this.cap * 4); this.mat = new Uint8Array(this.cap * 4); this.idx = new Uint32Array(this.icap)
+    this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] // columns x,y,z,t
+    this.stack = []; this.set(M.STEEL)
+    this.solids = []; this.colliders = []; this.solid = true; this.collide = false
+  }
+  set(layer, tint = [1, 1, 1], o = {}) {
+    this.c = [...tint.map(v => Math.min(255, v * 63.75)), (o.ao ?? 1) * 255] // tints are stored /4 so paint can be brighter than its base
+    this.k = [layer, (o.rust ?? .5) * 255, (o.grow ?? .5) * 255, o.ex ?? 0]; this.tint = tint
+    return this
+  }
+  push() { this.stack.push(this.m.slice()); return this }
+  pop() { this.m = this.stack.pop(); return this }
+  move(x, y, z) { const m = this.m; for (let i = 0; i < 3; i++) m[9 + i] += m[i] * x + m[3 + i] * y + m[6 + i] * z; return this }
+  basis(X, Y, Z) {
+    const m = this.m, f = v => [0, 1, 2].map(i => m[i] * v[0] + m[3 + i] * v[1] + m[6 + i] * v[2])
+    this.m = [...f(X), ...f(Y), ...f(Z), m[9], m[10], m[11]]; return this
+  }
+  rotY(a) { const c = Math.cos(a), s = Math.sin(a); return this.basis([c, 0, -s], [0, 1, 0], [s, 0, c]) }
+  rotX(a) { const c = Math.cos(a), s = Math.sin(a); return this.basis([1, 0, 0], [0, c, s], [0, -s, c]) }
+  rotZ(a) { const c = Math.cos(a), s = Math.sin(a); return this.basis([c, s, 0], [-s, c, 0], [0, 0, 1]) }
+  pt(p) { const m = this.m; return [m[0] * p[0] + m[3] * p[1] + m[6] * p[2] + m[9], m[1] * p[0] + m[4] * p[1] + m[7] * p[2] + m[10], m[2] * p[0] + m[5] * p[1] + m[8] * p[2] + m[11]] }
+  grow() {
+    this.cap *= 2
+    const g = (a, T, k) => { const b = new T(this.cap * k); b.set(a); return b }
+    this.pos = g(this.pos, Float32Array, 3); this.nor = g(this.nor, Int8Array, 4); this.uv = g(this.uv, Float32Array, 2)
+    this.col = g(this.col, Uint8Array, 4); this.mat = g(this.mat, Uint8Array, 4)
+  }
+  v(p, n, u, v) {
+    if (this.n >= this.cap) this.grow()
+    const i = this.n++, m = this.m, q = this.pos, w = this.nor
+    q[i * 3] = m[0] * p[0] + m[3] * p[1] + m[6] * p[2] + m[9]
+    q[i * 3 + 1] = m[1] * p[0] + m[4] * p[1] + m[7] * p[2] + m[10]
+    q[i * 3 + 2] = m[2] * p[0] + m[5] * p[1] + m[8] * p[2] + m[11]
+    w[i * 4] = (m[0] * n[0] + m[3] * n[1] + m[6] * n[2]) * 127
+    w[i * 4 + 1] = (m[1] * n[0] + m[4] * n[1] + m[7] * n[2]) * 127
+    w[i * 4 + 2] = (m[2] * n[0] + m[5] * n[1] + m[8] * n[2]) * 127
+    this.uv[i * 2] = u; this.uv[i * 2 + 1] = v
+    this.col.set(this.c, i * 4); this.mat.set(this.k, i * 4)
+    return i
+  }
+  tri(a, b, c) {
+    if (this.ni + 3 > this.icap) { this.icap *= 2; const t = new Uint32Array(this.icap); t.set(this.idx); this.idx = t }
+    this.idx[this.ni++] = a; this.idx[this.ni++] = b; this.idx[this.ni++] = c
+  }
+  quad(a, b, c, d, n, uvs) { // counter-clockwise
+    n = n || V.norm(V.cross(V.sub(b, a), V.sub(d, a)))
+    const U = V.len(V.sub(b, a)), W = V.len(V.sub(d, a)); uvs = uvs || [0, 0, U, 0, U, W, 0, W]
+    const i = this.v(a, n, uvs[0], uvs[1]); this.v(b, n, uvs[2], uvs[3]); this.v(c, n, uvs[4], uvs[5]); this.v(d, n, uvs[6], uvs[7])
+    this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3)
+  }
+  aabb(x, y, z, sx, sy, sz) { // transformed bounds of a centred box
+    const c = this.pt([x, y, z]), m = this.m, e = [0, 1, 2].map(i => (Math.abs(m[i]) * sx + Math.abs(m[3 + i]) * sy + Math.abs(m[6 + i]) * sz) / 2)
+    return [c[0] - e[0], c[1] - e[1], c[2] - e[2], c[0] + e[0], c[1] + e[1], c[2] + e[2]]
+  }
+  mark(x, y, z, sx, sy, sz) {
+    if (this.solid && Math.min(sx, sy, sz) > .035 && sx * sy * sz > .012) this.solids.push(...this.aabb(x, y, z, sx, sy, sz), ...this.tint, this.k[0])
+    if (this.collide) this.colliders.push(...this.aabb(x, y, z, sx, sy, sz))
+  }
+  hit(x, y, z, sx, sy, sz) { this.colliders.push(...this.aabb(x, y, z, sx, sy, sz)) }
+  // Bevelled box. The bevel is a real rounded-normal chamfer: it is what makes hard surface look real up close.
+  box(x, y, z, sx, sy, sz, b = .012) {
+    this.mark(x, y, z, sx, sy, sz)
+    const h = [sx / 2, sy / 2, sz / 2]; b = Math.min(b, h[0] * .5, h[1] * .5, h[2] * .5)
+    const o = this.rng ? this.rng.f() * 7 : 0
+    for (let ax = 0; ax < 3; ax++) for (const s of [1, -1]) {
+      const u = (ax + 1) % 3, w = (ax + 2) % 3, id = [], c0 = [x, y, z]
+      // UV orientation: keep v vertical on side faces
+      const flip = u === 1
+      for (let ring = 0; ring < 2; ring++) for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const p = [0, 0, 0], n = [0, 0, 0]
+        p[ax] = s * (h[ax] - (ring ? b * .5 : 0)); p[u] = a * (h[u] - (ring ? b * .5 : b)); p[w] = c * (h[w] - (ring ? b * .5 : b))
+        n[ax] = s; if (ring) { n[u] = a * .9; n[w] = c * .9 } else { n[u] = a * .0; n[w] = c * .0 }
+        const l = Math.hypot(...n); n[0] /= l; n[1] /= l; n[2] /= l
+        const pu = p[u] + o, pw = p[w] + o * 1.7
+        id.push(this.v([c0[0] + p[0], c0[1] + p[1], c0[2] + p[2]], n, flip ? pw : pu, flip ? pu : pw))
+      }
+      const q = (a, b2, c, d) => { if (s > 0) { this.tri(a, b2, c); this.tri(a, c, d) } else { this.tri(a, c, b2); this.tri(a, d, c) } }
+      q(id[0], id[1], id[2], id[3])
+      for (let k = 0; k < 4; k++) q(id[4 + k], id[4 + (k + 1) % 4], id[(k + 1) % 4], id[k])
+    }
+    return this
+  }
+  slab(x0, y0, z0, x1, y1, z1, b) { return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, b) }
+  frame(d) { d = V.norm(d); const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], x = V.norm(V.cross(a, d)); return [x, V.cross(d, x), d] }
+  cyl(p, q, r0, r1 = r0, seg = 14, caps = true) {
+    const [X, Y, Z] = this.frame(V.sub(q, p)), L = V.len(V.sub(q, p)), o = this.rng ? this.rng.f() * 5 : 0, base = this.n
+    const sl = (r0 - r1) / L, circ = Math.max(1, Math.round(2 * Math.PI * Math.max(r0, r1) / .5)) * .5
+    for (let i = 0; i <= seg; i++) {
+      const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), d = V.add(V.mul(X, c), V.mul(Y, s)), n = V.norm(V.add(d, V.mul(Z, sl)))
+      this.v(V.add(p, V.mul(d, r0)), n, i / seg * circ + o, o); this.v(V.add(q, V.mul(d, r1)), n, i / seg * circ + o, o + L)
+    }
+    for (let i = 0; i < seg; i++) { const a = base + i * 2; this.tri(a, a + 2, a + 3); this.tri(a, a + 3, a + 1) }
+    if (caps) for (const [c, r, n, f] of [[p, r0, V.mul(Z, -1), 1], [q, r1, Z, 0]]) if (r > .001) {
+      const k = this.v(c, n, o, o)
+      for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r; this.v(V.add(c, V.add(V.mul(X, x), V.mul(Y, y))), n, o + x, o + y) }
+      for (let i = 0; i < seg; i++) f ? this.tri(k, k + 2 + i, k + 1 + i) : this.tri(k, k + 1 + i, k + 2 + i)
+    }
+    const c = V.mul(V.add(p, q), .5), r = Math.max(r0, r1) * 1.8, e = [0, 1, 2].map(i => Math.abs(Z[i]) * L + (1 - Math.abs(Z[i])) * r)
+    this.mark(...c, ...e)
+    return this
+  }
+  // Tube along a polyline (parallel-transported frame). rad may be a function of t.
+  tube(pts, rad, seg = 7, caps = false) {
+    const n = pts.length, rf = typeof rad === 'function' ? rad : () => rad, base = this.n, o = this.rng ? this.rng.f() * 5 : 0
+    let X = this.frame(V.sub(pts[1], pts[0]))[0], len = 0
+    const circ = Math.max(.25, Math.round(2 * Math.PI * rf(0) / .25) * .25)
+    for (let i = 0; i < n; i++) {
+      const Z = V.norm(V.sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)])); X = V.norm(V.sub(X, V.mul(Z, V.dot(X, Z))))
+      const Y = V.cross(Z, X), r = rf(i / (n - 1)); if (i) len += V.len(V.sub(pts[i], pts[i - 1]))
+      for (let k = 0; k <= seg; k++) { const a = k / seg * 6.28318, d = V.add(V.mul(X, Math.cos(a)), V.mul(Y, Math.sin(a))); this.v(V.add(pts[i], V.mul(d, r)), d, k / seg * circ + o, len + o) }
+    }
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b) }
+    if (rf(0) > .09 && this.solid) for (let i = 0; i < n - 1; i += 2) { const j = Math.min(n - 1, i + 2), c = V.mul(V.add(pts[i], pts[j]), .5), d = V.sub(pts[j], pts[i]); this.mark(...c, Math.abs(d[0]) + rf(0), Math.abs(d[1]) + rf(0), Math.abs(d[2]) + rf(0)) }
+    return this
+  }
+  lathe(x, y, z, prof, seg = 16) { // profile [[r,y],...] bottom to top
+    const base = this.n; let len = 0
+    for (let i = 0; i < prof.length; i++) {
+      const a = prof[Math.max(0, i - 1)], b = prof[Math.min(prof.length - 1, i + 1)], t = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nr = (b[1] - a[1]) / t, ny = -(b[0] - a[0]) / t
+      if (i) len += Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])
+      for (let k = 0; k <= seg; k++) { const w = k / seg * 6.28318, c = Math.cos(w), s = Math.sin(w); this.v([x + c * prof[i][0], y + prof[i][1], z + s * prof[i][0]], [c * nr, ny, s * nr], k / seg * 2, len) }
+    }
+    for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, b + 1, a + 1); this.tri(a, b, b + 1) }
+    const R = Math.max(...prof.map(p => p[0])), y0 = Math.min(...prof.map(p => p[1])), y1 = Math.max(...prof.map(p => p[1]))
+    this.mark(x, y + (y0 + y1) / 2, z, R * 1.7, y1 - y0, R * 1.7)
+    return this
+  }
+  // Noisy ellipsoid; cut: keep only the upper part (mounds on a surface)
+  blob(x, y, z, rx, ry, rz, seg = 10, amp = .2, half = false) {
+    const rows = half ? Math.ceil(seg / 2) : seg, base = this.n, s = this.rng.f() * 99, P = []
+    const f = (a, b) => 1 + amp * (Math.sin(a * 2 + s) * Math.sin(b * 3 + s * 2) + .6 * Math.sin(a * 5 + s * 3) * Math.sin(b * 6 + s) * Math.sin(b))
+    const pos = (i, k) => { const b = i / rows * Math.PI * (half ? .56 : 1), a = k / seg * 6.28318, r = f(a, b); return [Math.sin(b) * Math.cos(a) * rx * r, Math.cos(b) * ry * r, Math.sin(b) * Math.sin(a) * rz * r] }
+    for (let i = 0; i <= rows; i++) for (let k = 0; k <= seg; k++) {
+      const p = pos(i, k), du = V.sub(pos(i, k + .1), pos(i, k - .1)), dv = V.sub(pos(i + .1, k), pos(i - .1, k)); let n = V.cross(du, dv)
+      n = i === 0 ? [0, 1, 0] : V.norm(V.dot(n, p) < 0 ? V.mul(n, -1) : n)
+      this.v([x + p[0], y + p[1], z + p[2]], n, k / seg * 6.28 * rx * .7, i / rows * 3 * ry); P.push(p)
+    }
+    for (let i = 0; i < rows; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b) }
+    if (rx > .25) this.mark(x, y, z, rx * 1.3, ry * 1.2, rz * 1.3)
+    return this
+  }
+  // Curved two-sided leaf strip; ex carries the sway amount (0 at the root).
+  leaf(p, dir, len, width, droop, seg = 4, sway = 1) {
+    dir = V.norm(dir); let side = V.norm(V.cross(dir, [0, 1, 0.01])), q = p, d = dir; const base = this.n, ex = this.k[3], tw = this.rng.r(-.4, .4)
+    side = V.norm(V.add(side, [0, tw, 0]))
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg, w = width * Math.sin(Math.PI * Math.min(1, t * .88 + .1)) * .5, n = V.norm(V.cross(side, d))
+      const nn = n[1] < 0 ? V.mul(n, -1) : n
+      this.k[3] = Math.min(255, sway * t * 60)
+      this.v(V.add(q, V.mul(side, -w)), V.norm(V.add(nn, V.mul(side, -.5))), 0, t); this.v(V.add(q, V.mul(nn, -w * .35)), nn, .5, t); this.v(V.add(q, V.mul(side, w)), V.norm(V.add(nn, V.mul(side, .5))), 1, t)
+      q = V.add(q, V.mul(d, len / seg)); d = V.norm(V.add(d, [0, -droop / seg, 0]))
+    }
+    for (let i = 0; i < seg; i++) for (let k = 0; k < 2; k++) { const a = base + i * 3 + k; this.tri(a, a + 1, a + 4); this.tri(a, a + 4, a + 3); this.tri(a, a + 4, a + 1); this.tri(a, a + 3, a + 4) }
+    this.k[3] = ex; return this
+  }
+  finish() {
+    const n = this.n
+    return {
+      pos: this.pos.slice(0, n * 3), nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), mat: this.mat.slice(0, n * 4),
+      idx: this.idx.slice(0, this.ni)
+    }
+  }
+}
+export function curve(pts, n) { // Catmull-Rom resample
+  const out = [], L = pts.length - 1
+  for (let i = 0; i <= n; i++) {
+    const t = i / n * L, k = Math.min(L - 1, Math.floor(t)), f = t - k, P = j => pts[Math.max(0, Math.min(L, j))]
+    const a = P(k - 1), b = P(k), c = P(k + 1), d = P(k + 2)
+    out.push([0, 1, 2].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * f * f * f)))
+  }
+  return out
+}
+// average albedo per layer, for the voxel light field
+export const LAYER_RGB = [[.42, .43, .40], [.16, .16, .17], [.28, .13, .06], [.2, .2, .2], [.1, .1, .1], [.04, .04, .04], [.07, .12, .03], [.22, .09, .07], [.14, .1, .07], [.25, .23, .2], [.5, .52, .5], [.1, .075, .05],
+  [.08, .16, .04], [.02, .1, .04], [.7, .7, .7], [.5, .5, .5], [.1, .08, .07], [.1, .3, .25], [0, 0, 0], [.5, .46, .36]]
+export { VOX }

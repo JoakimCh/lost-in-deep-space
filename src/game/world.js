@@ -1,0 +1,102 @@
+// Streams rooms around the player, owns doors, colliders and visibility. There are no levels and no loading screens.
+import * as THREE from 'three/webgpu'
+import { CELL, DECK, SECT, SM, VOID_Z, HULL_Z, hash, hashf, Rng, flick, WIN, field } from '../ship/core.js'
+import { roomAt, roomById, doorsOf, layout } from '../ship/layout.js'
+import { holeSize, buildRoom } from '../ship/rooms.js'
+import { Geo, M } from '../ship/geo.js'
+import ShipWorker from '../ship/worker.js?worker&inline'
+
+export function toGeometry(g) {
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 4, true)); b.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2))
+  b.setAttribute('color', new THREE.BufferAttribute(g.col, 4, true)); b.setAttribute('mat', new THREE.BufferAttribute(g.mat, 4, true)); b.setIndex(new THREE.BufferAttribute(g.idx, 1)); b.computeBoundingSphere(); return b
+}
+export class World {
+  constructor(R, save) {
+    this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []
+    this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []
+    try { this.workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.onmessage = e => { w.busy = false; this.receive(e.data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear() }; return w }) } catch (e) { this.workers = null }
+  }
+  receive(d) { this.pending.delete(d.id); this.finished.push(d) }
+  request(id) {
+    if (this.rooms.has(id) || this.pending.has(id)) return
+    if (!this.workers) { if (this.inline) return; this.inline = true; const o = buildRoom(roomById(id), this.R.t.density); this.receive(o); return }
+    const w = this.workers.find(w => !w.busy); if (!w) return; w.busy = true; this.pending.set(id, 1); w.postMessage([id, this.R.t.density])
+  }
+  install(d) {
+    if (this.rooms.has(d.id)) return
+    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m)
+    const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
+    d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
+    d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0 }))
+    const wp = p => [p[0] + x[0], p[1] + x[1], p[2] + x[2]]; for (const u of d.uses) { u.w = wp(u.p); u.room = d } for (const u of d.items) { u.w = wp(u.p); u.room = d; u.key = d.id + ':' + u.n } d.holesW = d.holes.map(wp)
+    this.rooms.set(d.id, d); this.R.light.writeRoom(d); for (const k of doorsOf(room)) this.addDoor(k); for (const f of this.listeners) f('load', d)
+  }
+  remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); this.rooms.delete(id); for (const k of doorsOf(d.room)) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
+  addDoor(k) {
+    if (this.doors.has(k.key)) { this.stamp(this.doors.get(k.key)); return }
+    const [w, h] = holeSize(k.kind), ax = k.a[0] !== k.b[0] ? 'x' : 'z', y = k.a[1] * DECK, p = ax === 'x' ? [Math.max(k.a[0], k.b[0]) * CELL, y, (k.a[2] + .5) * CELL] : [(k.a[0] + .5) * CELL, y, Math.max(k.a[2], k.b[2]) * CELL]
+    const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck', t: 1, target: 1 }
+    if (o.leaf) {
+      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'stuck' ? .52 : s !== undefined ? s : hs % 100 < 22 ? 1 : 0; o.seed = hs
+      const r = new Rng(hs), g = new Geo(r), tint = r.pick([[.95, .9, .78], [.62, .72, .68], [.85, .6, .25], [.75, .3, .2], [.6, .64, .7]]); g.set(M.PANEL, tint, { rust: .85, grow: .6 })
+      for (let i = 0; i < 4; i++) g.slab(-w / 2, i * h / 4 + .004, -.05, w / 2, (i + 1) * h / 4 - .004, .05, .015); g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); for (const z of [-1, 1]) { g.slab(-w / 2, 0, z * .055 - .01, -w / 2 + .1, h, z * .055 + .01, .006).slab(w / 2 - .1, 0, z * .055 - .01, w / 2, h, z * .055 + .01, .006); g.slab(-w * .3, h * .62, z * .06 - .012, w * .3, h * .8, z * .06 + .012, .01); g.tube([[w / 2 - .18, .9, z * .06], [w / 2 - .18, .92, z * .11], [w / 2 - .18, 1.2, z * .11], [w / 2 - .18, 1.22, z * .06]], .012, 6); g.set(M.PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .4 }).slab(-.2, h * .42, z * .052 - .003, .2, h * .55, z * .052 + .003, .001).set(M.STEEL, [.8, .8, .8], { rust: .8 }) }
+      o.mesh = new THREE.Mesh(toGeometry(g.finish()), this.R.mat); if (ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
+    }
+    this.doors.set(k.key, o); this.stamp(o)
+  }
+  place(o) { const O = this.R.O, s = o.t * (o.w - .06); o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? s : 0), o.p[1] - O[1], o.p[2] - O[2] - (o.ax === 'x' ? s : 0)) }
+  box(o) { const c = o.t < .3 ? o.w : o.w * Math.max(0, 1 - o.t), a = o.w / 2; return o.ax === 'x' ? [o.p[0] - .06, o.p[1], o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] - a + c] : [o.p[0] + a - c, o.p[1], o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06] }
+  stamp(o) { if (!o.leaf) return; const a = o.w / 2, f = o.ax === 'x' ? [o.p[0] - .06, o.p[1] + .25, o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] + a] : [o.p[0] - a, o.p[1] + .25, o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06]; this.R.light.door(f, false); if (o.t < .95) { const b = this.box(o); b[1] += .25; this.R.light.door(b, true) } this.R.light.warm = Math.max(this.R.light.warm, 5) }
+  toggle(o) { if (!o.leaf || o.kind === 'stuck') return false; o.target = o.target > .5 ? 0 : 1; this.save.doors[o.key] = o.target; return true }
+  roomAtPos(x, y, z) { return roomAt(Math.floor(x / CELL), Math.floor((y + .3) / DECK), Math.floor(z / CELL)) }
+  others(r) { // neighbouring rooms: [door|null, room]
+    const out = []; for (const k of doorsOf(r)) { const a = roomAt(...k.a), b = roomAt(...k.b), o = a === r ? b : a; if (o) out.push([k.key, o]) }
+    if (r.type === 'ladder') { if (r.up) out.push([null, roomAt(r.cx, r.cy + 1, r.cz)]); if (r.down) out.push([null, roomAt(r.cx, r.cy - 1, r.cz)]) } return out
+  }
+  update(p, dt, cam) { // p absolute feet position
+    const R = this.R, room = this.roomAtPos(p[0], p[1], p[2]) || this.cur; if (room) this.cur = room
+    if (R.O[0] === undefined || Math.abs(p[0] - R.O[0]) > 300 || Math.abs(p[2] - R.O[2]) > 300) this.reorigin(p)
+    this.inline = false; if (this.finished.length) this.install(this.finished.shift())
+    if (R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values())) for (const o of this.doors.values()) this.stamp(o)
+    for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
+    if (this.tick++ % 6 === 0 && this.cur) { // breadth-first by walking distance
+      const want = new Map([[this.cur.id, 0]]), q = [[this.cur, 0, 0]]
+      while (q.length) { const [r, dep, dist] = q.shift(); if (dep >= (this.R.t.q ? 4 : 3)) continue; for (const [key, n] of this.others(r)) { if (!n || want.has(n.id)) continue; const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'bridge'; if (d > (dep < 1 ? 60 : (corr ? 34 : dep < 2 ? 22 : 13) * (this.R.t.q ? 1 : .8))) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
+      this.want = want; for (const id of want.keys()) this.request(id)
+      for (const d of this.rooms.values()) if (!want.has(d.id)) { d.idle = (d.idle || 0) + 1; if (d.idle > 60 || this.rooms.size > (this.R.t.q ? 70 : 34)) this.remove(d.id) } else d.idle = 0
+    }
+    this.cull(cam); this.collectLamps(p)
+  }
+  reorigin(p) { const R = this.R, N = [Math.round(p[0] / SM) * SM, 0, Math.round(p[2] / SM) * SM], d = [N[0] - R.O[0], 0, N[2] - R.O[2]]; R.O = N; for (const r of this.rooms.values()) { r.mesh.position.set(r.org[0] - N[0], r.org[1], r.org[2] - N[2]); r.mesh.updateMatrix() } for (const o of this.doors.values()) if (o.mesh) this.place(o); for (const f of this.listeners) f('origin', d) }
+  // Portal visibility: walk through open doorways, shrinking a screen rectangle at each one.
+  cull(cam) {
+    const vis = this.visible; vis.clear(); if (!this.cur) return; const O = this.R.O, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, cp = cam.position
+    const project = o => { // screen bounds of a doorway
+      const a = o.w / 2 + .05, x0 = o.p[0] - O[0], y0 = o.p[1] - O[1], z0 = o.p[2] - O[2], d = o.ax === 'x' ? Math.abs(cp.x - x0) : Math.abs(cp.z - z0); if (d < .9 && Math.abs(o.ax === 'x' ? cp.z - z0 : cp.x - x0) < a + .9) return [-1, -1, 1, 1]
+      let b = [9, 9, -9, -9], behind = 0; for (const u of [-a, a]) for (const y of [-.05, o.h + .05]) for (const t of [-.6, .6]) { const X = x0 + (o.ax === 'x' ? t : u), Y = y0 + y, Z = z0 + (o.ax === 'x' ? u : t), w = vp[3] * X + vp[7] * Y + vp[11] * Z + vp[15]; if (w < .05) { behind++; continue } const sx = (vp[0] * X + vp[4] * Y + vp[8] * Z + vp[12]) / w, sy = (vp[1] * X + vp[5] * Y + vp[9] * Z + vp[13]) / w; b = [Math.min(b[0], sx), Math.min(b[1], sy), Math.max(b[2], sx), Math.max(b[3], sy)] }
+      return behind === 8 ? null : behind ? [-1, -1, 1, 1] : b }
+    const walk = (r, rect, dep, from) => {
+      vis.add(r.id); if (dep > 7) return
+      for (const [key, n] of this.others(r)) { if (n === from) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2 !== r) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02) continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; walk(n, c, dep + 1, r) }
+    }
+    walk(this.cur, [-1, -1, 1, 1], 0, null)
+    if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)
+    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.mesh.visible) tris += d.tris } this.tris = tris
+    for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = vis.has(o.ra?.id) || vis.has(o.rb?.id)
+  }
+  collectLamps(p) {
+    const L = []; for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id); for (const l of d.lampsW) { const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30) continue; l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4; l.i = flick(l.s, this.R.time % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
+    L.sort((a, b) => a.k - b.k); this.R.lamps = L.slice(0, 24)
+  }
+  *collidersNear(p) { const n = this.cur ? [this.cur, ...this.others(this.cur).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
+  solid(p, rad, y0, y1, out) { // gather AABBs overlapping an expanded box
+    out.length = 0; for (const d of this.collidersNear(p)) { const c = d.colliders, o = d.org; for (let i = 0; i < c.length; i += 6) { const a = c[i] + o[0], b = c[i + 1] + o[1], e = c[i + 2] + o[2], f = c[i + 3] + o[0], g = c[i + 4] + o[1], h = c[i + 5] + o[2]; if (p[0] + rad > a && p[0] - rad < f && p[2] + rad > e && p[2] - rad < h && y1 > b && y0 < g) out.push([a, b, e, f, g, h]) } }
+    for (const o of this.doors.values()) if (o.leaf && o.t < .9) { const b = this.box(o); if (p[0] + rad > b[0] && p[0] - rad < b[3] && p[2] + rad > b[2] && p[2] - rad < b[5] && y1 > b[1] && y0 < b[4]) out.push(b) }
+    return out
+  }
+  ray(o, d, max) { // nearest collider hit: [t, normal]
+    let best = max, n = null; const test = (lo, hi) => { let t0 = 0, t1 = best, ax = -1; for (let a = 0; a < 3; a++) { const i = 1 / (d[a] || 1e-9); let u = (lo[a] - o[a]) * i, v = (hi[a] - o[a]) * i; if (u > v) [u, v] = [v, u]; if (u > t0) { t0 = u; ax = a } if (v < t1) t1 = v; if (t0 > t1) return } if (ax >= 0 && t0 < best) { best = t0; n = [0, 0, 0]; n[ax] = -Math.sign(d[ax]) } }
+    for (const r of this.collidersNear(o)) { const c = r.colliders, g = r.org; for (let i = 0; i < c.length; i += 6) test([c[i] + g[0], c[i + 1] + g[1], c[i + 2] + g[2]], [c[i + 3] + g[0], c[i + 4] + g[1], c[i + 5] + g[2]]); const H = g[1] + r.size[1]; if (r.room.type !== 'bridge') test([g[0], H, g[2]], [g[0] + r.size[0], H + .3, g[2] + r.size[2]]) }
+    for (const q of this.doors.values()) if (q.leaf && q.t < .9) { const b = this.box(q); test(b.slice(0, 3), b.slice(3)) } return [best, n]
+  }
+}

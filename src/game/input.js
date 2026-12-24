@@ -1,0 +1,17 @@
+export class Input {
+  constructor(ui, canvas, pl) {
+    this.x = this.y = 0; this.run = false; this.keys = {}; this.ev = {}; this.enabled = false; this.sens = 1; const look = (dx, dy, k) => { if (!this.enabled) return; pl.yaw -= dx * k; pl.pitch = Math.max(-1.52, Math.min(1.52, pl.pitch - dy * k)) }; const fire = n => this.enabled && this.ev[n]?.()
+    const MAP = { KeyE: 'use', KeyF: 'lamp', Tab: 'bag', KeyI: 'bag' }
+    addEventListener('keydown', e => { if (e.code === 'Tab') e.preventDefault(); if (e.repeat) return; this.keys[e.code] = 1; if (e.code === 'Escape' || (e.code === 'Tab' || e.code === 'KeyI') && !this.enabled) this.ev.esc?.(); else if (MAP[e.code]) fire(MAP[e.code]); if (e.code === 'KeyC') pl.crouch = !pl.crouch }); addEventListener('keyup', e => { this.keys[e.code] = 0 }); addEventListener('blur', () => { this.keys = {} })
+    if (!ui.touch) { canvas.addEventListener('click', () => { if (!this.enabled) return; if (document.pointerLockElement !== canvas) this.lock(canvas); else fire('use') }); addEventListener('mousemove', e => { if (document.pointerLockElement === canvas) look(e.movementX, e.movementY, .0021 * this.sens); else if (e.buttons & 1 && e.target === canvas) look(e.movementX, e.movementY, .004) }) }
+    else {
+      const L = ui.look, nub = ui.nub, T = new Map(); this.tm = null
+      L.addEventListener('pointerdown', e => { L.setPointerCapture(e.pointerId); const left = e.clientX < innerWidth * .42; T.set(e.pointerId, { left, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), m: 0 }); if (left) { nub.style.display = 'block'; nub.style.left = e.clientX + 'px'; nub.style.top = e.clientY + 'px'; nub.firstChild.style.transform = '' } })
+      L.addEventListener('pointermove', e => { const t = T.get(e.pointerId); if (!t) return; const dx = e.clientX - t.x, dy = e.clientY - t.y; t.x = e.clientX; t.y = e.clientY; t.m += Math.abs(dx) + Math.abs(dy); if (t.left) { let a = (t.x - t.sx) / 50, b = (t.sy - t.y) / 50; const l = Math.hypot(a, b); this.run = l > 1.45; if (l > 1) { a /= l; b /= l } this.tm = [a, b]; nub.firstChild.style.transform = `translate(${a * 40}px,${-b * 40}px)` } else look(dx, dy, .0052 * this.sens) })
+      const up = e => { const t = T.get(e.pointerId); if (!t) return; T.delete(e.pointerId); if (t.left) { this.tm = null; this.run = false; nub.style.display = 'none' } else if (t.m < 8 && performance.now() - t.t < 260) fire('use') }; L.addEventListener('pointerup', up); L.addEventListener('pointercancel', up)
+      const btn = (n, f, c = '') => { const b = document.createElement('button'); b.textContent = n; b.className = c; b.addEventListener('pointerdown', e => { e.preventDefault(); f(b) }); ui.act.append(b) }; btn('Lamp', () => fire('lamp')); btn('Bag', () => fire('bag')); btn('Crouch', b => { pl.crouch = !pl.crouch; b.classList.toggle('on', pl.crouch) }); btn('Use', () => fire('use'), 'big')
+    }
+  }
+  lock(c) { try { const p = c.requestPointerLock?.(); p?.catch?.(() => {}) } catch {} }
+  poll() { const k = this.keys; if (!this.enabled) { this.x = this.y = 0; return this } if (this.tm) { this.x = this.tm[0]; this.y = this.tm[1] } else { this.x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0); this.y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0); const l = Math.hypot(this.x, this.y); if (l > 1) { this.x /= l; this.y /= l } this.run = !!(k.ShiftLeft || k.ShiftRight) } return this }
+}

@@ -1,0 +1,97 @@
+import * as THREE from 'three/webgpu'
+import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying } from 'three/tsl'
+import { LIB, BRDF, UBER, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
+import { bakeMaterials } from './bake.js'
+import { LightField } from './lightfield.js'
+import { FarMemory } from './farmemory.js'
+import { wrap } from './gpu.js'
+import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
+import { drawAtlas } from './atlas.js'
+
+export const TIERS = {
+  low: { q: 0, density: .45, tex: 512, far: 1024, tpf: 1, rays: 8, slices: 16, warm: 4, fog: [48, 27, 24], shadow: 512, msaa: 4, scale: .62, lamps: 4 },
+  medium: { q: 1, density: .8, tex: 1024, far: 1536, tpf: 2, rays: 12, slices: 16, warm: 6, fog: [80, 45, 32], shadow: 1024, msaa: 4, scale: .8, lamps: 6 },
+  high: { q: 2, density: 1, tex: 1024, far: 2048, tpf: 4, rays: 16, slices: 8, warm: 6, fog: [128, 72, 48], shadow: 1536, msaa: 4, scale: 1, lamps: 8 }
+}
+const DOWN = `fn down(t: texture_2d<f32>, s: sampler, uv: vec2f, k: f32) -> vec4f { let p = 1. / vec2f(textureDimensions(t)); var c = vec3f(0.); for (var y = -1.5; y < 2.; y += 1.) { for (var x = -1.5; x < 2.; x += 1.) { let v = min(textureSampleLevel(t, s, uv + vec2f(x, y) * p * 1.6, 0.).rgb, vec3f(24.)); c += v; } } c /= 16.; let l = max(c.r, max(c.g, c.b)); return vec4f(c * mix(1., max(l - .55, 0.) / max(l, 1e-4), k), 1.); }`
+const BLUR = `fn blur(t: texture_2d<f32>, s: sampler, uv: vec2f, d: vec2f) -> vec4f { let p = d / vec2f(textureDimensions(t)); var c = textureSampleLevel(t, s, uv, 0.).rgb * .16; var w = array<f32, 5>(.15, .12, .08, .045, .025); for (var i = 1; i < 6; i++) { let o = p * f32(i) * 1.5; c += (textureSampleLevel(t, s, uv + o, 0.).rgb + textureSampleLevel(t, s, uv - o, 0.).rgb) * w[i - 1]; } return vec4f(c, 1.); }`
+const FINAL = `fn fin(t: texture_2d<f32>, s: sampler, b1: texture_2d<f32>, b2: texture_2d<f32>, G: texture_2d<f32>, f0: texture_2d<f32>, f1: texture_2d<f32>, fog: texture_3d<f32>, fs: sampler, uv: vec2f) -> vec4f {
+  let q = uv - .5; let ca = q * dot(q, q) * .010; let a = textureSampleLevel(t, s, uv, 0.); var c = vec3f(textureSampleLevel(t, s, uv + ca, 0.).r, a.g, textureSampleLevel(t, s, uv - ca, 0.).b); let g12 = gl(G, 12); let g13 = gl(G, 13); let g14 = gl(G, 14); let time = gl(G, 0).w;
+  if (a.a < .999 && g14.x > .5) { let e = uv * 2. - 1.; let d = normalize(gl(G, 18).xyz + gl(G, 16).xyz * e.x - gl(G, 17).xyz * e.y); let cam = gl(G, 0).xyz;
+    var far = vec3f(0.); if (g14.y > .5) { far = recall(f0, s, cam - g12.xyz, d, g14.z, time, g14.w); if (g13.w < 1.) { far = mix(recall(f1, s, cam - g13.xyz, d, g14.z, time, g14.w), far, g13.w); } }
+    let g15 = gl(G, 15); if (g15.w > 0.) { let L = g15.xyz - cam; let ld = length(L); let x = dot(d, L / ld); far += vec3f(1., .85, .6) * g15.w * (smoothstep(.0000022, 0., 1. - x) * 9. + exp(-(1. - x) * 90000.) * .8); } // a light. moving.
+    let fg = textureSampleLevel(fog, fs, vec3f(uv, .97), 0.); c = mix(far * mix(fg.a, 1., .35) + fg.rgb * .4, c, a.a); }
+  c += textureSampleLevel(b1, s, uv, 0.).rgb * .30 + textureSampleLevel(b2, s, uv, 0.).rgb * .22; let g6 = gl(G, 6); let vit = gl(G, 21);
+  c *= g6.z * (1. - dot(q, q) * 1.15); let lum = dot(c, vec3f(.2126, .7152, .0722)); c = mix(vec3f(lum), c, .92 - vit.x * .5);
+  // AgX-like curve: long shoulder, muted highlights
+  let x = max(c, vec3f(0.)); c = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); c = mix(c, c * c * (3. - 2. * c), .55); c *= mix(vec3f(.93, 1.02, 1.03), vec3f(1.03, 1., .95), smoothstep(.0, .5, lum));
+  c *= 1. - vit.y; c = pow(clamp(c, vec3f(0.), vec3f(1.)), vec3f(1. / 2.2)); let gr = hash2(floor(uv * vec2f(textureDimensions(t))) + fract(time * 13.7) * 61.) - .5; c += gr * (.012 + .03 * lum * (1. - min(lum, .8))); return vec4f(c, 1.);
+}`
+const RECALL = `
+fn stars(d: vec3f) -> vec3f { var c = vec3f(0.); for (var k = 0; k < 2; k++) { let s = 90. + f32(k) * 130.; let p = d * s; let i = floor(p); let h = hash1(i + f32(k) * 7.); if (h > .982) { let o = vec3f(hash1(i + 3.), hash1(i + 5.), hash1(i + 9.)) * .6 + .2; let q = normalize(i + o); let a = 1. - dot(q, d); let m = pow(hash1(i + 17.), 14.) * 5. + .05; c += mix(vec3f(1., .75, .55), vec3f(.7, .85, 1.), hash1(i + 23.)) * m * smoothstep(.0000022, .0000002, a) * 1.8; } } return c; }
+fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time: f32, mode: f32) -> vec3f {
+  if (hemi != 0. && d.z * hemi < .0) { return vec3f(0.); } let n = vec2f(textureDimensions(f)); var v = d; var t = textureLoad(f, vec2i(octE(v, hemi) * n), 0).a; for (var i = 0; i < 3; i++) { v = normalize(off + d * min(t, 5e4)); t = textureLoad(f, clamp(vec2i(octE(v, hemi) * n), vec2i(0), vec2i(n) - 1), 0).a; }
+  let e = octE(v, hemi); let c = textureSampleLevel(f, s, e, 0.).rgb; if (mode > .5) { return c + stars(d) * step(5e4, t); } return c; }`
+
+export class Renderer {
+  constructor(canvas, tier) { this.canvas = canvas; this.t = TIERS[tier]; this.tier = tier; this.scale = this.t.scale; this.lamps = []; this.O = [0, 0, 0] }
+  async init(progress) {
+    const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false })
+    await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true
+    const dev = this.dev = r.backend.device, t = this.t; dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
+    const U = GPUTextureUsage
+    this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createTexture({ size: [G_SIZE, 1], format: 'rgba32float', usage: U.TEXTURE_BINDING | U.COPY_DST })
+    const G = wrap(this.gGPU); G.type = THREE.FloatType; G.minFilter = G.magFilter = THREE.NearestFilter
+    const N = NOISE_N; this.noise = dev.createTexture({ size: [N, N, N], dimension: '3d', format: 'rgba8unorm', usage: U.TEXTURE_BINDING | U.COPY_DST }); dev.queue.writeTexture({ texture: this.noise }, noiseData, { bytesPerRow: N * 4, rowsPerImage: N }, [N, N, N])
+    progress('baking surfaces', 0); const { A, B } = await bakeMaterials(dev, t.tex, p => progress('baking surfaces', p)); this.A = A; this.B = B
+    this.light = new LightField(dev, this.gGPU, this.noise, t); this.far = new FarMemory(dev, this.noise, A, t.far, t.tpf)
+    const atlas = new THREE.CanvasTexture(drawAtlas()); atlas.colorSpace = THREE.NoColorSpace; atlas.flipY = false; atlas.generateMipmaps = false; atlas.minFilter = THREE.LinearFilter; this.atlas = atlas
+    this.shadowRT = new THREE.RenderTarget(t.shadow, t.shadow, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true })
+    this.shadowCam = new THREE.PerspectiveCamera(74, 1, .12, 30)
+    const lib = wgsl(LIB), brdf = wgsl(BRDF), tex = { G: texture(G), A: wrap(A, { repeat: true, mips: true, aniso: t.q > 0 ? 8 : 4 }), B: wrap(B, { repeat: true, mips: true, aniso: t.q > 1 ? 8 : 2 }) }
+    tex.A = texture(tex.A); tex.B = texture(tex.B); const n3 = texture3D(wrap(this.noise, { repeat: true })), vx = texture3D(wrap(this.light.vox, { repeat: true })), sh = this.light.sh.map(s => texture3D(wrap(s, { half: true, repeat: true }))), fog = texture3D(wrap(this.light.fog, { half: true })), at = texture(atlas), sd = texture(this.shadowRT.texture)
+    this.fn = wgslFn(UBER, [lib, brdf])
+    this.makeMaterial = (positionNode, opts = {}) => {
+      const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode
+      m.fragmentNode = this.fn({ G: tex.G, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy }); return m
+    }
+    this.mat = this.makeMaterial()
+    this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending
+    const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.rt = rt(8, 8, { depthBuffer: true, samples: t.msaa }); this.b1 = rt(4, 4); this.b1b = rt(4, 4); this.b2 = rt(2, 2); this.b2b = rt(2, 2)
+    const quad = (code, args, inc = []) => { const m = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(code, inc)(args); m.depthTest = m.depthWrite = false; return new THREE.QuadMesh(m) }
+    const T = x => texture(x.texture), s0 = T(this.rt), v = (x, y) => new THREE.Vector2(x, y), UV = uv(); const U2 = (x, y) => vec4(x, y, 0, 0).xy
+    this.qDown1 = quad(DOWN, { t: s0, s: sampler(s0), uv: UV, k: float(1) }); const b1 = T(this.b1), b1b = T(this.b1b), b2 = T(this.b2), b2b = T(this.b2b)
+    this.qH1 = quad(BLUR, { t: b1, s: sampler(b1), uv: UV, d: U2(1, 0) }); this.qV1 = quad(BLUR, { t: b1b, s: sampler(b1b), uv: UV, d: U2(0, 1) }); this.qDown2 = quad(DOWN, { t: b1, s: sampler(b1), uv: UV, k: float(0) }); this.qH2 = quad(BLUR, { t: b2, s: sampler(b2), uv: UV, d: U2(1, 0) }); this.qV2 = quad(BLUR, { t: b2b, s: sampler(b2b), uv: UV, d: U2(0, 1) })
+    const F = this.far.tex.map(x => texture(wrap(x, { half: true }))); this.qFin = quad(FINAL, { t: s0, s: sampler(s0), b1, b2, G: tex.G, f0: F[0], f1: F[1], fog, fs: sampler(fog), uv: UV }, [lib, wgsl(RECALL)])
+    this.flash = { on: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), power: 0 }; this.bounce = { p: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0), i: 0 }
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(72, 1, .04, 260); this.env = { fog: .028, amb: .0015, exposure: 1.5, sky: [0, 0, 0], power: 1, desat: 0, fade: 0, walker: [0, 0, 0, 0] }; this.time = 0; this.frame = 0; this.resize()
+  }
+  resize() {
+    const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2); this.r.setPixelRatio(1); const W = Math.max(64, Math.round(w * d * Math.min(1, this.scale * 1.15))), H = Math.max(64, Math.round(h * d * Math.min(1, this.scale * 1.15))); this.r.setSize(W, H, false)
+    const rw = Math.max(64, Math.round(w * d * this.scale)), rh = Math.max(64, Math.round(h * d * this.scale)); this.rt.setSize(rw, rh); for (const x of [this.b1, this.b1b]) x.setSize(rw >> 2, rh >> 2); for (const x of [this.b2, this.b2b]) x.setSize(rw >> 4, rh >> 4); this.size = [rw, rh]
+    const a = w / h; this.camera.aspect = a; this.camera.fov = a > 1 ? 70 : 84; this.camera.updateProjectionMatrix()
+  }
+  writeG() {
+    const g = this.gData, c = this.camera, f = this.flash, b = this.bounce, e = this.env, set = (i, ...v) => { for (let k = 0; k < v.length; k++) g[i * 4 + k] = v[k] }; c.updateMatrixWorld(); const m = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360), tw = th * c.aspect
+    set(0, c.position.x, c.position.y, c.position.z, this.time % 3600); set(1, f.pos.x, f.pos.y, f.pos.z, f.power); set(2, f.dir.x, f.dir.y, f.dir.z, Math.cos(.6)); set(3, b.p.x, b.p.y, b.p.z, f.power > 0 ? b.i : 0); set(4, b.n.x, b.n.y, b.n.z, 0)
+    const wm = this.light.min || [0, 0, 0]; set(5, wm[0] * VOX - this.O[0], wm[1] * VOX - this.O[1], wm[2] * VOX - this.O[2], 0); set(6, e.fog, e.amb, e.exposure, this.t.q); set(7, this.size[0], this.size[1], this.frame % 1024, f.power > 0 ? 1 : 0)
+    const sc = this.shadowCam; sc.position.copy(f.pos); sc.lookAt(f.pos.x + f.dir.x, f.pos.y + f.dir.y, f.pos.z + f.dir.z); sc.updateMatrixWorld(); sc.coordinateSystem = THREE.WebGPUCoordinateSystem; sc.updateProjectionMatrix(); const vp = new THREE.Matrix4().multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse).elements; for (let i = 0; i < 16; i++) g[32 + i] = vp[i]
+    const F = this.far, a = F.org[F.front] || [0, 0, 0], o2 = F.org[1 - F.front] || a, rel = q => [q[0] - this.O[0], q[1] - this.O[1], q[2] - this.O[2]]
+    // f0 is always texture 0: swap origins/blend instead of rebinding
+    const A = F.front === 0 ? a : o2, B = F.front === 0 ? o2 : a; set(12, ...rel(A), 0); set(13, ...rel(B), F.front === 0 ? F.blend : 1 - F.blend); if (F.blend >= 1) g[13 * 4 + 3] = F.front === 0 ? 1 : 0; set(14, F.active ? 1 : 0, F.ready ? 1 : 0, F.hemi, F.mode); set(15, ...e.walker)
+    set(16, m[0] * tw, m[1] * tw, m[2] * tw, 0); set(17, m[4] * th, m[5] * th, m[6] * th, 0); set(18, -m[8], -m[9], -m[10], 0); set(19, ...this.O, 0)
+    const L = this.lamps, n = Math.min(MAX_LAMPS, L.length), nd = Math.min(n, this.t.lamps); set(20, n, nd, e.power, 0); set(21, e.desat, e.fade, 0, 0); set(22, ...e.sky, 0)
+    for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); set(k + 2, l.lo[0] - this.O[0], l.lo[1], l.lo[2] - this.O[2], 0); set(k + 3, l.hi[0] - this.O[0], l.hi[1], l.hi[2] - this.O[2], 0) }
+    this.dev.queue.writeTexture({ texture: this.gGPU }, g, { bytesPerRow: G_SIZE * 16 }, [G_SIZE, 1])
+  }
+  render(dt) {
+    const r = this.r, enc = this.dev.createCommandEncoder(); this.time += dt; this.frame++; const c = this.camera.position
+    this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
+    const put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }
+    r.setClearColor(0x000000, 0)
+    if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); r.render(this.scene, this.shadowCam); this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
+    r.setRenderTarget(this.rt); r.render(this.scene, this.camera)
+    put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2); put(this.out || null, this.qFin)
+  }
+}

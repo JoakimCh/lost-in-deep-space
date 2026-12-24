@@ -1,0 +1,29 @@
+{
+  "name": "lost-in-deep-space",
+  "version": "0.1.0",
+  "description": "A first-person exploration and survival game aboard a vast, overgrown, derelict spaceship. Three.js + WebGPU.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JoakimCh/lost-in-deep-space.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/JoakimCh/lost-in-deep-space/issues"
+  },
+  "homepage": "https://github.com/JoakimCh/lost-in-deep-space#readme",
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "private": true
+}

@@ -1,0 +1,35 @@
+import { Rng, hash, SECT } from '../ship/core.js'
+import { layout } from '../ship/layout.js'
+const FIRST = ['Ines', 'Tomas', 'Oyelaran', 'Mirek', 'Sunniva', 'Dao', 'Halvard', 'Priya', 'Anselm', 'Yuki', 'Corvin', 'Leila', 'Bram', 'Noor', 'Eskil', 'Wren'], LAST = ['Vahl', 'Okonjo', 'Lindqvist', 'Marsh', 'Tanaka', 'Reyes', 'Aurdal', 'Sethi', 'Kowal', 'Brandt', 'Achterberg', 'Ilves']
+const NOTES = [
+  'Deck seals at the aft end are holding, but I can hear them. Metal should not breathe. I have stopped mentioning it at the briefings, because there are no more briefings.',
+  'The gardens were meant to stay in the trays. Dr. {n} says they still are, in a sense. The trays are just bigger now.',
+  'If you find this: the tap on the utility side runs clean for the first ten seconds after a gasket change. After that, boil it.',
+  'Counted the rats by the galley again. Two hundred and six. They have a kind of queue. I am fairly sure they know the cook\'s shift.',
+  'We voted. Forty stayed awake, the rest went under. I drew awake. I keep telling people that I volunteered.',
+  'The light in the Hollow came on by itself today, the big strip over frame sixty. All of us stood on the walkway and looked up like children. Then it went out and {n} started crying and could not say why.',
+  'Moss is good insulation. Do not let maintenance strip it from the heat runs. It is doing their job.',
+  'My daughter\'s drawing was still on the wall of 12-C. The mould has grown around it, not over it. I have no explanation. I moved my bunk in there.',
+  'The cats came from the officers\' deck. Nobody ever admitted to bringing them aboard. Eleven generations now, and they still sit outside the captain\'s door at six.',
+  'Fuse, filter, gasket, coil. Four things. Keep four things working and the ship keeps you. I have scratched it into every door I pass.',
+  'Someone has been watering the plants on this deck. It is not me.',
+  'I went eighteen decks down. There are still lights there. I did not go to them. I want to write that I was being careful.',
+  'You can eat the pale caps. You cannot eat the ones that glow. {n} learned this for all of us.',
+  'Long-range is dead, short-range is dead, but the carrier tone is still up. Something is keeping it up. A tone means: I am here. That is all it means.',
+  'Year 61, or so. I shaved today. I wanted to see who it was.',
+  'There is a bridge across the Hollow on every tenth deck. Stand in the middle of one with your lamp off and wait. It takes about four minutes before you can see how big it is.',
+  'Do not cut the red vines by the reactor hall. They are warm. The wall behind them is not there any more.',
+  'I have started leaving a cup out. It is stupid. But this morning it was washed.',
+  'The ring stopped turning on a Tuesday. We heard it for a week, slowing down.',
+  'To whoever takes my bunk: the third panel from the door is loose, and it is a good place for the things you do not want to look at.'
+]
+const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   user: maint', 'Last login: 3 hours ago   user: ----', 'Last login: 112 years ago   user: {n}', 'Last login: 91 years ago   user: {n}', 'Last login: 104 years ago   user: {n}', 'Last login: 88 years ago   user: {n}']
+export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
+export function note(seed) { const r = new Rng(hash(seed, 7)); return { who: person(r), year: r.i(38, 97), text: r.pick(NOTES).replace(/\{n\}/g, person(r)) } }
+export const lastLogin = seed => { const r = new Rng(hash(seed, 8)); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
+const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', reactor: 'R', machinehall: 'E', garden: 'H' }
+export function map(room, p) { // the player's sector, drawn from the same function that builds it
+  const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), out = [], px = Math.floor(p[0] / 4) - sx * SECT, pz = Math.floor(p[2] / 4) - sz * SECT
+  for (let z = 0; z < SECT; z++) { let s = '  '; for (let x = 0; x < SECT; x++) { const i = L.grid[z * SECT + x]; s += (x === px && z === pz ? '@' : i === -2 ? 'H' : i < 0 ? ' ' : CH[L.rooms[i].type] || '?') + ' ' } out.push(s) }
+  return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${(L.district || 'hollow').toUpperCase()}`, '', ...out, '', '. corridor  # ladder  U/E machines  G galley', 'M medical   q bunks   O window      H hall', 'Your position: @']
+}

@@ -1,0 +1,62 @@
+const CSS = `
+:root{--ink:#d9d6c8;--dim:#8d8c80;--grn:#8dffb0;--rust:#c8703a;--pad:max(14px,env(safe-area-inset-left))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#050605;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;font:15px/1.5 "Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;color:var(--ink)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}button:focus-visible{outline:2px solid var(--grn);outline-offset:2px}
+.full{position:fixed;inset:0}.hide{display:none!important}
+#title{display:flex;flex-direction:column;justify-content:flex-end;padding:7vh var(--pad) 8vh max(7vw,var(--pad));background:linear-gradient(transparent 20%,rgba(3,4,3,.82));gap:14px;z-index:9}
+#title.boot{background:#050605}#title h1{font-size:clamp(38px,8.5vw,104px);line-height:.92;font-weight:300;letter-spacing:.01em;margin:0;text-wrap:balance}#title p{max-width:46ch;margin:0;color:#b7b5a7}
+#title .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}.btn{border:1px solid #6a6a5e;padding:11px 20px;min-height:44px;background:rgba(10,12,10,.55)}.btn:hover{background:#d9d6c8;color:#111}.btn.pri{background:#d9d6c8;color:#0b0c0a;border-color:#d9d6c8}.btn[disabled]{opacity:.4}
+#bar{height:2px;width:min(340px,70vw);background:#2a2c28}#bar i{display:block;height:100%;width:0;background:var(--ink)}#status{color:var(--dim)}select{font:inherit;background:#111310;color:var(--ink);border:1px solid #6a6a5e;padding:9px;min-height:44px}
+#hud{pointer-events:none;z-index:3}#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;opacity:.35}#dot.on{opacity:.95;transform:scale(1.6)}
+#prompt{position:absolute;left:0;right:0;top:calc(50% + 26px);text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000}#prompt b{font-weight:600}#prompt small{display:block;color:#b7b5a7}
+#msg{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);width:min(90vw,54ch);text-align:center;font-size:17px;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;transition:opacity .8s;text-wrap:balance}#msg.on{opacity:1}
+#vit{position:absolute;left:var(--pad);bottom:max(16px,env(safe-area-inset-bottom));display:grid;gap:5px;transition:opacity 1.2s}#vit div{display:grid;grid-template-columns:62px 92px;align-items:center;gap:8px;font-size:13px;line-height:1.1;text-shadow:0 0 4px #000}#vit i{height:3px;background:rgba(255,255,255,.16);display:block}#vit i u{display:block;height:100%;background:var(--ink)}#vit .low{color:#ffb08a}#vit .low u{background:var(--rust)}
+#top{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}#top button{min-width:44px;min-height:44px;padding:0 12px;background:rgba(8,10,8,.42);border:1px solid rgba(217,214,200,.25);font-size:14px}
+.touch{position:absolute;pointer-events:auto;touch-action:none}#look{inset:0}#act{right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,64px);gap:10px;pointer-events:none}#act button{pointer-events:auto;width:64px;height:64px;border-radius:50%;background:rgba(8,10,8,.4);border:1px solid rgba(217,214,200,.35);font-size:13px;touch-action:none}#act .big{background:rgba(217,214,200,.2)}#act .on{background:rgba(217,214,200,.5);color:#111}
+#nub{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:1px solid rgba(217,214,200,.28);display:none}#nub i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(217,214,200,.28)}
+.touchui #vit{bottom:auto;top:max(12px,env(safe-area-inset-top))}
+.panel{z-index:6;background:rgba(6,7,6,.97);overflow:auto;touch-action:pan-y;padding:max(20px,env(safe-area-inset-top)) max(5vw,var(--pad)) 40px;user-select:text}.panel .in{max-width:940px;margin:0 auto}.panel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panel h2{font-weight:400;font-size:26px;margin:0}.panel h3{font-weight:600;font-size:15px;margin:22px 0 8px;color:#b7b5a7}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 44px}.it{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid #2b2d28;align-items:center}.it small{color:var(--dim);grid-column:1}.it button{grid-row:1/3;grid-column:2}.note{border-left:0;padding:10px 0;border-bottom:1px solid #2b2d28}.note small{color:var(--dim);display:block}
+.sys{display:grid;grid-template-columns:70px 1fr 40px;gap:12px;align-items:center;padding:4px 0}.sys i{height:4px;background:#2b2d28}.sys u{display:block;height:100%;background:var(--ink)}
+#crt{z-index:7;background:#010402;color:var(--grn);font:clamp(13px,1.75vw,18px)/1.42 "VT323","IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;padding:max(20px,4vh) max(16px,5vw);text-shadow:0 0 7px rgba(90,255,150,.65);overflow:auto;touch-action:pan-y}#crt:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(rgba(0,0,0,0) 0 2px,rgba(0,0,0,.32) 2px 4px),radial-gradient(transparent 55%,rgba(0,0,0,.75))}#crt pre{font:inherit;white-space:pre-wrap;margin:0 0 18px;max-width:78ch;min-height:46vh}#crt .row{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}#crt button{border:1px solid currentColor;padding:8px 14px;min-height:44px;text-shadow:inherit}#crt button:hover{background:var(--grn);color:#021006;text-shadow:none}
+@media (max-width:640px){#title{padding-left:20px;padding-right:20px}.panel{padding-left:18px;padding-right:18px}}
+@media (prefers-reduced-motion:reduce){#msg,#vit{transition:none}}`
+const $ = (t, a = {}, ...k) => { const e = document.createElement(t); for (const i in a) i in e ? e[i] = a[i] : e.setAttribute(i, a[i]); e.append(...k); return e }
+export const ITEMS = {
+  fuse: ['Fuse', 'Restores a power machine', 0], filter: ['Air filter', 'Restores an air scrubber', 0], gasket: ['Gasket', 'Restores a water pump', 0], coil: ['Heater coil', 'Restores a heat exchanger', 0],
+  can: ['Ration can', 'Decades old. Still sealed', 'Eat'], bottle: ['Water bottle', 'Clean enough', 'Drink'], meds: ['Med kit', 'Closes wounds, quiets the stomach', 'Use'], battery: ['Battery cell', 'Fills the lamp', 'Load'], rat: ['Rat', 'Raw. A hot plate would help', 'Eat raw'], cooked: ['Roast rat', 'Better than it should be', 'Eat'], algae: ['Algae', 'Green, wet and filling', 'Eat']
+}
+export class UI {
+  constructor() {
+    document.head.append($('style', { textContent: CSS })); this.touch = matchMedia('(pointer:coarse)').matches; if (this.touch) document.body.classList.add('touchui')
+    this.dot = $('div', { id: 'dot' }); this.prompt = $('div', { id: 'prompt' }); this.msg = $('div', { id: 'msg', role: 'status' }); this.vit = $('div', { id: 'vit' }); this.top = $('div', { id: 'top' }); this.look = $('div', { id: 'look', className: 'touch' }); this.nub = $('div', { id: 'nub' }, $('i')); this.act = $('div', { id: 'act', className: 'touch' })
+    this.hud = $('div', { id: 'hud', className: 'full hide' }, ...(this.touch ? [this.look, this.nub] : []), this.dot, this.prompt, this.msg, this.vit, ...(this.touch ? [this.act] : []), this.top); document.body.append(this.hud); this.bars = {}
+    for (const [k, n] of [['food', 'Food'], ['water', 'Water'], ['warmth', 'Warmth'], ['rest', 'Rest'], ['lamp', 'Lamp']]) { const u = $('u'), d = $('div', {}, n, $('i', {}, u)); this.vit.append(d); this.bars[k] = [d, u] }
+  }
+  say(t, s = 4.5) { this.msg.textContent = t; this.msg.classList.add('on'); clearTimeout(this.mt); this.mt = setTimeout(() => this.msg.classList.remove('on'), s * 1000) }
+  target(t) { const k = t ? t.label + '|' + (t.sub || '') : ''; if (k === this.pk) return; this.pk = k; this.dot.classList.toggle('on', !!t); this.prompt.replaceChildren(...(t ? [$('b', {}, (this.touch ? '' : 'E  ') + t.label), ...(t.sub ? [$('small', {}, t.sub)] : [])] : [])) }
+  vitals(v) { for (const k in this.bars) { const [d, u] = this.bars[k], x = Math.round(v[k]); if (d._x !== x) { d._x = x; u.style.width = x + '%'; d.classList.toggle('low', x < 25); d.style.opacity = x > 62 ? .35 : 1 } } }
+  title({ onStart, tier, onTier, has }) {
+    const st = this.st = $('div', { id: 'status' }, 'Starting'), bar = this.bar = $('i'), row = this.trow = $('div', { className: 'row hide' }); const sel = $('select', { ariaLabel: 'Graphics quality', onchange: () => onTier(sel.value) }, ...['low', 'medium', 'high'].map(t => $('option', { value: t, selected: t === tier }, { low: 'Phone quality', medium: 'Laptop quality', high: 'Desktop quality' }[t])))
+    row.append($('button', { className: 'btn pri', onclick: () => onStart(false) }, has ? 'Continue' : 'Wake up'), ...(has ? [$('button', { className: 'btn', onclick: () => onStart(true) }, 'Begin again')] : []), sel)
+    this.tt = $('div', { id: 'title', className: 'full boot' }, $('h1', {}, 'Lost in Deep Space'), $('p', {}, 'The Erebos is eight kilometres long and has been silent for a century. You woke up in one of its bunks. Keep four things running, eat what you can catch, and see how far the corridors go.'), $('div', { id: 'bar' }, bar), st, row); document.body.append(this.tt)
+  }
+  progress(s, p) { this.st.textContent = s; this.bar.style.width = p * 100 + '%' }
+  ready() { this.tt.classList.remove('boot'); this.st.textContent = this.touch ? 'Left thumb walks, right thumb looks. Headphones help.' : 'WASD to walk, mouse to look, E to use, F for the lamp, C to crouch, Tab for your bag. Headphones help.'; this.tt.querySelector('#bar').remove(); this.trow.classList.remove('hide') }
+  fail(t) { this.st.textContent = t; this.tt.querySelector('#bar')?.remove() }
+  play() { this.tt.classList.add('hide'); this.hud.classList.remove('hide') }
+  panel(title, body, onClose) { this.close(); const p = this.pn = $('div', { className: 'panel full' }, $('div', { className: 'in' }, $('header', {}, $('h2', {}, title), $('button', { className: 'btn', onclick: () => this.close() }, 'Close')), body)); this.onClose = onClose; document.body.append(p) }
+  close() { if (this.pn) { this.pn.remove(); this.pn = null; const f = this.onClose; this.onClose = null; f?.() } }
+  bag(g, use) {
+    const s = g.save, b = $('div', { className: 'cols' }), l = $('div'), r = $('div'); b.append(l, r); l.append($('h3', {}, 'Carrying')); const ks = Object.keys(ITEMS).filter(k => s.inv[k] > 0); if (!ks.length) l.append($('p', {}, 'Nothing yet. Shelves, desks and lockers are worth a look.'))
+    for (const k of ks) l.append($('div', { className: 'it' }, $('span', {}, `${ITEMS[k][0]}  × ${s.inv[k]}`), $('small', {}, ITEMS[k][1]), ...(ITEMS[k][2] ? [$('button', { className: 'btn', onclick: () => { use(k); this.bag(g, use) } }, ITEMS[k][2])] : [])))
+    r.append($('h3', {}, 'The ship, as far as you can tell')); for (const [k, n] of [['power', 'Power'], ['air', 'Air'], ['water', 'Water'], ['heat', 'Heat']]) r.append($('div', { className: 'sys' }, n, $('i', {}, $('u', { style: `width:${s.ship[k]}%` })), Math.round(s.ship[k]) + '%')); r.append($('p', { style: 'color:#8d8c80' }, `Day ${1 + Math.floor(s.hours / 24)}. ${s.seen} rooms seen, ${(s.dist / 1000).toFixed(1)} km walked.`))
+    r.append($('h3', {}, 'Found writing')); if (!s.notes.length) r.append($('p', {}, 'None so far.')); for (const n of s.notes.slice(-30).reverse()) r.append($('div', { className: 'note' }, n.text, $('small', {}, `${n.who}, year ${n.year}`))); this.panel('Your bag', b, g.resume)
+  }
+  terminal(lines, buttons, onClose) { // green phosphor
+    this.crt?.remove(); const pre = $('pre'), row = $('div', { className: 'row' }), el = this.crt = $('div', { id: 'crt', className: 'full' }, pre, row); document.body.append(el); this.crtClose = () => { el.remove(); clearInterval(this.ty); this.crt = null; this.crtClose = null; onClose?.() }
+    const show = L => { clearInterval(this.ty); const t = L.join('\n'); let i = 0; pre.textContent = ''; this.ty = setInterval(() => { i += 9; pre.textContent = t.slice(0, i) + (i < t.length ? '█' : '\n_'); if (i >= t.length) clearInterval(this.ty) }, 16) }
+    for (const [n, f] of buttons) row.append($('button', { onclick: () => { this.onKey?.(); const L = f(); L && show(L) } }, n)); row.append($('button', { onclick: () => this.crtClose() }, 'LEAVE')); show(lines)
+  }
+}
+export { $ }
