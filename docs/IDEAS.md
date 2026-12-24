@@ -22,7 +22,7 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 - **The great garden** (built: `arbor` in giant.js). A rare, huge, overgrown hall with its own rain. Somewhere beautiful to rest.
 
 ## Atmosphere
-- **Music you find.** Tapes and a small player, with quiet generated music.
+- **Music you find** (built: `src/game/tapes.js`). Tapes and a small player, with quiet generated music.
 - **A sketchbook.** Sit down at a view and he draws it, so you collect the places you have been.
 - **Sound as a guide.** Knocking pipes, distant machinery and dripping water that lead to things.
 

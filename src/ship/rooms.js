@@ -78,6 +78,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   suitroom: [TREAD, PANEL, ['cold', 'red'], { suits: 4, lockers: 1, breaker: .5, crates: 1 }, {}],
   cryo: [TILE, PANEL, ['cold', 'cold'], { pod: 8, console: 1, terminal: 1 }, {}]
 }
+const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
 
 // One quad of black water per room, with what floats on it. The quad comes first, so a drained room can draw only the litter.
@@ -349,7 +350,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     // centre pieces, kept off the straight line between doors where possible
     if (MIDDLE[room.type] && W >= 8 && D >= 8 && !room.den && !room.nest && !room.start && !room.sealed) {
       const X = W >= D, gr = g.rng, mr = new Rng(hash(room.seed, 88)), L = X ? W : D, Q = X ? D : W, cr = c.r, al = slots.find(q => q[2] === 'candles') // everybody in the pews faces the lights
-      g.rng = c.r = mr; g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(Math.PI / 2); MIDDLE[room.type]({ c, g, r: mr, H, face: al && al[0] === (X ? 'x1' : 'z0') ? -Math.PI / 2 : Math.PI / 2 }, L / 2 - 2.3, Q / 2 - 2.4); g.pop(); g.rng = gr; c.r = cr
+      g.rng = c.r = mr; g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(Math.PI / 2); MIDDLE[room.type]({ c, g, r: mr, H, out: room.open === 'z0' ? -1 : 1, face: al && al[0] === (X ? 'x1' : 'z0') ? -Math.PI / 2 : Math.PI / 2 }, L / 2 - 2.3, Q / 2 - 2.4); g.pop(); g.rng = gr; c.r = cr
     }
     const cp = MIDDLE[room.type] ? {} : st[4]; if (Object.keys(cp).length && W >= 8 && D >= 8) {
       const cells = []; for (let z = 0; z < Math.floor((D - 3.2) / 4); z++) for (let x = 0; x < Math.floor((W - 3.2) / 4); x++) cells.push([W / 2 + (x - (Math.floor((W - 3.2) / 4) - 1) / 2) * 4, D / 2 + (z - (Math.floor((D - 3.2) / 4) - 1) / 2) * 4])
@@ -435,6 +436,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     if (!hit) { items.push({ t: lr.weighted({ fuse: 3, coil: 2, filter: 2, can: 3, rounds: 1, meds: 1, battery: 2 }), p: [x, .015, z], n: 70 + i, s: lr.i(0, 1e6) }); break }
   }
   if (room.page >= 0) items.push({ t: 'note', p: surfs[0] ? [surfs[0][0], surfs[0][1], surfs[0][2] + .08] : g.pt([crossing[0][0], .02, crossing[0][1]]), n: 95, s: 5e6 + room.page }) // a page of somebody's diary
+  if (surfs.length && (room.page === 0 && sx === 0 && room.cy === 25 && sz === 2 || TAPED.includes(room.type) && hashf(room.seed, 97) < .07)) { const p = surfs[surfs.length >> 1]; items.push({ t: 'tape', p: [p[0] + .1, p[1], p[2] - .06], n: 94, s: hash(room.seed, 96) % 1e6 }) }
   if (surfs.length > 1 && hashf(room.seed, 99) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 
   return finish()
