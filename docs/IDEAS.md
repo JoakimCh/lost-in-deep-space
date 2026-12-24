@@ -1,0 +1,22 @@
+# Ideas
+
+Loose suggestions, not plans. Nothing here is decided. Do not build one until the owner asks for it.
+
+## Bigger ideas
+- **A distant signal.** An old radio in the starting section picks up a faint repeating tone that gets clearer as you get closer. Following it takes days, across districts, by tram, ladder and plan board. What is there raises a new question instead of answering one.
+- **A home you build up.** Pick any room, clean it, get light and heat working, grow food, hang up things you have found. A warm, lit place to come back to.
+- **A cat that chooses you.** Feed the same cat a few times and it follows you. It stares at doors with something behind them, hunts rats, sleeps on your bunk.
+
+## More to discover
+- **Lives in the rooms.** Follow one crew member through cabin, workplace, notes and locker. Personal stories only, nothing about why he was left asleep.
+- **Spacewalks.** Suit up at an airlock and cross the hull to sections that cannot be reached from inside. Near silence, breathing, stars.
+- **Zero-gravity sections.** Float through rooms of drifting objects and water drops.
+- **The great garden.** A rare, huge, overgrown hall with its own rain. Somewhere beautiful to rest.
+
+## Atmosphere
+- **Music you find.** Tapes and a small player, with quiet generated music.
+- **A sketchbook.** Sit down at a view and he draws it, so you collect the places you have been.
+- **Sound as a guide.** Knocking pipes, distant machinery and dripping water that lead to things.
+
+## Better left out
+- Crafting trees, experience points, lots more enemies. They would make a quiet game busy.

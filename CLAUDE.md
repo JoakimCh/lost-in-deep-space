@@ -1,6 +1,6 @@
 # Lost in Deep Space: working notes
 
-Design and architecture are in `docs/DESIGN.md`. This file holds the standing decisions made by the project owner.
+Design and architecture are in `docs/DESIGN.md`. Loose suggestions the owner may pick from are in `docs/IDEAS.md`; do not build them unasked. This file holds the standing decisions made by the project owner.
 
 ## How we work
 - **Never hold back for backwards compatibility.** The game is in development. Change ship layouts, seeds, save formats and systems freely when the game gets better for it. No migrations: bump the save version (`v` in `fresh()` and `loadSave()` in `src/game/game.js`) and let old saves start over.
