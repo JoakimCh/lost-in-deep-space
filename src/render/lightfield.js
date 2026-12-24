@@ -77,6 +77,7 @@ export class LightField {
   recenter(px, py, pz, rooms) {
     const s = 16, m = [Math.floor((px - WIN[0] / 2) / 4 + .5) * s, Math.round((py - WIN[1] / 2 + 1.5) / 1.5) * 6, Math.floor((pz - WIN[2] / 2) / 4 + .5) * s]
     const o = this.min; if (o && o[0] === m[0] && o[1] === m[1] && o[2] === m[2]) return false
+    rooms = [...rooms]; // walked once per strip below, so not a one-shot iterator
     this.min = m; const boxes = []; let cur = [...m, m[0] + NV[0], m[1] + NV[1], m[2] + NV[2]]
     if (!o || [0, 1, 2].some(a => Math.abs(m[a] - o[a]) >= NV[a])) boxes.push(cur)
     else for (let a = 0; a < 3; a++) { const d = m[a] - o[a]; if (!d) continue; const b = cur.slice(); if (d > 0) { b[a] = cur[a + 3] - d; cur[a + 3] = b[a] } else { b[a + 3] = cur[a] - d; cur[a] = b[a + 3] } boxes.push(b) }

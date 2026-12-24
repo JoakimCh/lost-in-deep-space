@@ -45,3 +45,8 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - As little on screen as possible. Touch shows lamp and crouch; the hand button appears only when something can be used, the gun button only once he owns a gun, and fire takes the corner only while a gun is out. Vitals stay hidden until one is under 45 or just jumped.
 - Anything new goes in the one menu (`game.menu(tab)`: map, bag, notes, settings), not on the HUD.
 - No bells or watch announcements.
+
+## Picture rules
+- The scene target is stored squeezed (`c / (1 + max)`), so anything that reads it must go through `hdr()` (renderer.js).
+- Exposure follows the picture itself: `R.lum` is metered a few times a second, `game.eye` opens in the dark, `game.glare` closes in the light. Do not brighten a dark room by raising its lamps before checking that its light really reaches the surfaces.
+- When testing pictures, set `g.fade = g.fadeTo = 0` and let 8+ frames run after a jump.

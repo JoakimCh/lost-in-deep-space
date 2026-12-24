@@ -68,10 +68,10 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
     let grime = clamp((n1.y * .5 + n2.z * .3 + n3.w * .2 - .30) * 1.6 + side * (str.x - .52) * 1.7 + (.4 - h) * .7, 0., .9) * min(filth, 1.25);
     alb = mix(alb, alb * vec3f(.23, .19, .14), grime); rough = mix(rough, .75, grime * .6);
     if (id != 10) { // rust eats in from the low spots of the paint
-      let ra = f.rust * mat.y * 1.7 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + side * (str.y - .5) * .55 - h * .42 - .17 - clean * .55 + rag * .75; let rm = smoothstep(.10, .17, ra);
+      let ra = f.rust * mat.y * 1.7 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + side * (str.y - .5) * .55 - h * .52 - .17 - clean * .55 + rag * 1.55; let rm = smoothstep(.08, .20, ra); let bleed = smoothstep(-.42, .10, ra) * (1. - rm) * (side * smoothstep(.44, .64, str.x + (n4.x - .5) * .12) * .85 + .22) * (1. - clean * .8); alb *= mix(vec3f(1.), vec3f(.66, .43, .27), bleed); rough = mix(rough, .8, bleed * .5);
       if (rm > .01) {
         let r1 = textureSampleGrad(A, As, suv * .8 + .37, 2, gx * .8, gy * .8); let r2 = textureSampleGrad(B, As, suv * .8 + .37, 2, gx * .8, gy * .8); let edge = rm * (1. - rm) * 4.;
-        alb = mix(alb, r1.rgb * mix(1.15, .7, smoothstep(.2, .7, ra)), rm); nt = mix(nt, r2.xy * 2. - 1., rm); rough = mix(rough, r2.z, rm); metal *= 1. - rm; h = mix(h, r1.a, rm); alb *= 1. - edge * .35;
+        let rc = max(r1.rgb, vec3f(.034, .019, .010)) * mix(vec3f(1.9, 1.5, 1.25), vec3f(1.45, 1.05, .85), smoothstep(.15, .75, ra + (n4.y - .5) * .5)); alb = mix(alb, rc, rm * (.86 + .14 * h)); nt = mix(nt, r2.xy * 2. - 1., rm); rough = mix(rough, r2.z, rm); metal *= 1. - rm; h = mix(h, r1.a, rm); alb *= 1. - edge * .18;
       }
     }
     let film = smoothstep(.45, .8, n1.z + up * .15) * .55 * min(filth, 1.5); alb = mix(alb, vec3f(.12, .105, .085) * (.7 + n2.y * .6), film * up); rough = mix(rough, .92, film * up * .8);
@@ -132,7 +132,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   let inW = gl(G, 5).xyz; let we = smoothstep(vec3f(0.), vec3f(1.5), wp - inW) * smoothstep(vec3f(0.), vec3f(1.5), inW + WIN - wp); let win = we.x * we.y * we.z;
   var occ = col.a * mix(.45, 1., smoothstep(0., .5, h)); occ *= 1. - .55 * win * textureSampleLevel(vox, Vs, (wp + N0 * .42) / WIN, 0.).a;
   let sp = (wp + N0 * .34) / WIN; let c0 = textureSampleLevel(sh0, Vs, sp, 0.); let c1 = textureSampleLevel(sh1, Vs, sp, 0.); let c2 = textureSampleLevel(sh2, Vs, sp, 0.); let sky = gl(G, 22).rgb;
-  let irr = mix(sky * (.6 + .4 * N.y), shEval(c0, c1, c2, N, 2.), win) + g6.y;
+  let irr = mix(sky * (.6 + .4 * N.y), shEval(c0, c1, c2, N, 2.), win) + g6.y * (.55 + .45 * N.y + .25 * N.x) * vec3f(.72, .95, 1.1);
   Lo += dif * irr * occ; if (trans > 0.) { Lo += dif * trans * .7 * mix(sky, shEval(c0, c1, c2, -N, 2.), win); }
   // ambient specular; smooth surfaces trace the voxel field for a real reflection
   let R = reflect(-V, N); var spec = mix(sky, shSpec(c0, c1, c2, R, mix(2.6, 1., rough)), win);
@@ -159,7 +159,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   }
   Lo += emis;
   let z = dot(wp - cam, normalize(gl(G, 18).xyz)); let fz = log(max(z, .3) / .3) / log(150.); let fg = textureSampleLevel(fog, Fs, vec3f(frag.xy / g7.xy, fz), 0.);
-  return vec4f(Lo * fg.a + fg.rgb, 1.);
+  let o = min(Lo * fg.a + fg.rgb, vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js
 }
 `
 export const BRDF = /* wgsl */`

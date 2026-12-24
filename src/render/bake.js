@@ -18,10 +18,10 @@ const PASS1 = NOISE + /* wgsl */`
   let sz = U.y; let uv = (vec2f(id.xy) + .5) / sz; let L = i32(U.x); var alb = vec3f(.5); var h = .5; var r = .5; var m = 0.;
   let wb = uv + (vec2f(fbm(uv, vec2f(4.), 4), fbm(uv + .5, vec2f(4.), 4)) - .5) * .12; let big = fbm(uv, vec2f(3.), 5); let mid = fbm(uv + .31, vec2f(12.), 5); let fine = fbm(uv + .71, vec2f(90.), 3);
   if (L == 0) { // chipped, sun-less paint over primer and steel
-    let chip = ss(.60, .625, fbm(wb, vec2f(7.), 6) * .75 + mid * .25 + ss(.93, 1., vn(uv * vec2f(200., 6.), vec2f(200., 6.))) * .02); let prim = ss(.572, .60, fbm(wb, vec2f(7.), 6) * .75 + mid * .25);
+    let cf = fbm(wb, vec2f(7.), 6) * .42 + fbm(wb + .31, vec2f(26.), 5) * .40 + mid * .18; let chip = ss(.592, .612, cf + ss(.93, 1., vn(uv * vec2f(200., 6.), vec2f(200., 6.))) * .02); let prim = ss(.566, .592, cf);
     let scr = ss(.965, .99, vn(uv * vec2f(9., 420.) + vec2f(0., mid * 3.), vec2f(9., 420.))) * ss(.45, .6, big); let orange = fbm(uv, vec2f(160.), 2);
-    alb = vec3f(.43, .43, .40) * (.82 + .3 * big) * (.93 + .14 * fine); alb = mix(alb, vec3f(.30, .17, .11), prim * .8); alb = mix(alb, vec3f(.17, .16, .155), chip); alb = mix(alb, vec3f(.3), scr * .5);
-    h = .78 + orange * .05 + mid * .05 - prim * .16 - chip * .30 - scr * .12; r = mix(.42 + mid * .25, .5, chip); m = chip * .85;
+    alb = vec3f(.43, .43, .40) * (.82 + .3 * big) * (.93 + .14 * fine); alb = mix(alb, vec3f(.30, .17, .11), prim * .8); alb = mix(alb, vec3f(.25, .22, .195), chip); alb = mix(alb, vec3f(.3), scr * .5);
+    h = .78 + orange * .05 + mid * .05 - prim * .16 - chip * .30 - scr * .12; r = mix(.42 + mid * .25, .5, chip); m = chip * .5;
   } else if (L == 1) { // greasy bare steel
     let br = vn(uv * vec2f(6., 700.), vec2f(6., 700.)) * .5 + vn(uv * vec2f(3., 256.), vec2f(3., 256.)) * .5; let gr = ss(.42, .72, fbm(wb, vec2f(5.), 6)); let pit = ss(.16, .05, wor(uv, vec2f(46.), 3.).x) * ss(.5, .6, mid); let dent = ss(.34, .0, wor(uv, vec2f(5.), 9.).x);
     alb = vec3f(.21, .205, .20) * (.7 + .5 * br); alb = mix(alb, vec3f(.055, .047, .038), gr * .8); alb *= 1. - pit * .6; h = .6 + br * .06 - pit * .35 - dent * .2 + mid * .1; r = mix(.38 + br * .18, .28 + fine * .3, gr); m = mix(.92, .35, gr);

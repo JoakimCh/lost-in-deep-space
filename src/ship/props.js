@@ -199,8 +199,8 @@ export const PROPS = {
     g.set(STEEL, [1.2, 1.2, 1.2], { rust: .4 }).cyl([-.7, 0, -.7], [-.7, 1.9, -.7], .015, .015, 8); g.set(GLOW, [.16, .1, .03]).blob(-.7, 1.65, -.64, .07, .13, .03, 8, .05); cable(c, [-.7, 1.5, -.64], [-.3, .75, -.2], .25, .004, [9, 8, 6])
     g.pop()
     // articulated lamp arm
-    g.set(PANEL, BONE, { rust: .4 }).cyl([.7, c.H, .5], [.7, 2.2, .5], .04); g.cyl([.7, 2.2, .5], [.2, 2, 1.1], .03); g.lathe(.2, 1.86, 1.1, [[.25, 0], [.27, .02], [.2, .12], [.05, .16], [0, .16]], 20)
-    const s = c.lampState(); g.set(LAMP, s ? [1, .95, .8] : [.1, .1, .1], { ex: s }).cyl([.2, 1.862, 1.1], [.2, 1.858, 1.1], .22, .2, 20); if (s) c.lamp([.2, 1.8, 1.1], [1, .95, .85], s, 6)
+    g.solid = false; g.set(PANEL, BONE, { rust: .4 }).cyl([.7, c.H, .5], [.7, 2.2, .5], .04); g.cyl([.7, 2.2, .5], [.2, 2, 1.1], .03); g.lathe(.2, 1.86, 1.1, [[.25, 0], [.27, .02], [.2, .12], [.05, .16], [0, .16]], 20)
+    const s = c.lampState(); g.set(LAMP, s ? [1, .95, .8] : [.1, .1, .1], { ex: s }).cyl([.2, 1.862, 1.1], [.2, 1.858, 1.1], .22, .2, 20); if (s) c.lamp([.2, 1.72, 1.1], [1, .95, .85], s, 6); g.solid = true
     screen(c, -1.1, 1.5, .4, .34, .26, r.chance(.5)); if (r.chance(.6)) c.surf([-.1, .73, 1.4])
   },
   cabinet(c) {
@@ -270,7 +270,7 @@ export const PROPS = {
     for (const y of [.55, 1.45]) {
       g.set(PANEL, BONE, { rust: .5 }).slab(-1.35, y, .05, 1.35, y + .04, .75, .008); for (const z of [.05, .72]) g.slab(-1.35, y, z, 1.35, y + .2, z + .03, .008); g.set(DIRT, [1, 1, 1], { grow: 1 }).slab(-1.32, y + .04, .08, 1.32, y + .16, .72, .02)
       for (let i = 0; i < 9; i++) c.plant([r.r(-1.25, 1.25), y + .15, r.r(.15, .65)], r.r(.2, .5))
-      const s = c.lampState(.8); g.set(STEEL, DARK).slab(-1.2, y + .78, .3, 1.2, y + .83, .5, .006); g.set(LAMP, s ? [1, .35, .75] : [.06, .05, .05], { ex: s }).cyl([-1.1, y + .765, .4], [1.1, y + .765, .4], .015, .015, 8, false); if (s) c.lamp([0, y + .7, .55], [.9, .3, .65], s, 4)
+      const s = c.lampState(.8); g.set(STEEL, DARK).slab(-1.2, y + .78, .3, 1.2, y + .83, .5, .006); g.set(LAMP, s ? [1, .35, .75] : [.06, .05, .05], { ex: s }).cyl([-1.1, y + .765, .4], [1.1, y + .765, .4], .015, .015, 8, false); if (s) c.lamp([0, y + .7, .55], [2.2, .75, 1.6], s, 5)
     }
     for (const x of [-1.33, 0, 1.33]) for (const z of [.06, .74]) g.set(STEEL, [.9, .85, .8], { rust: .8 }).slab(x - .02, 0, z - .02, x + .02, 2.3, z + .02, .004)
     g.hit(0, .9, .4, 2.7, 1.8, .7); if (r.chance(.7)) c.use('algae', [r.r(-1, 1), .8, .7])
@@ -323,10 +323,13 @@ export const PROPS = {
     for (const y of [2.8, H / 2, H - 2.8]) c.lamp([R * 1.4, y, 0], [.1, .8, 1], 40, 12), c.lamp([-R * 1.4, y, 0], [.1, .8, 1], 40, 12)
     for (let i = 0; i < 4; i++) { g.push().rotY(i * 1.57 + .8).move(0, 0, R * 1.75); g.set(PANEL, c.tint2).slab(-.4, 0, 0, .4, 1, .4, .03); g.pop() } c.use('machine', [0, 1.2, R * 1.8], { kind: 'power' })
   },
-  longtable(c) { // mess table with fixed benches, free-standing
-    const { g, r } = c; g.set(PANEL, [.8, .78, .7], { rust: .4 }).slab(-1.5, .72, -.4, 1.5, .77, .4, .02); g.set(STEEL, DARK, { rust: .6 }); for (const x of [-1, 1]) g.slab(x - .05, 0, -.3, x + .05, .72, .3, .02)
-    for (const z of [-.8, .8]) { g.set(PANEL, c.tint2, { rust: .5 }).slab(-1.5, .42, z - .17, 1.5, .47, z + .17, .02); g.set(STEEL, DARK); for (const x of [-1, 1]) g.slab(x - .04, 0, z - .1, x + .04, .42, z + .1, .01); g.hit(0, .24, z, 3, .47, .34) }
-    g.hit(0, .4, 0, 3, .8, .8); clutter(c, 0, .77, 0, 2.7, .6, 9); if (r.chance(.6)) c.surf([r.r(-1.2, 1.2), .78, r.r(-.2, .2)])
+  longtable(c) { // mess table and benches on one bent-tube frame, the way ships bolt them down
+    const { g, r } = c, ST = [1.05, 1.05, 1.1]; g.set(PANEL, [.8, .78, .7], { rust: .3 }).slab(-1.5, .735, -.4, 1.5, .775, .4, .014); g.set(STEEL, ST, { rust: .35 }); for (const z of [-.41, .41]) g.slab(-1.51, .728, z - .012, 1.51, .782, z + .012, .006); for (const x of [-1.51, 1.51]) g.slab(x - .012, .728, -.42, x + .012, .782, .42, .006)
+    g.set(STEEL, DARK, { rust: .6 }); for (const x of [-1.05, 1.05]) { g.tube(curve([[x, .4, -.8], [x, .1, -.66], [x, .05, -.4], [x, .05, .4], [x, .1, .66], [x, .4, .8]], 14), .026, 8); for (const z of [-.24, .24]) { g.cyl([x, .05, z], [x, .73, z * 1.15], .022, .022, 8); g.cyl([x, 0, z * 1.5], [x, .012, z * 1.5], .06, .055, 12) } g.slab(x - .04, .715, -.34, x + .04, .735, .34, .004); for (const z of [-.8, .8]) g.slab(x - .035, .4, z - .15, x + .035, .42, z + .15, .004) } g.cyl([-1.05, .3, 0], [1.05, .3, 0], .016, .016, 7); for (const x of [-1.05, 1.05]) g.cyl([x, .3, -.25], [x, .3, .25], .016, .016, 7)
+    for (const z of [-.8, .8]) { for (const q of [-.09, .09]) g.set(PANEL, c.tint2, { rust: .4 }).slab(-1.5, .42, z + q - .08, 1.5, .455, z + q + .08, .014); g.hit(0, .24, z, 3, .47, .34) }
+    for (const z of [-.2, .2]) for (let x = -1.2; x < 1.3; x += .6) if (r.chance(.3)) { // supper, never cleared
+      g.push().move(x + r.r(-.08, .08), .776, z).rotY(r.r(-.25, .25)); g.set(STEEL, ST, { rust: .5 }).box(0, .006, 0, .38, .01, .26, .004); for (const q of [-.187, .187]) g.box(q, .014, 0, .008, .016, .26, .003); for (const q of [-.127, .127]) g.box(0, .014, q, .38, .016, .008, .003); g.box(.04, .013, 0, .005, .012, .25, .002); g.set(DIRT, [.5, .4, .25], { grow: 1 }).box(-.08, .014, .02, r.r(.08, .16), .014, r.r(.08, .14), .006); g.set(CERAMIC, r.pick([BONE, TEAL, RED]), { rust: 0 }).cyl([.12, .01, -.06], [.12, .09, -.06], .032, .038, 14); g.set(STEEL, ST).box(.23, .005, 0, .018, .004, .17, .001); g.pop() }
+    g.hit(0, .4, 0, 3, .8, .8); clutter(c, 0, .782, 0, 2.7, .6, 5); if (r.chance(.6)) c.surf([r.r(-1.2, 1.2), .79, r.r(-.2, .2)])
   },
   schooldesk(c) { // two small desks facing the board
     const { g, r } = c; for (const x of [-.8, .8]) { g.push().move(x, 0, 0).rotY(r.r(-.12, .12)); g.set(PANEL, [.75, .5, .28], { rust: .3 }).slab(-.4, .56, -.25, .4, .6, .25, .015); g.set(STEEL, DARK, { rust: .7 }); for (const q of [-.35, .35]) for (const z of [-.2, .2]) g.cyl([q, 0, z], [q, .56, z], .014, .014, 7); g.set(PANEL, r.pick([RED, TEAL, YEL]), { rust: .3 }).slab(-.2, .32, .4, .2, .35, .75, .015).slab(-.2, .4, .72, .2, .68, .75, .015); g.set(STEEL, DARK); for (const q of [-.17, .17]) for (const z of [.43, .72]) g.cyl([q, 0, z], [q, .32, z], .011, .011, 6); clutter(c, 0, .6, 0, .6, .35, 2); g.hit(0, .3, .1, .8, .6, .8); g.pop() } if (r.chance(.3)) c.surf([.8, .61, 0])

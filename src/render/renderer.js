@@ -13,10 +13,15 @@ export const TIERS = {
   medium: { q: 1, density: .8, tex: 1024, far: 1536, tpf: 2, rays: 12, slices: 16, warm: 6, fog: [80, 45, 32], shadow: 1024, msaa: 4, scale: .8, lamps: 6 },
   high: { q: 2, density: 1, tex: 1024, far: 2048, tpf: 4, rays: 16, slices: 8, warm: 6, fog: [128, 72, 48], shadow: 1536, msaa: 4, scale: 1, lamps: 8 }
 }
-const DOWN = `fn down(t: texture_2d<f32>, s: sampler, uv: vec2f, k: f32) -> vec4f { let p = 1. / vec2f(textureDimensions(t)); var c = vec3f(0.); for (var y = -1.5; y < 2.; y += 1.) { for (var x = -1.5; x < 2.; x += 1.) { let v = min(textureSampleLevel(t, s, uv + vec2f(x, y) * p * 1.6, 0.).rgb, vec3f(24.)); c += v; } } c /= 16.; let l = max(c.r, max(c.g, c.b)); return vec4f(c * mix(1., max(l - .55, 0.) / max(l, 1e-4), k), 1.); }`
+const HDR = `fn hdr(c: vec3f) -> vec3f { return c / max(1. - max(c.r, max(c.g, c.b)), .016); }`
+const DOWN = `fn down(t: texture_2d<f32>, s: sampler, uv: vec2f, k: f32) -> vec4f { let p = 1. / vec2f(textureDimensions(t)); var c = vec3f(0.); for (var y = -1.5; y < 2.; y += 1.) { for (var x = -1.5; x < 2.; x += 1.) { var v = textureSampleLevel(t, s, uv + vec2f(x, y) * p * 1.6, 0.).rgb; if (k > .5) { v = min(hdr(v), vec3f(24.)); } c += v; } } c /= 16.; let l = max(c.r, max(c.g, c.b)); return vec4f(c * mix(1., max(l - .55, 0.) / max(l, 1e-4), k), 1.); }`
+const METER = `fn meter(t: texture_2d<f32>, s: sampler, uv: vec2f) -> vec4f { var m = 0.; for (var y = 0; y < 4; y++) { for (var x = 0; x < 4; x++) { let c = hdr(textureSampleLevel(t, s, uv + (vec2f(f32(x), f32(y)) - 1.5) / vec2f(64., 32.), 0.).rgb); m += log2(dot(c, vec3f(.2126, .7152, .0722)) + .0002); } } return vec4f(m / 16.); }` // how bright is it really: a handful of numbers, read back a few times a second
 const BLUR = `fn blur(t: texture_2d<f32>, s: sampler, uv: vec2f, d: vec2f) -> vec4f { let p = d / vec2f(textureDimensions(t)); var c = textureSampleLevel(t, s, uv, 0.).rgb * .16; var w = array<f32, 5>(.15, .12, .08, .045, .025); for (var i = 1; i < 6; i++) { let o = p * f32(i) * 1.5; c += (textureSampleLevel(t, s, uv + o, 0.).rgb + textureSampleLevel(t, s, uv - o, 0.).rgb) * w[i - 1]; } return vec4f(c, 1.); }`
 const FINAL = `fn fin(t: texture_2d<f32>, s: sampler, b1: texture_2d<f32>, b2: texture_2d<f32>, G: texture_2d<f32>, f0: texture_2d<f32>, f1: texture_2d<f32>, fog: texture_3d<f32>, fs: sampler, uv: vec2f) -> vec4f {
-  let q = uv - .5; let ca = q * dot(q, q) * .010; let a = textureSampleLevel(t, s, uv, 0.); var c = vec3f(textureSampleLevel(t, s, uv + ca, 0.).r, a.g, textureSampleLevel(t, s, uv - ca, 0.).b); let g12 = gl(G, 12); let g13 = gl(G, 13); let g14 = gl(G, 14); let time = gl(G, 0).w;
+  let q = uv - .5; let ca = q * dot(q, q) * .010; let a = textureSampleLevel(t, s, uv, 0.); var c = vec3f(textureSampleLevel(t, s, uv + ca, 0.).r, a.g, textureSampleLevel(t, s, uv - ca, 0.).b);
+  { let p = .8 / vec2f(textureDimensions(t)); let n1 = textureSampleLevel(t, s, uv + vec2f(p.x, 0.), 0.).rgb; let n2 = textureSampleLevel(t, s, uv - vec2f(p.x, 0.), 0.).rgb; let n3 = textureSampleLevel(t, s, uv + vec2f(0., p.y), 0.).rgb; let n4 = textureSampleLevel(t, s, uv - vec2f(0., p.y), 0.).rgb; // crisper, never beyond what is already there
+    let lo = min(a.rgb, min(min(n1, n2), min(n3, n4))); let hi = max(a.rgb, max(max(n1, n2), max(n3, n4))); c = hdr(clamp(c + (a.rgb - (n1 + n2 + n3 + n4) * .25) * .9, lo, hi)); }
+  let g12 = gl(G, 12); let g13 = gl(G, 13); let g14 = gl(G, 14); let time = gl(G, 0).w;
   if (a.a < .999 && g14.x > .5) { let e = uv * 2. - 1.; let d = normalize(gl(G, 18).xyz + gl(G, 16).xyz * e.x - gl(G, 17).xyz * e.y); let cam = gl(G, 0).xyz;
     var far = vec3f(0.); if (g14.y > .5) { far = recall(f0, s, cam - g12.xyz, d, g14.z, time, g14.w); if (g13.w < 1.) { far = mix(recall(f1, s, cam - g13.xyz, d, g14.z, time, g14.w), far, g13.w); } }
     let g15 = gl(G, 15); if (g15.w > 0.) { let L = g15.xyz - cam; let ld = length(L); let x = dot(d, L / ld); far += vec3f(1., .85, .6) * g15.w * (smoothstep(.0000022, 0., 1. - x) * 9. + exp(-(1. - x) * 90000.) * .8); } // a light. moving.
@@ -36,6 +41,7 @@ fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time:
   if (hemi != 0. && d.z * hemi < .0) { return vec3f(0.); } let n = vec2f(textureDimensions(f)); var v = d; var t = textureLoad(f, vec2i(octE(v, hemi) * n), 0).a; for (var i = 0; i < 3; i++) { v = normalize(off + d * min(t, 5e4)); t = textureLoad(f, clamp(vec2i(octE(v, hemi) * n), vec2i(0), vec2i(n) - 1), 0).a; }
   let e = octE(v, hemi); let c = textureSampleLevel(f, s, e, 0.).rgb; if (mode > .5) { return c + (stars(d) + nearStars(d, time)) * step(5e4, t); } return c; }`
 
+const half = (d, i) => { if (!(d instanceof Uint16Array)) return d[i]; return THREE.DataUtils.fromHalfFloat(d[i]) }
 export class Renderer {
   constructor(canvas, tier) { this.canvas = canvas; this.t = TIERS[tier]; this.tier = tier; this.scale = this.t.scale; this.lamps = []; this.O = [0, 0, 0] }
   async init(progress) {
@@ -62,10 +68,11 @@ export class Renderer {
     this.mat = this.makeMaterial()
     this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending
     const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.rt = rt(8, 8, { depthBuffer: true, samples: t.msaa }); this.b1 = rt(4, 4); this.b1b = rt(4, 4); this.b2 = rt(2, 2); this.b2b = rt(2, 2)
-    const quad = (code, args, inc = []) => { const m = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(code, inc)(args); m.depthTest = m.depthWrite = false; return new THREE.QuadMesh(m) }
+    const hdrFn = wgsl(HDR), quad = (code, args, inc = []) => { const m = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(code, [hdrFn, ...inc])(args); m.depthTest = m.depthWrite = false; return new THREE.QuadMesh(m) }
     const T = x => texture(x.texture), s0 = T(this.rt), v = (x, y) => new THREE.Vector2(x, y), UV = uv(); const U2 = (x, y) => vec4(x, y, 0, 0).xy
     this.qDown1 = quad(DOWN, { t: s0, s: sampler(s0), uv: UV, k: float(1) }); const b1 = T(this.b1), b1b = T(this.b1b), b2 = T(this.b2), b2b = T(this.b2b)
     this.qH1 = quad(BLUR, { t: b1, s: sampler(b1), uv: UV, d: U2(1, 0) }); this.qV1 = quad(BLUR, { t: b1b, s: sampler(b1b), uv: UV, d: U2(0, 1) }); this.qDown2 = quad(DOWN, { t: b1, s: sampler(b1), uv: UV, k: float(0) }); this.qH2 = quad(BLUR, { t: b2, s: sampler(b2), uv: UV, d: U2(1, 0) }); this.qV2 = quad(BLUR, { t: b2b, s: sampler(b2b), uv: UV, d: U2(0, 1) })
+    this.lumRT = rt(16, 8); this.qLum = quad(METER, { t: s0, s: sampler(s0), uv: UV })
     const F = this.far.tex.map(x => texture(wrap(x, { half: true }))); this.qFin = quad(FINAL, { t: s0, s: sampler(s0), b1, b2, G: tex.G, f0: F[0], f1: F[1], fog, fs: sampler(fog), uv: UV }, [lib, wgsl(RECALL)])
     this.flash = { on: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), power: 0 }; this.bounce = { p: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0), i: 0 }
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(72, 1, .04, 260); this.env = { fog: .028, amb: .0015, exposure: 1.5, sky: [0, 0, 0], power: 1, desat: 0, fade: 0, walker: [0, 0, 0, 0] }; this.time = 0; this.frame = 0; this.resize()
@@ -95,6 +102,6 @@ export class Renderer {
     r.setClearColor(0x000000, 0)
     if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); r.render(this.scene, this.shadowCam); this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
     r.setRenderTarget(this.rt); r.render(this.scene, this.camera)
-    put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2); put(this.out || null, this.qFin)
+    put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2); if (this.frame % 16 === 0 && !this.metering) { put(this.lumRT, this.qLum); this.metering = true; r.readRenderTargetPixelsAsync(this.lumRT, 0, 0, 16, 8).then(d => { let a = 0, w = 0; const st = d.length >> 3; for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) { const v = half(d, y * st + x * 4), k = 1 - Math.hypot((x - 7.5) / 9, (y - 3.5) / 5) * .6; if (isFinite(v)) { a += v * k; w += k } } if (w) this.lum = 2 ** (a / w) }).catch(() => {}).finally(() => { this.metering = false }) } put(this.out || null, this.qFin)
   }
 }
