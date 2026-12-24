@@ -4,12 +4,19 @@ import { CELL, DECK, SECT, SM, VOID_Z, HULL_Z, hash, hashf, Rng, flick, WIN, fie
 import { roomAt, roomById, doorsOf, layout } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { Geo, M } from '../ship/geo.js'
-import { DISTRICTS, districtOf, COND, conditionOf } from '../ship/plan.js'
+import { FLOOD, DISTRICTS, districtOf, COND, conditionOf } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
 export function toGeometry(g) {
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 4, true)); b.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2))
   b.setAttribute('color', new THREE.BufferAttribute(g.col, 4, true)); b.setAttribute('mat', new THREE.BufferAttribute(g.mat, 4, true)); b.setIndex(new THREE.BufferAttribute(g.idx, 1)); b.computeBoundingSphere(); return b
+}
+// One quad of black water per room, with what floats on it. The quad comes first, so a drained room can draw only the litter.
+function waterGeo(d) {
+  const r = new Rng(hash(d.room.seed, 98)), g = new Geo(r), [W, , D] = d.size; g.solid = false; g.place(COND[d.cond]); g.set(M.WATER, [1, 1, 1], { rust: 0, grow: 0 }).quad([0, 0, D], [W, 0, D], [W, 0, 0], [0, 0, 0], [0, 1, 0], [0, D, W, D, W, 0, 0, 0])
+  for (let i = Math.round(W * D * .22); i--;) { const e = r.chance(.65), x = e && r.chance(.5) ? r.pick([d.T + .25, W - d.T - .25]) + r.r(-.15, .15) : r.r(.8, W - .8), z = e ? r.pick([d.T + .25, D - d.T - .25]) + r.r(-.15, .15) : r.r(.8, D - .8), k = r.i(0, 6); g.push().move(x, 0, z).rotY(r.r(0, 6.3))
+    if (k < 2) g.set(M.PAPER, [.9, .85, .7], { ex: r.i(0, 2), rust: 0 }).box(0, .002, 0, .21, .003, .29, .001); else if (k === 2) g.set(M.STEEL, [1.3, 1.1, .9], { rust: .8 }).cyl([-.055, .008, 0], [.055, .008, 0], .036, .036, 12); else if (k === 3) g.set(M.BARK, [1.6, 1.4, 1.1], { rust: 0 }).box(0, .006, 0, r.r(.3, .8), .035, .09, .006); else if (k === 4) g.set(M.CERAMIC, [.5, .8, .6], { rust: 0 }).cyl([-.09, .01, 0], [.06, .01, 0], .034, .034, 12).cyl([.06, .01, 0], [.12, .012, 0], .014, .012, 8); else for (let q = r.i(3, 7); q--;) { const a = r.r(0, 6.3), s = r.r(.03, .09); g.set(M.LEAF, [.4, .6, .2], { rust: r.f() }).leaf([r.r(-.2, .2), .004, r.r(-.2, .2)], [Math.cos(a), .02, Math.sin(a)], s * 2, s, 0, 2, 0) } g.pop() }
+  return toGeometry(g.finish())
 }
 export class World {
   constructor(R, save) {
@@ -19,6 +26,8 @@ export class World {
   }
   live(id) { return !!this.save.lit?.[id.split(',').slice(0, 3).join()] }
   relight(sec) { for (const [id, d] of this.rooms) if (id.startsWith(sec + ',') && !d.live) d.stale = true } // rebuilt one by one, swapped in place
+  level(d) { if (!d?.wet) return 0; const sec = d.id.split(',').slice(0, 3).join(); return this.save.dry?.[sec] ? this.drain?.sec === sec ? FLOOD * Math.max(0, 1 - this.drain.t / 26) : 0 : FLOOD }
+  float(d) { const l = this.level(d), O = this.R.O, on = l > .012; if (d.waterOn !== on) { d.waterOn = on; d.water.geometry.setDrawRange(on ? 0 : 6, Infinity) } d.water.position.set(d.org[0] - O[0], d.org[1] + Math.max(.012, l), d.org[2] - O[2]) }
   receive(d) { this.pending.delete(d.id); this.finished.push(d) }
   request(id) {
     if (this.rooms.has(id) && !this.rooms.get(id).stale || this.pending.has(id)) return
@@ -32,9 +41,10 @@ export class World {
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
     d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0 }))
     const wp = p => [p[0] + x[0], p[1] + x[1], p[2] + x[2]]; for (const u of d.uses) { u.w = wp(u.p); u.room = d } for (const u of d.items) { u.w = wp(u.p); u.room = d; u.key = d.id + ':' + u.n } d.holesW = d.holes.map(wp)
+    if (d.wet) { d.water = new THREE.Mesh(waterGeo(d), this.R.mat); this.group.add(d.water); this.float(d) }
     this.rooms.set(d.id, d); this.R.light.writeRoom(d); for (const k of doorsOf(room)) this.addDoor(k); for (const f of this.listeners) f('load', d)
   }
-  remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); this.rooms.delete(id); for (const k of doorsOf(d.room)) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
+  remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); if (d.water) { this.group.remove(d.water); d.water.geometry.dispose() } this.rooms.delete(id); for (const k of doorsOf(d.room)) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
   addDoor(k) {
     if (this.doors.has(k.key)) { this.stamp(this.doors.get(k.key)); return }
     const [w, h] = holeSize(k.kind), ax = k.a[0] !== k.b[0] ? 'x' : 'z', y = k.a[1] * DECK, p = ax === 'x' ? [Math.max(k.a[0], k.b[0]) * CELL, y, (k.a[2] + .5) * CELL] : [(k.a[0] + .5) * CELL, y, Math.max(k.a[2], k.b[2]) * CELL]
@@ -71,9 +81,10 @@ export class World {
       this.want = want; for (const id of want.keys()) this.request(id)
       for (const d of this.rooms.values()) if (!want.has(d.id)) { d.idle = (d.idle || 0) + 1; if (d.idle > 60 || this.rooms.size > (this.R.t.q ? 70 : 34)) this.remove(d.id) } else d.idle = 0
     }
+    if (this.drain) { this.drain.t += dt; for (const d of this.rooms.values()) if (d.water && d.id.startsWith(this.drain.sec + ',')) this.float(d); if (this.drain.t > 27) this.drain = null }
     this.cull(cam); this.collectLamps(p)
   }
-  reorigin(p) { const R = this.R, N = [Math.round(p[0] / SM) * SM, 0, Math.round(p[2] / SM) * SM], d = [N[0] - R.O[0], 0, N[2] - R.O[2]]; R.O = N; for (const r of this.rooms.values()) { r.mesh.position.set(r.org[0] - N[0], r.org[1], r.org[2] - N[2]); r.mesh.updateMatrix() } for (const o of this.doors.values()) if (o.mesh) this.place(o); for (const f of this.listeners) f('origin', d) }
+  reorigin(p) { const R = this.R, N = [Math.round(p[0] / SM) * SM, 0, Math.round(p[2] / SM) * SM], d = [N[0] - R.O[0], 0, N[2] - R.O[2]]; R.O = N; for (const r of this.rooms.values()) { r.mesh.position.set(r.org[0] - N[0], r.org[1], r.org[2] - N[2]); r.mesh.updateMatrix(); if (r.water) this.float(r) } for (const o of this.doors.values()) if (o.mesh) this.place(o); for (const f of this.listeners) f('origin', d) }
   // Portal visibility: walk through open doorways, shrinking a screen rectangle at each one.
   cull(cam) {
     const vis = this.visible; vis.clear(); if (!this.cur) return; const O = this.R.O, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, cp = cam.position
@@ -87,7 +98,7 @@ export class World {
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null)
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)
-    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.mesh.visible) tris += d.tris } this.tris = tris
+    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) tris += d.tris } this.tris = tris
     for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = vis.has(o.ra?.id) || vis.has(o.rb?.id)
   }
   collectLamps(p) {

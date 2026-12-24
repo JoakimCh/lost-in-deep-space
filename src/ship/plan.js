@@ -67,6 +67,17 @@ export function sectorCondition(sx, sy, sz) {
 }
 // Something has moved into some of the foul sections. A pure function too, so what they leave behind can spill into the next section.
 export const nestAt = (sx, sy, sz) => !(Math.abs(sx) <= 2 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6
+// Sections that have taken in water, shin deep. Older and lower parts leak more. Coamings at the doors hold it in, a pump room can empty it.
+export const FLOOD = .28, COAMING = .34
+const floods = new Map(), DRY = ['ladder', 'bridge', 'station', 'overlook']
+export function floodAt(sx, sy, sz) {
+  const k = sx + ',' + sy + ',' + sz; let f = floods.get(k); if (f !== undefined) return f
+  if (sx === -1 && sy === 25 && sz === VOID_Z + 1) f = true // the first one is easy to find
+  else f = rowOf(sz) > 0 && !(sz >= -VOID_Z && sz < VOID_Z) && !(Math.abs(sx) <= 1 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) !== 'kept' && !nestAt(sx, sy, sz) && hashf(sx, sy, sz, 97) < (sy < 20 ? .2 : .11)
+  floods.set(k, f); return f
+}
+export const wetRoom = r => !!r && !r.sealed && !r.den && !DRY.includes(r.type) && floodAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
+export const nameOf = r => r.pump ? 'PUMP ROOM' : ROOMNAME[r.type]
 const NEXT = { kept: ['worn', 'worn', 'green'], worn: ['kept', 'kept', 'green', 'foul'], green: ['worn', 'worn', 'foul'], foul: ['green', 'worn', 'worn'] }
 export function conditionOf(room) { // single rooms can differ from the corridor outside: somebody sealed a door in time, or did not
   const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.kept || room.sealed) return 'kept'; if (room.den) return 'worn'; if (room.nest) return 'foul'

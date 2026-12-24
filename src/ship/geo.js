@@ -3,7 +3,7 @@
 import { VOX } from './core.js'
 export const M = {
   PANEL: 0, STEEL: 1, RUST: 2, TREAD: 3, GRATE: 4, RUBBER: 5, MOSS: 6, FLESH: 7, BARK: 8, FABRIC: 9, TILE: 10, DIRT: 11,
-  LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19, SIGN: 20
+  LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19, SIGN: 20, WATER: 21
 }
 const V = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],

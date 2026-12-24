@@ -44,9 +44,9 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   let px = dpdx(wp); let py = dpdy(wp); let ux = dpdx(uv); let uy = dpdy(uv); let ap = wp + O;
   // cotangent frame, no stored tangents
   let pyn = cross(py, N0); let pxn = cross(N0, px); var T = pyn * ux.x + pxn * uy.x; var Bt = pyn * ux.y + pxn * uy.y; let im = inverseSqrt(max(max(dot(T, T), dot(Bt, Bt)), 1e-20)); T *= im; Bt *= im;
-  var LMAP = array<i32, 21>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 5, 10, 9, 7, 5, 9, 0);
+  var LMAP = array<i32, 22>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 5, 10, 9, 7, 5, 9, 0, 5);
   var USC = array<f32, 12>(.55, .7, .6, 1., 1., 1.4, 1.1, .9, 1.3, 1.6, .8, .6);
-  let layer = LMAP[clamp(id, 0, 20)]; let us = USC[layer]; var suv = uv * us; let gx = ux * us; let gy = uy * us;
+  let layer = LMAP[clamp(id, 0, 21)]; let us = USC[layer]; var suv = uv * us; let gx = ux * us; let gy = uy * us;
   let near = dist < 4. && q > 1.5 && id < 12;
   if (near) { // parallax: walk the baked height field a few steps
     let vt = vec3f(dot(V, T), dot(V, Bt), max(dot(V, N0), .25)); let scale = select(.006, .02, id == 4) * us * (1. - dist / 4.);
@@ -114,6 +114,13 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   else if (id == 18) { alb = vec3f(.01); rough = .05; metal = 0.; N = N0; }
   else if (id == 19) { let cell = vec2f(ex % 4., floor(ex / 4.) + 4.); let s = textureSampleLevel(atlas, Ats, (cell + clamp(fract(uv * vec2f(1., 1.)), vec2f(.01), vec2f(.99))) / vec2f(4., 10.), 0.).rgb; alb = s * s * col.rgb * .75 * mix(1., .35, smoothstep(.45, .75, n2.x)); rough = .85; metal = 0.; if (gm > 0.) { alb = mix(alb, vec3f(.05, .07, .02), gm); } }
 
+  if (id == 21) { // standing water: black, with a skin of dust, rings under every drip and around your legs
+    let t = time; let w1 = textureSampleLevel(N3, Vs, vec3f(ap.x * .21, t * .035, ap.z * .21), 0.).xy - .5; let w2 = textureSampleLevel(N3, Vs, vec3f(ap.z * .8, t * .09, ap.x * .8), 0.).zw - .5; var s = w1 * .035 + w2 * .02;
+    let me = wp.xz - cam.xz; let md = max(length(me), .05); let wade = gl(G, 22).w; s += me / md * cos(md * 17. - t * 9.) * exp(-md * 1.15) * .22 * (wade + .06);
+    for (var k = 0; k < 2; k++) { let g2 = ap.xz * .42 + f32(k) * 7.37; let ce = floor(g2); let ph = t * .33 + hash1(vec3f(ce, 3.)); let o = vec2f(hash1(vec3f(ce, floor(ph))), hash1(vec3f(ce, floor(ph) + 41.))) * .5 + .25; let v = (fract(g2) - o) / .42; let r = length(v) + .001; let a = fract(ph); let b = r - a * 1.1; s += v / r * sin(b * 42.) * exp(-b * b * 90.) * .16 * (1. - a) * smoothstep(1.05, .5, r); }
+    let skin = smoothstep(.5, .85, n1.x * .6 + n2.y * .34 + n3.z * .14) * .6; alb = mix(vec3f(.010, .014, .012), mix(vec3f(.075, .066, .045), vec3f(.05, .075, .022), saturate(f.growth)), skin * .55); rough = mix(.045, .2, skin); metal = 0.; h = 1.; trans = 0.;
+    N = normalize(vec3f(-s.x * (1. - skin * .6), 1., -s.y * (1. - skin * .6)));
+  }
   if (id == 20) { // signs: enamel, printed letters, some lit from inside
     let ink = textureSampleGrad(atlas, Ats, uv, ux, uy).r; let dark = ex > .5 && ex < 1.5; let wear = smoothstep(.5, .72, n2.x * .7 + n3.y * .4) * min(filth, 1.2);
     let c = select(vec3f(.62, .6, .52), vec3f(.02), dark); alb = mix(col.rgb, c, ink * (1. - wear * .5)) * (1. - wear * .6); rough = .5; metal = 0.; N = N0;
@@ -121,7 +128,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   }
   alb = min(alb, vec3f(.62)); // nothing on board is whiter than old paint
   // ---- lighting
-  let nv = max(dot(N, V), .02); let al = max(rough * rough, .006); let F0 = mix(vec3f(.04), alb, metal); let dif = alb * (1. - metal); var Lo = vec3f(0.);
+  let nv = max(dot(N, V), .02); let al = max(rough * rough, .006); let F0 = mix(vec3f(select(.04, .17, id == 21)), alb, metal); let dif = alb * (1. - metal); var Lo = vec3f(0.);
   let inW = gl(G, 5).xyz; let we = smoothstep(vec3f(0.), vec3f(1.5), wp - inW) * smoothstep(vec3f(0.), vec3f(1.5), inW + WIN - wp); let win = we.x * we.y * we.z;
   var occ = col.a * mix(.45, 1., smoothstep(0., .5, h)); occ *= 1. - .55 * win * textureSampleLevel(vox, Vs, (wp + N0 * .42) / WIN, 0.).a;
   let sp = (wp + N0 * .34) / WIN; let c0 = textureSampleLevel(sh0, Vs, sp, 0.); let c1 = textureSampleLevel(sh1, Vs, sp, 0.); let c2 = textureSampleLevel(sh2, Vs, sp, 0.); let sky = gl(G, 22).rgb;
@@ -129,7 +136,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   Lo += dif * irr * occ; if (trans > 0.) { Lo += dif * trans * .7 * mix(sky, shEval(c0, c1, c2, -N, 2.), win); }
   // ambient specular; smooth surfaces trace the voxel field for a real reflection
   let R = reflect(-V, N); var spec = mix(sky, shSpec(c0, c1, c2, R, mix(2.6, 1., rough)), win);
-  if (rough < .35 && q > .5 && dist < 14. && win > .5) { var t = .3; let j = ign(frag.xy); t += j * .15; for (var i = 0; i < 16; i++) { let p = wp + N0 * .12 + R * t; let v = textureSampleLevel(vox, Vs, p / WIN, 0.); if (v.a > .5) { let r3 = (p - R * .3) / WIN; let s = v.rgb / v.a * shSpec(textureSampleLevel(sh0, Vs, r3, 0.), textureSampleLevel(sh1, Vs, r3, 0.), textureSampleLevel(sh2, Vs, r3, 0.), R, 1.5); spec = mix(s, spec, smoothstep(.1, .35, rough)); break; } t += .16 + t * .16; } }
+  if (rough < .35 && (q > .5 || id == 21) && dist < 14. && win > .5) { var t = .3; let j = ign(frag.xy); t += j * .15; for (var i = 0; i < 16; i++) { let p = wp + N0 * .12 + R * t; let v = textureSampleLevel(vox, Vs, p / WIN, 0.); if (v.a > .5) { let r3 = (p - R * .3) / WIN; let s = v.rgb / v.a * shSpec(textureSampleLevel(sh0, Vs, r3, 0.), textureSampleLevel(sh1, Vs, r3, 0.), textureSampleLevel(sh2, Vs, r3, 0.), R, 1.5); spec = mix(s, spec, smoothstep(.1, .35, rough)); break; } t += .16 + t * .16; } }
   let ab = vec4f(-1., -.0275, -.572, .022) * rough + vec4f(1., .0425, 1.04, -.04); let a4 = min(ab.x * ab.x, exp2(-9.28 * nv)) * ab.x + ab.y; let env = F0 * (-1.04 * a4 + ab.z) + (1.04 * a4 + ab.w); Lo += spec * env * occ;
   // lamps
   let nd = i32(gl(G, 20).y); let jit = ign(frag.xy + 5.588238 * g7.z);

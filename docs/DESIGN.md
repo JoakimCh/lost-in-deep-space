@@ -4,6 +4,10 @@
 
 Bleak, slow and strangely beautiful. There is no quest marker, and danger is local: signposted, avoidable, and it can be ended. The pull is always the next doorway. Survival exists to give walking a rhythm: go out, find parts, come back, sleep.
 
+**Floods.** `floodAt` in `plan.js` picks the sections; ladders, dead rooms and stations stay dry. Water is one quad per room in the shared material (`WATER`), separate from the room mesh, so its level can sink while the pump runs (`world.drain`). Loot under the surface cannot be seen or taken until then. `save.dry` remembers drained sections.
+
+**Hideouts live.** `save.dens` holds when each was last left. After five ship hours something small has changed; a can left there is answered with something useful. Who answers is never shown.
+
 **The premise.** He wakes from cryo-sleep 118 years after everybody else was released. The pod gives no reason and no fault code, and he does not know what happened. Why he was left, and why now, is deliberately open and should stay consistent with that.
 
 **Is he alone?** Never answered. The game only leaves signs: a mug still warm, a terminal used three hours ago, fresh tally marks, a door you left open now closed, footsteps, knocks that answer you, and a light walking along the far wall of the Hollow that goes out when you point your lamp at it. `Game.hint()` schedules them minutes apart.

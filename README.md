@@ -36,6 +36,10 @@ Power, air, water and heat run down slowly. Any matching machine on the ship res
 
 Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks; that is also where you wake if things go badly. Moths, beetles, cockroaches and spiders of all sizes are harmless, whatever they look like. Rats are food. Crouch to catch them and cook them on a hot plate.
 
+**Flooded sections.** Some sections stand in shin-deep black water, held in by raised sills at the doors. It is cold, slow and loud to wade through, but the creatures will not enter it. Every flooded section has a pump room: fit a gasket to drain it, and pick up what sank.
+
+**Hideouts.** Somebody uses them while you are away. You can leave food.
+
 **Nests.** Some rotten sections have been taken over by something that lays eggs. Nobody was left to put up signs: broken shells and claw marks are the only warning. The creatures hunt by sound: crouch, or shut a door, because they cannot open one. Armouries hold pistols, submachine guns and a few rounds; there is one a section from your pod. Kill the big one and clear the eggs in her room, and the section is safe for good. Most of the ship has none of this, so you can also walk around it.
 
 Plan boards at the crossings copy a whole section onto your map, with every room named and coloured by use.

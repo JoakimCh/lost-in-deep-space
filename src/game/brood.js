@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu'
 import { Geo, M, curve } from '../ship/geo.js'
 import { Rng, DECK } from '../ship/core.js'
 import { eggshell } from '../ship/props.js'
-import { sectionName } from '../ship/plan.js'
+import { wetRoom, sectionName } from '../ship/plan.js'
 import { toGeometry } from './world.js'
 import { Herd } from './fauna.js'
 
@@ -44,7 +44,7 @@ export class Brood {
   pass(k, a) { const o = this.w.doors.get(k); return o && (!o.leaf || o.t > .5 && !((o.kind === 'stuck' || o.kind === 'vent') && a.big)) ? o : null }
   // First doorway on the way to the player, through open doors only. null: no way in.
   path(a, from, to, deep = 6) {
-    if (from.id === to.id) return []; const q = [[from, null, 0]], seen = new Set([from.id]); while (q.length) { const [r, first, n] = q.shift(); if (n >= deep) continue; for (const [k, m] of this.w.others(r)) { if (!k || !m || seen.has(m.id)) continue; const o = this.pass(k, a); if (!o) continue; seen.add(m.id); const f = first || o; if (m.id === to.id) return [f, n + 1]; q.push([m, f, n + 1]) } } return null
+    if (from.id === to.id) return []; const q = [[from, null, 0]], seen = new Set([from.id]); while (q.length) { const [r, first, n] = q.shift(); if (n >= deep) continue; for (const [k, m] of this.w.others(r)) { if (!k || !m || seen.has(m.id) || wetRoom(m)) continue; /* they do not go into water */ const o = this.pass(k, a); if (!o) continue; seen.add(m.id); const f = first || o; if (m.id === to.id) return [f, n + 1]; q.push([m, f, n + 1]) } } return null
   }
   route(a, room, here, near, dt) { if (!near) return a.way = null; if ((a.wt = (a.wt || 0) - dt) > 0 && a.wr === room.id && a.wh === here.id) return a.way; a.wt = .2; a.wr = room.id; a.wh = here.id; return a.way = this.path(a, room, here) } // five times a second is plenty
   walk(a, dt, speed, tg, room) {

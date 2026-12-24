@@ -2,7 +2,7 @@
 import { SECT, CELL } from './core.js'
 import { M } from './geo.js'
 import { layout, roomAt } from './layout.js'
-import { ROOMNAME, sectionName, districtOf, DISTRICTS } from './plan.js'
+import { nameOf, ROOMNAME, sectionName, districtOf, DISTRICTS } from './plan.js'
 
 export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:\'?!+ ←→↑↓' // 16 per row in the atlas
 const AT_W = 1024, AT_H = 2560, GW = 64, GH = 128, GY = 2048
@@ -25,7 +25,7 @@ export function routes(room, doors) {
   const best = new Map(), dist = new Map([[room.i, 0]]), q = [] // breadth first from every door at once keeps "nearest door" right
   for (const d of doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b), n = a === room.i ? b : a, o = a === room.i ? d.b : d.a; if (n >= 0) q.push([n, d, 1]); else for (const s of adj.get(room.i) || []) if (typeof s === 'string' && s) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); if (s === 'BRIDGE' ? roomAt(...o)?.type === 'bridge' : s === sectionName(ox, room.cy, oz)) if (!best.has(s)) best.set(s, { d, n: 1, far: 1 }) } }
   while (q.length) {
-    const [i, d, n] = q.shift(); if (dist.has(i)) continue; dist.set(i, n); const t = L.rooms[i].type, nm = ROOMNAME[t]; if (nm && !best.has(nm)) best.set(nm, { d, n, t })
+    const [i, d, n] = q.shift(); if (dist.has(i)) continue; dist.set(i, n); const t = L.rooms[i].pump ? 'ladder' : L.rooms[i].type, nm = nameOf(L.rooms[i]); if (nm && !best.has(nm)) best.set(nm, { d, n, t })
     for (const k of adj.get(i) || []) if (typeof k === 'string') { if (k && !best.has(k)) best.set(k, { d, n: n + 1, far: 1 }) } else if (!dist.has(k)) q.push([k, d, n + 1])
   }
   return [...best].map(([name, v]) => ({ name, ...v, rank: v.far ? 3.5 : RANK.indexOf(v.t) < 0 ? 40 : RANK.indexOf(v.t) + v.n * .8 })).sort((a, b) => a.rank - b.rank)
