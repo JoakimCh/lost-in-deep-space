@@ -1,5 +1,7 @@
 # Lost in Deep Space
 
+**[▶ Play it in your browser](https://joakimch.github.io/lost-in-deep-space/)** (phone or desktop, needs WebGPU)
+
 You wake up alone aboard the *Erebos*, a derelict eight kilometres long. It has been silent for a century, and something has been growing in it ever since. Keep four things running, eat what you can catch, and see how far the corridors go.
 
 A first-person, mindful exploration and survival game built with **Three.js and WebGPU**. No image, model or sound files: every surface, room, creature and noise is generated.
