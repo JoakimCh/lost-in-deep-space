@@ -1,5 +1,6 @@
 // Furniture and machinery. Each prop is built in a local frame: x along the wall, y up, z into the room, origin on the floor at the wall.
 import { M, V, curve } from './geo.js'
+import { text } from './signs.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER } = M
 const DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], RED = [.9, .25, .18], YEL = [1.2, .85, .25], TEAL = [.55, .85, .8], OLIVE = [.8, .85, .55], COPPER = [1.5, .85, .55]
 
@@ -93,6 +94,29 @@ export function clutter(c, x, y, z, w, d, n) { // small things on a surface
   g.solid = true
 }
 
+// The four machines he keeps alive share a control cabinet; what stands beside it tells them apart from across the room.
+const machineBody = {
+  power(c, col) { // a generator: wound copper between ribs, three porcelain insulators
+    const { g } = c; g.set(PANEL, col, { rust: .7 }).cyl([-.3, .75, .55], [-.05, .75, .55], .46, .46, 26).cyl([.95, .75, .55], [1.15, .75, .55], .46, .46, 26); g.set(STEEL, DARK, { rust: .6 }).cyl([-.05, .75, .55], [.95, .75, .55], .36, .36, 26); g.cyl([1.15, .75, .55], [1.3, .75, .55], .2, .16, 18)
+    g.set(STEEL, [3.2, 1.45, .7], { rust: .15 }); for (let i = 0; i < 3; i++) for (let k = 0; k < (g.low ? 2 : 4); k++) g.cyl([.02 + i * .31 + k * (g.low ? .11 : .055), .75, .55], [.02 + i * .31 + k * (g.low ? .11 : .055) + (g.low ? .1 : .048), .75, .55], .41, .41, 26)
+    for (const x of [-.1, .85]) g.set(STEEL, DARK, { rust: .9 }).slab(x, .16, .3, x + .12, .5, .8, .01)
+    for (let i = 0; i < 3; i++) { const x = .1 + i * .32; g.set(CERAMIC, [1.5, 1.35, 1.1], { rust: .1 }).lathe(x, 1.12, .55, [[.05, 0], [.1, .03], [.05, .07], [.09, .1], [.045, .14], [.08, .17], [.03, .21], [0, .22]], 16); g.set(STEEL, [3, 1.4, .7], { rust: .2 }); pipe(c, [[x, 1.33, .55], [x, 1.62, .5], [x, c.H, .2 + i * .06]], .018, COPPER) }
+  },
+  air(c, col) { // a scrubber: a fan behind a guard, and a wide duct going up
+    const { g } = c; g.set(PANEL, col, { rust: .7 }).slab(-.28, .16, .12, 1.25, 1.62, .8, .04); g.set(STEEL, [.25, .26, .27], { rust: .3 }).cyl([.48, .88, .78], [.48, .88, .815], .6, .6, 30); g.solid = false; g.set(STEEL, [1.2, 1.2, 1.15], { rust: .5 }); for (let i = 0; i < 6; i++) { const a = i * 1.047 + .3; g.push().move(.48, .88, .83).rotZ(a); g.push().move(.31, 0, 0).rotX(.5); g.box(0, 0, 0, .46, .19, .012, .004); g.pop(); g.pop() } g.cyl([.48, .88, .82], [.48, .88, .88], .09, .07, 16)
+    g.set(STEEL, [.8, .8, .8], { rust: .7 }); for (const R of g.low ? [.22, .42, .61] : [.15, .27, .38, .5, .61]) { const p = []; for (let i = 0; i <= 26; i++) p.push([.48 + Math.cos(i * .2417) * R, .88 + Math.sin(i * .2417) * R, .92]); g.tube(p, R > .6 ? .018 : .007, R > .6 ? 7 : 4) } for (let i = 0; i < 4; i++) { const a = i * .785; g.cyl([.48 + Math.cos(a) * .61, .88 + Math.sin(a) * .61, .92], [.48 - Math.cos(a) * .61, .88 - Math.sin(a) * .61, .92], .008, .008, 5) } g.solid = true
+    g.set(PANEL, [.75, .8, .8], { rust: .6 }).slab(.1, 1.62, .18, .86, c.H, .66, .02); g.set(STEEL, DARK, { rust: .7 }); for (let y = 2; y < c.H; y += .7) g.slab(.06, y, .14, .9, y + .05, .7, .008)
+  },
+  water(c, col) { // a pump: two pressure vessels and a sight glass with something still in it
+    const { g, r } = c; for (const x of [.05, .9]) { g.set(PANEL, col, { rust: .7 }).lathe(x, .16, .5, [[.2, 0], [.34, .05], [.36, .14], [.36, 1.12], [.33, 1.24], [.22, 1.33], [0, 1.37]], 24); g.set(STEEL, [1, .95, .9], { rust: .8 }); for (const y of [.42, 1.1]) g.cyl([x, y, .5], [x, y + .05, .5], .375, .375, 24); pipe(c, [[x, 1.5, .5], [x, 1.85, .45], [.47, 1.85, .4]], .05, COPPER) }
+    pipe(c, [[.47, 1.85, .4], [.47, c.H, .3]], .07); const y = r.r(.35, .75); g.solid = false; g.set(GLOW, [.05, .3, .5], { ex: 1, rust: 0, grow: 0 }).cyl([.47, .5, .84], [.47, .5 + y, .84], .032, .032, 12); g.set(GLOW, [.02, .035, .045], { ex: 1, rust: 0, grow: 0 }).cyl([.47, .5 + y, .84], [.47, 1.38, .84], .032, .032, 12); g.set(STEEL, [2.2, 1.6, .8], { rust: .2 }); for (const q of [.44, 1.36]) g.cyl([.47, q, .84], [.47, q + .07, .84], .05, .05, 12).cyl([.47, q + .035, .84], [.47, q + .035, .5], .02, .02, 8); for (const s of [-1, 1]) g.cyl([.47 + s * .045, .5, .87], [.47 + s * .045, 1.38, .87], .006, .006, 5); g.solid = true
+  },
+  heat(c, col) { // an exchanger: a block of fins with a red heart
+    const { g } = c; g.set(STEEL, DARK, { rust: .7 }).slab(-.28, .16, .12, 1.25, .34, .9, .02).slab(-.28, 1.36, .12, 1.25, 1.5, .9, .02); g.set(GLOW, [1.1, .24, .04], { ex: 1, rust: 0, grow: 0 }).slab(-.2, .36, .42, 1.17, 1.34, .6, .01)
+    g.set(PANEL, col, { rust: .8 }); const n = g.low ? 13 : 19; for (let i = 0; i < n; i++) { const x = -.25 + i * 1.46 / (n - 1); g.slab(x, .34, .14, x + .022, 1.36, .88, .004) } g.set(STEEL, [3, 1.4, .7], { rust: .2 }); for (const y of [.55, .85, 1.15]) g.cyl([-.27, y, .8], [1.24, y, .8], .022, .022, 9)
+    c.lamp([.5, .85, 1.15], [.9, .26, .06], 1, 3.4); pipe(c, [[.1, 1.5, .5], [.1, c.H, .4]], .09); pipe(c, [[.85, 1.5, .5], [.85, 1.95, .5], [1.3, 1.95, .3], [1.3, c.H, .3]], .06, COPPER)
+  }
+}
 export const PROPS = {
   terminal(c) { // desk with CRT computer
     const { g, r } = c, on = r.chance(.6); g.collide = true
@@ -250,10 +274,8 @@ export const PROPS = {
     const { g, r } = c; kind = kind || r.pick(['power', 'air', 'water', 'heat'])
     const col = { power: YEL, air: TEAL, water: [.5, .65, .95], heat: [1, .5, .3] }[kind]; g.collide = true
     g.set(STEEL, DARK, { rust: .8 }).slab(-1.35, 0, .05, 1.35, .16, 1.15, .02); g.set(PANEL, col, { rust: .8 }).slab(-1.25, .16, .1, -.35, 1.5, .95, .04); g.collide = false; g.hit(0, .8, .6, 2.6, 1.6, 1)
-    g.set(PANEL, col, { rust: .85 }).cyl([-.3, .75, .55], [1.1, .75, .55], .44, .44, 28); g.set(STEEL, [1.1, 1, .9], { rust: .8 }); for (const x of [-.2, .15, .5, .85]) g.cyl([x, .75, .55], [x + .05, .75, .55], .48, .48, 28)
-    g.cyl([1.1, .75, .55], [1.25, .75, .55], .25, .2, 20); for (let i = 0; i < 10; i++) { const a = i * .628; g.set(STEEL, [1.3, 1.2, 1.1], { rust: .7 }).cyl([1.1, .75 + Math.sin(a) * .36, .55 + Math.cos(a) * .36], [1.13, .75 + Math.sin(a) * .36, .55 + Math.cos(a) * .36], .025, .025, 6) }
-    for (const x of [-.1, .75]) g.set(STEEL, DARK, { rust: .9 }).slab(x, .16, .3, x + .12, .5, .8, .01)
-    pipe(c, [[.35, 1.2, .55], [.35, 2, .55], [1.3, 2, .3], [1.3, c.H, .3]], .08); pipe(c, [[.7, 1.2, .5], [.7, 1.7, .4], [-.7, 1.7, .4], [-.7, 1.5, .4]], .045, COPPER)
+    machineBody[kind](c, col)
+    text(g, { power: 'POWER', air: 'AIR', water: 'WATER', heat: 'HEAT' }[kind], -.8, .6, .955, .15, col.map(v => v * .3), { ink: 0, width: .66 })
     g.set(STEEL, DARK, { ao: .4 }).slab(-1.15, .85, .95, -.45, 1.4, .96, .003); gauge(c, -1, 1.25, .99); gauge(c, -.8, 1.25, .99); lights(c, -1.1, .95, .96, 8, 3, .06, .05); valve(c, -.55, 1.05, 1.08, .09)
     dangling(c, [-.4, 1.4, .98], .8, 4); cable(c, [-1.2, 1.4, .3], [-1.4, c.H - .1, .1], .2, .03); c.use('machine', [-.8, 1.1, 1], { kind })
     if (r.chance(.4)) c.surf([.3, .18, 1.08])
