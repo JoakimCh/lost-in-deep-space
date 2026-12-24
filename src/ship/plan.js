@@ -28,9 +28,17 @@ const PROGRAMS = {
 export const SIZE = { quarters: [1, 2, 2, 2], closet: [1, 1, 1, 1], washroom: [1, 1, 1, 2], storage: [2, 3, 2, 3], utility: [1, 2, 2, 3], hydro: [2, 3, 2, 3], medbay: [2, 3, 2, 2], shaftroom: [1, 1, 1, 2] } // filler: w and d ranges in cells
 export function programsFor(sx, sy, sz, r) { // one program per block
   const T = PROGRAMS[districtOf(sx, sy, sz)], out = []; for (let i = 0; i < 4; i++) { const w = {}; for (const k in T) w[k] = T[k][0] * (out.includes(k) ? .25 : 1); out.push(r.weighted(w)) }
+  if (isTown(sx, sy, sz)) { out[0] = out[0] === 'town' ? out[0] : 'town'; out[3] = 'town2' }
   if (sx === 0 && sy === 25 && sz === VOID_Z) out[2] = 'waking' // the bay you wake up in
   if (sx === 1 && sy === 25 && sz === VOID_Z) out[3] = 'security' // the first armoury is one section from your pod
-  return out.map(k => k === 'waking' ? P([['cryo', 4, 2], ['medbay', 2, 2], ['washroom', 1, 2], ['quarters', 2, 1]], { office: 2, quarters: 2, storage: 1 }) : (T[k] || PROGRAMS.command[k])[1])
+  return out.map(k => k === 'town' ? P([['diner', 3, 3], ['lounge', 2, 2], ['washroom', 1, 2]], { quarters: 3, storage: 1 }) : k === 'town2' ? P([['library', 3, 2], ['gym', 3, 2], ['chapel', 2, 2]], { lounge: 2, quarters: 2, office: 1 }) : k === 'waking' ? P([['cryo', 4, 2], ['medbay', 2, 2], ['washroom', 1, 2], ['quarters', 2, 1]], { office: 2, quarters: 2, storage: 1 }) : (T[k] || PROGRAMS.command[k])[1])
+}
+// The town: neighbourhoods where people went after their watch. The first is a short walk towards the bow from the pod.
+export const isTown = (sx, sy, sz) => (sz === VOID_Z || sz === -VOID_Z - 1 || hashf(sz, 163) < .25) && districtOf(sx, sy, sz) === 'habitat' && (sx >> 1 === 1 && sy >> 2 === 6 && sz === VOID_Z || hashf(sx >> 1, sy >> 2, sz, 161) < .2)
+// Halls four decks high against the hull. `at` is the deck counted from its floor.
+export function giantAt(sx, sy, sz) {
+  if (sz !== HULL_Z && sz !== -HULL_Z - 1 || sy < 4) return null; const b = sy & ~3; if (b + 3 >= DECKS || Math.abs(sx) > SX || hashf(sx, b, sz, 171) > .3) return null
+  const w = 8 + hash(sx, b, sz, 172) % 5, d = sz > 0 ? 5 : 4; return { type: new Rng(hash(sx, b, sz, 173)).weighted({ dock: 5, cargobay: 3, works: 2 }), at: sy - b, x: (12 - w) >> 1, z: sz > 0 ? 7 : 0, w, d, seed: hash(sx, b, sz, 174) }
 }
 const mod = (a, n) => ((a % n) + n) % n
 // Rows run outward from the Hollow: people live by the view, freight and engines sit against the hull, low down and aft.
@@ -41,7 +49,7 @@ const BY_ROW = [
 ]
 export function districtOf(sx, sy, sz) {
   if (sz >= -VOID_Z && sz < VOID_Z) return 'habitat'
-  const bx = sx >> 1, by = sy >> 2; if (bx === 0 && by === 6 && sz === VOID_Z) return 'habitat'
+  const bx = sx >> 1, by = sy >> 2; if ((bx === 0 || bx === 1) && by === 6 && sz === VOID_Z) return 'habitat'
   const w = { ...BY_ROW[Math.min(4, rowOf(sz))] }
   if (sy < 14) { w.engineering = (w.engineering || 0) + 4; w.cargo = (w.cargo || 0) + 3 } if (sy > 46) w.command = (w.command || 0) + 6
   if (sx < -SX * .6) w.engineering = (w.engineering || 0) + 6
@@ -106,7 +114,7 @@ export const padAt = (sx, sy, sz) => !(sz >= -VOID_Z && sz < VOID_Z) && padsIn(s
 export const isStation = (sx, sy, sz) => sy > 0 && mod(sx, 4) === 0 && mod(sy, 5) === 0 && Math.abs(sx) <= SX && (sz === VOID_Z || sz === -VOID_Z - 1)
 // What a room is for, in seven groups. The map, the plan boards and the legend all use these.
 export const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'], odd: ['Not on any plan', '#7a6414'] }
-const GROUP = { way: 'corridor bridge ladder lift', live: 'quarters lounge washroom shower laundry gym school library chapel', food: 'galley kitchen freezer mess hydro garden', tech: 'pad valves datahall utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation', odd: 'hearth modelroom clockroom quiet specimens upside phones tank' }, CAT = {}
+const GROUP = { way: 'corridor bridge ladder lift', live: 'cinema mall diner quarters lounge washroom shower laundry gym school library chapel', food: 'galley kitchen freezer mess hydro garden', tech: 'pad dock works valves datahall utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'cargobay storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation', odd: 'hearth modelroom clockroom quiet specimens upside phones tank' }, CAT = {}
 for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
 export const catOf = type => CATS[CAT[type]] || CATS.store
 // Every section wears its age differently. Rooms join in most of the time.
@@ -117,5 +125,5 @@ export function moodOf(room) {
 export const ROOMNAME = {
   corridor: '', quarters: 'BUNKS', washroom: 'WASHROOM', galley: 'GALLEY', kitchen: 'KITCHEN', freezer: 'FREEZER', lounge: 'LOUNGE', closet: 'LOCKER', shaftroom: 'SHAFT', storage: 'STORES', utility: 'UTILITY', medbay: 'MEDBAY', lab: 'LAB', office: 'OFFICE',
   engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', overlook: 'LOOKOUT', observation: 'VIEWPORT', bridge: 'BRIDGE', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', station: 'TRAM', chapel: 'CHAPEL', cryo: 'SUSPENSION',
-  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER', lift: 'LIFT', datahall: 'DATA HALL', valves: 'PLANT ROOM', hearth: 'LIVING ROOM', modelroom: 'MODEL ROOM', clockroom: 'CLOCKS', quiet: 'QUIET CHAMBER', specimens: 'SPECIMENS', upside: 'WRONG WAY UP', phones: 'EXCHANGE', tank: 'THE TANK'
+  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER', lift: 'LIFT', dock: 'DOCK', cargobay: 'CARGO BAY', works: 'MACHINE WORKS', diner: 'DINER', cinema: 'CINEMA', mall: 'ARCADE', datahall: 'DATA HALL', valves: 'PLANT ROOM', hearth: 'LIVING ROOM', modelroom: 'MODEL ROOM', clockroom: 'CLOCKS', quiet: 'QUIET CHAMBER', specimens: 'SPECIMENS', upside: 'WRONG WAY UP', phones: 'EXCHANGE', tank: 'THE TANK'
 }

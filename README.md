@@ -44,6 +44,8 @@ Terminals show levels and a plan of the whole sector; your own map fills in as y
 
 **Rooms that are on no plan.** Some plant rooms have a hatch behind the pipes, and some of those rooms have another. Terminals can show a camera elsewhere on the ship, point to the nearest lift or bunk, or let go of a door that has been held shut.
 
+**Bigger places.** Against the hull there are docks, cargo bays and machine halls four decks high, with stars behind the glass. Closer to the middle there are neighbourhoods with a diner, a cinema and an arcade of shops.
+
 **Test panel.** On the start menu and in the bag, while the game is being made: name a ship, change how much there is of things, jump to any kind of room, and note what is fun or boring.
 
 **Hideouts.** Somebody uses them while you are away. You can leave food.

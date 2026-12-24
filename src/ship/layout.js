@@ -1,6 +1,6 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
 import { OPT, hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
-import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE } from './plan.js'
+import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt } from './plan.js'
 import { DEPTH, ROOMY } from './odd.js'
 
 export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
@@ -23,7 +23,7 @@ function ladder(sx, sy, sz) {
 const HALLS = { habitat: ['mess', 'mess', 'library', 'garden'], farm: ['garden', 'garden', 'mess'], medical: ['garden'], science: ['datahall', 'datahall', 'library', 'reactor', 'garden'], command: ['datahall', 'library', 'mess'], engineering: ['reactor', 'machinehall', 'machinehall'], cargo: ['hold', 'hold', 'machinehall'] }
 // Two-deck hall whose lower deck is even, in one of the four blocks between the streets.
 function hall(sx, sy, sz) {
-  if (sy & 1 || inVoid(sz) || !sectorExists(sx, sy + 1, sz) || hashf(sx, sy, sz, 31) > .42) return null
+  if (sy & 1 || inVoid(sz) || !sectorExists(sx, sy + 1, sz) || hashf(sx, sy, sz, 31) > (isTown(sx, sy, sz) ? .92 : .42)) return null
   const r = new Rng(hash(sx, sy, sz, 32)), east = r.chance(.6), south = r.chance(.6)
   if (east && south && (isStation(sx, sy, sz) || isStation(sx, sy + 1, sz) || liftAt(sx, sz))) return null
   const w = east ? r.i(3, 5) : r.i(3, 4), d = south ? r.i(3, 4) : 3
@@ -82,11 +82,14 @@ function makeLayout(sx, sy, sz) {
   const up = ladder(sx, sy, sz), dn = ladder(sx, sy - 1, sz)
   if (up && dn && up.x === dn.x && up.z === dn.z) add('ladder', up.x, up.z, 1, 1, { up: 1, down: 1 })
   else { if (up) add('ladder', up.x, up.z, 1, 1, { up: 1, down: 0 }); if (dn) add('ladder', dn.x, dn.z, 1, 1, { up: 0, down: 1 }) }
-  const H = hall(sx, sy & ~1, sz)
+  const G = giantAt(sx, sy, sz), H = G ? null : hall(sx, sy & ~1, sz)
+  if (G) { // a hall four decks high: the upper ones only leave the space
+    if (G.at) { for (let b = 0; b < G.d; b++) for (let a = 0; a < G.w; a++) L.grid[at(G.x + a, G.z + b)] = -2 } else L.giant = add(G.type, G.x, G.z, G.w, G.d, { h: 4, seed: G.seed, giant: 1, open: sz > 0 ? 'z1' : 'z0', space: true })
+  }
   if (H) {
     if (sy & 1) { // upper half belongs to the hall below
       for (let b = 0; b < H.d; b++) for (let a = 0; a < H.w; a++) L.grid[at(H.x + a, H.z + b)] = -2
-    } else add(new Rng(H.seed).pick(HALLS[districtOf(sx, sy, sz)] || ['garden']), H.x, H.z, H.w, H.d, { h: 2 })
+    } else add(new Rng(H.seed).pick(isTown(sx, sy, sz) ? ['cinema', 'mall', 'mall'] : HALLS[districtOf(sx, sy, sz)] || ['garden']), H.x, H.z, H.w, H.d, { h: 2 })
   }
   if (isStation(sx, sy, sz)) add('station', 7, 6, 5, 2)
   const lift = liftAt(sx, sz) ? add('lift', 6, 6, 2, 2, { seed: hash(sx, sz, 777) }) : null
@@ -98,7 +101,7 @@ function makeLayout(sx, sy, sz) {
     if (bridge) r.doors.push(door(BRIDGE_CX, voidSide ? N - 1 : 0, BRIDGE_CX, voidSide ? N : -1, 'door'))
   }
   const hullSide = sz === HULL_Z ? 1 : sz === -HULL_Z - 1 ? 0 : -1
-  if (hullSide >= 0 && rng.chance(.7)) { const long = rng.chance(.35) // a viewport, or a promenade along the hull
+  if (hullSide >= 0 && !G && rng.chance(.7)) { const long = rng.chance(.35) // a viewport, or a promenade along the hull
     add('observation', long ? 2 : 4, hullSide ? N - 2 : 0, long ? 8 : 3, 2, { open: hullSide ? 'z1' : 'z0', space: true }) }
 
   // 2. corridors: random-cost shortest paths from every sector edge to a hub
@@ -116,7 +119,7 @@ function makeLayout(sx, sy, sz) {
   if (!ends.length) ends.push([hub[0], free(hub[0], hub[1] + 1) ? hub[1] + 1 : hub[1], null])
   if (voidSide >= 0 && L.rooms.some(r => r.type === 'overlook')) ends.push([MAIN, voidSide ? N - 3 : 2, null]) // always a street to the view
   if (hullSide >= 0 && L.rooms.some(r => r.type === 'observation')) ends.push([MAIN, hullSide ? N - 3 : 2, null])
-  if (lift) ends.push([6, MAIN, null])
+  if (lift) ends.push([6, MAIN, null]); if (L.giant) ends.push([MAIN, sz > 0 ? 6 : 4, null])
   for (let i = rng.i(1, 3); i--;) { // back alleys
     const x = rng.i(0, 11), z = rng.i(0, 11); if (free(x, z)) ends.push([x, z, null])
   }
@@ -165,7 +168,7 @@ function makeLayout(sx, sy, sz) {
     }
   })
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (free(x, z)) { let w = 1; while (w < 3 && free(x + w, z)) w++; add(w > 1 ? 'storage' : 'closet', x, z, w, 1) } // what is left along unbuilt streets
-  if (nestAt(sx, sy, sz)) { const q = L.rooms.filter(r => !['corridor', 'ladder', 'station', 'overlook', 'observation', 'lift'].includes(r.type)).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (q) { q.nest = 1; L.nest = q.i } }
+  if (nestAt(sx, sy, sz)) { const q = L.rooms.filter(r => !['corridor', 'ladder', 'station', 'overlook', 'observation', 'lift'].includes(r.type) && !r.giant).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (q) { q.nest = 1; L.nest = q.i } }
 
   if (hullSide >= 0) for (const q of L.rooms) if (q.h === 1 && !q.open && !NOPORT.includes(q.type) && (hullSide ? q.lz + q.d === N : q.lz === 0) && hashf(q.seed, 150) < .6) { q.open = hullSide ? 'z1' : 'z0'; q.space = true; q.port = hashf(q.seed, 152) < .3 ? 2 : 1 }
   if (padAt(sx, sy, sz)) { // whatever room was here, they gave it up for this
@@ -196,7 +199,7 @@ function makeLayout(sx, sy, sz) {
     if (fa === fb && !both && !rng.chance(.05)) continue
     par[fa] = fb
     const lad = L.rooms[a].type === 'ladder' || L.rooms[b].type === 'ladder'
-    door(ax, az, bx, bz, both || L.rooms[a].type === 'station' || L.rooms[b].type === 'station' ? 'open' : lift && (L.rooms[b] === lift) ? 'door' : lad ? 'open1' : rng.weighted({ door: 7, open1: 2, stuck: 1.6 }))
+    door(ax, az, bx, bz, both || L.rooms[a].type === 'station' || L.rooms[b].type === 'station' || L.rooms[a].giant && L.rooms[b].type === 'corridor' || L.rooms[b].giant && L.rooms[a].type === 'corridor' ? 'open' : lift && (L.rooms[b] === lift) ? 'door' : lad ? 'open1' : rng.weighted({ door: 7, open1: 2, stuck: 1.6 }))
   }
   if (!L.flood && OPT.odd) oddities(L, new Rng(hash(sx, sy, sz, 83)), door)
   secrets(L, new Rng(hash(sx, sy, sz, 81)), door) // own stream: adding these must not move any walls

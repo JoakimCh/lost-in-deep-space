@@ -11,13 +11,13 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 - **Teleporters** (built: transfer plates, `padsIn` in plan.js) throughout the ship: jump to a random place (perhaps with a wait before the next jump) or to one visited before. Fast travel, and a push towards new places.
 - **More room types** (built: odd.js, data halls): labs, large retro server rooms, cosy rooms, weird technical rooms with hatches leading on into specialised, stranger ones.
 - **Kitchens and freezer rooms** (built: `src/ship/food.js`). A freezer sits next to its kitchen where it can; seven in ten are still cold.
-- **Rooms asked for and not built yet:** dock and repair hall for smaller ships; truly huge cargo and heavy machinery halls in different sizes (today's cargo hold and machine hall are two decks at most); cinema; shopping mall; diner; hull windows where near stars drift past.
+- **Dock, cargo bays, machine works, cinema, arcade, diner, hull windows** (built: `giant.js`, `town.js`, `nearStars`). Still open: halls bigger than one section, and a crane a terminal can move.
 - **Terminals** (built: camera, find, doors; a crane is still open) with different things on their screens, some able to operate equipment.
 - **Seeds and options** (built: the test panel, `src/game/dev.js`), perhaps only during development, to try out what is fun.
 
 ## More to discover
 - **Lives in the rooms.** Follow one crew member through cabin, workplace, notes and locker. Personal stories only, nothing about why he was left asleep.
-- **Spacewalks.** Suit up at an airlock and cross the hull to sections that cannot be reached from inside. Near silence, breathing, stars.
+- **Spacewalks.** (The owner likes this, but not for now.) Suit up at an airlock and cross the hull to sections that cannot be reached from inside. Near silence, breathing, stars.
 - **Zero-gravity sections.** Float through rooms of drifting objects and water drops.
 - **The great garden.** A rare, huge, overgrown hall with its own rain. Somewhere beautiful to rest.
 
