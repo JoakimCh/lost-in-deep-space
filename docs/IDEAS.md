@@ -19,7 +19,7 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 - **Lives in the rooms.** Follow one crew member through cabin, workplace, notes and locker. Personal stories only, nothing about why he was left asleep.
 - **Spacewalks.** (The owner likes this, but not for now.) Suit up at an airlock and cross the hull to sections that cannot be reached from inside. Near silence, breathing, stars.
 - **Zero-gravity sections.** Float through rooms of drifting objects and water drops.
-- **The great garden.** A rare, huge, overgrown hall with its own rain. Somewhere beautiful to rest.
+- **The great garden** (built: `arbor` in giant.js). A rare, huge, overgrown hall with its own rain. Somewhere beautiful to rest.
 
 ## Atmosphere
 - **Music you find.** Tapes and a small player, with quiet generated music.

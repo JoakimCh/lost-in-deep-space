@@ -55,6 +55,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   kitchen: [TILE, TILE, ['cold'], {}, {}],
   freezer: [TREAD, PANEL, ['cold'], {}, {}],
   dock: [TREAD, STEEL, ['cold'], {}, {}],
+  arbor: [DIRT, PANEL, ['warm'], {}, {}],
   cargobay: [TREAD, STEEL, ['sodium'], {}, {}],
   works: [TREAD, STEEL, ['sodium'], {}, {}],
   diner: [TILE, PANEL, ['warm'], {}, {}],
@@ -93,7 +94,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const T = room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
   const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25, bridge: 1.2, overlook: 1.4 }[room.type] ?? 1
-  const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, (f.growth * lushMul + (room.type === 'garden' ? .35 : condName === 'green' ? .42 : 0)) * cond.plants); f.flesh = cond.flesh; f.wet *= cond.wet; return f }
+  const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, (f.growth * lushMul + (room.type === 'garden' || room.type === 'arbor' ? .35 : condName === 'green' ? .42 : 0)) * cond.plants); f.flesh = cond.flesh; f.wet *= cond.wet; return f }
   const wet = wetRoom(room); let small = 0; const lamps = [], uses = [], surfs = [], holes = [], glowBudget = { n: 0 }
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = room.type === 'hearth' ? [.78, .46, .28] : room.type === 'freezer' ? [1.05, 1.15, 1.22] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
@@ -103,7 +104,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { uses.push({ t, p: g.pt(p), n: uses.length, ...data }) },
     surf(p) { surfs.push(g.pt(p)) },
-    plant(p, s) { plant(p, s) }
+    plant(p, s, kind) { plant(p, s, kind) },
+    vine(p, len) { vine(p, len) }
   }
 
   // ---- organic growth ------------------------------------------------------------------------
@@ -261,7 +263,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   else {
     if (isLadder && room.down) { for (const [x0, z0, x1, z1] of [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]]) { flat(0, 1, x0, z0, x1, z1, st[0], [.9, .9, .9], { rust: .7 }); g.hit((x0 + x1) / 2, -.12, (z0 + z1) / 2, x1 - x0, .24, z1 - z0) } for (const [x, z, sx, sz] of [[W / 2, hole[1], 1.2, .1], [W / 2, hole[3], 1.2, .1], [hole[0], D / 2, .1, 1.2], [hole[2], D / 2, .1, 1.2]]) g.set(PANEL, [1.2, .85, .2], { rust: .9 }).box(x, -.09, z, sx, .24, sz, .01) } else {
       const tint = room.type === 'hearth' ? [.42, .25, .15] : st[0] === TILE ? [.9, .92, .9] : st[0] === PANEL ? [.45, .43, .4] : [.85, .85, .85]
-      if (corr) { const X = room.along === 'x'; if (X) { flat(0, 1, 0, 0, W, D / 2 - .45, TREAD, tint); flat(0, 1, 0, D / 2 - .45, W, D / 2 + .45, GRATE, tint); flat(0, 1, 0, D / 2 + .45, W, D, TREAD, tint) } else { flat(0, 1, 0, 0, W / 2 - .45, D, TREAD, tint); flat(0, 1, W / 2 - .45, 0, W / 2 + .45, D, GRATE, tint); flat(0, 1, W / 2 + .45, 0, W, D, TREAD, tint) } } else flat(0, 1, 0, 0, W, D, st[0], tint, { grow: room.type === 'garden' ? 1 : .5 })
+      if (corr) { const X = room.along === 'x'; if (X) { flat(0, 1, 0, 0, W, D / 2 - .45, TREAD, tint); flat(0, 1, 0, D / 2 - .45, W, D / 2 + .45, GRATE, tint); flat(0, 1, 0, D / 2 + .45, W, D, TREAD, tint) } else { flat(0, 1, 0, 0, W / 2 - .45, D, TREAD, tint); flat(0, 1, W / 2 - .45, 0, W / 2 + .45, D, GRATE, tint); flat(0, 1, W / 2 + .45, 0, W, D, TREAD, tint) } } else flat(0, 1, 0, 0, W, D, st[0], tint, { grow: room.type === 'garden' || room.type === 'arbor' ? 1 : .5 })
       g.hit(W / 2, -.15, D / 2, W, .3, D)
     }
     const ch = isLadder && room.up ? [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]] : [[0, 0, W, D]]
@@ -272,13 +274,13 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       if (room.along === 'z') for (let z = 2; z < D; z += 2) g.set(STEEL, [.8, .78, .75], { rust: .85 }).slab(T, H - .14, z - .06, W - T, H, z + .06, .015)
       const alongX = room.along ? room.along === 'x' : W >= D, L = alongX ? W : D, Q = alongX ? D : W, P = (s, y, t) => alongX ? [s, y, t] : [t, y, s]
       for (let i = r.i(corr ? 3 : 1, corr ? 6 : 4); i--;) { const R = r.pick([.03, .05, .08, .13]), t = T + .15 + r.f() * (Q - 2 * T - .3); pipe(c, [P(0, H - .16 - R, t), P(L, H - .16 - R, t)], R, r.pick([[.7, .7, .72], [.7, .7, .72], [1.4, .8, .5], [.9, .5, .35], [.55, .85, .8]]), r.chance(.3) ? PANEL : STEEL) }
-      for (let i = Math.ceil(W * D / 9); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (!r.chance(cond.broken)) continue; if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
+      for (let i = Math.ceil(W * D / (room.giant ? 26 : 9)); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (!r.chance(cond.broken)) continue; if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
     }
     for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s)
     if (isLadder) buildLadder(); else if (room.type === 'station') buildStation(); else if (isLift) buildLift(); else if (BUILD[room.type]) {
       r.shuffle(slots); const free = side => (u, w, y) => !sides[side].some(h => Math.abs(h.u - u) < h.w / 2 + w && y < h.h + .25)
       BUILD[room.type]({ c, g, r, W, D, H, T, room, each: fn => slots.forEach(([side, u], i) => inWall(side, () => { g.push().move(u, 0, T); fn(u, i, side); g.pop() })),
-        hull: room.open, innerSide: room.open === 'z1' ? 'z0' : 'z1', inner: free(room.open === 'z1' ? 'z0' : 'z1'), turn: fn => { g.push(); if (room.open === 'z0') g.move(W, 0, D).rotY(Math.PI); fn(); g.pop() }, walls: fn => { for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, len => fn(len, free(s))) } }); if (room.type !== 'quiet' && condName !== 'kept' || room.odd && room.type !== 'quiet') { debris(); grow(room.giant ? .3 : room.odd ? .4 : 1) }
+        hull: room.open, innerSide: room.open === 'z1' ? 'z0' : 'z1', inner: free(room.open === 'z1' ? 'z0' : 'z1'), turn: fn => { g.push(); if (room.open === 'z0') g.move(W, 0, D).rotY(Math.PI); fn(); g.pop() }, walls: fn => { for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, len => fn(len, free(s))) } }); if (room.type !== 'quiet' && condName !== 'kept' || room.odd && room.type !== 'quiet') { debris(); grow(room.type === 'arbor' ? .07 : room.giant ? .3 : room.odd ? .4 : 1) }
     } else furnish()
     if (corr) hangSigns(g, room, doors, W, D, H, condName, live || condName === 'kept', r)
   }
@@ -418,7 +420,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
 
   // ---- loot & hints --------------------------------------------------------------------------
   const lr = new Rng(hash(room.seed, 71)) // own stream: loot must not depend on graphics quality
-  const items = [], table = { corridor: { can: 1, battery: 1 }, galley: { can: 5, bottle: 2 }, kitchen: { can: 5, bottle: 3, coil: 1 }, freezer: { can: 9, meds: 1 }, dock: { battery: 3, fuse: 2, coil: 2, can: 1, filter: 1 }, cargobay: { can: 4, battery: 2, bottle: 2, meds: 1, rounds: 1 }, works: { coil: 3, gasket: 3, fuse: 3 }, diner: { can: 5, bottle: 3 }, cinema: { bottle: 2, can: 1, note: 2 }, mall: { battery: 3, bottle: 2, meds: 1, can: 2, note: 1 }, medbay: { meds: 5, bottle: 1 }, utility: { fuse: 2, filter: 2, coil: 2, gasket: 2 }, engine: { fuse: 2, coil: 2, gasket: 2 }, hydro: { filter: 1, bottle: 1, gasket: 1 }, quarters: { can: 2, battery: 1, note: 2, bottle: 1 }, office: { note: 3, battery: 1 }, control: { fuse: 1, note: 2, battery: 1 }, armory: { rounds: 7, battery: 1, meds: 1 }, brig: { rounds: 2, note: 2, can: 1 }, mess: { can: 4, bottle: 2 }, school: { note: 3, battery: 1 }, library: { note: 4 }, shower: { bottle: 1, gasket: 2 }, laundry: { gasket: 2, coil: 1 }, morgue: { meds: 2, note: 1 }, suitroom: { battery: 3, filter: 2, gasket: 1, rounds: 1 }, gym: { bottle: 2, meds: 1 } }[room.type] || { fuse: 1, filter: 1, coil: 1, gasket: 1, battery: 1, can: 1, note: 1 }
+  const items = [], table = { corridor: { can: 1, battery: 1 }, galley: { can: 5, bottle: 2 }, kitchen: { can: 5, bottle: 3, coil: 1 }, freezer: { can: 9, meds: 1 }, dock: { battery: 3, fuse: 2, coil: 2, can: 1, filter: 1 }, arbor: { can: 1, bottle: 3, note: 2, filter: 2, meds: 1 }, cargobay: { can: 4, battery: 2, bottle: 2, meds: 1, rounds: 1 }, works: { coil: 3, gasket: 3, fuse: 3 }, diner: { can: 5, bottle: 3 }, cinema: { bottle: 2, can: 1, note: 2 }, mall: { battery: 3, bottle: 2, meds: 1, can: 2, note: 1 }, medbay: { meds: 5, bottle: 1 }, utility: { fuse: 2, filter: 2, coil: 2, gasket: 2 }, engine: { fuse: 2, coil: 2, gasket: 2 }, hydro: { filter: 1, bottle: 1, gasket: 1 }, quarters: { can: 2, battery: 1, note: 2, bottle: 1 }, office: { note: 3, battery: 1 }, control: { fuse: 1, note: 2, battery: 1 }, armory: { rounds: 7, battery: 1, meds: 1 }, brig: { rounds: 2, note: 2, can: 1 }, mess: { can: 4, bottle: 2 }, school: { note: 3, battery: 1 }, library: { note: 4 }, shower: { bottle: 1, gasket: 2 }, laundry: { gasket: 2, coil: 1 }, morgue: { meds: 2, note: 1 }, suitroom: { battery: 3, filter: 2, gasket: 1, rounds: 1 }, gym: { bottle: 2, meds: 1 } }[room.type] || { fuse: 1, filter: 1, coil: 1, gasket: 1, battery: 1, can: 1, note: 1 }
   lr.shuffle(surfs); for (const p of surfs.slice(0, room.giant ? 8 : 5)) if (lr.chance(.42)) items.push({ t: lr.weighted(table), p, n: items.length, s: lr.i(0, 1e6) })
   const put = (t, k) => { const p = surfs[surfs.length - 1 - k % surfs.length]; if (p) items.push({ t, p: [p[0] + k * .16, p[1], p[2]], n: 90 + k, s: 2 + k }) }
   if (room.type === 'armory' && surfs.length) { put(lr.chance(.72) || (sx === 1 && room.cy === 25) ? 'pistol' : 'smg', 0); put('rounds', 1); if (lr.chance(.5)) put('rounds', 2) } if (room.nest && surfs.length) { put(lr.chance(.3) ? 'smg' : 'rounds', 0); put('rounds', 1); put(lr.pick(['fuse', 'fuse', 'coil', 'filter']), 2); put(lr.pick(['meds', 'fuse', 'battery']), 3) }

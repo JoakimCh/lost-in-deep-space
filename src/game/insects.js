@@ -10,8 +10,8 @@ const TAU = Math.PI * 2, o = { rust: 0, grow: 0 }
 // ia.w: 0 on the floor, 1-4 on a wall facing +x -x +z -z, where the yaw becomes the heading on that wall.
 // rig.x: leg swing, rig.y: wing beat, both in metres at that vertex; rig.z: phase
 const POSE = `fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y += r.y * sin(a.x) * a.y; q.x -= sign(p.x) * r.y * .35 * (1. - cos(a.x)) * a.y; q.z += r.x * sin(a.x + r.z) * a.y; q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); if (a.w > .5) { var n = vec3f(1., 0., 0.); if (a.w > 3.5) { n = vec3f(0., 0., -1.); } else if (a.w > 2.5) { n = vec3f(0., 0., 1.); } else if (a.w > 1.5) { n = vec3f(-1., 0., 0.); } let f = vec3f(n.z * c, s, -n.x * c); return cross(n, f) * q.x + n * q.y + f * q.z + ip.xyz * (1. - isN); } q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
-const inst = (g, rig) => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4).map((_, i) => rig[i] || 0), 4)); return I }
-const start = seed => { const g = new Geo(new Rng(seed)); g.solid = false; g.dirt = 20; return g }
+export const inst = (g, rig) => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4).map((_, i) => rig[i] || 0), 4)); return I }
+export const start = seed => { const g = new Geo(new Rng(seed)); g.solid = false; g.dirt = 20; return g }
 function winged(body, wing, size) {
   const g = start(41), rig = []; g.set(M.FUR, body, o).blob(0, 0, 0, .0035 * size, .003 * size, .011 * size, 6, .1); const n = g.n
   for (const s of [-1, 1]) { g.set(M.FABRIC, wing, o); g.leaf([s * .002, .002, .003 * size], [s, .1, .35], .026 * size, .021 * size, 0, 2, 0); g.leaf([s * .002, .001, -.003 * size], [s, .05, -.55], .02 * size, .018 * size, 0, 2, 0) }

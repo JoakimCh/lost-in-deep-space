@@ -172,7 +172,7 @@ export class Geo {
   }
   // Curved two-sided leaf strip; ex carries the sway amount (0 at the root).
   leaf(p, dir, len, width, droop, seg = 4, sway = 1) {
-    dir = V.norm(dir); let side = V.norm(V.cross(dir, [0, 1, 0.01])), q = p, d = dir; const base = this.n, ex = this.k[3], tw = this.rng.r(-.4, .4); const thin = this.low && len < .16; if (this.low && len < .5) seg = Math.min(seg, 3)
+    dir = V.norm(dir); let side = V.norm(V.cross(dir, [0, 1, 0.01])), q = p, d = dir; const base = this.n, ex = this.k[3], tw = this.rng.r(-.4, .4); const thin = this.low && (len < .16 || width < .07); if (this.low && len < .5) seg = Math.min(seg, 3)
     side = V.norm(V.add(side, [0, tw, 0]))
     for (let i = 0; i <= seg; i++) {
       const t = i / seg, w = width * Math.sin(Math.PI * Math.min(1, t * .88 + .1)) * .5, n = V.norm(V.cross(side, d))

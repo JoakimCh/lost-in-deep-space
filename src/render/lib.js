@@ -144,7 +144,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
     let k = ${LAMP0} + i * 4; let lo = gl(G, k + 2).xyz; let hi = gl(G, k + 3).xyz; if (any(wp < lo) || any(wp > hi)) { continue; }
     let l0 = gl(G, k); let l1 = gl(G, k + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r = l1.w; if (d2 > r * r) { continue; }
     let L = d * inverseSqrt(d2); let nl = dot(N, L); let tr = trans * max(-nl, 0.) * .6; if (nl <= 0. && tr <= 0.) { continue; }
-    let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * w * w / (d2 + .12); if (q > -.5) { E *= voxShadow(vox, Vs, wp + N0 * .3, l0.xyz, select(5., 9., q > .5), jit); }
+    let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * w * w / (d2 + .12); if (win > .01) { E *= mix(1., voxShadow(vox, Vs, wp + N0 * .3, wp + d * min(1., 7. * inverseSqrt(d2)), select(5., 9., q > .5), jit), win); } // outside the window the voxels repeat
     Lo += E * (dif * (max(nl, 0.) + tr) + max(nl, 0.) * ggx(N, V, L, al, F0, nv));
   }
   // flashlight: cookie, shadow map, retro-reflective eyes

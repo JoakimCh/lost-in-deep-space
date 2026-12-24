@@ -1,9 +1,10 @@
 // Halls four decks high against the hull, with a window onto space. Same kit as odd.js. In here z = 0 is the inner wall and z = D the hull,
 // whichever side of the ship it is.
 import { M } from './geo.js'
+import { Rng, hash } from './core.js'
 import { PROPS, pipe, cable } from './props.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, TREAD, GRATE, CERAMIC, LAMP, GLOW, FABRIC } = M, YEL = [1.25, .85, .2], DARK = [.3, .3, .3], O = { rust: .5, grow: .3 }, SHINE = { rust: .08, grow: .05 }
+const { DIRT, BARK, MOSS, WATER, LEAF, PANEL, STEEL, RUBBER, TREAD, GRATE, CERAMIC, LAMP, GLOW, FABRIC } = M, YEL = [1.25, .85, .2], DARK = [.3, .3, .3], O = { rust: .5, grow: .3 }, SHINE = { rust: .08, grow: .05 }
 const NAMES = ['PETREL', 'LANTERN', 'MARTLET', 'OSPREY', 'SANDPIPER', 'LITTLE AUK', 'WAGTAIL', 'STORMCOCK', 'FIELDFARE', 'NIGHTJAR']
 const PAINT = [[1.05, 1, .88], [.9, .42, .14], [.42, .58, .66], [.95, .78, .25], [.55, .6, .42], [.7, .2, .14]]
 
@@ -52,7 +53,41 @@ function common(k, mid) { // what all of them share: the window light, masts, ma
   let i = 0; k.each((u, j, side) => { const w = side === k.innerSide; if (side === k.hull || w && clear && !clear(u)) return; const t = [PROPS.lockers, PROPS.workbench, PROPS.shelf, PROPS.breaker, PROPS.crates, PROPS.cabinet, PROPS.pipes, PROPS.workbench][i++ % 8]; if (r.chance(.72)) t(c) })
 }
 
+const bend = (P, n) => { // smooth line through three or four points
+  const at = t => { let q = P.map(p => [...p]); while (q.length > 1) q = q.slice(1).map((b, i) => b.map((v, j) => q[i][j] + (v - q[i][j]) * t)); return q[0] }; return Array.from({ length: n }, (_, i) => at(i / (n - 1)))
+}
+// Foliage draws from its own random stream, so a phone can have less of it without moving a tree.
+const own = k => k.fol ||= new Rng(hash(k.room.seed, 77)), leafy = (k, f) => { const was = k.g.rng; k.g.rng = own(k); f(k.g, own(k)); k.g.rng = was }
+const tuft = (k, p, n, s, tint, up = .5) => leafy(k, (g, r) => { if (g.low) { n = Math.ceil(n * .6); s *= 1.2 } for (let i = 0; i < n; i++) { const a = i * 2.4 + r.r(-.4, .4), L = s * r.r(.7, 1.25); g.set(LEAF, tint.map(t => t * r.r(.8, 1.9)), { rust: r.f() * .8 }).leaf([p[0] + r.r(-.3, .3) * s, p[1] + r.r(-.2, .25) * s, p[2] + r.r(-.3, .3) * s], [Math.cos(a), r.r(-.3, 1) * up * 2, Math.sin(a)], L, L * .42, 1.1, 2, .7) } }) // few, large leaves: read from below as a crown
+const grass = (k, x, y, z, n, s) => leafy(k, (g, r) => { if (g.low) n = Math.ceil(n * .6); const t = r.pick([[.42, .7, .25], [.55, .7, .22], [.35, .6, .3], [.7, .65, .3]]); for (let i = 0; i < n; i++) { const a = r.r(0, 6.283), q = r.f() * s * .35, L = s * r.r(.6, 1.2); g.set(LEAF, t.map(v => v * r.r(.7, 1.25)), { rust: r.f() }).leaf([x + Math.cos(a) * q, y - .02, z + Math.sin(a) * q], [Math.cos(a), r.r(1.6, 3.4), Math.sin(a)], L, L * .06 + (g.low ? .02 : .012), 1, 2, 1) } })
+function elder(k, x, z, h, old) { // a tree that has had a century and four decks of headroom
+  const { c, g, r, W, D } = k, R = old ? .85 : .5, lean = [r.r(-1.4, 1.4), r.r(-1, 1)], tint = r.pick([[1, 1, .9], [1.25, 1.1, .9], [.8, .85, .75]]), cl = (v, m) => Math.max(1, Math.min(m - 1, v)), leaf = r.pick([[.4, .72, .25], [.5, .7, .2], [.3, .62, .28], [.75, .5, .18]]), trunk = bend([[x, 0, z], [x + lean[0] * .2, h * .35, z - lean[1] * .4], [x + lean[0], h * .72, z + lean[1]]], 14), top = trunk[13]
+  g.set(BARK, tint, { grow: .7 }).tube(trunk, t => R * (1 - .55 * t) + R * .8 * Math.exp(-t * 11), 18); g.hit(x, 1.5, z, R * 2.1, 3, R * 2.1); const n = old ? 9 : 6
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r.r(-.25, .25), L = r.r(1.8, old ? 4.6 : 3); g.set(BARK, tint, { grow: .9 }).tube(bend([[x + Math.cos(a) * R * .4, 1, z + Math.sin(a) * R * .4], [x + Math.cos(a) * L * .45, .35, z + Math.sin(a) * L * .45], [x + Math.cos(a + .3) * L, -.08, z + Math.sin(a + .3) * L]], 9), t => R * .33 * (1.12 - t), 9) }
+  const m = old ? 17 : 11; g.solid = false; for (let i = 0; i < m; i++) {
+    const a = i * 2.4 + r.r(-.3, .3), s = trunk[7 + i % 7], L = r.r(2.6, old ? 7.5 : 5), e = [cl(s[0] + Math.cos(a) * L, W), Math.min(k.H - 1.6, s[1] + r.r(1.4, 5)), cl(s[2] + Math.sin(a) * L, D)], P = bend([s, [(s[0] + e[0]) / 2, s[1] + r.r(.2, 1), (s[2] + e[2]) / 2], e], 9); g.set(BARK, tint, { grow: .8 }).tube(P, t => R * .3 * (1.1 - t), 8)
+    for (let j = 3; j < 9; j++) { const q = P[j]; tuft(k, [q[0], q[1] + .15, q[2]], j > 5 ? 14 : 8, (j > 5 ? 1.25 : 1) * r.r(.8, 1.2), leaf); if (r.chance(old ? .16 : .1)) c.vine(q, r.r(1, 4)) }
+  } for (let j = 10; j < 14; j++) tuft(k, trunk[j], 10, 1.2, leaf); g.solid = true; return top
+}
 export const GIANT = {
+  arbor(k) { // a forest, planted for people who would never see one
+    const { c, g, r, W, D, H } = k; k.turn(() => {
+      catwalk(k); const py = [r.r(5, 7), r.r(6.5, 8.5), r.r(5, 7)], path = x => { const t = x / W * 2, i = Math.min(1, Math.floor(t)), f = t - i; return py[i] + (py[i + 1] - py[i]) * f * f * (3 - 2 * f) }
+      for (let x = 1.6; x < W - 1.2; x += .82) { const z = path(x); g.push().move(x, 0, z).rotY(r.r(-.12, .12)); g.set(r.chance(.12) ? MOSS : BARK, [1.5, 1.35, 1.1].map(v => v * r.r(.75, 1.1)), { rust: 0, grow: .5 }).slab(-.34, 0, -.95, .34, .05, .95, .015); g.pop() } // sleepers laid as a walk
+      const bx = W * r.r(.42, .58); for (let z = path(bx) + 1.3; z < D - 2.4; z += .78) { g.push().move(bx, 0, z).rotY(r.r(-.1, .1)); g.set(BARK, [1.4, 1.25, 1], { rust: 0, grow: .5 }).slab(-.7, 0, -.3, .7, .05, .3, .015); g.pop() }
+      const side = r.chance(.5) ? 1 : -1, px = bx + side * W * .23, pz = D - 5, free = (x, z, m) => Math.abs(z - path(x)) > 1.3 + m && Math.abs(x - bx) > 1 + m && Math.hypot((x - px) / 1.35, z - pz) > 3 + m && z > 3.2 && x > 1.4 && x < W - 1.4 && z < D - 1.2
+      { g.solid = false; const n = 26, P = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = 2.7 + .35 * Math.sin(a * 3 + 1); P.push([px + Math.cos(a) * q * 1.35, .1, pz + Math.sin(a) * q]) } g.set(WATER, [1, 1, 1], { rust: 0, grow: 0 }); for (let i = 0; i < n; i += 1) { const a = P[i], b = P[(i + 1) % n], o = [px, .1, pz]; g.quad(b, a, o, o, [0, 1, 0], [b[0], b[2], a[0], a[2], px, pz, px, pz]) }
+        for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283 + r.r(-.05, .05), q = 2.78 + .35 * Math.sin(a * 3 + 1); const s = r.r(.14, .34); g.set(r.chance(.4) ? MOSS : DIRT, [1, 1, .95].map(v => v * r.r(1, 1.7)), { rust: 0, grow: .8 }).blob(px + Math.cos(a) * q * 1.35, .04, pz + Math.sin(a) * q, s, s * .6, s * r.r(.7, 1), 9, .2); if (i % 3 === 0) grass(k, px + Math.cos(a) * (q + .3) * 1.35, 0, pz + Math.sin(a) * (q + .3), 14, r.r(.6, 1.2)) }
+        for (let i = 0; i < 12; i++) { const a = r.r(0, 6.283), q = r.r(.6, 2.2); g.set(LEAF, [.4, .75, .3], { rust: r.f() * .5 }).cyl([px + Math.cos(a) * q * 1.3, .1, pz + Math.sin(a) * q], [px + Math.cos(a) * q * 1.3, .112, pz + Math.sin(a) * q], r.r(.1, .24), r.r(.1, .24), 12) } g.solid = true }
+      const tr = [[px - side * 1.2, 4.2, 0], [bx - side * W * r.r(.2, .27), D - r.r(5, 6.5), 1], [bx + side * W * .4, D - r.r(4, 6), 0], [bx - side * W * .42, D - 4, 0]]; for (const [x, z, old] of tr) { let X = Math.max(2.6, Math.min(W - 2.6, x)), Z = z; for (let q = 0; q < 14 && !free(X, Z, old ? .9 : .5); q++) Z += Z < path(X) ? -.3 : .3; if (!free(X, Z, .3)) continue; g.solid = false; g.set(DIRT, [1, 1, 1], { grow: 1 }).blob(X, 0, Z, old ? 3 : 2, .3, old ? 2.6 : 1.8, 18, .12, true); g.solid = true; elder(k, X, Z, old ? r.r(14, 16) : r.r(9, 13), old); if (old) c.use('look', [X, 1.4, Z - 1.1], { what: 'elder', label: 'The oldest tree' }) }
+      g.solid = false; for (let i = Math.round(W * D * .75); i--;) { const x = r.r(1, W - 1), z = r.r(3, D - 1), s = r.r(.3, .85), kind = r.f(), n = r.i(9, 16), ok = free(x, z, 0); if (!ok) continue; if (kind < .8) grass(k, x, 0, z, n, s); else if (kind < .975) tuft(k, [x, .05, z], 8, s * .9, [.4, .7, .28], .8); else c.plant([x, 0, z], s, r.pick(['fern', 'bulb', 'shroom'])) } g.solid = true
+      { const z = D - 2.1; g.push().move(bx, 0, z); g.set(BARK, [1.5, 1.2, .9], { rust: 0, grow: .3 }); for (let i = 0; i < 4; i++) g.slab(-.95, .44, -.3 + i * .15, .95, .48, -.17 + i * .15, .012); g.push().move(0, .5, -.36).rotX(-.2); for (let i = 0; i < 3; i++) g.slab(-.95, .08 + i * .15, -.03, .95, .2 + i * .15, .01, .012); g.pop(); g.set(STEEL, DARK, O); for (const x of [-.75, .75]) { g.slab(x - .03, 0, -.28, x + .03, .44, .28, .01); g.slab(x - .03, .4, -.4, x + .03, .95, -.34, .01) } g.hit(0, .24, 0, 1.9, .48, .66); g.pop(); c.surf([bx + .6, .49, z]); c.surf([bx - .6, .49, z]); c.use('look', [bx, .8, z], { what: 'bench', label: 'A bench' }) } // facing the window
+      g.solid = false; for (const z of [D * .3, D * .7]) { pipe(c, [[.4, H - 1.3, z], [W - .4, H - 1.3, z]], .07, [.55, .75, .7]); for (let x = 2; x < W - 1; x += 2.6) g.set(STEEL, [1.5, 1.1, .6], O).cyl([x, H - 1.36, z], [x, H - 1.55, z], .025, .06, 8) } g.solid = true
+      const n = 3; for (let i = 0; i < n; i++) { const x = W * (i + .5) / n, z = D * .5, s = i === 1 ? 1 : c.lampState(.7), y = 10.8; g.solid = false; g.set(STEEL, DARK, O); for (const a of [-1, 1]) g.cyl([x + a * 1.3, y + .1, z], [x + a * 1.3, H, z], .02, .02, 6); const ring = Array.from({ length: 25 }, (_, j) => [x + Math.cos(j / 12 * Math.PI) * 1.5, y, z + Math.sin(j / 12 * Math.PI) * 1.5]); g.tube(ring.map(p => [p[0], p[1] + .13, p[2]]), .13, 8); g.set(LAMP, s ? [1, .88, .62] : [.09, .09, .09], { ex: s }).tube(ring, .09, 8); g.solid = true; if (s) c.lamp([x, y - .5, z], [66, 56, 37], s, 34) }
+      for (const [x, z] of [[W * .16, path(W * .16) - 1.4], [bx - 1.5, path(bx) + 2.2], [W * .84, path(W * .84) - 1.4], [bx + 2.6, D - 1.9]]) { const s = c.lampState(.85); g.set(STEEL, DARK, O).cyl([x, 0, z], [x, 2.9, z], .05, .035, 10); g.hit(x, 1, z, .16, 2, .16); g.solid = false; g.lathe(x, 3.32, z, [[.03, .16], [.26, 0], [.27, .02], [.03, .2]], 16); g.set(LAMP, s ? [1, .8, .5] : [.09, .09, .09], { ex: s }).blob(x, 3.12, z, .15, .19, .15, 14, 0); g.solid = true; if (s) c.lamp([x, 3, z], [5.2, 4, 2.3], s, 16) }
+      for (const f of [.27, .73]) c.lamp([W * f, 7, D - 2.4], [2.2, 3, 4.4], 1, 28)
+    })
+  },
   dock(k) {
     const { c, g, r, W, D } = k, name = r.pick(NAMES), col = r.pick(PAINT), state = r.weighted({ whole: 5, stripped: 3, gone: 2 }), cz = D / 2 + 1.2, cx = W / 2; k.turn(() => {
       common(k, [cx - 9.5, cx + 9.5, cz - 5, cz + 5]); g.push().move(cx, 0, cz); if (r.chance(.5)) g.rotY(Math.PI)
