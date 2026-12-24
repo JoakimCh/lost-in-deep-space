@@ -1,6 +1,6 @@
 # Lost in Deep Space: working notes
 
-Design and architecture are in `docs/DESIGN.md`. Loose suggestions the owner may pick from are in `docs/IDEAS.md`; do not build them unasked. This file holds the standing decisions made by the project owner.
+Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/IDEAS.md`; the owner has asked for the best of them to be worked in. This file holds the standing decisions made by the project owner.
 
 ## How we work
 - **Never hold back for backwards compatibility.** The game is in development. Change ship layouts, seeds, save formats and systems freely when the game gets better for it. No migrations: bump the save version (`v` in `fresh()` and `loadSave()` in `src/game/game.js`) and let old saves start over.
@@ -18,6 +18,8 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions the owner may
 - The test panel (start menu and bag) sets the ship name, the amounts, jumps to any kind of room and collects fun/boring notes that the owner pastes back. New room types show up in it by themselves; new amounts go in `OPT` (core.js) and `DIAL` (dev.js), and must not move walls.
 - Water lies only in the bilges, the lowest decks (`bilgeTop`, `levelAt` in plan.js), and is climbed down into. Every section there is closed off by watertight doors (`d.lock`) with a lamp showing what is behind; opening one lets the two levels even out, and a pump drains everything opened to each other. The rows along the Hollow are dry.
 - One lift shaft per six sections along the Hollow runs from deck 0 to 59 (`liftAt`). The cab must stay identical on every deck: he is moved while the gate is shut.
+- Rooms that do not belong (`src/ship/odd.js`, placed by `oddities` in layout.js) lie behind hatches in plant rooms, each step in stranger than the last, or now and then behind an ordinary door. Plan boards call them UNLISTED; the map names them once explored. Add a room by adding a builder, a depth, a style, a name and a map group.
+- Terminals each do one clear extra thing (`src/game/term.js`): camera view, find the nearest, or release a dead door.
 - Waking from the pod is text only, no camera animation (the owner restarts often while testing).
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.

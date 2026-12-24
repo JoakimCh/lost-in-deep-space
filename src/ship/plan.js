@@ -82,10 +82,10 @@ export const wetRoom = r => !!r && !r.den && (!DRY.includes(r.type) || r.type ==
 // One lift shaft from top to bottom in every sixth section along the Hollow. The cab is the same room on every deck.
 export const liftAt = (sx, sz) => (sz === VOID_Z || sz === -VOID_Z - 1) && mod(sx, 6) === 1 && Math.abs(sx) <= SX
 export const liftStops = (sx, sy, sz) => sy === 25 || sy < 2 || hashf(sx, sy, sz, 131) > .12
-export const nameOf = r => r.pump ? 'PUMP ROOM' : ROOMNAME[r.type]
+export const nameOf = r => r.odd > 1 ? 'UNLISTED' : r.pump ? 'PUMP ROOM' : ROOMNAME[r.type]
 const NEXT = { kept: ['worn', 'worn', 'green'], worn: ['kept', 'kept', 'green', 'foul'], green: ['worn', 'worn', 'foul'], foul: ['green', 'worn', 'worn'] }
 export function conditionOf(room) { // single rooms can differ from the corridor outside: somebody sealed a door in time, or did not
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.type === 'lift') return 'worn'; if (room.kept || room.sealed) return 'kept'; if (room.den) return 'worn'; if (room.nest) return 'foul'
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.type === 'lift') return 'worn'; if (room.odd) return hashf(room.seed, 92) < .5 ? 'kept' : 'worn'; if (room.kept || room.sealed) return 'kept'; if (room.den) return 'worn'; if (room.nest) return 'foul'
   if (['corridor', 'bridge', 'ladder', 'overlook', 'station'].includes(room.type)) return c
   if (room.type === 'garden') return c === 'foul' ? 'foul' : 'green'
   return hashf(room.seed, 92) < .24 ? NEXT[c][hash(room.seed, 93) % NEXT[c].length] : c
@@ -104,17 +104,17 @@ export const padAt = (sx, sy, sz) => !(sz >= -VOID_Z && sz < VOID_Z) && padsIn(s
 // Tram stops: every fourth sector along both walls of the Hollow, on every fifth deck.
 export const isStation = (sx, sy, sz) => sy > 0 && mod(sx, 4) === 0 && mod(sy, 5) === 0 && Math.abs(sx) <= SX && (sz === VOID_Z || sz === -VOID_Z - 1)
 // What a room is for, in seven groups. The map, the plan boards and the legend all use these.
-export const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'] }
-const GROUP = { way: 'corridor bridge ladder lift', live: 'quarters lounge washroom shower laundry gym school library chapel', food: 'galley mess hydro garden', tech: 'pad utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation' }, CAT = {}
+export const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'], odd: ['Not on any plan', '#7a6414'] }
+const GROUP = { way: 'corridor bridge ladder lift', live: 'quarters lounge washroom shower laundry gym school library chapel', food: 'galley mess hydro garden', tech: 'pad valves datahall utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation', odd: 'hearth modelroom clockroom quiet specimens upside phones tank' }, CAT = {}
 for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
 export const catOf = type => CATS[CAT[type]] || CATS.store
 // Every section wears its age differently. Rooms join in most of the time.
 export function moodOf(room) {
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), sy = room.cy; if (room.type === 'lift' || Math.abs(sx) <= 1 && sy === 25 && sz === VOID_Z || hashf(room.seed, 62) < .22) return 'plain'
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), sy = room.cy; if (room.type === 'lift' || room.odd || Math.abs(sx) <= 1 && sy === 25 && sz === VOID_Z || hashf(room.seed, 62) < .22) return 'plain'
   const l = Math.max(.1, OPT.light); return new Rng(hash(sx, sy, sz, 63)).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 * l } : { plain: 5.2, amber: 1.3, bright: .7 * l, alarm: 1.1, dying: 1.6 / l, dark: 1.1 / l })
 }
 export const ROOMNAME = {
   corridor: '', quarters: 'BUNKS', washroom: 'WASHROOM', galley: 'GALLEY', lounge: 'LOUNGE', closet: 'LOCKER', shaftroom: 'SHAFT', storage: 'STORES', utility: 'UTILITY', medbay: 'MEDBAY', lab: 'LAB', office: 'OFFICE',
   engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', overlook: 'LOOKOUT', observation: 'VIEWPORT', bridge: 'BRIDGE', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', station: 'TRAM', chapel: 'CHAPEL', cryo: 'SUSPENSION',
-  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER', lift: 'LIFT'
+  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER', lift: 'LIFT', datahall: 'DATA HALL', valves: 'PLANT ROOM', hearth: 'LIVING ROOM', modelroom: 'MODEL ROOM', clockroom: 'CLOCKS', quiet: 'QUIET CHAMBER', specimens: 'SPECIMENS', upside: 'WRONG WAY UP', phones: 'EXCHANGE', tank: 'THE TANK'
 }

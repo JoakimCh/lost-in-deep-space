@@ -5,6 +5,7 @@ import { PROPS, eggshell, cable, dangling, pipe, valve } from './props.js'
 import { doorsOf, roomAt, layout } from './layout.js'
 import { COAMING, levelAt, wetRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME } from './plan.js'
 import { text, hangSigns } from './signs.js'
+import { ODD } from './odd.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
 const TINTS = [[.95, .92, .8], [.62, .72, .68], [.8, .72, .5], [.6, .64, .7], [.74, .56, .44], [.85, .87, .85]]
@@ -37,6 +38,16 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   hold: [TREAD, STEEL, ['sodium', 'cold'], { crates: 4, shelf: 2, lockers: 1, terminal: .5 }, { containers: 1 }],
   garden: [DIRT, PANEL, ['cold', 'warm'], { hydro: 2, pipes: 1, tank: 1 }, { tree: 1 }],
   station: [TREAD, PANEL, ['cold', 'warm'], {}, {}],
+  datahall: [GRATE, STEEL, ['cold'], {}, {}],
+  valves: [GRATE, STEEL, ['sodium'], {}, {}],
+  hearth: [PANEL, PANEL, ['warm'], {}, {}],
+  modelroom: [PANEL, PANEL, ['warm'], {}, {}],
+  clockroom: [PANEL, PANEL, ['warm'], {}, {}],
+  quiet: [GRATE, PANEL, ['cold'], {}, {}],
+  specimens: [TILE, TILE, ['green'], {}, {}],
+  upside: [PANEL, PANEL, ['warm'], {}, {}],
+  phones: [PANEL, PANEL, ['warm'], {}, {}],
+  tank: [TREAD, STEEL, ['cold'], {}, {}],
   lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
   pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
   chapel: [PANEL, PANEL, ['warm', 'sodium'], { candles: 1, shelf: .3 }, { pew: 1 }],
@@ -65,7 +76,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25, bridge: 1.2, overlook: 1.4 }[room.type] ?? 1
   const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, (f.growth * lushMul + (room.type === 'garden' ? .35 : condName === 'green' ? .42 : 0)) * cond.plants); f.flesh = cond.flesh; f.wet *= cond.wet; return f }
   const wet = wetRoom(room); let small = 0; const lamps = [], uses = [], surfs = [], holes = [], glowBudget = { n: 0 }
-  const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
+  const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = room.type === 'hearth' ? [.78, .46, .28] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
     g, r, H, tint2: accent, W, D, start: room.start, live,
@@ -222,7 +233,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   if (room.type === 'bridge') buildBridge()
   else {
     if (isLadder && room.down) { for (const [x0, z0, x1, z1] of [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]]) { flat(0, 1, x0, z0, x1, z1, st[0], [.9, .9, .9], { rust: .7 }); g.hit((x0 + x1) / 2, -.12, (z0 + z1) / 2, x1 - x0, .24, z1 - z0) } for (const [x, z, sx, sz] of [[W / 2, hole[1], 1.2, .1], [W / 2, hole[3], 1.2, .1], [hole[0], D / 2, .1, 1.2], [hole[2], D / 2, .1, 1.2]]) g.set(PANEL, [1.2, .85, .2], { rust: .9 }).box(x, -.09, z, sx, .24, sz, .01) } else {
-      const tint = st[0] === TILE ? [.9, .92, .9] : st[0] === PANEL ? [.45, .43, .4] : [.85, .85, .85]
+      const tint = room.type === 'hearth' ? [.42, .25, .15] : st[0] === TILE ? [.9, .92, .9] : st[0] === PANEL ? [.45, .43, .4] : [.85, .85, .85]
       if (corr) { const X = room.along === 'x'; if (X) { flat(0, 1, 0, 0, W, D / 2 - .45, TREAD, tint); flat(0, 1, 0, D / 2 - .45, W, D / 2 + .45, GRATE, tint); flat(0, 1, 0, D / 2 + .45, W, D, TREAD, tint) } else { flat(0, 1, 0, 0, W / 2 - .45, D, TREAD, tint); flat(0, 1, W / 2 - .45, 0, W / 2 + .45, D, GRATE, tint); flat(0, 1, W / 2 + .45, 0, W, D, TREAD, tint) } } else flat(0, 1, 0, 0, W, D, st[0], tint, { grow: room.type === 'garden' ? 1 : .5 })
       g.hit(W / 2, -.15, D / 2, W, .3, D)
     }
@@ -237,7 +248,10 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       for (let i = Math.ceil(W * D / 9); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (!r.chance(cond.broken)) continue; if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
     }
     for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s)
-    if (isLadder) buildLadder(); else if (room.type === 'station') buildStation(); else if (isLift) buildLift(); else furnish()
+    if (isLadder) buildLadder(); else if (room.type === 'station') buildStation(); else if (isLift) buildLift(); else if (ODD[room.type]) {
+      r.shuffle(slots); const free = side => (u, w, y) => !sides[side].some(h => Math.abs(h.u - u) < h.w / 2 + w && y < h.h + .25)
+      ODD[room.type]({ c, g, r, W, D, H, T, room, each: fn => slots.forEach(([side, u], i) => inWall(side, () => { g.push().move(u, 0, T); fn(u, i); g.pop() })), walls: fn => { for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, len => fn(len, free(s))) } }); if (room.type !== 'quiet') { debris(); grow(room.odd ? .4 : 1) }
+    } else furnish()
     if (corr) hangSigns(g, room, doors, W, D, H, condName, live || condName === 'kept', r)
   }
 

@@ -1,6 +1,7 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
 import { OPT, hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
 import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE } from './plan.js'
+import { DEPTH, ROOMY } from './odd.js'
 
 export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
 export const sectorExists = (sx, sy, sz) =>
@@ -19,7 +20,7 @@ function ladder(sx, sy, sz) {
   return sy & 1 ? { x: 4, z: 6 } : { x: 6, z: 4 }
 }
 // What each part of the ship was proud enough of to give two decks.
-const HALLS = { habitat: ['mess', 'mess', 'library', 'garden'], farm: ['garden', 'garden', 'mess'], medical: ['garden'], science: ['library', 'reactor', 'garden'], command: ['library', 'mess'], engineering: ['reactor', 'machinehall', 'machinehall'], cargo: ['hold', 'hold', 'machinehall'] }
+const HALLS = { habitat: ['mess', 'mess', 'library', 'garden'], farm: ['garden', 'garden', 'mess'], medical: ['garden'], science: ['datahall', 'datahall', 'library', 'reactor', 'garden'], command: ['datahall', 'library', 'mess'], engineering: ['reactor', 'machinehall', 'machinehall'], cargo: ['hold', 'hold', 'machinehall'] }
 // Two-deck hall whose lower deck is even, in one of the four blocks between the streets.
 function hall(sx, sy, sz) {
   if (sy & 1 || inVoid(sz) || !sectorExists(sx, sy + 1, sz) || hashf(sx, sy, sz, 31) > .42) return null
@@ -195,21 +196,35 @@ function makeLayout(sx, sy, sz) {
     const lad = L.rooms[a].type === 'ladder' || L.rooms[b].type === 'ladder'
     door(ax, az, bx, bz, both || L.rooms[a].type === 'station' || L.rooms[b].type === 'station' ? 'open' : lift && (L.rooms[b] === lift) ? 'door' : lad ? 'open1' : rng.weighted({ door: 7, open1: 2, stuck: 1.6 }))
   }
+  if (!L.flood && OPT.odd) oddities(L, new Rng(hash(sx, sy, sz, 83)), door)
   secrets(L, new Rng(hash(sx, sy, sz, 81)), door) // own stream: adding these must not move any walls
   for (const e of ends) if (e[2] !== null) door(e[0], e[1], e[2], e[3], 'gate').lock = floodAt(sx, sy, sz) || floodAt(sx + (e[2] >= N) - (e[2] < 0), sy, sz + (e[3] >= N) - (e[3] < 0)) // watertight below
   return L
 }
 
+// A room or two that nobody planned. Dead ends are taken over: one is a plant room with a hatch behind the pipes, and each hatch leads on to
+// something stranger. Now and then an odd room simply sits behind an ordinary door.
+function oddities(L, r, door) {
+  const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], at = c => g(c[0] - L.sx * N, c[2] - L.sz * N), of = q => L.doors.filter(d => at(d.a) === q || at(d.b) === q)
+  const fine = q => q && q.h === 1 && q.w * q.d > 1 && !q.odd && !q.nest && !q.pump && !q.kept && !['pad', 'cryo', 'armory'].includes(q.type) && !NOHATCH.includes(q.type), leaf = r.shuffle(L.rooms.filter(q => fine(q) && of(q).length === 1)), used = new Set()
+  const become = (q, n) => { const T = DEPTH[n].filter(t => !used.has(t) && (!ROOMY.includes(t) || q.w > 1 && q.d > 1)); q.type = r.pick(T.length ? T : ['quiet']); used.add(q.type); q.odd = n + 1 }
+  const beside = q => { const out = []; for (let z = q.lz; z < q.lz + q.d; z++) for (let x = q.lx; x < q.lx + q.w; x++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = g(x + a, z + b); if (p !== q && leaf.includes(p) && fine(p)) out.push([x, z, x + a, z + b, p]) } return out }
+  if (r.chance(Math.min(1, .6 * OPT.odd))) for (const q of leaf) {
+    const S = beside(q); if (!S.length) continue; let n = 1, p = q; q.type = 'valves'; q.odd = 1
+    for (let S2 = S; S2.length && n < 3; S2 = beside(p)) { const [x, z, a, b, m] = r.pick(S2); if (n > 1 && r.chance(.35)) break; L.doors.splice(L.doors.indexOf(of(m)[0]), 1); door(x, z, a, b, 'vent'); become(m, n++); p = m } break
+  }
+  if (r.chance(Math.min(1, .35 * OPT.odd))) { const q = leaf.find(fine); if (q) become(q, 0) }
+}
 // Doors that lost power with something still behind them, crawl hatches between rooms, and now and then a hideout.
 const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift']
 function secrets(L, r, door) {
   const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], ends = d => [g(d.a[0] - L.sx * N, d.a[2] - L.sz * N), g(d.b[0] - L.sx * N, d.b[2] - L.sz * N)].filter(Boolean), by = new Map(); for (const d of L.doors) for (const q of ends(d)) by.set(q, [...(by.get(q) || []), d])
-  const leaf = L.rooms.filter(q => by.get(q)?.length === 1 && !q.nest && !q.pump && q.h === 1); let n = 0
+  const leaf = L.rooms.filter(q => by.get(q)?.length === 1 && !q.odd && !q.nest && !q.pump && q.h === 1); let n = 0
   for (const q of leaf) { const d = by.get(q)[0]; if (n < 2 && !L.flood && SEALED.includes(q.type) && ends(d).some(o => o.type === 'corridor') && r.chance(.22)) { d.kind = 'dead'; q.sealed = 1; n++ } }
   const small = leaf.filter(q => (q.type === 'closet' || q.type === 'shaftroom') && q.w * q.d === 1); if (small.length && L.nest === undefined && !L.flood && r.chance(.28 * OPT.dens)) { const q = r.pick(small); by.get(q)[0].kind = 'vent'; q.den = 1 }
   if (L.flood) return
   const pairs = new Map(), joined = new Set(L.doors.map(d => ends(d).map(q => q.i).sort((a, b) => a - b).join()))
-  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) for (const [a, b] of [[1, 0], [0, 1]]) { if (x + a >= N || z + b >= N) continue; const p = g(x, z), q = g(x + a, z + b); if (!p || !q || p === q || p.den || q.den || L.flood && (p.sealed || q.sealed) || p.h > 1 || q.h > 1 || NOHATCH.includes(p.type) || NOHATCH.includes(q.type)) continue; const k = [p.i, q.i].sort((a, b) => a - b).join(); if (!joined.has(k)) pairs.set(k, [...(pairs.get(k) || []), [x, z, x + a, z + b]]) }
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) for (const [a, b] of [[1, 0], [0, 1]]) { if (x + a >= N || z + b >= N) continue; const p = g(x, z), q = g(x + a, z + b); if (!p || !q || p === q || p.den || q.den || p.odd || q.odd || L.flood && (p.sealed || q.sealed) || p.h > 1 || q.h > 1 || NOHATCH.includes(p.type) || NOHATCH.includes(q.type)) continue; const k = [p.i, q.i].sort((a, b) => a - b).join(); if (!joined.has(k)) pairs.set(k, [...(pairs.get(k) || []), [x, z, x + a, z + b]]) }
   n = 0; for (const c of pairs.values()) if (n < 6 && r.chance(.17)) { door(...r.pick(c), 'vent'); n++ }
 }
 const fd = Math.floor

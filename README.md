@@ -42,6 +42,8 @@ Terminals show levels and a plan of the whole sector; your own map fills in as y
 
 **Getting about.** Trams run along the Hollow, lifts run from deck 0 to 59 in every sixth section beside it, and here and there stands a transfer plate. Give a plate a fuse and a battery cell and it will send you to any plate you have woken, or somewhere of its own choosing. The nearest is one deck above where you wake.
 
+**Rooms that are on no plan.** Some plant rooms have a hatch behind the pipes, and some of those rooms have another. Terminals can show a camera elsewhere on the ship, point to the nearest lift or bunk, or let go of a door that has been held shut.
+
 **Test panel.** On the start menu and in the bag, while the game is being made: name a ship, change how much there is of things, jump to any kind of room, and note what is fun or boring.
 
 **Hideouts.** Somebody uses them while you are away. You can leave food.

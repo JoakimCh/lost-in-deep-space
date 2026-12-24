@@ -58,3 +58,19 @@ export const DRAWINGS = [
   'Two figures and two lights, at either end of a very long line.',
   'An empty page, pinned up carefully. The tape is new.'
 ]
+
+// Things to look at in the rooms that do not belong. Read in order, then around again.
+export const LOOKS = {
+  meadow: ['A meadow, painted on glass and lit from behind. Whoever made it had to guess at the colour of grass.', 'There is a thumbprint in the sky, low down on the left, where the paint was still wet.', 'If you stand far enough back it is almost evening.'],
+  clock: ['Five hours and some minutes ahead of the others. It has been wound more recently than they have.', 'It is still wrong. You find that you were hoping it would be right.'],
+  clocks: ['A hundred clocks, and they agree to the second. Somebody comes here to set them.', 'Under each one, a deck number in pencil.', 'They tick a little out of step with your heart, and then not.'],
+  mic: ['It is switched on. You say your name, quietly, and the needle moves.', 'You stand very still. The needle moves again.', 'You can hear your blood. You can hear your eyes move.'],
+  jar: ['It has far too many hands for something that lives in water.', 'The label gives a date, a deck, and the words FOUND ASLEEP.', 'One of the jars is empty. The lid has been put back on neatly.', 'It turns, slowly, to keep facing the door.'],
+  upside: ['The table is laid for two, on the ceiling. Nothing has fallen.', 'Everything up there is clean. There are footprints beside the chairs.', 'You catch yourself holding on to the wall.'],
+  updown: ['A ceiling lamp, screwed to the floor. It is the only thing in here that is where you can reach it.'],
+  tank: ['Something has grown round and round the light until it could not get any closer.', 'The pale ones lean your way. When you step aside they are late in following.', 'A brass plate: DO NOT TAP. The glass has a small star in it, at the height of a hand.'],
+  valve: ['It turns easily. Somewhere far below, a pipe answers.', 'Three turns, and it stops. The paint on the handle is worn through to the metal, and the metal is bright.', 'Nothing. Then, after a long while, the same number of turns from the other end.']
+}
+export const CALLS = ['A dial tone. After a century, a dial tone.', 'Breathing. Then, politely, whoever it is waits for you to speak first.', 'A recorded voice reads out section numbers. It leaves out the one you are in.', 'Somebody is humming. They stop when you do not say anything.', 'The line is open to a large room. Far off in it, a telephone is ringing.']
+// First words on entering, once per kind of room.
+export const ENTER = { valves: 'No plan shows this many pipes. Behind them there is a draught.', hearth: 'Somebody has lived well in here. The lamp is on.', modelroom: 'The ship, whole, and no longer than you are. One red light in it.', clockroom: 'Ticking, from every wall.', quiet: 'The hatch shuts and the ship is gone. No hum. No air. Only you.', specimens: 'Lit glass, and what they kept in it.', upside: 'Your stomach turns over before your eyes do.', phones: 'An exchange. Every wire on the ship once came through here.', tank: 'Blue light, and something slow moving in it.', datahall: 'Two decks of machines, still remembering.' }
