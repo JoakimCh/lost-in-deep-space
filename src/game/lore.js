@@ -40,11 +40,11 @@ const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   us
 export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
 export function note(seed) { const r = new Rng(hash(seed, 7)); return { who: person(r), year: r.i(38, 97), text: r.pick(NOTES).replace(/\{n\}/g, person(r)) } }
 export const lastLogin = seed => { const r = new Rng(hash(seed, 8)); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
-const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', hold: 'S', garden: 'H' }
+const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', kitchen: 'K', freezer: 'f', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', hold: 'S', garden: 'H' }
 export function map(room, p) { // the player's sector, drawn from the same function that builds it
   const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), out = [], px = Math.floor(p[0] / 4) - sx * SECT, pz = Math.floor(p[2] / 4) - sz * SECT
   for (let z = 0; z < SECT; z++) { let s = '  '; for (let x = 0; x < SECT; x++) { const i = L.grid[z * SECT + x]; s += (x === px && z === pz ? '@' : i === -2 ? 'H' : i < 0 ? ' ' : CH[L.rooms[i].type] || '?') + ' ' } out.push(s) }
-  return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G galley', 'M medical   q bunks   O window      H hall   T tram   ! armoury', 'Your position: @']
+  return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G/K food', 'M medical   q bunks   O window      H hall   T tram   ! armoury', 'Your position: @']
 }
 
 // Shown in this order over the whole game, whichever hideout they hang in.
@@ -61,6 +61,7 @@ export const DRAWINGS = [
 
 // Things to look at in the rooms that do not belong. Read in order, then around again.
 export const LOOKS = {
+  coat: ['A thick blue coat, buttoned to the top and hung up straight. In the pocket: one glove.', 'It has been brushed. There is no frost on the shoulders.'],
   meadow: ['A meadow, painted on glass and lit from behind. Whoever made it had to guess at the colour of grass.', 'There is a thumbprint in the sky, low down on the left, where the paint was still wet.', 'If you stand far enough back it is almost evening.'],
   clock: ['Five hours and some minutes ahead of the others. It has been wound more recently than they have.', 'It is still wrong. You find that you were hoping it would be right.'],
   clocks: ['A hundred clocks, and they agree to the second. Somebody comes here to set them.', 'Under each one, a deck number in pencil.', 'They tick a little out of step with your heart, and then not.'],
@@ -73,4 +74,4 @@ export const LOOKS = {
 }
 export const CALLS = ['A dial tone. After a century, a dial tone.', 'Breathing. Then, politely, whoever it is waits for you to speak first.', 'A recorded voice reads out section numbers. It leaves out the one you are in.', 'Somebody is humming. They stop when you do not say anything.', 'The line is open to a large room. Far off in it, a telephone is ringing.']
 // First words on entering, once per kind of room.
-export const ENTER = { valves: 'No plan shows this many pipes. Behind them there is a draught.', hearth: 'Somebody has lived well in here. The lamp is on.', modelroom: 'The ship, whole, and no longer than you are. One red light in it.', clockroom: 'Ticking, from every wall.', quiet: 'The hatch shuts and the ship is gone. No hum. No air. Only you.', specimens: 'Lit glass, and what they kept in it.', upside: 'Your stomach turns over before your eyes do.', phones: 'An exchange. Every wire on the ship once came through here.', tank: 'Blue light, and something slow moving in it.', datahall: 'Two decks of machines, still remembering.' }
+export const ENTER = { kitchen: 'A kitchen for hundreds. One pot is still on the range, and it has been scrubbed.', freezer: '', valves: 'No plan shows this many pipes. Behind them there is a draught.', hearth: 'Somebody has lived well in here. The lamp is on.', modelroom: 'The ship, whole, and no longer than you are. One red light in it.', clockroom: 'Ticking, from every wall.', quiet: 'The hatch shuts and the ship is gone. No hum. No air. Only you.', specimens: 'Lit glass, and what they kept in it.', upside: 'Your stomach turns over before your eyes do.', phones: 'An exchange. Every wire on the ship once came through here.', tank: 'Blue light, and something slow moving in it.', datahall: 'Two decks of machines, still remembering.' }

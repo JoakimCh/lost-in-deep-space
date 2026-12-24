@@ -10,6 +10,8 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 ## From the owner, wanted but not designed yet
 - **Teleporters** (built: transfer plates, `padsIn` in plan.js) throughout the ship: jump to a random place (perhaps with a wait before the next jump) or to one visited before. Fast travel, and a push towards new places.
 - **More room types** (built: odd.js, data halls): labs, large retro server rooms, cosy rooms, weird technical rooms with hatches leading on into specialised, stranger ones.
+- **Kitchens and freezer rooms** (built: `src/ship/food.js`). A freezer sits next to its kitchen where it can; seven in ten are still cold.
+- **Rooms asked for and not built yet:** dock and repair hall for smaller ships; truly huge cargo and heavy machinery halls in different sizes (today's cargo hold and machine hall are two decks at most); cinema; shopping mall; diner; hull windows where near stars drift past.
 - **Terminals** (built: camera, find, doors; a crane is still open) with different things on their screens, some able to operate equipment.
 - **Seeds and options** (built: the test panel, `src/game/dev.js`), perhaps only during development, to try out what is fun.
 

@@ -153,8 +153,9 @@ function makeLayout(sx, sy, sz) {
     const X0 = b & 1 ? MAIN + 1 : 0, X1 = b & 1 ? N : MAIN, Z0 = b & 2 ? MAIN + 1 : 0, Z1 = b & 2 ? N : MAIN
     const fits = (x, z, w, d) => { if (x < X0 || z < Z0 || x + w > X1 || z + d > Z1) return false; for (let q = z; q < z + d; q++) for (let p = x; p < x + w; p++) if (!free(p, q)) return false; return true }
     const street = (x, z, w, d) => { let n = 0; for (let p = x; p < x + w; p++) { if (z > 0 && near(p, z - 1)) n++; if (z + d < N && near(p, z + d)) n++ } for (let q = z; q < z + d; q++) { if (x > 0 && near(x - 1, q)) n++; if (x + w < N && near(x + w, q)) n++ } return n }
+    const beside = (x, z, w, d, t) => { const is = (p, q) => p >= 0 && q >= 0 && p < N && q < N && L.rooms[L.grid[at(p, q)]]?.type === t; for (let p = x; p < x + w; p++) if (is(p, z - 1) || is(p, z + d)) return 1; for (let q = z; q < z + d; q++) if (is(x - 1, q) || is(x + w, q)) return 1; return 0 }
     for (const [type, w0, d0] of pg.need) { // biggest first, on a street if there is room, tucked into a corner
-      let best = null, bs = -1; for (const [w, d] of [[w0, d0], [d0, w0], [w0, d0 - 1], [d0 - 1, w0], [w0 - 1, d0], [d0, w0 - 1]]) { if (w < 1 || d < 1) continue; for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (fits(x, z, w, d)) { const s = w * d * 2 + (street(x, z, w, d) ? 3 : 0) + (fits(x - 1, z, 1, d) ? 0 : 1) + (fits(x, z - 1, w, 1) ? 0 : 1) + rng.f(); if (s > bs) { bs = s; best = [x, z, w, d] } } }
+      let best = null, bs = -1; for (const [w, d] of [[w0, d0], [d0, w0], [w0, d0 - 1], [d0 - 1, w0], [w0 - 1, d0], [d0, w0 - 1]]) { if (w < 1 || d < 1) continue; for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (fits(x, z, w, d)) { const s = w * d * 2 + (street(x, z, w, d) ? type === 'freezer' ? 0 : 3 : 0) + (type === 'freezer' || type === 'kitchen' ? beside(x, z, w, d, type === 'freezer' ? 'kitchen' : 'mess') * 4 : 0) + (fits(x - 1, z, 1, d) ? 0 : 1) + (fits(x, z - 1, w, 1) ? 0 : 1) + rng.f(); if (s > bs) { bs = s; best = [x, z, w, d] } } }
       if (best) add(type, ...best)
     }
     for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (free(x, z)) {
@@ -176,14 +177,14 @@ function makeLayout(sx, sy, sz) {
 
   // 4. doors: spanning tree over adjacency, plus a few loops
   const par = L.rooms.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]))
-  const cand = []
+  const cand = [], pair = (p, q) => p === 'kitchen' && (q === 'freezer' || q === 'mess') || q === 'kitchen' && (p === 'freezer' || p === 'mess') // what is carried between them goes straight through
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const a = L.grid[at(x, z)]; if (a < 0) continue
     for (const [dx, dz] of [[1, 0], [0, 1]]) {
       if (x + dx >= N || z + dz >= N) continue
       const b = L.grid[at(x + dx, z + dz)]; if (b < 0 || a === b) continue
       const ca = L.rooms[a].type === 'corridor', cb = L.rooms[b].type === 'corridor'
-      cand.push([a, b, x, z, x + dx, z + dz, ca && cb, rng.f() + (ca || cb ? 0 : 1)])
+      cand.push([a, b, x, z, x + dx, z + dz, ca && cb, rng.f() + (ca || cb ? 0 : 1) - (pair(L.rooms[a].type, L.rooms[b].type) ? 3 : 0)])
     }
   }
   cand.sort((p, q) => (q[6] - p[6]) || p[7] - q[7])
@@ -206,7 +207,7 @@ function makeLayout(sx, sy, sz) {
 // something stranger. Now and then an odd room simply sits behind an ordinary door.
 function oddities(L, r, door) {
   const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], at = c => g(c[0] - L.sx * N, c[2] - L.sz * N), of = q => L.doors.filter(d => at(d.a) === q || at(d.b) === q)
-  const fine = q => q && q.h === 1 && q.w * q.d > 1 && !q.odd && !q.nest && !q.pump && !q.kept && !['pad', 'cryo', 'armory'].includes(q.type) && !NOHATCH.includes(q.type), leaf = r.shuffle(L.rooms.filter(q => fine(q) && of(q).length === 1)), used = new Set()
+  const fine = q => q && q.h === 1 && q.w * q.d > 1 && !q.odd && !q.nest && !q.pump && !q.kept && !['pad', 'cryo', 'armory', 'kitchen', 'freezer', 'mess'].includes(q.type) && !NOHATCH.includes(q.type), leaf = r.shuffle(L.rooms.filter(q => fine(q) && of(q).length === 1)), used = new Set()
   const become = (q, n) => { const T = DEPTH[n].filter(t => !used.has(t) && (!ROOMY.includes(t) || q.w > 1 && q.d > 1)); q.type = r.pick(T.length ? T : ['quiet']); used.add(q.type); q.odd = n + 1 }
   const beside = q => { const out = []; for (let z = q.lz; z < q.lz + q.d; z++) for (let x = q.lx; x < q.lx + q.w; x++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = g(x + a, z + b); if (p !== q && leaf.includes(p) && fine(p)) out.push([x, z, x + a, z + b, p]) } return out }
   if (r.chance(Math.min(1, .6 * OPT.odd))) for (const q of leaf) {
