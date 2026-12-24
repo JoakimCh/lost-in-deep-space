@@ -22,6 +22,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Kitchens and freezers are in `src/ship/food.js`, same builder kit as odd.js. `coldRoom` in plan.js says whether a freezer still runs (cold, costs warmth) or has thawed (foul).
 - Rooms on the hull may have panes (`room.port`, set in layout.js) or be viewports and promenades (`observation`). The sky is baked in `farmemory.js`; near stars drift aft in `nearStars` (renderer.js).
 - Halls four decks high (`giantAt` in plan.js, builders in `src/ship/giant.js`): dock, cargo bay, machine works and the great garden (`arbor`, with its own rain in `src/game/rain.js`), against the hull. Lamps up high need far higher values than room lamps: light falls off with distance squared. The town (`isTown`, `src/ship/town.js`): diner, cinema, arcade.
+- What stands in the middle of ordinary rooms is in `src/ship/middle.js`, on its own random stream, always with room to walk around it.
 - Big free-standing shapes need `g.hit(...)`; `slab` alone does not block. Check new rooms by comparing what is drawn at body height with the colliders.
 - Terminals each do one clear extra thing (`src/game/term.js`): camera view, find the nearest, or release a dead door.
 - Waking from the pod is text only, no camera animation (the owner restarts often while testing).

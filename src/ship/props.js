@@ -44,7 +44,7 @@ export function gauge(c, x, y, z) {
   const { g } = c; g.set(STEEL, [1.3, 1.2, 1], { rust: .4 }).cyl([x, y, z - .05], [x, y, z], .07, .075, 18)
   g.set(PAPER, [1, 1, .95], { rust: .1, grow: .2, ex: 3 }).cyl([x, y, z], [x, y, z + .003], .06, .06, 18)
 }
-function screen(c, x, y, z, w, h, on, tilt = 0) {
+export function screen(c, x, y, z, w, h, on, tilt = 0) {
   const { g, r } = c, ex = on ? r.i(1, 15) : 0
   g.push().move(x, y, z).rotX(tilt)
   g.set(PANEL, [1.15, 1.08, .88], { rust: .15, grow: .4 })
@@ -60,7 +60,7 @@ function screen(c, x, y, z, w, h, on, tilt = 0) {
   g.pop()
   if (on) c.lamp([x, y, z + .25], [.12, .55, .2], 1, 2.5)
 }
-function keys(c, x, y, z, w, d, rows = 4) {
+export function keys(c, x, y, z, w, d, rows = 4) {
   const { g, r } = c; g.set(PANEL, [.75, .72, .62], { rust: .1 }).slab(x - w / 2, y, z - d / 2, x + w / 2, y + .035, z + d / 2, .01)
   const n = Math.floor(w / .032); g.solid = false
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) if (!r.chance(.07)) {
@@ -69,14 +69,14 @@ function keys(c, x, y, z, w, d, rows = 4) {
   }
   g.solid = true
 }
-function lights(c, x, y, z, nx, ny, dx, dy) { // small indicator lamps
+export function lights(c, x, y, z, nx, ny, dx, dy) { // small indicator lamps
   const { g, r } = c
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const on = r.chance(.35), col = r.pick([[1, .25, .1], [.2, 1, .3], [1, .7, .15], [.8, .9, 1]])
     g.set(LAMP, on ? col : [.12, .08, .06], { grow: .1, ex: on ? r.pick([1, 1, r.i(2, 250), r.i(2, 250)]) : 0 }).cyl([x + i * dx, y + j * dy, z], [x + i * dx, y + j * dy, z + .008], .009, .006, 7)
   }
 }
-function clutter(c, x, y, z, w, d, n) { // small things on a surface
+export function clutter(c, x, y, z, w, d, n) { // small things on a surface
   const { g, r } = c; g.solid = false
   for (let i = 0; i < n; i++) {
     g.push().move(x + r.r(-w, w) / 2, y, z + r.r(-d, d) / 2).rotY(r.r(0, 6))

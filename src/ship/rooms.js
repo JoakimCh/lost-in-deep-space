@@ -9,6 +9,7 @@ import { ODD } from './odd.js'
 import { FOOD } from './food.js'
 import { GIANT } from './giant.js'
 import { TOWN } from './town.js'
+import { MIDDLE } from './middle.js'
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN }
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
@@ -338,7 +339,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
 
   function furnish() {
     const wallP = st[3], n = Object.keys(wallP).length; r.shuffle(slots); let k = 0
-    if (n) for (const [side, u] of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); PROPS[name](c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++ }
+    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++ }
     if (room.main) { // structure you can count: a pressure frame every eight metres, numbered from the stern
       const X = room.along === 'x', L = X ? W : D, base = (X ? room.cx + 83 * 12 : room.cz + 7 * 12) * CELL
       for (let s = 8; s < L - 3; s += 8) if (!doors.some(d => { const m = X ? (d.a[0] - room.cx + .5) * CELL : (d.a[2] - room.cz + .5) * CELL; return Math.abs(m - s) < 1.1 && (X ? d.a[0] === d.b[0] : d.a[2] === d.b[2]) })) { g.push(); X ? g.move(s, 0, D / 2) : g.move(W / 2, 0, s).rotY(Math.PI / 2); const q = 2 - T; g.set(STEEL, [1, .98, .92], { rust: .6 }); for (const k of [-1, 1]) { g.slab(-.16, 0, k > 0 ? q - .14 : -q, .16, H, k > 0 ? q : -q + .14, .03); g.push().move(0, H - .2, k * (q - .2)).rotX(k * .785); g.box(0, 0, 0, .32, .12, .62, .03); g.pop() } g.slab(-.16, H - .16, -q, .16, H, q, .03); for (const k of [-1, 1]) { g.push().move(0, 1.62, k * (q - .142)); if (k > 0) g.rotY(Math.PI); text(g, 'FR' + (base + s), 0, 0, 0, .1, [.5, .34, .04], { ink: 1, pad: .1 }); g.pop() } g.pop() }
@@ -346,7 +347,11 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     if (corr) for (const [side, u] of slots) if (r.chance(.16)) inWall(side, () => { g.push().move(u, 0, T); r.pick([() => pipe(c, [[-.6, 0, .1], [-.6, H, .1]], .06), () => valve(c, 0, 1.3, .12), () => PROPS.mural(c)])(); g.pop() })
     // centre pieces, kept off the straight line between doors where possible
-    const cp = st[4]; if (Object.keys(cp).length && W >= 8 && D >= 8) {
+    if (MIDDLE[room.type] && W >= 8 && D >= 8 && !room.den && !room.nest && !room.start && !room.sealed) {
+      const X = W >= D, gr = g.rng, mr = new Rng(hash(room.seed, 88)), L = X ? W : D, Q = X ? D : W, cr = c.r, al = slots.find(q => q[2] === 'candles') // everybody in the pews faces the lights
+      g.rng = c.r = mr; g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(Math.PI / 2); MIDDLE[room.type]({ c, g, r: mr, H, face: al && al[0] === (X ? 'x1' : 'z0') ? -Math.PI / 2 : Math.PI / 2 }, L / 2 - 2.3, Q / 2 - 2.4); g.pop(); g.rng = gr; c.r = cr
+    }
+    const cp = MIDDLE[room.type] ? {} : st[4]; if (Object.keys(cp).length && W >= 8 && D >= 8) {
       const cells = []; for (let z = 0; z < Math.floor((D - 3.2) / 4); z++) for (let x = 0; x < Math.floor((W - 3.2) / 4); x++) cells.push([W / 2 + (x - (Math.floor((W - 3.2) / 4) - 1) / 2) * 4, D / 2 + (z - (Math.floor((D - 3.2) / 4) - 1) / 2) * 4])
       const name = r.weighted(cp)
       if (name === 'pad') { g.push().move(W / 2, 0, D / 2).rotY(r.i(0, 3) * 1.5708); PROPS.pad(c); g.pop() } else if (name === 'reactor') { g.push().move(W / 2, 0, D / 2); PROPS.reactor(c, Math.min(W, D) / 9); g.pop() } else if (name === 'tree') tree(W / 2 + r.r(-1, 1), D / 2 + r.r(-1, 1), H) 
