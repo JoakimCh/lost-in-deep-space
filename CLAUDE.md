@@ -19,6 +19,13 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions the owner may
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.
 
+## The ship (being decided)
+- It carries a settlement that lives its whole life on board while relocating very far away, over several hundred years.
+- The great hall in the middle (the Hollow) stays. The owner also wants huge halls of different sizes and purposes (docking and repair of smaller ships, cargo, heavy machinery), and cinemas, shopping malls, diners.
+- Today's 8 km is probably too big. A lift shaft should let the player explore height and depth.
+- Windows along the hull look out on a fascinating but realistic deep space: distant stars all but stand still, some closer ones move.
+- Outer shape and layout are chosen with `blueprint.html` (data in `src/blueprint/ships.js`). Nothing is settled until the owner picks one.
+
 ## Story
 - He wakes from cryo-sleep long after everybody else and does not know what happened.
 - **Why is unknown, for now.** Do not decide it, and do not hint at an accident or at somebody's decision, until the owner says so.

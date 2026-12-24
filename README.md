@@ -6,6 +6,8 @@ You went into cryo-sleep with everyone else aboard the *Erebos*. You wake up mor
 
 A first-person, mindful exploration and survival game built with **Three.js and WebGPU**. No image, model or sound files: every surface, room, creature and noise is generated.
 
+**[Ship blueprints](https://joakimch.github.io/lost-in-deep-space/blueprint.html)**: proposed shapes for the whole ship, to choose between.
+
 ## Run it
 
 ```bash
