@@ -50,7 +50,7 @@ export class World {
   toggle(o) { if (!o.leaf || o.kind === 'stuck') return false; o.target = o.target > .5 ? 0 : 1; this.save.doors[o.key] = o.target; return true }
   roomAtPos(x, y, z) { return roomAt(Math.floor(x / CELL), Math.floor((y + .3) / DECK), Math.floor(z / CELL)) }
   others(r) { // neighbouring rooms: [door|null, room]
-    const out = []; for (const k of doorsOf(r)) { const a = roomAt(...k.a), b = roomAt(...k.b), o = a === r ? b : a; if (o) out.push([k.key, o]) }
+    const out = []; for (const k of doorsOf(r)) { const a = roomAt(...k.a), b = roomAt(...k.b), o = a?.id === r.id ? b : a; if (o) out.push([k.key, o]) }
     if (r.type === 'ladder') { if (r.up) out.push([null, roomAt(r.cx, r.cy + 1, r.cz)]); if (r.down) out.push([null, roomAt(r.cx, r.cy - 1, r.cz)]) } return out
   }
   update(p, dt, cam) { // p absolute feet position
@@ -77,7 +77,7 @@ export class World {
       return behind === 8 ? null : behind ? [-1, -1, 1, 1] : b }
     const walk = (r, rect, dep, from) => {
       vis.add(r.id); if (dep > 7) return
-      for (const [key, n] of this.others(r)) { if (n === from) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2 !== r) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02) continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; walk(n, c, dep + 1, r) }
+      for (const [key, n] of this.others(r)) { if (n.id === from?.id) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02) continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; walk(n, c, dep + 1, r) }
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null)
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)

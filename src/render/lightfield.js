@@ -52,7 +52,7 @@ const FOG = (w, h, d) => LIB + /* wgsl */`
     let w = p - wmin; var c = sky * .8;
     if (all(w > vec3f(.3)) && all(w < WIN - .3)) { let q = p / WIN; c = vec3f(textureSampleLevel(s0, S, q, 0.).x, textureSampleLevel(s1, S, q, 0.).x, textureSampleLevel(s2, S, q, 0.).x);
       for (var i = 0; i < nl; i++) { let b = ${LAMP0} + i * 4; if (any(p < gl(G, b + 2).xyz) || any(p > gl(G, b + 3).xyz)) { continue; } let l0 = gl(G, b); let l1 = gl(G, b + 1); let d = l0.xyz - p; let d2 = dot(d, d); let rr = l1.w * l1.w; if (d2 < rr) { let a = 1. - d2 / rr; c += l1.rgb * l0.w * a * a * .16 / (d2 + .35); } } }
-    if (fp.w > 0.) { let d = fp.xyz - p; let d2 = dot(d, d); let l = d * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { let g = .6; let hg = (1. - g * g) / pow(1. + g * g + 2. * g * dot(l, V), 1.5); c += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 1.6 + .3 * (1. - x)) * .022 * hg / (d2 + .5) * voxShadow(vox, S, p, fp.xyz, 5., j); } }
+    if (fp.w > 0.) { let d = fp.xyz - p; let d2 = dot(d, d); let l = d * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { let g = .35; let hg = (1. - g * g) / pow(1. + g * g - 2. * g * dot(l, V), 1.5); c += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 1.6 + .3 * (1. - x)) * .13 * hg / (d2 + 2.) * voxShadow(vox, S, p, fp.xyz, 5., j); } }
     let tr = exp(-D * ds); L += T * (1. - tr) * c; T *= tr; textureStore(o, vec3u(id.xy, u32(k)), vec4f(L, T));
   }
 }`

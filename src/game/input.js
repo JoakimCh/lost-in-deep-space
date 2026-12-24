@@ -1,7 +1,7 @@
 export class Input {
   constructor(ui, canvas, pl) {
     this.x = this.y = 0; this.run = false; this.keys = {}; this.ev = {}; this.enabled = false; this.sens = 1; const look = (dx, dy, k) => { if (!this.enabled) return; pl.yaw -= dx * k; pl.pitch = Math.max(-1.52, Math.min(1.52, pl.pitch - dy * k)) }; const fire = n => this.enabled && this.ev[n]?.()
-    const MAP = { KeyE: 'use', KeyF: 'lamp', Tab: 'bag', KeyI: 'bag' }
+    const MAP = { KeyE: 'use', KeyF: 'lamp', Tab: 'bag', KeyI: 'bag', KeyM: 'map', KeyG: 'full' }
     addEventListener('keydown', e => { if (e.code === 'Tab') e.preventDefault(); if (e.repeat) return; this.keys[e.code] = 1; if (e.code === 'Escape' || (e.code === 'Tab' || e.code === 'KeyI') && !this.enabled) this.ev.esc?.(); else if (MAP[e.code]) fire(MAP[e.code]); if (e.code === 'KeyC') pl.crouch = !pl.crouch }); addEventListener('keyup', e => { this.keys[e.code] = 0 }); addEventListener('blur', () => { this.keys = {} })
     if (!ui.touch) { canvas.addEventListener('click', () => { if (!this.enabled) return; if (document.pointerLockElement !== canvas) this.lock(canvas); else fire('use') }); addEventListener('mousemove', e => { if (document.pointerLockElement === canvas) look(e.movementX, e.movementY, .0021 * this.sens); else if (e.buttons & 1 && e.target === canvas) look(e.movementX, e.movementY, .004) }) }
     else {

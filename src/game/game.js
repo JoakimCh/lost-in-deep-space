@@ -7,6 +7,7 @@ import { World, toGeometry } from './world.js'
 import { Player } from './player.js'
 import { Fauna } from './fauna.js'
 import { ITEMS } from './ui.js'
+import { ShipMap, MiniMap, mapPanel } from './map.js'
 import { note, lastLogin, map, person } from './lore.js'
 const KEY = 'erebos.save.1', clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v))
 const NEED = { power: 'fuse', air: 'filter', water: 'gasket', heat: 'coil' }, MACH = { power: 'Power regulator', air: 'Air scrubber', water: 'Water pump', heat: 'Heat exchanger' }
@@ -15,7 +16,7 @@ export const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(
 
 export class Game {
   constructor(R, ui, audio, isNew) {
-    this.R = R; this.ui = ui; this.audio = audio; this.save = (!isNew && loadSave()) || fresh(); this.w = new World(R, this.save); this.pl = new Player(this.w); this.fauna = new Fauna(R, this.w, this.pl, audio, R.t.q > 0 ? 44 : 26); this.lampOn = false; this.fade = 1; this.fadeTo = 1; this.t = 0; this.saveT = 0; this.hintT = 150; this.walker = null; this.items = new Map(); this.geos = {}; this.paused = true; this.lastRooms = new Set(); this.trail = []
+    this.R = R; this.ui = ui; this.audio = audio; this.save = (!isNew && loadSave()) || fresh(); this.w = new World(R, this.save); this.pl = new Player(this.w); this.map = new ShipMap(this.save, this.pl); this.mini = new MiniMap(this.map, () => this.openMap()); ui.top.prepend(this.mini.el); this.fauna = new Fauna(R, this.w, this.pl, audio, R.t.q > 0 ? 44 : 26); this.lampOn = false; this.fade = 1; this.fadeTo = 1; this.t = 0; this.saveT = 0; this.hintT = 150; this.walker = null; this.items = new Map(); this.geos = {}; this.paused = true; this.trail = []
     const s = this.save; if (!s.p) { const r = startRoom(); s.p = this.spot(r); s.yaw = r.w >= r.d ? -1.57 : 3.14; s.bed = [...s.p] } this.pl.p = [...s.p]; this.pl.yaw = s.yaw
     this.w.listeners.push((e, d) => { if (e === 'load') this.placeItems(d); else if (e === 'unload') { for (const it of d.items) this.dropMesh(it) } else if (e === 'origin') for (const it of this.items.keys()) this.items.get(it).position.set(it.w[0] - R.O[0], it.w[1], it.w[2] - R.O[2]) })
   }
@@ -81,7 +82,8 @@ export class Game {
   }
   use() { if (this.paused) return; const t = this.find(); t?.f() }
   toggleLamp() { if (this.paused) return; this.lampOn = !this.lampOn; this.audio.clunk([this.pl.p[0], this.pl.p[1] + 1, this.pl.p[2]]) }
-  bag() { this.freeze(); this.ui.bag(this, k => this.consume(k)) }
+  openMap() { if (this.paused) return this.ui.close(); this.freeze(); mapPanel(this.ui, this.map, this.resume) }
+  bag() { if (this.paused) return this.ui.close(); this.freeze(); this.ui.bag(this, k => this.consume(k)) }
   update(dt) {
     const s = this.save, R = this.R, P = this.pl.p, w = this.w, A = this.audio; this.t += dt; const h = dt / 150; this.fade += (this.fadeTo - this.fade) * Math.min(1, dt * 1.6)
     const inp = this.input?.poll() || { x: 0, y: 0 }, weak = s.health < 30 || s.rest < 8 ? .7 : 1, o = [...P]; if (!this.paused) this.pl.update(dt, inp, weak); w.update(P, dt, R.camera); this.pl.camera(R.camera, R.O, this.t); const cur = w.cur, f = field(P[0], P[1], P[2])
@@ -90,8 +92,8 @@ export class Game {
       if (this.lampOn) { s.lamp = clamp(s.lamp - dt / 11); if (s.lamp <= 0 && !this.told) { this.told = 1; this.ui.say('The lamp fades to an ember. It charges slowly while it is off.') } } else s.lamp = clamp(s.lamp + dt / 24)
       if (s.health <= 0) { this.paused = true; this.fadeTo = 1; setTimeout(() => { this.pl.p = [...(s.bed || this.spot(startRoom()))]; Object.assign(s, { health: 45, food: Math.max(s.food, 30), water: Math.max(s.water, 30), warmth: 50, rest: 60 }); s.hours += 19; s.hints++; w.cur = null; this.fadeTo = 0; this.paused = false; this.ui.say('You wake in your bunk. You did not walk here.', 8) }, 3000) }
       if ((this.hintT -= dt) < 0) { this.hintT = 140 + Math.random() * 260; this.hint() } if (this.replyT > 0 && (this.replyT -= dt) <= 0) A.knock([P[0] + 7, P[1], P[2] - 6], s.sent % 4 + 2)
-      if (this.pl.stepped) A.step(this.pl.stepped === 'ladder' ? 'ladder' : f.growth > .6 ? 'moss' : cur && ['utility', 'engine', 'hydro', 'server', 'bridge', 'corridor'].includes(cur.type) ? 'grate' : 'x', this.pl.crouch); if (cur && !this.lastRooms.has(cur.id)) { this.lastRooms.add(cur.id); s.seen++; if (s.seen === 1) this.ui.say('Your breath hangs in front of you. Nobody answers.', 6); if (cur.type === 'overlook' && !s.saw) { s.saw = 1; this.ui.say('It goes on for kilometres. There is weather in here.', 8) } }
-      if ((this.saveT += dt) > 15) { this.saveT = 0; this.store() } if (!this.fT || (this.fT -= dt) < 0) { this.fT = .1; this.ui.target(this.find()) }
+      if (this.pl.stepped) A.step(this.pl.stepped === 'ladder' ? 'ladder' : f.growth > .6 ? 'moss' : cur && ['utility', 'engine', 'hydro', 'server', 'bridge', 'corridor'].includes(cur.type) ? 'grate' : 'x', this.pl.crouch); if (cur && w.rooms.has(cur.id) && !this.map.known(cur.id)) { this.map.add(w.rooms.get(cur.id)); s.seen++; if (s.seen === 1) this.ui.say('Your breath hangs in front of you. Nobody answers.', 6); if (cur.type === 'overlook' && !s.saw) { s.saw = 1; this.ui.say('It goes on for kilometres. There is weather in here.', 8) } }
+      if ((this.saveT += dt) > 15) { this.saveT = 0; this.store() } if (!this.fT || (this.fT -= dt) < 0) { this.fT = .1; this.ui.target(this.find()); this.mini.update() }
       for (const [k, lim, m] of [['food', 20, 'You are hungry. Something small is scratching behind the panels.'], ['water', 20, 'Your tongue sticks to your teeth.'], ['warmth', 20, 'You cannot feel your fingers. The heat has gone out of the deck.'], ['rest', 15, 'You read the same sign three times. You need a bunk.']]) { const key = '_' + k; if (s[k] < lim && !this[key]) { this[key] = 1; this.ui.say(m) } else if (s[k] > lim + 15) this[key] = 0 }
     } else this.ui.target(null)
     this.ui.vitals(s); this.fauna.update(dt, this.pl.crouch ? .25 : this.pl.moving > 2.5 ? 1.3 : this.pl.moving > .4 ? .8 : .35, p => this.beamHits(p))

@@ -20,13 +20,15 @@ Needs a browser with WebGPU (recent Chrome or Edge, Safari 26, Android 12+). Web
 | Look | mouse | right thumb |
 | Use | E or click | tap or Use |
 | Lamp, crouch, bag | F, C, Tab | buttons |
+| Map | M | tap the minimap |
+| Fullscreen | G | Fullscreen button |
 | Ladders | look up or down and walk | same |
 
 `?q=low`, `?q=medium` and `?q=high` force a quality tier. The title screen remembers your choice.
 
 ## How to stay alive
 
-Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). Terminals show levels and a map of your sector. Sleep in bunks; that is also where you wake if things go badly. Rats are food. Crouch to catch them and cook them on a hot plate.
+Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks; that is also where you wake if things go badly. Rats are food. Crouch to catch them and cook them on a hot plate.
 
 ## How it works
 

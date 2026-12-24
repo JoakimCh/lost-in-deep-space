@@ -53,7 +53,7 @@ const cache = new Map()
 export function layout(sx, sy, sz) {
   const key = sx + ',' + sy + ',' + sz
   let L = cache.get(key)
-  if (L) return L
+  if (L) { cache.delete(key); cache.set(key, L); return L }
   if (cache.size > 400) cache.delete(cache.keys().next().value)
   cache.set(key, L = makeLayout(sx, sy, sz))
   return L
