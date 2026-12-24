@@ -174,6 +174,11 @@ export class Geo {
   leaf(p, dir, len, width, droop, seg = 4, sway = 1) {
     dir = V.norm(dir); let side = V.norm(V.cross(dir, [0, 1, 0.01])), q = p, d = dir; const base = this.n, ex = this.k[3], tw = this.rng.r(-.4, .4); const thin = this.low && (len < .16 || width < .07); if (this.low && len < .5) seg = Math.min(seg, 3)
     side = V.norm(V.add(side, [0, tw, 0]))
+    if (thin && len < .2) { // a small leaf on a phone: a diamond of four points, bent at the middle
+      const n0 = V.norm(V.cross(side, d)), nn = n0[1] < 0 ? V.mul(n0, -1) : n0, w = width * .5, mid = V.add(q, V.mul(d, len * .45)), end = V.add(mid, V.mul(V.norm(V.add(d, [0, -droop * .55, 0])), len * .55)), at = (p, n, u, t) => { this.k[3] = Math.min(255, sway * t * 60); this.kp = pack(this.k); this.v(p, n, u, t) }
+      at(q, nn, .5, 0); at(V.add(mid, V.mul(side, -w)), V.norm(V.add(nn, V.mul(side, -.5))), 0, .45); at(V.add(mid, V.mul(side, w)), V.norm(V.add(nn, V.mul(side, .5))), 1, .45); at(end, nn, .5, 1)
+      this.tri(base, base + 1, base + 3); this.tri(base, base + 3, base + 2); this.tri(base, base + 3, base + 1); this.tri(base, base + 2, base + 3); this.k[3] = ex; this.kp = pack(this.k); return this
+    }
     for (let i = 0; i <= seg; i++) {
       const t = i / seg, w = width * Math.sin(Math.PI * Math.min(1, t * .88 + .1)) * .5, n = V.norm(V.cross(side, d))
       const nn = n[1] < 0 ? V.mul(n, -1) : n
