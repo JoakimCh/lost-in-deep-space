@@ -1,0 +1,22 @@
+# Lost in Deep Space: working notes
+
+Design and architecture are in `docs/DESIGN.md`. This file holds the standing decisions made by the project owner.
+
+## How we work
+- **Never hold back for backwards compatibility.** The game is in development. Change ship layouts, seeds, save formats and systems freely when the game gets better for it. No migrations: bump the save version (`v` in `fresh()` and `loadSave()` in `src/game/game.js`) and let old saves start over.
+- The owner tests only on GitHub Pages, often on a phone. A finished step is committed and pushed to `main`, which deploys. Check that the deploy succeeded and give the build number (shown on the start menu, also in `version.json`).
+- It must run on a phone with WebGPU. Watch vertex counts in big rooms.
+- Everything is generated: no image, model or sound files.
+
+## What the game should be
+- Bleak yet beautiful, mindful, immersive. It should feel like being on a real, planned ship.
+- Variation adds immersion: lighting, condition and room types should differ from place to place, from clean to disgusting.
+- No day or night cycle. Lighting varies by section and room instead.
+- No warning signs about the creatures: nobody was around to put them up. Hatched eggs and claw marks are the warning.
+- Ordinary ship signs, plan boards and a readable map are wanted, for finding your way.
+- Insects and spiders are harmless. Only the egg-laying brood is dangerous.
+- Whether he is alone is hinted at, never answered.
+
+## Story
+- He wakes from cryo-sleep long after everybody else and does not know what happened.
+- **Why is unknown, for now.** Do not decide it, and do not hint at an accident or at somebody's decision, until the owner says so.
