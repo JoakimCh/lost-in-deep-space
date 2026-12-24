@@ -61,6 +61,7 @@ export const DRAWINGS = [
 
 // Things to look at in the rooms that do not belong. Read in order, then around again.
 export const LOOKS = {
+  yard: ['You sit under the tree. For a while there is no ship, only leaves and somewhere for them to be.', 'Somebody planted these flowers in rows. The rows have had other ideas.', 'The seat is worn smooth in two places, side by side.'],
   bench: ['You sit. Leaves behind you, and nothing at all in front of you, for ever.', 'Two names are cut into the seat, and a year. Someone has gone over the letters again since.', 'You stay until you notice that you have been listening for birds.'],
   elder: ['It was planted in year 2, says the plate. It has been taller than the room for a long time.', 'The bark is worn smooth at the height of a hand. You put yours there too.', 'High up, tied to a branch, a ribbon. It is not faded.'],
   ship: ['The hatch does not know you. Through the glass: two seats, two cups, one coat.', 'Fuelled, by the gauge. It has been ready to leave for a very long time.', 'There is dust on the ladder, and none on the third rung.'],
