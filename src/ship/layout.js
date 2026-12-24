@@ -1,6 +1,6 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
 import { hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
-import { DISTRICTS, districtOf, isStation } from './plan.js'
+import { districtOf, isStation, nestAt, programsFor, SIZE } from './plan.js'
 
 export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
 export const sectorExists = (sx, sy, sz) =>
@@ -141,26 +141,25 @@ function makeLayout(sx, sy, sz) {
     for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) taken[at(x + a, z + b)] = 1
     add('corridor', x, z, w, d, { along: w >= d ? 'x' : 'z', main: (d === 1 && w > 2 && z === MAIN) || (w === 1 && d > 2 && x === MAIN) })
   }
-  const nCorr = L.rooms.length
 
-  // 3. fill the rest with rooms
-  const table = { ...DISTRICTS[L.district].rooms }, fav = rng.weighted(table); table[fav] *= 2.2 // each sector leans towards one trade
-  for (const i of rng.shuffle([...Array(N * N).keys()])) if (L.grid[i] === -1) {
-    let x0 = i % N, z0 = i / N | 0, x1 = x0, z1 = z0
-    const tw = rng.i(1, 4), td = rng.i(1, 4)
-    for (let go = true; go;) {
-      go = false
-      for (const s of rng.shuffle([0, 1, 2, 3])) {
-        const ok = (a0, b0, a1, b1) => { for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) if (!free(a, b)) return false; return true }
-        if (s === 0 && x1 - x0 + 1 < tw && ok(x1 + 1, z0, x1 + 1, z1)) { x1++; go = true }
-        if (s === 1 && x1 - x0 + 1 < tw && ok(x0 - 1, z0, x0 - 1, z1)) { x0--; go = true }
-        if (s === 2 && z1 - z0 + 1 < td && ok(x0, z1 + 1, x1, z1 + 1)) { z1++; go = true }
-        if (s === 3 && z1 - z0 + 1 < td && ok(x0, z0 - 1, x1, z0 - 1)) { z0--; go = true }
-      }
+  // 3. four blocks between the streets, each with a program of rooms that belong together
+  const near = (x, z) => corr[at(x, z)] === 1, prog = programsFor(sx, sy, sz, rng)
+  prog.forEach((pg, b) => {
+    const X0 = b & 1 ? MAIN + 1 : 0, X1 = b & 1 ? N : MAIN, Z0 = b & 2 ? MAIN + 1 : 0, Z1 = b & 2 ? N : MAIN
+    const fits = (x, z, w, d) => { if (x < X0 || z < Z0 || x + w > X1 || z + d > Z1) return false; for (let q = z; q < z + d; q++) for (let p = x; p < x + w; p++) if (!free(p, q)) return false; return true }
+    const street = (x, z, w, d) => { let n = 0; for (let p = x; p < x + w; p++) { if (z > 0 && near(p, z - 1)) n++; if (z + d < N && near(p, z + d)) n++ } for (let q = z; q < z + d; q++) { if (x > 0 && near(x - 1, q)) n++; if (x + w < N && near(x + w, q)) n++ } return n }
+    for (const [type, w0, d0] of pg.need) { // biggest first, on a street if there is room, tucked into a corner
+      let best = null, bs = -1; for (const [w, d] of [[w0, d0], [d0, w0], [w0, d0 - 1], [d0 - 1, w0], [w0 - 1, d0], [d0, w0 - 1]]) { if (w < 1 || d < 1) continue; for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (fits(x, z, w, d)) { const s = w * d * 2 + (street(x, z, w, d) ? 3 : 0) + (fits(x - 1, z, 1, d) ? 0 : 1) + (fits(x, z - 1, w, 1) ? 0 : 1) + rng.f(); if (s > bs) { bs = s; best = [x, z, w, d] } } }
+      if (best) add(type, ...best)
     }
-    const w = x1 - x0 + 1, d = z1 - z0 + 1
-    add(w * d === 1 ? rng.pick(['closet', 'shaftroom', 'washroom']) : rng.weighted(table), x0, z0, w, d)
-  }
+    for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (free(x, z)) {
+      const type = rng.weighted(pg.fill), S = SIZE[type] || [2, 3, 1, 2]; let w = rng.i(S[0], S[1]), d = rng.i(S[2], S[3]); if (rng.chance(.5)) [w, d] = [d, w]
+      let a = 1, c = 1; while (a < w && fits(x, z, a + 1, 1)) a++; while (c < d && fits(x, z, a, c + 1)) c++
+      add(a * c === 1 ? rng.pick(['closet', 'shaftroom', 'washroom', 'closet']) : type, x, z, a, c)
+    }
+  })
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (free(x, z)) { let w = 1; while (w < 3 && free(x + w, z)) w++; add(w > 1 ? 'storage' : 'closet', x, z, w, 1) } // what is left along unbuilt streets
+  if (nestAt(sx, sy, sz)) { const q = L.rooms.filter(r => !['corridor', 'ladder', 'station', 'overlook', 'observation'].includes(r.type)).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (q) { q.nest = 1; L.nest = q.i } }
 
   if (sx === 0 && sy === 25 && sz === VOID_Z) { const q = L.rooms.find(r => r.type === 'quarters' && r.w * r.d >= 2 && r.w * r.d <= 6); if (q) q.kept = 1 }
 

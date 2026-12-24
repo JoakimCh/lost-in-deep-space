@@ -1,15 +1,15 @@
 // The map only remembers which rooms were entered and what was found in them; shapes come from layout.js.
 import { CELL, DECK, SECT } from '../ship/core.js'
 import { sectionName } from '../ship/plan.js'
-import { roomById, roomAt, doorsOf } from '../ship/layout.js'
+import { roomById, roomAt, doorsOf, layout } from '../ship/layout.js'
 import { $ } from './ui.js'
 
 export const MARKS = { // letter, name, colour
   power: ['P', 'Power machine', '#f2c14e'], air: ['A', 'Air scrubber', '#7fd6c8'], water: ['W', 'Water pump', '#7aa7ff'], heat: ['H', 'Heat exchanger', '#ff8a5c'],
-  drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], tram: ['R', 'Tram stop', '#ffd9f0'], relay: ['F', 'Section board', '#ffe27a'], ladder: ['L', 'Ladder', '#ffffff']
+  drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], tram: ['R', 'Tram stop', '#ffd9f0'], relay: ['F', 'Section board', '#ffe27a'], armory: ['!', 'Armoury', '#ff9d9d'], ladder: ['L', 'Ladder', '#ffffff']
 }
 const KIND = u => u.t === 'machine' ? u.kind : u.t === 'water' ? 'drink' : MARKS[u.t] ? u.t : null
-const FILL = { corridor: '#4a4d45', bridge: '#4a4d45', ladder: '#6b6a5c', overlook: '#35524c', observation: '#2f3d55', garden: '#3b4f2c', hydro: '#3b4f2c', reactor: '#285560', station: '#5a4458', chapel: '#4d3a2c', cryo: '#2c4a55' }
+const FILL = { corridor: '#4a4d45', bridge: '#4a4d45', ladder: '#6b6a5c', overlook: '#35524c', observation: '#2f3d55', garden: '#3b4f2c', hydro: '#3b4f2c', reactor: '#285560', station: '#5a4458', chapel: '#4d3a2c', cryo: '#2c4a55', mess: '#4a4030', armory: '#5a2f2a', brig: '#453535', library: '#4a3a28' }
 
 export class ShipMap {
   constructor(save, player) {
@@ -22,6 +22,7 @@ export class ShipMap {
     if (this.known(d.id)) return false
     const marks = []
     for (const u of d.uses) { const k = KIND(u); if (k && !marks.some(m => m[0] === k && Math.hypot(m[1] - u.w[0], m[2] - u.w[2]) < 3)) marks.push([k, +u.w[0].toFixed(1), +u.w[2].toFixed(1), ...(k === 'ladder' ? [(u.up ? 1 : 0) + (u.down ? 2 : 0)] : [])]) }
+    if (d.room.type === 'armory') marks.push(['armory', +(d.org[0] + d.size[0] / 2).toFixed(1), +(d.org[2] + d.size[2] / 2).toFixed(1)])
     this.save.map[d.id] = marks; this.index(d.id); return true
   }
   shape(id) {
@@ -38,6 +39,8 @@ export class ShipMap {
     x.save(); x.clearRect(0, 0, W, H); x.translate(W / 2, H / 2); x.rotate(rot); x.scale(k, k); x.translate(-cx, -cz)
     const R = Math.hypot(W, H) / 2 / k, near = (this.decks.get(deck) || []).map(id => [id, this.shape(id)]).filter(([, s]) => s.x < cx + R && s.x + s.w > cx - R && s.z < cz + R && s.z + s.d > cz - R)
     for (const [id, s] of near) { x.fillStyle = FILL[s.type] || '#2c2f2a'; x.fillRect(s.x, s.z, s.w, s.d); if (this.save.lit?.[id.split(',').slice(0, 3).join()]) { x.fillStyle = 'rgba(255,214,120,.2)'; x.fillRect(s.x, s.z, s.w, s.d) } }
+    for (const sec in this.save.plans) { const q = sec.split(',').map(Number); if (q[1] !== deck || Math.abs((q[0] + .5) * 48 - cx) > R + 34 || Math.abs((q[2] + .5) * 48 - cz) > R + 34) continue; x.strokeStyle = 'rgba(141,255,176,.33)'; x.lineWidth = Math.max(.12, .8 / k); for (const r of layout(...q).rooms) if (!this.known(r.id)) x.strokeRect(r.cx * CELL, r.cz * CELL, r.w * CELL, r.d * CELL) } // read off a plan board
+    for (const [id, s] of near) { const q = id.split(',').map(Number); if (this.save.felt?.['n' + q.slice(0, 3)] && !this.save.cleared[q.slice(0, 3).join()]) { x.fillStyle = 'rgba(200,40,20,.3)'; x.fillRect(s.x, s.z, s.w, s.d) } }
     x.strokeStyle = '#b9b6a6'; x.lineWidth = Math.max(.25, 1.2 / k); for (const [, s] of near) if (s.type !== 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) if (s.type === 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) for (const o of s.doors) { // doorways: gaps in the wall, amber where you have not been
@@ -76,6 +79,6 @@ export function mapPanel(ui, map, onClose) {
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); pinch = 0 }); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0014)) }, { passive: false })
   const b = (t, label, f) => $('button', { className: 'btn', ariaLabel: label, onclick: f }, t), near = map.nearest(), list = $('div', { id: 'near' }, $('h3', {}, 'Nearest you have found'))
   for (const k in MARKS) { const n = near[k]; if (!n) continue; const [ch, name, col] = MARKS[k]; list.append($('button', { onclick: () => { v.cx = n.x; v.cz = n.z; v.deck = n.deck; draw() } }, $('i', { style: `background:${col}` }, k === 'ladder' ? '▲' : ch), $('span', {}, name), $('small', {}, `${Math.round(n.flat)} m${n.dd ? `, ${Math.abs(n.dd)} deck${Math.abs(n.dd) > 1 ? 's' : ''} ${n.dd > 0 ? 'up' : 'down'}` : ''}`))) }
-  if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, 'Amber doorways lead somewhere you have not been. Sections you have relit are drawn in gold. The white ring is where you last slept.'))
+  if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, 'Amber doorways lead somewhere you have not been. Sections you have relit are drawn in gold, nests in red, and rooms you only know from a plan board in green. The white ring is where you last slept.'))
   ui.panel('Map', $('div', { id: 'mapbox' }, $('div', { id: 'mapview' }, cv, $('div', { id: 'mapctl' }, title, b('▲', 'Deck up', () => deck(1)), b('▼', 'Deck down', () => deck(-1)), b('+', 'Zoom in', () => zoom(1.35)), b('−', 'Zoom out', () => zoom(1 / 1.35)), b('Me', 'Centre on me', () => { v.cx = p[0]; v.cz = p[2]; v.deck = here(); draw() }))), list), () => { ro.disconnect(); onClose() }); ui.pn.classList.add('map'); const ro = new ResizeObserver(draw); ro.observe(cv)
 }

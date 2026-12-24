@@ -91,9 +91,9 @@ export class World {
     const L = []; for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id); for (const l of d.lampsW) { const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30) continue; l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4; l.i = flick(l.s, this.R.time % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
     L.sort((a, b) => a.k - b.k); this.R.lamps = L.slice(0, 24)
   }
-  *collidersNear(p) { const n = this.cur ? [this.cur, ...this.others(this.cur).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
-  solid(p, rad, y0, y1, out) { // gather AABBs overlapping an expanded box
-    out.length = 0; for (const d of this.collidersNear(p)) { const c = d.colliders, o = d.org; for (let i = 0; i < c.length; i += 6) { const a = c[i] + o[0], b = c[i + 1] + o[1], e = c[i + 2] + o[2], f = c[i + 3] + o[0], g = c[i + 4] + o[1], h = c[i + 5] + o[2]; if (p[0] + rad > a && p[0] - rad < f && p[2] + rad > e && p[2] - rad < h && y1 > b && y0 < g) out.push([a, b, e, f, g, h]) } }
+  *collidersNear(p, c = this.cur) { const n = c ? [c, ...this.others(c).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
+  solid(p, rad, y0, y1, out, room) { // gather AABBs overlapping an expanded box
+    out.length = 0; for (const d of this.collidersNear(p, room)) { const c = d.colliders, o = d.org; for (let i = 0; i < c.length; i += 6) { const a = c[i] + o[0], b = c[i + 1] + o[1], e = c[i + 2] + o[2], f = c[i + 3] + o[0], g = c[i + 4] + o[1], h = c[i + 5] + o[2]; if (p[0] + rad > a && p[0] - rad < f && p[2] + rad > e && p[2] - rad < h && y1 > b && y0 < g) out.push([a, b, e, f, g, h]) } }
     for (const o of this.doors.values()) if (o.leaf && o.t < .9) { const b = this.box(o); if (p[0] + rad > b[0] && p[0] - rad < b[3] && p[2] + rad > b[2] && p[2] - rad < b[5] && y1 > b[1] && y0 < b[4]) out.push(b) }
     return out
   }

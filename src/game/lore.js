@@ -27,6 +27,12 @@ const NOTES = [
   'Fused the section board on our level and every lamp in it came on at once. We had forgotten the walls were yellow.',
   'The streets run straight and the ladders are at the crossings. If you are lost, walk until you find a street. That is the whole trick.',
   'Trams still run. Nobody has worked the depot since year 40. I ride them end to end when I cannot sleep.',
+  'If the shells are whole, walk softly. If they are open, count them, and then count the ways out.',
+  'They cannot do doors. Whoever designed these doors saved more of us than the armoury ever did.',
+  'We thought it came in with the grain. {n} thought it was the grain.',
+  'The big one lays by the wall furthest from the lamp. Kill her first. The small ones only know what she knows.',
+  'Twelve rounds, eleven of them. I closed the door and said it was a tie.',
+  'The bells still ring the watches. I get up for the first one and make the bed. It helps to be late for something.',
   'Pod 6 opened from the inside. The log says it was never occupied.',
   'To whoever takes my bunk: the third panel from the door is loose, and it is a good place for the things you do not want to look at.'
 ]
@@ -34,9 +40,9 @@ const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   us
 export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
 export function note(seed) { const r = new Rng(hash(seed, 7)); return { who: person(r), year: r.i(38, 97), text: r.pick(NOTES).replace(/\{n\}/g, person(r)) } }
 export const lastLogin = seed => { const r = new Rng(hash(seed, 8)); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
-const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', reactor: 'R', machinehall: 'E', garden: 'H' }
+const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', garden: 'H' }
 export function map(room, p) { // the player's sector, drawn from the same function that builds it
   const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), out = [], px = Math.floor(p[0] / 4) - sx * SECT, pz = Math.floor(p[2] / 4) - sz * SECT
   for (let z = 0; z < SECT; z++) { let s = '  '; for (let x = 0; x < SECT; x++) { const i = L.grid[z * SECT + x]; s += (x === px && z === pz ? '@' : i === -2 ? 'H' : i < 0 ? ' ' : CH[L.rooms[i].type] || '?') + ' ' } out.push(s) }
-  return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G galley', 'M medical   q bunks   O window      H hall   T tram', 'Your position: @']
+  return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G galley', 'M medical   q bunks   O window      H hall   T tram   ! armoury', 'Your position: @']
 }

@@ -2,7 +2,7 @@
 
 ## The feeling
 
-Bleak, slow and strangely beautiful. There is no combat and no quest marker. The pull is always the next doorway. Survival exists to give walking a rhythm: go out, find parts, come back, sleep.
+Bleak, slow and strangely beautiful. There is no quest marker, and danger is local: signposted, avoidable, and it can be ended. The pull is always the next doorway. Survival exists to give walking a rhythm: go out, find parts, come back, sleep.
 
 **Is he alone?** Never answered. The game only leaves signs: a mug still warm, a terminal used three hours ago, fresh tally marks, a door you left open now closed, footsteps, knocks that answer you, and a light walking along the far wall of the Hollow that goes out when you point your lamp at it. `Game.hint()` schedules them minutes apart.
 
@@ -36,7 +36,11 @@ Bleak, slow and strangely beautiful. There is no combat and no quest marker. The
 - 167 frames × 60 decks × 10 rows of 48 m sectors, about 44 rooms each: over four million rooms.
 - `plan.js` decides what each part was for and what became of it. Rows run outward from the Hollow (homes, then farms and labs, then freight and engines); low and aft decks lean industrial, high decks lean command. District names, colours and section codes ("FARM 42C") come from here.
 - **Condition.** Every section is kept, worn, overgrown or foul, and single rooms can differ. Rust and growth are scaled per vertex; grime and flesh travel in the unused fourth byte of the normal, so it costs nothing extra.
-- `layout.js`, per sector: a straight main street along the ship and streets across it, ladders at the crossroads, halls in the blocks between, winding back alleys, rooms in the rest, then doors as a spanning tree plus a few loops.
+- `layout.js`, per sector: a straight main street along the ship and streets across it, ladders at the crossroads, halls in the blocks between, then doors as a spanning tree plus a few loops.
+- **Programmes.** Each of the four blocks between the streets draws a programme from `plan.js`: rooms that belong together (mess, galley and stores; armoury, brig and office), biggest first and preferably on a street, then filler such as cabins.
+- **Nests.** `nestAt()` marks some foul sections, never near the start. It is a pure function, so the neighbours can post warnings. `brood.js` runs the creatures: hearing, routes through open doors only, eggs that hatch if you linger. `arms.js` runs the guns.
+- **Insects** (`insects.js`) are instanced decoration tied to lamps and room condition. Crickets go quiet when you are hunted.
+- **Ship time.** Bells ring the watches, lamps dim at night, frames are numbered from the stern, the engines are louder aft, and the hull shifts now and then.
 - `signs.js` hangs direction boards and names doors. Arrows are computed by searching the real doors, so they are always right.
 - **Section boards** take one fuse and relight a section for good (rooms are rebuilt in the background and swapped in place). **Trams** link stops along both sides of the Hollow every four sectors and every five decks. **Caretakers** are why kept places are still kept.
 - Shared edges are hashed from both sides, so any sector can be generated alone and still fit its neighbours.
@@ -52,7 +56,7 @@ Bleak, slow and strangely beautiful. There is no combat and no quest marker. The
 ## Next
 
 1. Profile on real phones, tune tiers.
-2. More room types: morgue, school, flooded decks, crawlspaces between walls.
+2. More room types: flooded decks, crawlspaces between walls, tall mess halls.
 3. Doors that need power or a tool.
 4. Show relit sections from across the Hollow.
 5. A longer arc for the other presence, still without answers.

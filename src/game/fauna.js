@@ -27,10 +27,10 @@ function build(cat) {
   const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(rig.flat()), 4)); return I
 }
 const POSE = `fn pose(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; let ph = a.x; let m = a.y; if (isN < .5) { let c = sin(ph + r.z); q.z += c * r.x * .055 * m * a.z; q.y += max(0., cos(ph + r.z)) * r.x * .022 * m * a.z; q.x += sin(ph * .5 + a.w + p.z * 14.) * r.y * .05; q.y += sin(ph * 2.) * .004 * m * (1. - r.x) * a.z; q.y += r.w * sin(a.w * 5. + ph * .1) * .004; q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
-class Herd {
-  constructor(R, cat, max) {
-    this.max = max; const g = this.g = build(cat); this.ip = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ia = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ip.setUsage(THREE.DynamicDrawUsage); this.ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ip', this.ip); g.setAttribute('ia', this.ia); g.instanceCount = 0
-    const f = wgslFn(POSE), a = { r: attribute('rig', 'vec4'), ip: attribute('ip', 'vec4'), a: attribute('ia', 'vec4') }
+export class Herd {
+  constructor(R, cat, max, geo, pose = POSE) {
+    this.max = max; const g = this.g = geo || build(cat); this.ip = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ia = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ip.setUsage(THREE.DynamicDrawUsage); this.ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ip', this.ip); g.setAttribute('ia', this.ia); g.instanceCount = 0
+    const f = wgslFn(pose), a = { r: attribute('rig', 'vec4'), ip: attribute('ip', 'vec4'), a: attribute('ia', 'vec4') }
     this.mesh = new THREE.Mesh(g, R.makeMaterial(f({ p: positionGeometry, ...a, isN: 0 }), { normal: f({ p: normalGeometry, ...a, isN: 1 }).toVarying() })); this.mesh.frustumCulled = false; R.scene.add(this.mesh); this.list = []
   }
   sync(O) { const L = this.list; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], k); this.ia.array.set([a.ph, Math.min(1, a.v / .5), a.s, a.id], k) } this.ip.needsUpdate = this.ia.needsUpdate = true }
@@ -40,7 +40,7 @@ export class Fauna {
   spawn() {
     const P = this.pl.p, w = this.w, seen = d => w.visible.has(d.id), rooms = [...w.rooms.values()].filter(d => Math.abs(d.org[1] - P[1]) < 1 && d.holesW.length); if (!rooms.length) return
     const k = rooms.filter(d => d.cond === 'kept' && d.room.type === 'corridor' && Math.max(d.room.w, d.room.d) > 3 && !seen(d)); if (k.length && this.bots.list.length < 1 && Math.random() < .25) { const d = k[Math.random() * k.length | 0], b = this.make(d, [d.org[0] + d.size[0] / 2, d.org[1], d.org[2] + d.size[2] / 2], 1); b.cat = 1; b.gift = 1; if (!w.solid(b.p, .24, b.p[1] + .1, b.p[1] + .5, []).length) this.bots.list.push(b) }
-    const d = rooms[Math.random() * rooms.length | 0]; if (Math.random() > { kept: .12, worn: .7, green: .8, foul: 1 }[d.cond]) return; const h = d.holesW[Math.random() * d.holesW.length | 0], q = Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < 3 || q > 22) return
+    const d = rooms[Math.random() * rooms.length | 0]; if (d.brood && Math.random() < .7) return; if (Math.random() > { kept: .12, worn: .7, green: .8, foul: 1 }[d.cond]) return; const h = d.holesW[Math.random() * d.holesW.length | 0], q = Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < 3 || q > 22) return
     if (this.rats.list.length < this.rats.max) for (let i = 1 + (Math.random() * 3 | 0); i-- && this.rats.list.length < this.rats.max;) this.rats.list.push(this.make(d, [h[0], d.org[1], h[2]], .8 + Math.random() * .7))
     if (this.cats.list.length < 2 && Math.random() < .05 && !seen(d)) { const c = this.make(d, [d.org[0] + d.size[0] / 2, d.org[1], d.org[2] + d.size[2] / 2], .85 + Math.random() * .2); c.cat = 1; if (!w.solid(c.p, .12, c.p[1] + .1, c.p[1] + .4, []).length) this.cats.list.push(c) }
   }
