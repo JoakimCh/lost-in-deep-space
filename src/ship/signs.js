@@ -15,15 +15,15 @@ export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0 } = 
   for (let i = 0; i < str.length; i++) quad(x0 + i * w, y0, x0 + (i + 1) * w, y1, str[i])
   g.solid = was; return W
 }
-const RANK = ['station', 'ladder', 'medbay', 'galley', 'garden', 'overlook', 'reactor', 'machinehall', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
+const RANK = ['station', 'ladder', 'medbay', 'galley', 'garden', 'overlook', 'reactor', 'machinehall', 'hold', 'mess', 'library', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
 // For one corridor: what can be reached through each of its doors, nearest first.
 export function routes(room, doors) {
   const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), adj = new Map(), here = districtOf(sx, room.cy, sz)
   const idx = c => { const x = c[0] - sx * SECT, z = c[2] - sz * SECT; return x < 0 || z < 0 || x >= SECT || z >= SECT ? -1 : L.grid[z * SECT + x] }
   const link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b) }
-  for (const d of L.doors) { const a = idx(d.a), b = idx(d.b); if (a >= 0 && b >= 0) { link(a, b); link(b, a) } else { const i = a >= 0 ? a : b, o = a >= 0 ? d.b : d.a, n = roomAt(...o); if (n && i >= 0) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); link(i, n.type === 'bridge' ? 'BRIDGE' : districtOf(ox, room.cy, oz) !== here || ox >> 1 !== sx >> 1 || oz !== sz ? sectionName(ox, room.cy, oz) : '') } } }
+  for (const d of L.doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b); if (a >= 0 && b >= 0) { link(a, b); link(b, a) } else { const i = a >= 0 ? a : b, o = a >= 0 ? d.b : d.a, n = roomAt(...o); if (n && i >= 0) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); link(i, n.type === 'bridge' ? 'BRIDGE' : districtOf(ox, room.cy, oz) !== here || ox >> 1 !== sx >> 1 || oz !== sz ? sectionName(ox, room.cy, oz) : '') } } }
   const best = new Map(), dist = new Map([[room.i, 0]]), q = [] // breadth first from every door at once keeps "nearest door" right
-  for (const d of doors) { const a = idx(d.a), b = idx(d.b), n = a === room.i ? b : a, o = a === room.i ? d.b : d.a; if (n >= 0) q.push([n, d, 1]); else for (const s of adj.get(room.i) || []) if (typeof s === 'string' && s) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); if (s === 'BRIDGE' ? roomAt(...o)?.type === 'bridge' : s === sectionName(ox, room.cy, oz)) if (!best.has(s)) best.set(s, { d, n: 1, far: 1 }) } }
+  for (const d of doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b), n = a === room.i ? b : a, o = a === room.i ? d.b : d.a; if (n >= 0) q.push([n, d, 1]); else for (const s of adj.get(room.i) || []) if (typeof s === 'string' && s) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); if (s === 'BRIDGE' ? roomAt(...o)?.type === 'bridge' : s === sectionName(ox, room.cy, oz)) if (!best.has(s)) best.set(s, { d, n: 1, far: 1 }) } }
   while (q.length) {
     const [i, d, n] = q.shift(); if (dist.has(i)) continue; dist.set(i, n); const t = L.rooms[i].type, nm = ROOMNAME[t]; if (nm && !best.has(nm)) best.set(nm, { d, n, t })
     for (const k of adj.get(i) || []) if (typeof k === 'string') { if (k && !best.has(k)) best.set(k, { d, n: n + 1, far: 1 }) } else if (!dist.has(k)) q.push([k, d, n + 1])

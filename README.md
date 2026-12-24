@@ -2,7 +2,7 @@
 
 **[▶ Play it in your browser](https://joakimch.github.io/lost-in-deep-space/)** (phone or desktop, needs WebGPU)
 
-You wake up alone aboard the *Erebos*, a derelict eight kilometres long. It has been silent for a century, and something has been growing in it ever since. Keep four things running, eat what you can catch, and see how far the corridors go.
+You went into cryo-sleep with everyone else aboard the *Erebos*. You wake up more than a century after them, for no reason the pod can give you, on a derelict eight kilometres long. Something has been growing in it ever since. Keep four things running, eat what you can catch, and see how far the corridors go.
 
 A first-person, mindful exploration and survival game built with **Three.js and WebGPU**. No image, model or sound files: every surface, room, creature and noise is generated.
 
@@ -36,14 +36,18 @@ Power, air, water and heat run down slowly. Any matching machine on the ship res
 
 Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks; that is also where you wake if things go badly. Moths, beetles, cockroaches and spiders of all sizes are harmless, whatever they look like. Rats are food. Crouch to catch them and cook them on a hot plate.
 
-**Nests.** Some rotten sections have been taken over by something that lays eggs. Broken shells and claw marks mean you are close, and yellow NEST signs hang at the gates. The creatures hunt by sound: crouch, or shut a door, because they cannot open one. Armouries hold pistols, submachine guns and a few rounds; there is one a section from your first bunk. Kill the big one and clear the eggs in her room, and the section is safe for good. Most of the ship has none of this, so you can also walk around it.
+**Nests.** Some rotten sections have been taken over by something that lays eggs. Nobody was left to put up signs: broken shells and claw marks are the only warning. The creatures hunt by sound: crouch, or shut a door, because they cannot open one. Armouries hold pistols, submachine guns and a few rounds; there is one a section from your pod. Kill the big one and clear the eggs in her room, and the section is safe for good. Most of the ship has none of this, so you can also walk around it.
 
-Plan boards at the crossings copy a whole section onto your map. If the crickets stop, so should you.
+Plan boards at the crossings copy a whole section onto your map, with every room named and coloured by use.
+
+**Hatches and dead doors.** Low hatches join some rooms; crouch to crawl through, which the big creatures cannot. Some doors have lost power. A battery cell opens them, and what is behind has not been touched for a century. A few lockers on the plan are not lockers any more. If the crickets stop, so should you.
 
 ## How it works
 
 See [docs/DESIGN.md](docs/DESIGN.md) for the rendering approach, the world generator and the roadmap.
 
 ## Deploying
+
+The title screen shows the build number (the workflow run) and offers to load a newer build if one is out.
 
 `.github/workflows/pages.yml` builds and publishes to GitHub Pages. Enable it once under *Settings → Pages → Source: GitHub Actions*, then push or run the workflow.

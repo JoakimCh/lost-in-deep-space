@@ -1,6 +1,6 @@
 // The map only remembers which rooms were entered and what was found in them; shapes come from layout.js.
 import { CELL, DECK, SECT } from '../ship/core.js'
-import { sectionName } from '../ship/plan.js'
+import { sectionName, catOf, CATS, ROOMNAME } from '../ship/plan.js'
 import { roomById, roomAt, doorsOf, layout } from '../ship/layout.js'
 import { $ } from './ui.js'
 
@@ -9,7 +9,6 @@ export const MARKS = { // letter, name, colour
   drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], tram: ['R', 'Tram stop', '#ffd9f0'], relay: ['F', 'Section board', '#ffe27a'], armory: ['!', 'Armoury', '#ff9d9d'], ladder: ['L', 'Ladder', '#ffffff']
 }
 const KIND = u => u.t === 'machine' ? u.kind : u.t === 'water' ? 'drink' : MARKS[u.t] ? u.t : null
-const FILL = { corridor: '#4a4d45', bridge: '#4a4d45', ladder: '#6b6a5c', overlook: '#35524c', observation: '#2f3d55', garden: '#3b4f2c', hydro: '#3b4f2c', reactor: '#285560', station: '#5a4458', chapel: '#4d3a2c', cryo: '#2c4a55', mess: '#4a4030', armory: '#5a2f2a', brig: '#453535', library: '#4a3a28' }
 
 export class ShipMap {
   constructor(save, player) {
@@ -28,27 +27,32 @@ export class ShipMap {
   shape(id) {
     let s = this.shapes.get(id); if (s) return s
     const r = roomById(id)
-    s = { x: r.cx * CELL, z: r.cz * CELL, w: r.w * CELL, d: r.d * CELL, type: r.type, doors: doorsOf(r).map(o => {
+    s = { x: r.cx * CELL, z: r.cz * CELL, w: r.w * CELL, d: r.d * CELL, type: r.type, den: r.den, doors: doorsOf(r).map(o => {
       const ax = o.a[0] !== o.b[0], other = [o.a, o.b].map(c => roomAt(...c)).find(q => q && q.id !== id)
-      return { ax, open: o.kind === 'open', to: other?.id, x: ax ? Math.max(o.a[0], o.b[0]) * CELL : (o.a[0] + .5) * CELL, z: ax ? (o.a[2] + .5) * CELL : Math.max(o.a[2], o.b[2]) * CELL }
+      return { ax, open: o.kind === 'open', vent: o.kind === 'vent', to: other?.id, x: ax ? Math.max(o.a[0], o.b[0]) * CELL : (o.a[0] + .5) * CELL, z: ax ? (o.a[2] + .5) * CELL : Math.max(o.a[2], o.b[2]) * CELL }
     }) }
     this.shapes.set(id, s); return s
   }
   // Draw one deck. cx, cz: world centre, k: pixels per metre, rot: radians (minimap turns with you)
-  draw(x, W, H, { cx, cz, k, rot = 0, deck, letters = 1 }) {
+  draw(x, W, H, { cx, cz, k, rot = 0, deck, letters = 1, names = 0 }) {
     x.save(); x.clearRect(0, 0, W, H); x.translate(W / 2, H / 2); x.rotate(rot); x.scale(k, k); x.translate(-cx, -cz)
-    const R = Math.hypot(W, H) / 2 / k, near = (this.decks.get(deck) || []).map(id => [id, this.shape(id)]).filter(([, s]) => s.x < cx + R && s.x + s.w > cx - R && s.z < cz + R && s.z + s.d > cz - R)
-    for (const [id, s] of near) { x.fillStyle = FILL[s.type] || '#2c2f2a'; x.fillRect(s.x, s.z, s.w, s.d); if (this.save.lit?.[id.split(',').slice(0, 3).join()]) { x.fillStyle = 'rgba(255,214,120,.2)'; x.fillRect(s.x, s.z, s.w, s.d) } }
-    for (const sec in this.save.plans) { const q = sec.split(',').map(Number); if (q[1] !== deck || Math.abs((q[0] + .5) * 48 - cx) > R + 34 || Math.abs((q[2] + .5) * 48 - cz) > R + 34) continue; x.strokeStyle = 'rgba(141,255,176,.33)'; x.lineWidth = Math.max(.12, .8 / k); for (const r of layout(...q).rooms) if (!this.known(r.id)) x.strokeRect(r.cx * CELL, r.cz * CELL, r.w * CELL, r.d * CELL) } // read off a plan board
+    const tags = [], R = Math.hypot(W, H) / 2 / k, near = (this.decks.get(deck) || []).map(id => [id, this.shape(id)]).filter(([, s]) => s.x < cx + R && s.x + s.w > cx - R && s.z < cz + R && s.z + s.d > cz - R)
+    for (const [id, s] of near) { x.fillStyle = catOf(s.type)[1]; x.fillRect(s.x, s.z, s.w, s.d); if (this.save.lit?.[id.split(',').slice(0, 3).join()]) { x.fillStyle = 'rgba(255,214,120,.2)'; x.fillRect(s.x, s.z, s.w, s.d) } }
+    for (const sec in this.save.plans) { const q = sec.split(',').map(Number); if (q[1] !== deck || Math.abs((q[0] + .5) * 48 - cx) > R + 34 || Math.abs((q[2] + .5) * 48 - cz) > R + 34) continue; x.strokeStyle = 'rgba(141,255,176,.33)'; x.lineWidth = Math.max(.12, .8 / k); for (const r of layout(...q).rooms) if (!this.known(r.id)) { const b = [r.cx * CELL, r.cz * CELL, r.w * CELL, r.d * CELL]; x.globalAlpha = .5; x.fillStyle = catOf(r.type)[1]; x.fillRect(...b); x.globalAlpha = 1; x.strokeRect(...b); if (names) tags.push([r.type, ...b, 'rgba(190,240,205,.8)', 0]) } } // read off a plan board
     for (const [id, s] of near) { const q = id.split(',').map(Number); if (this.save.felt?.['n' + q.slice(0, 3)] && !this.save.cleared[q.slice(0, 3).join()]) { x.fillStyle = 'rgba(200,40,20,.3)'; x.fillRect(s.x, s.z, s.w, s.d) } }
     x.strokeStyle = '#b9b6a6'; x.lineWidth = Math.max(.25, 1.2 / k); for (const [, s] of near) if (s.type !== 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) if (s.type === 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) for (const o of s.doors) { // doorways: gaps in the wall, amber where you have not been
-      const seen = o.to && this.known(o.to), l = o.open ? 1.6 : .9, t = Math.max(.5, 2.4 / k); x.fillStyle = seen ? FILL[s.type] || '#2c2f2a' : '#e08a3c'
+      const seen = o.to && this.known(o.to), l = o.open ? 1.6 : o.vent ? .45 : .9, t = Math.max(.5, 2.4 / k); x.fillStyle = seen ? catOf(s.type)[1] : '#e08a3c'
       o.ax ? x.fillRect(o.x - t / 2, o.z - l, t, l * 2) : x.fillRect(o.x - l, o.z - t / 2, l * 2, t)
     }
     const label = (wx, wz, px, f) => { x.save(); x.translate(wx, wz); x.rotate(-rot); x.scale(px / k, px / k); f(); x.restore() }
     x.textAlign = 'center'; x.textBaseline = 'middle'
+    if (names) for (const [id, s] of near) tags.push([s.den ? 'den' : s.type, s.x, s.z, s.w, s.d, '#f1eee2', this.save.map[id].length ? 1 : 0])
+    for (const [type, bx, bz, bw, bd, col, low] of tags) { // room names, as large as fits, upright in narrow rooms, left out when too small to read
+      const t = type === 'den' ? 'Hideout' : (ROOMNAME[type] || '').toLowerCase().replace(/^./, c => c.toUpperCase()); if (!t) continue; x.font = '500 10px system-ui,sans-serif'; const tw = x.measureText(t).width + 4, fit = (w, d) => Math.min(1.25, w * k / names / tw, d * k / names / 13), a = fit(bw, bd), b = fit(bd, bw), up = b > a * 1.3 && a < .8, f = up ? b : a; if (f < .62) continue
+      x.save(); x.translate(bx + bw / 2, bz + (low && !up ? bd - 7.5 * f * names / k : bd / 2)); if (up) x.rotate(-Math.PI / 2); x.scale(f * names / k, f * names / k); x.fillStyle = col; x.fillText(t, 0, 0); x.restore()
+    }
     for (const [id] of near) for (const [m, mx, mz, ud] of this.save.map[id]) label(mx, mz, letters, () => {
       const [ch, , col] = MARKS[m]; x.fillStyle = col
       if (m === 'ladder') { x.beginPath(); if (ud & 1) { x.moveTo(-5, -1.5); x.lineTo(0, -8); x.lineTo(5, -1.5) } if (ud & 2) { x.moveTo(-5, 1.5); x.lineTo(0, 8); x.lineTo(5, 1.5) } x.fill(); return }
@@ -72,13 +76,14 @@ export class MiniMap {
 }
 export function mapPanel(ui, map, onClose) {
   const p = map.pl.p, here = () => Math.round(p[1] / DECK), v = { cx: p[0], cz: p[2], z: 7, deck: here() }, cv = $('canvas', { id: 'bigmap', ariaLabel: 'Map of explored rooms' }), title = $('b'), pts = new Map(); let pinch = 0
-  const draw = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; const d = size(cv, w, h); map.draw(cv.getContext('2d'), cv.width, cv.height, { cx: v.cx, cz: v.cz, k: v.z * d, deck: v.deck, letters: d * Math.min(1.25, Math.max(.7, v.z / 6)) }); title.textContent = `Deck ${v.deck}${v.deck === here() ? '' : v.deck > here() ? ` (${v.deck - here()} up)` : ` (${here() - v.deck} down)`}, ${sectionName(Math.floor(v.cx / CELL / SECT), v.deck, Math.floor(v.cz / CELL / SECT)).toLowerCase().replace(/^./, c => c.toUpperCase()).replace(/ (.*)/, m => m.toUpperCase())}` }
+  const draw = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; const d = size(cv, w, h); map.draw(cv.getContext('2d'), cv.width, cv.height, { cx: v.cx, cz: v.cz, k: v.z * d, deck: v.deck, letters: d * Math.min(1.25, Math.max(.7, v.z / 6)), names: d }); title.textContent = `Deck ${v.deck}${v.deck === here() ? '' : v.deck > here() ? ` (${v.deck - here()} up)` : ` (${here() - v.deck} down)`}, ${sectionName(Math.floor(v.cx / CELL / SECT), v.deck, Math.floor(v.cz / CELL / SECT)).toLowerCase().replace(/^./, c => c.toUpperCase()).replace(/ (.*)/, m => m.toUpperCase())}` }
   const zoom = f => { v.z = Math.max(1.2, Math.min(22, v.z * f)); draw() }, deck = n => { const ks = [...map.decks.keys(), here()].sort((a, b) => a - b), t = n > 0 ? ks.find(k => k > v.deck) : ks.reverse().find(k => k < v.deck); if (t !== undefined) { v.deck = t; draw() } }
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0 })
   cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; const n = pts.size; v.cx -= (e.clientX - q[0]) / v.z / n; v.cz -= (e.clientY - q[1]) / v.z / n; pts.set(e.pointerId, [e.clientX, e.clientY]); if (n === 2) { const [a, b] = [...pts.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) v.z = Math.max(1.2, Math.min(22, v.z * l / pinch)); pinch = l } draw() })
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); pinch = 0 }); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0014)) }, { passive: false })
   const b = (t, label, f) => $('button', { className: 'btn', ariaLabel: label, onclick: f }, t), near = map.nearest(), list = $('div', { id: 'near' }, $('h3', {}, 'Nearest you have found'))
   for (const k in MARKS) { const n = near[k]; if (!n) continue; const [ch, name, col] = MARKS[k]; list.append($('button', { onclick: () => { v.cx = n.x; v.cz = n.z; v.deck = n.deck; draw() } }, $('i', { style: `background:${col}` }, k === 'ladder' ? '▲' : ch), $('span', {}, name), $('small', {}, `${Math.round(n.flat)} m${n.dd ? `, ${Math.abs(n.dd)} deck${Math.abs(n.dd) > 1 ? 's' : ''} ${n.dd > 0 ? 'up' : 'down'}` : ''}`))) }
-  if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, 'Amber doorways lead somewhere you have not been. Sections you have relit are drawn in gold, nests in red, and rooms you only know from a plan board in green. The white ring is where you last slept.'))
+  list.append($('h3', {}, 'Rooms'), $('div', { id: 'key' }, ...Object.values(CATS).map(([n, c]) => $('span', {}, $('i', { style: `background:${c}` }), n))))
+  if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, 'Amber doorways lead somewhere you have not been. Sections you have relit are drawn in gold, nests in red, and rooms you only know from a plan board are dim with a green outline. A narrow gap is a crawl hatch. The white ring is where you last slept.'))
   ui.panel('Map', $('div', { id: 'mapbox' }, $('div', { id: 'mapview' }, cv, $('div', { id: 'mapctl' }, title, b('▲', 'Deck up', () => deck(1)), b('▼', 'Deck down', () => deck(-1)), b('+', 'Zoom in', () => zoom(1.35)), b('−', 'Zoom out', () => zoom(1 / 1.35)), b('Me', 'Centre on me', () => { v.cx = p[0]; v.cz = p[2]; v.deck = here(); draw() }))), list), () => { ro.disconnect(); onClose() }); ui.pn.classList.add('map'); const ro = new ResizeObserver(draw); ro.observe(cv)
 }

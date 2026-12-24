@@ -18,6 +18,8 @@ function ladder(sx, sy, sz) {
   if (hashf(sx, sy, sz, 23) > .7 && !(sx === 0 && sz === VOID_Z)) return null
   return sy & 1 ? { x: 4, z: 6 } : { x: 6, z: 4 }
 }
+// What each part of the ship was proud enough of to give two decks.
+const HALLS = { habitat: ['mess', 'mess', 'library', 'garden'], farm: ['garden', 'garden', 'mess'], medical: ['garden'], science: ['library', 'reactor', 'garden'], command: ['library', 'mess'], engineering: ['reactor', 'machinehall', 'machinehall'], cargo: ['hold', 'hold', 'machinehall'] }
 // Two-deck hall whose lower deck is even, in one of the four blocks between the streets.
 function hall(sx, sy, sz) {
   if (sy & 1 || inVoid(sz) || !sectorExists(sx, sy + 1, sz) || hashf(sx, sy, sz, 31) > .42) return null
@@ -83,7 +85,7 @@ function makeLayout(sx, sy, sz) {
   if (H) {
     if (sy & 1) { // upper half belongs to the hall below
       for (let b = 0; b < H.d; b++) for (let a = 0; a < H.w; a++) L.grid[at(H.x + a, H.z + b)] = -2
-    } else add(new Rng(H.seed).pick(['reactor', 'garden', 'machinehall', 'garden']), H.x, H.z, H.w, H.d, { h: 2 })
+    } else add(new Rng(H.seed).pick(HALLS[districtOf(sx, sy, sz)] || ['garden']), H.x, H.z, H.w, H.d, { h: 2 })
   }
   if (isStation(sx, sy, sz)) add('station', 7, 6, 5, 2)
   const bridge = isBridge(sx, sy)
@@ -161,7 +163,7 @@ function makeLayout(sx, sy, sz) {
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (free(x, z)) { let w = 1; while (w < 3 && free(x + w, z)) w++; add(w > 1 ? 'storage' : 'closet', x, z, w, 1) } // what is left along unbuilt streets
   if (nestAt(sx, sy, sz)) { const q = L.rooms.filter(r => !['corridor', 'ladder', 'station', 'overlook', 'observation'].includes(r.type)).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (q) { q.nest = 1; L.nest = q.i } }
 
-  if (sx === 0 && sy === 25 && sz === VOID_Z) { const q = L.rooms.find(r => r.type === 'quarters' && r.w * r.d >= 2 && r.w * r.d <= 6); if (q) q.kept = 1 }
+  if (sx === 0 && sy === 25 && sz === VOID_Z) { const q = L.rooms.find(r => r.type === 'cryo'); q.kept = q.start = 1 }
 
   // 4. doors: spanning tree over adjacency, plus a few loops
   const par = L.rooms.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]))
@@ -184,10 +186,22 @@ function makeLayout(sx, sy, sz) {
     const lad = L.rooms[a].type === 'ladder' || L.rooms[b].type === 'ladder'
     door(ax, az, bx, bz, both || L.rooms[a].type === 'station' || L.rooms[b].type === 'station' ? 'open' : lad ? 'open1' : rng.weighted({ door: 7, open1: 2, stuck: 1.6 }))
   }
+  secrets(L, new Rng(hash(sx, sy, sz, 81)), door) // own stream: adding these must not move any walls
   for (const e of ends) if (e[2] !== null) door(e[0], e[1], e[2], e[3], 'gate')
   return L
 }
 
+// Doors that lost power with something still behind them, crawl hatches between rooms, and now and then a hideout.
+const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge']
+function secrets(L, r, door) {
+  const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], ends = d => [g(d.a[0] - L.sx * N, d.a[2] - L.sz * N), g(d.b[0] - L.sx * N, d.b[2] - L.sz * N)].filter(Boolean), by = new Map(); for (const d of L.doors) for (const q of ends(d)) by.set(q, [...(by.get(q) || []), d])
+  const leaf = L.rooms.filter(q => by.get(q)?.length === 1 && !q.nest && q.h === 1); let n = 0
+  for (const q of leaf) { const d = by.get(q)[0]; if (n < 2 && SEALED.includes(q.type) && ends(d).some(o => o.type === 'corridor') && r.chance(.22)) { d.kind = 'dead'; q.sealed = 1; n++ } }
+  const small = leaf.filter(q => (q.type === 'closet' || q.type === 'shaftroom') && q.w * q.d === 1); if (small.length && L.nest === undefined && r.chance(.28)) { const q = r.pick(small); by.get(q)[0].kind = 'vent'; q.den = 1 }
+  const pairs = new Map(), joined = new Set(L.doors.map(d => ends(d).map(q => q.i).sort((a, b) => a - b).join()))
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) for (const [a, b] of [[1, 0], [0, 1]]) { if (x + a >= N || z + b >= N) continue; const p = g(x, z), q = g(x + a, z + b); if (!p || !q || p === q || p.den || q.den || p.h > 1 || q.h > 1 || NOHATCH.includes(p.type) || NOHATCH.includes(q.type)) continue; const k = [p.i, q.i].sort((a, b) => a - b).join(); if (!joined.has(k)) pairs.set(k, [...(pairs.get(k) || []), [x, z, x + a, z + b]]) }
+  n = 0; for (const c of pairs.values()) if (n < 6 && r.chance(.17)) { door(...r.pick(c), 'vent'); n++ }
+}
 const fd = Math.floor
 export function roomAt(cx, cy, cz) {
   const L = layout(fd(cx / SECT), cy, fd(cz / SECT))
@@ -207,7 +221,4 @@ export function doorsOf(room) {
     for (const d of layout(sx + dx, room.cy, sz + dz).doors) if (inside(d.a) || inside(d.b)) if (!out.has(d.key)) out.set(d.key, d)
   return room._doors = [...out.values()]
 }
-export function startRoom() { // begin in quarters on a bridge deck, close to the Hollow and a tram stop
-  const L = layout(0, 25, VOID_Z), c = L.rooms.filter(r => r.type === 'quarters' && r.w * r.d >= 2 && r.w * r.d <= 6)
-  return c[0] || L.rooms.find(r => r.w * r.d >= 4 && r.h === 1 && r.type !== 'corridor')
-}
+export const startRoom = () => layout(0, 25, VOID_Z).rooms.find(r => r.start) // a suspension bay, close to the Hollow and a tram stop

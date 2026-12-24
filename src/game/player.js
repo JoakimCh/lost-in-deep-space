@@ -3,7 +3,8 @@ export class Player {
   constructor(world) { this.w = world; this.p = [0, 0, 0]; this.v = [0, 0, 0]; this.yaw = 0; this.pitch = 0; this.h = 1.68; this.crouch = false; this.bob = 0; this.step = 0; this.buf = []; this.onLadder = false; this.lean = 0; this.moving = 0 }
   update(dt, inp, speedMul = 1) {
     const w = this.w, p = this.p, r = .27, f = inp.y, s = inp.x, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw); let sp = (this.crouch ? 1.1 : inp.run ? 3.7 : 2.05) * speedMul
-    this.h += ((this.crouch ? .95 : 1.68) - this.h) * Math.min(1, dt * 9); let vx = (-sy * f + cy * s) * sp, vz = (-cy * f - sy * s) * sp
+    const low = !this.crouch && this.h < 1.3 && w.solid(p, r * .9, p[1] + 1.12, p[1] + 1.76, this.buf).length > 0 // no room to stand up
+    this.h += ((this.crouch || low ? .95 : 1.68) - this.h) * Math.min(1, dt * 9); let vx = (-sy * f + cy * s) * sp, vz = (-cy * f - sy * s) * sp
     const room = w.cur; this.onLadder = false
     if (room?.type === 'ladder') { // look up or down and walk to climb
       const cx = (room.cx + .5) * CELL, cz = (room.cz + .5) * CELL, rel = p[1] - Math.round(p[1] / DECK) * DECK, inHole = Math.abs(p[0] - cx) < .62 && Math.abs(p[2] - cz) < .62

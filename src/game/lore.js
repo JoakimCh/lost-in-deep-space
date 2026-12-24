@@ -40,9 +40,21 @@ const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   us
 export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
 export function note(seed) { const r = new Rng(hash(seed, 7)); return { who: person(r), year: r.i(38, 97), text: r.pick(NOTES).replace(/\{n\}/g, person(r)) } }
 export const lastLogin = seed => { const r = new Rng(hash(seed, 8)); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
-const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', garden: 'H' }
+const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', hold: 'S', garden: 'H' }
 export function map(room, p) { // the player's sector, drawn from the same function that builds it
   const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), out = [], px = Math.floor(p[0] / 4) - sx * SECT, pz = Math.floor(p[2] / 4) - sz * SECT
   for (let z = 0; z < SECT; z++) { let s = '  '; for (let x = 0; x < SECT; x++) { const i = L.grid[z * SECT + x]; s += (x === px && z === pz ? '@' : i === -2 ? 'H' : i < 0 ? ' ' : CH[L.rooms[i].type] || '?') + ' ' } out.push(s) }
   return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G galley', 'M medical   q bunks   O window      H hall   T tram   ! armoury', 'Your position: @']
 }
+
+// Shown in this order over the whole game, whichever hideout they hang in.
+export const DRAWINGS = [
+  'The ship from outside, drawn by someone who has never seen it from outside. One window is coloured in.',
+  'Rats, mostly. Each of them has a name under it.',
+  'A corridor with a small figure in it, holding a light. The figure is drawn from behind.',
+  'A cat, asleep. The same cat, older. The same cat, older.',
+  'A plan of this deck, better than yours. Your pod is marked with a circle.',
+  'Someone asleep behind glass, drawn over and over. The hair is like yours. The oldest page is yellow.',
+  'Two figures and two lights, at either end of a very long line.',
+  'An empty page, pinned up carefully. The tape is new.'
+]

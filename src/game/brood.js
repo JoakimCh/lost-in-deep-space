@@ -41,7 +41,7 @@ export class Brood {
   }
   add(big, p, home, key, s) { const h = big ? this.big : this.small; if (h.list.length >= h.max) return; const a = { big, key, home, p: [...p], yaw: Math.random() * 6.28, ph: Math.random() * 6, v: 0, s: s || (big ? 1.75 : .72 + Math.random() * .2), id: this.id++ % 97, hp: big ? 260 : s ? 20 : 46, st: 'lurk', t: Math.random() * 4, aware: 0, cd: 0, lay: 25 + Math.random() * 30 }; h.list.push(a); return a }
   room(p) { return this.w.roomAtPos(p[0], p[1], p[2]) }
-  pass(k, a) { const o = this.w.doors.get(k); return o && (!o.leaf || o.t > .5 && !(o.kind === 'stuck' && a.big)) ? o : null }
+  pass(k, a) { const o = this.w.doors.get(k); return o && (!o.leaf || o.t > .5 && !((o.kind === 'stuck' || o.kind === 'vent') && a.big)) ? o : null }
   // First doorway on the way to the player, through open doors only. null: no way in.
   path(a, from, to, deep = 6) {
     if (from.id === to.id) return []; const q = [[from, null, 0]], seen = new Set([from.id]); while (q.length) { const [r, first, n] = q.shift(); if (n >= deep) continue; for (const [k, m] of this.w.others(r)) { if (!k || !m || seen.has(m.id)) continue; const o = this.pass(k, a); if (!o) continue; seen.add(m.id); const f = first || o; if (m.id === to.id) return [f, n + 1]; q.push([m, f, n + 1]) } } return null

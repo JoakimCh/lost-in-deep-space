@@ -28,8 +28,9 @@ const PROGRAMS = {
 export const SIZE = { quarters: [1, 2, 2, 2], closet: [1, 1, 1, 1], washroom: [1, 1, 1, 2], storage: [2, 3, 2, 3], utility: [1, 2, 2, 3], hydro: [2, 3, 2, 3], medbay: [2, 3, 2, 2], shaftroom: [1, 1, 1, 2] } // filler: w and d ranges in cells
 export function programsFor(sx, sy, sz, r) { // one program per block
   const T = PROGRAMS[districtOf(sx, sy, sz)], out = []; for (let i = 0; i < 4; i++) { const w = {}; for (const k in T) w[k] = T[k][0] * (out.includes(k) ? .25 : 1); out.push(r.weighted(w)) }
-  if (sx === 1 && sy === 25 && sz === VOID_Z) out[3] = 'security' // the first armoury is one section from the first bunk
-  return out.map(k => (T[k] || PROGRAMS.command[k])[1])
+  if (sx === 0 && sy === 25 && sz === VOID_Z) out[2] = 'waking' // the bay you wake up in
+  if (sx === 1 && sy === 25 && sz === VOID_Z) out[3] = 'security' // the first armoury is one section from your pod
+  return out.map(k => k === 'waking' ? P([['cryo', 4, 2], ['medbay', 2, 2], ['washroom', 1, 2], ['quarters', 2, 1]], { office: 2, quarters: 2, storage: 1 }) : (T[k] || PROGRAMS.command[k])[1])
 }
 const mod = (a, n) => ((a % n) + n) % n
 // Rows run outward from the Hollow: people live by the view, freight and engines sit against the hull, low down and aft.
@@ -64,19 +65,29 @@ export function sectorCondition(sx, sy, sz) {
   if (d === 'farm') w.green += 5; if (d === 'medical' || d === 'command') w.kept += 2; if (d === 'engineering') w.foul += 1.4; if (d === 'cargo') w.worn += 3
   return new Rng(hash(sx >> 1, sy >> 1, sz, 91)).weighted(w)
 }
-// Something has moved into some of the foul sections. A pure function too, so warnings can be posted next door.
+// Something has moved into some of the foul sections. A pure function too, so what they leave behind can spill into the next section.
 export const nestAt = (sx, sy, sz) => !(Math.abs(sx) <= 2 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6
 const NEXT = { kept: ['worn', 'worn', 'green'], worn: ['kept', 'kept', 'green', 'foul'], green: ['worn', 'worn', 'foul'], foul: ['green', 'worn', 'worn'] }
 export function conditionOf(room) { // single rooms can differ from the corridor outside: somebody sealed a door in time, or did not
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.kept) return 'kept'; if (room.nest) return 'foul'
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.kept || room.sealed) return 'kept'; if (room.den) return 'worn'; if (room.nest) return 'foul'
   if (['corridor', 'bridge', 'ladder', 'overlook', 'station'].includes(room.type)) return c
   if (room.type === 'garden') return c === 'foul' ? 'foul' : 'green'
   return hashf(room.seed, 92) < .24 ? NEXT[c][hash(room.seed, 93) % NEXT[c].length] : c
 }
 // Tram stops: every fourth sector along both walls of the Hollow, on every fifth deck.
 export const isStation = (sx, sy, sz) => mod(sx, 4) === 0 && mod(sy, 5) === 0 && Math.abs(sx) <= SX && (sz === VOID_Z || sz === -VOID_Z - 1)
+// What a room is for, in seven groups. The map, the plan boards and the legend all use these.
+export const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'] }
+const GROUP = { way: 'corridor bridge ladder', live: 'quarters lounge washroom shower laundry gym school library chapel', food: 'galley mess hydro garden', tech: 'utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation' }, CAT = {}
+for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
+export const catOf = type => CATS[CAT[type]] || CATS.store
+// Every section wears its age differently. Rooms join in most of the time.
+export function moodOf(room) {
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), sy = room.cy; if (Math.abs(sx) <= 1 && sy === 25 && sz === VOID_Z || hashf(room.seed, 62) < .22) return 'plain'
+  return new Rng(hash(sx, sy, sz, 63)).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 } : { plain: 5.2, amber: 1.3, bright: .7, alarm: 1.1, dying: 1.6, dark: 1.1 })
+}
 export const ROOMNAME = {
   corridor: '', quarters: 'BUNKS', washroom: 'WASHROOM', galley: 'GALLEY', lounge: 'LOUNGE', closet: 'LOCKER', shaftroom: 'SHAFT', storage: 'STORES', utility: 'UTILITY', medbay: 'MEDBAY', lab: 'LAB', office: 'OFFICE',
-  engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', overlook: 'LOOKOUT', observation: 'VIEWPORT', bridge: 'BRIDGE', reactor: 'REACTOR', machinehall: 'MACHINE HALL', garden: 'GARDEN', station: 'TRAM', chapel: 'CHAPEL', cryo: 'SUSPENSION',
+  engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', overlook: 'LOOKOUT', observation: 'VIEWPORT', bridge: 'BRIDGE', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', station: 'TRAM', chapel: 'CHAPEL', cryo: 'SUSPENSION',
   mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK'
 }

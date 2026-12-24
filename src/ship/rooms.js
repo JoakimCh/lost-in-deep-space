@@ -3,7 +3,7 @@ import { CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve } from './props.js'
 import { doorsOf, roomAt, layout } from './layout.js'
-import { COND, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME } from './plan.js'
+import { COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME } from './plan.js'
 import { text, hangSigns } from './signs.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
@@ -34,10 +34,12 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   bridge: [GRATE, STEEL, ['sodium', 'warm'], {}, {}],
   reactor: [GRATE, STEEL, ['green', 'red'], { machine: 3, pipes: 4, console: 2, tank: 2 }, { reactor: 1 }],
   machinehall: [GRATE, STEEL, ['sodium', 'warm'], { machine: 4, pipes: 3, tank: 3, breaker: 1 }, { engine: 1 }],
+  hold: [TREAD, STEEL, ['sodium', 'cold'], { crates: 4, shelf: 2, lockers: 1, terminal: .5 }, { containers: 1 }],
   garden: [DIRT, PANEL, ['cold', 'warm'], { hydro: 2, pipes: 1, tank: 1 }, { tree: 1 }],
   station: [TREAD, PANEL, ['cold', 'warm'], {}, {}],
   chapel: [PANEL, PANEL, ['warm', 'sodium'], { candles: 1, shelf: .3 }, { pew: 1 }],
   mess: [TILE, PANEL, ['warm', 'cold'], { water: 1, cabinet: 1, terminal: .4, mural: .4 }, { longtable: 1 }],
+  den: [TREAD, STEEL, ['warm'], { shelf: 2, crates: 1 }, {}],
   school: [PANEL, PANEL, ['warm', 'cold'], { board: 3, shelf: 1, bookshelf: 1 }, { schooldesk: 1 }],
   library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bookshelf: 8, sofa: 1, terminal: 1 }, { table: 2, sofa: 1 }],
   gym: [TREAD, PANEL, ['cold', 'warm'], { weights: 3, treadmill: 3, lockers: 1 }, {}],
@@ -49,11 +51,11 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   suitroom: [TREAD, PANEL, ['cold', 'red'], { suits: 4, lockers: 1, breaker: .5, crates: 1 }, {}],
   cryo: [TILE, PANEL, ['cold', 'cold'], { pod: 8, console: 1, terminal: 1 }, {}]
 }
-export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'open1' ? [1.3, 2.25] : [1.3, 2.25]
+export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
 
 export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
   const r = new Rng(room.seed), g = new Geo(r), W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
-  const st = STYLE[room.type], corr = room.type === 'corridor', big = room.h > 1
+  const st = STYLE[room.den ? 'den' : room.type], mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1
   const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = conditionOf(room), cond = COND[condName], district = DISTRICTS[districtOf(sx, room.cy, sz)]; g.place(cond)
   const T = room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = big ? 8.3 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
@@ -63,7 +65,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
-    g, r, H, tint2: accent, W, D,
+    g, r, H, tint2: accent, W, D, start: room.start,
     lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { uses.push({ t, p: g.pt(p), n: uses.length, ...data }) },
@@ -135,7 +137,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
           g.set(PANEL, yel ? [1.2, .8, .2] : accent, { rust: .8 }); g.slab(a - .16, 0, 0, a, h.h + .16, T + .06, .02).slab(b, 0, 0, b + .16, h.h + .16, T + .06, .02).slab(a, h.h, 0, b, h.h + .16, T + .06, .02)
           if (H > h.h + .16) g.set(PANEL, wallTint, { rust: .55 }).slab(a - .16, h.h + .16, 0, b + .16, H, T, .01)
           g.set(TREAD, [.8, .8, .8], { rust: .7 }).slab(a, -.02, 0, b, .012, T + .1, .005)
-          if (H > h.h + .42 && h.to) nameplate(h, (a + b) / 2, T + .012)
+          if (H > h.h + .42 && h.to && h.kind !== 'vent') nameplate(h, (a + b) / 2, T + .012)
           g.hit((a + b) / 2, (h.h + H) / 2, T / 2, h.w, H - h.h, T)
         }
       }
@@ -186,7 +188,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const osx = Math.floor(h.ot[0] / 12), osz = Math.floor(h.ot[2] / 12); let s = h.kind === 'gate' && corr ? sectionName(osx, room.cy, osz) : h.to.type === 'corridor' ? (corr ? '' : 'WAY OUT') : ROOMNAME[h.to.type], col = h.kind === 'gate' ? DISTRICTS[districtOf(osx, room.cy, osz)].col : h.to.type === 'corridor' ? [.05, .22, .1] : district.col; if (!s) return
     if (h.to.type !== 'corridor' && h.kind !== 'gate' && s.length < 9) s += ' ' + String(h.to.i).padStart(2, '0')
     g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab(x - h.w / 2 - .1, h.h + .19, z - .01, x + h.w / 2 + .1, h.h + .43, z + .03, .006); text(g, s, x, h.h + .31, z + .032, .2, col, { width: h.w + .14, ink: live || condName === 'kept' ? 2 : 0 })
-    if (h.kind === 'gate' && corr && nestAt(osx, room.cy, osz) && !nestAt(sx, room.cy, sz)) { g.solid = false; for (const k of [-.6, .6]) g.set(STEEL, [.5, .5, .5]).cyl([x + k, h.h, z - .1], [x + k, h.h - .1, z - .1], .008, .008, 5, false); g.set(PANEL, [1.4, .9, .15], { rust: .2 }).push().move(x, h.h - .25, z - .1).rotZ(-.03); g.slab(-.78, -.16, -.02, .78, .16, 0, .01); text(g, 'NEST  GO ARMED', 0, 0, .004, .19, [.5, .03, .02], { width: 1.46 }); g.pop(); g.solid = true }
   }
   function windowWall(h, len) {
     const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, top = y0 + h.h - (y0 ? .6 : 0)
@@ -269,7 +270,9 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     for (let z = 4; z < D; z += 8) { ceilingLamp(W / 2, z, .6, 3.3) } for (let i = 0; i < 40; i++) { const s = r.chance(.5) ? x0 : x1; vine([s, r.chance(.5) ? 3.35 : -.3, r.r(0, D)], r.r(.4, 2.4)) } for (let i = 0; i < 26; i++) { const s = r.chance(.5) ? x0 + r.r(.1, .4) : x1 - r.r(.1, .4); plant([s, 0, r.r(0, D)], r.r(.2, .6)) }
   }
   function ceilingLamp(x, z, p, y = H - (big ? .4 : .15)) {
-    const col = LAMPCOL[r.pick(st[2])], s = c.lampState(p), dead = [.09, .085, .08], q = big ? 4.5 : 1; g.push().move(x, y, z); if (room.along === 'z' || (!room.along && D > W)) g.rotY(1.5708); if (r.chance(.15) && !big) g.rotZ(r.r(.1, .5)).move(0, -.1, 0)
+    let col = LAMPCOL[r.pick(st[2])], s = c.lampState(p); const h = hashf(room.seed, lampN++, 61)
+    if (mood === 'amber' && h < .9) col = LAMPCOL.sodium; if (mood === 'bright') { col = LAMPCOL.cold; if (h < .85) s = 1 } if (!live) { if (mood === 'alarm') { col = LAMPCOL.red; s = h < .5 ? 1 : 0 } else if (mood === 'dying') s = s && h < .8 ? 2 + Math.floor(h * 300) : s; else if (mood === 'dark') s = h < .1 ? s : 0 } if (room.den) s = 0
+    const dead = [.09, .085, .08], q = big ? 4.5 : 1; g.push().move(x, y, z); if (room.along === 'z' || (!room.along && D > W)) g.rotY(1.5708); if (r.chance(.15) && !big) g.rotZ(r.r(.1, .5)).move(0, -.1, 0)
     const type = r.i(0, 2); g.solid = false
     if (type < 2) { g.set(PANEL, [.9, .9, .85], { rust: .6 }).slab(-.65, -.05, -.12, .65, .03, .12, .012); for (const k of [-.055, .055]) g.set(LAMP, s ? col : dead, { ex: s }).cyl([-.6, -.075, k], [.6, -.075, k], .019, .019, 10); g.set(STEEL, [1, 1, 1]); for (const k of [-.62, .62]) g.slab(k - .02, -.1, -.09, k + .02, -.04, .09, .004) } else { g.set(STEEL, [.9, .85, .8], { rust: .8 }).lathe(0, -.06, 0, [[.05, 0], [.16, 0], [.15, .05], [.06, .1], [0, .1]], 18); g.set(LAMP, s ? col : dead, { ex: s }).blob(0, -.1, 0, .085, .09, .085, 14, 0); g.set(STEEL, [.8, .8, .8], { rust: .7 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; g.tube(curve([[Math.cos(a) * .13, -.06, Math.sin(a) * .13], [Math.cos(a) * .12, -.17, Math.sin(a) * .12], [0, -.21, 0]], 6), .005, 5) } }
     c.lamp([0, -.22, 0], col.map(v => v * q), s, big ? 16 : 9); g.solid = true; g.pop()
@@ -277,11 +280,11 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
 
   function furnish() {
     const wallP = st[3], n = Object.keys(wallP).length; r.shuffle(slots); let k = 0
-    if (n) for (const [side, u] of slots) if (r.chance(k < 1 ? 1 : .82)) { let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock' }[room.type] || name; inWall(side, () => { g.push().move(u, 0, T); PROPS[name](c); g.pop() }); k++ }
+    if (n) for (const [side, u] of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); PROPS[name](c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++ }
     if (room.main) { // structure you can count: a pressure frame every eight metres, numbered from the stern
       const X = room.along === 'x', L = X ? W : D, base = (X ? room.cx + 83 * 12 : room.cz + 7 * 12) * CELL
       for (let s = 8; s < L - 3; s += 8) if (!doors.some(d => { const m = X ? (d.a[0] - room.cx + .5) * CELL : (d.a[2] - room.cz + .5) * CELL; return Math.abs(m - s) < 1.1 && (X ? d.a[0] === d.b[0] : d.a[2] === d.b[2]) })) { g.push(); X ? g.move(s, 0, D / 2) : g.move(W / 2, 0, s).rotY(Math.PI / 2); const q = 2 - T; g.set(STEEL, [1, .98, .92], { rust: .6 }); for (const k of [-1, 1]) { g.slab(-.16, 0, k > 0 ? q - .14 : -q, .16, H, k > 0 ? q : -q + .14, .03); g.push().move(0, H - .2, k * (q - .2)).rotX(k * .785); g.box(0, 0, 0, .32, .12, .62, .03); g.pop() } g.slab(-.16, H - .16, -q, .16, H, q, .03); for (const k of [-1, 1]) { g.push().move(0, 1.62, k * (q - .142)); if (k > 0) g.rotY(Math.PI); text(g, 'FR' + (base + s), 0, 0, 0, .1, [.5, .34, .04], { ink: 1, pad: .1 }); g.pop() } g.pop() }
-      const free = slots.findIndex(([sd]) => (X ? sd[0] === 'z' : sd[0] === 'x')); if (free >= 0 && condName !== 'foul') { const [sd, u] = slots.splice(free, 1)[0]; c.plan = layout(sx, room.cy, sz).rooms.map(q => [q.lx, q.lz, q.w, q.d]); inWall(sd, () => { g.push().move(u, 0, T + .035); PROPS.directory(c); text(g, sectionName(sx, room.cy, sz), 0, 1.92, .056, .12, district.col, { width: 1.14, ink: live || condName === 'kept' ? 2 : 0 }); g.pop() }) }
+      const free = slots.findIndex(([sd]) => (X ? sd[0] === 'z' : sd[0] === 'x')); if (free >= 0 && condName !== 'foul') { const [sd, u] = slots.splice(free, 1)[0]; c.plan = layout(sx, room.cy, sz).rooms.map(q => [q.lx, q.lz, q.w, q.d, catOf(q.type)[1]]); inWall(sd, () => { g.push().move(u, 0, T + .035); PROPS.directory(c); text(g, sectionName(sx, room.cy, sz), 0, 1.92, .056, .12, district.col, { width: 1.14, ink: live || condName === 'kept' ? 2 : 0 }); g.pop() }) }
     }
     if (corr) for (const [side, u] of slots) if (r.chance(.16)) inWall(side, () => { g.push().move(u, 0, T); r.pick([() => pipe(c, [[-.6, 0, .1], [-.6, H, .1]], .06), () => valve(c, 0, 1.3, .12), () => PROPS.mural(c)])(); g.pop() })
     // centre pieces, kept off the straight line between doors where possible
@@ -290,7 +293,11 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       const name = r.weighted(cp)
       if (name === 'reactor') { g.push().move(W / 2, 0, D / 2); PROPS.reactor(c, Math.min(W, D) / 9); g.pop() } else if (name === 'tree') tree(W / 2 + r.r(-1, 1), D / 2 + r.r(-1, 1), H) 
       else if (name === 'engine') { const X = W >= D; for (let q = -1; q <= 1; q += 2) if (Math.min(W, D) >= 14 || q < 0) { g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(1.5708); g.move(0, 0, Math.min(W, D) >= 14 ? q * 2.6 : 0); PROPS.engine(c, Math.max(3, Math.max(W, D) - 6.5), big ? 1.5 : Math.min(1, (Math.min(W, D) - 5) / 3)); g.pop() } }
-      else for (const [x, z] of cells) if (r.chance(.6)) { g.push().move(x, 0, z).rotY(r.i(0, 3) * 1.5708 + r.r(-.06, .06)); if (name === 'hydro2') PROPS.hydro({ ...c }); else if (name === 'sofa') PROPS.sofa(c); else if (name === 'crates' || name === 'rack') g.move(0, 0, -.4), PROPS[name](c); else PROPS[name](c); g.pop() }
+      else for (const [x, z] of cells) if (r.chance(big ? .85 : .6)) { g.push().move(x, 0, z).rotY(r.i(0, 3) * 1.5708 + r.r(-.06, .06)); if (name === 'hydro2') PROPS.hydro({ ...c }); else if (name === 'sofa') PROPS.sofa(c); else if (name === 'crates' || name === 'rack') g.move(0, 0, -.4), PROPS[name](c); else PROPS[name](c); g.pop() }
+    }
+    if (big && (room.type === 'mess' || room.type === 'library')) { // low pendants under a high ceiling, and the name in letters a metre tall
+      const col = LAMPCOL[st[2][0]]; for (let z = 4; z < D - 2; z += 4) for (let x = 4; x < W - 2; x += 4) { const y = 3 + r.r(-.05, .05), s = c.lampState(.7), a = r.chance(.12) ? r.r(-.3, .3) : 0; g.solid = false; g.set(STEEL, [.6, .6, .6], { rust: .6 }).cyl([x, y + .3, z], [x + a, H, z], .012, .012, 6, false); g.set(PANEL, accent, { rust: .6 }).lathe(x, y, z, [[.42, 0], [.4, .05], [.14, .24], [.05, .32], [0, .32]], 26); g.set(PANEL, [1.1, 1.05, .95], { rust: .2 }).lathe(x, y - .004, z, [[0, .24], [.12, .23], [.39, .04], [.42, 0]], 26); g.set(LAMP, s ? col : [.09, .085, .08], { ex: s }).blob(x, y + .1, z, .07, .08, .07, 12, 0); g.solid = true; if ((x + z) % 8 === 0) c.lamp([x, y - .12, z], col.map(v => v * 1.6), s, 9) }
+      const long = W >= D ? ['z0', 'z1'] : ['x0', 'x1']; for (const s of long) inWall(s, len => { text(g, ROOMNAME[room.type], len / 2, 6.9, T + .1, 1, wallTint.map(v => v * .45), { width: 7 }); g.solid = false; for (let u = 3; u < len - 2; u += 4) if (!r.chance(.25) && Math.abs(u - len / 2) > 4.2) { const h = r.r(2.2, 3), t = r.chance(.5) ? district.col.map(v => .15 + v * 2) : [.8, .74, .6]; g.set(FABRIC, t, { rust: 0 }); for (let i = 0; i < 6; i++) g.slab(u - .6 + i * .2, 7.4 - h + r.r(0, .25), T + .12 + (i % 2) * .03, u - .4 + i * .2, 7.4, T + .135 + (i % 2) * .03, .004); g.set(STEEL, [1, 1, 1]).cyl([u - .7, 7.42, T + .14], [u + .7, 7.42, T + .14], .02, .02, 8) } g.solid = true })
     }
     const step = big ? 6 : corr ? 5 : 4.4; let any = false; for (let z = Math.min(D / 2, step / 2); z < D; z += step) for (let x = Math.min(W / 2, step / 2); x < W; x += step) { ceilingLamp(Math.min(x, W - 1), Math.min(z, D - 1), room.type === 'garden' || room.type === 'machinehall' ? .85 : lit < .12 ? .1 : .62) }
     debris(); grow(1)
@@ -359,6 +366,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   lr.shuffle(surfs); for (const p of surfs.slice(0, 5)) if (lr.chance(.42)) items.push({ t: lr.weighted(table), p, n: items.length, s: lr.i(0, 1e6) })
   const put = (t, k) => { const p = surfs[surfs.length - 1 - k % surfs.length]; if (p) items.push({ t, p: [p[0] + k * .16, p[1], p[2]], n: 90 + k, s: 2 + k }) }
   if (room.type === 'armory' && surfs.length) { put(lr.chance(.72) || (sx === 1 && room.cy === 25) ? 'pistol' : 'smg', 0); put('rounds', 1); if (lr.chance(.5)) put('rounds', 2) } if (room.nest && surfs.length) { put(lr.chance(.3) ? 'smg' : 'rounds', 0); put('rounds', 1); put(lr.pick(['fuse', 'fuse', 'coil', 'filter']), 2); put(lr.pick(['meds', 'fuse', 'battery']), 3) }
+  if (room.sealed) { if (!surfs.length) surfs.push(g.pt([crossing[0][0], .02, crossing[0][1]])); put(lr.pick(['fuse', 'fuse', 'coil', 'filter', 'gasket']), 0); put(lr.pick(['meds', 'rounds', 'can', 'battery']), 1); put(lr.pick(['fuse', 'can', 'meds', 'note']), 2) }
   if (surfs.length > 1 && hashf(room.seed, 99) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 
   return finish()
