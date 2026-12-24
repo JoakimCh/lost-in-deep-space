@@ -30,6 +30,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Tapes (`src/game/tapes.js`) are composed from a few numbers and a seed, played from the bag, and must stay quieter than the ship's own loud sounds.
 - Home: two nights in the same cabin make it his (`save.home`, `homeWall` in middle.js). `World.live(id)` returns a string for it, and the room is rebuilt when that string changes. Its furniture must not move.
 - Garden halls: `src/ship/yard.js` (own stream 91) puts grass, flowers, a stone path and benches round the tree. Benches keep 3.2 m from every door.
+- Sitting: `c.use('seat', p, { what, f })`, where f is the way he looks. `src/game/sketch.js` turns what is on screen into a pencil page, kept under its own storage key and never in the save.
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.
 

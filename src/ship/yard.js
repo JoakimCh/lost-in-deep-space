@@ -8,7 +8,7 @@ const { STEEL, TILE, BARK, LEAF } = M, BLOOM = [[2.6, .5, .45], [2.6, 1.9, .5], 
 
 function bench(c, g) { // origin on the floor, facing +z
   g.set(BARK, [1.5, 1.2, .9], { rust: 0, grow: .3 }); for (let i = 0; i < 4; i++) g.slab(-.95, .44, -.3 + i * .15, .95, .48, -.17 + i * .15, .012); g.push().move(0, .5, -.36).rotX(-.2); for (let i = 0; i < 3; i++) g.slab(-.95, .08 + i * .15, -.03, .95, .2 + i * .15, .01, .012); g.pop()
-  g.set(STEEL, [.7, .7, .72], { rust: .4 }); for (const x of [-.75, .75]) { g.slab(x - .03, 0, -.28, x + .03, .44, .28, .01); g.slab(x - .03, .4, -.4, x + .03, .95, -.34, .01) } g.hit(0, .24, 0, 1.9, .48, .66); g.hit(0, .72, -.37, 1.9, .5, .1); c.use('look', [0, .8, 0], { what: 'yard', label: 'A bench' })
+  g.set(STEEL, [.7, .7, .72], { rust: .4 }); for (const x of [-.75, .75]) { g.slab(x - .03, 0, -.28, x + .03, .44, .28, .01); g.slab(x - .03, .4, -.4, x + .03, .95, -.34, .01) } g.hit(0, .24, 0, 1.9, .48, .66); g.hit(0, .72, -.37, 1.9, .5, .1); c.use('seat', [0, .6, 0], { what: 'yard', f: [0, 0, 1] })
 }
 function flowers(g, r, x, y, z, s, col) { // a clump of one kind
   const n = g.low ? 5 : 9; for (let i = 0; i < n; i++) {

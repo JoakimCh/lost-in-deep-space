@@ -3,6 +3,7 @@ import { UI, fullscreen } from './game/ui.js'
 import { Audio } from './game/audio.js'
 import { Input } from './game/input.js'
 import { Game, loadSave, saveKey } from './game/game.js'
+import { burn } from './game/sketch.js'
 import { loadConfig, devPanel } from './game/dev.js'
 import { HOME } from './ship/core.js'
 
@@ -22,7 +23,7 @@ function frame(t) {
 }
 async function boot() {
   audio.vol = +(store.get('erebos.vol') ?? 1); ui.opts = { tier, onTier: t => { store.set('erebos.tier', t); Q.has('q') ? location.search = '' : location.reload() }, get sens() { return +(store.get('erebos.sens') ?? 1) }, set sens(v) { store.set('erebos.sens', v); if (input) input.sens = v }, get vol() { return audio.vol }, set vol(v) { store.set('erebos.vol', v); audio.volume(v) }, get perf() { return perf }, set perf(v) { perf = v; store.set('erebos.perf', v ? '1' : '0'); if (!v) ui.perf() }, dev: () => game && ui.tt.classList.contains('hide') ? game.dev() : devPanel(ui, null) }
-  ui.title({ ship: cfg.seed === HOME ? '' : cfg.seed, has: !!loadSave(), onStart: isNew => { audio.start(); if (isNew) { game.pl.p = [0, 0, 0]; try { localStorage.removeItem(saveKey()) } catch {} location.reload(); return } ui.play(); game.paused = false; game.fadeTo = 0; input.enabled = true; if (!ui.touch) input.lock(canvas) } })
+  ui.title({ ship: cfg.seed === HOME ? '' : cfg.seed, has: !!loadSave(), onStart: isNew => { audio.start(); if (isNew) { game.pl.p = [0, 0, 0]; try { localStorage.removeItem(saveKey()); burn() } catch {} location.reload(); return } ui.play(); game.paused = false; game.fadeTo = 0; input.enabled = true; if (!ui.touch) input.lock(canvas) } })
   if (!navigator.gpu) return ui.fail('This game needs WebGPU. Use a recent Chrome, Edge or Safari (iOS 26 or Android 12 and later).')
   try {
     const R = new Renderer(canvas, tier); await R.init((s, p) => ui.progress('Growing surfaces', p * .7)); R.onLost = m => { running = false; ui.tt.classList.remove('hide'); ui.fail('The graphics device was lost. Reload to continue from your last save. ' + m) }

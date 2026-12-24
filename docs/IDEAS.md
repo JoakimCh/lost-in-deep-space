@@ -23,7 +23,7 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 
 ## Atmosphere
 - **Music you find** (built: `src/game/tapes.js`). Tapes and a small player, with quiet generated music.
-- **A sketchbook.** Sit down at a view and he draws it, so you collect the places you have been.
+- **A sketchbook** (built: `src/game/sketch.js`). Sit down at a view and he draws it, so you collect the places you have been.
 - **Sound as a guide.** Knocking pipes, distant machinery and dripping water that lead to things.
 
 ## Better left out

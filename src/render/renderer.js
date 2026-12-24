@@ -95,6 +95,10 @@ export class Renderer {
     for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); set(k + 2, l.lo[0] - this.O[0], l.lo[1], l.lo[2] - this.O[2], 0); set(k + 3, l.hi[0] - this.O[0], l.hi[1], l.hi[2] - this.O[2], 0) }
     this.dev.queue.writeTexture({ texture: this.gGPU }, g, { bytesPerRow: G_SIZE * 16 }, [G_SIZE, 1])
   }
+  async photo(W, H) { // the picture just drawn, small, cut to W x H: four bytes a pixel. Read back from its own target, since a canvas cannot be read everywhere
+    const r = this.r, C = this.canvas, k = Math.max(W / C.width, H / C.height), w = Math.ceil(C.width * k), h = Math.ceil(C.height * k), rt = new THREE.RenderTarget(w, h, { type: THREE.UnsignedByteType, depthBuffer: false }); rt.texture.colorSpace = THREE.SRGBColorSpace
+    r.setRenderTarget(rt); this.qFin.render(r); r.setRenderTarget(null); const d = await r.readRenderTargetPixelsAsync(rt, 0, 0, w, h), st = Math.floor(d.length / h), o = new Uint8ClampedArray(W * H * 4), x0 = (w - W) >> 1, y0 = (h - H) >> 1; for (let y = 0; y < H; y++) o.set(d.subarray((y + y0) * st + x0 * 4, (y + y0) * st + (x0 + W) * 4), y * W * 4); rt.dispose(); return o
+  }
   render(dt) {
     const r = this.r, enc = this.dev.createCommandEncoder(); this.time += dt; this.frame++; const c = this.camera.position
     this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
