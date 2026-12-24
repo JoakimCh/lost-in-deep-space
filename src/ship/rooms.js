@@ -9,7 +9,7 @@ import { ODD } from './odd.js'
 import { FOOD } from './food.js'
 import { GIANT } from './giant.js'
 import { TOWN } from './town.js'
-import { MIDDLE } from './middle.js'
+import { MIDDLE, homeWall, rug } from './middle.js'
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN }
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
@@ -89,10 +89,11 @@ function waterGeo(d, low) {
   return g.finish()
 }
 export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
-  const relit = live, isLift = room.type === 'lift'; if (isLift) live = true // a cab looks the same on every deck
+  const raw = live, home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
+  const isLift = room.type === 'lift'; if (isLift) live = true // a cab looks the same on every deck
   const r = new Rng(room.seed), g = new Geo(r); g.low = density < .6; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const st = STYLE[room.den ? 'den' : room.type], mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = conditionOf(room), cond = COND[condName], district = isLift ? DISTRICTS.cargo : DISTRICTS[districtOf(sx, room.cy, sz)], tide = levelAt(sx, room.cy, sz); g.place(cond)
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = home ? 'kept' : conditionOf(room), cond = COND[condName], district = isLift ? DISTRICTS.cargo : DISTRICTS[districtOf(sx, room.cy, sz)], tide = levelAt(sx, room.cy, sz); g.place(cond)
   const T = room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
   const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25, bridge: 1.2, overlook: 1.4 }[room.type] ?? 1
@@ -339,8 +340,11 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
 
   function furnish() {
-    const wallP = st[3], n = Object.keys(wallP).length; r.shuffle(slots); let k = 0
-    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++ }
+    const wallP = st[3], n = Object.keys(wallP).length; if (room.type === 'quarters') r.s = hash(room.seed, 6); r.shuffle(slots); // a cabin keeps its furniture when he moves in
+    let k = 0
+    let settled = false; const settle = (side, u) => { settled = true; inWall(side, () => { g.push().move(u, 0, T); const was = [c.r, g.rng]; c.r = g.rng = new Rng(hash(room.seed, 89)); homeWall(c, home); [c.r, g.rng] = was; g.pop() }) }, blank = home && new Geo(r) // what stood there is still drawn, into nothing, so the dice fall the same for the rest
+    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (home && k && !settled && name !== 'bunk' && name !== 'sofa') { settle(side, u); PROPS[name]({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++; slot[2] ||= name }
+    if (home && !settled) { const q = slots.find(q => !q[2]); if (q) settle(...q) }
     if (room.main) { // structure you can count: a pressure frame every eight metres, numbered from the stern
       const X = room.along === 'x', L = X ? W : D, base = (X ? room.cx + 83 * 12 : room.cz + 7 * 12) * CELL
       for (let s = 8; s < L - 3; s += 8) if (!doors.some(d => { const m = X ? (d.a[0] - room.cx + .5) * CELL : (d.a[2] - room.cz + .5) * CELL; return Math.abs(m - s) < 1.1 && (X ? d.a[0] === d.b[0] : d.a[2] === d.b[2]) })) { g.push(); X ? g.move(s, 0, D / 2) : g.move(W / 2, 0, s).rotY(Math.PI / 2); const q = 2 - T; g.set(STEEL, [1, .98, .92], { rust: .6 }); for (const k of [-1, 1]) { g.slab(-.16, 0, k > 0 ? q - .14 : -q, .16, H, k > 0 ? q : -q + .14, .03); g.push().move(0, H - .2, k * (q - .2)).rotX(k * .785); g.box(0, 0, 0, .32, .12, .62, .03); g.pop() } g.slab(-.16, H - .16, -q, .16, H, q, .03); for (const k of [-1, 1]) { g.push().move(0, 1.62, k * (q - .142)); if (k > 0) g.rotY(Math.PI); text(g, 'FR' + (base + s), 0, 0, 0, .1, [.5, .34, .04], { ink: 1, pad: .1 }); g.pop() } g.pop() }
@@ -348,6 +352,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     if (corr) for (const [side, u] of slots) if (r.chance(.16)) inWall(side, () => { g.push().move(u, 0, T); r.pick([() => pipe(c, [[-.6, 0, .1], [-.6, H, .1]], .06), () => valve(c, 0, 1.3, .12), () => PROPS.mural(c)])(); g.pop() })
     // centre pieces, kept off the straight line between doors where possible
+    if (home) { const X = W >= D, L = (X ? W : D) / 2 - .5, y = H - .16, P = q => X ? [W / 2 + q * L, y, D / 2 + Math.sin(q * 3) * .5] : [W / 2 + Math.sin(q * 3) * .5, y, D / 2 + q * L]; if (Math.min(W, D) < 8) rug({ g, r: new Rng(hash(room.seed, 90)) }, W / 2, D / 2, X ? 2.4 : 1.3, X ? 1.3 : 2.4, [.6, .28, .16]); for (let i = 0; i < 4; i++) { const a = P(-1 + i / 2), b = P(-.5 + i / 2), m = P(-.75 + i / 2); cable(c, a, b, .16, .005, [1, 1, 1], 9); g.solid = false; for (const [p, d] of [[a, .03], [m, .19]]) { g.set(LAMP, [[1, .6, .25], [1, .8, .5]][i & 1], { ex: 1 }).blob(p[0], y - d, p[2], .024, .034, .024, 9, 0) } g.solid = true } c.lamp([W / 2, H - .5, D / 2], [1.1, .62, .28], 1, 7.5) } // a string of small lamps
     if (MIDDLE[room.type] && W >= 8 && D >= 8 && !room.den && !room.nest && !room.start && !room.sealed) {
       const X = W >= D, gr = g.rng, mr = new Rng(hash(room.seed, 88)), L = X ? W : D, Q = X ? D : W, cr = c.r, al = slots.find(q => q[2] === 'candles') // everybody in the pews faces the lights
       g.rng = c.r = mr; g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(Math.PI / 2); MIDDLE[room.type]({ c, g, r: mr, H, out: room.open === 'z0' ? -1 : 1, face: al && al[0] === (X ? 'x1' : 'z0') ? -Math.PI / 2 : Math.PI / 2 }, L / 2 - 2.3, Q / 2 - 2.4); g.pop(); g.rng = gr; c.r = cr
@@ -455,6 +460,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    return { skin, id: room.id, cond: condName, live: relit, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, holes, T, doors, facade: room.open && !room.space }
+    return { skin, id: room.id, cond: condName, live: raw, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, holes, T, doors, facade: room.open && !room.space }
   }
 }

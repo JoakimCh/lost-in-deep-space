@@ -49,9 +49,9 @@ export class ShipMap {
     }
     const label = (wx, wz, px, f) => { x.save(); x.translate(wx, wz); x.rotate(-rot); x.scale(px / k, px / k); f(); x.restore() }
     x.textAlign = 'center'; x.textBaseline = 'middle'
-    if (names) for (const [id, s] of near) tags.push([s.den ? 'den' : s.pump ? 'pump' : s.type, s.x, s.z, s.w, s.d, '#f1eee2', this.save.map[id].length ? 1 : 0])
+    if (names) for (const [id, s] of near) tags.push([this.save.home?.id === id ? 'home' : s.den ? 'den' : s.pump ? 'pump' : s.type, s.x, s.z, s.w, s.d, '#f1eee2', this.save.map[id].length ? 1 : 0])
     for (const [type, bx, bz, bw, bd, col, low] of tags) { // room names, as large as fits, upright in narrow rooms, left out when too small to read
-      const t = type === 'den' ? 'Hideout' : type === 'pump' ? 'Pump room' : (ROOMNAME[type] || '').toLowerCase().replace(/^./, c => c.toUpperCase()); if (!t) continue; x.font = '500 10px system-ui,sans-serif'; const tw = x.measureText(t).width + 4, fit = (w, d) => Math.min(1.25, w * k / names / tw, d * k / names / 13), a = fit(bw, bd), b = fit(bd, bw), up = b > a * 1.3 && a < .8, f = up ? b : a; if (f < .62) continue
+      const t = type === 'home' ? 'Home' : type === 'den' ? 'Hideout' : type === 'pump' ? 'Pump room' : (ROOMNAME[type] || '').toLowerCase().replace(/^./, c => c.toUpperCase()); if (!t) continue; x.font = '500 10px system-ui,sans-serif'; const tw = x.measureText(t).width + 4, fit = (w, d) => Math.min(1.25, w * k / names / tw, d * k / names / 13), a = fit(bw, bd), b = fit(bd, bw), up = b > a * 1.3 && a < .8, f = up ? b : a; if (f < .62) continue
       x.save(); x.translate(bx + bw / 2, bz + (low && !up ? bd - 7.5 * f * names / k : bd / 2)); if (up) x.rotate(-Math.PI / 2); x.scale(f * names / k, f * names / k); x.fillStyle = col; x.fillText(t, 0, 0); x.restore()
     }
     for (const [id] of near) for (const [m, mx, mz, ud] of this.save.map[id]) label(mx, mz, letters, () => {

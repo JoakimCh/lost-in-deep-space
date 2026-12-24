@@ -2,10 +2,10 @@
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
 import { M, curve } from './geo.js'
 import { PROPS, cable, pipe, clutter, screen, keys, lights } from './props.js'
-const { PANEL, STEEL, RUBBER, TREAD, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, BARK } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], WOOD = [.6, .4, .24], O = { rust: .4 }
+const { PANEL, STEEL, RUBBER, TREAD, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, BARK, LEAF } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], WOOD = [.6, .4, .24], O = { rust: .4 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]]
 
-function rug(k, x, z, w, d, t) {
+export function rug(k, x, z, w, d, t) {
   const { g, r } = k; t = t || r.pick(CLOTH); const u = r.pick(CLOTH.filter(c => c !== t)); g.solid = false; g.push().move(x, 0, z).rotY(r.r(-.06, .06)); g.set(FABRIC, t, { rust: 0, grow: .6 }).slab(-w / 2, 0, -d / 2, w / 2, .014, d / 2, .005)
   g.set(FABRIC, u, { rust: 0, grow: .5 }); for (const q of [.12, .2]) { const a = w / 2 - q, b = d / 2 - q; g.slab(-a, .013, -b, a, .017, -b + .04, .001).slab(-a, .013, b - .04, a, .017, b, .001).slab(-a, .013, -b, -a + .04, .017, b, .001).slab(a - .04, .013, -b, a, .017, b, .001) } g.set(FABRIC, u.map(v => v * 1.2), { rust: 0, grow: .5 }); g.push().rotY(Math.PI / 4); const m = Math.min(w, d) * .2; g.slab(-m, .013, -m, m, .018, m, .001); g.pop(); g.pop(); g.solid = true
 }
@@ -18,6 +18,16 @@ function stack(k, z) { // two bookshelves back to back
   const { c, g } = k; g.push().move(0, 0, z); const q = { ...c, far: g.low }; PROPS.bookshelf(q); g.rotY(Math.PI); PROPS.bookshelf(q); g.pop()
 }
 
+// The cabin he has made his own: h = [tapes, diaries finished, loose notes, nights slept here]. It fills up as the game goes on.
+export function homeWall(c, h) {
+  const { g, r } = c, [tapes, lives, notes, nights] = h; g.set(PANEL, WOOD, { rust: 0, grow: 0 }).slab(-1.15, .12, .04, 1.15, .74, .5, .012).slab(-1.18, .74, .02, 1.18, .775, .53, .01); g.set(STEEL, DARK, { rust: .2 }); for (const x of [-1.05, 1.05]) for (const z of [.1, .44]) g.cyl([x, 0, z], [x, .12, z], .02, .02, 7); g.set(PANEL, WOOD.map(v => v * .8), { rust: 0, grow: 0 }); for (let i = 0; i < 4; i++) { g.slab(-1.12 + i * .562, .16, .5, -.58 + i * .562, .7, .515, .006); g.set(STEEL, [1.8, 1.3, .7], { rust: 0 }).blob(-.65 + i * .562, .45, .525, .014, .014, .014, 8, 0); g.set(PANEL, WOOD.map(v => v * .8), { rust: 0, grow: 0 }) } g.hit(0, .39, .27, 2.36, .78, .52)
+  g.set(PANEL, WOOD, { rust: 0, grow: 0 }).slab(-.75, 1.36, .02, .95, 1.385, .24, .006); g.solid = false; const o = { rust: 0, grow: 0 }
+  for (let i = 0; i < tapes; i++) g.set(PANEL, [[.75, .2, .14], [.2, .4, .5], [.85, .65, .2], [.35, .5, .3], [.9, .85, .7], [.45, .25, .45], [.15, .15, .16], [.8, .45, .2]][i], o).slab(-.08 + i * .024, .776, .16, -.06 + i * .024, .845, .27, .002); if (tapes) { g.set(PANEL, [.7, .72, .7], o).slab(-.34, .776, .18, -.14, .806, .3, .008); g.set(CERAMIC, [.05, .06, .06], o).slab(-.31, .8, .2, -.2, .808, .27, .002) }
+  for (let i = 0; i < lives; i++) { const x = -.68 + i * .16; g.push().move(x, 1.386, .13).rotY(r.r(-.12, .12)); g.set(PAPER, [1, .93, .75], { ...o, ex: i % 3 }).box(0, .02, 0, .13, .04, .18, .003); g.set(FABRIC, CLOTH[i % CLOTH.length], o).box(0, .021, 0, .134, .043, .014, .002).box(0, .021, 0, .012, .043, .184, .002); g.pop() } // each life tied up with ribbon
+  for (let i = 0; i < notes; i++) { g.push().move(-.95 + (i % 6) * .36 + r.r(-.05, .05), 1.68 + (i / 6 | 0) * .3 + r.r(-.03, .03), .008).rotZ(r.r(-.1, .1)); g.set(PAPER, [1, .95, r.r(.65, .85)], { ...o, ex: i % 3 }).box(0, 0, 0, .15, .21, .002, 0); g.set(STEEL, [1.8, 1.8, 1.8], o).blob(0, .09, .004, .006, .006, .004, 6, 0); g.pop() }
+  g.set(CERAMIC, [.8, .38, .24], o).lathe(-.85, .776, .27, [[0, 0], [.07, 0], [.095, .15], [.1, .15], [.1, .17], [.088, .17], [.085, .14], [0, .14]], 18); { const s = .1 + nights * .05, was = g.solid; for (let i = 0; i < 5 + nights * 2; i++) { const a = i * 2.4, q = s * r.r(.7, 1.2); g.set(LEAF, [.42, .72, .28].map(v => v * r.r(.8, 1.2)), { rust: 0 }).leaf([-.85, .91, .27], [Math.cos(a), r.r(.8, 2.6), Math.sin(a) + .25], q, q * .34, 1, 3, .6) } if (nights > 5) for (let i = 0; i < 3; i++) g.set(CERAMIC, [1.2, 1.15, 1.1], o).blob(-.85 + r.r(-.15, .15), .95 + s * .8, .3 + r.r(-.1, .1), .02, .012, .02, 8, .1); g.solid = was }
+  g.set(CERAMIC, [.85, .9, .95], o).lathe(.42, .776, .3, [[0, 0], [.036, 0], [.04, .09], [.036, .09], [.032, .01], [0, .01]], 14); g.set(STEEL, [1.6, 1.2, .7], o).cyl([.82, .776, .24], [.82, .79, .24], .08, .075, 18).cyl([.82, .79, .24], [.82, 1.02, .24], .01, .01, 8); g.set(LAMP, [1, .66, .34], { ex: 1 }).lathe(.82, .99, .24, [[.13, 0], [.08, .17], [.078, .17], [.128, 0]], 20); g.solid = true; c.lamp([.82, 1.2, .5], [1.5, .9, .42], 1, 7); c.surf([.62, .778, .32])
+}
 export const MIDDLE = {
   overlook(k, A, B) { // benches for the view, and scopes on posts that once took a token
     const { c, g, r, out } = k; for (const x of [-A * .62, A * .62]) { g.push().move(x, 0, out * .9).rotY(out > 0 ? 0 : Math.PI); g.set(BARK, [1.5, 1.2, .9], O); for (let i = 0; i < 4; i++) g.slab(-1.2, .43, -.28 + i * .15, 1.2, .47, -.16 + i * .15, .01); for (let i = 0; i < 2; i++) g.slab(-1.2, .62 + i * .17, -.36, 1.2, .75 + i * .17, -.33, .01); g.set(STEEL, DARK, O); for (const q of [-.95, .95]) g.slab(q - .03, 0, -.26, q + .03, .43, .28, .01).slab(q - .025, .4, -.4, q + .025, .94, -.36, .008); g.hit(0, .24, 0, 2.4, .47, .62); g.hit(0, .7, -.36, 2.4, .5, .08); c.surf([r.r(-.9, .9), .48, .05]); g.pop() }

@@ -18,7 +18,11 @@ export class World {
     this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
     try { this.workers = Array.from({ length: Math.min(R.t.q ? 3 : 2, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT } }); w.onmessage = ({ data }) => { if (data.plan) return adopt(data.plan); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
   }
-  live(id) { return !!(this.save.lit?.[id.split(',').slice(0, 3).join()] || this.save.pads?.[id]) }
+  live(id) { // true: lit again. A string: his own cabin, and how much has come together there
+    const s = this.save; if (s.home?.id === id) { const L = new Map(); for (const n of s.notes) if (n.life >= 0) L.set(n.life, (L.get(n.life) || 0) + 1); return ['home', s.tapes?.length || 0, [...L.values()].filter(n => n === 5).length, Math.min(12, s.notes.filter(n => !(n.life >= 0)).length), Math.min(9, s.home.nights)].join(':') }
+    return !!(this.save.lit?.[id.split(',').slice(0, 3).join()] || this.save.pads?.[id])
+  }
+  homely() { const id = this.save.home?.id, d = id && this.rooms.get(id); if (d && d.live !== this.live(id)) d.stale = true }
   relight(sec) { for (const [id, d] of this.rooms) if (id.startsWith(sec + ',') && !d.live) d.stale = true } // rebuilt one by one, swapped in place
   settled(sec) { return this.save.tide[sec] ?? levelAt(...sec.split(',').map(Number)) }
   depth(sec) { return this.lv.get(sec) ?? this.settled(sec) }
@@ -50,7 +54,7 @@ export class World {
     }
   }
   install(d) {
-    const old = this.rooms.get(d.id); if (old) { if (!old.stale || !!d.live !== this.live(d.id)) return; this.remove(d.id) }
+    const old = this.rooms.get(d.id); if (old) { if (!old.stale || (d.live || false) !== this.live(d.id)) return; this.remove(d.id) }
     const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
     const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]

@@ -4,7 +4,7 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 
 ## Bigger ideas
 - **A distant signal.** An old radio in the starting section picks up a faint repeating tone that gets clearer as you get closer. Following it takes days, across districts, by tram, ladder and plan board. What is there raises a new question instead of answering one.
-- **A home you build up.** Pick any room, clean it, get light and heat working, grow food, hang up things you have found. A warm, lit place to come back to.
+- **A home you build up** (first version built: sleep twice in a cabin). Pick any room, clean it, get light and heat working, grow food, hang up things you have found. A warm, lit place to come back to.
 - **A cat that chooses you.** Feed the same cat a few times and it follows you. It stares at doors with something behind them, hunts rats, sleeps on your bunk.
 
 ## From the owner, wanted but not designed yet
