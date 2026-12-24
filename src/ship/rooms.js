@@ -78,9 +78,16 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 }
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
 
+// One quad of black water per room, with what floats on it. The quad comes first, so a drained room can draw only the litter.
+function waterGeo(d, low) {
+  const r = new Rng(hash(d.seed, 98)), g = new Geo(r), [W, , D] = d.size; g.low = low; g.solid = false; g.place(COND[d.cond]); g.set(M.WATER, [1, 1, 1], { rust: 0, grow: 0 }).quad([0, 0, D], [W, 0, D], [W, 0, 0], [0, 0, 0], [0, 1, 0], [0, D, W, D, W, 0, 0, 0])
+  for (let i = Math.round(W * D * .22); i--;) { const e = r.chance(.65), x = e && r.chance(.5) ? r.pick([d.T + .25, W - d.T - .25]) + r.r(-.15, .15) : r.r(.8, W - .8), z = e ? r.pick([d.T + .25, D - d.T - .25]) + r.r(-.15, .15) : r.r(.8, D - .8), k = r.i(0, 6); g.push().move(x, 0, z).rotY(r.r(0, 6.3))
+    if (k < 2) g.set(M.PAPER, [.9, .85, .7], { ex: r.i(0, 2), rust: 0 }).box(0, .002, 0, .21, .003, .29, .001); else if (k === 2) g.set(M.STEEL, [1.3, 1.1, .9], { rust: .8 }).cyl([-.055, .008, 0], [.055, .008, 0], .036, .036, 12); else if (k === 3) g.set(M.BARK, [1.6, 1.4, 1.1], { rust: 0 }).box(0, .006, 0, r.r(.3, .8), .035, .09, .006); else if (k === 4) g.set(M.CERAMIC, [.5, .8, .6], { rust: 0 }).cyl([-.09, .01, 0], [.06, .01, 0], .034, .034, 12).cyl([.06, .01, 0], [.12, .012, 0], .014, .012, 8); else for (let q = r.i(3, 7); q--;) { const a = r.r(0, 6.3), s = r.r(.03, .09); g.set(M.LEAF, [.4, .6, .2], { rust: r.f() }).leaf([r.r(-.2, .2), .004, r.r(-.2, .2)], [Math.cos(a), .02, Math.sin(a)], s * 2, s, 0, 2, 0) } g.pop() }
+  return g.finish()
+}
 export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
   const relit = live, isLift = room.type === 'lift'; if (isLift) live = true // a cab looks the same on every deck
-  const r = new Rng(room.seed), g = new Geo(r), W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
+  const r = new Rng(room.seed), g = new Geo(r); g.low = density < .6; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const st = STYLE[room.den ? 'den' : room.type], mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1
   const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = conditionOf(room), cond = COND[condName], district = isLift ? DISTRICTS.cargo : DISTRICTS[districtOf(sx, room.cy, sz)], tide = levelAt(sx, room.cy, sz); g.place(cond)
   const T = room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
@@ -437,6 +444,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       g.solids = saved; g.solid = wasS
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
-    return { id: room.id, cond: condName, live: relit, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, holes, T, doors, facade: room.open && !room.space }
+    const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
+    return { skin, id: room.id, cond: condName, live: relit, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, holes, T, doors, facade: room.open && !room.space }
   }
 }

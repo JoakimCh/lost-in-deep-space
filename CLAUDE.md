@@ -50,3 +50,10 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - The scene target is stored squeezed (`c / (1 + max)`), so anything that reads it must go through `hdr()` (renderer.js).
 - Exposure follows the picture itself: `R.lum` is metered a few times a second, `game.eye` opens in the dark, `game.glare` closes in the light. Do not brighten a dark room by raising its lamps before checking that its light really reaches the surfaces.
 - When testing pictures, set `g.fade = g.fadeTo = 0` and let 8+ frames run after a jump.
+
+## Loading rules (keep walking smooth on a phone)
+- The main thread never generates: rooms, door leaves, water litter and section plans are made in `ship/worker.js`. `World.work()` does at most one heavy thing per frame, and sends each room to the graphics chip before it can be seen.
+- `World.ahead()` has the sections around him planned before anything asks. Calling `layout()` for an unplanned section on the main thread costs a visible hitch.
+- `Geo.low` is phone detail (no bevels on small parts, fewer sides). It must not change the random stream, solids or colliders.
+- Extra lighting passes (`light.warm`) are only for rooms in view.
+- Settings, Test panel, "Show frame times" shows what a real phone does. The test browser here cannot measure that.

@@ -81,22 +81,22 @@ export class LightField {
     this.min = m; const boxes = []; let cur = [...m, m[0] + NV[0], m[1] + NV[1], m[2] + NV[2]]
     if (!o || [0, 1, 2].some(a => Math.abs(m[a] - o[a]) >= NV[a])) boxes.push(cur)
     else for (let a = 0; a < 3; a++) { const d = m[a] - o[a]; if (!d) continue; const b = cur.slice(); if (d > 0) { b[a] = cur[a + 3] - d; cur[a + 3] = b[a] } else { b[a + 3] = cur[a] - d; cur[a] = b[a + 3] } boxes.push(b) }
-    for (const b of boxes) { this.clear(b); for (const r of rooms) this.writeRoom(r, b) }
-    if (!o) this.warm = 24
-    return true
+    const all = boxes[0] === cur; for (const b of boxes) { this.clear(b); for (const r of rooms) this.writeRoom(r, b, false) }
+    if (all) this.warm = 24 // everything is new
+    return boxes
   }
   clear(b) { // unloaded ship is solid black, the Hollow and outer space are empty
-    const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], d = new Uint8Array(n[0] * n[1] * n[2] * 4), V = VOID_Z * SM / VOX, H = (HULL_Z + 1) * SM / VOX
-    for (let z = 0; z < n[2]; z++) { const w = z + b[2]; if ((w >= -V && w < V) || w >= H || w < -H) continue; for (let i = z * n[1] * n[0] * 4 + 3, e = (z + 1) * n[1] * n[0] * 4; i < e; i += 4) d[i] = 255 }
+    const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], d = new Uint32Array(n[0] * n[1] * n[2]), V = VOID_Z * SM / VOX, H = (HULL_Z + 1) * SM / VOX
+    for (let z = 0; z < n[2]; z++) { const w = z + b[2]; if ((w >= -V && w < V) || w >= H || w < -H) continue; d.fill(0xff000000, z * n[1] * n[0], (z + 1) * n[1] * n[0]) }
     this.upload(b, d, n)
   }
-  writeRoom(r, clip) {
+  writeRoom(r, clip, near = true) { // near: seen right now, so its light may cost extra for a few frames
     const W = this.min; if (!W) return; clip = clip || [...W, W[0] + NV[0], W[1] + NV[1], W[2] + NV[2]]
     const o = r.org.map(v => Math.round(v / VOX)), D = r.dims, b = [0, 1, 2].map(a => Math.max(clip[a], o[a])).concat([0, 1, 2].map(a => Math.min(clip[a + 3], o[a] + D[a]))), n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]
     if (n[0] <= 0 || n[1] <= 0 || n[2] <= 0) return
     const d = new Uint8Array(n[0] * n[1] * n[2] * 4)
     for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) { const s = (((z + b[2] - o[2]) * D[1] + y + b[1] - o[1]) * D[0] + b[0] - o[0]) * 4; d.set(r.vox.subarray(s, s + n[0] * 4), (z * n[1] + y) * n[0] * 4) }
-    this.upload(b, d, n); this.warm = Math.max(this.warm, 6)
+    this.upload(b, d, n); if (near) this.warm = Math.max(this.warm, 6)
   }
   door(box, solid) { // stamp a door leaf (absolute metres)
     const b = box.map((v, i) => i < 3 ? Math.floor(v / VOX + .01) : Math.ceil(v / VOX - .01)), W = this.min; if (!W) return; for (let a = 0; a < 3; a++) { b[a] = Math.max(b[a], W[a]); b[a + 3] = Math.min(b[a + 3], W[a] + NV[a]); if (b[a + 3] <= b[a]) return }

@@ -1,29 +1,22 @@
 // Streams rooms around the player, owns doors, colliders and visibility. There are no levels and no loading screens.
 import * as THREE from 'three/webgpu'
-import { SEED, OPT, CELL, DECK, SECT, SM, VOID_Z, HULL_Z, hash, hashf, Rng, flick, WIN, field } from '../ship/core.js'
-import { roomAt, roomById, doorsOf, layout } from '../ship/layout.js'
+import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick } from '../ship/core.js'
+import { roomAt, roomById, doorsOf, layout, planned, adopt } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
-import { Geo, M } from '../ship/geo.js'
-import { floodAt, levelAt, DISTRICTS, districtOf, COND, conditionOf } from '../ship/plan.js'
+import { doorGeo } from '../ship/doors.js'
+import { floodAt, levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
 export function toGeometry(g) {
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 4, true)); b.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2))
-  b.setAttribute('color', new THREE.BufferAttribute(g.col, 4, true)); b.setAttribute('mat', new THREE.BufferAttribute(g.mat, 4, true)); b.setIndex(new THREE.BufferAttribute(g.idx, 1)); b.computeBoundingSphere(); return b
-}
-// One quad of black water per room, with what floats on it. The quad comes first, so a drained room can draw only the litter.
-function waterGeo(d) {
-  const r = new Rng(hash(d.room.seed, 98)), g = new Geo(r), [W, , D] = d.size; g.solid = false; g.place(COND[d.cond]); g.set(M.WATER, [1, 1, 1], { rust: 0, grow: 0 }).quad([0, 0, D], [W, 0, D], [W, 0, 0], [0, 0, 0], [0, 1, 0], [0, D, W, D, W, 0, 0, 0])
-  for (let i = Math.round(W * D * .22); i--;) { const e = r.chance(.65), x = e && r.chance(.5) ? r.pick([d.T + .25, W - d.T - .25]) + r.r(-.15, .15) : r.r(.8, W - .8), z = e ? r.pick([d.T + .25, D - d.T - .25]) + r.r(-.15, .15) : r.r(.8, D - .8), k = r.i(0, 6); g.push().move(x, 0, z).rotY(r.r(0, 6.3))
-    if (k < 2) g.set(M.PAPER, [.9, .85, .7], { ex: r.i(0, 2), rust: 0 }).box(0, .002, 0, .21, .003, .29, .001); else if (k === 2) g.set(M.STEEL, [1.3, 1.1, .9], { rust: .8 }).cyl([-.055, .008, 0], [.055, .008, 0], .036, .036, 12); else if (k === 3) g.set(M.BARK, [1.6, 1.4, 1.1], { rust: 0 }).box(0, .006, 0, r.r(.3, .8), .035, .09, .006); else if (k === 4) g.set(M.CERAMIC, [.5, .8, .6], { rust: 0 }).cyl([-.09, .01, 0], [.06, .01, 0], .034, .034, 12).cyl([.06, .01, 0], [.12, .012, 0], .014, .012, 8); else for (let q = r.i(3, 7); q--;) { const a = r.r(0, 6.3), s = r.r(.03, .09); g.set(M.LEAF, [.4, .6, .2], { rust: r.f() }).leaf([r.r(-.2, .2), .004, r.r(-.2, .2)], [Math.cos(a), .02, Math.sin(a)], s * 2, s, 0, 2, 0) } g.pop() }
-  return toGeometry(g.finish())
+  b.setAttribute('color', new THREE.BufferAttribute(g.col, 4, true)); b.setAttribute('mat', new THREE.BufferAttribute(g.mat, 4, true)); b.setIndex(new THREE.BufferAttribute(g.idx, 1)); if (g.ball) b.boundingSphere = new THREE.Sphere(new THREE.Vector3(...g.ball), g.ball[3]); else b.computeBoundingSphere(); return b
 }
 export const secOf = id => id.split(',').slice(0, 3).join()
 export class World {
   constructor(R, save) {
     this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
-    this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []
-    try { this.workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT } }); w.onmessage = e => { w.busy = false; this.receive(e.data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear() }; return w }) } catch (e) { this.workers = null }
+    this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
+    try { this.workers = Array.from({ length: Math.min(R.t.q ? 3 : 2, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT } }); w.onmessage = ({ data }) => { if (data.plan) return adopt(data.plan); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
   }
   live(id) { return !!(this.save.lit?.[id.split(',').slice(0, 3).join()] || this.save.pads?.[id]) }
   relight(sec) { for (const [id, d] of this.rooms) if (id.startsWith(sec + ',') && !d.live) d.stale = true } // rebuilt one by one, swapped in place
@@ -42,15 +35,29 @@ export class World {
     if (!this.workers) { if (this.inline) return; this.inline = true; const o = buildRoom(roomById(id), this.R.t.density, this.live(id)); this.receive(o); return }
     const w = this.workers.find(w => !w.busy); if (!w) return; w.busy = true; this.pending.set(id, 1); w.postMessage([id, this.R.t.density, this.live(id)])
   }
+  ahead() { // have the sections around planned before anything asks for them
+    const r = this.cur, a = r && Math.floor(this.at[0] / SM), c = r && Math.floor(this.at[2] / SM), k = r && a + ',' + r.cy + ',' + c; if (!r || !this.workers || k === this.planAt) return; this.planAt = k; const L = []
+    for (let y = -1; y <= 1; y++) for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) <= (y ? 1 : 2) && !planned([a + x, r.cy + y, c + z].join())) L.push([a + x, r.cy + y, c + z]); if (L.length) this.workers.at(-1).postMessage({ plan: L })
+  }
+  // At most one heavy thing per frame. Every room is sent to the graphics chip before it can be seen, drawn with nothing in it.
+  work() {
+    if (this.warming) { const m = this.warming; this.warming = null; m.geometry.setDrawRange(0, Infinity); m.frustumCulled = true }
+    const here = this.cur && this.rooms.has(this.cur.id); this.step = (this.step || 0) + 1
+    for (let i = here ? 1 : 4; i--;) {
+      if (this.finished.length && (!this.todo.length || this.step & 1 || !here)) { let k = 0, b = 99; this.finished.forEach((d, j) => { const w = this.want?.get(d.id) ?? 50; if (w < b) { b = w; k = j } }); const d = this.finished.splice(k, 1)[0]; if (!this.want || this.want.has(d.id) || this.rooms.has(d.id)) this.install(d) }
+      else if (this.todo.length) { let k = 0, b = 1e9; this.todo.forEach((o, j) => { const q = Math.hypot(o.p[0] - this.at[0], (o.p[1] - this.at[1]) * 3, o.p[2] - this.at[2]); if (q < b) { b = q; k = j } }); const o = this.todo.splice(k, 1)[0]; if (this.doors.get(o.key) === o) this.doorMesh(o) }
+      else { while (this.cold.length) { const d = this.cold.shift(); if (this.rooms.get(d.id) !== d || d.mesh.shown) continue; this.heat = d; break } break }
+    }
+  }
   install(d) {
     const old = this.rooms.get(d.id); if (old) { if (!old.stale || !!d.live !== this.live(d.id)) return; this.remove(d.id) }
-    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m)
+    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
     const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
     d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0 }))
     const wp = p => [p[0] + x[0], p[1] + x[1], p[2] + x[2]]; for (const u of d.uses) { u.w = wp(u.p); u.room = d } for (const u of d.items) { u.w = wp(u.p); u.room = d; u.key = d.id + ':' + u.n } d.holesW = d.holes.map(wp)
-    if (d.wet) { d.water = new THREE.Mesh(waterGeo(d), this.R.mat); this.group.add(d.water); this.float(d) }
-    this.rooms.set(d.id, d); this.R.light.writeRoom(d); for (const k of doorsOf(room)) this.addDoor(k); for (const f of this.listeners) f('load', d)
+    if (d.wet) { d.water = new THREE.Mesh(toGeometry(d.skin), this.R.mat); d.skin = null; this.group.add(d.water); this.float(d) }
+    this.rooms.set(d.id, d); this.R.light.writeRoom(d, null, !this.visible.size || this.visible.has(d.id)); for (const k of doorsOf(room)) this.addDoor(k); for (const f of this.listeners) f('load', d)
   }
   remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); if (d.water) { this.group.remove(d.water); d.water.geometry.dispose() } this.rooms.delete(id); for (const k of doorsOf(d.room)) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
   addDoor(k) {
@@ -59,29 +66,19 @@ export class World {
     const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck' || k.kind === 'vent' || k.kind === 'dead', t: 1, target: 1 }
     if (o.leaf) {
       const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'stuck' ? .52 : s !== undefined ? s : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 ? 1 : 0; o.seed = hs
-      const r = new Rng(hs), g = new Geo(r), rm = o.rb?.type === 'corridor' || !o.rb ? o.ra : o.rb, ds = DISTRICTS[districtOf(Math.floor((rm || o.rb).cx / SECT), y / DECK, Math.floor((rm || o.rb).cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.place([o.ra, o.rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .6 })
-      if (k.kind === 'vent') { // louvred cover on a rail
-        for (const [a, b, c, d] of [[-w / 2, 0, w / 2, .09], [-w / 2, h - .09, w / 2, h], [-w / 2, .09, -w / 2 + .09, h - .09], [w / 2 - .09, .09, w / 2, h - .09]]) g.slab(a, b, -.035, c, d, .035, .01); g.set(M.STEEL, [.7, .7, .7], { rust: .8 }); for (let y = .13; y < h - .1; y += .085) { g.push().move(0, y, 0).rotX(.6); g.box(0, 0, 0, w - .18, .012, .085, .003); g.pop() } for (const z of [-1, 1]) g.tube([[w / 2 - .14, .5, z * .035], [w / 2 - .14, .5, z * .08], [w / 2 - .14, .66, z * .08], [w / 2 - .14, .66, z * .035]], .01, 6)
-      } else for (let i = 0; i < 4; i++) g.slab(-w / 2, i * h / 4 + .004, -.05, w / 2, (i + 1) * h / 4 - .004, .05, .015); if (k.kind !== 'vent') g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); if (k.kind !== 'vent') for (const z of [-1, 1]) { g.slab(-w / 2, 0, z * .055 - .01, -w / 2 + .1, h, z * .055 + .01, .006).slab(w / 2 - .1, 0, z * .055 - .01, w / 2, h, z * .055 + .01, .006); g.slab(-w * .3, h * .62, z * .06 - .012, w * .3, h * .8, z * .06 + .012, .01); g.tube([[w / 2 - .18, .9, z * .06], [w / 2 - .18, .92, z * .11], [w / 2 - .18, 1.2, z * .11], [w / 2 - .18, 1.22, z * .06]], .012, 6); g.set(M.PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .4 }).slab(-.2, h * .42, z * .052 - .003, .2, h * .55, z * .052 + .003, .001).set(M.STEEL, [.8, .8, .8], { rust: .8 }) }
       if (o.lock) { o.sides = [k.a, k.b].sort((p, q) => p[0] - q[0] || p[2] - q[2]).map(c => [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)].join()); o.sig = this.sig(o) }
-      o.mesh = new THREE.Mesh(o.lock ? this.lockGeo(o) : toGeometry(g.finish()), this.R.mat); if (ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
+      if (this.workers) this.workers[0].postMessage({ key: o.key, kind: o.kind, lock: o.lock, seed: hs, w, h, a: k.a, b: k.b, sig: o.sig, low: !this.R.t.q }); else this.todo.push(o)
     }
     this.doors.set(k.key, o); this.stamp(o)
   }
-  sig(o) { return o.sides.map(s => this.depth(s) > .03 ? 1 : 0).join('') }
-  lamps(o) { const s = this.sig(o); if (s === o.sig || !o.mesh) return; o.sig = s; o.mesh.geometry.dispose(); o.mesh.geometry = this.lockGeo(o) }
-  lockGeo(o) { // watertight door: a ribbed slab, a hand wheel, and a lamp that tells what stands behind it
-    const { w, h } = o, r = new Rng(o.seed), g = new Geo(r), S = M.STEEL, P = M.PANEL; g.place(COND.worn); g.set(P, [.62, .66, .62], { rust: .9 }).slab(-w / 2, 0, -.075, w / 2, h, .075, .03); g.solid = false
-    for (const z of [-1, 1]) {
-      const f = (a, b, c, d, t) => g.slab(a, b, z > 0 ? .06 : -.075 - t, c, d, z > 0 ? .075 + t : -.06, .008); g.set(S, [.85, .85, .82], { rust: .8 }); for (const y of [.35, .95, 1.75, 2.15]) f(-w / 2 + .06, y - .04, w / 2 - .06, y + .04, .04); for (const x of [-w / 2 + .09, w / 2 - .09]) f(x - .05, .05, x + .05, h - .05, .045)
-      g.set(P, [1.35, .85, .15], { rust: .6 }); const R = .24, y = 1.34, Z = z * .17, ring = []; for (let i = 0; i <= 24; i++) ring.push([Math.cos(i * .2618) * R, y + Math.sin(i * .2618) * R, Z]); g.tube(ring, .02, 8); g.set(S, [1, 1, 1], { rust: .6 }).cyl([0, y, z * .07], [0, y, Z], .035, .035, 12); for (let i = 0; i < 3; i++) { const a = i * 1.047; g.cyl([Math.cos(a) * R, y + Math.sin(a) * R, Z], [-Math.cos(a) * R, y - Math.sin(a) * R, Z], .012, .012, 7) }
-      const wet = o.sig[z > 0 ? 0 : 1] === '1'; g.set(S, [.4, .4, .4]).cyl([0, 1.95, z * .07], [0, 1.95, z * .13], .085, .085, 18); g.set(M.GLOW, wet ? [1, .16, .03] : [.1, .9, .3], { ex: 1, rust: 0, grow: 0 }).blob(0, 1.95, z * .13, .062, .062, .04, 14, 0)
-    }
-    return toGeometry(g.finish())
+  doorMesh(o) {
+    o.mesh = new THREE.Mesh(toGeometry(o.geo && o.geo.sig === o.sig ? o.geo : doorGeo(o, !this.R.t.q)), this.R.mat); o.geo = null; if (o.ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
   }
-  place(o) { const O = this.R.O, s = o.t * (o.w - .06); o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? s : 0), o.p[1] - O[1], o.p[2] - O[2] - (o.ax === 'x' ? s : 0)) }
+  sig(o) { return o.sides.map(s => this.depth(s) > .03 ? 1 : 0).join('') }
+  lamps(o) { const s = this.sig(o); if (s === o.sig || !o.mesh) return; o.sig = s; o.mesh.geometry.dispose(); o.mesh.geometry = toGeometry(doorGeo(o, !this.R.t.q)) }
+  place(o) { if (!o.mesh) return; const O = this.R.O, s = o.t * (o.w - .06); o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? s : 0), o.p[1] - O[1], o.p[2] - O[2] - (o.ax === 'x' ? s : 0)) }
   box(o) { const c = o.t < .3 ? o.w : o.w * Math.max(0, 1 - o.t), a = o.w / 2; return o.ax === 'x' ? [o.p[0] - .06, o.p[1], o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] - a + c] : [o.p[0] + a - c, o.p[1], o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06] }
-  stamp(o) { if (!o.leaf) return; const a = o.w / 2, f = o.ax === 'x' ? [o.p[0] - .06, o.p[1] + .25, o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] + a] : [o.p[0] - a, o.p[1] + .25, o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06]; this.R.light.door(f, false); if (o.t < .95) { const b = this.box(o); b[1] += .25; this.R.light.door(b, true) } this.R.light.warm = Math.max(this.R.light.warm, 5) }
+  stamp(o) { if (!o.leaf) return; const a = o.w / 2, f = o.ax === 'x' ? [o.p[0] - .06, o.p[1] + .25, o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] + a] : [o.p[0] - a, o.p[1] + .25, o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06]; this.R.light.door(f, false); if (o.t < .95) { const b = this.box(o); b[1] += .25; this.R.light.door(b, true) } if (this.visible.has(o.ra?.id) || this.visible.has(o.rb?.id)) this.R.light.warm = Math.max(this.R.light.warm, 5) }
   locked(o) { return o.kind === 'dead' && this.save.doors[o.key] === undefined }
   toggle(o) { if (!o.leaf || o.kind === 'stuck' || this.locked(o)) return false; o.target = o.target > .5 ? 0 : 1; this.save.doors[o.key] = o.target; return true }
   roomAtPos(x, y, z) { return roomAt(Math.floor(x / CELL), Math.floor((y + .3) / DECK), Math.floor(z / CELL)) }
@@ -92,8 +89,8 @@ export class World {
   update(p, dt, cam) { // p absolute feet position
     const R = this.R, room = this.roomAtPos(p[0], p[1], p[2]) || this.cur; if (room) this.cur = room
     if (R.O[0] === undefined || Math.abs(p[0] - R.O[0]) > 300 || Math.abs(p[2] - R.O[2]) > 300) this.reorigin(p)
-    this.inline = false; if (this.finished.length) this.install(this.finished.shift())
-    if (R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values())) for (const o of this.doors.values()) this.stamp(o)
+    this.inline = false; this.at = p; this.ahead(); this.work()
+    const fresh = R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values()); if (fresh) for (const o of this.doors.values()) if (o.leaf && fresh.some(b => [0, 1, 2].every(a => o.p[a] > b[a] * VOX - 3 && o.p[a] < b[a + 3] * VOX + 3))) this.stamp(o)
     for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.lock ? .4 : o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
     if (this.tick++ % 6 === 0 && this.cur) { // breadth-first by walking distance
       const want = new Map([[this.cur.id, 0]]), q = [[this.cur, 0, 0]]
@@ -119,7 +116,7 @@ export class World {
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null)
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)
-    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) tris += d.tris } this.tris = tris
+    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
     for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = vis.has(o.ra?.id) || vis.has(o.rb?.id)
   }
   collectLamps(p) {

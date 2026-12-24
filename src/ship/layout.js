@@ -47,6 +47,10 @@ export function layout(sx, sy, sz) {
   return L
 }
 
+// Sections planned ahead in a worker are handed over here, so walking up to one costs nothing.
+export const planned = key => cache.has(key)
+export function adopt(L) { const key = L.sx + ',' + L.sy + ',' + L.sz; if (!cache.has(key)) cache.set(key, L) }
+
 function makeLayout(sx, sy, sz) {
   const N = SECT, L = { sx, sy, sz, rooms: [], doors: [], grid: new Int16Array(N * N).fill(-1) }
   if (!sectorExists(sx, sy, sz)) return L

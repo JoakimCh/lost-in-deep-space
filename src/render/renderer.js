@@ -9,7 +9,7 @@ import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
 import { drawAtlas } from './atlas.js'
 
 export const TIERS = {
-  low: { q: 0, density: .45, tex: 512, far: 1024, tpf: 1, rays: 8, slices: 16, warm: 4, fog: [48, 27, 24], shadow: 512, msaa: 4, scale: .62, lamps: 4 },
+  low: { q: 0, density: .45, tex: 512, far: 1024, tpf: 1, rays: 8, slices: 16, warm: 3, fog: [48, 27, 24], shadow: 512, msaa: 4, scale: .62, lamps: 4 },
   medium: { q: 1, density: .8, tex: 1024, far: 1536, tpf: 2, rays: 12, slices: 16, warm: 6, fog: [80, 45, 32], shadow: 1024, msaa: 4, scale: .8, lamps: 6 },
   high: { q: 2, density: 1, tex: 1024, far: 2048, tpf: 4, rays: 16, slices: 8, warm: 6, fog: [128, 72, 48], shadow: 1536, msaa: 4, scale: 1, lamps: 8 }
 }
@@ -102,6 +102,6 @@ export class Renderer {
     r.setClearColor(0x000000, 0)
     if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); r.render(this.scene, this.shadowCam); this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
     r.setRenderTarget(this.rt); r.render(this.scene, this.camera)
-    put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2); if (this.frame % 16 === 0 && !this.metering) { put(this.lumRT, this.qLum); this.metering = true; r.readRenderTargetPixelsAsync(this.lumRT, 0, 0, 16, 8).then(d => { let a = 0, w = 0; const st = d.length >> 3; for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) { const v = half(d, y * st + x * 4), k = 1 - Math.hypot((x - 7.5) / 9, (y - 3.5) / 5) * .6; if (isFinite(v)) { a += v * k; w += k } } if (w) this.lum = 2 ** (a / w) }).catch(() => {}).finally(() => { this.metering = false }) } put(this.out || null, this.qFin)
+    put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2); if (this.frame % 20 === 0 && !this.metering) { put(this.lumRT, this.qLum); this.metering = true; r.readRenderTargetPixelsAsync(this.lumRT, 0, 0, 16, 8).then(d => { let a = 0, w = 0; const st = d.length >> 3; for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) { const v = half(d, y * st + x * 4), k = 1 - Math.hypot((x - 7.5) / 9, (y - 3.5) / 5) * .6; if (isFinite(v)) { a += v * k; w += k } } if (w) this.lum = 2 ** (a / w) }).catch(() => {}).finally(() => { this.metering = false }) } put(this.out || null, this.qFin)
   }
 }

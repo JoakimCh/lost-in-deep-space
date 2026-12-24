@@ -9,15 +9,21 @@ const V = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
   mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
+  len: a => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]), norm: a => { const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
 }
 export { V }
+const u8 = v => Math.trunc(v) & 255, pack = c => (u8(c[0]) | u8(c[1]) << 8 | u8(c[2]) << 16 | u8(c[3]) << 24) >>> 0 // four bytes written at once
 
+export function sphereOf(p) { // bounding sphere [x, y, z, r]
+  let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9, m = 0; for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (z < c) c = z; if (z > f) f = z }
+  const X = (a + d) / 2, Y = (b + e) / 2, Z = (c + f) / 2; for (let i = 0; i < p.length; i += 3) { const x = p[i] - X, y = p[i + 1] - Y, z = p[i + 2] - Z, q = x * x + y * y + z * z; if (q > m) m = q } return [X, Y, Z, Math.sqrt(m)]
+}
 export class Geo {
   constructor(rng) {
+    this.low = false // phone detail: no bevels on small parts, fewer sides on thin round ones. Never touches the random stream, solids or colliders
     this.n = 0; this.ni = 0; this.cap = 4096; this.icap = 8192; this.rng = rng
     this.pos = new Float32Array(this.cap * 3); this.nor = new Int8Array(this.cap * 4); this.uv = new Float32Array(this.cap * 2)
-    this.col = new Uint8Array(this.cap * 4); this.mat = new Uint8Array(this.cap * 4); this.idx = new Uint32Array(this.icap)
+    this.col = new Uint8Array(this.cap * 4); this.mat = new Uint8Array(this.cap * 4); this.idx = new Uint32Array(this.icap); this.col32 = new Uint32Array(this.col.buffer); this.mat32 = new Uint32Array(this.mat.buffer)
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] // columns x,y,z,t
     this.stack = []; this.set(M.STEEL)
     this.solids = []; this.colliders = []; this.solid = true; this.collide = false
@@ -25,7 +31,7 @@ export class Geo {
   }
   set(layer, tint = [1, 1, 1], o = {}) {
     this.c = [...tint.map(v => Math.min(255, v * 63.75)), (o.ao ?? 1) * 255] // tints are stored /4 so paint can be brighter than its base
-    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? .5) * 255 * (this.kg ?? 1)), o.ex ?? 0]; this.tint = tint
+    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? .5) * 255 * (this.kg ?? 1)), o.ex ?? 0]; this.tint = tint; this.cp = pack(this.c); this.kp = pack(this.k)
     return this
   }
   place(c) { this.kr = c.rust; this.kg = c.grow; this.dirt = Math.round(Math.min(127, c.grime * 64)) * (c.flesh ? -1 : 1); return this }
@@ -44,7 +50,7 @@ export class Geo {
     this.cap *= 2
     const g = (a, T, k) => { const b = new T(this.cap * k); b.set(a); return b }
     this.pos = g(this.pos, Float32Array, 3); this.nor = g(this.nor, Int8Array, 4); this.uv = g(this.uv, Float32Array, 2)
-    this.col = g(this.col, Uint8Array, 4); this.mat = g(this.mat, Uint8Array, 4)
+    this.col = g(this.col, Uint8Array, 4); this.mat = g(this.mat, Uint8Array, 4); this.col32 = new Uint32Array(this.col.buffer); this.mat32 = new Uint32Array(this.mat.buffer)
   }
   v(p, n, u, v) {
     if (this.n >= this.cap) this.grow()
@@ -56,7 +62,7 @@ export class Geo {
     w[i * 4 + 1] = (m[1] * n[0] + m[4] * n[1] + m[7] * n[2]) * 127
     w[i * 4 + 2] = (m[2] * n[0] + m[5] * n[1] + m[8] * n[2]) * 127; w[i * 4 + 3] = this.dirt
     this.uv[i * 2] = u; this.uv[i * 2 + 1] = v
-    this.col.set(this.c, i * 4); this.mat.set(this.k, i * 4)
+    this.col32[i] = this.cp; this.mat32[i] = this.kp
     return i
   }
   tri(a, b, c) {
@@ -82,14 +88,14 @@ export class Geo {
   box(x, y, z, sx, sy, sz, b = .012) {
     this.mark(x, y, z, sx, sy, sz)
     const h = [sx / 2, sy / 2, sz / 2]; b = Math.min(b, h[0] * .5, h[1] * .5, h[2] * .5)
-    const o = this.rng ? this.rng.f() * 7 : 0
+    const o = this.rng ? this.rng.f() * 7 : 0, flat = this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
     for (let ax = 0; ax < 3; ax++) for (const s of [1, -1]) {
       const u = (ax + 1) % 3, w = (ax + 2) % 3, id = [], c0 = [x, y, z]
       // UV orientation: keep v vertical on side faces
       const flip = u === 1
-      for (let ring = 0; ring < 2; ring++) for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      for (let ring = 0; ring < (flat ? 1 : 2); ring++) for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
         const p = [0, 0, 0], n = [0, 0, 0]
-        p[ax] = s * (h[ax] - (ring ? b * .5 : 0)); p[u] = a * (h[u] - (ring ? b * .5 : b)); p[w] = c * (h[w] - (ring ? b * .5 : b))
+        p[ax] = s * (h[ax] - (ring ? b * .5 : 0)); p[u] = a * (h[u] - (flat ? 0 : ring ? b * .5 : b)); p[w] = c * (h[w] - (flat ? 0 : ring ? b * .5 : b))
         n[ax] = s; if (ring) { n[u] = a * .9; n[w] = c * .9 } else { n[u] = a * .0; n[w] = c * .0 }
         const l = Math.hypot(...n); n[0] /= l; n[1] /= l; n[2] /= l
         const pu = p[u] + o, pw = p[w] + o * 1.7
@@ -97,13 +103,15 @@ export class Geo {
       }
       const q = (a, b2, c, d) => { if (s > 0) { this.tri(a, b2, c); this.tri(a, c, d) } else { this.tri(a, c, b2); this.tri(a, d, c) } }
       q(id[0], id[1], id[2], id[3])
-      for (let k = 0; k < 4; k++) q(id[4 + k], id[4 + (k + 1) % 4], id[(k + 1) % 4], id[k])
+      if (!flat) for (let k = 0; k < 4; k++) q(id[4 + k], id[4 + (k + 1) % 4], id[(k + 1) % 4], id[k])
     }
     return this
   }
   slab(x0, y0, z0, x1, y1, z1, b) { return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, b) }
   frame(d) { d = V.norm(d); const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], x = V.norm(V.cross(a, d)); return [x, V.cross(d, x), d] }
+  few(seg, r) { return this.low ? Math.min(seg, r < .03 ? 5 : r < .08 ? 8 : r < .2 ? 12 : 99) : seg }
   cyl(p, q, r0, r1 = r0, seg = 14, caps = true) {
+    seg = this.few(seg, Math.max(r0, r1)); if (this.low && r0 < .012 && r1 < .012) caps = false
     const [X, Y, Z] = this.frame(V.sub(q, p)), L = V.len(V.sub(q, p)), o = this.rng ? this.rng.f() * 5 : 0, base = this.n
     const sl = (r0 - r1) / L, circ = Math.max(1, Math.round(2 * Math.PI * Math.max(r0, r1) / .5)) * .5
     for (let i = 0; i <= seg; i++) {
@@ -123,7 +131,7 @@ export class Geo {
   // Tube along a polyline (parallel-transported frame). rad may be a function of t.
   tube(pts, rad, seg = 7, caps = false) {
     const n = pts.length, rf = typeof rad === 'function' ? rad : () => rad, base = this.n, o = this.rng ? this.rng.f() * 5 : 0
-    let X = this.frame(V.sub(pts[1], pts[0]))[0], len = 0
+    let X = this.frame(V.sub(pts[1], pts[0]))[0], len = 0; seg = this.few(seg, rf(0))
     const circ = Math.max(.25, Math.round(2 * Math.PI * rf(0) / .25) * .25)
     for (let i = 0; i < n; i++) {
       const Z = V.norm(V.sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)])); X = V.norm(V.sub(X, V.mul(Z, V.dot(X, Z))))
@@ -135,6 +143,7 @@ export class Geo {
     return this
   }
   lathe(x, y, z, prof, seg = 16) { // profile [[r,y],...] bottom to top
+    seg = this.few(seg, Math.max(...prof.map(p => p[0])))
     const base = this.n; let len = 0
     for (let i = 0; i < prof.length; i++) {
       const a = prof[Math.max(0, i - 1)], b = prof[Math.min(prof.length - 1, i + 1)], t = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nr = (b[1] - a[1]) / t, ny = -(b[0] - a[0]) / t
@@ -148,6 +157,7 @@ export class Geo {
   }
   // Noisy ellipsoid; cut: keep only the upper part (mounds on a surface)
   blob(x, y, z, rx, ry, rz, seg = 10, amp = .2, half = false) {
+    if (this.low) seg = Math.min(seg, rx < .05 ? 5 : rx < .16 ? 7 : 99)
     const rows = half ? Math.ceil(seg / 2) : seg, base = this.n, s = this.rng.f() * 99, P = []
     const f = (a, b) => 1 + amp * (Math.sin(a * 2 + s) * Math.sin(b * 3 + s * 2) + .6 * Math.sin(a * 5 + s * 3) * Math.sin(b * 6 + s) * Math.sin(b))
     const pos = (i, k) => { const b = i / rows * Math.PI * (half ? .56 : 1), a = k / seg * 6.28318, r = f(a, b); return [Math.sin(b) * Math.cos(a) * rx * r, Math.cos(b) * ry * r, Math.sin(b) * Math.sin(a) * rz * r] }
@@ -162,23 +172,24 @@ export class Geo {
   }
   // Curved two-sided leaf strip; ex carries the sway amount (0 at the root).
   leaf(p, dir, len, width, droop, seg = 4, sway = 1) {
-    dir = V.norm(dir); let side = V.norm(V.cross(dir, [0, 1, 0.01])), q = p, d = dir; const base = this.n, ex = this.k[3], tw = this.rng.r(-.4, .4)
+    dir = V.norm(dir); let side = V.norm(V.cross(dir, [0, 1, 0.01])), q = p, d = dir; const base = this.n, ex = this.k[3], tw = this.rng.r(-.4, .4); const thin = this.low && len < .16; if (this.low && len < .5) seg = Math.min(seg, 3)
     side = V.norm(V.add(side, [0, tw, 0]))
     for (let i = 0; i <= seg; i++) {
       const t = i / seg, w = width * Math.sin(Math.PI * Math.min(1, t * .88 + .1)) * .5, n = V.norm(V.cross(side, d))
       const nn = n[1] < 0 ? V.mul(n, -1) : n
-      this.k[3] = Math.min(255, sway * t * 60)
-      this.v(V.add(q, V.mul(side, -w)), V.norm(V.add(nn, V.mul(side, -.5))), 0, t); this.v(V.add(q, V.mul(nn, -w * .35)), nn, .5, t); this.v(V.add(q, V.mul(side, w)), V.norm(V.add(nn, V.mul(side, .5))), 1, t)
+      this.k[3] = Math.min(255, sway * t * 60); this.kp = pack(this.k)
+      this.v(V.add(q, V.mul(side, -w)), V.norm(V.add(nn, V.mul(side, -.5))), 0, t); if (!thin) this.v(V.add(q, V.mul(nn, -w * .35)), nn, .5, t); this.v(V.add(q, V.mul(side, w)), V.norm(V.add(nn, V.mul(side, .5))), 1, t)
       q = V.add(q, V.mul(d, len / seg)); d = V.norm(V.add(d, [0, -droop / seg, 0]))
     }
-    for (let i = 0; i < seg; i++) for (let k = 0; k < 2; k++) { const a = base + i * 3 + k; this.tri(a, a + 1, a + 4); this.tri(a, a + 4, a + 3); this.tri(a, a + 4, a + 1); this.tri(a, a + 3, a + 4) }
-    this.k[3] = ex; return this
+    if (thin) for (let i = 0; i < seg; i++) { const a = base + i * 2; this.tri(a, a + 1, a + 3); this.tri(a, a + 3, a + 2); this.tri(a, a + 3, a + 1); this.tri(a, a + 2, a + 3) }
+    else for (let i = 0; i < seg; i++) for (let k = 0; k < 2; k++) { const a = base + i * 3 + k; this.tri(a, a + 1, a + 4); this.tri(a, a + 4, a + 3); this.tri(a, a + 4, a + 1); this.tri(a, a + 3, a + 4) }
+    this.k[3] = ex; this.kp = pack(this.k); return this
   }
   finish() {
     const n = this.n
     return {
       pos: this.pos.slice(0, n * 3), nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), mat: this.mat.slice(0, n * 4),
-      idx: this.idx.slice(0, this.ni)
+      idx: n < 65536 ? Uint16Array.from(this.idx.subarray(0, this.ni)) : this.idx.slice(0, this.ni)
     }
   }
 }
