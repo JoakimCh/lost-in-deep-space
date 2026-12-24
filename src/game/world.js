@@ -1,6 +1,6 @@
 // Streams rooms around the player, owns doors, colliders and visibility. There are no levels and no loading screens.
 import * as THREE from 'three/webgpu'
-import { CELL, DECK, SECT, SM, VOID_Z, HULL_Z, hash, hashf, Rng, flick, WIN, field } from '../ship/core.js'
+import { SEED, OPT, CELL, DECK, SECT, SM, VOID_Z, HULL_Z, hash, hashf, Rng, flick, WIN, field } from '../ship/core.js'
 import { roomAt, roomById, doorsOf, layout } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { Geo, M } from '../ship/geo.js'
@@ -22,9 +22,9 @@ export class World {
   constructor(R, save) {
     this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []
     this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []
-    try { this.workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.onmessage = e => { w.busy = false; this.receive(e.data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear() }; return w }) } catch (e) { this.workers = null }
+    try { this.workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT } }); w.onmessage = e => { w.busy = false; this.receive(e.data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear() }; return w }) } catch (e) { this.workers = null }
   }
-  live(id) { return !!this.save.lit?.[id.split(',').slice(0, 3).join()] }
+  live(id) { return !!(this.save.lit?.[id.split(',').slice(0, 3).join()] || this.save.pads?.[id]) }
   relight(sec) { for (const [id, d] of this.rooms) if (id.startsWith(sec + ',') && !d.live) d.stale = true } // rebuilt one by one, swapped in place
   level(d) { if (!d?.wet) return 0; const sec = d.id.split(',').slice(0, 3).join(); return this.save.dry?.[sec] ? this.drain?.sec === sec ? FLOOD * Math.max(0, 1 - this.drain.t / 26) : 0 : FLOOD }
   float(d) { const l = this.level(d), O = this.R.O, on = l > .012; if (d.waterOn !== on) { d.waterOn = on; d.water.geometry.setDrawRange(on ? 0 : 6, Infinity) } d.water.position.set(d.org[0] - O[0], d.org[1] + Math.max(.012, l), d.org[2] - O[2]) }

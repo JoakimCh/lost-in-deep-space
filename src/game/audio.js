@@ -25,6 +25,8 @@ export class Audio {
   patter(p) { for (let i = 0; i < 9; i++) setTimeout(() => this.noise(p, .05, .012, 3000 + Math.random() * 2500, 4, 'bandpass', .1), i * 35) }
   cricket(p, id) { const f = 3900 + id % 7 * 130; for (let i = 0; i < 3 + id % 2; i++) this.tone(p, .035, .045, f, f * 1.03, 'sine', .3, .008, i * .062) }
   chirp(p) { [880, 1175, 990].forEach((f, i) => this.tone(p, .06, .11, f, f * 1.01, 'square', .5, .004, i * .13)) }
+  charge(p) { this.tone(p, .2, 3.4, 42, 168, 'sawtooth', .8, 1.2); this.tone(p, .07, 3.4, 336, 1344, 'sine', 1.2, 1.6); this.noise(p, .12, 3.4, 700, 2, 'bandpass', .8, 2, 4200) }
+  leap() { this.boom(null); this.noise(null, .5, .5, 5200, .6, 'bandpass', 1.8, .004, 260); this.tone(null, .12, 2.6, 1568, 392, 'sine', 2, .01); this.tone(null, .08, 3.2, 98, 49, 'triangle', 1.6, .02) }
   relight(p) { this.boom(p); for (let i = 0; i < 9; i++) setTimeout(() => { this.clunk([p[0] + (i + 1) * 2.4, p[1] + 2, p[2]]); this.tone(p, .05, 1.4, 100, 100, 'sawtooth', 1, .3) }, 300 + i * 260) }
   tram() { this.door(null); if (!this.on) return; this.noise(null, .22, 5, 160, .7, 'lowpass', .5, 1.6, 420); this.tone(null, .07, 4.6, 70, 210, 'sawtooth', .4, 1.4); this.tone(null, .03, 4.6, 420, 1260, 'sine', .8, 1.6); for (let i = 0; i < 9; i++) setTimeout(() => { this.noise(null, .16, .06, 500, 1); this.noise(null, .12, .06, 420, 1) }, 900 + i * 430 - i * i * 12) }
   shot(k) { if (k === 'smg') { this.noise(null, .5, .16, 1500, .5, 'lowpass', 1.2, .001, 260); this.tone(null, .4, .1, 170, 60, 'square', .8, .001) } else { this.noise(null, .75, .32, 2300, .5, 'lowpass', 1.7, .001, 180); this.tone(null, .6, .17, 150, 42, 'square', 1.2, .001) } }

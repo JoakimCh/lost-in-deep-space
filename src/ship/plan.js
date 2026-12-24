@@ -1,5 +1,5 @@
 // The plan of the ship: what each part was for, and what has become of it. Everything here is a pure function of position.
-import { hash, hashf, Rng, SX, VOID_Z } from './core.js'
+import { hash, hashf, Rng, SX, VOID_Z, HULL_Z, DECKS, OPT } from './core.js'
 
 export const DISTRICTS = { // sign colour (linear), wall paints
   habitat: { col: [.55, .27, .05], walls: [[.95, .9, .76], [.86, .74, .56]] },
@@ -63,17 +63,18 @@ export function sectorCondition(sx, sy, sz) {
   if (sz >= -VOID_Z && sz < VOID_Z) return 'green'
   const w = { kept: 2.6, worn: 4.4, green: 2.4, foul: 1.8 }, d = districtOf(sx, sy, sz)
   if (d === 'farm') w.green += 5; if (d === 'medical' || d === 'command') w.kept += 2; if (d === 'engineering') w.foul += 1.4; if (d === 'cargo') w.worn += 3
+  const k = OPT.decay; if (k !== 1) { w.kept /= Math.max(.05, k); w.green *= k; w.foul *= k }
   return new Rng(hash(sx >> 1, sy >> 1, sz, 91)).weighted(w)
 }
 // Something has moved into some of the foul sections. A pure function too, so what they leave behind can spill into the next section.
-export const nestAt = (sx, sy, sz) => !(Math.abs(sx) <= 2 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6
+export const nestAt = (sx, sy, sz) => !(Math.abs(sx) <= 2 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6 * OPT.creatures
 // Sections that have taken in water, shin deep. Older and lower parts leak more. Coamings at the doors hold it in, a pump room can empty it.
 export const FLOOD = .28, COAMING = .34
 const floods = new Map(), DRY = ['ladder', 'bridge', 'station', 'overlook']
 export function floodAt(sx, sy, sz) {
   const k = sx + ',' + sy + ',' + sz; let f = floods.get(k); if (f !== undefined) return f
-  if (sx === -1 && sy === 25 && sz === VOID_Z + 1) f = true // the first one is easy to find
-  else f = rowOf(sz) > 0 && !(sz >= -VOID_Z && sz < VOID_Z) && !(Math.abs(sx) <= 1 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) !== 'kept' && !nestAt(sx, sy, sz) && hashf(sx, sy, sz, 97) < (sy < 20 ? .2 : .11)
+  if (sx === -1 && sy === 25 && sz === VOID_Z + 1) f = OPT.water > 0 // the first one is easy to find
+  else f = rowOf(sz) > 0 && !(sz >= -VOID_Z && sz < VOID_Z) && !(Math.abs(sx) <= 1 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) !== 'kept' && !nestAt(sx, sy, sz) && hashf(sx, sy, sz, 97) < (sy < 20 ? .2 : .11) * OPT.water
   floods.set(k, f); return f
 }
 export const wetRoom = r => !!r && !r.sealed && !r.den && !DRY.includes(r.type) && floodAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
@@ -85,20 +86,31 @@ export function conditionOf(room) { // single rooms can differ from the corridor
   if (room.type === 'garden') return c === 'foul' ? 'foul' : 'green'
   return hashf(room.seed, 92) < .24 ? NEXT[c][hash(room.seed, 93) % NEXT[c].length] : c
 }
+// Transfer plates: about one in sixty sections has one, in the dry and away from the nests, plus one straight above where he wakes.
+const padCache = new Map()
+export function padsIn(bx, by, side) { // blocks of 4 sections, 3 decks and one side of the ship
+  const k = bx + ',' + by + ',' + side; let P = padCache.get(k); if (P) return P; P = []
+  for (let n = 0; n < Math.ceil(OPT.pads); n++) if (OPT.pads >= 1 || hashf(bx, by, side, 121) < OPT.pads) for (let t = 0; t < 8; t++) {
+    const h = hash(bx, by, side, 122 + n, t), x = bx * 4 + h % 4, y = by * 3 + (h >>> 4) % 3, z = (h >>> 8) % (HULL_Z - VOID_Z + 1) + (side ? VOID_Z : -HULL_Z - 1)
+    if (Math.abs(x) <= SX && y < DECKS && !floodAt(x, y, z) && !nestAt(x, y, z)) { P.push([x, y, z]); break }
+  }
+  if (OPT.pads && bx === 0 && by === 8 && side) P.push([0, 26, VOID_Z]); padCache.set(k, P); return P
+}
+export const padAt = (sx, sy, sz) => !(sz >= -VOID_Z && sz < VOID_Z) && padsIn(sx >> 2, Math.floor(sy / 3), sz >= 0 ? 1 : 0).some(p => p[0] === sx && p[1] === sy && p[2] === sz)
 // Tram stops: every fourth sector along both walls of the Hollow, on every fifth deck.
 export const isStation = (sx, sy, sz) => mod(sx, 4) === 0 && mod(sy, 5) === 0 && Math.abs(sx) <= SX && (sz === VOID_Z || sz === -VOID_Z - 1)
 // What a room is for, in seven groups. The map, the plan boards and the legend all use these.
 export const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'] }
-const GROUP = { way: 'corridor bridge ladder', live: 'quarters lounge washroom shower laundry gym school library chapel', food: 'galley mess hydro garden', tech: 'utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation' }, CAT = {}
+const GROUP = { way: 'corridor bridge ladder', live: 'quarters lounge washroom shower laundry gym school library chapel', food: 'galley mess hydro garden', tech: 'pad utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation' }, CAT = {}
 for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
 export const catOf = type => CATS[CAT[type]] || CATS.store
 // Every section wears its age differently. Rooms join in most of the time.
 export function moodOf(room) {
   const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), sy = room.cy; if (Math.abs(sx) <= 1 && sy === 25 && sz === VOID_Z || hashf(room.seed, 62) < .22) return 'plain'
-  return new Rng(hash(sx, sy, sz, 63)).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 } : { plain: 5.2, amber: 1.3, bright: .7, alarm: 1.1, dying: 1.6, dark: 1.1 })
+  const l = Math.max(.1, OPT.light); return new Rng(hash(sx, sy, sz, 63)).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 * l } : { plain: 5.2, amber: 1.3, bright: .7 * l, alarm: 1.1, dying: 1.6 / l, dark: 1.1 / l })
 }
 export const ROOMNAME = {
   corridor: '', quarters: 'BUNKS', washroom: 'WASHROOM', galley: 'GALLEY', lounge: 'LOUNGE', closet: 'LOCKER', shaftroom: 'SHAFT', storage: 'STORES', utility: 'UTILITY', medbay: 'MEDBAY', lab: 'LAB', office: 'OFFICE',
   engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', overlook: 'LOOKOUT', observation: 'VIEWPORT', bridge: 'BRIDGE', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', station: 'TRAM', chapel: 'CHAPEL', cryo: 'SUSPENSION',
-  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK'
+  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER'
 }

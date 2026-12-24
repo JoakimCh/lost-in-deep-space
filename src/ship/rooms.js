@@ -1,5 +1,5 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
-import { CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
+import { OPT, CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve } from './props.js'
 import { doorsOf, roomAt, layout } from './layout.js'
@@ -37,6 +37,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   hold: [TREAD, STEEL, ['sodium', 'cold'], { crates: 4, shelf: 2, lockers: 1, terminal: .5 }, { containers: 1 }],
   garden: [DIRT, PANEL, ['cold', 'warm'], { hydro: 2, pipes: 1, tank: 1 }, { tree: 1 }],
   station: [TREAD, PANEL, ['cold', 'warm'], {}, {}],
+  pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
   chapel: [PANEL, PANEL, ['warm', 'sodium'], { candles: 1, shelf: .3 }, { pew: 1 }],
   mess: [TILE, PANEL, ['warm', 'cold'], { water: 1, cabinet: 1, terminal: .4, mural: .4 }, { longtable: 1 }],
   den: [TREAD, STEEL, ['warm'], { shelf: 2, crates: 1 }, {}],
@@ -65,8 +66,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
-    g, r, H, tint2: accent, W, D, start: room.start,
-    lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
+    g, r, H, tint2: accent, W, D, start: room.start, live,
+    lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit * OPT.light / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { uses.push({ t, p: g.pt(p), n: uses.length, ...data }) },
     surf(p) { surfs.push(g.pt(p)) },
@@ -295,7 +296,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const cp = st[4]; if (Object.keys(cp).length && W >= 8 && D >= 8) {
       const cells = []; for (let z = 0; z < Math.floor((D - 3.2) / 4); z++) for (let x = 0; x < Math.floor((W - 3.2) / 4); x++) cells.push([W / 2 + (x - (Math.floor((W - 3.2) / 4) - 1) / 2) * 4, D / 2 + (z - (Math.floor((D - 3.2) / 4) - 1) / 2) * 4])
       const name = r.weighted(cp)
-      if (name === 'reactor') { g.push().move(W / 2, 0, D / 2); PROPS.reactor(c, Math.min(W, D) / 9); g.pop() } else if (name === 'tree') tree(W / 2 + r.r(-1, 1), D / 2 + r.r(-1, 1), H) 
+      if (name === 'pad') { g.push().move(W / 2, 0, D / 2).rotY(r.i(0, 3) * 1.5708); PROPS.pad(c); g.pop() } else if (name === 'reactor') { g.push().move(W / 2, 0, D / 2); PROPS.reactor(c, Math.min(W, D) / 9); g.pop() } else if (name === 'tree') tree(W / 2 + r.r(-1, 1), D / 2 + r.r(-1, 1), H) 
       else if (name === 'engine') { const X = W >= D; for (let q = -1; q <= 1; q += 2) if (Math.min(W, D) >= 14 || q < 0) { g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(1.5708); g.move(0, 0, Math.min(W, D) >= 14 ? q * 2.6 : 0); PROPS.engine(c, Math.max(3, Math.max(W, D) - 6.5), big ? 1.5 : Math.min(1, (Math.min(W, D) - 5) / 3)); g.pop() } }
       else for (const [x, z] of cells) if (r.chance(big ? .85 : .6)) { g.push().move(x, 0, z).rotY(r.i(0, 3) * 1.5708 + r.r(-.06, .06)); if (name === 'hydro2') PROPS.hydro({ ...c }); else if (name === 'sofa') PROPS.sofa(c); else if (name === 'crates' || name === 'rack') g.move(0, 0, -.4), PROPS[name](c); else PROPS[name](c); g.pop() }
     }

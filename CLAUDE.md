@@ -15,6 +15,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions the owner may
 - No warning signs about the creatures: nobody was around to put them up. Hatched eggs and claw marks are the warning.
 - Ordinary ship signs, plan boards and a readable map are wanted, for finding your way.
 - The player's own map names and colours a room only after it has been explored. A copied section plan adds bare outlines; the room names are listed on the plan board on the wall, so planning a route takes some memory.
+- The test panel (start menu and bag) sets the ship name, the amounts, jumps to any kind of room and collects fun/boring notes that the owner pastes back. New room types show up in it by themselves; new amounts go in `OPT` (core.js) and `DIAL` (dev.js), and must not move walls.
 - Waking from the pod is text only, no camera animation (the owner restarts often while testing).
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.
