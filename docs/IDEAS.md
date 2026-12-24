@@ -24,7 +24,7 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 ## Atmosphere
 - **Music you find** (built: `src/game/tapes.js`). Tapes and a small player, with quiet generated music.
 - **A sketchbook** (built: `src/game/sketch.js`). Sit down at a view and he draws it, so you collect the places you have been.
-- **Sound as a guide.** Knocking pipes, distant machinery and dripping water that lead to things.
+- **Sound as a guide** (built: `src/game/hear.js`). Knocking pipes, distant machinery and dripping water that lead to things.
 
 ## Better left out
 - Crafting trees, experience points, lots more enemies. They would make a quiet game busy.
