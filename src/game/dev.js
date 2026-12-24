@@ -1,7 +1,7 @@
 // The test panel: which ship, how much of everything, jump to any kind of room, and a list of what was fun. For development.
 import { SEED, OPT, HOME, configure, seedOf, hashf, SX, DECKS, VOID_Z, HULL_Z, SECT } from '../ship/core.js'
 import { layout, roomAt, doorsOf } from '../ship/layout.js'
-import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, nestAt } from '../ship/plan.js'
+import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, bilgeTop, nestAt } from '../ship/plan.js'
 import { $ } from './ui.js'
 
 const get = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
@@ -12,23 +12,24 @@ export function loadConfig() { // before anything is generated
 }
 export const shipName = () => cfg.seed
 export const cap = t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase().replace(/\d+[a-z]\b/g, c => c.toUpperCase())
-const DIAL = { water: 'Flooded sections', creatures: 'Nests and vermin', decay: 'Rust and overgrowth', light: 'Working lights', dens: 'Hideouts', pads: 'Teleporters' }, STEPS = [[0, 'None'], [.5, 'Less'], [1, 'Normal'], [2, 'More'], [4, 'A lot']]
+const DIAL = { water: 'Flooded decks', creatures: 'Nests and vermin', decay: 'Rust and overgrowth', light: 'Working lights', dens: 'Hideouts', pads: 'Teleporters' }, STEPS = [[0, 'None'], [.5, 'Less'], [1, 'Normal'], [2, 'More'], [4, 'A lot']]
 const A = 'amber ashen black brass cobalt cold copper dim dusty faint far grey hollow iron late low mute old pale quiet rusted salt silent slow still sunken'.split(' '), B = 'anchor bell crow dawn ember gull harbour heron keel lantern lark mast moth needle orchard owl raven reed river sparrow tide well wharf winter wren'.split(' ')
 const roll = () => { const p = a => a[Math.random() * a.length | 0]; return p(A) + '-' + p(B) }
 
+const lvl = r => levelAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
 // What can be jumped to: every room type, and the special ones that are not a type of their own.
-export const SPECIAL = { pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump], wet: ['Flooded corridor', r => r.type === 'corridor' && wetRoom(r)], sealed: ['Sealed room', r => r.sealed] }
+export const SPECIAL = { pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > .8, 1], sealed: ['Sealed room', r => r.sealed] }
 const want = k => SPECIAL[k]?.[1] || (r => r.type === k && !r.den)
 const seen = new Set()
 export async function findRoom(kind, from) { // the nearest one not jumped to before, searching outwards
-  const ok = want(kind), S = []; for (let x = -40; x <= 40; x++) for (let y = 0; y < DECKS; y++) for (let z = -HULL_Z - 1; z <= HULL_Z; z++) if (Math.abs(from[0] + x) <= SX) S.push([Math.abs(x) + Math.abs(y - from[1]) * .8 + Math.abs(z - from[2]) * .7, from[0] + x, y, z]); S.sort((a, b) => a[0] - b[0])
+  const ok = want(kind), S = []; for (let x = -40; x <= 40; x++) for (let y = 0; y < (SPECIAL[kind]?.[2] ? bilgeTop() : DECKS); y++) for (let z = -HULL_Z - 1; z <= HULL_Z; z++) if (Math.abs(from[0] + x) <= SX) S.push([Math.abs(x) + Math.abs(y - from[1]) * .8 + Math.abs(z - from[2]) * .7, from[0] + x, y, z]); S.sort((a, b) => a[0] - b[0])
   let t = performance.now(); for (const [, x, y, z] of S.slice(0, 9000)) { for (const r of layout(x, y, z).rooms) if (ok(r) && !seen.has(r.id)) { seen.add(r.id); return r } if (performance.now() - t > 30) { await new Promise(r => setTimeout(r)); t = performance.now() } }
   if (seen.size) { const n = seen.size; for (const id of seen) { const [a, b, c, i] = id.split(',').map(Number), r = layout(a, b, c).rooms[i]; if (r && ok(r)) seen.delete(id) } if (seen.size < n) return findRoom(kind, from) } return null
 }
 
 const facts = g => {
   const r = g.w.cur, d = g.w.rooms.get(r?.id); if (!r) return null; const [a, b, c] = r.id.split(',').map(Number)
-  return { ship: cfg.seed, id: r.id, what: r.den ? 'hideout' : cap(nameOf(r) || 'corridor'), where: `${cap(sectionName(a, b, c))}, deck ${b}`, size: `${r.w * 4}x${r.d * 4} m`, state: [d?.cond || sectorCondition(a, b, c), moodOf(r) + ' light', d?.live && 'lights restored', wetRoom(r) && 'flooded', r.nest && 'nest', !r.nest && nestAt(a, b, c) && 'near a nest', r.sealed && 'sealed'].filter(Boolean).join(', ') }
+  return { ship: cfg.seed, id: r.id, what: r.den ? 'hideout' : cap(nameOf(r) || 'corridor'), where: `${cap(sectionName(a, b, c))}, deck ${b}`, size: `${r.w * 4}x${r.d * 4} m`, state: [d?.cond || sectorCondition(a, b, c), moodOf(r) + ' light', d?.live && 'lights restored', wetRoom(r) && `${Math.round(g.w.level(d) * 100)} cm of water`, r.nest && 'nest', !r.nest && nestAt(a, b, c) && 'near a nest', r.sealed && 'sealed'].filter(Boolean).join(', ') }
 }
 const report = v => [`Ship ${cfg.seed}. Settings: ${Object.keys(DIAL).map(k => `${k} ${OPT[k]}`).join(', ')}.`, ...v.map(q => `${q.v > 0 ? 'FUN' : 'BORING'}  ${q.what}, ${q.where} [${q.id}${q.ship !== cfg.seed ? ' on ' + q.ship : ''}] ${q.size}. ${q.state}.${q.say ? '  "' + q.say + '"' : ''}`)].join('\n')
 

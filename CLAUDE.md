@@ -16,6 +16,8 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions the owner may
 - Ordinary ship signs, plan boards and a readable map are wanted, for finding your way.
 - The player's own map names and colours a room only after it has been explored. A copied section plan adds bare outlines; the room names are listed on the plan board on the wall, so planning a route takes some memory.
 - The test panel (start menu and bag) sets the ship name, the amounts, jumps to any kind of room and collects fun/boring notes that the owner pastes back. New room types show up in it by themselves; new amounts go in `OPT` (core.js) and `DIAL` (dev.js), and must not move walls.
+- Water lies only in the bilges, the lowest decks (`bilgeTop`, `levelAt` in plan.js), and is climbed down into. Every section there is closed off by watertight doors (`d.lock`) with a lamp showing what is behind; opening one lets the two levels even out, and a pump drains everything opened to each other. The rows along the Hollow are dry.
+- One lift shaft per six sections along the Hollow runs from deck 0 to 59 (`liftAt`). The cab must stay identical on every deck: he is moved while the gate is shut.
 - Waking from the pod is text only, no camera animation (the owner restarts often while testing).
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.

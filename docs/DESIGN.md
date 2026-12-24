@@ -4,7 +4,11 @@
 
 Bleak, slow and strangely beautiful. There is no quest marker, and danger is local: signposted, avoidable, and it can be ended. The pull is always the next doorway. Survival exists to give walking a rhythm: go out, find parts, come back, sleep.
 
-**Floods.** `floodAt` in `plan.js` picks the sections; ladders, dead rooms and stations stay dry. Water is one quad per room in the shared material (`WATER`), separate from the room mesh, so its level can sink while the pump runs (`world.drain`). Loot under the surface cannot be seen or taken until then. `save.dry` remembers drained sections.
+**Water.** `floodAt` in `plan.js` says which sections can hold water (the lowest decks), `levelAt` how deep it stands at first; `save.tide` holds what has changed since. Water is one quad per room in the shared material (`WATER`), so `World.lv` can move the surface while a pump runs or two sections even out (`pour`, `mix`, `joined`). Above deck 0 a coaming keeps it out of the ladder shafts. `World.lockGeo` builds the watertight doors and is rebuilt when a lamp changes.
+
+**Lifts and plates.** The lift cab has the same seed, state and lamps on every deck, so `liftTick` can move him by whole decks while the gate is shut and the lamps drop out; the target cab is loaded first (`World.hold`). Transfer plates (`padsIn`) are lit through `World.live`, the same way as relit sections.
+
+**Ships and amounts.** `configure` in `core.js` sets `SEED` and `OPT` once, before anything is generated, in the page and in each worker. One save per ship name.
 
 **Hideouts live.** `save.dens` holds when each was last left. After five ship hours something small has changed; a can left there is answered with something useful. Who answers is never shown.
 

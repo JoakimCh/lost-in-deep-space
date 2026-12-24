@@ -3,7 +3,7 @@ import { OPT, CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve } from './props.js'
 import { doorsOf, roomAt, layout } from './layout.js'
-import { COAMING, FLOOD, wetRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME } from './plan.js'
+import { COAMING, levelAt, wetRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME } from './plan.js'
 import { text, hangSigns } from './signs.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
@@ -37,6 +37,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   hold: [TREAD, STEEL, ['sodium', 'cold'], { crates: 4, shelf: 2, lockers: 1, terminal: .5 }, { containers: 1 }],
   garden: [DIRT, PANEL, ['cold', 'warm'], { hydro: 2, pipes: 1, tank: 1 }, { tree: 1 }],
   station: [TREAD, PANEL, ['cold', 'warm'], {}, {}],
+  lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
   pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
   chapel: [PANEL, PANEL, ['warm', 'sodium'], { candles: 1, shelf: .3 }, { pew: 1 }],
   mess: [TILE, PANEL, ['warm', 'cold'], { water: 1, cabinet: 1, terminal: .4, mural: .4 }, { longtable: 1 }],
@@ -55,9 +56,10 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
 
 export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
+  const relit = live, isLift = room.type === 'lift'; if (isLift) live = true // a cab looks the same on every deck
   const r = new Rng(room.seed), g = new Geo(r), W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const st = STYLE[room.den ? 'den' : room.type], mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = conditionOf(room), cond = COND[condName], district = DISTRICTS[districtOf(sx, room.cy, sz)]; g.place(cond)
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = conditionOf(room), cond = COND[condName], district = isLift ? DISTRICTS.cargo : DISTRICTS[districtOf(sx, room.cy, sz)], tide = levelAt(sx, room.cy, sz); g.place(cond)
   const T = room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = big ? 8.3 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
   const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25, bridge: 1.2, overlook: 1.4 }[room.type] ?? 1
@@ -146,7 +148,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
         const a = h.u - h.w / 2, b = h.u + h.w / 2; g.set(PANEL, [1.2, .8, .2], { rust: .9 }).slab(a, 0, .075, b, COAMING, T + .04, .025).set(STEEL, [1.1, 1.05, 1], { rust: .5 }).slab(a, COAMING - .012, .07, b, COAMING, T + .045, .005); g.hit(h.u, COAMING / 2, (T + .115) / 2, h.w, COAMING, T - .035)
       }
       for (const [a, b] of segs) if (b - a > .05) {
-        if (wet) { g.solid = false; g.set(DIRT, [.75, .8, .55], { grow: .9 }).slab(a + .02, FLOOD - .03, T, b - .02, FLOOD + .045, T + .02, .004); g.solid = true } // tide line
+        if (wet && tide) { g.solid = false; g.set(DIRT, [.75, .8, .55], { grow: .9 }).slab(a + .02, tide - .03, T, b - .02, tide + .045, T + .02, .004); g.solid = true } // tide line
         g.hit((a + b) / 2, H / 2, T / 2, b - a, H, T); g.set(STEEL, [.55, .55, .55], { ao: .45, rust: .7 }).quad([a, 0, T - .13], [b, 0, T - .13], [b, H, T - .13], [a, H, T - .13])
         const a0 = a === 0 ? T : a + .16 * (a > 0), b0 = b === len ? len - T : b - .16; bays(a0, b0, side)
       }
@@ -235,7 +237,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       for (let i = Math.ceil(W * D / 9); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (!r.chance(cond.broken)) continue; if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
     }
     for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s)
-    if (isLadder) buildLadder(); else if (room.type === 'station') buildStation(); else furnish()
+    if (isLadder) buildLadder(); else if (room.type === 'station') buildStation(); else if (isLift) buildLift(); else furnish()
     if (corr) hangSigns(g, room, doors, W, D, H, condName, live || condName === 'kept', r)
   }
 
@@ -249,6 +251,13 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       if (room.up) text(g, `↑ ${room.cy + 1} ${districtOf(sx, room.cy + 1, sz).toUpperCase()}`, u, 2.02, T + .12, .2, DISTRICTS[districtOf(sx, room.cy + 1, sz)].col, { width: 2 }); if (room.down) text(g, `↓ ${room.cy - 1} ${districtOf(sx, room.cy - 1, sz).toUpperCase()}`, u, 1.78, T + .12, .2, DISTRICTS[districtOf(sx, room.cy - 1, sz)].col, { width: 2 })
     })
     ceilingLamp(W / 2 + 1, D / 2 + 1, .85); grow(.6)
+  }
+  function buildLift() { // a freight cab: rails, a ribbed gate, a column of deck buttons by the door
+    const yel = [1.25, .85, .2]; g.solid = false; g.set(PANEL, yel, { rust: .6 }); for (const [a, b, e, f] of [[T, T, W - T, T + .16], [T, D - T - .16, W - T, D - T], [T, T, T + .16, D - T], [W - T - .16, T, W - T, D - T]]) g.slab(a, 0, b, e, .012, f, .003); g.solid = true
+    g.set(STEEL, [1.1, 1.05, 1], { rust: .5 }); for (const y of [.55, 1.05]) { g.cyl([T + .12, y, 1], [T + .12, y, D - .6], .03, .03, 10).cyl([W - T - .12, y, .6], [W - T - .12, y, D - .6], .03, .03, 10).cyl([.6, y, D - T - .12], [W - .6, y, D - T - .12], .03, .03, 10) } g.hit(T + .1, .6, D / 2, .16, 1.2, D - 1.5); g.hit(W - T - .1, .6, D / 2, .16, 1.2, D - 1); g.hit(W / 2, .6, D - T - .1, W - 1, 1.2, .16)
+    for (let i = 0; i < 4; i++) { const x = W * (i + .5) / 4; g.set(LAMP, [1, .82, .55], { ex: 1 }).slab(x - .55, H - .07, D / 2 - .12, x + .55, H - .04, D / 2 + .12, .005); g.set(STEEL, [.7, .7, .7]).slab(x - .6, H - .05, D / 2 - .17, x + .6, H, D / 2 + .17, .01) } c.lamp([W * .3, H - .3, D / 2], LAMPCOL.warm, 1, 9); c.lamp([W * .75, H - .3, D / 2], LAMPCOL.warm, 1, 9)
+    inWall('z0', len => { const x = 3.55; g.push().move(x, 0, T); g.set(PANEL, accent, { rust: .5 }).slab(-.26, .75, 0, .26, 1.95, .09, .02); g.set(STEEL, [.6, .6, .6]).slab(-.2, 1.68, .09, .2, 1.88, .1, .004); text(g, 'DECK', 0, 1.78, .102, .13, [.02, .025, .02], { ink: 2, width: .36 }); for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) g.set(j * 4 + i === 17 ? GLOW : CERAMIC, j * 4 + i === 17 ? [1, .5, .08] : [.75, .7, .58], { rust: 0, ex: 1 }).cyl([-.135 + i * .09, .84 + j * .1, .09], [-.135 + i * .09, .84 + j * .1, .108], .03, .028, 14); c.use('lift', [0, 1.35, .2]); g.pop() })
+    text(g, 'LOAD 9 TONNES', W / 2, 2.6, T + .02, .16, [.03, .03, .03], { width: 1.6 }); debris()
   }
   function buildStation() { // a tram car waits behind the platform edge; the tunnel wall is close
     const z0 = D - 3, x0 = W / 2 - 4.2, x1 = W / 2 + 4.2, on = condName === 'kept' || live || r.chance(.75), body = [.95, .9, .78], tr = district.col.map(v => .1 + v * 2)
@@ -372,7 +381,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const put = (t, k) => { const p = surfs[surfs.length - 1 - k % surfs.length]; if (p) items.push({ t, p: [p[0] + k * .16, p[1], p[2]], n: 90 + k, s: 2 + k }) }
   if (room.type === 'armory' && surfs.length) { put(lr.chance(.72) || (sx === 1 && room.cy === 25) ? 'pistol' : 'smg', 0); put('rounds', 1); if (lr.chance(.5)) put('rounds', 2) } if (room.nest && surfs.length) { put(lr.chance(.3) ? 'smg' : 'rounds', 0); put('rounds', 1); put(lr.pick(['fuse', 'fuse', 'coil', 'filter']), 2); put(lr.pick(['meds', 'fuse', 'battery']), 3) }
   if (room.sealed) { if (!surfs.length) surfs.push(g.pt([crossing[0][0], .02, crossing[0][1]])); put(lr.pick(['fuse', 'fuse', 'coil', 'filter', 'gasket']), 0); put(lr.pick(['meds', 'rounds', 'can', 'battery']), 1); put(lr.pick(['fuse', 'can', 'meds', 'note']), 2) }
-  if (wet && !corr) for (let i = 0; i < 2; i++) if (lr.chance(.5)) for (let t = 0; t < 12; t++) { // lost in the silt, out of sight until the water is gone
+  if (wet && !corr) for (let i = 0; i < (tide > .5 ? 3 : 2); i++) if (lr.chance(tide > .5 ? .7 : .5)) for (let t = 0; t < 12; t++) { // lost in the silt, out of sight until the water is gone
     const x = lr.r(T + .6, W - T - .6), z = lr.r(T + .6, D - T - .6), P = g.pt([x, 0, z]), b = g.colliders; let hit = false; for (let k = 0; k < b.length && !hit; k += 6) hit = P[0] > b[k] - .2 && P[0] < b[k + 3] + .2 && P[2] > b[k + 2] - .2 && P[2] < b[k + 5] + .2 && b[k + 4] > .05 && b[k + 1] < 1
     if (!hit) { items.push({ t: lr.weighted({ fuse: 3, coil: 2, filter: 2, can: 3, rounds: 1, meds: 1, battery: 2 }), p: [x, .015, z], n: 70 + i, s: lr.i(0, 1e6) }); break }
   }
@@ -393,6 +402,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       g.solids = saved; g.solid = wasS
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
-    return { id: room.id, cond: condName, live, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, holes, T, doors, facade: room.open && !room.space }
+    return { id: room.id, cond: condName, live: relit, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, holes, T, doors, facade: room.open && !room.space }
   }
 }

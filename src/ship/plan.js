@@ -63,25 +63,29 @@ export function sectorCondition(sx, sy, sz) {
   if (sz >= -VOID_Z && sz < VOID_Z) return 'green'
   const w = { kept: 2.6, worn: 4.4, green: 2.4, foul: 1.8 }, d = districtOf(sx, sy, sz)
   if (d === 'farm') w.green += 5; if (d === 'medical' || d === 'command') w.kept += 2; if (d === 'engineering') w.foul += 1.4; if (d === 'cargo') w.worn += 3
+  if (floodAt(sx, sy, sz)) { w.kept = 0; w.foul += 1 }
   const k = OPT.decay; if (k !== 1) { w.kept /= Math.max(.05, k); w.green *= k; w.foul *= k }
   return new Rng(hash(sx >> 1, sy >> 1, sz, 91)).weighted(w)
 }
 // Something has moved into some of the foul sections. A pure function too, so what they leave behind can spill into the next section.
-export const nestAt = (sx, sy, sz) => !(Math.abs(sx) <= 2 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6 * OPT.creatures
-// Sections that have taken in water, shin deep. Older and lower parts leak more. Coamings at the doors hold it in, a pump room can empty it.
+export const nestAt = (sx, sy, sz) => !(Math.abs(sx) <= 2 && Math.abs(sy - 25) <= 1) && !floodAt(sx, sy, sz) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6 * OPT.creatures
+// Water has run down for a century and gathers in the bilges, the lowest decks. Every section there is walled off from the next by
+// watertight doors that shut by themselves when the water came, so each holds its own level. The rows along the Hollow stay dry.
 export const FLOOD = .28, COAMING = .34
-const floods = new Map(), DRY = ['ladder', 'bridge', 'station', 'overlook']
-export function floodAt(sx, sy, sz) {
-  const k = sx + ',' + sy + ',' + sz; let f = floods.get(k); if (f !== undefined) return f
-  if (sx === -1 && sy === 25 && sz === VOID_Z + 1) f = OPT.water > 0 // the first one is easy to find
-  else f = rowOf(sz) > 0 && !(sz >= -VOID_Z && sz < VOID_Z) && !(Math.abs(sx) <= 1 && Math.abs(sy - 25) <= 1) && sectorCondition(sx, sy, sz) !== 'kept' && !nestAt(sx, sy, sz) && hashf(sx, sy, sz, 97) < (sy < 20 ? .2 : .11) * OPT.water
-  floods.set(k, f); return f
+export const bilgeTop = () => OPT.water ? Math.max(1, Math.round(2 * OPT.water)) : 0 // decks below this one can hold water
+export const floodAt = (sx, sy, sz) => sy < bilgeTop() && sy >= 0 && rowOf(sz) > 0 && !(sz >= -VOID_Z && sz < VOID_Z) && sz >= -HULL_Z - 1 && sz <= HULL_Z && Math.abs(sx) <= SX
+export function levelAt(sx, sy, sz) { // metres of water when he first comes there
+  if (!floodAt(sx, sy, sz)) return 0; const h = hashf(sx, sy, sz, 97); return sy ? h < .45 ? 0 : FLOOD : h < .2 ? 0 : h < .42 ? FLOOD : h < .7 ? .55 : .95
 }
-export const wetRoom = r => !!r && !r.sealed && !r.den && !DRY.includes(r.type) && floodAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
+const DRY = ['ladder', 'bridge', 'station', 'overlook', 'lift'] // above the lowest deck a sill keeps water out of the ladder shafts
+export const wetRoom = r => !!r && !r.den && (!DRY.includes(r.type) || r.type === 'ladder' && r.cy === 0) && floodAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
+// One lift shaft from top to bottom in every sixth section along the Hollow. The cab is the same room on every deck.
+export const liftAt = (sx, sz) => (sz === VOID_Z || sz === -VOID_Z - 1) && mod(sx, 6) === 1 && Math.abs(sx) <= SX
+export const liftStops = (sx, sy, sz) => sy === 25 || sy < 2 || hashf(sx, sy, sz, 131) > .12
 export const nameOf = r => r.pump ? 'PUMP ROOM' : ROOMNAME[r.type]
 const NEXT = { kept: ['worn', 'worn', 'green'], worn: ['kept', 'kept', 'green', 'foul'], green: ['worn', 'worn', 'foul'], foul: ['green', 'worn', 'worn'] }
 export function conditionOf(room) { // single rooms can differ from the corridor outside: somebody sealed a door in time, or did not
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.kept || room.sealed) return 'kept'; if (room.den) return 'worn'; if (room.nest) return 'foul'
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.type === 'lift') return 'worn'; if (room.kept || room.sealed) return 'kept'; if (room.den) return 'worn'; if (room.nest) return 'foul'
   if (['corridor', 'bridge', 'ladder', 'overlook', 'station'].includes(room.type)) return c
   if (room.type === 'garden') return c === 'foul' ? 'foul' : 'green'
   return hashf(room.seed, 92) < .24 ? NEXT[c][hash(room.seed, 93) % NEXT[c].length] : c
@@ -98,19 +102,19 @@ export function padsIn(bx, by, side) { // blocks of 4 sections, 3 decks and one 
 }
 export const padAt = (sx, sy, sz) => !(sz >= -VOID_Z && sz < VOID_Z) && padsIn(sx >> 2, Math.floor(sy / 3), sz >= 0 ? 1 : 0).some(p => p[0] === sx && p[1] === sy && p[2] === sz)
 // Tram stops: every fourth sector along both walls of the Hollow, on every fifth deck.
-export const isStation = (sx, sy, sz) => mod(sx, 4) === 0 && mod(sy, 5) === 0 && Math.abs(sx) <= SX && (sz === VOID_Z || sz === -VOID_Z - 1)
+export const isStation = (sx, sy, sz) => sy > 0 && mod(sx, 4) === 0 && mod(sy, 5) === 0 && Math.abs(sx) <= SX && (sz === VOID_Z || sz === -VOID_Z - 1)
 // What a room is for, in seven groups. The map, the plan boards and the legend all use these.
 export const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'] }
-const GROUP = { way: 'corridor bridge ladder', live: 'quarters lounge washroom shower laundry gym school library chapel', food: 'galley mess hydro garden', tech: 'pad utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation' }, CAT = {}
+const GROUP = { way: 'corridor bridge ladder lift', live: 'quarters lounge washroom shower laundry gym school library chapel', food: 'galley mess hydro garden', tech: 'pad utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation' }, CAT = {}
 for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
 export const catOf = type => CATS[CAT[type]] || CATS.store
 // Every section wears its age differently. Rooms join in most of the time.
 export function moodOf(room) {
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), sy = room.cy; if (Math.abs(sx) <= 1 && sy === 25 && sz === VOID_Z || hashf(room.seed, 62) < .22) return 'plain'
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), sy = room.cy; if (room.type === 'lift' || Math.abs(sx) <= 1 && sy === 25 && sz === VOID_Z || hashf(room.seed, 62) < .22) return 'plain'
   const l = Math.max(.1, OPT.light); return new Rng(hash(sx, sy, sz, 63)).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 * l } : { plain: 5.2, amber: 1.3, bright: .7 * l, alarm: 1.1, dying: 1.6 / l, dark: 1.1 / l })
 }
 export const ROOMNAME = {
   corridor: '', quarters: 'BUNKS', washroom: 'WASHROOM', galley: 'GALLEY', lounge: 'LOUNGE', closet: 'LOCKER', shaftroom: 'SHAFT', storage: 'STORES', utility: 'UTILITY', medbay: 'MEDBAY', lab: 'LAB', office: 'OFFICE',
   engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', overlook: 'LOOKOUT', observation: 'VIEWPORT', bridge: 'BRIDGE', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', station: 'TRAM', chapel: 'CHAPEL', cryo: 'SUSPENSION',
-  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER'
+  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER', lift: 'LIFT'
 }

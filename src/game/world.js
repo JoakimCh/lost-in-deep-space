@@ -4,7 +4,7 @@ import { SEED, OPT, CELL, DECK, SECT, SM, VOID_Z, HULL_Z, hash, hashf, Rng, flic
 import { roomAt, roomById, doorsOf, layout } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { Geo, M } from '../ship/geo.js'
-import { FLOOD, DISTRICTS, districtOf, COND, conditionOf } from '../ship/plan.js'
+import { floodAt, levelAt, DISTRICTS, districtOf, COND, conditionOf } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
 export function toGeometry(g) {
@@ -18,15 +18,23 @@ function waterGeo(d) {
     if (k < 2) g.set(M.PAPER, [.9, .85, .7], { ex: r.i(0, 2), rust: 0 }).box(0, .002, 0, .21, .003, .29, .001); else if (k === 2) g.set(M.STEEL, [1.3, 1.1, .9], { rust: .8 }).cyl([-.055, .008, 0], [.055, .008, 0], .036, .036, 12); else if (k === 3) g.set(M.BARK, [1.6, 1.4, 1.1], { rust: 0 }).box(0, .006, 0, r.r(.3, .8), .035, .09, .006); else if (k === 4) g.set(M.CERAMIC, [.5, .8, .6], { rust: 0 }).cyl([-.09, .01, 0], [.06, .01, 0], .034, .034, 12).cyl([.06, .01, 0], [.12, .012, 0], .014, .012, 8); else for (let q = r.i(3, 7); q--;) { const a = r.r(0, 6.3), s = r.r(.03, .09); g.set(M.LEAF, [.4, .6, .2], { rust: r.f() }).leaf([r.r(-.2, .2), .004, r.r(-.2, .2)], [Math.cos(a), .02, Math.sin(a)], s * 2, s, 0, 2, 0) } g.pop() }
   return toGeometry(g.finish())
 }
+export const secOf = id => id.split(',').slice(0, 3).join()
 export class World {
   constructor(R, save) {
-    this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []
+    this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
     this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []
     try { this.workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT } }); w.onmessage = e => { w.busy = false; this.receive(e.data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear() }; return w }) } catch (e) { this.workers = null }
   }
   live(id) { return !!(this.save.lit?.[id.split(',').slice(0, 3).join()] || this.save.pads?.[id]) }
   relight(sec) { for (const [id, d] of this.rooms) if (id.startsWith(sec + ',') && !d.live) d.stale = true } // rebuilt one by one, swapped in place
-  level(d) { if (!d?.wet) return 0; const sec = d.id.split(',').slice(0, 3).join(); return this.save.dry?.[sec] ? this.drain?.sec === sec ? FLOOD * Math.max(0, 1 - this.drain.t / 26) : 0 : FLOOD }
+  settled(sec) { return this.save.tide[sec] ?? levelAt(...sec.split(',').map(Number)) }
+  depth(sec) { return this.lv.get(sec) ?? this.settled(sec) }
+  level(d) { return d?.wet ? this.depth(secOf(d.id)) : 0 }
+  joined(sec) { // sections that share their water through open watertight doors
+    const all = new Set([sec]); for (const s of all) for (const d of layout(...s.split(',').map(Number)).doors) if (d.lock && this.save.doors[d.key] === 1) for (const c of [d.a, d.b]) { const q = [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)]; if (floodAt(...q)) all.add(q.join()) } return [...all]
+  }
+  pour(secs, to) { for (const s of secs) { if (!this.lv.has(s)) this.lv.set(s, this.depth(s)); this.save.tide[s] = to } } // the new level holds at once, the surface follows
+  mix(sec) { const q = this.joined(sec), m = q.reduce((a, s) => a + this.settled(s), 0) / q.length, d = q.reduce((a, s) => Math.max(a, Math.abs(this.settled(s) - m)), 0); if (d > .01) this.pour(q, m); return d }
   float(d) { const l = this.level(d), O = this.R.O, on = l > .012; if (d.waterOn !== on) { d.waterOn = on; d.water.geometry.setDrawRange(on ? 0 : 6, Infinity) } d.water.position.set(d.org[0] - O[0], d.org[1] + Math.max(.012, l), d.org[2] - O[2]) }
   receive(d) { this.pending.delete(d.id); this.finished.push(d) }
   request(id) {
@@ -50,14 +58,26 @@ export class World {
     const [w, h] = holeSize(k.kind), ax = k.a[0] !== k.b[0] ? 'x' : 'z', y = k.a[1] * DECK, p = ax === 'x' ? [Math.max(k.a[0], k.b[0]) * CELL, y, (k.a[2] + .5) * CELL] : [(k.a[0] + .5) * CELL, y, Math.max(k.a[2], k.b[2]) * CELL]
     const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck' || k.kind === 'vent' || k.kind === 'dead', t: 1, target: 1 }
     if (o.leaf) {
-      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'stuck' ? .52 : s !== undefined ? s : k.kind === 'dead' ? 0 : hs % 100 < 22 ? 1 : 0; o.seed = hs
+      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'stuck' ? .52 : s !== undefined ? s : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 ? 1 : 0; o.seed = hs
       const r = new Rng(hs), g = new Geo(r), rm = o.rb?.type === 'corridor' || !o.rb ? o.ra : o.rb, ds = DISTRICTS[districtOf(Math.floor((rm || o.rb).cx / SECT), y / DECK, Math.floor((rm || o.rb).cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.place([o.ra, o.rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .6 })
       if (k.kind === 'vent') { // louvred cover on a rail
         for (const [a, b, c, d] of [[-w / 2, 0, w / 2, .09], [-w / 2, h - .09, w / 2, h], [-w / 2, .09, -w / 2 + .09, h - .09], [w / 2 - .09, .09, w / 2, h - .09]]) g.slab(a, b, -.035, c, d, .035, .01); g.set(M.STEEL, [.7, .7, .7], { rust: .8 }); for (let y = .13; y < h - .1; y += .085) { g.push().move(0, y, 0).rotX(.6); g.box(0, 0, 0, w - .18, .012, .085, .003); g.pop() } for (const z of [-1, 1]) g.tube([[w / 2 - .14, .5, z * .035], [w / 2 - .14, .5, z * .08], [w / 2 - .14, .66, z * .08], [w / 2 - .14, .66, z * .035]], .01, 6)
       } else for (let i = 0; i < 4; i++) g.slab(-w / 2, i * h / 4 + .004, -.05, w / 2, (i + 1) * h / 4 - .004, .05, .015); if (k.kind !== 'vent') g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); if (k.kind !== 'vent') for (const z of [-1, 1]) { g.slab(-w / 2, 0, z * .055 - .01, -w / 2 + .1, h, z * .055 + .01, .006).slab(w / 2 - .1, 0, z * .055 - .01, w / 2, h, z * .055 + .01, .006); g.slab(-w * .3, h * .62, z * .06 - .012, w * .3, h * .8, z * .06 + .012, .01); g.tube([[w / 2 - .18, .9, z * .06], [w / 2 - .18, .92, z * .11], [w / 2 - .18, 1.2, z * .11], [w / 2 - .18, 1.22, z * .06]], .012, 6); g.set(M.PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .4 }).slab(-.2, h * .42, z * .052 - .003, .2, h * .55, z * .052 + .003, .001).set(M.STEEL, [.8, .8, .8], { rust: .8 }) }
-      o.mesh = new THREE.Mesh(toGeometry(g.finish()), this.R.mat); if (ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
+      if (o.lock) { o.sides = [k.a, k.b].sort((p, q) => p[0] - q[0] || p[2] - q[2]).map(c => [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)].join()); o.sig = this.sig(o) }
+      o.mesh = new THREE.Mesh(o.lock ? this.lockGeo(o) : toGeometry(g.finish()), this.R.mat); if (ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
     }
     this.doors.set(k.key, o); this.stamp(o)
+  }
+  sig(o) { return o.sides.map(s => this.depth(s) > .03 ? 1 : 0).join('') }
+  lamps(o) { const s = this.sig(o); if (s === o.sig || !o.mesh) return; o.sig = s; o.mesh.geometry.dispose(); o.mesh.geometry = this.lockGeo(o) }
+  lockGeo(o) { // watertight door: a ribbed slab, a hand wheel, and a lamp that tells what stands behind it
+    const { w, h } = o, r = new Rng(o.seed), g = new Geo(r), S = M.STEEL, P = M.PANEL; g.place(COND.worn); g.set(P, [.62, .66, .62], { rust: .9 }).slab(-w / 2, 0, -.075, w / 2, h, .075, .03); g.solid = false
+    for (const z of [-1, 1]) {
+      const f = (a, b, c, d, t) => g.slab(a, b, z > 0 ? .06 : -.075 - t, c, d, z > 0 ? .075 + t : -.06, .008); g.set(S, [.85, .85, .82], { rust: .8 }); for (const y of [.35, .95, 1.75, 2.15]) f(-w / 2 + .06, y - .04, w / 2 - .06, y + .04, .04); for (const x of [-w / 2 + .09, w / 2 - .09]) f(x - .05, .05, x + .05, h - .05, .045)
+      g.set(P, [1.35, .85, .15], { rust: .6 }); const R = .24, y = 1.34, Z = z * .17, ring = []; for (let i = 0; i <= 24; i++) ring.push([Math.cos(i * .2618) * R, y + Math.sin(i * .2618) * R, Z]); g.tube(ring, .02, 8); g.set(S, [1, 1, 1], { rust: .6 }).cyl([0, y, z * .07], [0, y, Z], .035, .035, 12); for (let i = 0; i < 3; i++) { const a = i * 1.047; g.cyl([Math.cos(a) * R, y + Math.sin(a) * R, Z], [-Math.cos(a) * R, y - Math.sin(a) * R, Z], .012, .012, 7) }
+      const wet = o.sig[z > 0 ? 0 : 1] === '1'; g.set(S, [.4, .4, .4]).cyl([0, 1.95, z * .07], [0, 1.95, z * .13], .085, .085, 18); g.set(M.GLOW, wet ? [1, .16, .03] : [.1, .9, .3], { ex: 1, rust: 0, grow: 0 }).blob(0, 1.95, z * .13, .062, .062, .04, 14, 0)
+    }
+    return toGeometry(g.finish())
   }
   place(o) { const O = this.R.O, s = o.t * (o.w - .06); o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? s : 0), o.p[1] - O[1], o.p[2] - O[2] - (o.ax === 'x' ? s : 0)) }
   box(o) { const c = o.t < .3 ? o.w : o.w * Math.max(0, 1 - o.t), a = o.w / 2; return o.ax === 'x' ? [o.p[0] - .06, o.p[1], o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] - a + c] : [o.p[0] + a - c, o.p[1], o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06] }
@@ -74,14 +94,15 @@ export class World {
     if (R.O[0] === undefined || Math.abs(p[0] - R.O[0]) > 300 || Math.abs(p[2] - R.O[2]) > 300) this.reorigin(p)
     this.inline = false; if (this.finished.length) this.install(this.finished.shift())
     if (R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values())) for (const o of this.doors.values()) this.stamp(o)
-    for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
+    for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.lock ? .4 : o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
     if (this.tick++ % 6 === 0 && this.cur) { // breadth-first by walking distance
       const want = new Map([[this.cur.id, 0]]), q = [[this.cur, 0, 0]]
       while (q.length) { const [r, dep, dist] = q.shift(); if (dep >= (this.R.t.q ? 4 : 3)) continue; for (const [key, n] of this.others(r)) { if (!n || want.has(n.id)) continue; const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'bridge'; if (d > (dep < 1 ? 60 : (corr ? 34 : dep < 2 ? 22 : 13) * (this.R.t.q ? 1 : .8))) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
+      if (this.hold) want.set(this.hold, 1)
       this.want = want; for (const id of want.keys()) this.request(id)
       for (const d of this.rooms.values()) if (!want.has(d.id)) { d.idle = (d.idle || 0) + 1; if (d.idle > 60 || this.rooms.size > (this.R.t.q ? 70 : 34)) this.remove(d.id) } else d.idle = 0
     }
-    if (this.drain) { this.drain.t += dt; for (const d of this.rooms.values()) if (d.water && d.id.startsWith(this.drain.sec + ',')) this.float(d); if (this.drain.t > 27) this.drain = null }
+    if (this.lv.size) { for (const [sec, v] of this.lv) { const t = this.settled(sec), n = v + Math.sign(t - v) * Math.min(Math.abs(t - v), dt * .035); n === t ? this.lv.delete(sec) : this.lv.set(sec, n) } for (const d of this.rooms.values()) if (d.water) this.float(d); for (const o of this.doors.values()) if (o.lock) this.lamps(o) }
     this.cull(cam); this.collectLamps(p)
   }
   reorigin(p) { const R = this.R, N = [Math.round(p[0] / SM) * SM, 0, Math.round(p[2] / SM) * SM], d = [N[0] - R.O[0], 0, N[2] - R.O[2]]; R.O = N; for (const r of this.rooms.values()) { r.mesh.position.set(r.org[0] - N[0], r.org[1], r.org[2] - N[2]); r.mesh.updateMatrix(); if (r.water) this.float(r) } for (const o of this.doors.values()) if (o.mesh) this.place(o); for (const f of this.listeners) f('origin', d) }

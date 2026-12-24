@@ -1,12 +1,12 @@
 // The map only remembers which rooms were entered and what was found in them; shapes come from layout.js.
 import { CELL, DECK, SECT } from '../ship/core.js'
-import { sectionName, catOf, CATS, ROOMNAME, floodAt } from '../ship/plan.js'
+import { sectionName, catOf, CATS, ROOMNAME, levelAt } from '../ship/plan.js'
 import { roomById, roomAt, doorsOf, layout } from '../ship/layout.js'
 import { $ } from './ui.js'
 
 export const MARKS = { // letter, name, colour
   power: ['P', 'Power machine', '#f2c14e'], air: ['A', 'Air scrubber', '#7fd6c8'], water: ['W', 'Water pump', '#7aa7ff'], heat: ['H', 'Heat exchanger', '#ff8a5c'],
-  drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], pad: ['J', 'Transfer plate', '#6ff0d8'], sump: ['U', 'Bilge pump', '#6fc3e8'], tram: ['R', 'Tram stop', '#ffd9f0'], relay: ['F', 'Section board', '#ffe27a'], armory: ['!', 'Armoury', '#ff9d9d'], ladder: ['L', 'Ladder', '#ffffff']
+  drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], lift: ['E', 'Lift', '#ffffff'], pad: ['J', 'Transfer plate', '#6ff0d8'], sump: ['U', 'Bilge pump', '#6fc3e8'], tram: ['R', 'Tram stop', '#ffd9f0'], relay: ['F', 'Section board', '#ffe27a'], armory: ['!', 'Armoury', '#ff9d9d'], ladder: ['L', 'Ladder', '#ffffff']
 }
 const KIND = u => u.t === 'machine' ? u.kind : u.t === 'water' ? 'drink' : MARKS[u.t] ? u.t : null
 
@@ -40,7 +40,7 @@ export class ShipMap {
     for (const [id, s] of near) { x.fillStyle = catOf(s.type)[1]; x.fillRect(s.x, s.z, s.w, s.d); if (this.save.lit?.[id.split(',').slice(0, 3).join()]) { x.fillStyle = 'rgba(255,214,120,.2)'; x.fillRect(s.x, s.z, s.w, s.d) } }
     for (const sec in this.save.plans) { const q = sec.split(',').map(Number); if (q[1] !== deck || Math.abs((q[0] + .5) * 48 - cx) > R + 34 || Math.abs((q[2] + .5) * 48 - cz) > R + 34) continue; x.strokeStyle = 'rgba(141,255,176,.33)'; x.lineWidth = Math.max(.12, .8 / k); for (const r of layout(...q).rooms) if (!this.known(r.id)) { const b = [r.cx * CELL, r.cz * CELL, r.w * CELL, r.d * CELL]; x.strokeRect(...b) } } // copied from a plan board: walls only, what is inside you have to remember or go and see
     for (const [id, s] of near) { const q = id.split(',').map(Number); if (this.save.felt?.['n' + q.slice(0, 3)] && !this.save.cleared[q.slice(0, 3).join()]) { x.fillStyle = 'rgba(200,40,20,.3)'; x.fillRect(s.x, s.z, s.w, s.d) } }
-    for (const [id, s] of near) { const q = id.split(',').slice(0, 3); if (floodAt(...q.map(Number)) && !this.save.dry?.[q.join()] && s.type !== 'ladder') { x.fillStyle = 'rgba(40,120,190,.42)'; x.fillRect(s.x, s.z, s.w, s.d) } }
+    for (const [id, s] of near) { const q = id.split(',').slice(0, 3); if ((this.save.tide?.[q.join()] ?? levelAt(...q.map(Number))) > .03 && (s.type !== 'ladder' || +q[1] === 0)) { x.fillStyle = 'rgba(40,120,190,.42)'; x.fillRect(s.x, s.z, s.w, s.d) } }
     x.strokeStyle = '#b9b6a6'; x.lineWidth = Math.max(.25, 1.2 / k); for (const [, s] of near) if (s.type !== 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) if (s.type === 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) for (const o of s.doors) { // doorways: gaps in the wall, amber where you have not been

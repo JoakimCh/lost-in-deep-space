@@ -25,6 +25,8 @@ export class Audio {
   patter(p) { for (let i = 0; i < 9; i++) setTimeout(() => this.noise(p, .05, .012, 3000 + Math.random() * 2500, 4, 'bandpass', .1), i * 35) }
   cricket(p, id) { const f = 3900 + id % 7 * 130; for (let i = 0; i < 3 + id % 2; i++) this.tone(p, .035, .045, f, f * 1.03, 'sine', .3, .008, i * .062) }
   chirp(p) { [880, 1175, 990].forEach((f, i) => this.tone(p, .06, .11, f, f * 1.01, 'square', .5, .004, i * .13)) }
+  rush(p, s = 20) { this.noise(p, .5, s, 900, .5, 'lowpass', .9, .6, 240); this.noise(p, .22, s * .8, 2600, .8, 'bandpass', .7, .4, 1100); this.tone(p, .3, 1.6, 64, 38, 'sine', 1.4, .02) }
+  lift(s) { this.clunk(null); this.tone(null, .16, s, 38, 41, 'sawtooth', .5, 1.2); this.tone(null, .06, s, 152, 166, 'triangle', .6, 1.4); this.noise(null, .13, s, 240, .7, 'lowpass', .4, 1.2, 320); for (let t = .9; t < s - .6; t += .62) setTimeout(() => this.noise(null, .06, .06, 900 + Math.random() * 500, 2, 'bandpass', .7), t * 1000); setTimeout(() => { this.boom(null); this.clunk(null) }, s * 1000) }
   charge(p) { this.tone(p, .2, 3.4, 42, 168, 'sawtooth', .8, 1.2); this.tone(p, .07, 3.4, 336, 1344, 'sine', 1.2, 1.6); this.noise(p, .12, 3.4, 700, 2, 'bandpass', .8, 2, 4200) }
   leap() { this.boom(null); this.noise(null, .5, .5, 5200, .6, 'bandpass', 1.8, .004, 260); this.tone(null, .12, 2.6, 1568, 392, 'sine', 2, .01); this.tone(null, .08, 3.2, 98, 49, 'triangle', 1.6, .02) }
   relight(p) { this.boom(p); for (let i = 0; i < 9; i++) setTimeout(() => { this.clunk([p[0] + (i + 1) * 2.4, p[1] + 2, p[2]]); this.tone(p, .05, 1.4, 100, 100, 'sawtooth', 1, .3) }, 300 + i * 260) }

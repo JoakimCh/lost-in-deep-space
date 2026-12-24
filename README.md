@@ -38,7 +38,11 @@ Power, air, water and heat run down slowly. Any matching machine on the ship res
 
 Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks; that is also where you wake if things go badly. Moths, beetles, cockroaches and spiders of all sizes are harmless, whatever they look like. Rats are food. Crouch to catch them and cook them on a hot plate.
 
-**Flooded sections.** Some sections stand in shin-deep black water, held in by raised sills at the doors. It is cold, slow and loud to wade through, but the creatures will not enter it. Every flooded section has a pump room: fit a gasket to drain it, and pick up what sank.
+**Water.** A century of leaks has run down into the bilges, the two lowest decks. Ride a lift down along the Hollow, walk outwards and climb the last ladder into it. Every section down there is shut off by watertight doors: a red lamp means water behind, green means dry. Open one and the two levels even out. A pump room drains a section (it needs a gasket) and everything opened to it, but not while its motor is under water. What sank there is worth finding.
+
+**Getting about.** Trams run along the Hollow, lifts run from deck 0 to 59 in every sixth section beside it, and here and there stands a transfer plate. Give a plate a fuse and a battery cell and it will send you to any plate you have woken, or somewhere of its own choosing. The nearest is one deck above where you wake.
+
+**Test panel.** On the start menu and in the bag, while the game is being made: name a ship, change how much there is of things, jump to any kind of room, and note what is fun or boring.
 
 **Hideouts.** Somebody uses them while you are away. You can leave food.
 
