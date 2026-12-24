@@ -80,6 +80,8 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   suitroom: [TREAD, PANEL, ['cold', 'red'], { suits: 4, lockers: 1, breaker: .5, crates: 1 }, {}],
   cryo: [TILE, PANEL, ['cold', 'cold'], { pod: 8, console: 1, terminal: 1 }, {}]
 }
+// how often a wall panel has something on it, and what: 8 paper, 9 lost cat, 10 film, 11 dance, 12 trams, 13 where they are going, 14 water, 15 a child's drawing
+const POSTERS = { corridor: [.035, [9, 10, 11, 12, 13, 13, 14]], quarters: [.12, [10, 11, 13, 15, 15]], lounge: [.09, [8, 9, 10, 11, 13]], mess: [.14, [9, 10, 11, 14]], galley: [.08, [11, 14, 14]], kitchen: [.05, [11, 14]], diner: [.12, [10, 11, 9]], school: [.14, [15, 15, 13, 14]], gym: [.06, [11, 14]], laundry: [.1, [9, 9, 11, 14]], office: [.1, [8, 12, 13, 15]], washroom: [.08, [14]], shower: [.08, [14]], station: [.14, [12, 12, 10, 13, 9]], cinema: [.12, [10]], workshop: [.08, [10, 11, 15]], medbay: [.08, [14, 15]], library: [.06, [8, 13]] }
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
 
@@ -216,7 +218,10 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
         } else {
           g.set(lay, top && lay === STEEL ? [1, 1, 1] : wallTint, { rust: .5 + r.r(-.15, .3) }).slab(x0 + .004, y0 + .004, T - .1, x1 - .004, y1 - .004, z, layer === TILE ? .004 : .014)
           if (kind > .85 && w > .7 && k > 0) g.slab(x0 + .12, y0 + .1, z - .01, x1 - .12, y1 - .1, z + .025, .02) // raised inner plate
-          if (kind > .6 && kind < .66 && !top) { g.solid = false; g.set(PAPER, [1, .95, .8], { ex: 4 + r.i(0, 3), rust: .5 }).slab(x0 + .1, y1 - .3, z, x0 + .46, y1 - .12, z + .004, .001); g.solid = true }
+          const pc = POSTERS[room.type]; if (pc && k === 2 && !big && w > .62 && condName !== 'foul' && hashf(room.seed, 97, x0 * 8 | 0, side.charCodeAt(0) * 2 + +side[1]) < pc[0] * (condName === 'green' ? .5 : 1) && !(room.main && Math.abs((a + b) / 2 - (x0 + x1) / 2) < 1.7)) { // something somebody hung up
+            const s = hash(room.seed, 98, x0 * 8 | 0, side.charCodeAt(1)), q = ((s >> 8) % 100) / 100; g.solid = false; g.push().move((x0 + x1) / 2 + (q - .5) * .08, 1.78 + ((s >> 4) % 10) * .008, z + (kind > .85 ? .028 : .004)).rotZ((q - .5) * .07); g.set(PAPER, [1, .97, .88], { ex: pc[1][s % pc[1].length], rust: .5, grow: .5 }).slab(-.24, -.32, 0, .24, .32, .004, .001); g.set(STEEL, [1.6, 1.6, 1.6], { rust: .4 }); for (const [u, v] of [[-.22, .3], [.22, .3], [-.22, -.3]]) g.slab(u - .012, v - .012, .003, u + .012, v + .012, .007, .001); g.pop(); g.solid = true
+          }
+          if (kind > .6 && kind < .66 && !top) { g.solid = false; g.set(PAPER, [1, .95, .8], { ex: 4 + r.i(0, 3), rust: .5 }).slab(x0 + .1, y1 - .42, z, x0 + .42, y1 - .12, z + .004, .001); g.solid = true }
         }
       }
       if (i > 0 && r.chance(corr || big ? .5 : .25)) { g.set(STEEL, [.75, .73, .7], { rust: .85 }).slab(x0 - .05, 0, T - .05, x0 + .05, H, T + .09, .018) } // rib

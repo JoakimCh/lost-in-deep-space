@@ -33,6 +33,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Sitting: `c.use('seat', p, { what, f })`, where f is the way he looks. `src/game/sketch.js` turns what is on screen into a pencil page, kept under its own storage key and never in the save.
 - `src/game/hear.js`: things worth finding make a quiet noise that comes from the doorway leading to them. A new useful thing gets a line in `VOICE`. No bells or chimes.
 - Platforms and the telephone exchange are furnished in `src/ship/wait.js`.
+- Paper (`M.PAPER`): `ex` picks the sheet (0-7 forms and plates in atlas.js, 8-15 prints in `src/render/prints.js`), and a box or cylinder cap shows the whole sheet upright. `POSTERS` in rooms.js says what hangs where. No warnings about creatures.
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.
 

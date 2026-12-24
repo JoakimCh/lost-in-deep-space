@@ -98,8 +98,11 @@ export class Geo {
         p[ax] = s * (h[ax] - (ring ? b * .5 : 0)); p[u] = a * (h[u] - (flat ? 0 : ring ? b * .5 : b)); p[w] = c * (h[w] - (flat ? 0 : ring ? b * .5 : b))
         n[ax] = s; if (ring) { n[u] = a * .9; n[w] = c * .9 } else { n[u] = a * .0; n[w] = c * .0 }
         const l = Math.hypot(...n); n[0] /= l; n[1] /= l; n[2] /= l
-        const pu = p[u] + o, pw = p[w] + o * 1.7
-        id.push(this.v([c0[0] + p[0], c0[1] + p[1], c0[2] + p[2]], n, flip ? pw : pu, flip ? pu : pw))
+        let tu = p[u] + o, tv = p[w] + o * 1.7; if (flip) [tu, tv] = [tv, tu]
+        if (this.k[0] === 19) { // paper: the whole print, upright and readable from every side; thin edges stay blank
+          const q = i => .5 + p[i] / h[i] * .495; if (Math.min(h[u], h[w]) < .3 * Math.max(h[u], h[w]) && Math.max(...h) !== Math.min(h[u], h[w])) tu = tv = .02; else if (ax === 1) { tu = s > 0 ? q(0) : 1 - q(0); tv = q(2) } else { tu = (ax === 2) === (s > 0) ? q(ax === 2 ? 0 : 2) : 1 - q(ax === 2 ? 0 : 2); tv = 1 - q(1) }
+        }
+        id.push(this.v([c0[0] + p[0], c0[1] + p[1], c0[2] + p[2]], n, tu, tv))
       }
       const q = (a, b2, c, d) => { if (s > 0) { this.tri(a, b2, c); this.tri(a, c, d) } else { this.tri(a, c, b2); this.tri(a, d, c) } }
       q(id[0], id[1], id[2], id[3])
@@ -120,8 +123,8 @@ export class Geo {
     }
     for (let i = 0; i < seg; i++) { const a = base + i * 2; this.tri(a, a + 2, a + 3); this.tri(a, a + 3, a + 1) }
     if (caps) for (const [c, r, n, f] of [[p, r0, V.mul(Z, -1), 1], [q, r1, Z, 0]]) if (r > .001) {
-      const k = this.v(c, n, o, o)
-      for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r; this.v(V.add(c, V.add(V.mul(X, x), V.mul(Y, y))), n, o + x, o + y) }
+      const card = this.k[0] === 19, k = this.v(c, n, card ? .5 : o, card ? .5 : o)
+      for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r; this.v(V.add(c, V.add(V.mul(X, x), V.mul(Y, y))), n, ...(card ? [.5 + x / r * .49, .5 - y / r * .49] : [o + x, o + y])) }
       for (let i = 0; i < seg; i++) f ? this.tri(k, k + 2 + i, k + 1 + i) : this.tri(k, k + 1 + i, k + 2 + i)
     }
     const c = V.mul(V.add(p, q), .5), r = Math.max(r0, r1) * 1.8, e = [0, 1, 2].map(i => Math.abs(Z[i]) * L + (1 - Math.abs(Z[i])) * r)
