@@ -98,8 +98,8 @@ function makeLayout(sx, sy, sz) {
     if (bridge) r.doors.push(door(BRIDGE_CX, voidSide ? N - 1 : 0, BRIDGE_CX, voidSide ? N : -1, 'door'))
   }
   const hullSide = sz === HULL_Z ? 1 : sz === -HULL_Z - 1 ? 0 : -1
-  if (hullSide >= 0 && rng.chance(.55))
-    add('observation', 4, hullSide ? N - 2 : 0, 3, 2, { open: hullSide ? 'z1' : 'z0', space: true })
+  if (hullSide >= 0 && rng.chance(.7)) { const long = rng.chance(.35) // a viewport, or a promenade along the hull
+    add('observation', long ? 2 : 4, hullSide ? N - 2 : 0, long ? 8 : 3, 2, { open: hullSide ? 'z1' : 'z0', space: true }) }
 
   // 2. corridors: random-cost shortest paths from every sector edge to a hub
   const cost = new Float32Array(N * N); for (let i = 0; i < cost.length; i++) cost[i] = 1 + rng.f() * 2.2
@@ -167,6 +167,7 @@ function makeLayout(sx, sy, sz) {
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (free(x, z)) { let w = 1; while (w < 3 && free(x + w, z)) w++; add(w > 1 ? 'storage' : 'closet', x, z, w, 1) } // what is left along unbuilt streets
   if (nestAt(sx, sy, sz)) { const q = L.rooms.filter(r => !['corridor', 'ladder', 'station', 'overlook', 'observation', 'lift'].includes(r.type)).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (q) { q.nest = 1; L.nest = q.i } }
 
+  if (hullSide >= 0) for (const q of L.rooms) if (q.h === 1 && !q.open && !NOPORT.includes(q.type) && (hullSide ? q.lz + q.d === N : q.lz === 0) && hashf(q.seed, 150) < .6) { q.open = hullSide ? 'z1' : 'z0'; q.space = true; q.port = hashf(q.seed, 152) < .3 ? 2 : 1 }
   if (padAt(sx, sy, sz)) { // whatever room was here, they gave it up for this
     const c = L.rooms.filter(r => r.h === 1 && r.w > 1 && r.d > 1 && !['corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'cryo', 'lift'].includes(r.type)).sort((a, b) => Math.abs(a.w * a.d - 6) - Math.abs(b.w * b.d - 6))[0]; if (c) { c.type = 'pad'; L.pad = c.i }
   }
@@ -217,6 +218,7 @@ function oddities(L, r, door) {
   if (r.chance(Math.min(1, .35 * OPT.odd))) { const q = leaf.find(fine); if (q) become(q, 0) }
 }
 // Doors that lost power with something still behind them, crawl hatches between rooms, and now and then a hideout.
+const NOPORT = ['ladder', 'station', 'lift', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo']
 const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift']
 function secrets(L, r, door) {
   const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], ends = d => [g(d.a[0] - L.sx * N, d.a[2] - L.sz * N), g(d.b[0] - L.sx * N, d.b[2] - L.sz * N)].filter(Boolean), by = new Map(); for (const d of L.doors) for (const q of ends(d)) by.set(q, [...(by.get(q) || []), d])

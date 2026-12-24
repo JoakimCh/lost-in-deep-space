@@ -130,7 +130,7 @@ export const PROPS = {
     for (let i = 0; i < 4; i++) screen(c, -W / 2 + .42 + i * .69, 1.42 + r.r(-.02, .02), .34, .5, .4, r.chance(.4), r.chance(.15) ? r.r(-.1, .2) : 0)
     lights(c, -1.3, 1.83, .3, 26, 2, .1, .035)
     if (r.chance(.7)) c.use('terminal', [0, 1.3, .5], { sid: r.i(0, 1e6), ctl: 1 })
-    dangling(c, [r.r(-1, 1), .95, .33], .6, 4); PROPS.chair(c, r.r(-.6, .6), 1.35)
+    g.hit(0, .45, .36, W, .9, .72); dangling(c, [r.r(-1, 1), .95, .33], .6, 4); PROPS.chair(c, r.r(-.6, .6), 1.35)
   },
   rack(c) { // server / equipment racks
     const { g, r } = c

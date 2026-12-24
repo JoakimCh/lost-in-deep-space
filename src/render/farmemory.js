@@ -81,6 +81,12 @@ fn shaft(p: vec3f) -> f32 { let s = ns(vec3f(p.x * .16 + p.y * .02, .3, p.z * .1
       c = alb * (vec3f(.62, .7, .85) * max(dot(n, sd), 0.) * sh * 2.4 + vec3f(.016, .021, .030) * ao) + em;
     }
   }
+  if (!hit && mode > .5) { // the sky itself: the galaxy edge on, its dust, and one cloud on either side of the ship
+    let wp_ = rd + (vec3f(ns(rd * 4. + 2.).x, ns(rd * 4. + 9.).y, ns(rd * 4. + 17.).z) - .5) * .30; let f1 = ns(wp_ * 6.).x * .5 + ns(wp_ * 13. + 5.).y * .27 + ns(wp_ * 28. + 11.).z * .15 + ns(wp_ * 60. + 3.).x * .08; let f2 = ns(wp_ * 7. + 21.).z * .5 + ns(wp_ * 15. + 8.).x * .28 + ns(wp_ * 33. + 1.).y * .22;
+    let b = dot(rd, normalize(vec3f(.46, .88, .08 * sign(rd.z)))) + (f1 - .5) * .10; let band = exp(-b * b * 22.); let lane = exp(-pow((b + (f2 - .5) * .34) * 11., 2.)) * smoothstep(.30, .62, f2);
+    let core = exp(-(1. - dot(rd, normalize(vec3f(-.62, .30, sign(rd.z))))) * 7.); c = vec3f(.0016, .0019, .0030) + mix(vec3f(.020, .021, .026), vec3f(.075, .055, .036), core) * band * (.45 + 1.1 * f1) * (1. - lane * .88);
+    let nd = 1. - dot(rd, normalize(vec3f(.46, .10, sign(rd.z)))); let g = exp(-nd * 16.); let f = smoothstep(.36, .80, f2 * .75 + g * .22); let hue = select(vec3f(.012, .040, .050), vec3f(.060, .013, .016), rd.z > 0.); c += (hue + vec3f(.03, .022, .02) * f * g) * f * g * 1.5 * smoothstep(.25, .6, f1);
+  }
   if (mode < .5) { // air with a century of spores in it: height fog + light shafts, integrated along the ray
     let T_ = min(t, mx); var tr = 1.; var L = vec3f(0.); var z0 = 0.; let j = ign(px);
     for (var i = 0; i < 20; i++) { let z1 = T_ * pow((f32(i) + 1.) / 20., 1.6); let q = ro + rd * mix(z0, z1, j); let ds = z1 - z0; z0 = z1; let n = ns(q * .05).x * .6 + ns(q * .17).y * .4; let D = .0009 + .010 * exp(-max(q.y + 8., 0.) * .032) * smoothstep(.3, .75, n) * 1.6 + .0016 * n; let dl = day(q.x) * exp(-(281. - q.y) * .003); let col = vec3f(.045, .08, .078) + vec3f(.72, .74, .55) * dl * (.12 + 1.5 * shaft(q)); let a = exp(-D * ds); L += tr * (1. - a) * col; tr *= a; }

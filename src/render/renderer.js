@@ -29,9 +29,12 @@ const FINAL = `fn fin(t: texture_2d<f32>, s: sampler, b1: texture_2d<f32>, b2: t
 }`
 const RECALL = `
 fn stars(d: vec3f) -> vec3f { var c = vec3f(0.); for (var k = 0; k < 2; k++) { let s = 90. + f32(k) * 130.; let p = d * s; let i = floor(p); let h = hash1(i + f32(k) * 7.); if (h > .982) { let o = vec3f(hash1(i + 3.), hash1(i + 5.), hash1(i + 9.)) * .6 + .2; let q = normalize(i + o); let a = 1. - dot(q, d); let m = pow(hash1(i + 17.), 14.) * 5. + .05; c += mix(vec3f(1., .75, .55), vec3f(.7, .85, 1.), hash1(i + 23.)) * m * smoothstep(.0000022, .0000002, a) * 1.8; } } return c; }
+fn nearStars(d: vec3f, time: f32) -> vec3f { // the ship makes way towards +x: stars close by slide aft, each shell further out slower, the rest stand still
+  let r = max(length(d.yz), .04); let th = atan2(d.y, d.z) / 6.2831853 + .5; var c = vec3f(0.);
+  for (var k = 0; k < 3; k++) { let P = array<f32, 3>(48., 24., 12.)[k]; let nt = array<f32, 3>(26., 34., 46.)[k]; let p = vec2f(d.x / r * 4. + time * P / 3600., th * nt); let i = floor(p); let q = vec3f(i.x - P * floor(i.x / P), i.y, f32(k) * 9. + 3.); if (hash1(q) > array<f32, 3>(.90, .84, .76)[k]) { let o = vec2f(hash1(q + 5.), hash1(q + 11.)) * .6 + .2; let e = (p - i - o) * vec2f(r * r / 4., r * 6.2831853 / nt); let a = length(e); let m = array<f32, 3>(3.4, 1.7, .9)[k] * (.35 + hash1(q + 17.)); let t = hash1(q + 23.); let col = mix(vec3f(1., .55, .25), mix(vec3f(1., .92, .8), vec3f(.6, .78, 1.), t), smoothstep(.12, .4, t)); c += col * m * (exp(-a * a / .0000045) * 1.4 + .05 * exp(-a / .007)); } } return c; }
 fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time: f32, mode: f32) -> vec3f {
   if (hemi != 0. && d.z * hemi < .0) { return vec3f(0.); } let n = vec2f(textureDimensions(f)); var v = d; var t = textureLoad(f, vec2i(octE(v, hemi) * n), 0).a; for (var i = 0; i < 3; i++) { v = normalize(off + d * min(t, 5e4)); t = textureLoad(f, clamp(vec2i(octE(v, hemi) * n), vec2i(0), vec2i(n) - 1), 0).a; }
-  let e = octE(v, hemi); let c = textureSampleLevel(f, s, e, 0.).rgb; if (mode > .5) { return c + stars(d) * step(5e4, t); } return c; }`
+  let e = octE(v, hemi); let c = textureSampleLevel(f, s, e, 0.).rgb; if (mode > .5) { return c + (stars(d) + nearStars(d, time)) * step(5e4, t); } return c; }`
 
 export class Renderer {
   constructor(canvas, tier) { this.canvas = canvas; this.t = TIERS[tier]; this.tier = tier; this.scale = this.t.scale; this.lamps = []; this.O = [0, 0, 0] }

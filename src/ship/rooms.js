@@ -138,7 +138,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const u = side === 'z0' ? lx : side === 'z1' ? W - lx : side === 'x0' ? D - lz : lz
     const [w, h] = holeSize(d.kind); sides[side].push({ u, w, h: Math.min(h, H), kind: d.kind, to: roomAt(...ot), ot }); crossing.push([lx, lz])
   }
-  if (room.open) sides[room.open].push({ u: W / 2, w: W - 1, h: H - .5, y0: room.space ? .8 : 0, kind: 'window' })
+  if (room.port) { const L = W; for (let q = 0; q < room.w; q++) { const f = hashf(room.seed, q, 151); if (room.w > 1 && f < .2) continue; const w = room.port === 2 ? 2.7 : 1.5; sides[room.open].push({ u: (q + .5) * CELL, w, h: 1.3, y0: 1, port: 1, shut: f > .88 ? .55 : f > .78 ? .3 : 0, kind: 'window' }) } } else if (room.open) sides[room.open].push({ u: W / 2, w: W - 1, h: H - .5, y0: room.space ? .8 : 0, kind: 'window' })
   const frames = { z0: [0, 0, 0, W], z1: [W, D, Math.PI, W], x0: [0, D, Math.PI / 2, D], x1: [W, 0, -Math.PI / 2, D] }
   const inWall = (side, fn) => { const [x, z, a, len] = frames[side]; g.push().move(x, 0, z).rotY(a); fn(len); g.pop() }
 
@@ -212,6 +212,13 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab(x - h.w / 2 - .1, h.h + .19, z - .01, x + h.w / 2 + .1, h.h + .43, z + .03, .006); text(g, s, x, h.h + .31, z + .032, .2, col, { width: h.w + .14, ink: live || condName === 'kept' ? 2 : 0 })
   }
   function windowWall(h, len) {
+    if (h.port) { // a pane set deep in the hull: a heavy frame, rounded corners, and a shutter that may have jammed
+      const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, y1 = y0 + h.h, o = { rust: .6 }; g.hit(h.u, H / 2, T / 2, h.w, H, T); g.set(PANEL, wallTint, o).slab(a, 0, 0, b, y0, T, .02).slab(a, y1, 0, b, H, T, .02)
+      g.set(PANEL, accent, { rust: .7 }).slab(a - .1, y0 - .1, 0, b + .1, y0, T + .1, .02).slab(a - .1, y1, 0, b + .1, y1 + .1, T + .06, .02).slab(a - .1, y0, 0, a, y1, T + .06, .02).slab(b, y0, 0, b + .1, y1, T + .06, .02)
+      for (const [x, s] of [[a, 1], [b, -1]]) for (const [y, t] of [[y0, 1], [y1, -1]]) { g.push().move(x + s * .06, y + t * .06, T / 2).rotZ(s * t * -Math.PI / 4); g.box(0, 0, 0, .34, .12, T, .01); g.pop(); g.set(STEEL, [1, 1, 1], o).cyl([x + s * -.05, y - t * .05, T + .05], [x + s * -.05, y - t * .05, T + .075], .022, .018, 8); g.set(PANEL, accent, { rust: .7 }) }
+      if (h.w > 2) g.set(STEEL, [.9, .88, .85], o).slab(h.u - .04, y0, .02, h.u + .04, y1, T, .01); if (h.shut) for (let y = y1 - h.shut * h.h; y < y1; y += .1) g.set(STEEL, [.7, .7, .68], { rust: .9 }).slab(a, y, .06, b, y + .092, .1, .01)
+      surfs.push(g.pt([h.u + .3, y0 + .01, T * .6])); return
+    }
     const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, top = y0 + h.h - (y0 ? .6 : 0)
     if (y0) { g.set(PANEL, wallTint, { rust: .6 }).slab(a, 0, 0, b, y0, T + .25, .03); g.hit(h.u, H / 2, T / 2, h.w, H, T + .2) }
     g.set(PANEL, accent, { rust: .75 }).slab(a, top, 0, b, H, T + .1, .02); const n = Math.round(h.w / (room.space ? 1.7 : 3.6))
@@ -285,7 +292,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     g.set(PANEL, tr, { rust: .45 }); for (const [a, b] of [[x0 + .1, W / 2 - .85], [W / 2 + .85, x1 - .1]]) g.slab(a, .72, z0 + .03, b, .9, z0 + .06, .005)
     g.set(STEEL, [1.2, 1.2, 1.2], { rust: .3 }); for (let x = x0 + 1.1; x < x1; x += 1.1) if (Math.abs(x - W / 2) > .9) g.slab(x - .03, 1.05, z0 + .06, x + .03, 1.95, z0 + .14, .01); for (const s of [-1, 1]) { g.cyl([W / 2 + s * .72, .1, z0 + .3], [W / 2 + s * .72, 2.6, z0 + .3], .018, .018, 9) }
     g.set(TREAD, [.8, .8, .8]).slab(x0, .0, z0 + .05, x1, .1, D - T - .1, .01); g.set(FABRIC, [.3, .42, .4], { rust: 0 }); for (const s of [-1, 1]) { g.slab(W / 2 + s * 2.4 - 1.3, .38, D - T - .75, W / 2 + s * 2.4 + 1.3, .52, D - T - .22, .05).slab(W / 2 + s * 2.4 - 1.3, .55, D - T - .34, W / 2 + s * 2.4 + 1.3, 1.1, D - T - .22, .05); surfs.push(g.pt([W / 2 + s * 2.4, .53, D - T - .5])) }
-    g.hit((x0 + W / 2 - .8) / 2, 1.3, z0 + .1, W / 2 - .8 - x0, 2.6, .14); g.hit((x1 + W / 2 + .8) / 2, 1.3, z0 + .1, W / 2 - .8 - x0, 2.6, .14); for (const s of [-1, 1]) g.hit(W / 2 + s * 2.4, .4, D - T - .45, 2.6, .8, .6); for (const x of [x0 / 2, W - x0 / 2]) g.hit(x, 1, z0 + .1, x0, 2, .2)
+    g.hit((x0 + W / 2 - .8) / 2, 1.3, z0 + .1, W / 2 - .8 - x0, 2.6, .14); g.hit((x1 + W / 2 + .8) / 2, 1.3, z0 + .1, W / 2 - .8 - x0, 2.6, .14); for (const s of [-1, 1]) { g.hit(W / 2 + s * 2.4, .55, D - T - .47, 2.6, 1.1, .6); g.hit(W / 2 + s * 4.2, 1.3, (z0 + D) / 2, .2, 2.6, D - z0) } for (const x of [x0 / 2, W - x0 / 2]) g.hit(x, 1, z0 + .1, x0, 2, .2)
     g.set(LAMP, on ? LAMPCOL.warm : [.09, .085, .08], { ex: on ? 1 : 0 }).slab(x0 + .5, 2.52, D - T - 1.3, x1 - .5, 2.56, D - T - 1.2, .008); if (on) for (const s of [-1, 1]) c.lamp([W / 2 + s * 2, 2.4, D - T - 1.2], LAMPCOL.warm, 1, 7)
     text(g, 'EREBOS TRANSIT', W / 2 - 2.5, 2.3, z0 + .02, .2, body.map(v => v * .42), { ink: 1 }); g.push().move(W / 2, 0, z0 + .02).rotY(Math.PI); text(g, sectionName(sx, room.cy, sz), 0, 2.4, 0, .26, district.col, { ink: on ? 2 : 0, width: 1.6 }); g.pop()
     g.push().move(W / 2 - 1.15, 0, z0 - .02).rotY(Math.PI); g.set(PANEL, tr, { rust: .4 }).slab(-.16, 1, 0, .16, 1.5, .12, .02); g.set(GLOW, on ? [.1, .9, .4] : [.03, .05, .04], { ex: 1, rust: 0 }).cyl([0, 1.25, .12], [0, 1.25, .15], .05, .045, 14); c.use('tram', [0, 1.25, .2]); g.pop(); c.use('tram', [W / 2, 1.4, D - T - .8])
@@ -344,7 +351,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     g.solid = true
   }
   function tree(x, z, h) { // a hall-sized growth: roots, trunk, canopy pressed against the ceiling
-    const flesh = growth(x, 0, z).flesh > .5; const lay = flesh ? FLESH : BARK, tint = flesh ? [1, .75, .65] : [1, 1, .9]; g.set(DIRT, [1, 1, 1], { grow: 1 }).blob(x, 0, z, Math.min(W, D) * .32, .5, Math.min(W, D) * .32, 22, .12, true); g.set(lay, tint, { grow: .8 })
+    const flesh = growth(x, 0, z).flesh > .5; const lay = flesh ? FLESH : BARK, tint = flesh ? [1, .75, .65] : [1, 1, .9]; g.set(DIRT, [1, 1, 1], { grow: 1 }).blob(x, 0, z, Math.min(W, D) * .32, .5, Math.min(W, D) * .32, 22, .12, true); { const R = Math.min(W, D) * .32; g.hit(x, .11, z, R * 1.25, .22, R * 1.25); g.hit(x, .21, z, R * .85, .42, R * .85) } g.set(lay, tint, { grow: .8 })
     const R0 = Math.min(W, D) * .3; for (let i = Math.round(60 * density); i--;) { const a = r.r(0, 6.28), q = Math.sqrt(r.f()) * R0; if (q > .9) plant([x + Math.cos(a) * q, .5 * Math.sqrt(Math.max(0, 1 - (q / R0 * .92) ** 2)) - .06, z + Math.sin(a) * q], r.r(.3, .8)) }
     const top = [x + r.r(-1, 1), h * .62, z + r.r(-1, 1)]; g.tube(curve([[x, .1, z], [x + r.r(-.3, .3), h * .3, z + r.r(-.3, .3)], top], 12), t => .55 - .25 * t + .25 * Math.exp(-t * 9), 16); g.hit(x, h / 3, z, .9, h * .66, .9)
     for (let i = 0; i < 9; i++) { const a = i * .698 + r.r(-.2, .2), L = r.r(1.2, Math.min(W, D) * .42); g.set(lay, tint, { grow: .8 }).tube(curve([[x + Math.cos(a) * .2, .7, z + Math.sin(a) * .2], [x + Math.cos(a) * .9, .35, z + Math.sin(a) * .9], [x + Math.cos(a + .2) * L * .7, .1, z + Math.sin(a + .2) * L * .7], [x + Math.cos(a) * L, -.05, z + Math.sin(a) * L]], 12), t => .2 * (1.1 - t), 9) }
