@@ -1,0 +1,137 @@
+// Loose notes by the kind of room they lie in. {n} becomes somebody's name. Small lives, told sideways: no reason why he was left asleep, no accident, no
+// decision about him, and nothing that tells the player what to do unless the writer would have.
+export const PLACE = { quarters: 'home', lounge: 'home', washroom: 'home', shower: 'home', laundry: 'home', gym: 'home', hearth: 'home', den: 'home', galley: 'food', kitchen: 'food', mess: 'food', diner: 'food', freezer: 'food', hydro: 'grow', garden: 'grow', arbor: 'grow', utility: 'work', engine: 'work', workshop: 'work', reactor: 'work', machinehall: 'work', works: 'work', dock: 'work', shaftroom: 'work', valves: 'work', storage: 'store', closet: 'store', cargobay: 'store', hold: 'store', armory: 'store', control: 'think', server: 'think', datahall: 'think', office: 'think', lab: 'think', library: 'think', school: 'think', clockroom: 'think', phones: 'think', medbay: 'care', cryo: 'care', morgue: 'care', chapel: 'care', overlook: 'view', observation: 'view', station: 'view', bridge: 'view', lift: 'view', cinema: 'town', mall: 'town' }
+export const NOTES = {
+  home: [
+    'The person below me snores in threes. When it stopped I lay awake for a week, and then I asked to be moved.',
+    'We have been married forty-one years and I still do not know which of us moves the lamp.',
+    'Rules of this cabin. One: shoes off. Two: nobody talks about the ship after supper. Three: {n} chooses the music on Sundays, even if it is that again.',
+    'I counted the rivets over my bunk as a boy. Two hundred and eleven. I counted them today. Two hundred and twelve. I am leaving this for somebody with better eyes.',
+    'Found my mother\'s handwriting on the back of the wardrobe. A shopping list. She needed thread.',
+    'If the hot water comes back, the second shower from the left is the good one. I have told nobody until now.',
+    'I washed all my sheets and hung them across the corridor, because who is going to complain. It looked like a harbour.',
+    'You get used to the hum. What you do not get used to is the half second when it stops.',
+    'I swapped my window week for {n}\'s sugar. I have thought about it every day since, and it was very good sugar.',
+    'Today I said good morning out loud, to see if it still worked.',
+    'I have folded everything. It seemed rude to leave it.',
+    'We drew a line down the middle of the room with tape in the second month. In the eighth month we moved the tape to make the baby a corner. I never took it up.',
+    'I sleep on the floor now. The bed is for guests. There has been one guest. It was the cat.',
+    'Whoever keeps borrowing my razor: keep it. I am growing a beard and I look like my uncle.',
+    'I moved in here because of the light. It comes on for about an hour, late, as if it were looking for something.',
+    'There is a loose tile by the drain with a ring under it. It is not mine. I put it back every time.'
+  ],
+  food: [
+    'The recipe says butter. Nobody aboard has ever seen butter. We have a rota for guessing.',
+    'Soup again. {n} calls it by a different name each day and I have started to look forward to the name.',
+    'Three hundred and six for breakfast, once. I laid the tables for all of them last night, only to see it.',
+    'Whoever salts the porridge: I know it is you, and I have decided to like it.',
+    'The rats will not touch the grey tins. I would take that as advice.',
+    'I kept the big kettle going long after there was any need. People come to a kettle.',
+    'Eat the yellow label first. The blue label was our best year.',
+    'My grandmother peeled potatoes in one long ribbon and said it was the only way to find out how long a potato is. I can nearly do it.',
+    'There is a birthday cake in the cold store, third shelf, behind the peas. It is for somebody who has not been born. Do not eat it unless it is you.',
+    'We argued about the last orange for so long that it went off. Then we planted it. See the farm deck, tray nineteen.',
+    'I put out two bowls. One was empty in the morning. I am trying to be scientific about this.',
+    'Table nine is the one that does not wobble. It took me thirty years to find that out, and you may have it.'
+  ],
+  grow: [
+    'Tray nineteen: ORANGE. Do not thin. Do not move. Do not tell the kitchen.',
+    'The bees did not take to the lamps. We pollinate with a paintbrush, and {n} hums, to be polite.',
+    'I came in to turn the lamps off and could not, because of how they all leaned.',
+    'The vine has reached the door control. It opens the door sometimes. I think that it just likes the draught.',
+    'Nobody planted the blue ones. They are very well behaved.',
+    'When I was small I asked what soil was for. My father said: it is where we keep the people. He was not trying to frighten me and I was not frightened.',
+    'First snowdrop today. Four generations of keeping bulbs in a drawer that somebody labelled PATIENCE.',
+    'If you sit under the big one long enough, you can hear water going up.',
+    'The moss is ahead of schedule. There was no schedule for the moss.',
+    'I say their names when I water them. It is not science. They are the tallest in the section.',
+    'We were told the garden was for the air. Nobody who worked here ever believed that it was only for the air.'
+  ],
+  work: [
+    'If it knocks, oil it. If it sings, leave it alone. If it stops singing, find me.',
+    'I have replaced every part of this pump but the plate with its name on. It is still the same pump. I checked with it.',
+    'Left hand thread. LEFT HAND THREAD. My father wrote this here, and I still broke it.',
+    'Bearing four runs warm. It has run warm since before I was born. It is where we dry our socks.',
+    'My apprentice asked me how long this has to last. I said: until you have an apprentice.',
+    'The drawing says eight bolts. There are nine. I have never dared to find out which one is extra.',
+    'I welded my initials inside the housing where nobody will see them. Then I saw all the others.',
+    'For the record, the noise in shaft two was a spanner. It was mine. It fell for eleven seconds.',
+    'Whoever comes after: the gauge reads low. It has always read low. It is a pessimist. Tap it and it cheers up.',
+    'The night I fixed the scrubber on my own I went and stood in the corridor just to breathe at people.',
+    'It is not that the machines need us. I used to think so. They need somebody to notice.',
+    'I can tell which deck I am on with my eyes shut, by my feet. {n} does not believe me. That is forty tokens so far.',
+    'There was a second set of footprints in the dust behind the boiler. Small. I swept, so that whoever it is does not get into trouble.'
+  ],
+  store: [
+    'Inventory: 4 crates seed, 11 crates boots, all left. We have been looking for the right ones for sixty years. I think it is a joke somebody packed on purpose.',
+    'I came down here for a lamp and stayed for the quiet. There is a good place behind the third row, if nobody has found it.',
+    'Label says DO NOT OPEN UNTIL ARRIVAL. The corner is worn from people putting an ear to it.',
+    'Everything we will need when we get there is in this hold. I have read the whole list. There are swings.',
+    'Signed out: one blanket. Signed in: one blanket, and somebody has mended it.',
+    'Somebody has been taking the candles and leaving a drawing for each one. I have eleven. I have decided that this is a shop.',
+    'Forty pairs of skis. I had to look it up.',
+    'Box 1180 is only stones. River stones, it says. I put one in my pocket and it was cold all day.',
+    'If the door sticks, lean on it and think about something else.'
+  ],
+  think: [
+    'The children asked how far. I showed them with a string along the corridor. We ran out of corridor, then we ran out of string, and {n} said: so it is far. It was my best lesson.',
+    'The machine has started to finish my sentences. Mostly it is right. Today it wrote: and then nobody came. I had meant to write: and then we had lunch.',
+    'Course check: nominal. Course check: nominal. Eleven thousand of these in my hand. I am proud of every one.',
+    'I have read every book on this deck. I am now reading them in the other order.',
+    'The clock in here and the clock in the corridor differ by four minutes. I live in the four minutes.',
+    'A student wrote that a horizon is a line that runs away. Full marks.',
+    'The samples from the lower decks are only water. I keep testing. It is the only way I know of being worried.',
+    'The archive holds nine hundred recordings of rain, from people who thought we might want them. We wanted them.',
+    'Somebody has corrected the spelling in my log. I have not left this room for two days.',
+    'The model says that we should have been bored long ago. The model never met {n}.',
+    'Last entry: I am closing the lid but not the program. It has company in there.',
+    'I taught the map to forget my cabin. A person should have one place that is not on it.'
+  ],
+  care: [
+    'She asked what day it was, and I told her the one she wanted. Is that in the oath? I looked. It is not against it.',
+    'Delivered a boy at 04:10. Seventeen people outside the door. It was the most beautiful noise this deck has ever made.',
+    'Patient reports dreams of weather. Prescribed: a fan, a wet cloth, a story.',
+    'The pods say one thing and the glass says another. I believe the glass. You can see them breathe, if you are slow enough.',
+    'I hold a hand through the long ones. It does nothing for the numbers. I write the numbers down with the other hand.',
+    'No one has come to light the lamps, so I do it. I do not believe in anything in particular. I believe in lamps.',
+    'We are out of plasters with animals on. This is the worst thing I have had to tell a patient this week, so it was a good week.',
+    'I sat with the sleepers tonight and read to them. {n} thinks that is foolish. {n} has asked me which chapter we are on.',
+    'Every name on this wall was somebody who knew where the good shower was.'
+  ],
+  view: [
+    'I bring my tea here. The stars have not moved since I was a girl. I have, though. That is what gets me.',
+    'My son waves at the window. I asked who to. He said: whoever is behind.',
+    'You can see the bend of the hull from this seat. You can see that somebody drew it, by hand, and was pleased.',
+    'Nobody ever tells you how quiet the tram is when it is only you. It announces the stops anyway. I say thank you.',
+    'We came here on our first evening. We ran out of things to say and it was the best part.',
+    'I looked out for so long that when I turned round, the ship was the strange thing.',
+    'One of them is where we came from. {n} says the third to the left of the rail. {n} has said a different one each year.',
+    'I counted lit windows across the Hollow. Nine tonight. I do not know nine people any more.'
+  ],
+  town: [
+    'Closed for lunch. Back at 13:00. (This has been here since before I was born. We all still go round at one, in case.)',
+    'I have seen the film two hundred times. The dog always comes back. I still hold my breath.',
+    'Somebody is keeping the fountain clean. I sat and watched it for a whole evening, and all I saw was a clean fountain.',
+    'I bought a hat today with my last tokens. There is no weather. It is an excellent hat.',
+    'We danced to nothing, in an empty arcade, until the floor lights came on by themselves.',
+    'For sale: one pram, used four times. For sale: one pram, used five times.',
+    'The shop window still turns its little stage. I set my wristwatch there and it was right, so perhaps it is waiting to be collected.'
+  ],
+  any: [
+    'I walked from the bow to the stern once. It took nine days. I kept meeting my own bootprints.',
+    'If anyone reads this, I was here, and it was mostly fine.',
+    'My grandfather remembered somebody who remembered the sea. That makes me the fourth person to have an opinion about it.',
+    'I leave the doors as I find them. It is only good manners. Lately I have been finding them differently.',
+    'Lost: one glove, left. Found: one glove, right. I think that we should meet.',
+    'We gave the corridors names when we were children. This one is the Long Tuesday.',
+    'The painted line on the wall goes all the way round and comes back to where it started. I followed it with one finger. The finger is still orange.',
+    'I heard singing two decks down. By the time I got there it was only the pipes, and they stopped, as if I had walked in on them.',
+    'You are not going the wrong way. There is no wrong way. That is what is so tiring about it.',
+    'Every so often I find a door I do not know. I used to know them all. I choose to be pleased.',
+    'To the person who leaves the lamps on: thank you.',
+    'I have written this note on six decks now, and somebody has answered one. It said: SAME.',
+    'Dear whoever. It is warm on this level. The dark is only dark. Sit down for a minute.',
+    'I met another person today, at a crossing. We were both so surprised that we said sorry and went on. I went back. I am still going back.',
+    'It was {n} who said it: we are not lost, we are early.'
+  ]
+}

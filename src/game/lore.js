@@ -1,8 +1,9 @@
 import { Rng, hash, SECT } from '../ship/core.js'
 import { layout } from '../ship/layout.js'
 import { sectionName } from '../ship/plan.js'
+import { NOTES, PLACE } from './notes.js'
 const FIRST = ['Ines', 'Tomas', 'Oyelaran', 'Mirek', 'Sunniva', 'Dao', 'Halvard', 'Priya', 'Anselm', 'Yuki', 'Corvin', 'Leila', 'Bram', 'Noor', 'Eskil', 'Wren'], LAST = ['Vahl', 'Okonjo', 'Lindqvist', 'Marsh', 'Tanaka', 'Reyes', 'Aurdal', 'Sethi', 'Kowal', 'Brandt', 'Achterberg', 'Ilves']
-const NOTES = [
+const OLD = [
   'Deck seals at the aft end are holding, but I can hear them. Metal should not breathe. I have stopped mentioning it at the briefings, because there are no more briefings.',
   'The gardens were meant to stay in the trays. Dr. {n} says they still are, in a sense. The trays are just bigger now.',
   'If you find this: the tap on the utility side runs clean for the first ten seconds after a gasket change. After that, boil it.',
@@ -36,9 +37,14 @@ const NOTES = [
   'Pod 6 opened from the inside. The log says it was never occupied.',
   'To whoever takes my bunk: the third panel from the door is loose, and it is a good place for the things you do not want to look at.'
 ]
+export const ALL = Object.entries(NOTES).flatMap(([k, L]) => L.map(t => [k, t])).concat(OLD.map(t => ['any', t]))
 const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   user: maint', 'Last login: 3 hours ago   user: ----', 'Last login: 112 years ago   user: {n}', 'Last login: 91 years ago   user: {n}', 'Last login: 104 years ago   user: {n}', 'Last login: 88 years ago   user: {n}']
 export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
-export function note(seed) { const r = new Rng(hash(seed, 7)); return { who: person(r), year: r.i(38, 97), text: r.pick(NOTES).replace(/\{n\}/g, person(r)) } }
+// The next note he has not read: used holds the numbers already read. What fits the room comes first, and nothing repeats before everything has been read.
+export function note(seed, used = [], type = '') {
+  const r = new Rng(hash(seed, 7)), who = person(r), year = r.i(38, 97), had = new Set(used), left = ALL.map((_, i) => i).filter(i => !had.has(i)), near = left.filter(i => ALL[i][0] === PLACE[type]), any = left.filter(i => ALL[i][0] === 'any')
+  const i = near.length && r.chance(.75) ? r.pick(near) : any.length ? r.pick(any) : left.length ? r.pick(left) : r.i(0, ALL.length - 1); return { who, year, i, text: ALL[i][1].replace(/\{n\}/g, person(r)) }
+}
 export const lastLogin = seed => { const r = new Rng(hash(seed, 8)); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
 const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', kitchen: 'K', freezer: 'f', dock: 'D', arbor: 'Y', cargobay: 'B', works: 'W', diner: 'd', cinema: 'c', mall: 'A', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', hold: 'S', garden: 'H' }
 export function map(room, p) { // the player's sector, drawn from the same function that builds it
