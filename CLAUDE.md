@@ -14,6 +14,8 @@ Design and architecture are in `docs/DESIGN.md`. This file holds the standing de
 - No day or night cycle. Lighting varies by section and room instead.
 - No warning signs about the creatures: nobody was around to put them up. Hatched eggs and claw marks are the warning.
 - Ordinary ship signs, plan boards and a readable map are wanted, for finding your way.
+- The player's own map names and colours a room only after it has been explored. A copied section plan adds bare outlines; the room names are listed on the plan board on the wall, so planning a route takes some memory.
+- Waking from the pod is text only, no camera animation (the owner restarts often while testing).
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.
 

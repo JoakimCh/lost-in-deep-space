@@ -42,7 +42,7 @@ Terminals show levels and a plan of the whole sector; your own map fills in as y
 
 **Nests.** Some rotten sections have been taken over by something that lays eggs. Nobody was left to put up signs: broken shells and claw marks are the only warning. The creatures hunt by sound: crouch, or shut a door, because they cannot open one. Armouries hold pistols, submachine guns and a few rounds; there is one a section from your pod. Kill the big one and clear the eggs in her room, and the section is safe for good. Most of the ship has none of this, so you can also walk around it.
 
-Plan boards at the crossings copy a whole section onto your map, with every room named and coloured by use.
+Plan boards at the crossings list every room in the section. You can copy the outlines onto your map, but a room only gets its name and colour there once you have been inside.
 
 **Hatches and dead doors.** Low hatches join some rooms; crouch to crawl through, which the big creatures cannot. Some doors have lost power. A battery cell opens them, and what is behind has not been touched for a century. A few lockers on the plan are not lockers any more. If the crickets stop, so should you.
 

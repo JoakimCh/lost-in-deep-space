@@ -27,9 +27,9 @@ export class Game {
   layDown(d) { // in front of the pod, looking out into the bay
     const s = this.save, u = d.uses.find(u => u.t === 'mypod'); if (!u) return; const at = q => q.map((v, i) => v + d.org[i]), a = at(u.out), b = at(u.way); this.pl.p = a; this.pl.yaw = Math.atan2(a[0] - b[0], a[2] - b[2]); s.bed = [...a]; s.pod = [...a]
   }
-  // The first minute: cold, on the floor, then on your feet.
+  // The first lines. No camera move: it gets in the way when starting over often.
   waking(dt) {
-    const s = this.save, c = this.R.camera, t = this.wk = (this.wk || 0) + dt, k = Math.max(0, 1 - t / 7), e = k * k * (3 - 2 * k); c.position.y -= .95 * e; c.rotation.z += .5 * e + Math.sin(t * 1.7) * .03 * k; c.rotation.x += -.25 * e; c.updateMatrixWorld()
+    const s = this.save, t = this.wk = (this.wk || 0) + dt
     const line = (n, at, f) => { if (t > at && (this.wl || 0) === n) { this.wl = n + 1; f() } }; line(0, .3, () => { this.audio.noise(null, .3, 2.4, 2600, .5, 'bandpass', .6, .05, 700); this.ui.say('Cold. Then air, and a lid going up on its own.', 5) }); line(1, 6, () => { this.audio.clunk(null); this.ui.say('Every other pod in the bay is open. The dust in them is as thick as a blanket.', 7) }); line(2, 14, () => { this.ui.say('Nobody woke you. Nobody is here to ask.', 6); s.asleep = 0; this.store() })
   }
   spot(r) { return [(r.cx + (r.w === 1 ? .5 : 1)) * CELL, r.cy * DECK + .01, (r.cz + (r.d === 1 ? .5 : 1)) * CELL] }
@@ -95,7 +95,7 @@ export class Game {
     if (u.t === 'stove') return { label: s.inv.rat > 0 ? 'Cook the rat' : 'Hot plate', sub: s.ship.power < 8 ? 'No power' : '', f: () => { if (s.ship.power < 8) return say('The plate stays cold.'); if (!(s.inv.rat > 0)) { s.warmth = clamp(s.warmth + 12); return say('You warm your hands over it.') } s.inv.rat--; this.give('cooked'); A.noise(u.w, .1, 2.6, 5200, .5, 'highpass', .2, .3); say('The smell brings two more of them to the doorway.') } }
     if (u.t === 'algae') { const k = u.room.id + ':a' + u.n, gone = s.taken[k] && s.hours - s.taken[k] < 30; return { label: gone ? 'Scraped clean' : 'Scrape algae', sub: gone ? 'It will grow back' : '', f: () => { if (gone) return; s.taken[k] = s.hours || .1; this.give('algae'); A.noise(null, .08, .3, 700, .8); say('A handful of wet green. It keeps growing back.') } } }
     if (u.t === 'bed') return { label: 'Sleep', sub: s.rest > 88 ? 'You are not tired' : 'And remember this place', f: () => s.rest > 88 ? say('You lie there and listen to the ship for a while.') : this.sleep(u) }
-    if (u.t === 'plan') { const sec = u.room.id.split(',').slice(0, 3).join(), q = sec.split(',').map(Number), known = s.plans[sec]; return { label: 'Section plan', sub: known ? 'Already on your map' : 'Copy it to your map', f: () => { s.plans[sec] = 1; A.beep(700); say(`You copy the plan of ${sectionName(...q)}.`, 5) } } }
+    if (u.t === 'plan') { const sec = u.room.id.split(',').slice(0, 3).join(), q = sec.split(',').map(Number), known = s.plans[sec]; return { label: 'Section plan', sub: known ? 'Already on your map' : 'Copy the outlines to your map', f: () => { s.plans[sec] = 1; A.beep(700); say(`You copy the outlines of ${sectionName(...q)}. The names you will have to remember.`, 6) } } }
     if (u.t === 'drawing') return { label: 'Look at the drawings', f: () => { s.felt.draw = (s.felt.draw || 0) + 1; s.hints++; say(DRAWINGS[(s.felt.draw - 1) % DRAWINGS.length], 10) } }
     if (u.t === 'airlock') return { label: 'Airlock', sub: 'Outer door open', f: () => { A.clunk(u.w); A.noise(u.w, .2, 1.6, 700, .7, 'bandpass', .6, .4); say(['INNER DOOR INTERLOCKED. OUTER DOOR: OPEN. IT HAS BEEN OPEN FOR 71 YEARS.', 'Through the port: the ladder, the rail, one glove still clipped to it.', 'The handle turns a quarter and stops. Good.'][hash(u.room.room.seed, 6) % 3], 7) } }
     if (u.t === 'relay') return this.relay(u)
