@@ -61,6 +61,10 @@ export const DRAWINGS = [
 
 // Things to look at in the rooms that do not belong. Read in order, then around again.
 export const LOOKS = {
+  platform: ['You sit and wait for a tram. It is standing right there. You wait anyway, because the bench asks for it.', 'The seats are the kind nobody ever fell asleep on. Someone has carved a very small tram into the edge of this one.', 'You sit until the board clicks over. It says the same thing.'],
+  kiosk: ['The newest paper is from the last year anyone printed one. The front page is about beans, and a wedding.', 'Tea, two cups for one token. The kettle is where the kettle would be. It is clean.', 'Under the counter somebody kept a list of who owed them. Every line has been crossed out.'],
+  luggage: ['The labels are still on. All of them say the same section, and it is only two stops from here.', 'You lift one. It is packed for a week, not for ever.', 'One of the cases has a child’s drawing pasted inside the lid. You close it again.'],
+  switchboard: ['You put on the headset and hold your breath. A long way down the wire, something that could be a fan.', 'Each socket is somebody’s kitchen, or bunk, or desk. You pull one cord and put it back exactly where it was.', 'The small lamp is lit. Somebody has a receiver off, or the wire has a fault. You say hello to both.'],
   view: ['You sit down. It takes a moment before you stop listening for the next thing.', 'The seat remembers someone heavier than you.', 'You sit, and let the ship carry you for a while. It has been doing that all along.'],
   yard: ['You sit under the tree. For a while there is no ship, only leaves and somewhere for them to be.', 'Somebody planted these flowers in rows. The rows have had other ideas.', 'The seat is worn smooth in two places, side by side.'],
   bench: ['You sit. Leaves behind you, and nothing at all in front of you, for ever.', 'Two names are cut into the seat, and a year. Someone has gone over the letters again since.', 'You stay until you notice that you have been listening for birds.'],

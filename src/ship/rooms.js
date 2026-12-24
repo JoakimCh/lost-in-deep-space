@@ -3,12 +3,13 @@ import { OPT, CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve } from './props.js'
 import { doorsOf, roomAt, layout } from './layout.js'
-import { COAMING, levelAt, wetRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME } from './plan.js'
+import { COAMING, levelAt, wetRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
 import { text, hangSigns } from './signs.js'
 import { ODD } from './odd.js'
 import { FOOD } from './food.js'
 import { GIANT } from './giant.js'
 import { TOWN } from './town.js'
+import { platform } from './wait.js'
 import { yard } from './yard.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN }
@@ -322,6 +323,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     g.push().move(W / 2 - 1.15, 0, z0 - .02).rotY(Math.PI); g.set(PANEL, tr, { rust: .4 }).slab(-.16, 1, 0, .16, 1.5, .12, .02); g.set(GLOW, on ? [.1, .9, .4] : [.03, .05, .04], { ex: 1, rust: 0 }).cyl([0, 1.25, .12], [0, 1.25, .15], .05, .045, 14); c.use('tram', [0, 1.25, .2]); g.pop(); c.use('tram', [W / 2, 1.4, D - T - .8])
     for (const x of [3.5, W - 3.5]) { g.set(PANEL, accent, { rust: .5 }).slab(x - 1, .4, .95, x + 1, .46, 1.4, .02); for (const q of [-.8, .8]) g.set(STEEL).slab(x + q - .03, 0, 1, x + q + .03, .42, 1.35, .01); g.hit(x, .25, 1.18, 2, .5, .45); surfs.push(g.pt([x, .47, 1.18])) }
     for (const x of [4, W / 2, W - 4]) ceilingLamp(x, 2.6, .9); debris(); grow(.7)
+    { const q = new Rng(hash(room.seed, 101)), was = [g.rng, c.r], L = []; for (let i = 1; L.length < 4 && i < 60; i++) for (const s of [1, -1]) if (L.length < 4 && isStation(sx + i * s, room.cy, sz)) L.push([sectionName(sx + i * s, room.cy, sz), q.pick(['HELD', 'HELD', 'DELAYED', 'CANCELLED', 'NO CREW', 'BOARDING'])]); g.rng = c.r = q; platform({ c, g, r: q, H, on, lines: L, col: district.col }, W, z0); [g.rng, c.r] = was }
   }
   function buildBridge() {
     const x0 = W / 2 - 1.3, x1 = W / 2 + 1.3; flat(0, 1, x0, 0, x1, D, GRATE, [1, 1, 1], { rust: .8 }); flat(-.35, 0, x0, 0, x1, D, STEEL, [.7, .7, .7], { rust: .9 }); g.hit(W / 2, -.15, D / 2, 2.8, .3, D)

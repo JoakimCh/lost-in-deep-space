@@ -2,6 +2,7 @@
 // Each builder gets the kit of buildRoom: { c, g, r, W, D, H, T, room, each, use, spot }. each(fn) runs once per free stretch of wall.
 import { M } from './geo.js'
 import { PROPS, pipe, valve, cable } from './props.js'
+import { switchboard } from './wait.js'
 import { text } from './signs.js'
 import { SX, DECKS, HULL_Z } from './core.js'
 const { PANEL, STEEL, GRATE, RUBBER, FLESH, BARK, FABRIC, CERAMIC, LAMP, GLOW, PAPER, SCREEN } = M, NEAT = { rust: .1, grow: .05 }, LIT = { rust: 0, grow: 0, ex: 1 }
@@ -72,7 +73,7 @@ export const ODD = {
       g.set(BARK, [1.3, .85, .6], { rust: .1, grow: .1 }).slab(-1.3, .85, 0, 1.3, 2.05, .06, .012); g.solid = false; for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) { const x = -.96 + i * .64, y = 1.68 - j * .56, off = r.chance(.16), hot = !off && n === 0 && i === 1 && j === 0; g.set(CERAMIC, hot ? [.9, .12, .08] : [.13, .12, .11], { rust: 0, grow: .1 }).slab(x - .1, y - .17, .06, x + .1, y + .15, .13, .02); g.set(CERAMIC, [1.4, 1.3, 1.1], { rust: 0 }).cyl([x, y - .07, .13], [x, y - .07, .14], .055, .055, 18)
         const hy = off ? y - .75 : y + .09, hz = off ? .1 : .17; g.set(CERAMIC, hot ? [1, .14, .09] : [.16, .15, .14], { rust: 0, grow: 0 }).cyl([x - .1, hy, hz], [x + .1, hy, hz], .017, .017, 10); for (const s of [-.1, .1]) g.cyl([x + s, hy, hz + .005], [x + s, hy - .035, hz - .01], .034, .03, 12); if (off) cable(c, [x, y - .16, .1], [x, hy, .1], .02, .006); g.set(GLOW, hot ? [1.2, .1, .05] : [.05, .05, .05], LIT).cyl([x + .07, y + .12, .13], [x + .07, y + .12, .137], .01, .01, 8); if (hot) c.use('phone', [x, y, .2]) }
       g.solid = true; if (n++ % 2 === 0) c.lamp([0, 2.35, .7], [1, .8, .5], 1, 6); text(g, 'EXCHANGE ' + r.i(2, 9), 0, 2.2, .02, .13, [.05, .06, .05], { ink: 2 }); c.surf([.9, .02, .5])
-    }); spotlight(k, W / 2, H - .4, D / 2, [1, .75, .45], 9)
+    }); spotlight(k, W / 2, H - .4, D / 2, [1, .75, .45], 9); if (W >= 7 && D >= 7) switchboard({ c, g, r }, W, D)
   },
   tank(k) { // a column of lit water, and what has grown round it
     const { c, g, r, W, D, H } = k, x = W / 2, z = D / 2, col = [.08, .42, .75]; g.set(STEEL, [.4, .42, .42], { rust: .4 }).cyl([x, 0, z], [x, .4, z], 1.25, 1.18, 44).cyl([x, H - .35, z], [x, H, z], 1.18, 1.3, 44); g.hit(x, H / 2, z, 2.1, H, 2.1); g.solid = false; g.set(GLOW, col.map(v => v * .55), LIT).cyl([x, .4, z], [x, H - .35, z], .62, .62, 40, false)

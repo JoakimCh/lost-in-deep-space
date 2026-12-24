@@ -1,0 +1,43 @@
+// Places for waiting: the tram platform and the telephone exchange. Own random stream, given in as r.
+import { M, curve } from './geo.js'
+import { PROPS, cable } from './props.js'
+import { text } from './signs.js'
+const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, BARK, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .4 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
+
+function suitcase(g, r, w, h, d, t) { g.set(FABRIC, t, { rust: 0, grow: .3 }).box(0, h / 2, 0, w, h, d, .03); g.set(STEEL, [1.5, 1.25, .8], NEAT); for (const x of [-w * .3, w * .3]) g.box(x, h / 2, d / 2 + .003, .035, h * .98, .006, .002); g.tube(curve([[-.07, h, 0], [-.06, h + .045, 0], [.06, h + .045, 0], [.07, h, 0]], 7), .009, 6) }
+const CASES = [[.42, .24, .13], [.2, .28, .24], [.5, .42, .24], [.16, .18, .3], [.45, .14, .12]]
+
+export function platform({ c, g, r, H, on, lines, col, clean }, W, z0) { // z0: the platform edge. A clear lane is left along the wall, along the edge and in front of the tram
+  const z = z0 * .55, mid = W / 2; g.solid = true
+  for (const x of [mid - 4.6]) { // seats back to back
+    g.set(STEEL, DARK, O).slab(x - 1.35, .3, z - .04, x + 1.35, .36, z + .04, .01); for (const q of [-1, 0, 1]) g.slab(x + q * 1.1 - .035, 0, z - .035, x + q * 1.1 + .035, .32, z + .035, .008).slab(x + q * 1.1 - .04, 0, z - .3, x + q * 1.1 + .04, .035, z + .3, .008)
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { if (r.chance(.08)) continue; g.push().move(x - 1.02 + i * .68, .4, z + s * .29).rotY(s > 0 ? 0 : Math.PI); g.set(PANEL, i === 2 && s > 0 ? [.55, .2, .1] : [1.1, .55, .16], NEAT).box(0, .02, 0, .54, .035, .44, .016).push().move(0, .3, -.22).rotX(-.2).box(0, 0, 0, .54, .46, .035, .016).pop(); g.pop() }
+    g.hit(x, .22, z, 2.8, .44, 1.05); g.hit(x, .65, z, 2.8, .5, .3); c.surf([x - .34, .445, z + .3]); c.use('seat', [x + .34, .6, z + .3], { what: 'platform', f: [0, 0, 1] })
+  }
+  { // departures, hung where the whole platform can read them
+    const y = Math.min(H - .9, 2.4), h = .78, w = 3.5; g.solid = false; g.set(STEEL, DARK, O); for (const x of [-1.3, 1.3]) g.cyl([mid + x, y + h / 2, z], [mid + x, H, z], .018, .018, 7); g.set(PANEL, [.12, .13, .13], NEAT).slab(mid - w / 2, y - h / 2, z - .09, mid + w / 2, y + h / 2, z + .09, .02)
+    for (const s of [0, Math.PI]) { g.push().move(mid, 0, z).rotY(s); text(g, 'DEPARTURES', -w / 2 + .1 + 10 * .026, y + .3, .094, .1, INK, { ink: on ? 2 : 0, pad: 0 }); lines.forEach(([a, b], i) => { const q = y + .16 - i * .135; text(g, a, -w / 2 + .1 + a.length * .0247, q, .094, .095, INK, { ink: on ? 2 : 0, pad: 0 }); text(g, b, w / 2 - .1 - b.length * .0247, q, .094, .095, INK, { ink: on ? 2 : 0, pad: 0 }) }); g.pop() }
+    if (on) c.lamp([mid, y - .7, z], [.3, .9, .5], 1, 5); g.solid = true
+  }
+  { // a kiosk: papers, tins, a shutter half down
+    const x = mid + 7.3, t = r.pick([[.2, .42, .38], [.62, .2, .12], [.22, .3, .5]]); g.push().move(x, 0, z).rotY(-Math.PI / 2); g.set(PANEL, t, O).slab(-.95, 0, -.5, .95, .98, .5, .03).slab(-.95, .98, -.5, -.87, 2.15, .5, .01).slab(.87, .98, -.5, .95, 2.15, .5, .01).slab(-.95, .98, -.5, .95, 2.15, -.44, .01); g.set(PANEL, [1.2, 1.1, .85], O).slab(-1.05, 2.15, -.6, 1.05, 2.24, .72, .02); g.set(BARK, [1.5, 1.1, .75], NEAT).slab(-1, .98, -.5, 1, 1.02, .62, .01)
+    g.solid = false; g.set(STEEL, [1, 1, 1], O); const down = r.r(.25, .6); for (let y = 2.14; y > 2.14 - down; y -= .075) g.slab(-.87, y - .07, .43, .87, y, .455, .004)
+    for (let i = 0; i < 3; i++) { g.set(BARK, [1.2, .85, .55], NEAT).slab(-.86, 1.28 + i * .28, -.44, .86, 1.3 + i * .28, -.26, .004); if (i < 2 || !g.low) for (let q = -.78; q < .8; q += .13) if (r.chance(.6)) g.set(r.chance(.5) ? STEEL : PAPER, r.pick([[1.3, .5, .3], [.5, .9, .9], [1.2, 1, .5], [1.4, 1.4, 1.3]]), { rust: .3, ex: 2 }).cyl([q, 1.3 + i * .28, -.35], [q, 1.41 + i * .28, -.35], .042, .042, 10) }
+    for (let i = 0; i < 5; i++) { const n = r.i(3, 9); g.push().move(-.74 + i * .37, 1.02, .36).rotY(r.r(-.12, .12)); g.set(PAPER, [1, .96, .82], { rust: 0, ex: i % 3 }).box(0, n * .004, 0, .25, n * .008, .34, .003); g.pop() } text(g, 'NEWS  TEA  TOBACCO', 0, 2.33, .7, .15, [.05, .05, .045], { ink: on ? 2 : 0, width: 2 }); g.solid = true; g.hit(0, 1.1, 0, 2, 2.2, 1.05); c.surf([.2, 1.09, .5]); c.use('look', [0, 1.3, .5], { what: 'kiosk', label: 'The kiosk' }); if (on) c.lamp([0, 1.9, .2], [1.2, .85, .45], 1, 5); g.pop()
+  }
+  { // luggage that missed its tram
+    g.push().move(mid + 3.7, 0, z + .1).rotY(r.r(-.5, .5)); g.set(STEEL, [1.2, 1.1, .9], O).slab(-.75, .2, -.38, .75, .25, .38, .012); g.tube(curve([[-.75, .22, -.32], [-.86, .7, -.3], [-.86, 1.02, -.22], [-.86, 1.02, .22], [-.86, .7, .3], [-.75, .22, .32]], 14), .018, 7); g.set(RUBBER); for (const x of [-.55, .55]) for (const s of [-.33, .33]) g.cyl([x, .09, s - .022], [x, .09, s + .022], .09, .09, 14)
+    let y = .25; for (let i = 0; i < 3; i++) { const h = r.r(.2, .3); g.push().move(r.r(-.1, .1), y, 0).rotY(r.r(-.14, .14)); suitcase(g, r, r.r(.7, 1.05), h, r.r(.42, .58), r.pick(CASES)); g.pop(); y += h + .01 } g.hit(0, y / 2, 0, 1.65, y, .8); c.surf([.1, y + .01, .1]); g.pop()
+    g.push().move(mid - 2.6, 0, z + .75).rotY(r.r(-.6, .6)); suitcase(g, r, .62, .46, .2, r.pick(CASES)); g.hit(0, .23, 0, .62, .46, .22); g.pop(); c.use('look', [mid + 3.7, .7, z + .1], { what: 'luggage', label: 'Suitcases' })
+  }
+}
+
+export function switchboard({ c, g, r }, W, D) { // one operator's place, cords still in their sockets
+  g.push().move(W / 2, 0, D / 2).rotY(W >= D ? 0 : Math.PI / 2); g.set(BARK, [1.35, .85, .55], NEAT).slab(-1.15, 0, -.5, 1.15, .74, -.06, .02).slab(-1.2, .74, -.52, 1.2, .78, .42, .012).slab(-1.15, .78, -.5, 1.15, 1.72, -.2, .02); for (const x of [-1.12, 1.06]) g.slab(x, 0, -.1, x + .06, .74, .38, .008); g.set(PANEL, [.13, .13, .14], NEAT).slab(-1.05, .86, -.2, 1.05, 1.64, -.185, .004); g.hit(0, .87, -.35, 2.35, 1.74, .32); g.hit(0, .4, -.04, 2.4, .8, .92)
+  g.solid = false; const P = (i, j) => [-.95 + i * .126, 1.56 - j * .105, -.182]; for (let j = 0; j < 6; j++) for (let i = 0; i < 16; i++) { const p = P(i, j); g.set(STEEL, [1.7, 1.35, .75], NEAT).cyl(p, [p[0], p[1], p[2] + .006], .017, .015, 8, true); g.set(CERAMIC, [.03, .03, .03], NEAT).cyl([p[0], p[1], p[2] + .006], [p[0], p[1], p[2] + .0065], .008, .008, 6) }
+  for (let i = 0; i < 9; i++) { const a = P(r.i(0, 15), r.i(0, 5)), x = -.9 + i * .22, t = r.pick([[.7, .12, .08], [.12, .35, .2], [.75, .55, .15], [.14, .14, .15]]), far = r.chance(.6); g.set(CERAMIC, [.85, .75, .5], NEAT).cyl([x, .78, .06], [x, .85, .06], .013, .01, 8); if (far) { g.set(CERAMIC, [.1, .1, .1], NEAT).cyl([a[0], a[1], a[2]], [a[0], a[1], a[2] + .075], .012, .012, 8); cable(c, [a[0], a[1], a[2] + .07], [x, .82, .06], .1, .007, t, 9) } }
+  for (let i = 0; i < 16; i++) { const lit = i === 5 || r.chance(.08); g.set(GLOW, lit ? [1.2, .55, .1] : [.07, .06, .05], { ex: 1, rust: 0 }).cyl([P(i, 0)[0], .92, -.183], [P(i, 0)[0], .92, -.174], .011, .011, 7) }
+  g.set(STEEL, [1.4, 1.4, 1.4], NEAT).tube(curve([[.55, .83, .2], [.56, .93, .18], [.64, .99, .17], [.72, .93, .18], [.73, .83, .2]], 11), .008, 6); g.set(RUBBER, [1.5, 1.5, 1.5], { rust: 0 }).cyl([.54, .82, .2], [.565, .82, .2], .038, .038, 14).cyl([.715, .82, .2], [.74, .82, .2], .038, .038, 14); g.set(PAPER, [1, .95, .78], { rust: 0 }).push().move(-.5, .783, .24).rotY(.12).box(0, 0, 0, .4, .012, .27, .003).pop()
+  g.set(CERAMIC, [1.2, 1.1, .9], NEAT).lathe(-.92, .78, .28, [[0, 0], [.036, 0], [.04, .085], [.035, .085], [.031, .01], [0, .01]], 14); g.set(STEEL, [.5, .42, .3], NEAT).cyl([.98, .78, .05], [.98, 1.12, .05], .012, .012, 8).cyl([.98, .78, .05], [.98, .795, .05], .07, .07, 16); g.set(PANEL, [.15, .4, .28], NEAT).lathe(.98, 1.1, .05, [[.11, 0], [.07, .09], [0, .1]], 18); g.set(LAMP, [1, .8, .5], { ex: 1 }).blob(.98, 1.11, .05, .035, .03, .035, 10, 0); c.lamp([.7, 1.25, .5], [1.3, .9, .5], 1, 5); g.solid = true
+  PROPS.chair({ ...c, g, r }, 0, .95); c.surf([.2, .785, .3]); c.use('look', [0, 1.2, -.1], { what: 'switchboard', label: 'The switchboard' }); g.pop()
+}
