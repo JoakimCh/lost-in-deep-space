@@ -1,14 +1,15 @@
 // The map only remembers which rooms were entered and what was found in them; shapes come from layout.js.
-import { CELL, DECK } from '../ship/core.js'
+import { CELL, DECK, SECT } from '../ship/core.js'
+import { sectionName } from '../ship/plan.js'
 import { roomById, roomAt, doorsOf } from '../ship/layout.js'
 import { $ } from './ui.js'
 
 export const MARKS = { // letter, name, colour
   power: ['P', 'Power machine', '#f2c14e'], air: ['A', 'Air scrubber', '#7fd6c8'], water: ['W', 'Water pump', '#7aa7ff'], heat: ['H', 'Heat exchanger', '#ff8a5c'],
-  drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], ladder: ['L', 'Ladder', '#ffffff']
+  drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], tram: ['R', 'Tram stop', '#ffd9f0'], relay: ['F', 'Section board', '#ffe27a'], ladder: ['L', 'Ladder', '#ffffff']
 }
 const KIND = u => u.t === 'machine' ? u.kind : u.t === 'water' ? 'drink' : MARKS[u.t] ? u.t : null
-const FILL = { corridor: '#4a4d45', bridge: '#4a4d45', ladder: '#6b6a5c', overlook: '#35524c', observation: '#2f3d55', garden: '#3b4f2c', hydro: '#3b4f2c', reactor: '#285560' }
+const FILL = { corridor: '#4a4d45', bridge: '#4a4d45', ladder: '#6b6a5c', overlook: '#35524c', observation: '#2f3d55', garden: '#3b4f2c', hydro: '#3b4f2c', reactor: '#285560', station: '#5a4458', chapel: '#4d3a2c', cryo: '#2c4a55' }
 
 export class ShipMap {
   constructor(save, player) {
@@ -36,7 +37,7 @@ export class ShipMap {
   draw(x, W, H, { cx, cz, k, rot = 0, deck, letters = 1 }) {
     x.save(); x.clearRect(0, 0, W, H); x.translate(W / 2, H / 2); x.rotate(rot); x.scale(k, k); x.translate(-cx, -cz)
     const R = Math.hypot(W, H) / 2 / k, near = (this.decks.get(deck) || []).map(id => [id, this.shape(id)]).filter(([, s]) => s.x < cx + R && s.x + s.w > cx - R && s.z < cz + R && s.z + s.d > cz - R)
-    for (const [, s] of near) { x.fillStyle = FILL[s.type] || '#2c2f2a'; x.fillRect(s.x, s.z, s.w, s.d) }
+    for (const [id, s] of near) { x.fillStyle = FILL[s.type] || '#2c2f2a'; x.fillRect(s.x, s.z, s.w, s.d); if (this.save.lit?.[id.split(',').slice(0, 3).join()]) { x.fillStyle = 'rgba(255,214,120,.2)'; x.fillRect(s.x, s.z, s.w, s.d) } }
     x.strokeStyle = '#b9b6a6'; x.lineWidth = Math.max(.25, 1.2 / k); for (const [, s] of near) if (s.type !== 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) if (s.type === 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) for (const o of s.doors) { // doorways: gaps in the wall, amber where you have not been
@@ -63,18 +64,18 @@ export class ShipMap {
 
 const size = (cv, w, h) => { const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } return d }
 export class MiniMap {
-  constructor(map, onOpen) { this.map = map; this.cv = $('canvas'); this.el = $('button', { id: 'mini', ariaLabel: 'Open map', onclick: onOpen }, this.cv) }
-  update() { const w = this.cv.clientWidth; if (!w) return; const d = size(this.cv, w, w), p = this.map.pl.p, W = this.cv.width; this.map.draw(this.cv.getContext('2d'), W, W, { cx: p[0], cz: p[2], k: W / 52, rot: this.map.pl.yaw, deck: Math.round(p[1] / DECK), letters: d * .92 }) }
+  constructor(map, onOpen) { this.map = map; this.span = 44; this.place = $('div', { id: 'place' }); this.cv = $('canvas'); this.el = $('button', { id: 'mini', ariaLabel: 'Open map', onclick: onOpen }, this.cv) }
+  update(cur) { const w = this.cv.clientWidth; if (!w) return; if (cur) { const big = cur.type === 'corridor' || cur.type === 'bridge' ? 46 : Math.max(17, Math.min(48, Math.max(cur.w, cur.d) * CELL * 1.25 + 9)); this.span += (big - this.span) * .18; const sx = Math.floor(cur.cx / SECT), sz = Math.floor(cur.cz / SECT), t = `Deck ${cur.cy}\n${cur.type === 'bridge' ? 'The Hollow' : sectionName(sx, cur.cy, sz)}`; if (t !== this.pt) this.place.innerText = this.pt = t } const d = size(this.cv, w, w), p = this.map.pl.p, W = this.cv.width; this.map.draw(this.cv.getContext('2d'), W, W, { cx: p[0], cz: p[2], k: W / this.span, rot: this.map.pl.yaw, deck: Math.round(p[1] / DECK), letters: d * .92 }) }
 }
 export function mapPanel(ui, map, onClose) {
   const p = map.pl.p, here = () => Math.round(p[1] / DECK), v = { cx: p[0], cz: p[2], z: 7, deck: here() }, cv = $('canvas', { id: 'bigmap', ariaLabel: 'Map of explored rooms' }), title = $('b'), pts = new Map(); let pinch = 0
-  const draw = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; const d = size(cv, w, h); map.draw(cv.getContext('2d'), cv.width, cv.height, { cx: v.cx, cz: v.cz, k: v.z * d, deck: v.deck, letters: d * Math.min(1.25, Math.max(.7, v.z / 6)) }); title.textContent = `Deck ${v.deck}${v.deck === here() ? '' : v.deck > here() ? ` (${v.deck - here()} up)` : ` (${here() - v.deck} down)`}` }
+  const draw = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; const d = size(cv, w, h); map.draw(cv.getContext('2d'), cv.width, cv.height, { cx: v.cx, cz: v.cz, k: v.z * d, deck: v.deck, letters: d * Math.min(1.25, Math.max(.7, v.z / 6)) }); title.textContent = `Deck ${v.deck}${v.deck === here() ? '' : v.deck > here() ? ` (${v.deck - here()} up)` : ` (${here() - v.deck} down)`}, ${sectionName(Math.floor(v.cx / CELL / SECT), v.deck, Math.floor(v.cz / CELL / SECT)).toLowerCase().replace(/^./, c => c.toUpperCase()).replace(/ (.*)/, m => m.toUpperCase())}` }
   const zoom = f => { v.z = Math.max(1.2, Math.min(22, v.z * f)); draw() }, deck = n => { const ks = [...map.decks.keys(), here()].sort((a, b) => a - b), t = n > 0 ? ks.find(k => k > v.deck) : ks.reverse().find(k => k < v.deck); if (t !== undefined) { v.deck = t; draw() } }
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0 })
   cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; const n = pts.size; v.cx -= (e.clientX - q[0]) / v.z / n; v.cz -= (e.clientY - q[1]) / v.z / n; pts.set(e.pointerId, [e.clientX, e.clientY]); if (n === 2) { const [a, b] = [...pts.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) v.z = Math.max(1.2, Math.min(22, v.z * l / pinch)); pinch = l } draw() })
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); pinch = 0 }); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0014)) }, { passive: false })
   const b = (t, label, f) => $('button', { className: 'btn', ariaLabel: label, onclick: f }, t), near = map.nearest(), list = $('div', { id: 'near' }, $('h3', {}, 'Nearest you have found'))
   for (const k in MARKS) { const n = near[k]; if (!n) continue; const [ch, name, col] = MARKS[k]; list.append($('button', { onclick: () => { v.cx = n.x; v.cz = n.z; v.deck = n.deck; draw() } }, $('i', { style: `background:${col}` }, k === 'ladder' ? '▲' : ch), $('span', {}, name), $('small', {}, `${Math.round(n.flat)} m${n.dd ? `, ${Math.abs(n.dd)} deck${Math.abs(n.dd) > 1 ? 's' : ''} ${n.dd > 0 ? 'up' : 'down'}` : ''}`))) }
-  if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, 'Amber doorways lead somewhere you have not been. The white ring is where you last slept.'))
+  if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, 'Amber doorways lead somewhere you have not been. Sections you have relit are drawn in gold. The white ring is where you last slept.'))
   ui.panel('Map', $('div', { id: 'mapbox' }, $('div', { id: 'mapview' }, cv, $('div', { id: 'mapctl' }, title, b('▲', 'Deck up', () => deck(1)), b('▼', 'Deck down', () => deck(-1)), b('+', 'Zoom in', () => zoom(1.35)), b('−', 'Zoom out', () => zoom(1 / 1.35)), b('Me', 'Centre on me', () => { v.cx = p[0]; v.cz = p[2]; v.deck = here(); draw() }))), list), () => { ro.disconnect(); onClose() }); ui.pn.classList.add('map'); const ro = new ResizeObserver(draw); ro.observe(cv)
 }

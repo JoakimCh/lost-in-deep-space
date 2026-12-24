@@ -46,7 +46,7 @@ export class Renderer {
     const N = NOISE_N; this.noise = dev.createTexture({ size: [N, N, N], dimension: '3d', format: 'rgba8unorm', usage: U.TEXTURE_BINDING | U.COPY_DST }); dev.queue.writeTexture({ texture: this.noise }, noiseData, { bytesPerRow: N * 4, rowsPerImage: N }, [N, N, N])
     progress('baking surfaces', 0); const { A, B } = await bakeMaterials(dev, t.tex, p => progress('baking surfaces', p)); this.A = A; this.B = B
     this.light = new LightField(dev, this.gGPU, this.noise, t); this.far = new FarMemory(dev, this.noise, A, t.far, t.tpf)
-    const atlas = new THREE.CanvasTexture(drawAtlas()); atlas.colorSpace = THREE.NoColorSpace; atlas.flipY = false; atlas.generateMipmaps = false; atlas.minFilter = THREE.LinearFilter; this.atlas = atlas
+    const atlas = new THREE.CanvasTexture(drawAtlas()); atlas.colorSpace = THREE.NoColorSpace; atlas.flipY = false; atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.anisotropy = 4; this.atlas = atlas
     this.shadowRT = new THREE.RenderTarget(t.shadow, t.shadow, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true })
     this.shadowCam = new THREE.PerspectiveCamera(74, 1, .12, 30)
     const lib = wgsl(LIB), brdf = wgsl(BRDF), tex = { G: texture(G), A: wrap(A, { repeat: true, mips: true, aniso: t.q > 0 ? 8 : 4 }), B: wrap(B, { repeat: true, mips: true, aniso: t.q > 1 ? 8 : 2 }) }
@@ -54,7 +54,7 @@ export class Renderer {
     this.fn = wgslFn(UBER, [lib, brdf])
     this.makeMaterial = (positionNode, opts = {}) => {
       const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode
-      m.fragmentNode = this.fn({ G: tex.G, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy }); return m
+      m.fragmentNode = this.fn({ G: tex.G, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }); return m
     }
     this.mat = this.makeMaterial()
     this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending

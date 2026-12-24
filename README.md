@@ -30,7 +30,9 @@ Needs a browser with WebGPU (recent Chrome or Edge, Safari 26, Android 12+). Web
 
 ## How to stay alive
 
-Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks; that is also where you wake if things go badly. Rats are food. Crouch to catch them and cook them on a hot plate.
+Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). **Finding your way.** Every deck has a straight main street with cross streets, and ladders sit at the crossings. Signs show the way to ladders, trams, medbays and more. Trams run along the Hollow. A fuse in a section board brings that section's lights back for good.
+
+Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks; that is also where you wake if things go badly. Rats are food. Crouch to catch them and cook them on a hot plate.
 
 ## How it works
 

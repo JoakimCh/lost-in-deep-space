@@ -34,7 +34,11 @@ Bleak, slow and strangely beautiful. There is no combat and no quest marker. The
 ## The ship
 
 - 167 frames × 60 decks × 10 rows of 48 m sectors, about 44 rooms each: over four million rooms.
-- `layout.js`, per sector: reserve ladders, two-deck halls and overlooks; path corridors with random-cost shortest paths; fill the rest with rooms; connect with a spanning tree plus a few loops.
+- `plan.js` decides what each part was for and what became of it. Rows run outward from the Hollow (homes, then farms and labs, then freight and engines); low and aft decks lean industrial, high decks lean command. District names, colours and section codes ("FARM 42C") come from here.
+- **Condition.** Every section is kept, worn, overgrown or foul, and single rooms can differ. Rust and growth are scaled per vertex; grime and flesh travel in the unused fourth byte of the normal, so it costs nothing extra.
+- `layout.js`, per sector: a straight main street along the ship and streets across it, ladders at the crossroads, halls in the blocks between, winding back alleys, rooms in the rest, then doors as a spanning tree plus a few loops.
+- `signs.js` hangs direction boards and names doors. Arrows are computed by searching the real doors, so they are always right.
+- **Section boards** take one fuse and relight a section for good (rooms are rebuilt in the background and swapped in place). **Trams** link stops along both sides of the Hollow every four sectors and every five decks. **Caretakers** are why kept places are still kept.
 - Shared edges are hashed from both sides, so any sector can be generated alone and still fit its neighbours.
 - Footbridges cross the Hollow every ten decks and every eight frames. The far-memory world has the same bridges in the same places.
 
@@ -48,8 +52,8 @@ Bleak, slow and strangely beautiful. There is no combat and no quest marker. The
 ## Next
 
 1. Profile on real phones, tune tiers.
-2. More room types: chapel, morgue, cryo hall, school, flooded decks, crawlspaces between walls.
-3. Trams and lifts for long distances. Doors that need power or a tool.
-4. Drivable restoration: bring a sector back and see its lights in the Hollow.
+2. More room types: morgue, school, flooded decks, crawlspaces between walls.
+3. Doors that need power or a tool.
+4. Show relit sections from across the Hollow.
 5. A longer arc for the other presence, still without answers.
 6. Landmarks with authored interiors: the bridge, the drive, the ring.

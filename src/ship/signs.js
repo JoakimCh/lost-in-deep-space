@@ -1,0 +1,51 @@
+// Wayfinding. Every sign is computed from the real doors, so an arrow always tells the truth.
+import { SECT, CELL } from './core.js'
+import { M } from './geo.js'
+import { layout, roomAt } from './layout.js'
+import { ROOMNAME, sectionName, districtOf, DISTRICTS } from './plan.js'
+
+export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:\'?!+ ←→↑↓' // 16 per row in the atlas
+const AT_W = 1024, AT_H = 2560, GW = 64, GH = 128, GY = 2048
+const cell = ch => { const i = Math.max(0, GLYPHS.indexOf(ch)); return [(i % 16) * GW, GY + (i >> 4) * GH] }
+// Text on a coloured plate, centred on (x, y), facing +z. ink: 0 light, 1 dark, 2 lit from inside.
+export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0 } = {}) {
+  const was = g.solid; g.solid = false; g.set(M.SIGN, bg, { ex: ink, rust: 0, grow: .35 }); const w = h * .52, W = Math.max(width, str.length * w + h * pad * 2), x0 = x - str.length * w / 2, y0 = y - h / 2, y1 = y + h / 2
+  const quad = (a, b, c, d, ch) => { const [u, v] = cell(ch); g.quad([a, b, z], [c, b, z], [c, d, z], [a, d, z], [0, 0, 1], [(u + 3) / AT_W, (v + GH - 3) / AT_H, (u + GW - 3) / AT_W, (v + GH - 3) / AT_H, (u + GW - 3) / AT_W, (v + 3) / AT_H, (u + 3) / AT_W, (v + 3) / AT_H]) }
+  quad(x - W / 2, y0, x0, y1, ' '); quad(x0 + str.length * w, y0, x + W / 2, y1, ' ')
+  for (let i = 0; i < str.length; i++) quad(x0 + i * w, y0, x0 + (i + 1) * w, y1, str[i])
+  g.solid = was; return W
+}
+const RANK = ['station', 'ladder', 'medbay', 'galley', 'garden', 'overlook', 'reactor', 'machinehall', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
+// For one corridor: what can be reached through each of its doors, nearest first.
+export function routes(room, doors) {
+  const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), adj = new Map(), here = districtOf(sx, room.cy, sz)
+  const idx = c => { const x = c[0] - sx * SECT, z = c[2] - sz * SECT; return x < 0 || z < 0 || x >= SECT || z >= SECT ? -1 : L.grid[z * SECT + x] }
+  const link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b) }
+  for (const d of L.doors) { const a = idx(d.a), b = idx(d.b); if (a >= 0 && b >= 0) { link(a, b); link(b, a) } else { const i = a >= 0 ? a : b, o = a >= 0 ? d.b : d.a, n = roomAt(...o); if (n && i >= 0) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); link(i, n.type === 'bridge' ? 'BRIDGE' : districtOf(ox, room.cy, oz) !== here || ox >> 1 !== sx >> 1 || oz !== sz ? sectionName(ox, room.cy, oz) : '') } } }
+  const best = new Map(), dist = new Map([[room.i, 0]]), q = [] // breadth first from every door at once keeps "nearest door" right
+  for (const d of doors) { const a = idx(d.a), b = idx(d.b), n = a === room.i ? b : a, o = a === room.i ? d.b : d.a; if (n >= 0) q.push([n, d, 1]); else for (const s of adj.get(room.i) || []) if (typeof s === 'string' && s) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); if (s === 'BRIDGE' ? roomAt(...o)?.type === 'bridge' : s === sectionName(ox, room.cy, oz)) if (!best.has(s)) best.set(s, { d, n: 1, far: 1 }) } }
+  while (q.length) {
+    const [i, d, n] = q.shift(); if (dist.has(i)) continue; dist.set(i, n); const t = L.rooms[i].type, nm = ROOMNAME[t]; if (nm && !best.has(nm)) best.set(nm, { d, n, t })
+    for (const k of adj.get(i) || []) if (typeof k === 'string') { if (k && !best.has(k)) best.set(k, { d, n: n + 1, far: 1 }) } else if (!dist.has(k)) q.push([k, d, n + 1])
+  }
+  return [...best].map(([name, v]) => ({ name, ...v, rank: v.far ? 3.5 : RANK.indexOf(v.t) < 0 ? 40 : RANK.indexOf(v.t) + v.n * .8 })).sort((a, b) => a.rank - b.rank)
+}
+// Hanging boards along a corridor, a different list on each face.
+export function hangSigns(g, room, doors, W, D, H, cond, lit, r) {
+  const X = room.along === 'x', L = X ? W : D, n = L >= 20 ? 2 : L >= 10 ? 1 : 0; if (!n) return
+  const R = routes(room, doors), sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), col = DISTRICTS[districtOf(sx, room.cy, sz)].col, off = X ? room.cx * CELL : room.cz * CELL, side = X ? 2 : 0, mid = (X ? room.cz : room.cx) + .5
+  for (let k = 0; k < n; k++) {
+    const s = L * (n === 1 ? .5 : k ? .74 : .26), gone = r.chance({ kept: 0, worn: .06, green: .15, foul: .22 }[cond]), tilt = r.chance({ kept: 0, worn: .1, green: .3, foul: .4 }[cond]) ? r.r(-.16, .16) : 0; if (gone) continue
+    for (const face of [1, -1]) { // face: the viewer walks towards +s (1) or -s (-1)
+      const rows = []; for (const t of R) {
+        const d = t.d, ax = d.a[0] !== d.b[0] ? 0 : 2, end = ax === (X ? 0 : 2), c = X ? 0 : 2, p = (end ? Math.max(d.a[c], d.b[c]) : d.a[c] + .5) * CELL - off, ahead = (p - s) * face; if (ahead < .8 || rows.length >= 3) continue
+        let a = '↑'; if (!end && ahead < 9) { const o = Math.floor(d.a[side]) === Math.floor(mid) ? d.b : d.a, right = (X ? 1 : -1) * face; a = (o[side] + .5 - mid) * right > 0 ? '→' : '←' }
+        rows.push([a, t.name])
+      }
+      if (!rows.length) continue
+      g.push(); X ? g.move(s, 0, D / 2).rotY(-face * Math.PI / 2) : g.move(W / 2, 0, s).rotY(face > 0 ? Math.PI : 0); g.rotZ(tilt); const h = .2, w = Math.max(...rows.map(q => q[1].length + 2)) * h * .52 + .16, top = Math.min(H - .15, 2.82)
+      const was = g.solid; g.solid = false; g.set(M.STEEL, [.9, .9, .9], { rust: .6 }).slab(-w / 2 - .02, top - rows.length * h - .03, 0, w / 2 + .02, top + .03, .025, .006); for (const q of [-w * .36, w * .36]) g.cyl([q, top, .01], [q, H + .02, .01], .008, .008, 5, false); g.solid = was
+      rows.forEach((q, i) => { const y = top - h * (i + .5); text(g, q[0] + ' ' + q[1].padEnd(Math.round((w - .16) / h / .52) - 2), 0, y, .028, h, i === 0 ? col : col.map(v => v * .75), { ink: lit ? 2 : 0, width: w }) }); g.pop()
+    }
+  }
+}

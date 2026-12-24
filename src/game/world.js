@@ -4,6 +4,7 @@ import { CELL, DECK, SECT, SM, VOID_Z, HULL_Z, hash, hashf, Rng, flick, WIN, fie
 import { roomAt, roomById, doorsOf, layout } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { Geo, M } from '../ship/geo.js'
+import { DISTRICTS, districtOf, COND, conditionOf } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
 export function toGeometry(g) {
@@ -16,14 +17,16 @@ export class World {
     this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []
     try { this.workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.onmessage = e => { w.busy = false; this.receive(e.data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear() }; return w }) } catch (e) { this.workers = null }
   }
+  live(id) { return !!this.save.lit?.[id.split(',').slice(0, 3).join()] }
+  relight(sec) { for (const [id, d] of this.rooms) if (id.startsWith(sec + ',') && !d.live) d.stale = true } // rebuilt one by one, swapped in place
   receive(d) { this.pending.delete(d.id); this.finished.push(d) }
   request(id) {
-    if (this.rooms.has(id) || this.pending.has(id)) return
-    if (!this.workers) { if (this.inline) return; this.inline = true; const o = buildRoom(roomById(id), this.R.t.density); this.receive(o); return }
-    const w = this.workers.find(w => !w.busy); if (!w) return; w.busy = true; this.pending.set(id, 1); w.postMessage([id, this.R.t.density])
+    if (this.rooms.has(id) && !this.rooms.get(id).stale || this.pending.has(id)) return
+    if (!this.workers) { if (this.inline) return; this.inline = true; const o = buildRoom(roomById(id), this.R.t.density, this.live(id)); this.receive(o); return }
+    const w = this.workers.find(w => !w.busy); if (!w) return; w.busy = true; this.pending.set(id, 1); w.postMessage([id, this.R.t.density, this.live(id)])
   }
   install(d) {
-    if (this.rooms.has(d.id)) return
+    const old = this.rooms.get(d.id); if (old) { if (!old.stale || !!d.live !== this.live(d.id)) return; this.remove(d.id) }
     const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m)
     const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
@@ -38,7 +41,7 @@ export class World {
     const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck', t: 1, target: 1 }
     if (o.leaf) {
       const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'stuck' ? .52 : s !== undefined ? s : hs % 100 < 22 ? 1 : 0; o.seed = hs
-      const r = new Rng(hs), g = new Geo(r), tint = r.pick([[.95, .9, .78], [.62, .72, .68], [.85, .6, .25], [.75, .3, .2], [.6, .64, .7]]); g.set(M.PANEL, tint, { rust: .85, grow: .6 })
+      const r = new Rng(hs), g = new Geo(r), rm = o.rb?.type === 'corridor' || !o.rb ? o.ra : o.rb, ds = DISTRICTS[districtOf(Math.floor((rm || o.rb).cx / SECT), y / DECK, Math.floor((rm || o.rb).cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.place([o.ra, o.rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .6 })
       for (let i = 0; i < 4; i++) g.slab(-w / 2, i * h / 4 + .004, -.05, w / 2, (i + 1) * h / 4 - .004, .05, .015); g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); for (const z of [-1, 1]) { g.slab(-w / 2, 0, z * .055 - .01, -w / 2 + .1, h, z * .055 + .01, .006).slab(w / 2 - .1, 0, z * .055 - .01, w / 2, h, z * .055 + .01, .006); g.slab(-w * .3, h * .62, z * .06 - .012, w * .3, h * .8, z * .06 + .012, .01); g.tube([[w / 2 - .18, .9, z * .06], [w / 2 - .18, .92, z * .11], [w / 2 - .18, 1.2, z * .11], [w / 2 - .18, 1.22, z * .06]], .012, 6); g.set(M.PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .4 }).slab(-.2, h * .42, z * .052 - .003, .2, h * .55, z * .052 + .003, .001).set(M.STEEL, [.8, .8, .8], { rust: .8 }) }
       o.mesh = new THREE.Mesh(toGeometry(g.finish()), this.R.mat); if (ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
     }

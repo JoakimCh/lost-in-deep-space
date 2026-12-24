@@ -2,7 +2,9 @@
 import { CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, cable, dangling, pipe, valve } from './props.js'
-import { doorsOf } from './layout.js'
+import { doorsOf, roomAt } from './layout.js'
+import { COND, conditionOf, DISTRICTS, districtOf, sectionName, ROOMNAME } from './plan.js'
+import { text, hangSigns } from './signs.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
 const TINTS = [[.95, .92, .8], [.62, .72, .68], [.8, .72, .5], [.6, .64, .7], [.74, .56, .44], [.85, .87, .85]]
@@ -32,23 +34,27 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   bridge: [GRATE, STEEL, ['sodium', 'warm'], {}, {}],
   reactor: [GRATE, STEEL, ['green', 'red'], { machine: 3, pipes: 4, console: 2, tank: 2 }, { reactor: 1 }],
   machinehall: [GRATE, STEEL, ['sodium', 'warm'], { machine: 4, pipes: 3, tank: 3, breaker: 1 }, { engine: 1 }],
-  garden: [DIRT, PANEL, ['cold', 'warm'], { hydro: 2, pipes: 1, tank: 1 }, { tree: 1 }]
+  garden: [DIRT, PANEL, ['cold', 'warm'], { hydro: 2, pipes: 1, tank: 1 }, { tree: 1 }],
+  station: [TREAD, PANEL, ['cold', 'warm'], {}, {}],
+  chapel: [PANEL, PANEL, ['warm', 'sodium'], { candles: 1, shelf: .3 }, { pew: 1 }],
+  cryo: [TILE, PANEL, ['cold', 'cold'], { pod: 8, console: 1, terminal: 1 }, {}]
 }
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'open1' ? [1.3, 2.25] : [1.3, 2.25]
 
-export function buildRoom(room, density = 1) {
+export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
   const r = new Rng(room.seed), g = new Geo(r), W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const st = STYLE[room.type], corr = room.type === 'corridor', big = room.h > 1
-  const T = corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = big ? 8.3 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = conditionOf(room), cond = COND[condName], district = DISTRICTS[districtOf(sx, room.cy, sz)]; g.place(cond)
+  const T = room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = big ? 8.3 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
   const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25, bridge: 1.2, overlook: 1.4 }[room.type] ?? 1
-  const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, f.growth * lushMul + (room.type === 'garden' ? .35 : 0)); return f }
+  const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, (f.growth * lushMul + (room.type === 'garden' ? .35 : condName === 'green' ? .42 : 0)) * cond.plants); f.flesh = cond.flesh; f.wet *= cond.wet; return f }
   let small = 0; const lamps = [], uses = [], surfs = [], holes = [], glowBudget = { n: 0 }
-  const accent = r.pick(TINTS), wallTint = room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.pick(TINTS)
+  const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
     g, r, H, tint2: accent, W, D,
-    lampState: (p = .6) => !r.chance(p) ? 0 : r.chance(.35) ? r.i(2, 250) : 1,
+    lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { uses.push({ t, p: g.pt(p), n: uses.length, ...data }) },
     surf(p) { surfs.push(g.pt(p)) },
@@ -100,7 +106,7 @@ export function buildRoom(room, density = 1) {
     const me = ina ? d.a : d.b, ot = ina ? d.b : d.a, lx = (me[0] - room.cx + .5) * CELL, lz = (me[2] - room.cz + .5) * CELL
     const side = ot[0] > me[0] ? 'x1' : ot[0] < me[0] ? 'x0' : ot[2] > me[2] ? 'z1' : 'z0'
     const u = side === 'z0' ? lx : side === 'z1' ? W - lx : side === 'x0' ? D - lz : lz
-    const [w, h] = holeSize(d.kind); sides[side].push({ u, w, h: Math.min(h, H), kind: d.kind }); crossing.push([lx, lz])
+    const [w, h] = holeSize(d.kind); sides[side].push({ u, w, h: Math.min(h, H), kind: d.kind, to: roomAt(...ot), ot }); crossing.push([lx, lz])
   }
   if (room.open) sides[room.open].push({ u: W / 2, w: W - 1, h: H - .5, y0: room.space ? .8 : 0, kind: 'window' })
   const frames = { z0: [0, 0, 0, W], z1: [W, D, Math.PI, W], x0: [0, D, Math.PI / 2, D], x1: [W, 0, -Math.PI / 2, D] }
@@ -119,7 +125,7 @@ export function buildRoom(room, density = 1) {
           g.set(PANEL, yel ? [1.2, .8, .2] : accent, { rust: .8 }); g.slab(a - .16, 0, 0, a, h.h + .16, T + .06, .02).slab(b, 0, 0, b + .16, h.h + .16, T + .06, .02).slab(a, h.h, 0, b, h.h + .16, T + .06, .02)
           if (H > h.h + .16) g.set(PANEL, wallTint, { rust: .55 }).slab(a - .16, h.h + .16, 0, b + .16, H, T, .01)
           g.set(TREAD, [.8, .8, .8], { rust: .7 }).slab(a, -.02, 0, b, .012, T + .1, .005)
-          g.solid = false; g.set(PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .3 }).slab(b + .24, 1.5, T + .002, b + .6, 1.68, T + .014, .003); g.solid = true
+          if (H > h.h + .42 && h.to) nameplate(h, (a + b) / 2, T + .012)
           g.hit((a + b) / 2, (h.h + H) / 2, T / 2, h.w, H - h.h, T)
         }
       }
@@ -137,11 +143,11 @@ export function buildRoom(room, density = 1) {
     const L = b - a; if (L < .08) return
     const n = Math.max(1, Math.round(L / 1.15)), w = L / n, layer = st[1] === TILE ? TILE : PANEL
     for (let i = 0; i < n; i++) {
-      const x0 = a + i * w, x1 = x0 + w, missing = w > .5 && r.chance(.13), hs = big ? [0, .3, 2.2, 4.2, 6.3, H] : [0, .28, 1.12, 2.35, H]
+      const x0 = a + i * w, x1 = x0 + w, missing = w > .5 && r.chance(.13 * cond.broken), hs = big ? [0, .3, 2.2, 4.2, 6.3, H] : [0, .28, 1.12, 2.35, H]
       for (let k = 0; k < hs.length - 1; k++) {
         const y0 = hs[k], y1 = hs[k + 1], z = T - r.r(0, .012), top = k === hs.length - 2
         if (k === 0) { g.set(STEEL, [.8, .8, .8], { rust: .8, grow: .8 }).slab(x0 + .004, y0, T - .1, x1 - .004, y1 - .006, T + .015, .012); continue }
-        if (missing && k === (i % 2) + 1 || r.chance(.035)) { // torn-off panel: guts of the ship
+        if (missing && k === (i % 2) + 1 || r.chance(.035 * cond.broken)) { // torn-off panel: guts of the ship
           for (let q = 0; q < 5; q++) { const y = r.r(y0 + .05, y1 - .05); if (q < 3) cable(c, [x0 + .02, y, T - .07], [x1 - .02, r.r(y0, y1), T - .07], r.r(-.05, .15), r.r(.008, .022), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [4, 3.2, .7]])); else pipe(c, [[x0, y, T - .08], [x1, y, T - .08]], r.r(.015, .035), [1, .8, .6]) }
           if (r.chance(.6)) dangling(c, [x0 + w * r.r(.2, .8), y0 + (y1 - y0) * .8, T - .02], (y1 - y0) * .9, r.i(2, 5)); if (r.chance(.4) && w > .7) g.push().move(x0 + w / 2, .02, T + .4).rotY(r.r(0, 3)).rotX(-1.5 + r.r(0, .1)).set(PANEL, wallTint, { rust: .9 }).slab(-w * .45, -.4, 0, w * .45, .4, .02, .008).pop()
           holes.push(g.pt([x0 + w / 2, 0, T + .1])); continue
@@ -158,10 +164,18 @@ export function buildRoom(room, density = 1) {
       }
       if (i > 0 && r.chance(corr || big ? .5 : .25)) { g.set(STEEL, [.75, .73, .7], { rust: .85 }).slab(x0 - .05, 0, T - .05, x0 + .05, H, T + .09, .018) } // rib
     }
+    if (corr && L > .5 && r.chance(condName === 'foul' ? .5 : .9)) g.set(PANEL, district.col.map(v => v * 1.9), { rust: .6 }).slab(a + .02, 1.24, T, b - .02, 1.36, T + .031, .003) // district stripe
+    if (room.main && L > 3.2 && condName !== 'foul' && r.chance(.45)) { const s = `DECK ${room.cy}  ${sectionName(sx, room.cy, sz)}`; g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab((a + b) / 2 - s.length * .052 - .12, 1.68, T, (a + b) / 2 + s.length * .052 + .12, 1.98, T + .05, .008); text(g, s, (a + b) / 2, 1.83, T + .052, .2, [.03, .035, .03], { width: s.length * .104 + .16 }) }
     // conduits
     const m = corr ? r.i(1, 4) : r.i(0, 2); for (let i = 0; i < m && L > .7; i++) { const y = (big ? 3 : 2.4) + i * .13, R = r.pick([.02, .03, .045]); pipe(c, [[a - .02, y, T + .1], [b + .02, y, T + .1]], R, r.pick([[.7, .7, .72], [1.5, .85, .55], [.55, .85, .8]])) }
-    if (L > 1.5) for (let i = r.i(0, 2); i--;) { const x = r.r(a + .3, b - .3); cable(c, [x, 2.4, T + .05], [Math.min(b, x + r.r(.4, 1.6)), 2.4, T + .05], r.r(.1, .8), r.r(.008, .02), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7]])) }
+    if (L > 1.5 && r.chance(cond.broken + .25)) for (let i = r.i(0, 2); i--;) { const x = r.r(a + .3, b - .3); cable(c, [x, 2.4, T + .05], [Math.min(b, x + r.r(.4, 1.6)), 2.4, T + .05], r.r(.1, .8), r.r(.008, .02), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7]])) }
     if (r.chance(.35)) holes.push(g.pt([r.r(a, b), 0, T + .1]))
+  }
+  function nameplate(h, x, z) { // what is behind this door
+    if (condName !== 'kept' && r.chance({ worn: .08, green: .25, foul: .3 }[condName])) return
+    const osx = Math.floor(h.ot[0] / 12), osz = Math.floor(h.ot[2] / 12); let s = h.kind === 'gate' && corr ? sectionName(osx, room.cy, osz) : h.to.type === 'corridor' ? (corr ? '' : 'WAY OUT') : ROOMNAME[h.to.type], col = h.kind === 'gate' ? DISTRICTS[districtOf(osx, room.cy, osz)].col : h.to.type === 'corridor' ? [.05, .22, .1] : district.col; if (!s) return
+    if (h.to.type !== 'corridor' && h.kind !== 'gate' && s.length < 9) s += ' ' + String(h.to.i).padStart(2, '0')
+    g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab(x - h.w / 2 - .1, h.h + .19, z - .01, x + h.w / 2 + .1, h.h + .43, z + .03, .006); text(g, s, x, h.h + .31, z + .032, .2, col, { width: h.w + .14, ink: live || condName === 'kept' ? 2 : 0 })
   }
   function windowWall(h, len) {
     const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, top = y0 + h.h - (y0 ? .6 : 0)
@@ -201,10 +215,11 @@ export function buildRoom(room, density = 1) {
       if (room.along === 'z') for (let z = 2; z < D; z += 2) g.set(STEEL, [.8, .78, .75], { rust: .85 }).slab(T, H - .14, z - .06, W - T, H, z + .06, .015)
       const alongX = room.along ? room.along === 'x' : W >= D, L = alongX ? W : D, Q = alongX ? D : W, P = (s, y, t) => alongX ? [s, y, t] : [t, y, s]
       for (let i = r.i(corr ? 3 : 1, corr ? 6 : 4); i--;) { const R = r.pick([.03, .05, .08, .13]), t = T + .15 + r.f() * (Q - 2 * T - .3); pipe(c, [P(0, H - .16 - R, t), P(L, H - .16 - R, t)], R, r.pick([[.7, .7, .72], [.7, .7, .72], [1.4, .8, .5], [.9, .5, .35], [.55, .85, .8]]), r.chance(.3) ? PANEL : STEEL) }
-      for (let i = Math.ceil(W * D / 9); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
+      for (let i = Math.ceil(W * D / 9); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (!r.chance(cond.broken)) continue; if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
     }
     for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s)
-    if (isLadder) buildLadder(); else furnish()
+    if (isLadder) buildLadder(); else if (room.type === 'station') buildStation(); else furnish()
+    if (corr) hangSigns(g, room, doors, W, D, H, condName, live || condName === 'kept', r)
   }
 
   function buildLadder() {
@@ -212,7 +227,26 @@ export function buildRoom(room, density = 1) {
     for (const x of [-.24, .24]) g.cyl([W / 2 + x, room.down ? -.2 : 0, z + .06], [W / 2 + x, y1, z + .06], .024, .024, 9); for (let y = (room.down ? -.05 : .15); y < y1; y += .3) g.cyl([W / 2 - .24, y, z + .06], [W / 2 + .24, y, z + .06], .014, .014, 8, false)
     g.solid = true; if (!room.down) g.set(STEEL).slab(hole[0], 0, hole[1] - .06, hole[2], .02, hole[1] + .3, .005)
     c.use('ladder', [W / 2, 1.2, z + .1], { up: !!room.up, down: !!room.down }); for (let i = 0; i < 3; i++) { const s = slots.length && r.chance(.6) ? 1 : 0; if (s) { const x = r.r(.7, W - .7); pipe(c, [[x, 0, .62 + r.f() * .1], [x, H, .62 + r.f() * .1]], r.r(.03, .09)) } }
-    ceilingLamp(W / 2 + 1, D / 2 + 1, .75); grow(.6)
+    for (const s of ['z0', 'z1', 'x0', 'x1']) if (!sides[s].length) inWall(s, len => { // big enough to read from the crossroads
+      const u = len / 2; text(g, 'DECK ' + room.cy, u, 2.35, T + .12, .34, [.03, .035, .03], { width: 2 })
+      if (room.up) text(g, `↑ ${room.cy + 1} ${districtOf(sx, room.cy + 1, sz).toUpperCase()}`, u, 2.02, T + .12, .2, DISTRICTS[districtOf(sx, room.cy + 1, sz)].col, { width: 2 }); if (room.down) text(g, `↓ ${room.cy - 1} ${districtOf(sx, room.cy - 1, sz).toUpperCase()}`, u, 1.78, T + .12, .2, DISTRICTS[districtOf(sx, room.cy - 1, sz)].col, { width: 2 })
+    })
+    ceilingLamp(W / 2 + 1, D / 2 + 1, .85); grow(.6)
+  }
+  function buildStation() { // a tram car waits behind the platform edge; the tunnel wall is close
+    const z0 = D - 3, x0 = W / 2 - 4.2, x1 = W / 2 + 4.2, on = condName === 'kept' || live || r.chance(.75), body = [.95, .9, .78], tr = district.col.map(v => .1 + v * 2)
+    g.set(PANEL, [1.3, .95, .2], { rust: .5 }).slab(T, 0, z0 - .28, W - T, .015, z0 - .06, .004); g.set(STEEL, [.7, .7, .7]).slab(T, -.02, z0 - .06, W - T, .03, z0, .01)
+    g.set(PANEL, body, { rust: .5 }); for (const [a, b] of [[x0, W / 2 - .8], [W / 2 + .8, x1]]) g.slab(a, .08, z0 + .05, b, 1.05, z0 + .15, .03).slab(a, 1.95, z0 + .05, b, 2.6, z0 + .15, .03)
+    g.slab(W / 2 - .8, 2.2, z0 + .05, W / 2 + .8, 2.6, z0 + .15, .03).slab(x0, 2.6, z0 + .05, x1, 2.72, D - T - .1, .05).slab(x0, .08, D - T - .2, x1, 2.6, D - T - .1, .02); for (const x of [x0, x1]) g.slab(x - .08, .08, z0 + .05, x + .08, 2.6, D - T - .1, .05)
+    g.set(PANEL, tr, { rust: .45 }); for (const [a, b] of [[x0 + .1, W / 2 - .85], [W / 2 + .85, x1 - .1]]) g.slab(a, .72, z0 + .03, b, .9, z0 + .06, .005)
+    g.set(STEEL, [1.2, 1.2, 1.2], { rust: .3 }); for (let x = x0 + 1.1; x < x1; x += 1.1) if (Math.abs(x - W / 2) > .9) g.slab(x - .03, 1.05, z0 + .06, x + .03, 1.95, z0 + .14, .01); for (const s of [-1, 1]) { g.cyl([W / 2 + s * .72, .1, z0 + .3], [W / 2 + s * .72, 2.6, z0 + .3], .018, .018, 9) }
+    g.set(TREAD, [.8, .8, .8]).slab(x0, .0, z0 + .05, x1, .1, D - T - .1, .01); g.set(FABRIC, [.3, .42, .4], { rust: 0 }); for (const s of [-1, 1]) { g.slab(W / 2 + s * 2.4 - 1.3, .38, D - T - .75, W / 2 + s * 2.4 + 1.3, .52, D - T - .22, .05).slab(W / 2 + s * 2.4 - 1.3, .55, D - T - .34, W / 2 + s * 2.4 + 1.3, 1.1, D - T - .22, .05); surfs.push(g.pt([W / 2 + s * 2.4, .53, D - T - .5])) }
+    g.hit((x0 + W / 2 - .8) / 2, 1.3, z0 + .1, W / 2 - .8 - x0, 2.6, .14); g.hit((x1 + W / 2 + .8) / 2, 1.3, z0 + .1, W / 2 - .8 - x0, 2.6, .14); for (const s of [-1, 1]) g.hit(W / 2 + s * 2.4, .4, D - T - .45, 2.6, .8, .6); for (const x of [x0 / 2, W - x0 / 2]) g.hit(x, 1, z0 + .1, x0, 2, .2)
+    g.set(LAMP, on ? LAMPCOL.warm : [.09, .085, .08], { ex: on ? 1 : 0 }).slab(x0 + .5, 2.52, D - T - 1.3, x1 - .5, 2.56, D - T - 1.2, .008); if (on) for (const s of [-1, 1]) c.lamp([W / 2 + s * 2, 2.4, D - T - 1.2], LAMPCOL.warm, 1, 7)
+    text(g, 'EREBOS TRANSIT', W / 2 - 2.5, 2.3, z0 + .02, .2, body.map(v => v * .42), { ink: 1 }); g.push().move(W / 2, 0, z0 + .02).rotY(Math.PI); text(g, sectionName(sx, room.cy, sz), 0, 2.4, 0, .26, district.col, { ink: on ? 2 : 0, width: 1.6 }); g.pop()
+    g.push().move(W / 2 - 1.15, 0, z0 - .02).rotY(Math.PI); g.set(PANEL, tr, { rust: .4 }).slab(-.16, 1, 0, .16, 1.5, .12, .02); g.set(GLOW, on ? [.1, .9, .4] : [.03, .05, .04], { ex: 1, rust: 0 }).cyl([0, 1.25, .12], [0, 1.25, .15], .05, .045, 14); c.use('tram', [0, 1.25, .2]); g.pop(); c.use('tram', [W / 2, 1.4, D - T - .8])
+    for (const x of [3.5, W - 3.5]) { g.set(PANEL, accent, { rust: .5 }).slab(x - 1, .4, .95, x + 1, .46, 1.4, .02); for (const q of [-.8, .8]) g.set(STEEL).slab(x + q - .03, 0, 1, x + q + .03, .42, 1.35, .01); g.hit(x, .25, 1.18, 2, .5, .45); surfs.push(g.pt([x, .47, 1.18])) }
+    for (const x of [4, W / 2, W - 4]) ceilingLamp(x, 2.6, .9); debris(); grow(.7)
   }
   function buildBridge() {
     const x0 = W / 2 - 1.3, x1 = W / 2 + 1.3; flat(0, 1, x0, 0, x1, D, GRATE, [1, 1, 1], { rust: .8 }); flat(-.35, 0, x0, 0, x1, D, STEEL, [.7, .7, .7], { rust: .9 }); g.hit(W / 2, -.15, D / 2, 2.8, .3, D)
@@ -246,7 +280,7 @@ export function buildRoom(room, density = 1) {
     debris(); grow(1)
   }
   function debris() {
-    const n = Math.round(W * D * .45); g.solid = false
+    const n = Math.round(W * D * .45 * cond.debris); g.solid = false
     for (let i = 0; i < n; i++) { // rubble collects along the walls
       const e = r.f(), x = e < .35 ? T + r.r(.05, .4) : e < .7 ? W - T - r.r(.05, .4) : r.r(T, W - T), z = e < .7 ? r.r(T, D - T) : r.chance(.5) ? T + r.r(.05, .4) : D - T - r.r(.05, .4); g.push().move(x, 0, z).rotY(r.r(0, 6.3)); const k = r.i(0, 7), s = r.r(.03, .13)
       if (k < 2) g.set(PANEL, wallTint, { rust: 1 }).rotX(r.r(-.12, .12)).box(0, .01, 0, s * 2.4, .012, s * 1.6, .003); else if (k === 2) g.set(STEEL, [1, .9, .8], { rust: 1 }).cyl([-s * 2, .015, 0], [s * 2, .015, 0], .014, .014, 8); else if (k < 5) g.set(DIRT, [1, 1, 1], { grow: .8 }).blob(0, 0, 0, s, s * .5, s * .8, 7, .3, true); else if (k === 5) g.set(PAPER, [1, .95, .8], { ex: r.i(0, 2) }).box(0, .004, 0, .21, .003, .29, .001); else if (k === 6) g.set(RUBBER, [1, 1, 1]).tube(curve([[0, .012, 0], [.2, .012, r.r(-.2, .2)], [.45, .012, r.r(-.3, .3)], [.8, .012, r.r(-.4, .4)]], 9), .012, 5); else g.set(STEEL, [1.3, 1.2, 1.1], { rust: .7 }).cyl([0, 0, 0], [0, .012, 0], .015, .013, 6)
@@ -283,7 +317,7 @@ export function buildRoom(room, density = 1) {
         if (r.chance(.3)) { const y = r.r(.3, H - .4); g.push().move(u, y, T).rotX(1.35); plant([0, 0, 0], r.r(.2, .45), r.pick(['shroom', 'polyp', 'shroom'])); g.pop() } g.solid = true
       }
     })
-    for (let i = Math.round(W * D * .3 * k); i--;) { const x = r.r(T, W - T), z = r.r(T, D - T), f = F(x, H, z); if (r.f() < f.wet * .9) { const L = r.r(.05, .5), w = r.r(.008, .03); g.solid = false; g.set(FLESH, [.7, .8, .4], { grow: 0, rust: 0 }).tube([[x, H, z], [x, H - .03, z], [x, H - L * .5, z], [x, H - L * .9, z], [x, H - L, z]], t => t < .1 ? w * 2.5 : t > .9 ? w * .3 : w * (t > .6 ? 1 : .5), 7); g.solid = true } }
+    for (let i = Math.round(W * D * .3 * k); i--;) { const x = r.r(T, W - T), z = r.r(T, D - T), f = growth(x, H, z); if (cond.flesh || condName === 'green' && r.chance(.3) ? r.f() < f.wet * .9 : false) { const L = r.r(.05, .5), w = r.r(.008, .03); g.solid = false; g.set(FLESH, [.7, .8, .4], { grow: 0, rust: 0 }).tube([[x, H, z], [x, H - .03, z], [x, H - L * .5, z], [x, H - L * .9, z], [x, H - L, z]], t => t < .1 ? w * 2.5 : t > .9 ? w * .3 : w * (t > .6 ? 1 : .5), 7); g.solid = true } }
   }
 
   // ---- loot & hints --------------------------------------------------------------------------
@@ -307,6 +341,6 @@ export function buildRoom(room, density = 1) {
       g.solids = saved; g.solid = wasS
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
-    return { id: room.id, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, holes, T, doors, facade: room.open && !room.space }
+    return { id: room.id, cond: condName, live, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, holes, T, doors, facade: room.open && !room.space }
   }
 }

@@ -20,6 +20,9 @@ export class Audio {
   pick() { this.noise(null, .07, .12, 2400, .8, 'bandpass', .2, .02) } beep(f = 880) { this.tone(null, .03, .07, f, f, 'square', .2) }
   knock(p, n = 3) { for (let i = 0; i < n; i++) setTimeout(() => { this.tone(p, .8, .3, 130, 85, 'triangle', 1.6); this.noise(p, .3, .05, 700, 1) }, i * 520 + (i === n - 1 ? 260 : 0)) }
   walk(p, n) { for (let i = 0; i < n; i++) setTimeout(() => { const q = [p[0] + i * .7, p[1], p[2]]; this.tone(q, .7, .14, 90, 55, 'sine', 1.4); this.noise(q, .35, .08, 600, .8, 'bandpass', 1.4) }, i * 640 + Math.random() * 40) }
+  chirp(p) { [880, 1175, 990].forEach((f, i) => this.tone(p, .06, .11, f, f * 1.01, 'square', .5, .004, i * .13)) }
+  relight(p) { this.boom(p); for (let i = 0; i < 9; i++) setTimeout(() => { this.clunk([p[0] + (i + 1) * 2.4, p[1] + 2, p[2]]); this.tone(p, .05, 1.4, 100, 100, 'sawtooth', 1, .3) }, 300 + i * 260) }
+  tram() { this.door(null); if (!this.on) return; this.noise(null, .22, 5, 160, .7, 'lowpass', .5, 1.6, 420); this.tone(null, .07, 4.6, 70, 210, 'sawtooth', .4, 1.4); this.tone(null, .03, 4.6, 420, 1260, 'sine', .8, 1.6); for (let i = 0; i < 9; i++) setTimeout(() => { this.noise(null, .16, .06, 500, 1); this.noise(null, .12, .06, 420, 1) }, 900 + i * 430 - i * i * 12) }
   creak(p) { const f = 60 + Math.random() * 120; for (let i = 0; i < 3; i++) this.tone(p, .22, 1.2 + Math.random() * 2, f * (1 + i * 1.51), f * (.8 + i * 1.4), i ? 'sine' : 'sawtooth', 1.6, .4, i * .13) }
   boom(p) { this.tone(p, 1, 3.5, 48, 26, 'sine', 2, .02); this.noise(p, .4, 1.8, 180, .6, 'lowpass', 2, .01) }
   update(dt, s) { // s: {p, yaw, hum, hollow, wet, power}

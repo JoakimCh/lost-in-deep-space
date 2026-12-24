@@ -1,5 +1,6 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
 import { hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
+import { DISTRICTS, districtOf, isStation } from './plan.js'
 
 export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
 export const sectorExists = (sx, sy, sz) =>
@@ -7,46 +8,30 @@ export const sectorExists = (sx, sy, sz) =>
 export const isBridge = (sx, sy) => ((sx % 8) + 8) % 8 === 0 && sy % 10 === 5
 export const BRIDGE_CX = 5
 
-const DISTRICTS = {
-  habitat: { quarters: 6, washroom: 2, galley: 2, lounge: 2, closet: 2, storage: 1, utility: 1 },
-  medical: { medbay: 5, lab: 3, washroom: 1, office: 2, storage: 2, utility: 1 },
-  engineering: { engine: 4, utility: 4, workshop: 3, control: 2, storage: 2, server: 1 },
-  science: { lab: 4, server: 3, office: 2, control: 2, hydro: 2, storage: 1 },
-  farm: { hydro: 7, storage: 2, utility: 2, galley: 1, lab: 1 },
-  cargo: { storage: 6, workshop: 2, utility: 2, office: 1, engine: 1 },
-  command: { control: 4, office: 3, server: 3, quarters: 2, lounge: 1 }
-}
-export const districtOf = (sx, sy, sz) => (sx >> 1) === 0 && (sy >> 2) === 6 && sz === VOID_Z ? 'habitat' :
-  Object.keys(DISTRICTS)[hash(sx >> 1, sy >> 2, sz, 77) % 7]
+export const MAIN = 5 // every deck has a main street along the ship at z cell 5, crossed by streets at x cell 5
 
-// Ladder between deck sy and sy+1 in this sector (or null). Some run through 8 decks as one deep shaft.
+// Ladder between deck sy and sy+1 (or null). Always at the crossroads, so there is one place to look.
+// Some run through 8 decks as one deep shaft.
 function ladder(sx, sy, sz) {
   if (inVoid(sz) || !sectorExists(sx, sy, sz) || !sectorExists(sx, sy + 1, sz)) return null
-  if (hashf(sx, sy >> 3, sz, 21) < .4 && (sy & 7) !== 7) {
-    const h = hash(sx, sy >> 3, sz, 22)
-    return { x: 5 + (h & 1), z: 3 + ((h >> 3) % 6) }
-  }
-  if (hashf(sx, sy, sz, 23) > .62) return null
-  const h = hash(sx, sy, sz, 24)
-  return { x: ((sy & 1) ? 8 : 2) + (h & 1), z: 3 + ((h >> 3) % 6) }
+  if (hashf(sx, sy >> 3, sz, 21) < .4 && (sy & 7) !== 7) return { x: 4, z: 4 }
+  if (hashf(sx, sy, sz, 23) > .7 && !(sx === 0 && sz === VOID_Z)) return null
+  return sy & 1 ? { x: 4, z: 6 } : { x: 6, z: 4 }
 }
-// Two-deck hall whose lower deck is even.
+// Two-deck hall whose lower deck is even, in one of the four blocks between the streets.
 function hall(sx, sy, sz) {
   if (sy & 1 || inVoid(sz) || !sectorExists(sx, sy + 1, sz) || hashf(sx, sy, sz, 31) > .42) return null
-  const r = new Rng(hash(sx, sy, sz, 32)), w = r.i(3, 6), d = r.i(3, 5)
-  const x = r.i(1, 11 - w), z = r.i(3, 9 - d)
-  for (let k = -1; k <= 2; k++) {
-    const l = ladder(sx, sy + k, sz)
-    if (l && l.x >= x && l.x < x + w && l.z >= z && l.z < z + d) return null
-  }
-  return { x, z, w, d, seed: hash(sx, sy, sz, 33) }
+  const r = new Rng(hash(sx, sy, sz, 32)), east = r.chance(.6), south = r.chance(.6)
+  if (east && south && (isStation(sx, sy, sz) || isStation(sx, sy + 1, sz))) return null
+  const w = east ? r.i(3, 5) : r.i(3, 4), d = south ? r.i(3, 4) : 3
+  return { x: east ? 7 : 4 - w, z: south ? 6 : 2, w, d, seed: hash(sx, sy, sz, 33) }
 }
 // Which cell along a shared sector edge has the corridor crossing (or -1). axis 0: +x edge, 1: +z edge.
 function edge(sx, sy, sz, axis) {
   const nx = sx + (axis === 0), nz = sz + (axis === 1)
   if (!sectorExists(sx, sy, sz) || !sectorExists(nx, sy, nz) || inVoid(sz) || inVoid(nz)) return -1
-  if (hashf(sx, sy, sz, 41 + axis) > .88) return -1
-  return 2 + hash(sx, sy, sz, 43 + axis) % 8
+  if (hashf(sx, sy, sz, 41 + axis) > (axis ? .88 : .95)) return -1
+  return axis === 0 || hashf(sx, sy, sz, 45) < .55 ? MAIN : 2 + hash(sx, sy, sz, 43 + axis) % 8
 }
 
 const cache = new Map()
@@ -100,29 +85,36 @@ function makeLayout(sx, sy, sz) {
       for (let b = 0; b < H.d; b++) for (let a = 0; a < H.w; a++) L.grid[at(H.x + a, H.z + b)] = -2
     } else add(new Rng(H.seed).pick(['reactor', 'garden', 'machinehall', 'garden']), H.x, H.z, H.w, H.d, { h: 2 })
   }
+  if (isStation(sx, sy, sz)) add('station', 7, 6, 5, 2)
   const bridge = isBridge(sx, sy)
   const voidSide = sz === VOID_Z ? 0 : sz === -VOID_Z - 1 ? 1 : -1
   if (voidSide >= 0 && (bridge || rng.chance(.7))) {
-    const x = bridge ? 4 : rng.i(3, 5), z = voidSide ? N - 2 : 0
+    const x = 4, z = voidSide ? N - 2 : 0
     const r = add('overlook', x, z, 4, 2, { open: voidSide ? 'z1' : 'z0', bridge })
     if (bridge) r.doors.push(door(BRIDGE_CX, voidSide ? N - 1 : 0, BRIDGE_CX, voidSide ? N : -1, 'door'))
   }
   const hullSide = sz === HULL_Z ? 1 : sz === -HULL_Z - 1 ? 0 : -1
   if (hullSide >= 0 && rng.chance(.55))
-    add('observation', rng.i(2, 6), hullSide ? N - 2 : 0, 3, 2, { open: hullSide ? 'z1' : 'z0', space: true })
+    add('observation', 4, hullSide ? N - 2 : 0, 3, 2, { open: hullSide ? 'z1' : 'z0', space: true })
 
   // 2. corridors: random-cost shortest paths from every sector edge to a hub
   const cost = new Float32Array(N * N); for (let i = 0; i < cost.length; i++) cost[i] = 1 + rng.f() * 2.2
+  for (let i = 0; i < N; i++) { cost[MAIN * N + i] = .15; cost[i * N + MAIN] = .3 } // streets are the easy way through; everything else wanders
   const ends = []
   const eW = edge(sx - 1, sy, sz, 0), eE = edge(sx, sy, sz, 0), eN = edge(sx, sy, sz - 1, 1), eS = edge(sx, sy, sz, 1)
   if (eW >= 0) ends.push([0, eW, -1, eW]); if (eE >= 0) ends.push([N - 1, eE, N, eE])
   if (eN >= 0) ends.push([eN, 0, eN, -1]); if (eS >= 0) ends.push([eS, N - 1, eS, N])
   const corr = new Uint8Array(N * N), free = (x, z) => x >= 0 && z >= 0 && x < N && z < N && L.grid[at(x, z)] === -1
-  let hub = null
+  let hub = free(MAIN, MAIN) ? [MAIN, MAIN] : null
   for (let t = 0; t < 60 && !hub; t++) { const x = rng.i(3, 8), z = rng.i(3, 8); if (free(x, z)) hub = [x, z] }
   if (!hub) for (let i = 0; i < N * N && !hub; i++) if (L.grid[i] === -1) hub = [i % N, i / N | 0]
   corr[at(...hub)] = 1
   if (!ends.length) ends.push([hub[0], free(hub[0], hub[1] + 1) ? hub[1] + 1 : hub[1], null])
+  if (voidSide >= 0 && L.rooms.some(r => r.type === 'overlook')) ends.push([MAIN, voidSide ? N - 3 : 2, null]) // always a street to the view
+  if (hullSide >= 0 && L.rooms.some(r => r.type === 'observation')) ends.push([MAIN, hullSide ? N - 3 : 2, null])
+  for (let i = rng.i(1, 3); i--;) { // back alleys
+    const x = rng.i(0, 11), z = rng.i(0, 11); if (free(x, z)) ends.push([x, z, null])
+  }
   for (const e of ends) {
     const dist = new Float32Array(N * N).fill(1e9), prev = new Int16Array(N * N).fill(-1), done = new Uint8Array(N * N)
     if (!free(e[0], e[1])) { e[2] = null; continue }
@@ -147,12 +139,12 @@ function makeLayout(sx, sy, sz) {
     while (z + d < N && corr[at(x, z + d)] && !taken[at(x, z + d)]) d++
     if (w >= d) d = 1; else w = 1
     for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) taken[at(x + a, z + b)] = 1
-    add('corridor', x, z, w, d, { along: w >= d ? 'x' : 'z' })
+    add('corridor', x, z, w, d, { along: w >= d ? 'x' : 'z', main: (d === 1 && w > 2 && z === MAIN) || (w === 1 && d > 2 && x === MAIN) })
   }
   const nCorr = L.rooms.length
 
   // 3. fill the rest with rooms
-  const table = DISTRICTS[L.district]
+  const table = { ...DISTRICTS[L.district].rooms }, fav = rng.weighted(table); table[fav] *= 2.2 // each sector leans towards one trade
   for (const i of rng.shuffle([...Array(N * N).keys()])) if (L.grid[i] === -1) {
     let x0 = i % N, z0 = i / N | 0, x1 = x0, z1 = z0
     const tw = rng.i(1, 4), td = rng.i(1, 4)
@@ -170,6 +162,8 @@ function makeLayout(sx, sy, sz) {
     add(w * d === 1 ? rng.pick(['closet', 'shaftroom', 'washroom']) : rng.weighted(table), x0, z0, w, d)
   }
 
+  if (sx === 0 && sy === 25 && sz === VOID_Z) { const q = L.rooms.find(r => r.type === 'quarters' && r.w * r.d >= 2 && r.w * r.d <= 6); if (q) q.kept = 1 }
+
   // 4. doors: spanning tree over adjacency, plus a few loops
   const par = L.rooms.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]))
   const cand = []
@@ -185,10 +179,11 @@ function makeLayout(sx, sy, sz) {
   cand.sort((p, q) => (q[6] - p[6]) || p[7] - q[7])
   for (const [a, b, ax, az, bx, bz, both] of cand) {
     const fa = find(a), fb = find(b)
+    const st = L.rooms[a].type === 'station' || L.rooms[b].type === 'station'; if (st && !(L.rooms[a].type === 'corridor' || L.rooms[b].type === 'corridor')) continue
     if (fa === fb && !both && !rng.chance(.05)) continue
     par[fa] = fb
     const lad = L.rooms[a].type === 'ladder' || L.rooms[b].type === 'ladder'
-    door(ax, az, bx, bz, both ? 'open' : lad ? 'open1' : rng.weighted({ door: 7, open1: 2, stuck: 1.6 }))
+    door(ax, az, bx, bz, both || L.rooms[a].type === 'station' || L.rooms[b].type === 'station' ? 'open' : lad ? 'open1' : rng.weighted({ door: 7, open1: 2, stuck: 1.6 }))
   }
   for (const e of ends) if (e[2] !== null) door(e[0], e[1], e[2], e[3], 'gate')
   return L
@@ -213,7 +208,7 @@ export function doorsOf(room) {
     for (const d of layout(sx + dx, room.cy, sz + dz).doors) if (inside(d.a) || inside(d.b)) if (!out.has(d.key)) out.set(d.key, d)
   return room._doors = [...out.values()]
 }
-export function startRoom() { // begin in quarters on a bridge deck, close to the Hollow
-  const L = layout(0, 25, VOID_Z)
-  return L.rooms.find(r => r.type === 'quarters' && r.w * r.d >= 2) || L.rooms.find(r => r.w * r.d >= 4 && r.h === 1 && r.type !== 'corridor')
+export function startRoom() { // begin in quarters on a bridge deck, close to the Hollow and a tram stop
+  const L = layout(0, 25, VOID_Z), c = L.rooms.filter(r => r.type === 'quarters' && r.w * r.d >= 2 && r.w * r.d <= 6)
+  return c[0] || L.rooms.find(r => r.w * r.d >= 4 && r.h === 1 && r.type !== 'corridor')
 }

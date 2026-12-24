@@ -1,5 +1,6 @@
 import { Rng, hash, SECT } from '../ship/core.js'
 import { layout } from '../ship/layout.js'
+import { sectionName } from '../ship/plan.js'
 const FIRST = ['Ines', 'Tomas', 'Oyelaran', 'Mirek', 'Sunniva', 'Dao', 'Halvard', 'Priya', 'Anselm', 'Yuki', 'Corvin', 'Leila', 'Bram', 'Noor', 'Eskil', 'Wren'], LAST = ['Vahl', 'Okonjo', 'Lindqvist', 'Marsh', 'Tanaka', 'Reyes', 'Aurdal', 'Sethi', 'Kowal', 'Brandt', 'Achterberg', 'Ilves']
 const NOTES = [
   'Deck seals at the aft end are holding, but I can hear them. Metal should not breathe. I have stopped mentioning it at the briefings, because there are no more briefings.',
@@ -21,15 +22,21 @@ const NOTES = [
   'Do not cut the red vines by the reactor hall. They are warm. The wall behind them is not there any more.',
   'I have started leaving a cup out. It is stupid. But this morning it was washed.',
   'The ring stopped turning on a Tuesday. We heard it for a week, slowing down.',
+  'The caretakers still do their rounds on some decks. They mop around you. {n} says they only keep the places they can still get to, and the list is getting shorter.',
+  'Do not take the wet corridor. The signs there are right, but the floor is not. I lost a boot and I did not go back for it.',
+  'Fused the section board on our level and every lamp in it came on at once. We had forgotten the walls were yellow.',
+  'The streets run straight and the ladders are at the crossings. If you are lost, walk until you find a street. That is the whole trick.',
+  'Trams still run. Nobody has worked the depot since year 40. I ride them end to end when I cannot sleep.',
+  'Pod 6 opened from the inside. The log says it was never occupied.',
   'To whoever takes my bunk: the third panel from the door is loose, and it is a good place for the things you do not want to look at.'
 ]
 const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   user: maint', 'Last login: 3 hours ago   user: ----', 'Last login: 112 years ago   user: {n}', 'Last login: 91 years ago   user: {n}', 'Last login: 104 years ago   user: {n}', 'Last login: 88 years ago   user: {n}']
 export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
 export function note(seed) { const r = new Rng(hash(seed, 7)); return { who: person(r), year: r.i(38, 97), text: r.pick(NOTES).replace(/\{n\}/g, person(r)) } }
 export const lastLogin = seed => { const r = new Rng(hash(seed, 8)); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
-const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', reactor: 'R', machinehall: 'E', garden: 'H' }
+const CH = { corridor: '.', quarters: 'q', washroom: 'w', galley: 'G', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', reactor: 'R', machinehall: 'E', garden: 'H' }
 export function map(room, p) { // the player's sector, drawn from the same function that builds it
   const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), out = [], px = Math.floor(p[0] / 4) - sx * SECT, pz = Math.floor(p[2] / 4) - sz * SECT
   for (let z = 0; z < SECT; z++) { let s = '  '; for (let x = 0; x < SECT; x++) { const i = L.grid[z * SECT + x]; s += (x === px && z === pz ? '@' : i === -2 ? 'H' : i < 0 ? ' ' : CH[L.rooms[i].type] || '?') + ' ' } out.push(s) }
-  return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${(L.district || 'hollow').toUpperCase()}`, '', ...out, '', '. corridor  # ladder  U/E machines  G galley', 'M medical   q bunks   O window      H hall', 'Your position: @']
+  return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G galley', 'M medical   q bunks   O window      H hall   T tram', 'Your position: @']
 }

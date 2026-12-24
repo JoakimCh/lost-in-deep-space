@@ -3,7 +3,7 @@
 import { VOX } from './core.js'
 export const M = {
   PANEL: 0, STEEL: 1, RUST: 2, TREAD: 3, GRATE: 4, RUBBER: 5, MOSS: 6, FLESH: 7, BARK: 8, FABRIC: 9, TILE: 10, DIRT: 11,
-  LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19
+  LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19, SIGN: 20
 }
 const V = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
@@ -21,12 +21,14 @@ export class Geo {
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] // columns x,y,z,t
     this.stack = []; this.set(M.STEEL)
     this.solids = []; this.colliders = []; this.solid = true; this.collide = false
+    this.kr = this.kg = 1; this.dirt = 48 // condition of the place: scales rust and growth; dirt goes into normal.w (negative: flesh)
   }
   set(layer, tint = [1, 1, 1], o = {}) {
     this.c = [...tint.map(v => Math.min(255, v * 63.75)), (o.ao ?? 1) * 255] // tints are stored /4 so paint can be brighter than its base
-    this.k = [layer, (o.rust ?? .5) * 255, (o.grow ?? .5) * 255, o.ex ?? 0]; this.tint = tint
+    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? .5) * 255 * (this.kg ?? 1)), o.ex ?? 0]; this.tint = tint
     return this
   }
+  place(c) { this.kr = c.rust; this.kg = c.grow; this.dirt = Math.round(Math.min(127, c.grime * 64)) * (c.flesh ? -1 : 1); return this }
   push() { this.stack.push(this.m.slice()); return this }
   pop() { this.m = this.stack.pop(); return this }
   move(x, y, z) { const m = this.m; for (let i = 0; i < 3; i++) m[9 + i] += m[i] * x + m[3 + i] * y + m[6 + i] * z; return this }
@@ -52,7 +54,7 @@ export class Geo {
     q[i * 3 + 2] = m[2] * p[0] + m[5] * p[1] + m[8] * p[2] + m[11]
     w[i * 4] = (m[0] * n[0] + m[3] * n[1] + m[6] * n[2]) * 127
     w[i * 4 + 1] = (m[1] * n[0] + m[4] * n[1] + m[7] * n[2]) * 127
-    w[i * 4 + 2] = (m[2] * n[0] + m[5] * n[1] + m[8] * n[2]) * 127
+    w[i * 4 + 2] = (m[2] * n[0] + m[5] * n[1] + m[8] * n[2]) * 127; w[i * 4 + 3] = this.dirt
     this.uv[i * 2] = u; this.uv[i * 2 + 1] = v
     this.col.set(this.c, i * 4); this.mat.set(this.k, i * 4)
     return i
@@ -191,5 +193,5 @@ export function curve(pts, n) { // Catmull-Rom resample
 }
 // average albedo per layer, for the voxel light field
 export const LAYER_RGB = [[.42, .43, .40], [.16, .16, .17], [.28, .13, .06], [.2, .2, .2], [.1, .1, .1], [.04, .04, .04], [.07, .12, .03], [.22, .09, .07], [.14, .1, .07], [.25, .23, .2], [.5, .52, .5], [.1, .075, .05],
-  [.08, .16, .04], [.02, .1, .04], [.7, .7, .7], [.5, .5, .5], [.1, .08, .07], [.1, .3, .25], [0, 0, 0], [.5, .46, .36]]
+  [.08, .16, .04], [.02, .1, .04], [.7, .7, .7], [.5, .5, .5], [.1, .08, .07], [.1, .3, .25], [0, 0, 0], [.5, .46, .36], [.2, .2, .18]]
 export { VOX }
