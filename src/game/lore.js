@@ -32,7 +32,7 @@ const NOTES = [
   'We thought it came in with the grain. {n} thought it was the grain.',
   'The big one lays by the wall furthest from the lamp. Kill her first. The small ones only know what she knows.',
   'Twelve rounds, eleven of them. I closed the door and said it was a tie.',
-  'The bells still ring the watches. I get up for the first one and make the bed. It helps to be late for something.',
+  'I still get up for first watch and make the bed. Nobody calls it any more. It helps to be late for something.',
   'Pod 6 opened from the inside. The log says it was never occupied.',
   'To whoever takes my bunk: the third panel from the door is loose, and it is a good place for the things you do not want to look at.'
 ]

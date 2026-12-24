@@ -72,7 +72,7 @@ export class ShipMap {
 
 const size = (cv, w, h) => { const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } return d }
 export class MiniMap {
-  constructor(map, onOpen) { this.map = map; this.span = 44; this.place = $('div', { id: 'place' }); this.cv = $('canvas'); this.el = $('button', { id: 'mini', ariaLabel: 'Open map', onclick: onOpen }, this.cv) }
+  constructor(map, onOpen) { this.map = map; this.span = 44; this.place = $('div', { id: 'place' }); this.cv = $('canvas'); this.el = $('button', { id: 'mini', ariaLabel: 'Open map, bag and settings', onclick: onOpen }, this.cv) }
   update(cur) { const w = this.cv.clientWidth; if (!w) return; if (cur) { const big = cur.type === 'corridor' || cur.type === 'bridge' ? 46 : Math.max(17, Math.min(48, Math.max(cur.w, cur.d) * CELL * 1.25 + 9)); this.span += (big - this.span) * .18; const sx = Math.floor(cur.cx / SECT), sz = Math.floor(cur.cz / SECT), t = `Deck ${cur.cy}\n${cur.type === 'bridge' ? 'The Hollow' : sectionName(sx, cur.cy, sz)}`; if (t !== this.pt) this.place.innerText = this.pt = t } const d = size(this.cv, w, w), p = this.map.pl.p, W = this.cv.width; this.map.draw(this.cv.getContext('2d'), W, W, { cx: p[0], cz: p[2], k: W / this.span, rot: this.map.pl.yaw, deck: Math.round(p[1] / DECK), letters: d * .92 }) }
 }
 export function mapPanel(ui, map, onClose) {

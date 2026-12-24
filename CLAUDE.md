@@ -40,3 +40,8 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 ## Story
 - He wakes from cryo-sleep long after everybody else and does not know what happened.
 - **Why is unknown, for now.** Do not decide it, and do not hint at an accident or at somebody's decision, until the owner says so.
+
+## Interface rules
+- As little on screen as possible. Touch shows lamp and crouch; the hand button appears only when something can be used, the gun button only once he owns a gun, and fire takes the corner only while a gun is out. Vitals stay hidden until one is under 45 or just jumped.
+- Anything new goes in the one menu (`game.menu(tab)`: map, bag, notes, settings), not on the HUD.
+- No bells or watch announcements.

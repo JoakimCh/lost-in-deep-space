@@ -52,7 +52,7 @@ Bleak, slow and strangely beautiful. There is no quest marker, and danger is loc
 - **Moods.** `moodOf()` gives each section its own lighting (amber, bright, alarm red, dying, dark), and some rooms ignore it. There is no day or night.
 - **Secrets** (`secrets()` in `layout.js`): crawl hatches, dead doors that take a battery, and hideouts, which are lockers whose only way in is a hatch. They use their own random stream, so they never move a wall.
 - **Insects** (`insects.js`) are instanced decoration tied to lamps and room condition. Crickets go quiet when you are hunted.
-- **Ship time.** Bells ring the watches, frames are numbered from the stern, the engines are louder aft, and the hull shifts now and then.
+- **Ship time.** There are no bells and no announcements (the owner had them removed). Frames are numbered from the stern, the engines are louder aft, and the hull shifts now and then.
 - `signs.js` hangs direction boards and names doors. Arrows are computed by searching the real doors, so they are always right.
 - **Section boards** take one fuse and relight a section for good (rooms are rebuilt in the background and swapped in place). **Trams** link stops along both sides of the Hollow every four sectors and every five decks. **Caretakers** are why kept places are still kept.
 - Shared edges are hashed from both sides, so any sector can be generated alone and still fit its neighbours.

@@ -90,10 +90,8 @@ export class Game {
   }
   hurt(n, from) { const s = this.save; if (s.safe) return; s.health = clamp(s.health - n); this.ui.hurt(); this.shake = Math.max(this.shake, n > 15 ? .9 : .4); const P = this.pl.p, d = Math.hypot(P[0] - from[0], P[2] - from[2]) || 1; this.pl.v[0] += (P[0] - from[0]) / d * n * .16; this.pl.v[2] += (P[2] - from[2]) / d * n * .16; if (s.health < 30 && !this.low) { this.low = 1; this.ui.say('Your sleeve is wet. A med kit would help.', 5) } }
   kick(a) { if (this.kt > 0) return; this.kt = .7; this.audio.thud(a.p); this.shake = Math.max(this.shake, .15); this.brood.hurt(a, a.big ? 5 : 14, this.pl.p) }
-  // ---- the ship as a ship: bells, watches, and a hull that still moves
+  // ---- a hull that still moves
   watch(dt) {
-    const s = this.save, h = s.hours % 24, w = h < 6 || h >= 22 ? 2 : h < 14 ? 0 : 1;
-    if (this.wt !== undefined && w !== this.wt && s.ship.power > 5) { this.audio.bell([2, 4, 8][w]); this.ui.say(['FIRST WATCH. BREAKFAST IS SERVED IN ALL MESS HALLS.', 'SECOND WATCH. ALL SECTIONS REPORT.\nNobody does.', 'THIRD WATCH. PLEASE KEEP YOUR VOICES DOWN IN THE CORRIDORS.'][w], 7) } this.wt = w
     if ((this.quakeT -= dt) < 0) { this.quakeT = 260 + Math.random() * 420; this.shake = 1.4; this.audio.boom(null); this.audio.creak(null); this.dip = 2.5; if (Math.random() < .5) this.ui.say(['Something the size of a street shifts in the hull.', 'The whole deck leans, a finger’s width, and comes back.', 'Dust falls in a line where the frames meet.'][Math.random() * 3 | 0]) } this.dip = Math.max(0, (this.dip || 0) - dt); this.kt = Math.max(0, (this.kt || 0) - dt)
   }
   catchRat(a) { const ok = Math.random() < (this.pl.crouch ? .8 : .33); this.audio.squeak(a.p); if (ok) { this.fauna.rats.list = this.fauna.rats.list.filter(x => x !== a); this.give('rat'); this.ui.say(['You are quick. It is over at once.', 'Got it. Your hands have learned this.', 'A thin one. It will do.'][Math.random() * 3 | 0]) } else { a.st = 'flee'; a.tg = a.home; this.ui.say('Too fast.', 2) } }
@@ -115,7 +113,7 @@ export class Game {
     if (u.t === 'sump') return this.sump(u)
     if (u.t === 'pad') return this.pad(u)
     if (u.t === 'look') return { label: u.label, f: () => { const k = 'look_' + u.what, L = LOOKS[u.what] || [''], n = s.felt[k] = (s.felt[k] || 0) + 1; let t = L[(n - 1) % L.length]; if (u.what === 'valve') { A.creak(u.w); const q = [u.w[0], u.w[1] - 9, u.w[2] + 4]; setTimeout(() => A.knock(q, 3), 2600) } else if (u.what === 'clock' || u.what === 'clocks') A.tick(u.w, .2); if (u.what === 'model') { const r = u.room.room, a = (r.cx / 12 / SX + 1) / 2, d = r.cy / DECKS; t = `The red light is ${a < .2 ? 'near the stern' : a < .42 ? 'aft of the middle' : a < .58 ? 'close to the middle' : a < .8 ? 'forward of the middle' : 'near the bow'}, on the ${r.cz > 0 ? 'starboard' : 'port'} side, ${d < .2 ? 'down by the keel' : d < .42 ? 'below the middle deck' : d < .58 ? 'halfway up' : d < .8 ? 'above the middle deck' : 'up under the back of the ship'}.\n` + (n > 1 ? 'You check. It has moved with you.' : 'That is you.') } say(t, 9) } }
-    if (u.t === 'radio') return { label: 'Radio', sub: this.t < this.radioT ? 'Playing' : '', f: () => { if (this.t < this.radioT) return say('You let it play.'); this.radioT = this.t + 21; A.clunk(u.w); A.radio(u.w); s.rest = clamp(s.rest + 4); say(['The needle finds something by itself. A slow tune, with a lot of sea in it.', 'The same tune. There is no station that could be sending it.'][Math.min(1, s.felt.radio | 0)], 7); s.felt.radio = 1 } }
+    if (u.t === 'radio') return { label: u.juke ? 'Jukebox' : 'Radio', sub: this.t < this.radioT ? 'Playing' : '', f: () => { if (this.t < this.radioT) return say('You let it play.'); this.radioT = this.t + 21; A.clunk(u.w); A.radio(u.w); s.rest = clamp(s.rest + 4); say(['The needle finds something by itself. A slow tune, with a lot of sea in it.', 'The same tune. There is no station that could be sending it.'][Math.min(1, s.felt.radio | 0)], 7); s.felt.radio = 1 } }
     if (u.t === 'phone') return { label: 'Pick up the red one', f: () => { const n = s.felt.phone = (s.felt.phone || 0) + 1; A.clunk(u.w); if (n % CALLS.length === 1) A.tone(null, .05, 3, 425, 425, 'sine', .1); else A.noise(null, .03, 3, 1800, .7, 'bandpass', .1, .4); if (n > 1) s.hints++; this.ringT = 0; say(CALLS[(n - 1) % CALLS.length], 9) } }
     if (u.t === 'lift') return { label: 'Lift', sub: this.lg ? 'Moving' : s.ship.power < 6 ? 'No power' : 'Choose a deck', f: () => this.liftMenu(u) }
     if (u.t === 'den') { const v = s.dens[u.room.id]; return v?.left ? { label: 'The can you left', f: () => say('It stands beside the candle. You leave it there.') } : { label: 'Leave some food', sub: s.inv.can > 0 ? 'One can, beside the candle' : 'You have no can to spare', f: () => { if (!(s.inv.can > 0)) return say('Supper for one, and nothing you can add to it.'); s.inv.can--; const q = s.dens[u.room.id] ||= { h: s.hours, n: 0 }; q.left = 1; A.pick(); say('You put a can beside the candle, label out.', 6) } } }
@@ -234,9 +232,15 @@ export class Game {
   }
   use() { if (this.paused) return; const t = this.find(); t?.f() }
   toggleLamp() { if (this.paused) return; this.lampOn = !this.lampOn; this.audio.clunk([this.pl.p[0], this.pl.p[1] + 1, this.pl.p[2]]) }
-  openMap() { if (this.paused) return this.ui.close(); this.freeze(); mapPanel(this.ui, this.map, this.resume) }
-  dev() { this.ui.close(); this.freeze(); devPanel(this.ui, this, () => { if (!this.going) this.resume() }) }
-  bag() { if (this.paused) return this.ui.close(); this.freeze(); this.ui.bag(this, k => this.consume(k)) }
+  // One menu for everything that is not walking: map, bag, notes, settings. Changing tab keeps the game stopped.
+  menu(tab) {
+    const ui = this.ui, go = t => { ui.swap = 1; ui.close(); ui.swap = 0; ui.nav = { tabs: [['map', 'Map'], ['bag', 'Bag'], ['notes', 'Notes'], ['set', 'Settings']], cur: t, go }; const done = () => { ui.nav = null; if (!ui.swap) this.resume() }
+      if (t === 'map') mapPanel(ui, this.map, done); else if (t === 'bag') ui.bag(this, k => this.consume(k), done); else if (t === 'notes') ui.notes(this, done); else ui.settings(this, done) }
+    if (this.paused) { if (!ui.nav) return ui.close(); if (ui.nav.cur === tab) return ui.close(); return go(tab) } this.freeze(); go(tab)
+  }
+  openMap() { this.menu('map') }
+  dev() { this.ui.nav = null; this.ui.swap = 1; this.ui.close(); this.ui.swap = 0; this.ui.nav = null; this.freeze(); devPanel(this.ui, this, () => { if (!this.going) this.resume() }) }
+  bag() { this.menu('bag') }
   update(dt) {
     const s = this.save, R = this.R, P = this.pl.p, w = this.w, A = this.audio; this.t += dt; const h = dt / 150; this.fade += (this.fadeTo - this.fade) * Math.min(1, dt * 1.6)
     const inp = this.input?.poll() || { x: 0, y: 0 }, here = w.rooms.get(w.cur?.id), deep = here?.wet && P[1] < here.org[1] + .2 ? w.level(here) : 0, weak = (s.health < 30 || s.rest < 8 ? .7 : 1) / (1 + deep * 2.2), o = [...P]; this.pl.minH = deep > .4 ? deep + .38 : 0; if (!this.paused) this.pl.update(dt, inp, weak); w.update(P, dt, R.camera); this.pl.camera(R.camera, R.O, this.t); if (this.shake > .01) { this.shake *= Math.exp(-dt * 1.7); const k = this.shake, c = R.camera; c.position.y += Math.sin(this.t * 31) * .012 * k; c.rotation.z += Math.sin(this.t * 7.3) * .012 * k; c.rotation.x += Math.sin(this.t * 23) * .005 * k; c.updateMatrixWorld() } if (s.asleep && !this.paused) this.waking(dt); const cur = w.cur, f = field(P[0], P[1], P[2]), cn = this.condAt(); f.growth *= cn.plants; f.wet = Math.min(1, f.wet * cn.wet * 1.2 + deep * 3); R.env.wade = (R.env.wade || 0) + ((deep > .05 ? Math.min(1, this.pl.moving / 1.4) : 0) - (R.env.wade || 0)) * Math.min(1, dt * 3)
@@ -255,7 +259,7 @@ export class Game {
     } else this.ui.target(null)
     const snd = deep > .05 && this.pl.moving > .4 ? 1.2 : this.pl.crouch ? .25 : this.pl.moving > 2.5 ? 1.5 : this.pl.moving > .4 ? .8 : .3; if (!this.paused) this.brood.update(dt, snd); this.arms.update(this.paused ? 0 : dt)
     if (!this.paused) this.insects.update(dt, snd, this.lampOn ? p => this.beamHits(p) : null, this.lampOn, this.brood.danger)
-    this.ui.vitals(s); this.fauna.update(dt, this.pl.crouch ? .25 : this.pl.moving > 2.5 ? 1.3 : this.pl.moving > .4 ? .8 : .35, p => this.beamHits(p))
+    this.ui.vitals(s); this.ui.state(this.lampOn, !!this.pl.crouch); this.fauna.update(dt, this.pl.crouch ? .25 : this.pl.moving > 2.5 ? 1.3 : this.pl.moving > .4 ? .8 : .35, p => this.beamHits(p))
     // lamp held low in the right hand; its bounce is one virtual light where the beam lands
     const d = this.pl.dir(), fl = R.flash, c = R.camera.position, cy = Math.cos(this.pl.yaw), sy = Math.sin(this.pl.yaw); this.ld ||= [...d]; for (let i = 0; i < 3; i++) this.ld[i] += (d[i] - this.ld[i]) * Math.min(1, dt * 14); fl.pos.set(c.x + cy * .2, c.y - .24, c.z - sy * .2); fl.dir.set(...this.ld).normalize(); const tgt = this.lampOn ? (s.lamp > 0 ? 23 * Math.min(1, .25 + s.lamp / 20) * (this.near ?? 1) : 2.5) : 0; fl.power += (tgt - fl.power) * Math.min(1, dt * 18); if (fl.power < .05) fl.power = 0
     if (fl.power) { const e = [fl.pos.x + R.O[0], fl.pos.y, fl.pos.z + R.O[2]], [t, n] = w.ray(e, d, 12); this.wallT = n ? t : 9; this.near = .3 + .7 * Math.min(1, Math.max(0, (t - .5) / 4)); /* the iris closes down on near things */ R.bounce.i = n ? 5 * fl.power / 27 / (1 + t * .35) : 0; R.bounce.p.set(e[0] - R.O[0] + d[0] * (t - .15), e[1] + d[1] * (t - .15), e[2] - R.O[2] + d[2] * (t - .15)); if (n) R.bounce.n.set(...n) }
