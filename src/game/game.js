@@ -15,6 +15,7 @@ import { Arms, gunGeo, GUNS } from './arms.js'
 import { devPanel, standIn, cap } from './dev.js'
 import { specials } from './term.js'
 import { LOOKS, CALLS, ENTER, DRAWINGS, note, lastLogin, map, person } from './lore.js'
+import { page, PAGE } from './lives.js'
 import { Rain } from './rain.js'
 export const saveKey = () => 'erebos.save.1' + (SEED === seedOf(HOME) ? '' : '.' + (SEED >>> 0).toString(36)) // one save per ship
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v))
@@ -87,7 +88,7 @@ export class Game {
   give(k, n = 1) { this.save.inv[k] = (this.save.inv[k] || 0) + n }
   take(it) {
     const s = this.save; if (it.t === 'mug') { this.audio.pick(); s.hints++; return this.ui.say('The mug is still warm.', 7) } s.taken[it.key] = 1; this.dropMesh(it); this.audio.pick()
-    if (it.t === 'note') { const n = note(it.s); s.notes.push(n); return this.ui.say(`“${n.text}”\n${n.who}, year ${n.year}`, 13) } if (GUNS[it.t]) { const nw = this.arms.gain(it.t); return this.ui.say(nw ? `${GUNS[it.t].name}. ${it.t === 'pistol' ? 'It has been oiled. Recently.' : 'Heavier than you remember.'} ${this.ui.touch ? 'Gun draws it, Fire shoots.' : 'Q draws it, click to fire, R to reload.'}\nEverything will hear it.` : 'You already carry one. You take the rounds.', 9) } if (it.t === 'rounds') { const n = 10 + it.s % 7; this.give('rounds', n); this.arms.hud(); return this.ui.say(`${n} rounds.`) } this.give(it.t); this.ui.say(`${ITEMS[it.t][0]}. ${ITEMS[it.t][1]}.`)
+    if (it.t === 'note') { const g = it.s >= PAGE && page(s, { id: it.key }, it.s - PAGE); if (g) { const { end, ...n } = g; s.notes.push(n); return this.ui.say(`“${n.text}”\n${n.who}, ${n.job}, year ${n.year}\n${end}`, 16) } const n = note(it.s); s.notes.push(n); return this.ui.say(`“${n.text}”\n${n.who}, year ${n.year}`, 13) } if (GUNS[it.t]) { const nw = this.arms.gain(it.t); return this.ui.say(nw ? `${GUNS[it.t].name}. ${it.t === 'pistol' ? 'It has been oiled. Recently.' : 'Heavier than you remember.'} ${this.ui.touch ? 'Gun draws it, Fire shoots.' : 'Q draws it, click to fire, R to reload.'}\nEverything will hear it.` : 'You already carry one. You take the rounds.', 9) } if (it.t === 'rounds') { const n = 10 + it.s % 7; this.give('rounds', n); this.arms.hud(); return this.ui.say(`${n} rounds.`) } this.give(it.t); this.ui.say(`${ITEMS[it.t][0]}. ${ITEMS[it.t][1]}.`)
   }
   hurt(n, from) { const s = this.save; if (s.safe) return; s.health = clamp(s.health - n); this.ui.hurt(); this.shake = Math.max(this.shake, n > 15 ? .9 : .4); const P = this.pl.p, d = Math.hypot(P[0] - from[0], P[2] - from[2]) || 1; this.pl.v[0] += (P[0] - from[0]) / d * n * .16; this.pl.v[2] += (P[2] - from[2]) / d * n * .16; if (s.health < 30 && !this.low) { this.low = 1; this.ui.say('Your sleeve is wet. A med kit would help.', 5) } }
   kick(a) { if (this.kt > 0) return; this.kt = .7; this.audio.thud(a.p); this.shake = Math.max(this.shake, .15); this.brood.hurt(a, a.big ? 5 : 14, this.pl.p) }

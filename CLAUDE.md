@@ -25,6 +25,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Big free-standing shapes need `g.hit(...)`; `slab` alone does not block. Check new rooms by comparing what is drawn at body height with the colliders.
 - Terminals each do one clear extra thing (`src/game/term.js`): camera view, find the nearest, or release a dead door.
 - Waking from the pod is text only, no camera animation (the owner restarts often while testing).
+- Crew stories are in `src/game/lives.js`: five diary pages per person, spread over one section (`pages` in layout.js), nobody twice in a save. Ordinary lives only.
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.
 

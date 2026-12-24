@@ -429,6 +429,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const x = lr.r(T + .6, W - T - .6), z = lr.r(T + .6, D - T - .6), P = g.pt([x, 0, z]), b = g.colliders; let hit = false; for (let k = 0; k < b.length && !hit; k += 6) hit = P[0] > b[k] - .2 && P[0] < b[k + 3] + .2 && P[2] > b[k + 2] - .2 && P[2] < b[k + 5] + .2 && b[k + 4] > .05 && b[k + 1] < 1
     if (!hit) { items.push({ t: lr.weighted({ fuse: 3, coil: 2, filter: 2, can: 3, rounds: 1, meds: 1, battery: 2 }), p: [x, .015, z], n: 70 + i, s: lr.i(0, 1e6) }); break }
   }
+  if (room.page >= 0) items.push({ t: 'note', p: surfs[0] ? [surfs[0][0], surfs[0][1], surfs[0][2] + .08] : g.pt([crossing[0][0], .02, crossing[0][1]]), n: 95, s: 5e6 + room.page }) // a page of somebody's diary
   if (surfs.length > 1 && hashf(room.seed, 99) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 
   return finish()

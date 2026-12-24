@@ -207,6 +207,7 @@ function makeLayout(sx, sy, sz) {
   }
   if (!L.flood && OPT.odd) oddities(L, new Rng(hash(sx, sy, sz, 83)), door)
   secrets(L, new Rng(hash(sx, sy, sz, 81)), door) // own stream: adding these must not move any walls
+  pages(L, new Rng(hash(sx, sy, sz, 85)))
   for (const e of ends) if (e[2] !== null) door(e[0], e[1], e[2], e[3], 'gate').lock = floodAt(sx, sy, sz) || floodAt(sx + (e[2] >= N) - (e[2] < 0), sy, sz + (e[3] >= N) - (e[3] < 0)) // watertight below
   return L
 }
@@ -223,6 +224,13 @@ function oddities(L, r, door) {
     for (let S2 = S; S2.length && n < 3; S2 = beside(p)) { const [x, z, a, b, m] = r.pick(S2); if (n > 1 && r.chance(.35)) break; L.doors.splice(L.doors.indexOf(of(m)[0]), 1); door(x, z, a, b, 'vent'); become(m, n++); p = m } break
   }
   if (r.chance(Math.min(1, .35 * OPT.odd))) { const q = leaf.find(fine); if (q) become(q, 0) }
+}
+// One person's five pages: cabin, work, meals, company, and a corner to be alone in. See game/lives.js.
+const PAGES = [['quarters'], ['workshop', 'office', 'lab', 'utility', 'control', 'medbay', 'hydro', 'server', 'laundry', 'storage'], ['galley', 'mess', 'kitchen', 'diner', 'washroom'], ['lounge', 'library', 'school', 'gym', 'chapel', 'garden', 'mall', 'cinema', 'station'], ['closet', 'shaftroom', 'overlook', 'observation', 'storage', 'office']]
+function pages(L, r) {
+  if (L.flood || L.nest !== undefined || !(L.sx === 0 && L.sy === 25 && L.sz === 2) && !r.chance(.3)) return
+  const left = L.rooms.filter(q => !q.odd && !q.den && !q.sealed && !q.pump && !q.start && !['corridor', 'ladder', 'lift', 'pad', 'bridge', 'freezer'].includes(q.type)); if (left.length < 9) return; r.shuffle(left)
+  PAGES.forEach((T, i) => { const q = left.find(q => T.includes(q.type)) || left[0]; q.page = i; left.splice(left.indexOf(q), 1) })
 }
 // Doors that lost power with something still behind them, crawl hatches between rooms, and now and then a hideout.
 const NOPORT = ['ladder', 'station', 'lift', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo']
