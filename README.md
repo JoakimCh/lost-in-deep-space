@@ -1,0 +1,37 @@
+# Lost in Deep Space
+
+You wake up alone aboard the *Erebos*, a derelict eight kilometres long. It has been silent for a century, and something has been growing in it ever since. Keep four things running, eat what you can catch, and see how far the corridors go.
+
+A first-person, mindful exploration and survival game built with **Three.js and WebGPU**. No image, model or sound files: every surface, room, creature and noise is generated.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static site in dist/
+```
+
+Needs a browser with WebGPU (recent Chrome or Edge, Safari 26, Android 12+). WebGPU only works over `https://` or on `localhost`, so to try it on a phone, use the deployed site or an https tunnel. A plain LAN address will not work.
+
+| | Desktop | Touch |
+|---|---|---|
+| Walk / run | WASD / Shift | left thumb / push further |
+| Look | mouse | right thumb |
+| Use | E or click | tap or Use |
+| Lamp, crouch, bag | F, C, Tab | buttons |
+| Ladders | look up or down and walk | same |
+
+`?q=low`, `?q=medium` and `?q=high` force a quality tier. The title screen remembers your choice.
+
+## How to stay alive
+
+Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). Terminals show levels and a map of your sector. Sleep in bunks; that is also where you wake if things go badly. Rats are food. Crouch to catch them and cook them on a hot plate.
+
+## How it works
+
+See [docs/DESIGN.md](docs/DESIGN.md) for the rendering approach, the world generator and the roadmap.
+
+## Deploying
+
+`.github/workflows/pages.yml` builds and publishes to GitHub Pages. Enable it once under *Settings → Pages → Source: GitHub Actions*, then push or run the workflow.

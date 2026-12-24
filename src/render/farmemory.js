@@ -75,10 +75,10 @@ fn shaft(p: vec3f) -> f32 { let s = ns(vec3f(p.x * .16 + p.y * .02, .3, p.z * .1
       let dl = day(p.x) * exp(-(281. - p.y) * .0035); let sh = mix(.35, 1., shaft(p)); let sun = max(dot(n, normalize(vec3f(.12, 1., -sign(p.z) * .35))), 0.); let amb = vec3f(.075, .12, .115) + vec3f(.16, .19, .15) * dl * (.6 + .4 * n.y); let wrap = select(0., .3, id == 7 || id == 6); 
       c = alb * (amb * ao * 1.5 + vec3f(1., .92, .75) * dl * sh * mix(sun, 1., wrap) * 3.2 * mix(ao, 1., .3)) + em;
     } else {
-      let sd = normalize(vec3f(.72, .42, .55 * sign(p.z))); var sh = 1.; { var tt = 2.; for (var i = 0; i < 26; i++) { let h = mp(p + n * .6 + sd * tt, mode).x; sh = min(sh, 9. * h / tt); tt += clamp(h, 1.5, 60.); if (h < .05 || tt > 700.) { break; } } sh = clamp(sh, 0., 1.); }
+      let sd = normalize(vec3f(-.80, .52, .20 * sign(p.z))); var sh = 1.; { var tt = 2.; for (var i = 0; i < 26; i++) { let h = mp(p + n * .6 + sd * tt, mode).x; sh = min(sh, 9. * h / tt); tt += clamp(h, 1.5, 60.); if (h < .05 || tt > 700.) { break; } } sh = clamp(sh, 0., 1.); }
       let w = fract(p.xy / vec2f(4., 4.5)); let wc = floor(p.xy / vec2f(4., 4.5)); let h = hash2(wc + 13. + sign(p.z)); if (id == 1 && an.z > .8) { let in_ = step(.3, w.x) * step(w.x, .7) * step(.4, w.y) * step(w.y, .65); let on = step(.988, h); em = vec3f(1., .62, .3) * in_ * on * 1.6; alb *= 1. - in_ * .6; }
-      if (id == 3) { let ang = atan2(p.z, p.y - 135.) * 160.; let iw = step(.35, fract(ang)) * step(abs(fract(p.x / 5.) - .5), .18); let hw = hash2(floor(vec2f(ang, p.x / 5.)) + 7.); em = vec3f(.9, .75, .5) * iw * step(.985, hw) * 2.; }
-      c = alb * (vec3f(.62, .7, .85) * max(dot(n, sd), 0.) * sh * 1.1 + vec3f(.006, .008, .012) * ao) + em;
+      if (id == 3) { let ang = atan2(p.z, p.y - 135.) * 160.; let iw = step(.35, fract(ang)) * step(abs(fract(p.x / 5.) - .5), .18); let hw = hash2(floor(vec2f(ang, p.x / 5.)) + 7.); em = vec3f(.9, .75, .5) * iw * step(.93, hw) * 2.4; }
+      c = alb * (vec3f(.62, .7, .85) * max(dot(n, sd), 0.) * sh * 2.4 + vec3f(.016, .021, .030) * ao) + em;
     }
   }
   if (mode < .5) { // air with a century of spores in it: height fog + light shafts, integrated along the ray

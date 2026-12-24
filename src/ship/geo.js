@@ -152,7 +152,7 @@ export class Geo {
     for (let i = 0; i <= rows; i++) for (let k = 0; k <= seg; k++) {
       const p = pos(i, k), du = V.sub(pos(i, k + .1), pos(i, k - .1)), dv = V.sub(pos(i + .1, k), pos(i - .1, k)); let n = V.cross(du, dv)
       n = i === 0 ? [0, 1, 0] : V.norm(V.dot(n, p) < 0 ? V.mul(n, -1) : n)
-      this.v([x + p[0], y + p[1], z + p[2]], n, k / seg * 6.28 * rx * .7, i / rows * 3 * ry); P.push(p)
+      const flat = half && rx > .6; this.v([x + p[0], y + p[1], z + p[2]], n, flat ? p[0] : k / seg * 6.28 * rx * .7, flat ? p[2] : i / rows * 3 * ry); P.push(p)
     }
     for (let i = 0; i < rows; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b) }
     if (rx > .25) this.mark(x, y, z, rx * 1.3, ry * 1.2, rz * 1.3)
