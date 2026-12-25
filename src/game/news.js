@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [94, 'A boardwalk in the great gardens', 'The path through the great gardens used to vanish under the same green as the ground. Now it is made of worn planks on beams, with moss only creeping in here and there'],
   [93, 'Moss that does not repeat', 'The green floor in the great gardens, and moss everywhere else, no longer lies in rows of the same clump: lusher here, drier there. The ship also draws only what can be seen through a doorway, instead of the whole room behind it. Tell if anything goes missing at the edge of the picture or in a doorway'],
   [92, 'Calmer fog, and dirt that stays put', 'The fog no longer flickers. Press V to switch it off and on, to see what it does for a room. Rust and stains now stick to doors and other moving things instead of drifting over them like clouds'],
   [91, 'A second renderer to try', 'Add v2renderer/ to the address of the game. It draws fewer spots in each picture and puts them together with what the last pictures already showed. Same ship, same save. Look out for smears behind things that move, and for a softer picture while you turn'],
