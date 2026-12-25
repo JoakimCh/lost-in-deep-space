@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [96, 'Overgrown rooms show their floors again', 'Moss now creeps in from the walls and lies in patches, so you can see tiles, planks and steel underneath. White wall panels, mess tables, sinks and toilets no longer stay spotless where everything else is overgrown'],
   [94, 'A boardwalk in the great gardens', 'The path through the great gardens used to vanish under the same green as the ground. Now it is made of worn planks on beams, with moss only creeping in here and there'],
   [93, 'Moss that does not repeat', 'The green floor in the great gardens, and moss everywhere else, no longer lies in rows of the same clump: lusher here, drier there. The ship also draws only what can be seen through a doorway, instead of the whole room behind it. Tell if anything goes missing at the edge of the picture or in a doorway'],
   [92, 'Calmer fog, and dirt that stays put', 'The fog no longer flickers. Press V to switch it off and on, to see what it does for a room. Rust and stains now stick to doors and other moving things instead of drifting over them like clouds'],

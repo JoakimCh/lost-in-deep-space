@@ -243,11 +243,11 @@ export const PROPS = {
     screen(c, -1.1, 1.5, .4, .34, .26, r.chance(.5)); if (r.chance(.6)) c.surf([-.1, .73, 1.4])
   },
   cabinet(c) {
-    const { g, r } = c; g.set(PANEL, c.tint2, { rust: .4 }); g.collide = true; g.slab(-1.2, 0, .02, 1.2, .85, .55, .015); g.collide = false
-    g.set(CERAMIC, [.6, .62, .6], { grow: .6 }).slab(-1.22, .85, .02, 1.22, .89, .58, .01)
-    for (let i = 0; i < 4; i++) { g.set(PANEL, c.tint2, { rust: .6 }).slab(-1.18 + i * .6, .1, .55, -.62 + i * .6, .82, .575, .008); g.set(STEEL).slab(-.95 + i * .6, .72, .575, -.85 + i * .6, .735, .6, .004) }
-    g.set(PANEL, c.tint2, { rust: .5 }).slab(-1.2, 1.5, .02, 1.2, 2.2, .06, .006).slab(-1.2, 1.5, .02, 1.2, 1.52, .335, .004).slab(-1.2, 2.18, .02, 1.2, 2.2, .335, .004).slab(-1.18, 1.845, .05, 1.18, 1.857, .3, .002); for (let i = 0; i < 5; i++) g.slab(-1.2 + i * .595, 1.5, .02, -1.18 + i * .595, 2.2, .335, .003)
-    for (let i = 0; i < 4; i++) { const X = -1.18 + i * .6, open = r.chance(.3), a = open ? r.r(.4, 1.8) : 0; g.set(PANEL, c.tint2, { rust: .5 }); const id = c.part([X, 1.52, .34], 'door', () => { g.push().move(X, 1.52, .34); if (open) g.rotY(-a); g.slab(0, 0, 0, .57, .66, .02, .006); g.set(STEEL).slab(.5, .04, .02, .52, .16, .035, .004); g.pop() }, { to: open ? a : -1.75, open, at: [X + .28, 1.82, .36], name: 'cupboard' }), q = new Rng(hash(c.seed, 209, i, ...g.pt([X, 0, 0]).map(v => Math.round(v * 20)))), was = g.solid; g.solid = false; for (let j = 0; j < 4; j++) { const x = X + .09 + j * .125, y = j & 1 ? 1.857 : 1.52, h = q.r(.08, .19), R = q.r(.025, .045), t = q.pick([[.9, .88, .8], [.35, .5, .45], [.75, .4, .22], [.3, .35, .5]]); if (q.chance(.75)) g.set(CERAMIC, t, { rust: .1, grow: .3 }).lathe(x, y, .2, [[0, 0], [R, 0], [R, h * .7], [R * .5, h * .85], [R * .5, h], [0, h]], 12) } g.solid = was; c.stash([X + .3, 1.525, .23], id) }
+    const { g, r } = c; g.set(PANEL, c.tint2, { rust: .4, grow: .26 }); g.collide = true; g.slab(-1.2, 0, .02, 1.2, .85, .55, .015); g.collide = false
+    g.set(CERAMIC, [.6, .62, .6], { rust: .2, grow: .16, ex: 4 }).slab(-1.22, .85, .02, 1.22, .89, .58, .01)
+    for (let i = 0; i < 4; i++) { g.set(PANEL, c.tint2, { rust: .6, grow: .26 }).slab(-1.18 + i * .6, .1, .55, -.62 + i * .6, .82, .575, .008); g.set(STEEL).slab(-.95 + i * .6, .72, .575, -.85 + i * .6, .735, .6, .004) }
+    g.set(PANEL, c.tint2, { rust: .5, grow: .26 }).slab(-1.2, 1.5, .02, 1.2, 2.2, .06, .006).slab(-1.2, 1.5, .02, 1.2, 1.52, .335, .004).slab(-1.2, 2.18, .02, 1.2, 2.2, .335, .004).slab(-1.18, 1.845, .05, 1.18, 1.857, .3, .002); for (let i = 0; i < 5; i++) g.slab(-1.2 + i * .595, 1.5, .02, -1.18 + i * .595, 2.2, .335, .003)
+    for (let i = 0; i < 4; i++) { const X = -1.18 + i * .6, open = r.chance(.3), a = open ? r.r(.4, 1.8) : 0; g.set(PANEL, c.tint2, { rust: .5, grow: .26 }); const id = c.part([X, 1.52, .34], 'door', () => { g.push().move(X, 1.52, .34); if (open) g.rotY(-a); g.slab(0, 0, 0, .57, .66, .02, .006); g.set(STEEL).slab(.5, .04, .02, .52, .16, .035, .004); g.pop() }, { to: open ? a : -1.75, open, at: [X + .28, 1.82, .36], name: 'cupboard' }), q = new Rng(hash(c.seed, 209, i, ...g.pt([X, 0, 0]).map(v => Math.round(v * 20)))), was = g.solid; g.solid = false; for (let j = 0; j < 4; j++) { const x = X + .09 + j * .125, y = j & 1 ? 1.857 : 1.52, h = q.r(.08, .19), R = q.r(.025, .045), t = q.pick([[.9, .88, .8], [.35, .5, .45], [.75, .4, .22], [.3, .35, .5]]); if (q.chance(.75)) g.set(CERAMIC, t, { rust: .1, grow: .3 }).lathe(x, y, .2, [[0, 0], [R, 0], [R, h * .7], [R * .5, h * .85], [R * .5, h], [0, h]], 12) } g.solid = was; c.stash([X + .3, 1.525, .23], id) }
     clutter(c, 0, .89, .3, 2.2, .4, 8); c.surf([r.r(-.9, .9), .9, .35]); if (r.chance(.5)) c.surf([r.r(-.9, .9), .9, .35])
   },
   galley(c) {
@@ -264,13 +264,13 @@ export const PROPS = {
   },
   toilet(c) {
     const { g, r } = c; for (let i = -1; i <= 1; i += 2) {
-      g.set(CERAMIC, BONE, { grow: .8 }).lathe(i * .8, 0, .42, [[.16, 0], [.13, .1], [.13, .25], [.21, .36], [.23, .4], [.19, .41], [.15, .32], [0, .25]], 20); g.slab(i * .8 - .22, .38, .04, i * .8 + .22, .8, .24, .04); g.hit(i * .8, .3, .35, .45, .6, .6); c.part([i * .8, .6, .3], 'flush')
+      g.set(CERAMIC, BONE, { rust: .2, grow: .2, ex: 4 }).lathe(i * .8, 0, .42, [[.16, 0], [.13, .1], [.13, .25], [.21, .36], [.23, .4], [.19, .41], [.15, .32], [0, .25]], 20); g.slab(i * .8 - .22, .38, .04, i * .8 + .22, .8, .24, .04); g.hit(i * .8, .3, .35, .45, .6, .6); c.part([i * .8, .6, .3], 'flush')
       pipe(c, [[i * .8, .8, .14], [i * .8, 1.6, .14], [i * .8 + .3, 1.6, .1]], .02, COPPER)
     }
     g.set(PANEL, c.tint2, { rust: .8 }).slab(-.02, 0, .04, .02, 1.9, 1.2, .006); g.hit(0, .9, .6, .06, 1.8, 1.2)
   },
   sink(c) {
-    const { g, r } = c; g.set(CERAMIC, BONE, { grow: .7 }).slab(-.9, .78, .03, .9, .86, .5, .03); for (const x of [-.45, .45]) { g.set(CERAMIC, [.35, .33, .28], { grow: .9 }).cyl([x, .86, .27], [x, .863, .27], .17, .17, 20); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .3 }).tube(curve([[x, .86, .08], [x, 1.02, .1], [x, 1.04, .2], [x, .98, .23]], 8), .013, 8); pipe(c, [[x, .78, .25], [x, .45, .25], [x, .45, .02]], .03); c.part([x, .98, .23], 'tap') }
+    const { g, r } = c; g.set(CERAMIC, BONE, { rust: .2, grow: .18, ex: 4 }).slab(-.9, .78, .03, .9, .86, .5, .03); for (const x of [-.45, .45]) { g.set(CERAMIC, [.35, .33, .28], { grow: .9 }).cyl([x, .86, .27], [x, .863, .27], .17, .17, 20); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .3 }).tube(curve([[x, .86, .08], [x, 1.02, .1], [x, 1.04, .2], [x, .98, .23]], 8), .013, 8); pipe(c, [[x, .78, .25], [x, .45, .25], [x, .45, .02]], .03); c.part([x, .98, .23], 'tap') }
     g.hit(0, .5, .26, 1.8, .8, .5); g.set(CERAMIC, [.5, .5, .5], { rust: 0, grow: 0, ex: 6 }).slab(-.85, 1.15, .02, .85, 1.95, .035, .004); g.set(STEEL, [1.5, 1.5, 1.45], { rust: .5 }); for (const y of [1.14, 1.95]) g.slab(-.87, y - .012, .015, .87, y + .012, .045, .004); for (const x of [-.86, .86]) g.slab(x - .012, 1.14, .015, x + .012, 1.95, .045, .004); c.use('look', [0, 1.6, .05], { what: 'mirror', label: 'The mirror', f: [0, 0, 1], hw: .85 }); if (r.chance(.4)) c.surf([0, .88, .3])
   },
   tank(c) {
