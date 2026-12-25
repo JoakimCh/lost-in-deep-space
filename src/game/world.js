@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu'
 import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng } from '../ship/core.js'
 import { Geo, M } from '../ship/geo.js'
-import { roomAt, roomById, doorsOf, layout, planned, adopt } from '../ship/layout.js'
+import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
 import { doorGeo } from '../ship/doors.js'
@@ -65,9 +65,9 @@ export class World {
     const wp = p => [p[0] + x[0], p[1] + x[1], p[2] + x[2]]; for (const u of d.uses) { u.w = wp(u.p); u.room = d } for (const u of d.items) { u.w = wp(u.p); u.room = d; u.key = d.id + ':' + u.n } d.holesW = d.holes.map(wp)
     for (const t of d.turns) { t.mesh = new THREE.Mesh(toGeometry(t.geo), this.R.mat); t.geo = null; t.mesh.position.set(d.org[0] + t.p[0] - O[0], d.org[1] + t.p[1], d.org[2] + t.p[2] - O[2]); t.mesh.visible = false; this.group.add(t.mesh) }
     if (d.wet) { d.water = new THREE.Mesh(toGeometry(d.skin), this.R.mat); d.skin = null; this.group.add(d.water); this.float(d) }
-    this.rooms.set(d.id, d); this.R.light.writeRoom(d, null, !this.visible.size || this.visible.has(d.id)); for (const k of doorsOf(room)) this.addDoor(k); for (const f of this.listeners) f('load', d)
+    this.rooms.set(d.id, d); this.R.light.writeRoom(d, null, !this.visible.size || this.visible.has(d.id)); for (const k of [...doorsOf(room), ...panesOf(room)]) this.addDoor(k); for (const f of this.listeners) f('load', d)
   }
-  remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); for (const t of d.turns) { this.group.remove(t.mesh); t.mesh.geometry.dispose() } if (d.water) { this.group.remove(d.water); d.water.geometry.dispose() } this.rooms.delete(id); for (const k of doorsOf(d.room)) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
+  remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); for (const t of d.turns) { this.group.remove(t.mesh); t.mesh.geometry.dispose() } if (d.water) { this.group.remove(d.water); d.water.geometry.dispose() } this.rooms.delete(id); for (const k of [...doorsOf(d.room), ...panesOf(d.room)]) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
   addDoor(k) {
     if (this.doors.has(k.key)) { this.stamp(this.doors.get(k.key)); return }
     const [w, h] = holeSize(k.kind, k.big), ax = k.a[0] !== k.b[0] ? 'x' : 'z', y = k.a[1] * DECK, p = ax === 'x' ? [Math.max(k.a[0], k.b[0]) * CELL, y, (k.a[2] + .5) * CELL] : [(k.a[0] + .5) * CELL, y, Math.max(k.a[2], k.b[2]) * CELL]
@@ -95,8 +95,8 @@ export class World {
   locked(o) { return o.kind === 'dead' && this.save.doors[o.key] === undefined }
   toggle(o) { if (!o.leaf || o.kind === 'stuck' || this.locked(o)) return false; if (o.dead) return false; o.target = o.target > .5 ? 0 : 1; if (o.kind !== 'fan') this.save.doors[o.key] = o.target; return true }
   roomAtPos(x, y, z) { return roomAt(Math.floor(x / CELL), Math.floor((y + .3) / DECK), Math.floor(z / CELL)) }
-  others(r) { // neighbouring rooms: [door|null, room]
-    const out = []; for (const k of doorsOf(r)) { const a = roomAt(...k.a), b = roomAt(...k.b), o = a?.id === r.id ? b : a; if (o) out.push([k.key, o]) }
+  others(r, see) { // neighbouring rooms: [door|null, room]. see: windows count too
+    const out = []; for (const k of see ? [...doorsOf(r), ...panesOf(r)] : doorsOf(r)) { const a = roomAt(...k.a), b = roomAt(...k.b), o = a?.id === r.id ? b : a; if (o) out.push([k.key, o]) }
     if (r.type === 'ladder') { if (r.up) out.push([null, roomAt(r.cx, r.cy + 1, r.cz)]); if (r.down) out.push([null, roomAt(r.cx, r.cy - 1, r.cz)]) } return out
   }
   update(p, dt, cam) { // p absolute feet position
@@ -108,7 +108,7 @@ export class World {
     for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.kind === 'fan' ? .33 : o.lock ? .4 : o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
     if (this.tick++ % 6 === 0 && this.cur) { // breadth-first by walking distance
       const want = new Map([[this.cur.id, 0]]), q = [[this.cur, 0, 0]]
-      while (q.length) { const [r, dep, dist] = q.shift(); if (dep >= (this.R.t.q ? 4 : 3)) continue; for (const [key, n] of this.others(r)) { if (!n || want.has(n.id)) continue; const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'bridge' || n.type === 'duct'; if (d > (dep < 1 ? 60 : (corr ? 34 : dep < 2 ? 22 : 13) * (this.R.t.q ? 1 : .8))) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
+      while (q.length) { const [r, dep, dist] = q.shift(); if (dep >= (this.R.t.q ? 4 : 3)) continue; for (const [key, n] of this.others(r, 1)) { if (!n || want.has(n.id)) continue; const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'bridge' || n.type === 'duct'; if (d > (dep < 1 ? 60 : (corr ? 34 : dep < 2 ? 22 : 13) * (this.R.t.q ? 1 : .8))) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
       if (this.hold) want.set(this.hold, 1)
       this.want = want; for (const id of want.keys()) this.request(id)
       for (const d of this.rooms.values()) if (!want.has(d.id)) { d.idle = (d.idle || 0) + 1; if (d.idle > 60 || this.rooms.size > (this.R.t.q ? 70 : 34)) this.remove(d.id) } else d.idle = 0
@@ -128,7 +128,7 @@ export class World {
       const c = n.id === o.ra?.id ? o.a : o.b, x = o.ax === 'x', s = Math.sign(x ? (c[0] + .5) * CELL - o.p[0] : (c[2] + .5) * CELL - o.p[2]) * .2, m = this.boards[stops++]; if (!m) return; m.position.set(o.p[0] - O[0] + (x ? s : 0), o.p[1] - O[1] + o.h / 2, o.p[2] - O[2] + (x ? 0 : s)); m.rotation.y = x ? Math.PI / 2 : 0; m.scale.set(o.w + .3, o.h + .3, 1); m.visible = true }
     const walk = (r, rect, dep, from) => {
       vis.add(r.id); if (dep > 7) return
-      for (const [key, n] of this.others(r)) { if (n.id === from?.id) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02 && o.kind !== 'fan') continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { vis.add(n.id); stop(o, n); continue } walk(n, c, dep + 1, r) }
+      for (const [key, n] of this.others(r, 1)) { if (n.id === from?.id) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02 && o.kind !== 'fan') continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { vis.add(n.id); stop(o, n); continue } walk(n, c, dep + 1, r) }
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)

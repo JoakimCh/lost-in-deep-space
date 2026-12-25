@@ -17,6 +17,40 @@ fn crt(m: f32, uv: vec2f, t: f32, s: f32) -> f32 { // what a busy computer looks
 fn hash1(p: vec3f) -> f32 { var q = fract(p * vec3f(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.x + q.y) * q.z); }
 fn hash2(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(.06711056, .00583715)))); }
+// Somebody standing: feet at the origin, facing +z, 1.77 m, in a jacket. Good enough for an old mirror, and for nothing closer
+fn cap3(p: vec3f, a: vec3f, b: vec3f, r: f32) -> f32 { let q = p - a; let d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)) - r; }
+fn smn(a: f32, b: f32, k: f32) -> f32 { let h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+fn manD(q: vec3f) -> f32 {
+  let p = vec3f(abs(q.x), q.y, q.z); let hd = min((length((p - vec3f(0., 1.665, .012)) / vec3f(.076, .105, .096)) - 1.) * .076, (length((p - vec3f(0., 1.605, .035)) / vec3f(.054, .075, .066)) - 1.) * .054);
+  var d = smn(hd, cap3(p, vec3f(0., 1.44, -.01), vec3f(0., 1.57, .0), .05), .035); let y = clamp((p.y - .92) / .46, 0., 1.); let w = mix(.105, .135, y); let b = abs(p - vec3f(0., 1.15, 0.)) - vec3f(w, .24, .035);
+  var t = length(max(b, vec3f(0.))) + min(max(b.x, max(b.y, b.z)), 0.) - .062; t = smn(t, cap3(p, vec3f(.05, 1.43, -.012), vec3f(.165, 1.375, -.005), .056), .09); t = smn(t, (length((p - vec3f(0., 1.47, -.012)) / vec3f(.088, .042, .08)) - 1.) * .042, .03);
+  t = smn(t, cap3(p, vec3f(.185, 1.37, 0.), vec3f(.238, 1.12, -.025), .052), .05); t = min(t, smn(cap3(p, vec3f(.238, 1.12, -.025), vec3f(.226, .90, .035), .043), (length((p - vec3f(.222, .82, .055)) / vec3f(.03, .075, .042)) - 1.) * .03, .025)); t = smn(t, cap3(p, vec3f(.088, .9, 0.), vec3f(.1, .06, 0.), .076), .04);
+  return smn(d, t, .02);
+}
+// normal and distance along the ray; w < 0: missed. k: how much of the pixel it covers
+fn body(ro0: vec3f, rd0: vec3f, o: vec3f, f: vec2f, k: ptr<function, f32>) -> vec4f {
+  *k = 0.; let q = ro0 - o; let ro = vec3f(q.x * f.y - q.z * f.x, q.y, q.x * f.x + q.z * f.y); let rd = vec3f(rd0.x * f.y - rd0.z * f.x, rd0.y, rd0.x * f.x + rd0.z * f.y); let mid = -dot(ro.xz, rd.xz) / max(dot(rd.xz, rd.xz), 1e-4); if (mid < 0. || length(ro.xz + rd.xz * mid) > .4) { return vec4f(0., 0., 0., -1.); }
+  var t = max(mid - .5, .02); var best = 1.; var bt = t; for (var i = 0; i < 40; i++) { let d = manD(ro + rd * t); if (d < best) { best = d; bt = t; } if (d < .003 || t > mid + .6) { break; } t += d * .9; }
+  let soft = .004 + bt * .0035; *k = 1. - smoothstep(.0032, .0032 + soft, best); if (*k <= 0.) { return vec4f(0., 0., 0., -1.); } let p = ro + rd * bt; let e = vec2f(.012, -.012); let n = normalize(e.xyy * manD(p + e.xyy) + e.yyx * manD(p + e.yyx) + e.yxy * manD(p + e.yxy) + e.xxx * manD(p + e.xxx)); return vec4f(n.x * f.y + n.z * f.x, n.y, n.z * f.y - n.x * f.x, bt);
+}
+// What an old mirror shows: the room as the light field knows it, the lamps, and the one who is looking
+fn mirr(G: texture_2d<f32>, vox: texture_3d<f32>, Vs: sampler, s0: texture_3d<f32>, s1: texture_3d<f32>, s2: texture_3d<f32>, wp: vec3f, n: vec3f, R: vec3f, j: f32) -> vec3f {
+  let cam = gl(G, 0).xyz; let ro = wp + n * .3 + R * .02; var t = j * .04; var A = 0.; var c = vec3f(0.); var hit = 30.;
+  for (var i = 0; i < 42; i++) { let p = ro + R * t; let v = textureSampleLevel(vox, Vs, p / WIN, 0.); let a = smoothstep(.25, .75, v.a);
+    if (a > .02) { let b = (p - R * .28) / WIN; var e = shEval(textureSampleLevel(s0, Vs, b, 0.), textureSampleLevel(s1, Vs, b, 0.), textureSampleLevel(s2, Vs, b, 0.), -R, 1.2); let nl = min(i32(gl(G, 20).y), 5); let bp = p - R * .28;
+      for (var k = 0; k < nl; k++) { let m = ${LAMP0} + k * 4; if (any(bp < gl(G, m + 2).xyz) || any(bp > gl(G, m + 3).xyz)) { continue; } let l0 = gl(G, m); let l1 = gl(G, m + 1); let d2 = dot(l0.xyz - bp, l0.xyz - bp); let w = max(1. - d2 * d2 / (l1.w * l1.w * l1.w * l1.w), 0.); e += l1.rgb * l0.w * w * w / (d2 + .4) * .42; }
+      c += (1. - A) * a * v.rgb / max(v.a, .01) * .8 * e; A += (1. - A) * a; if (A > .95) { hit = t; break; } }
+    t += .1 + t * .035; }
+  let fw = normalize(gl(G, 18).xz + vec2f(1e-4)); let g = gl(G, 120);
+  for (var i = 0; i < 2; i++) { // him, and once in the whole game somebody by the door
+    if (i == 1 && g.w <= 0.) { break; } let o = select(vec3f(cam.x, cam.y - 1.665, cam.z), g.xyz, i == 1); let f = select(fw, normalize(cam.xz - g.xz), i == 1); var cov = 0.; let b = body(ro, R, o, f, &cov); if (b.w < 0. || b.w > hit + select(.2, .8, i == 1)) { continue; } let p = ro + R * b.w; let bn = (p + b.xyz * .3) / WIN;
+    var e = shEval(textureSampleLevel(s0, Vs, bn, 0.), textureSampleLevel(s1, Vs, bn, 0.), textureSampleLevel(s2, Vs, bn, 0.), b.xyz, 2.); let nl = min(i32(gl(G, 20).y), 5); for (var k = 0; k < nl; k++) { let m = ${LAMP0} + k * 4; let l0 = gl(G, m); let l1 = gl(G, m + 1); let d = l0.xyz - p; let d2 = dot(d, d); let w = max(1. - d2 * d2 / (l1.w * l1.w * l1.w * l1.w), 0.); e += l1.rgb * l0.w * w * w / (d2 + .3) * max(dot(d, b.xyz) / sqrt(d2 + .001) * .8 + .2, 0.); }
+    let up = p.y - o.y; let front = dot(normalize(p.xz - o.xz + vec2f(1e-4)), f); let face = up > 1.53 && front > .15 && up < 1.73 - .02 * front; let cuff = up < .87; let al = select(select(vec3f(.085, .095, .10), vec3f(.045, .038, .03), up > 1.53), vec3f(.15, .115, .095) * (1. - .45 * smoothstep(.022, .0, abs(up - 1.665))), face) * select(1., .3, i == 1) * (.65 + .35 * smoothstep(-.1, .6, b.y + .4)); c = mix(c, al * e, cov * select(1., g.w, i == 1)); if (i == 0 && cov > .5) { hit = b.w; }
+  }
+  let nl = min(i32(gl(G, 20).y), 5); for (var k = 0; k < nl; k++) { let m = ${LAMP0} + k * 4; let l0 = gl(G, m); let q = l0.xyz - ro; let s = dot(q, R); if (s < 0. || s > hit + .5) { continue; } let d = length(q - R * s); c += gl(G, m + 1).rgb * l0.w * (smoothstep(.16, .08, d) * 1.2 + .006 / (d * d + .03)); }
+  let fp = gl(G, 1); if (fp.w > 0.) { let q = fp.xyz - ro; let s = max(dot(q, R), 0.); let d = length(q - R * s); c += vec3f(1., .93, .8) * fp.w * pow(max(-dot(gl(G, 2).xyz, R), 0.), 6.) * (smoothstep(.035, .02, d) * 1.4 + .0012 / (d * d + .006)); }
+  return c;
+}
 // Inside an aquarium: the ray goes in through the glass, and meets fish, weed, sand or the far side. q: metres from the middle, y from half height
 fn aqua(N3: texture_3d<f32>, Vs: sampler, ex: f32, q: vec2f, y: f32, rd0: vec3f, n0: vec3f, t: f32, mk: f32) -> vec3f { // mk: how long since anybody cleaned it
   var k = i32(ex + .5) - 132; var ro = vec3f(q.x, y, q.y); var rd = refract(rd0, n0, .78); let sw = k >= 60; if (sw) { k -= 60; ro = ro.zyx; rd = rd.zyx; } let hs = vec3f(.5 + f32(k % 12) * .25, .85, .3 + f32(k / 12) * .2);
@@ -161,7 +195,9 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
     alb = vec3f(.012, .016, .014) + n2.x * .02; rough = .12 + smoothstep(.45, .7, n2.y) * .4; metal = 0.; N = N0; 
   } else if (id == 14) { let s = flick(ex, time) * power; emis = pow(col.rgb, vec3f(1.4)) * s * 7. * (.6 + .4 * dot(N0, V)); alb = col.rgb * .35 + .04; rough = .25; metal = 0.; N = N0; }
   else if (id == 15) { let fi = filth * select(1., .4, ex > 1.5); alb = min(col.rgb * .46, vec3f(.5)) * mix(1., .32, smoothstep(.4, .75, n2.x * .8 + n3.y * .25) * min(fi, 1.2)); alb = mix(alb, alb * vec3f(.6, .5, .3), min(fi, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; N = N0;
-    if (ex > 3.5) { // the ship's own white housings: they age with the room they stand in. Runs of dirt, rust from the seams, then whatever grows here
+    if (ex > 5.5) { // a mirror, losing its silver from the edges and wherever damp got in
+      let old = smoothstep(.56, .74, n1.x * .5 + n2.y * .38 + filth * .14); let film = smoothstep(.35, .8, n3.x * .5 + n1.w * .5) * .5; emis = mirr(G, vox, Vs, sh0, sh1, sh2, wp, N0, reflect(-V, N0), ign(frag.xy)) * vec3f(.74, .80, .77) * (1. - old * .85) * (1. - film * .3); alb = mix(vec3f(.006 + film * .02), vec3f(.055, .045, .03), old); rough = .36;
+    } else if (ex > 3.5) { // the ship's own white housings: they age with the room they stand in. Runs of dirt, rust from the seams, then whatever grows here
       let low = smoothstep(.9, 0., fract(ap.y / 4.5) * 4.5); let run = side * smoothstep(.46, .68, str.x + (n4.x - .5) * .16) + low * .5 + smoothstep(.5, .7, n1.y * .5 + n2.z * .3 + n3.w * .2) * .6; let k = min(filth, 1.3); alb *= mix(vec3f(1.), vec3f(.42, .34, .24), saturate(run * k * .75)); rough = mix(rough, .8, saturate(run * k * .5));
       let ra = f.rust * mat.y * 1.5 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + rag * 1.3 + low * .16 - .5 - clean; let rm = smoothstep(.06, .16, ra); alb *= mix(vec3f(1.), vec3f(.7, .46, .28), smoothstep(-.3, .08, ra) * .7); if (rm > .01) { let r1 = textureSampleGrad(A, As, suv * .8 + .37, 2, gx * .8, gy * .8).rgb; alb = mix(alb, max(r1, vec3f(.034, .019, .01)) * vec3f(1.6, 1.25, 1.), rm * .92); rough = mix(rough, .85, rm); }
       let ga = (f.growth + max(mat.z - .52, 0.) * 1.5) * mat.z * 2. * (.5 + .6 * up + low * .5) + (n2.y - .5) * 1.1 + (n1.w - .5) * .7 - .36 - clean * .5 + (n3.z - .5) * .7 + (n4.w - .5) * .4;

@@ -216,6 +216,7 @@ function makeLayout(sx, sy, sz) {
   pages(L, new Rng(hash(sx, sy, sz, 85)))
   if (air) airDoors(L, air, new Rng(hash(sx, sy, sz, 194)), door)
   for (const e of ends) if (e[2] !== null) door(e[0], e[1], e[2], e[3], 'gate').lock = floodAt(sx, sy, sz) || floodAt(sx + (e[2] >= N) - (e[2] < 0), sy, sz + (e[3] >= N) - (e[3] < 0)) // watertight below
+  if (!L.flood) windows(L, new Rng(hash(sx, sy, sz, 224)))
   return L
 }
 
@@ -255,6 +256,14 @@ function pages(L, r) {
 // Doors that lost power with something still behind them, crawl hatches between rooms, and now and then a hideout.
 const NOPORT = ['ladder', 'station', 'lift', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo']
 const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['duct', 'fanroom', 'corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift']
+// Windows between a corridor and a room beside it. Kept apart from the doors, because nothing can walk through one
+const GLAZED = { lab: .6, medbay: .55, server: .6, workshop: .5, control: .55, office: .35, school: .5, library: .35, gym: .4, laundry: .35, hydro: .55, aquarium: .8, kitchen: .4, galley: .25, lounge: .25, mess: .5, diner: .7, engine: .5, storage: .15, utility: .2, reactor: .7, pool: .6, datahall: .6, machinehall: .5 }
+function windows(L, r) {
+  const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], shut = new Set(L.doors.map(d => d.key)), by = new Map(); L.panes = []
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) for (const [a, b] of [[1, 0], [0, 1]]) { const p = g(x, z), q = g(x + a, z + b); if (!p || !q || p === q) continue; const c = p.type === 'corridor' ? p : q.type === 'corridor' ? q : null, m = c === p ? q : p, k = `${L.sx * N + x},${L.sy},${L.sz * N + z},${a ? 'x' : 'z'}`; if (!c || c.h > 1 || !GLAZED[m.type] || m.odd || m.den || m.nest || m.pump || m.kept || m.start || shut.has(k)) continue; by.set(m, [...(by.get(m) || []), { a: [L.sx * N + x, L.sy, L.sz * N + z], b: [L.sx * N + x + a, L.sy, L.sz * N + z + b], kind: 'pane', key: k + 'w' }]) }
+  for (const [m, C] of by) { if (!r.chance(m.sealed ? .8 : GLAZED[m.type]) || L.panes.length > 9) continue; const n = Math.min(C.length, r.i(1, m.w * m.d > 5 ? 3 : 2)), s = r.i(0, C.length - n); L.panes.push(...C.slice(s, s + n)) }
+}
+export const panesOf = q => q._panes ||= (layout(fd(q.cx / SECT), q.cy, fd(q.cz / SECT)).panes || []).filter(d => [d.a, d.b].some(c => c[0] >= q.cx && c[0] < q.cx + q.w && c[2] >= q.cz && c[2] < q.cz + q.d))
 function secrets(L, r, door) {
   const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], ends = d => [g(d.a[0] - L.sx * N, d.a[2] - L.sz * N), g(d.b[0] - L.sx * N, d.b[2] - L.sz * N)].filter(Boolean), by = new Map(); for (const d of L.doors) for (const q of ends(d)) by.set(q, [...(by.get(q) || []), d])
   const leaf = L.rooms.filter(q => by.get(q)?.length === 1 && !q.odd && !q.nest && !q.pump && q.h === 1); let n = 0

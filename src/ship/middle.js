@@ -1,11 +1,12 @@
 // What stands in the middle of ordinary rooms. Origin at the centre of the floor, x along the longer side. A: half the usable length, B: half the usable
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
 import { M, curve } from './geo.js'
+import { Rng, hash } from './core.js'
 import { storage, skin } from './stores.js'
 import { utility, server, armory } from './industry.js'
 import { farm } from './farm.js'
 import { surgery, billiards, cards } from './parlour.js'
-import { PROPS, cable, pipe, clutter, screen, keys, lights } from './props.js'
+import { PROPS, cable, pipe, clutter, screen, keys, lights, towel } from './props.js'
 const { PANEL, STEEL, RUBBER, TREAD, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, TIMBER, LEAF } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], WOOD = [1.35, 1.2, 1], O = { rust: .4 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]]
 
@@ -108,7 +109,7 @@ export const MIDDLE = {
       g.solid = false; const R = .72; g.set(TIMBER, [1.8, 1.3, .85], O); for (let i = 0; i < 20; i++) { const a = i * .314; g.push().move(Math.cos(a) * R, .022, Math.sin(a) * R * .8).rotY(-a + Math.PI / 2); g.slab(-.115, 0, -.04, .115, .014, .04, .003); g.pop() } const E = [[.75, .18, .12], [.2, .36, .5], [.85, .65, .2], [.3, .45, .25]]; for (let i = 0; i < 4; i++) { const a = 1 + i * .26; g.push().move(Math.cos(a) * R, .05, Math.sin(a) * R * .8).rotY(-a + Math.PI / 2); g.set(PANEL, E[i], { rust: .1 }).slab(-.075, 0, -.03, .075, i ? .045 : .03, .03, .008); if (!i) { g.cyl([-.06, .05, 0], [.03, .05, 0], .024, .024, 12).slab(-.075, .03, -.03, -.03, .1, .03, .006); g.set(STEEL, DARK).cyl([.01, .07, 0], [.01, .1, 0], .009, .012, 8) } g.set(RUBBER, [2, 2, 2]); for (const x of [-.045, .045]) g.cyl([x, .0, -.034], [x, .0, .034], .016, .016, 9); g.pop() } for (let i = 0; i < 9; i++) { g.push().move(r.r(-.45, .45), .037, r.r(-.35, .35)).rotY(r.r(0, 3)); g.set(PANEL, r.pick(E), { rust: .1 }).box(0, .03, 0, .06, .06, .06, .006); g.pop() } g.solid = true }
   },
   shower(k, A) { // a slatted bench under hooks, towels where they were left
-    const { c, g, r } = k, a = Math.min(A, 2.4); g.set(TIMBER, [1.6, 1.25, .85], O); for (const z of [-.26, -.13, .13, .26]) g.slab(-a, .44, z - .05, a, .47, z + .05, .008); g.set(STEEL, [1.2, 1.2, 1.2], O); for (const x of [-a + .15, a - .15]) { g.slab(x - .02, 0, -.3, x + .02, .44, .3, .006); g.cyl([x, .4, 0], [x, 1.85, 0], .018, .018, 8) } g.cyl([-a, 1.8, 0], [a, 1.8, 0], .018, .018, 8); g.hit(0, .24, 0, a * 2, .48, .64); g.hit(0, 1.4, 0, a * 2, .9, .1); for (let x = -a + .3; x < a - .1; x += .4) { const s = r.chance(.5) ? 1 : -1; g.set(STEEL, [1.2, 1.2, 1.2], O).tube([[x, 1.8, 0], [x, 1.72, s * .05], [x, 1.76, s * .09]], .007, 5); if (r.chance(.4)) { g.solid = false; g.set(FABRIC, r.pick([[.85, .8, .68], [.4, .5, .55], [.7, .35, .25]]), { rust: 0, grow: .5 }).slab(x - .11, 1.05, s * .06 - .015, x + .11, 1.76, s * .06 + .015, .01); g.solid = true } } c.surf([a * .5, .48, .05])
+    const { c, g, r } = k, a = Math.min(A, 2.4); g.set(TIMBER, [1.6, 1.25, .85], O); for (const z of [-.26, -.13, .13, .26]) g.slab(-a, .44, z - .05, a, .47, z + .05, .008); g.set(STEEL, [1.2, 1.2, 1.2], O); for (const x of [-a + .15, a - .15]) { g.slab(x - .02, 0, -.3, x + .02, .44, .3, .006); g.cyl([x, .4, 0], [x, 1.85, 0], .018, .018, 8) } g.cyl([-a, 1.8, 0], [a, 1.8, 0], .018, .018, 8); g.hit(0, .24, 0, a * 2, .48, .64); g.hit(0, 1.4, 0, a * 2, .9, .1); for (let x = -a + .3; x < a - .1; x += .4) { const s = r.chance(.5) ? 1 : -1; g.set(STEEL, [1.2, 1.2, 1.2], O).tube([[x, 1.8, 0], [x, 1.72, s * .05], [x, 1.76, s * .09]], .007, 5); if (r.chance(.4)) { g.solid = false; towel(g, x, 1.77, s * .06, s, new Rng(hash(c.seed, 228, x * 10 | 0)), r.pick([[.85, .8, .68], [.4, .5, .55], [.7, .35, .25]])); g.solid = true } } c.surf([a * .5, .48, .05])
   },
   laundry(k, A) { // folding table and a basket cart
     const { c, g, r } = k, a = Math.min(A, 1.5); g.set(PANEL, BONE, O).slab(-a, .84, -.5, a, .88, .5, .015); legs(g, a - .1, .42, .84); g.hit(0, .44, 0, a * 2, .88, 1); for (let i = 0; i < 5; i++) { const x = -a + .3 + i * (a - .3) * .5, z = r.r(-.2, .2), t = r.pick([...CLOTH, [.9, .87, .78]]); for (let q = r.i(1, 7); q--;) { g.set(FABRIC, r.chance(.6) ? t : r.pick(CLOTH), { rust: 0 }).box(x + r.r(-.02, .02), .905 + q * .04, z, .27, .038, .34, .014) } } c.surf([a - .3, .89, .25])

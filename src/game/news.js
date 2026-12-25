@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [85, 'Windows inside the ship', 'Labs, kitchens, schools and others now have windows to the corridor, some with blinds, also into rooms whose door will not open. He sometimes remembers what he dreamed, and it depends on what you have done. And the mirrors are mirrors now'],
   [84, 'Aquariums', 'Long lit tanks with shoals, weed and two old carp, in rooms of their own and now and then in a lounge. Some have not been cleaned for a while'],
   [83, 'Books and balls', 'Take a book down from any shelf and read a little. Gyms have a bag to hit, a treadmill to run on and a ball to kick. Wet boots leave prints, and coats look like coats'],
   [82, 'The baths', 'Some halls are now baths, with a raised pool: warm and lit, dark and still, or dry with something else in it. Yes, you can get in'],

@@ -120,6 +120,18 @@ const machineBody = {
     c.lamp([.5, .85, 1.15], [.9, .26, .06], 1, 3.4); pipe(c, [[.1, 1.5, .5], [.1, c.H, .4]], .09); pipe(c, [[.85, 1.5, .5], [.85, 1.95, .5], [1.3, 1.95, .3], [1.3, c.H, .3]], .06, COPPER)
   }
 }
+// A towel on a hook at (x, y, z): pinched where it hangs, falling open in a few soft folds. s: which way it faces
+export function towel(g, x, y, z, s, q, tint, L = q.r(.62, .86)) {
+  const ph = q.r(0, 6), n = q.r(2.3, 3.3), wide = q.r(.26, .36), lean = q.r(-.03, .03); g.set(FABRIC, tint, { rust: .15, grow: .4 })
+  const F = (u, v) => { const o = v ** .6, a = u * (n + 1.4) * 6.283 + ph, k = .012 + .03 * v ** .5, e = Math.abs(u - .5) * 2; return [x + (u - .5) * (.045 + (wide - .08) * o) + lean * v + Math.cos(a) * k * .5, y - v * L * (1 - .1 * e * e + .03 * Math.sin(a * .5)), z + s * (.02 + .02 * o) + Math.sin(a) * k] }
+  g.sheet(36, 9, F, 1).sheet(36, 9, (u, v) => { const p = F(1 - u, v); return [p[0], p[1], p[2] - .002] }, 1)
+}
+// A curtain on a rod from x0 to x1: rings, even pleats at the top that loosen on the way down; 'torn' has lost some of its rings at one end
+export function drape(g, x0, x1, top, low, z, q, tint, torn, n = Math.max(4, Math.round(5 + (x1 - x0) * 5))) {
+  const ph = q.r(0, 6), W = x1 - x0, amp = Math.min(.05, .16 / W * .16 + .018), sag = u => torn ? Math.max(0, u - .55) ** 2 * 1.5 : 0
+  g.set(FABRIC, tint, { rust: .25, grow: .35 }); const F = (u, v) => { const a = u * n * 6.283 + ph + Math.sin(u * 5 + ph) * v * 1.3, k = amp * (.55 + v * .75); return [x0 + W * (u + Math.sin(a * .5 + 1) * .01 * v) + Math.cos(a) * k * .35, top - .03 - sag(u) - (top - low - .03) * v * (1 - .012 * Math.sin(a + 1)) + sag(u) * v * .8, z + Math.sin(a) * k + v * v * .02 * Math.sin(u * 7 + ph)] }; const N = Math.min(72, n * 8); g.sheet(N, 10, F, W).sheet(N, 10, (u, v) => { const p = F(1 - u, v); return [p[0], p[1], p[2] - .002] }, W) // both sides of it
+  g.set(STEEL, [1.4, 1.4, 1.35], { rust: .3 }); for (let i = 0; i <= n; i++) { const x = x0 + W * i / n; if (torn && i / n > .6 && i < n) continue; g.tube(Array.from({ length: 9 }, (_, k) => [x, top + .006 + Math.cos(k * .7854) * .022, z + Math.sin(k * .7854) * .022]), .0028, 4) }
+}
 export const PROPS = {
   terminal(c) { // desk with CRT computer
     const { g, r } = c, on = r.chance(.6); g.collide = true
@@ -259,7 +271,7 @@ export const PROPS = {
   },
   sink(c) {
     const { g, r } = c; g.set(CERAMIC, BONE, { grow: .7 }).slab(-.9, .78, .03, .9, .86, .5, .03); for (const x of [-.45, .45]) { g.set(CERAMIC, [.35, .33, .28], { grow: .9 }).cyl([x, .86, .27], [x, .863, .27], .17, .17, 20); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .3 }).tube(curve([[x, .86, .08], [x, 1.02, .1], [x, 1.04, .2], [x, .98, .23]], 8), .013, 8); pipe(c, [[x, .78, .25], [x, .45, .25], [x, .45, .02]], .03); c.part([x, .98, .23], 'tap') }
-    g.hit(0, .5, .26, 1.8, .8, .5); g.set(GLOW, [.03, .035, .035], { rust: 0, grow: .8 }).slab(-.85, 1.15, .02, .85, 1.95, .035, .004); if (r.chance(.4)) c.surf([0, .88, .3])
+    g.hit(0, .5, .26, 1.8, .8, .5); g.set(CERAMIC, [.5, .5, .5], { rust: 0, grow: 0, ex: 6 }).slab(-.85, 1.15, .02, .85, 1.95, .035, .004); g.set(STEEL, [1.5, 1.5, 1.45], { rust: .5 }); for (const y of [1.14, 1.95]) g.slab(-.87, y - .012, .015, .87, y + .012, .045, .004); for (const x of [-.86, .86]) g.slab(x - .012, 1.14, .015, x + .012, 1.95, .045, .004); c.use('look', [0, 1.6, .05], { what: 'mirror', label: 'The mirror', f: [0, 0, 1], hw: .85 }); if (r.chance(.4)) c.surf([0, .88, .3])
   },
   tank(c) {
     const { g, r } = c
@@ -378,7 +390,7 @@ export const PROPS = {
     const { g } = c; for (const x of [-.7, .7]) { g.set(PANEL, DARK, { rust: .5 }).slab(x - .38, .02, .1, x + .38, .2, 1.8, .03); g.set(RUBBER, [1.5, 1.5, 1.5]).slab(x - .28, .2, .2, x + .28, .212, 1.75, .003); g.set(STEEL, [1.2, 1.2, 1.2], { rust: .4 }); for (const s of [-1, 1]) g.tube(curve([[x + s * .33, .2, .25], [x + s * .33, 1.1, .2], [x + s * .33, 1.05, .8]], 8), .02, 8); screen(c, x, 1.25, .22, .36, .24, c.r.chance(.3), -.2); g.hit(x, .1, .95, .8, .2, 1.7); g.hit(x, .6, .2, .7, 1.2, .14); c.use('tread', [x, .81, 1.05], { f: [0, 0, -1] }) }
   },
   stall(c) { // shower stalls
-    const { g, r } = c; for (const x of [-.65, .65]) { g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(x - .6, 0, .02, x + .6, .1, 1, .02); g.set(PANEL, [.8, .9, .88], { rust: .5 }); g.slab(x - .64, 0, .02, x - .6, 2, 1, .006); pipe(c, [[x, .9, .08], [x, 2.15, .08], [x, 2.15, .4]], .016, [1.6, 1.6, 1.5]); g.set(STEEL, [1.5, 1.5, 1.4], { rust: .4 }).cyl([x, 2.15, .4], [x, 2.08, .42], .02, .08, 14); valve(c, x, 1.1, .12, .05); if (r.chance(.5)) { g.solid = false; g.set(FABRIC, [.75, .8, .7], { rust: 0 }); for (let i = 0; i < 9; i++) g.slab(x - .55 + i * .06, .25, .98 + (i % 2) * .03, x - .485 + i * .06, 1.95, .995 + (i % 2) * .03, .004); g.solid = true } }
+    const { g, r } = c; for (const x of [-.65, .65]) { g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(x - .6, 0, .02, x + .6, .1, 1, .02); g.set(PANEL, [.8, .9, .88], { rust: .5 }); g.slab(x - .64, 0, .02, x - .6, 2, 1, .006); pipe(c, [[x, .9, .08], [x, 2.15, .08], [x, 2.15, .4]], .016, [1.6, 1.6, 1.5]); g.set(STEEL, [1.5, 1.5, 1.4], { rust: .4 }).cyl([x, 2.15, .4], [x, 2.08, .42], .02, .08, 14); valve(c, x, 1.1, .12, .05); if (r.chance(.5)) { g.solid = false; const q = new Rng(hash(c.seed, 226, c.nth || 0, x > 0 ? 1 : 0)); drape(g, x - .57, x - .57 + q.pick([.3, .55, .8, 1.1]), 1.96, .2, .99, q, q.pick([[.8, .82, .74], [.85, .72, .5], [.42, .6, .62], [.8, .5, .42]]), q.chance(.3)); g.solid = true } }
     g.set(PANEL, [.8, .9, .88], { rust: .5 }).slab(1.21, 0, .02, 1.25, 2, 1, .006); g.set(STEEL, [1.3, 1.3, 1.3]).cyl([-1.25, 1.97, .99], [1.25, 1.97, .99], .012); for (const x of [-1.27, .02, 1.23]) g.hit(x, 1, .5, .06, 2, 1); if (r.chance(.4)) c.use('water', [.65, 1.4, .4])
   },
   fridge(c) { // tall, white and rounded, humming if there is anything to hum with. Beside it the dry stores

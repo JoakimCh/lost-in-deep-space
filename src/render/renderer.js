@@ -98,7 +98,7 @@ export class Renderer {
     // f0 is always texture 0: swap origins/blend instead of rebinding
     const A = F.front === 0 ? a : o2, B = F.front === 0 ? o2 : a; set(12, ...rel(A), F.front); if (F.win?.c) set(23, ...F.win.c, F.win.k, F.win.w); else set(23, 0, 0, 1, 0); set(13, ...rel(B), F.front === 0 ? F.blend : 1 - F.blend); if (F.blend >= 1) g[13 * 4 + 3] = F.front === 0 ? 1 : 0; set(14, F.active ? 1 : 0, F.ready ? 1 : 0, F.hemi, F.mode); set(15, ...e.walker)
     set(16, m[0] * tw, m[1] * tw, m[2] * tw, 0); set(17, m[4] * th, m[5] * th, m[6] * th, 0); set(18, -m[8], -m[9], -m[10], 0); set(19, ...this.O, 0)
-    const L = this.lamps, n = Math.min(MAX_LAMPS, L.length), nd = Math.min(n, this.t.lamps); set(20, n, nd, e.power, 0); set(21, e.desat, e.fade, 0, 0); set(22, ...e.sky, e.wade || 0)
+    const L = this.lamps, n = Math.min(MAX_LAMPS, L.length), nd = Math.min(n, this.t.lamps); set(20, n, nd, e.power, 0); set(120, ...(e.ghost || [0, 0, 0, 0])); set(21, e.desat, e.fade, 0, 0); set(22, ...e.sky, e.wade || 0)
     for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); set(k + 2, l.lo[0] - this.O[0], l.lo[1], l.lo[2] - this.O[2], 0); set(k + 3, l.hi[0] - this.O[0], l.hi[1], l.hi[2] - this.O[2], 0) }
     this.dev.queue.writeTexture({ texture: this.gGPU }, g, { bytesPerRow: G_SIZE * 16 }, [G_SIZE, 1])
   }

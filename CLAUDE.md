@@ -114,3 +114,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Books: `src/game/books.js`. Balls: `c.balls.push({ k, p, s })` in a room builder, physics in `src/game/balls.js`. Wet footprints: `src/game/tracks.js`. Hints that happen once in the whole game and are never explained: bare wet prints by a lit pool (`felt.tracks`), and the red ball that rolls back out of the dark (`felt.ball`).
 - Ceiling rail arm: track and shapes in `src/ship/rail.js`, behaviour in `src/game/railarm.js`. Two green lights in the white room's column (`src/game/core.js`): his own deck, and somebody else's. Never explain them.
 - White ship housings use CERAMIC with `ex: 4`: they take dirt, rust and moss from the room (the owner disliked spotless machines in mossy rooms). `ex: 2` stays clean, for small personal things and signs.
+- Inner windows: `windows()` / `panesOf()` in layout.js, kept in `L.panes`, never in `L.doors` (nothing walks or hears through them; `world.others(r, 1)` counts them for loading and sight). Drawn in `windowWall` (rooms.js, `h.pane`).
+- Dreams: `src/game/dreams.js`, each once per game, chosen by what he has done. Never a word about why he was left.
+- Mirrors: CERAMIC with `ex: 6`, traced in `mirr()` (lib.js) through the light field, with a soft standing figure `manD()` for himself. `env.ghost` = [x, y, z, strength] is a second figure, seen only in mirrors; `src/game/glass.js` uses it once per game. Never explain it, never add a sound.
+- `drape()` (curtain on rings) and `towel()` in props.js.

@@ -167,6 +167,7 @@ export const LOOKS = {
   container: ['Lines on the wall in fives. You stop counting at four hundred.', 'Under them, lower down, a second set. They are at the height a child could reach.'],
   press: ['It stopped halfway. Whatever is under it was going to be a door.'],
   borer: ['The teeth are worn on one side only. There is still rock between them, and it did not come from any world you know.'],
+  mirror: ['A face you know, and are still a little surprised by.', 'You try a smile. It takes a moment to arrive.', 'Thinner than you remember. The eyes are the same.', 'You both wait for the other to say something.'],
   coffee: ['The jug is warm. No. It is your hand that is cold.', 'Someone has polished it so often that the maker\'s name is gone.'],
   cineseat: ['The seat gives under you, and holds. Good springs.', 'From here the rows go down into the dark like steps into water.', 'Sweet paper under your hand, folded very small.'],
   fountain: ['Dry. The bottom is covered with buttons, one for each wish.'],

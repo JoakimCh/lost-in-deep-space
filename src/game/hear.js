@@ -22,7 +22,7 @@ export class Ears {
   // Shortest way from him to every loaded room, through the middle of each opening on the way.
   spread() {
     const { w, pl } = this.g, P = pl.p, out = []; if (!w.cur) return out; const E = new Map(), at = new Map([[w.cur.id, { d: 0, v: 1, p: P, via: null }]]), open = [w.cur.id], done = new Set()
-    for (const o of w.doors.values()) if (o.ra && o.rb && o.ra !== o.rb) for (const [a, b] of [[o.ra, o.rb], [o.rb, o.ra]]) { if (!E.has(a.id)) E.set(a.id, []); E.get(a.id).push([b.id, o]) }
+    for (const o of w.doors.values()) if (o.kind !== 'pane' && o.ra && o.rb && o.ra !== o.rb) for (const [a, b] of [[o.ra, o.rb], [o.rb, o.ra]]) { if (!E.has(a.id)) E.set(a.id, []); E.get(a.id).push([b.id, o]) }
     while (open.length) {
       let k = 0; for (let i = 1; i < open.length; i++) if (at.get(open[i]).d < at.get(open[k]).d) k = i; const id = open.splice(k, 1)[0], n = at.get(id); if (done.has(id)) continue; done.add(id)
       const R = w.rooms.get(id); if (R) for (const u of R.uses) { const q = kind(u); if (!q) continue; const d = n.d + Math.hypot(u.w[0] - n.p[0], u.w[1] - n.p[1], u.w[2] - n.p[2]); if (d < FAR) out.push({ key: id + ':' + u.n, q, d, v: n.v, u, via: n.via }) }

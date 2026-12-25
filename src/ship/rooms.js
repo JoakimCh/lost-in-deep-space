@@ -2,7 +2,7 @@
 import { OPT, CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve } from './props.js'
-import { doorsOf, roomAt, layout } from './layout.js'
+import { doorsOf, roomAt, layout, panesOf } from './layout.js'
 import { COAMING, bilgeTop, levelAt, wetRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
 import { text, hangSigns } from './signs.js'
 import { ODD } from './odd.js'
@@ -113,7 +113,7 @@ const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'gal
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
 const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
-export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
+export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 
 // One quad of black water per room, with what floats on it. The quad comes first, so a drained room can draw only the litter.
 function waterGeo(d, low) {
@@ -192,13 +192,13 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
 
   // ---- shell ---------------------------------------------------------------------------------
-  const doors = doorsOf(room), sides = { z0: [], z1: [], x0: [], x1: [] }, crossing = []
+  const doors = [...doorsOf(room), ...panesOf(room)], sides = { z0: [], z1: [], x0: [], x1: [] }, crossing = []
   for (const d of doors) {
     const ina = d.a[0] >= room.cx && d.a[0] < room.cx + room.w && d.a[2] >= room.cz && d.a[2] < room.cz + room.d
     const me = ina ? d.a : d.b, ot = ina ? d.b : d.a, lx = (me[0] - room.cx + .5) * CELL, lz = (me[2] - room.cz + .5) * CELL
     const side = ot[0] > me[0] ? 'x1' : ot[0] < me[0] ? 'x0' : ot[2] > me[2] ? 'z1' : 'z0'
     const u = side === 'z0' ? lx : side === 'z1' ? W - lx : side === 'x0' ? D - lz : lz
-    const [w, h] = holeSize(d.kind, d.big); sides[side].push({ u, w, h: Math.min(h, H), kind: d.kind, dead: d.dead, key: d.key, lock: d.lock, to: roomAt(...ot), ot }); crossing.push([lx, lz])
+    const [w, h] = holeSize(d.kind, d.big); sides[side].push({ u, w, h: Math.min(h, H), kind: d.kind, dead: d.dead, key: d.key, lock: d.lock, to: roomAt(...ot), ot, ...d.kind === 'pane' && { kind: 'window', pane: 1, y0: .95 } }); if (d.kind !== 'pane') crossing.push([lx, lz])
   }
   if (room.port) { const L = W; for (let q = 0; q < room.w; q++) { const f = hashf(room.seed, q, 151); if (room.w > 1 && f < .2) continue; const w = room.port === 2 ? 2.7 : 1.5; sides[room.open].push({ u: (q + .5) * CELL, w, h: 1.3, y0: 1, port: 1, shut: f > .88 ? .55 : f > .78 ? .3 : 0, kind: 'window' }) } } else if (room.giant) sides[room.open].push({ u: W / 2, w: W - 5, h: 9.8, y0: 1.7, kind: 'window' }); else if (room.open) sides[room.open].push({ u: W / 2, w: W - 1, h: H - .5, y0: room.space ? .8 : 0, kind: 'window' })
   const frames = { z0: [0, 0, 0, W], z1: [W, D, Math.PI, W], x0: [0, D, Math.PI / 2, D], x1: [W, 0, -Math.PI / 2, D] }
@@ -291,6 +291,13 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab(x - h.w / 2 - .1, h.h + .19, z - .01, x + h.w / 2 + .1, h.h + .43, z + .03, .006); text(g, s, x, h.h + .31, z + .032, .2, col, { width: h.w + .14, ink: live || condName === 'kept' ? 2 : 0 })
   }
   function windowWall(h, len) {
+    const side0 = Object.values(sides).flat()
+    if (h.pane) { // between a corridor and a room: thick glass in a rounded frame, and on the room's side perhaps a blind
+      const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, y1 = h.h, q = new Rng(hash(room.seed, 225, h.u * 4 | 0, side0.indexOf(h) + 2)), E = { rust: .45, grow: .35, ex: 4 }; g.hit(h.u, H / 2, T / 2, h.w, H, T); const own = st[1] === TILE && TILED ? [TILE, TILED.wall] : null; if (duo) g.set(PANEL, duo[0], { rust: .6 }); else g.set(...(own || over), { rust: .6 }); g.slab(a, 0, 0, b, y0 - .04, T, .012); g.set(...(own || over), { rust: .6 }).slab(a, y1 + .04, 0, b, H, T, .012)
+      g.set(CERAMIC, [.93, .92, .88], E).slab(a - .05, y0 - .09, .02, b + .05, y0, T + .05, .02).slab(a - .05, y1, .02, b + .05, y1 + .09, T + .05, .02).slab(a - .05, y0, .02, a + .04, y1, T + .045, .02).slab(b - .04, y0, .02, b + .05, y1, T + .045, .02); const was = g.solid; g.solid = false; for (const [x, s] of [[a + .04, 1], [b - .04, -1]]) for (const [y, t] of [[y0, 1], [y1, -1]]) { g.push().move(x + s * .035, y + t * .035, T / 2 + .03).rotZ(s * t * -Math.PI / 4).box(0, 0, 0, .15, .05, T - .02, .01); g.pop() }
+      g.set(RUBBER, [.2, .2, .2], { rust: 0 }); for (const y of [y0 + .008, y1 - .008]) g.slab(a + .04, y - .008, .02, b - .04, y + .008, .05, 0); for (const x of [a + .048, b - .048]) g.slab(x - .008, y0, .02, x + .008, y1, .05, 0); g.set(CERAMIC, [.93, .92, .88], E).slab(h.u - .018, y0, .015, h.u + .018, y1, .07, .006)
+      if (!corr) { const f = q.f(), lo = f < .5 ? 0 : f < .8 ? q.r(.12, .45) : q.r(.6, 1), n = Math.round((y1 - y0) / .05), k = Math.max(2, Math.round(n * lo)), tilt = q.r(.2, 1.1), skew = q.chance(.25) ? q.r(-.05, .05) : 0; g.set(STEEL, [1.25, 1.22, 1.1], { rust: .3 }).slab(a + .05, y1 - .035, T + .05, b - .05, y1 + .005, T + .09, .005); for (let i = 0; i < k; i++) { const y = y1 - .05 - i * (lo < .1 ? .009 : .05); g.push().move(h.u, y, T + .07).rotZ(skew * i / n * 2).rotX(lo < .1 ? 0 : tilt); g.quad([-h.w / 2 + .06, 0, -.022], [-h.w / 2 + .06, 0, .022], [h.w / 2 - .06, 0, .022], [h.w / 2 - .06, 0, -.022], [0, 1, 0]).quad([-h.w / 2 + .06, -.001, .022], [-h.w / 2 + .06, -.001, -.022], [h.w / 2 - .06, -.001, -.022], [h.w / 2 - .06, -.001, .022], [0, -1, 0]); g.pop() } g.solid = was; if (lo < .5) surfs.push(g.pt([h.u - .5, y0 + .005, T * .6])); return } g.solid = was; return
+    }
     if (h.port) { // a pane set deep in the hull: a heavy frame, rounded corners, and a shutter that may have jammed
       const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, y1 = y0 + h.h, o = { rust: .6 }; g.hit(h.u, H / 2, T / 2, h.w, H, T); g.set(PANEL, wallTint, o).slab(a, 0, 0, b, y0, T, .02).slab(a, y1, 0, b, H, T, .02)
       g.set(PANEL, accent, { rust: .7 }).slab(a - .1, y0 - .1, 0, b + .1, y0, T + .1, .02).slab(a - .1, y1, 0, b + .1, y1 + .1, T + .06, .02).slab(a - .1, y0, 0, a, y1, T + .06, .02).slab(b, y0, 0, b + .1, y1, T + .06, .02)
