@@ -134,7 +134,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = lin ? (r.f(), r.f(), lin.tint) : room.type === 'hearth' ? [.78, .46, .28] : room.type === 'freezer' ? [1.05, 1.15, 1.22] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
-    g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start, live, airs: [], type: room.type, seed: room.seed,
+    g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start, live, airs: [], balls: [], type: room.type, seed: room.seed,
     lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit * OPT.light / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { const q = { t, p: g.pt(p), n: uses.length, ...data }; if (data.f) { const a = g.pt([0, 0, 0]), b = g.pt(data.f); q.face = Math.atan2(a[0] - b[0], a[2] - b[2]) } uses.push(q) }, // f: which way somebody sitting here looks
@@ -502,6 +502,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   if (!duct) airways({ c, g, room, W, D, H, T, big, fitted: lin && !corr && !big, inWall, sides, wet, cond: condName, plates })
   if (!duct && room.type !== 'core') wallscreens({ c, g, room, W, D, T, inWall, wet, cond: condName, tears, uses, hung, plates, slots })
   if (['workshop', 'storage', 'lab', 'server', 'medbay', 'laundry', 'hold', 'armory', 'suitroom'].includes(room.type) && room.h === 1 && Math.max(W, D) >= 8 && Math.min(W, D) >= 4 && !wet && !room.nest && !room.pump && condName !== 'foul') { const q = new Rng(hash(room.seed, 217)); if (q.chance(condName === 'kept' ? .5 : .28)) track = rail({ g, H, T, W, D, r: q, runs, alongX: room.along ? room.along === 'x' : W >= D }) }
+  if (corr && !duct && Math.max(W, D) >= 16 && !wet && !room.nest) { const q = new Rng(hash(room.seed, 221)); if (q.chance(.16)) c.balls.push({ k: 'red', p: [T + .5 + q.f() * (W - 2 * T - 1), 0, T + .5 + q.f() * (D - 2 * T - 1)], s: q.f() * 30 }) }
   const hatches = duct ? [] : homes({ c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears, uses })
 
   // ---- loot & hints --------------------------------------------------------------------------
@@ -539,6 +540,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    const frag = g.shards(); return { frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, holes, T, doors, facade: room.open && !room.space }
+    const frag = g.shards(); return { frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, balls: c.balls, holes, T, doors, facade: room.open && !room.space }
   }
 }
