@@ -178,6 +178,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const nooks = [], slots = [] // free wall positions for props
   const duo = !lin && st[1] !== TILE && !['hearth', 'freezer', 'lift', 'den', 'quiet', 'cryo', 'drift', 'arbor', 'garden'].includes(room.type) && !room.den && !home ? DUO[hash(corr ? hash(sx, room.cy, sz, 42) : room.seed, 117) % DUO.length] : null // gloss paint to the shoulder, cream above it
   const over = duo ? [PANEL, duo[1]] : !lin ? [PANEL, wallTint] : lin.timber && lin.kind !== 'papered' ? [M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood] : [PANEL, [1.05, 1, .88]] // above the doors
+  const tr = new Rng(hash(room.seed, 119)), TILED = st[0] === TILE ? { floor: tr.pick([[.9, .92, .9], [.9, .92, .9], [.95, .5, .34], [.5, .72, .62], [.52, .64, .78], [.9, .82, .62]]), ex: tr.pick([0, 1, 1, 2, 2, 3]), wall: tr.pick([[1, 1, 1], [1, 1, 1], [.74, .95, .84], [.76, .9, 1], [1.05, .97, .78], [1.05, .82, .78]]) } : null // each washroom had its own tiler
   function wall(side) {
     inWall(side, len => {
       const hs = sides[side].sort((a, b) => a.u - b.u); let u = 0; const segs = []
@@ -219,7 +220,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
           }
   }
   function bays(a, b, side) {
-    const L = b - a, tone = wallTint; if (L < .08) return
+    const L = b - a, tone = st[1] === TILE && TILED ? TILED.wall : wallTint; if (L < .08) return
     const n = Math.max(1, Math.round(L / (H > 9 ? 2 : 1.15))), w = L / n, layer = st[1] === TILE ? TILE : PANEL
     for (let i = 0; i < n; i++) {
       const x0 = a + i * w, x1 = x0 + w, missing = w > .5 && r.chance(.13 * cond.broken), lh = big ? 4.2 : H, hs = lin ? (big ? [0, 2.2, 4.2, 6.3, H] : [0, H]) : H > 9 ? [0, .3, 2.2, 5.2, 9, 13, H] : big ? [0, .3, 2.2, 4.2, 6.3, H] : [0, .28, 1.12, 2.35, H]
@@ -291,12 +292,12 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   if (room.type === 'bridge') buildBridge()
   else {
     if (isLadder && room.down) { for (const [x0, z0, x1, z1] of [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]]) { flat(0, 1, x0, z0, x1, z1, st[0], [.9, .9, .9], { rust: .7 }); g.hit((x0 + x1) / 2, -.12, (z0 + z1) / 2, x1 - x0, .24, z1 - z0) } for (const [x, z, sx, sz] of [[W / 2, hole[1], 1.2, .1], [W / 2, hole[3], 1.2, .1], [hole[0], D / 2, .1, 1.2], [hole[2], D / 2, .1, 1.2]]) g.set(PANEL, [1.2, .85, .2], { rust: .9 }).box(x, -.09, z, sx, .24, sz, .01) } else {
-      const tint = room.type === 'hearth' ? [.42, .25, .15] : st[0] === TILE ? [.9, .92, .9] : st[0] === PANEL ? [.45, .43, .4] : [.85, .85, .85]
+      const tint = room.type === 'hearth' ? [.42, .25, .15] : TILED ? TILED.floor : st[0] === PANEL ? [.45, .43, .4] : [.85, .85, .85]
       if (laid) { // people do not live three hundred years on bare grating
         const X = room.along === 'x', q = room.main ? .75 : .62, m = (X ? D : W) / 2, L = X ? W : D, strip = (a, b, y, lay, t, o) => { g.set(lay, t, { rust: .2, grow: .5, ...o }); const P = X ? [[0, b], [L, b], [L, a], [0, a]] : [[a, L], [b, L], [b, 0], [a, 0]]; g.quad(...P.map(([x, z]) => [x, y, z]), [0, 1, 0], P.flatMap(([x, z]) => X ? [z + uvo[1], x + uvo[0]] : [x + uvo[0], z + uvo[1]])) }
         if (lin.kind === 'boards') boards(g, new Rng(hash(room.seed, 114)), W, D, laid[1], X); else strip(0, 2 * m, 0, ...laid)
         const col = district.col.map(v => .06 + v * .9); if (lin.kind === 'papered' || lin.kind === 'boards') { strip(m - q, m + q, .006, M.CARPET, col); for (const s of [-1, 1]) strip(m + s * (q - .09) - .025, m + s * (q - .09) + .025, .009, M.CARPET, [.75, .62, .38]) } else for (const s of [-1, 1]) strip(m + s * q - .04, m + s * q + .04, .004, lin.kind === 'moulded' || lin.kind === 'tiled' ? PANEL : M.CARPET, col.map(v => v * 1.6), { rust: .5 })
-      } else if (corr) { const X = room.along === 'x'; if (X) { flat(0, 1, 0, 0, W, D / 2 - .45, TREAD, tint); flat(0, 1, 0, D / 2 - .45, W, D / 2 + .45, GRATE, tint); flat(0, 1, 0, D / 2 + .45, W, D, TREAD, tint) } else { flat(0, 1, 0, 0, W / 2 - .45, D, TREAD, tint); flat(0, 1, W / 2 - .45, 0, W / 2 + .45, D, GRATE, tint); flat(0, 1, W / 2 + .45, 0, W, D, TREAD, tint) } } else if (lin?.floor && !wet && (st[0] === PANEL || st[0] === TREAD) && !big) lin.floor[0] === M.TIMBER ? boards(g, ln, W, D, lin.floor[1]) : flat(0, 1, 0, 0, W, D, ...lin.floor, { grow: .5 }); else flat(0, 1, 0, 0, W, D, st[0], tint, { grow: room.type === 'garden' || room.type === 'arbor' ? 1 : .5 })
+      } else if (corr) { const X = room.along === 'x'; if (X) { flat(0, 1, 0, 0, W, D / 2 - .45, TREAD, tint); flat(0, 1, 0, D / 2 - .45, W, D / 2 + .45, GRATE, tint); flat(0, 1, 0, D / 2 + .45, W, D, TREAD, tint) } else { flat(0, 1, 0, 0, W / 2 - .45, D, TREAD, tint); flat(0, 1, W / 2 - .45, 0, W / 2 + .45, D, GRATE, tint); flat(0, 1, W / 2 + .45, 0, W, D, TREAD, tint) } } else if (lin?.floor && !wet && (st[0] === PANEL || st[0] === TREAD) && !big) lin.floor[0] === M.TIMBER ? boards(g, ln, W, D, lin.floor[1]) : flat(0, 1, 0, 0, W, D, ...lin.floor, { grow: .5 }); else flat(0, 1, 0, 0, W, D, st[0], tint, { ex: TILED ? TILED.ex : 0, grow: room.type === 'garden' || room.type === 'arbor' ? 1 : .5 })
       g.hit(W / 2, -.15, D / 2, W, .3, D)
     }
     const ch = isLadder && room.up ? [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]] : [[0, 0, W, D]]
@@ -387,8 +388,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     // centre pieces, kept off the straight line between doors where possible
     if (home) { const X = W >= D, L = (X ? W : D) / 2 - .5, y = H - .16, P = q => X ? [W / 2 + q * L, y, D / 2 + Math.sin(q * 3) * .5] : [W / 2 + Math.sin(q * 3) * .5, y, D / 2 + q * L]; if (Math.min(W, D) < 8) rug({ g, r: new Rng(hash(room.seed, 90)) }, W / 2, D / 2, X ? 2.4 : 1.3, X ? 1.3 : 2.4, [.6, .28, .16]); for (let i = 0; i < 4; i++) { const a = P(-1 + i / 2), b = P(-.5 + i / 2), m = P(-.75 + i / 2); cable(c, a, b, .16, .005, [1, 1, 1], 9); g.solid = false; for (const [p, d] of [[a, .03], [m, .19]]) { g.set(LAMP, [[1, .6, .25], [1, .8, .5]][i & 1], { ex: 1 }).blob(p[0], y - d, p[2], .024, .034, .024, 9, 0) } g.solid = true } c.lamp([W / 2, H - .5, D / 2], [1.1, .62, .28], 1, 7.5) } // a string of small lamps
     if (MIDDLE[room.type] && W >= 8 && D >= 8 && !room.den && !room.nest && !room.start && !room.sealed) {
-      const X = W >= D, gr = g.rng, mr = new Rng(hash(room.seed, 88)), L = X ? W : D, Q = X ? D : W, cr = c.r, al = slots.find(q => q[2] === 'candles') // everybody in the pews faces the lights
-      g.rng = c.r = mr; g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(Math.PI / 2); MIDDLE[room.type]({ c, g, r: mr, H, out: room.open === 'z0' ? -1 : 1, bridge: room.bridge, face: al && al[0] === (X ? 'x1' : 'z0') ? -Math.PI / 2 : Math.PI / 2 }, L / 2 - 2.3, Q / 2 - 2.4); g.pop(); g.rng = gr; c.r = cr
+      const X = W >= D, gr = g.rng, mr = new Rng(hash(room.seed, 88)), L = X ? W : D, Q = X ? D : W, cr = c.r, al = slots.find(q => q[2] === 'candles'), bo = slots.find(q => q[2] === 'board') // everybody in the pews faces the lights
+      g.rng = c.r = mr; g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(Math.PI / 2); MIDDLE[room.type]({ c, g, r: mr, H, out: room.open === 'z0' ? -1 : 1, bridge: room.bridge, front: bo ? { x0: X ? 1 : 0, x1: X ? -1 : 2, z0: X ? 0 : -1, z1: X ? 2 : 1 }[bo[0]] * Math.PI / 2 : 0, face: al && al[0] === (X ? 'x1' : 'z0') ? -Math.PI / 2 : Math.PI / 2 }, L / 2 - 2.3, Q / 2 - 2.4); g.pop(); g.rng = gr; c.r = cr
     }
     const cp = MIDDLE[room.type] ? {} : st[4]; if (Object.keys(cp).length && W >= 8 && D >= 8) {
       const cells = []; for (let z = 0; z < Math.floor((D - 3.2) / 4); z++) for (let x = 0; x < Math.floor((W - 3.2) / 4); x++) cells.push([W / 2 + (x - (Math.floor((W - 3.2) / 4) - 1) / 2) * 4, D / 2 + (z - (Math.floor((D - 3.2) / 4) - 1) / 2) * 4])

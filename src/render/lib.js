@@ -64,6 +64,11 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   var f = field(N3, Vs, ap); f.flesh = select(0., 1., dirt < -.02); f.wet = f.wet * min(filth * 1.1, 1.25);
   let n1 = textureSampleLevel(N3, Vs, ap * .055, 0.); let n2 = textureSampleLevel(N3, Vs, ap * .27, 0.); let n3 = textureSampleLevel(N3, Vs, ap * 1.37, 0.); let n4 = textureSampleLevel(N3, Vs, ap * 5.1, 0.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(N0.y, 0.); let side = 1. - abs(N0.y);
   let str = textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.); // vertical run-off streaks
+  if (id == 10 && ex > .5) { // tiles laid in a pattern: 1 checkers, 2 a dark one now and then, 3 small crosses. Gone before it can shimmer
+    let c = floor(suv * 8.); let k = i32(ex + .5); let m4 = c - floor(c / 4.) * 4.; let m2 = floor(c / 2.); let ch = m2.x + m2.y - floor((m2.x + m2.y) / 2.) * 2.; let o = c + vec2f(0., 2.) * step(4., c.x - floor(c.x / 8.) * 8.); let m = o - floor(o / 4.) * 4.;
+    let on = select(select(select(0., 1., abs(m.x - 1.) + abs(m.y - 1.) < 1.5), select(0., 1., m4.x + m4.y < .5), k == 2), ch, k == 1); let mean = select(select(.31, .063, k == 2), .5, k == 1);
+    alb *= mix(vec3f(1.), vec3f(.3, .31, .33), mix(on, mean, smoothstep(.35, .9, max(length(gx), length(gy)) * 8.)));
+  }
   if (id == 9) { // cloth takes stains from the place it lies in, not from its weave
     let sq = n1.x * .3 + n2.y * .5 + n3.x * .2 - .5; let k = min(filth, 1.6); alb *= mix(vec3f(1.), vec3f(.52, .42, .30), smoothstep(.0, .10, sq + .05 * k - .06) * .75 * min(k, 1.)); alb *= mix(vec3f(1.), vec3f(.6, .52, .42), smoothstep(.022, .0, abs(sq + .05 * k - .05)) * .6 * min(k, 1.));
   }

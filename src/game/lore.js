@@ -67,6 +67,7 @@ export const DRAWINGS = [
 
 // Things to look at in the rooms that do not belong. Read in order, then around again.
 export const LOOKS = {
+  globe: ['The paint has been rubbed off one small patch of coast by many fingers. Everybody pointed at the same place.', 'You give it a push. It still turns, and it takes its time stopping.', 'On the foot, in a child’s hand: WE ARE NOT ON THIS ONE.'],
   boat: ['A boat, with a name painted on it: SOMEDAY. The oars have never been wet.', 'You knock on the hull. It gives back a wide, patient sound.', 'Somebody comes and oils the rowlocks. The oil is not old.'],
   skis: ['Forty pairs, waxed every winter, by a calendar that has never had a winter in it.', 'There is a manual. Page one: SNOW IS WATER THAT HAS DECIDED TO WAIT.', 'One pair is worn along the edges. There is nowhere on board to have done that.'],
   swing: ['You sit. The chains take your weight and say so. You push off once, with one foot, and that is enough for a good while.', 'Someone put this one together early. The other eleven are still in their crates.', 'You swing until it stops by itself.'],
