@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [68, 'Chapels, laundries, workshops', 'A round window of coloured glass, and candles you can light. Washing on the line. A boat, a wooden horse, a lathe'],
   [67, 'Films', 'In every cinema a lever by the stage starts a short silent film. Five of them; take a seat'],
   [66, 'Trees', 'Trunks with ridges, bark and climbing roots, and crowns made of real leaves. In the gardens and the big arbors'],
   [65, 'Closets and washrooms', 'Behind one small door in three is something somebody kept there. Baths, and basins under long mirrors'],
