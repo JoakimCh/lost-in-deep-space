@@ -112,7 +112,7 @@ export class Geo {
   }
   slab(x0, y0, z0, x1, y1, z1, b) { return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, b) }
   frame(d) { d = V.norm(d); const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], x = V.norm(V.cross(a, d)); return [x, V.cross(d, x), d] }
-  few(seg, r) { return this.low ? Math.min(seg, r < .03 ? 5 : r < .08 ? 8 : r < .2 ? 12 : 99) : seg }
+  few(seg, r) { return this.low ? Math.min(seg, r < .006 ? 3 : r < .013 ? 4 : r < .03 ? 5 : r < .08 ? 8 : r < .2 ? 12 : 99) : seg }
   cyl(p, q, r0, r1 = r0, seg = 14, caps = true) {
     seg = this.few(seg, Math.max(r0, r1)); if (this.low && r0 < .012 && r1 < .012) caps = false
     const [X, Y, Z] = this.frame(V.sub(q, p)), L = V.len(V.sub(q, p)), o = this.rng ? this.rng.f() * 5 : 0, base = this.n
@@ -134,14 +134,15 @@ export class Geo {
   // Tube along a polyline (parallel-transported frame). rad may be a function of t.
   tube(pts, rad, seg = 7, caps = false) {
     const n = pts.length, rf = typeof rad === 'function' ? rad : () => rad, base = this.n, o = this.rng ? this.rng.f() * 5 : 0
-    let X = this.frame(V.sub(pts[1], pts[0]))[0], len = 0; seg = this.few(seg, rf(0))
+    let X = this.frame(V.sub(pts[1], pts[0]))[0], len = 0, m = 0, last = null; seg = this.few(seg, rf(0)); const thin = this.low && n > 3 && Math.max(rf(0), rf(.5)) < .05
     const circ = Math.max(.25, Math.round(2 * Math.PI * rf(0) / .25) * .25)
     for (let i = 0; i < n; i++) {
       const Z = V.norm(V.sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)])); X = V.norm(V.sub(X, V.mul(Z, V.dot(X, Z))))
       const Y = V.cross(Z, X), r = rf(i / (n - 1)); if (i) len += V.len(V.sub(pts[i], pts[i - 1]))
+      if (thin && i && i < n - 1 && V.dot(last, V.norm(V.sub(pts[i + 1], pts[i]))) > .985) continue; m++; if (i < n - 1) last = V.norm(V.sub(pts[i + 1], pts[i])) // phones: no ring where it runs straight on
       for (let k = 0; k <= seg; k++) { const a = k / seg * 6.28318, d = V.add(V.mul(X, Math.cos(a)), V.mul(Y, Math.sin(a))); this.v(V.add(pts[i], V.mul(d, r)), d, k / seg * circ + o, len + o) }
     }
-    for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b) }
+    for (let i = 0; i < m - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b) }
     if (rf(0) > .09 && this.solid) for (let i = 0; i < n - 1; i += 2) { const j = Math.min(n - 1, i + 2), c = V.mul(V.add(pts[i], pts[j]), .5), d = V.sub(pts[j], pts[i]); this.mark(...c, Math.abs(d[0]) + rf(0), Math.abs(d[1]) + rf(0), Math.abs(d[2]) + rf(0)) }
     return this
   }
@@ -153,7 +154,7 @@ export class Geo {
       if (i) len += Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])
       for (let k = 0; k <= seg; k++) { const w = k / seg * 6.28318, c = Math.cos(w), s = Math.sin(w); this.v([x + c * prof[i][0], y + prof[i][1], z + s * prof[i][0]], [c * nr, ny, s * nr], k / seg * 2, len) }
     }
-    for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, b + 1, a + 1); this.tri(a, b, b + 1) }
+    for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; if (prof[i][0]) this.tri(a, b + 1, a + 1); if (prof[i + 1][0]) this.tri(a, b, b + 1) }
     const R = Math.max(...prof.map(p => p[0])), y0 = Math.min(...prof.map(p => p[1])), y1 = Math.max(...prof.map(p => p[1]))
     this.mark(x, y + (y0 + y1) / 2, z, R * 1.7, y1 - y0, R * 1.7)
     return this
@@ -169,7 +170,7 @@ export class Geo {
       n = i === 0 ? [0, 1, 0] : V.norm(V.dot(n, p) < 0 ? V.mul(n, -1) : n)
       const flat = half && rx > .6; this.v([x + p[0], y + p[1], z + p[2]], n, flat ? p[0] : k / seg * 6.28 * rx * .7, flat ? p[2] : i / rows * 3 * ry); P.push(p)
     }
-    for (let i = 0; i < rows; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b) }
+    for (let i = 0; i < rows; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; if (i) this.tri(a, a + 1, b + 1); if (half || i < rows - 1) this.tri(a, b + 1, b) } // none without an area at the tips
     if (rx > .25) this.mark(x, y, z, rx * 1.3, ry * 1.2, rz * 1.3)
     return this
   }
