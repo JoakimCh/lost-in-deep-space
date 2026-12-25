@@ -86,13 +86,16 @@ export class LightField {
     if (all) this.warm = 24 // everything is new
     return boxes
   }
+  solo(d, rooms) { // on the tram there is only the car: the ship beside its dock must not darken what goes past outside. null: everything back
+    this.alone = d; if (!this.min) return; const m = this.min; this.clear([...m, m[0] + NV[0], m[1] + NV[1], m[2] + NV[2]]); for (const r of rooms) this.writeRoom(r, null, false); this.warm = 24
+  }
   clear(b) { // unloaded ship is solid black, the Hollow and outer space are empty
     const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], d = new Uint32Array(n[0] * n[1] * n[2]), V = VOID_Z * SM / VOX, H = (HULL_Z + 1) * SM / VOX
-    for (let z = 0; z < n[2]; z++) { const w = z + b[2]; if ((w >= -V && w < V) || w >= H || w < -H) continue; d.fill(0xff000000, z * n[1] * n[0], (z + 1) * n[1] * n[0]) }
+    for (let z = 0; z < n[2]; z++) { const w = z + b[2]; if (this.alone || (w >= -V && w < V) || w >= H || w < -H) continue; d.fill(0xff000000, z * n[1] * n[0], (z + 1) * n[1] * n[0]) }
     this.upload(b, d, n)
   }
   writeRoom(r, clip, near = true) { // near: seen right now, so its light may cost extra for a few frames
-    const W = this.min; if (!W) return; clip = clip || [...W, W[0] + NV[0], W[1] + NV[1], W[2] + NV[2]]
+    const W = this.min; if (!W || this.alone && this.alone !== r) return; clip = clip || [...W, W[0] + NV[0], W[1] + NV[1], W[2] + NV[2]]
     const o = r.org.map(v => Math.round(v / VOX)), D = r.dims, b = [0, 1, 2].map(a => Math.max(clip[a], o[a])).concat([0, 1, 2].map(a => Math.min(clip[a + 3], o[a] + D[a]))), n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]
     if (n[0] <= 0 || n[1] <= 0 || n[2] <= 0) return
     const d = new Uint8Array(n[0] * n[1] * n[2] * 4)

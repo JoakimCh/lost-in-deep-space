@@ -25,7 +25,7 @@ const HALLS = { habitat: ['mess', 'mess', 'library', 'garden', 'drift', 'pool', 
 function hall(sx, sy, sz) {
   if (sy & 1 || inVoid(sz) || !sectorExists(sx, sy + 1, sz) || hashf(sx, sy, sz, 31) > (isTown(sx, sy, sz) ? .92 : .42)) return null
   const r = new Rng(hash(sx, sy, sz, 32)), east = r.chance(.6), south = r.chance(.6)
-  if (east && south && (isStation(sx, sy, sz) || isStation(sx, sy + 1, sz) || liftAt(sx, sz))) return null
+  if (east && south && liftAt(sx, sz)) return null
   const w = east ? r.i(3, 5) : r.i(3, 4), d = south ? r.i(3, 4) : 3
   return { x: east ? 7 : 4 - w, z: south ? 6 : 2, w, d, seed: hash(sx, sy, sz, 33) }
 }
@@ -73,7 +73,9 @@ function makeLayout(sx, sy, sz) {
     }
     L.doors.push(d); return d
   }
+  const tramDoor = (list, x, a, b) => { const d = door(x, a, x, b, 'gate'); d.tram = 1; list.push(d) }
   if (inVoid(sz)) {
+    const S = sz === VOID_Z - 1 ? 1 : sz === -VOID_Z ? -1 : 0; if (S && isStation(sx, sy, sz + S)) { const q = add('tram', 4, S > 0 ? N - 1 : 0, 5, 1, { seed: 777, open: S > 0 ? 'z0' : 'z1' }); tramDoor(q.doors, 6, S > 0 ? N - 1 : 0, S > 0 ? N : -1) }
     if (isBridge(sx, sy)) {
       add('bridge', BRIDGE_CX, 0, 1, N)
       door(BRIDGE_CX, N - 1, BRIDGE_CX, N, sz === VOID_Z - 1 ? 'door' : 'open')
@@ -96,11 +98,11 @@ function makeLayout(sx, sy, sz) {
       for (let b = 0; b < H.d; b++) for (let a = 0; a < H.w; a++) L.grid[at(H.x + a, H.z + b)] = -2
     } else { let t = new Rng(H.seed).pick(isTown(sx, sy, sz) ? ['cinema', 'mall', 'mall', 'pool', 'planetarium'] : HALLS[districtOf(sx, sy, sz)] || ['garden']); if ((t === 'drift' || t === 'pool' || t === 'planetarium') && (floodAt(sx, sy, sz) || nestAt(sx, sy, sz))) t = 'mess'; add(t, H.x, H.z, H.w, H.d, { h: 2 }) }
   }
-  if (isStation(sx, sy, sz)) add('station', 7, 6, 5, 2)
   const lift = liftAt(sx, sz) ? add('lift', 6, 6, 2, 2, { seed: hash(sx, sz, 777) }) : null
   const bridge = isBridge(sx, sy)
   const voidSide = sz === VOID_Z ? 0 : sz === -VOID_Z - 1 ? 1 : -1
-  if (voidSide >= 0 && (bridge || rng.chance(.7))) {
+  if (isStation(sx, sy, sz)) { const q = add('station', 4, voidSide ? N - 2 : 0, 5, 2); tramDoor(q.doors, 6, voidSide ? N - 1 : 0, voidSide ? N : -1) } // the platform lies against the Hollow, the car hangs outside in its tube
+  else if (voidSide >= 0 && (bridge || rng.chance(.7))) {
     const x = 4, z = voidSide ? N - 2 : 0
     const r = add('overlook', x, z, 4, 2, { open: voidSide ? 'z1' : 'z0', bridge })
     if (bridge) r.doors.push(door(BRIDGE_CX, voidSide ? N - 1 : 0, BRIDGE_CX, voidSide ? N : -1, 'door'))
@@ -127,7 +129,7 @@ function makeLayout(sx, sy, sz) {
   if (!hub) for (let i = 0; i < N * N && !hub; i++) if (L.grid[i] === -1) hub = [i % N, i / N | 0]
   corr[at(...hub)] = 1
   if (!ends.length) ends.push([hub[0], free(hub[0], hub[1] + 1) ? hub[1] + 1 : hub[1], null])
-  if (voidSide >= 0 && L.rooms.some(r => r.type === 'overlook')) ends.push([MAIN, voidSide ? N - 3 : 2, null]) // always a street to the view
+  if (voidSide >= 0 && L.rooms.some(r => r.type === 'overlook' || r.type === 'station')) ends.push([MAIN, voidSide ? N - 3 : 2, null]) // always a street to the view
   if (hullSide >= 0 && L.rooms.some(r => r.type === 'observation')) ends.push([MAIN, hullSide ? N - 3 : 2, null])
   if (lift) ends.push([6, MAIN, null]); if (L.giant) ends.push([MAIN, sz > 0 ? 6 : 4, null])
   for (let i = rng.i(1, 3); i--;) { // back alleys
@@ -250,12 +252,12 @@ function oddities(L, r, door) {
 const PAGES = [['quarters'], ['workshop', 'office', 'lab', 'utility', 'control', 'medbay', 'hydro', 'server', 'laundry', 'storage'], ['galley', 'mess', 'kitchen', 'diner', 'washroom'], ['lounge', 'library', 'school', 'gym', 'chapel', 'garden', 'mall', 'cinema', 'station', 'pool', 'aquarium', 'planetarium'], ['closet', 'shaftroom', 'overlook', 'observation', 'storage', 'office']]
 function pages(L, r) {
   if (L.flood || L.nest !== undefined || !(L.sx === 0 && L.sy === 25 && L.sz === 2) && !r.chance(.3)) return
-  const left = L.rooms.filter(q => !q.odd && !q.den && !q.sealed && !q.pump && !q.start && !['corridor', 'ladder', 'lift', 'pad', 'bridge', 'freezer', 'duct', 'fanroom'].includes(q.type)); if (left.length < 9) return; r.shuffle(left)
+  const left = L.rooms.filter(q => !q.odd && !q.den && !q.sealed && !q.pump && !q.start && !['corridor', 'ladder', 'lift', 'pad', 'bridge', 'tram', 'freezer', 'duct', 'fanroom'].includes(q.type)); if (left.length < 9) return; r.shuffle(left)
   PAGES.forEach((T, i) => { const q = left.find(q => T.includes(q.type)) || left[0]; q.page = i; left.splice(left.indexOf(q), 1) })
 }
 // Doors that lost power with something still behind them, crawl hatches between rooms, and now and then a hideout.
-const NOPORT = ['ladder', 'station', 'lift', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo']
-const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['duct', 'fanroom', 'corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift']
+const NOPORT = ['ladder', 'station', 'tram', 'lift', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo']
+const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['duct', 'fanroom', 'corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift', 'tram']
 // Windows between a corridor and a room beside it. Kept apart from the doors, because nothing can walk through one
 const GLAZED = { lab: .6, medbay: .55, server: .6, workshop: .5, control: .55, office: .35, school: .5, library: .35, gym: .4, laundry: .35, hydro: .55, aquarium: .8, kitchen: .4, galley: .25, lounge: .25, mess: .5, diner: .7, engine: .5, storage: .15, utility: .2, reactor: .7, pool: .6, datahall: .6, machinehall: .5 }
 function windows(L, r) {

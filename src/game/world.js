@@ -59,7 +59,7 @@ export class World {
   }
   install(d) {
     const old = this.rooms.get(d.id); if (old) { if (!old.stale || (d.live || false) !== this.live(d.id)) return; this.remove(d.id) }
-    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); m.userData.fixed = 1; m.boxes = d.geo.boxes || boxesOf(d.geo); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
+    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); if (room.type === 'tram') m.userData.rest = [700, 100, 0]; else m.userData.fixed = 1; m.boxes = d.geo.boxes || boxesOf(d.geo); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
     const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
     d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0 }))
@@ -75,14 +75,14 @@ export class World {
     const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck' || k.kind === 'vent' || k.kind === 'dead' || k.kind === 'fan', t: 1, target: 1 }
     if (o.kind === 'fan') o.ang = k.dead ? (k.a[0] & 3) * .11 : 0
     if (o.leaf) {
-      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'fan' ? +!!k.dead : k.kind === 'stuck' ? .52 : s !== undefined ? s : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 ? 1 : 0; o.seed = hs
+      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'fan' ? +!!k.dead : k.kind === 'stuck' ? .52 : s !== undefined ? s : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 || k.tram ? 1 : 0; o.seed = hs
       if (o.lock) { o.sides = [k.a, k.b].sort((p, q) => p[0] - q[0] || p[2] - q[2]).map(c => [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)].join()); o.sig = this.sig(o) }
-      if (this.workers) this.workers[0].postMessage({ key: o.key, kind: o.kind, lock: o.lock, seed: hs, w, h, a: k.a, b: k.b, sig: o.sig, low: !this.R.t.q }); else this.todo.push(o)
+      if (this.workers) this.workers[0].postMessage({ key: o.key, kind: o.kind, tram: o.tram, lock: o.lock, seed: hs, w, h, a: k.a, b: k.b, sig: o.sig, low: !this.R.t.q }); else this.todo.push(o)
     }
     this.doors.set(k.key, o); this.stamp(o)
   }
   doorMesh(o) {
-    o.mesh = new THREE.Mesh(toGeometry(o.geo && o.geo.sig === o.sig ? o.geo : doorGeo(o, !this.R.t.q)), this.R.mat); o.mesh.userData.rest = [...o.p]; o.geo = null; if (o.ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
+    o.mesh = new THREE.Mesh(toGeometry(o.geo && o.geo.sig === o.sig ? o.geo : doorGeo(o, !this.R.t.q)), this.R.mat); o.mesh.userData.rest = o.tram ? [710, 100, 4] : [...o.p]; o.geo = null; if (o.ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
   }
   sig(o) { return o.sides.map(s => this.depth(s) > .03 ? 1 : 0).join('') }
   lamps(o) { const s = this.sig(o); if (s === o.sig || !o.mesh) return; o.sig = s; o.mesh.geometry.dispose(); o.mesh.geometry = toGeometry(doorGeo(o, !this.R.t.q)) }

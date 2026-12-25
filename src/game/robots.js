@@ -58,6 +58,7 @@ export class Robots {
     this.crew = this.crew.filter(b => { const go = this.drive(b, dt, P); if (!go) { b.h.bot = null; b.h.t = 35 + Math.random() * 80 } return go }); this.arc(dt, P)
     const fly = (H, dt, g, floor) => { H.list = H.list.filter(a => { a.w[1] -= g * dt; for (let i = 0; i < 3; i++) a.p[i] += a.w[i] * dt; if (a.p[1] < a.y0) { if (!floor || a.hop++) return false; a.p[1] = a.y0; a.w[1] *= -.35; a.w[0] *= .6; a.w[2] *= .6 } a.life -= dt; a.s = Math.min(1, a.life * 4); return a.life > 0 }) }; fly(this.spark, dt, 7, 1); fly(this.drop, dt, 6, 0)
     this.scrub.list = this.crew.filter(b => b.kind === 'scrub'); this.water.list = this.crew.filter(b => b.kind === 'water'); this.flap.list = this.homes.filter(h => this.w.visible.has(h.d.id)).sort((a, b) => Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) - Math.hypot(b.p[0] - P[0], b.p[2] - P[2])).slice(0, 12); for (const h of this.flap.list) h.ph = h.open; this.weld.list = this.welders.filter(b => this.w.visible.has(b.d.id)).slice(0, 4)
+    if (this.R.ride) for (const H of [this.scrub, this.water, this.weld, this.flap]) H.list = [] // on the tram nothing of the ship by the dock is there
     for (const H of [this.scrub, this.water, this.weld, this.flap, this.spark, this.drop]) H.sync(this.R.O)
   }
   servo(p) { this.audio.tone(p, .07, .7, 240, 320, 'sawtooth', .5, .05); this.audio.noise(p, .07, .6, 900, .8, 'bandpass', .5, .05) }

@@ -3,6 +3,7 @@ import { DECK, SECT, Rng } from './core.js'
 import { Geo, M, plank } from './geo.js'
 import { LAST } from './names.js'
 import { text } from './signs.js'
+import { gate } from './tram.js'
 
 const WOODEN = 'quarters lounge library office chapel hearth school clockroom phones modelroom observation cinema', SHELL = 'lab medbay morgue cryo galley kitchen washroom shower laundry pad diner mess', kindOf = t => WOODEN.includes(t) ? 'wood' : SHELL.includes(t) ? 'shell' : 'metal'
 function handle(g, w, z, t, low) { g.set(M.STEEL, t, { rust: .2, grow: .1 }).slab(w / 2 - .2, .92, z * .056 - .006, w / 2 - .11, 1.2, z * .056 + .006, .004); g.tube([[w / 2 - .155, .98, z * .06], [w / 2 - .155, .98, z * .1], [w / 2 - .155, 1.14, z * .1], [w / 2 - .155, 1.14, z * .06]], .011, 6) }
@@ -23,7 +24,7 @@ import { blades } from './tunnels.js'
 import { DISTRICTS, districtOf, COND, conditionOf } from './plan.js'
 
 export function doorGeo(k, low) {
-  if (k.lock) return lockGeo(k, low); const { w, h } = k, r = new Rng(k.seed), g = new Geo(r), ra = roomAt(...k.a), rb = roomAt(...k.b), rm = rb?.type === 'corridor' || !rb ? ra : rb, ds = DISTRICTS[districtOf(Math.floor(rm.cx / SECT), k.a[1], Math.floor(rm.cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.low = low
+  if (k.lock) return lockGeo(k, low); if (k.tram) { const g = new Geo(new Rng(7)); g.low = low; gate(g, k); return g.finish() } const { w, h } = k, r = new Rng(k.seed), g = new Geo(r), ra = roomAt(...k.a), rb = roomAt(...k.b), rm = rb?.type === 'corridor' || !rb ? ra : rb, ds = DISTRICTS[districtOf(Math.floor(rm.cx / SECT), k.a[1], Math.floor(rm.cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.low = low
   g.place([ra, rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .2 })
   if (k.kind === 'fan') { blades(g, r, k.w > 2); return g.finish() }
   if (k.kind === 'door') { const t = rm.type, q = kindOf(t); if (q === 'wood') { wooden(g, r, k, t); return g.finish() } if (q === 'shell') { shell(g, r, k, t); return g.finish() } if (r.chance(.6)) { plate(g, r, k, tint); return g.finish() } }
