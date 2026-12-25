@@ -75,6 +75,8 @@ export const LOOKS = {
   barrow: ['Good, plain wheelbarrows, for moving a world from one place to another.', 'In the bottom of one, dry earth, and the print of a small hand.', 'You lift the handles. It is lighter than you expected. It wants to go somewhere.'],
   patience: ['A game of patience, laid out and left. It would have come out in four moves.', 'You make one move: the red seven onto the black eight. Somebody has to.', 'Another card has been turned since you were here. Or you turned it.'],
   boiler: ['Somebody has chalked a face on the door, long ago. It is smiling.', 'You hold your hand near the iron. You cannot decide.', 'It ticks, once, the way iron does when it cools.'],
+  signout: ['Names, times out, times back. On the last page nobody has filled in the right-hand column.', 'The same signature eleven nights running. Then a different hand, and a different gun.', 'Out: one pistol. Reason for issue: “noise”.'],
+  telegraph: ['The pointer stands at FULL AHEAD. Nobody has rung down a change since.', 'You lay a hand on the lever. It would move. You leave it where it is.', 'FULL AHEAD. Below the word, the enamel is worn through to brass.'],
   hum: ['You feel it in your teeth before you hear it.', 'Three white horns and a hum in B flat. You catch yourself humming along.'],
   blower: ['You put your ear to it. Far up in the pipe, somebody else’s air is moving.', 'A paper streamer is tied to the grille, to show whether it runs.'],
   bench: ['', 'Somebody has carved a heart into the wood, and somebody else has carefully sanded it out.', 'From here you can hear the whole corridor.'],

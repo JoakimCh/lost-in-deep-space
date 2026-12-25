@@ -12,6 +12,7 @@ import { TOWN } from './town.js'
 import { platform } from './wait.js'
 import { FLYING } from './flying.js'
 import { yard } from './yard.js'
+import { engineroom } from './industry.js'
 import { street, underfoot } from './street.js'
 import { liningOf, bay, boards, ceiling, fitting } from './walls.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
@@ -393,7 +394,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       const cells = []; for (let z = 0; z < Math.floor((D - 3.2) / 4); z++) for (let x = 0; x < Math.floor((W - 3.2) / 4); x++) cells.push([W / 2 + (x - (Math.floor((W - 3.2) / 4) - 1) / 2) * 4, D / 2 + (z - (Math.floor((D - 3.2) / 4) - 1) / 2) * 4])
       const name = r.weighted(cp)
       if (name === 'pad') { g.push().move(W / 2, 0, D / 2).rotY(r.i(0, 3) * 1.5708); PROPS.pad(c); g.pop() } else if (name === 'reactor') { g.push().move(W / 2, 0, D / 2); PROPS.reactor(c, Math.min(W, D) / 9); g.pop() } else if (name === 'tree') { const x = W / 2 + r.r(-1, 1), z = D / 2 + r.r(-1, 1); tree(x, z, H); if (room.type === 'garden' && condName !== 'foul') yard(c, g, room, x, z, W, D) } 
-      else if (name === 'engine') { const X = W >= D; for (let q = -1; q <= 1; q += 2) if (Math.min(W, D) >= 14 || q < 0) { g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(1.5708); g.move(0, 0, Math.min(W, D) >= 14 ? q * 2.6 : 0); PROPS.engine(c, Math.max(3, Math.max(W, D) - 6.5), big ? 1.5 : Math.min(1, (Math.min(W, D) - 5) / 3)); g.pop() } }
+      else if (name === 'engine') { const X = W >= D; for (let q = -1; q <= 1; q += 2) if (Math.min(W, D) >= 14 || q < 0) { g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(1.5708); g.move(0, 0, Math.min(W, D) >= 14 ? q * 2.6 : 0); const eL = Math.max(3, Math.max(W, D) - 6.5), eR = big ? 1.5 : Math.min(1, (Math.min(W, D) - 5) / 3); PROPS.engine(c, eL, eR); const gr = g.rng, cr = c.r; g.rng = c.r = new Rng(hash(room.seed, 118)); engineroom({ c, g, r: c.r, H }, eL, eR, q < 0); g.rng = gr; c.r = cr; g.pop() } }
       else for (const [x, z] of cells) if (r.chance(big ? .85 : .6)) { g.push().move(x, 0, z).rotY(r.i(0, 3) * 1.5708 + r.r(-.06, .06)); if (name === 'hydro2') PROPS.hydro({ ...c }); else if (name === 'sofa') PROPS.sofa(c); else if (name === 'crates' || name === 'rack') g.move(0, 0, -.4), PROPS[name](c); else PROPS[name](c); g.pop() }
     }
     if (big && (room.type === 'mess' || room.type === 'library')) { // low pendants under a high ceiling, and the name in letters a metre tall

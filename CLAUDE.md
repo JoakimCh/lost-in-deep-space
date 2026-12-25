@@ -77,4 +77,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - `Geo.low` is phone detail (no bevels on small parts, fewer sides). It must not change the random stream, solids or colliders.
 - Extra lighting passes (`light.warm`) are only for rooms in view.
 - Settings, Test panel, "Show frame times" shows what a real phone does. The test browser here cannot measure that.
+- `armory` and `engineroom` (industry.js): the bench with the stripped pistol and the sign-out book; the kerb, line and engine telegraph round a turbine (own stream 118).
 - Telescopes (`peer`, `scoping` in game.js): while he looks, `FarMemory.aim` is set and the spare panorama paints only the small piece he is pointed at (`peek`), so it comes into focus. `room()` in the far shader draws what is behind lit panes, only when zoomed. Standing still, the ordinary panorama is painted 9 times with small offsets and averaged (`LOOKS`).

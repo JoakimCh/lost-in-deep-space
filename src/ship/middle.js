@@ -2,7 +2,7 @@
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
 import { M, curve } from './geo.js'
 import { storage, skin } from './stores.js'
-import { utility, server } from './industry.js'
+import { utility, server, armory } from './industry.js'
 import { PROPS, cable, pipe, clutter, screen, keys, lights } from './props.js'
 const { PANEL, STEEL, RUBBER, TREAD, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, TIMBER, LEAF } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], WOOD = [1.35, 1.2, 1], O = { rust: .4 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]]
@@ -37,7 +37,7 @@ export function homeWall(c, h) {
   g.set(CERAMIC, [.85, .9, .95], o).lathe(.42, .776, .3, [[0, 0], [.036, 0], [.04, .09], [.036, .09], [.032, .01], [0, .01]], 14); g.set(STEEL, [1.6, 1.2, .7], o).cyl([.82, .776, .24], [.82, .79, .24], .08, .075, 18).cyl([.82, .79, .24], [.82, 1.02, .24], .01, .01, 8); g.set(LAMP, [1, .66, .34], { ex: 1 }).lathe(.82, .99, .24, [[.13, 0], [.08, .17], [.078, .17], [.128, 0]], 20); seedbox(c, .13, .776, .37); g.solid = true; c.lamp([.82, 1.2, .5], [1.5, .9, .42], 1, 7); c.surf([.62, .778, .32])
 }
 export const MIDDLE = {
-  utility, server,
+  utility, server, armory: (k, A) => armory({ ...k, pendant }, A),
   overlook(k, A, B) { // benches for the view, and scopes on posts that once took a token
     const { c, g, r, out, bridge } = k; for (const x of bridge ? [-out * 1.9, -out * 4.7] : [-A * .62, A * .62]) { // by a bridge door half the view is wall
       g.push().move(x, 0, out * .9).rotY(out > 0 ? 0 : Math.PI); g.set(TIMBER, [1.5, 1.2, .9], O); for (let i = 0; i < 4; i++) g.slab(-1.2, .43, -.28 + i * .15, 1.2, .47, -.16 + i * .15, .01); for (let i = 0; i < 2; i++) g.slab(-1.2, .62 + i * .17, -.36, 1.2, .75 + i * .17, -.33, .01); g.set(STEEL, DARK, O); for (const q of [-.95, .95]) g.slab(q - .03, 0, -.26, q + .03, .43, .28, .01).slab(q - .025, .4, -.4, q + .025, .94, -.36, .008); g.hit(0, .24, 0, 2.4, .47, .62); g.hit(0, .7, -.36, 2.4, .5, .08); c.surf([r.r(-.9, .9), .48, .05]); c.use('seat', [0, .6, 0], { what: 'view', f: [0, 0, 1] }); g.pop() }
@@ -117,7 +117,6 @@ export const MIDDLE = {
     const { c, g, r } = k, a = Math.min(A, 1.3); g.set(TIMBER, [1.3, 1, .7], O).slab(-a, .82, -.55, a, .9, .55, .015); g.set(STEEL, DARK, { rust: .7 }); for (const x of [-a + .12, a - .12]) for (const z of [-.45, .45]) g.slab(x - .05, 0, z - .05, x + .05, .82, z + .05, .01); g.slab(-a + .1, .22, -.45, a - .1, .25, .45, .006); g.hit(0, .45, 0, a * 2, .9, 1.1); g.set(PANEL, [.35, .45, .4], O).slab(a - .3, .9, .3, a - .05, 1.05, .52, .02).slab(a - .3, 1.05, .42, a - .05, 1.12, .52, .01); g.set(STEEL, [1.2, 1.2, 1.2], O).cyl([a - .18, 1, .5], [a - .18, 1, .75], .016, .016, 8).cyl([a - .3, 1, .74], [a - .06, 1, .74], .009, .009, 6)
     g.push().move(-.2, 1.2, 0).rotY(r.r(-.3, .3)); g.set(STEEL, [.8, .76, .7], O).cyl([-.42, 0, 0], [.35, 0, 0], .24, .24, 24).cyl([.35, 0, 0], [.5, 0, 0], .16, .12, 20).cyl([-.5, 0, 0], [-.42, 0, 0], .28, .28, 24); g.set(STEEL, [1.6, .85, .5], { rust: .2 }); for (let i = 0; i < 9; i++) g.cyl([-.3 + i * .07, 0, 0], [-.27 + i * .07, 0, 0], .255, .255, 22); g.set(STEEL, DARK, O); for (const x of [-.3, .25]) g.slab(x - .03, -.3, -.2, x + .03, -.18, .2, .008); g.pop(); clutter(c, 0, .905, .25, a * 1.4, .4, 9); c.surf([a * .4, .91, -.2]); c.surf([-a * .7, .91, .35]); pendant(k, 0, 0, 2, [1, .85, .6], 2)
   },
-  armory(k, A) { const { c, g, r } = k; MIDDLE.workbench0(k, Math.min(A, 1.2)); for (let i = 0; i < 6; i++) { g.push().move(r.r(-.9, .9), .9, r.r(-.35, .35)).rotY(r.r(0, 6)); g.set(PANEL, [.35, .4, .25], O).slab(-.09, 0, -.06, .09, .09, .06, .008); g.pop() } c.surf([.4, .91, .2]) },
   workbench0({ g }, a) { g.set(STEEL, [.9, .9, .9], O).slab(-a, .84, -.5, a, .9, .5, .012); g.set(PANEL, [.35, .4, .3], O).slab(-a + .1, 0, -.4, a - .1, .84, .4, .015); g.hit(0, .45, 0, a * 2, .9, 1) },
   morgue(k) { // the table, tilted a little towards the drain
     const { c, g, r, H } = k; g.set(STEEL, [1.4, 1.4, 1.4], { rust: .3 }).slab(-1.05, .84, -.4, 1.05, .87, .4, .01); for (const z of [-.41, .41]) g.slab(-1.05, .84, z - .015, 1.05, .93, z + .015, .006); for (const x of [-1.05, 1.05]) g.slab(x - .015, .84, -.42, x + .015, .93, .42, .006); g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(-.35, 0, -.25, .35, .84, .25, .02); g.hit(0, .46, 0, 2.1, .92, .84); g.set(STEEL, DARK, O).cyl([.8, .872, 0], [.8, .876, 0], .05, .05, 14); if (r.chance(.4)) g.set(FABRIC, [.85, .85, .78], { rust: 0 }).slab(-1, .875, -.38, .5, .9, .38, .01); c.surf([-.4, .9, .1]); pendant(k, 0, 0, 1.95, [.8, .95, 1], 2)
