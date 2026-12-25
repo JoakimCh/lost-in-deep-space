@@ -70,6 +70,9 @@ export function districtOf(sx, sy, sz) {
 }
 // "FARM 42C": the number grows towards the bow, the letter is the row (A to E starboard, V to Z port).
 export const sectionCode = (sx, sz) => String((sx >> 1) + 42).padStart(2, '0') + ((sz >= 0 ? 'ABCDE'[sz - VOID_Z] : 'VWXYZ'[-VOID_Z - 1 - sz]) || '') // no letter out in the Hollow
+// the address of a post station, 24:43A: deck, then section. where() reads it again
+export const address = (sx, sy, sz) => String(sy).padStart(2, '0') + ':' + sectionCode(sx, sz)
+export const where = a => { const m = /^(\d\d):(\d\d)([A-EV-Z])$/.exec(a || ''); if (!m) return null; const i = 'ABCDE'.indexOf(m[3]), sx = (+m[2] - 42) * 2, sz = i >= 0 ? VOID_Z + i : -VOID_Z - 1 - 'VWXYZ'.indexOf(m[3]); return +m[1] < DECKS && Math.abs(sx) <= SX + 1 ? [Math.max(-SX, Math.min(SX, sx)), +m[1], sz] : null }
 export const sectionName = (sx, sy, sz) => districtOf(sx, sy, sz).toUpperCase() + ' ' + sectionCode(sx, sz)
 
 // What became of a place. rust, grow, grime scale the shader layers; the rest drives the room builder.

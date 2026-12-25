@@ -117,6 +117,6 @@ export class LightField {
       const s = (this.slice * 7) % S; this.device.queue.writeBuffer(this.ubs[i], 0, new Uint32Array([s, S, Math.floor(this.slice / S) * 1 + s * 0, 0])); this.slice++
       this.gi.go(enc, this.gb[i], NP[0] / 4, NP[1] / 4, Math.ceil(NP[2] / S / 2))
     }
-    if (this.air !== 0 || !this.still) this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8)); this.still = this.air === 0; this.frame++ // without fog one empty picture of it is enough
+    this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8)); this.frame++
   }
 }
