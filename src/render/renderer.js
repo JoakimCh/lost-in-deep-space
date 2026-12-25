@@ -3,6 +3,7 @@ import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, 
 import { LIB, BRDF, PLAIN, FULL, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
+import { Shade } from './shade.js'
 import { FarMemory } from './farmemory.js'
 import { wrap } from './gpu.js'
 import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
@@ -69,16 +70,16 @@ export class Renderer {
     const G = wrap(this.gGPU); G.type = THREE.FloatType; G.minFilter = G.magFilter = THREE.NearestFilter
     const N = NOISE_N; this.noise = dev.createTexture({ size: [N, N, N], dimension: '3d', format: 'rgba8unorm', usage: U.TEXTURE_BINDING | U.COPY_DST }); dev.queue.writeTexture({ texture: this.noise }, noiseData, { bytesPerRow: N * 4, rowsPerImage: N }, [N, N, N])
     progress('baking surfaces', 0); const { A, B } = await bakeMaterials(dev, t.tex, p => progress('baking surfaces', p)); this.A = A; this.B = B
-    this.light = new LightField(dev, this.gGPU, this.noise, t); this.far = new FarMemory(dev, this.noise, A, t.far, t.tpf)
+    this.light = new LightField(dev, this.gGPU, this.noise, t); this.shade = new Shade(dev, this.light, t.q); this.far = new FarMemory(dev, this.noise, A, t.far, t.tpf)
     const atlas = new THREE.CanvasTexture(drawAtlas()); atlas.colorSpace = THREE.NoColorSpace; atlas.flipY = false; atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.anisotropy = 4; this.atlas = atlas
     this.shadowRT = new THREE.RenderTarget(t.shadow, t.shadow, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true })
     this.shadowCam = new THREE.PerspectiveCamera(74, 1, .12, 30)
     const lib = wgsl(LIB), brdf = wgsl(BRDF), tex = { G: texture(G), A: wrap(A, { repeat: true, mips: true, aniso: t.q > 0 ? 8 : 4 }), B: wrap(B, { repeat: true, mips: true, aniso: t.q > 1 ? 8 : 2 }) }
-    tex.A = texture(tex.A); tex.B = texture(tex.B); const n3 = texture3D(wrap(this.noise, { repeat: true })), vx = texture3D(wrap(this.light.vox, { repeat: true })), sh = this.light.sh.map(s => texture3D(wrap(s, { half: true, repeat: true }))), fog = texture3D(wrap(this.light.fog, { half: true })), at = texture(atlas), sd = texture(this.shadowRT.texture)
+    tex.A = texture(tex.A); tex.B = texture(tex.B); const n3 = texture3D(wrap(this.noise, { repeat: true })), vx = texture3D(wrap(this.light.vox, { repeat: true })), sm = texture3D(wrap(this.shade.tex, { repeat: true })), sh = this.light.sh.map(s => texture3D(wrap(s, { half: true, repeat: true }))), fog = texture3D(wrap(this.light.fog, { half: true })), at = texture(atlas), sd = texture(this.shadowRT.texture)
     const plain = wgslFn(PLAIN, [lib, brdf]), full = wgslFn(FULL, [lib, brdf])
     this.makeMaterial = (positionNode, opts = {}) => {
       const inv = context({ invariant: true }), make = frag => { const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode; m.fragmentNode = frag; m.contextNode = inv; return m } // invariant: all of them must land on exactly the same depth
-      const args = { G: tex.G, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
+      const args = { G: tex.G, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, shade: sm, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
       const m = make(plain(args)); m.full = make(full(args)); m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; return m
     }
     this.mat = this.makeMaterial()
@@ -108,7 +109,7 @@ export class Renderer {
     const A = F.front === 0 ? a : o2, B = F.front === 0 ? o2 : a; set(12, ...rel(A), F.front); if (F.win?.c) set(23, ...F.win.c, F.win.k, F.win.w); else set(23, 0, 0, 1, 0); set(13, ...rel(B), F.front === 0 ? F.blend : 1 - F.blend); if (F.blend >= 1) g[13 * 4 + 3] = F.front === 0 ? 1 : 0; set(14, F.active ? 1 : 0, F.ready ? 1 : 0, F.hemi, F.mode); set(15, ...e.walker)
     set(16, m[0] * tw, m[1] * tw, m[2] * tw, 0); set(17, m[4] * th, m[5] * th, m[6] * th, 0); set(18, -m[8], -m[9], -m[10], 0); set(19, ...this.O, 0)
     const L = this.lamps, n = Math.min(MAX_LAMPS, L.length), nd = Math.min(n, this.t.lamps); set(20, n, nd, e.power, 0); set(120, ...(e.ghost || [0, 0, 0, 0])); const dm = e.dome; if (dm) { set(121, ...dm.a); set(122, ...dm.b); set(123, ...dm.c); set(124, ...dm.d); if (this.sky9 !== dm.data) { this.sky9 = dm.data; g.set(dm.data, 130 * 4) } } else set(124, 0, 0, 0, 0); set(21, e.desat, e.fade, 0, 0); set(22, ...e.sky, e.wade || 0)
-    for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); set(k + 2, l.lo[0] - this.O[0], l.lo[1], l.lo[2] - this.O[2], 0); set(k + 3, l.hi[0] - this.O[0], l.hi[1], l.hi[2] - this.O[2], 0) }
+    for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); set(k + 2, l.lo[0] - this.O[0], l.lo[1], l.lo[2] - this.O[2], l.slot || 0); set(k + 3, l.hi[0] - this.O[0], l.hi[1], l.hi[2] - this.O[2], 0) }
     this.dev.queue.writeTexture({ texture: this.gGPU }, g, { bytesPerRow: G_SIZE * 16 }, [G_SIZE, 1])
   }
   async photo(W, H) { // the picture just drawn, small, cut to W x H: four bytes a pixel. Read back from its own target, since a canvas cannot be read everywhere
@@ -117,7 +118,7 @@ export class Renderer {
   }
   render(dt) {
     const r = this.r, enc = this.dev.createCommandEncoder(); this.time += dt; this.frame++; const c = this.camera.position
-    this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
+    this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.t.lamps), this.O, this.frame); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
     const put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }
     r.setClearColor(0x000000, 0)
     if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); r.render(this.scene, this.shadowCam); this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }

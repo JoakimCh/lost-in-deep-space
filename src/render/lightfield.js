@@ -103,6 +103,7 @@ export class LightField {
     const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], d = new Uint8Array(n[0] * n[1] * n[2] * 4); if (solid) for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = 60; d[i + 3] = 255 } this.upload(b, d, n)
   }
   upload(b, data, n) { // split at the toroidal seams
+    this.changed?.(b)
     const md = (v, m) => ((v % m) + m) % m, seg = a => { const out = []; let p = b[a]; while (p < b[a + 3]) { const t = md(p, NV[a]), l = Math.min(b[a + 3] - p, NV[a] - t); out.push([p - b[a], t, l]); p += l } return out }
     for (const x of seg(0)) for (const y of seg(1)) for (const z of seg(2)) this.device.queue.writeTexture({ texture: this.vox, origin: [x[1], y[1], z[1]] }, data, { offset: ((z[0] * n[1] + y[0]) * n[0] + x[0]) * 4, bytesPerRow: n[0] * 4, rowsPerImage: n[1] }, [x[2], y[2], z[2]])
   }

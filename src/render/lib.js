@@ -1,5 +1,5 @@
 // WGSL shared by the material shader and the compute passes. All per-frame state lives in one tiny float texture `G`.
-export const G_SIZE = 256, LAMP0 = 24, MAX_LAMPS = 24
+export const G_SIZE = 256, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 12
 export const LIB = /* wgsl */`
 const WIN = vec3f(48.0, 12.0, 48.0);
 fn gl(G: texture_2d<f32>, i: i32) -> vec4f { return textureLoad(G, vec2i(i, 0), 0); }
@@ -127,7 +127,7 @@ fn field(N: texture_3d<f32>, S: sampler, p: vec3f) -> Field { // mirrors core.js
 // full: with the effects that look into another space (busy screens, mirrors, domes, aquariums). They are so big that merely having them in the shader
 // makes every pixel on board more than twice as slow, so only the triangles that need them get them: isRare() in ship/geo.js decides which.
 const uber = full => /* wgsl */`
-fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d_array<f32>, N3: texture_3d<f32>, Vs: sampler, vox: texture_3d<f32>,
+fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d_array<f32>, N3: texture_3d<f32>, Vs: sampler, vox: texture_3d<f32>, shade: texture_3d<f32>,
   sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, shad: texture_2d<f32>, atlas: texture_2d<f32>, Ats: sampler,
   wp: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
   let col = vec4f(col0.rgb * 4., col0.a); let g0 = gl(G, 0); let cam = g0.xyz; let time = g0.w; let g6 = gl(G, 6); let q = g6.w; let g7 = gl(G, 7); let O = gl(G, 19).xyz; let power = gl(G, 20).z;
@@ -269,10 +269,10 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   // lamps
   let nd = i32(gl(G, 20).y); let jit = ign(frag.xy + 5.588238 * g7.z);
   for (var i = 0; i < nd; i++) {
-    let k = ${LAMP0} + i * 4; let lo = gl(G, k + 2).xyz; let hi = gl(G, k + 3).xyz; if (any(wp < lo) || any(wp > hi)) { continue; }
+    let k = ${LAMP0} + i * 4; let lo4 = gl(G, k + 2); let lo = lo4.xyz; let hi = gl(G, k + 3).xyz; if (any(wp < lo) || any(wp > hi)) { continue; }
     let l0 = gl(G, k); let l1 = gl(G, k + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r = l1.w; if (d2 > r * r) { continue; }
     let L = d * inverseSqrt(d2); let nl = dot(N, L); let tr = trans * max(-nl, 0.) * .6; if (nl <= 0. && tr <= 0.) { continue; }
-    let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * w * w / (d2 + .12); if (win > .01) { E *= mix(1., voxShadow(vox, Vs, wp + N0 * .3, wp + d * min(1., 7. * inverseSqrt(d2)), select(5., 9., q > .5), jit), win); } // outside the window the voxels repeat
+    let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * w * w / (d2 + .12); let sn = vec3f(textureDimensions(shade)) / vec3f(1., 1., ${SLOTS}.); let sq = clamp((wp + N0 * .3 - lo) / (hi - lo) * sn, vec3f(.5), sn - .5); E *= mix(1., textureSampleLevel(shade, Vs, (sq + vec3f(0., 0., lo4.w * sn.z)) / vec3f(textureDimensions(shade)), 0.).r, win); // its shadow, remembered (shade.js). Outside the window the voxels repeat
     Lo += E * (dif * (max(nl, 0.) + tr) + max(nl, 0.) * ggx(N, V, L, al, F0, nv));
   }
   // flashlight: cookie, shadow map, retro-reflective eyes

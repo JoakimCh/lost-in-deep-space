@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [89, 'Faster again', 'The ship remembers the shadows its lamps throw instead of working them out afresh for every spot in every picture. Rooms with many lamps gain the most. Look out for shadows that lag behind a door or a moving lamp'],
   [88, 'Much faster', 'Nothing new to look at, but the same picture takes the graphics chip a half to a quarter of the time. Where the game used to blur itself to keep up, it should now stay sharp, and walk more smoothly. The frame times are under Settings, Test panel'],
   [87, 'Jumping, and computers that start', 'Jump on or over low things: Space, or the arrow that shows up on a phone. Computers with a black screen can be switched on. Round things are round when you walk into them, furniture no longer stands in other furniture, torn walls show coloured wiring, and an open menu stops the game, the sound and most of the drawing. Small birds live in the great gardens'],
   [86, 'The planetarium', 'Some two-deck halls are now planetariums. Start the star machine, find a seat and lean back: three skies, about a minute each. Also: Wind-up toys on the floor in schools, lounges and some cabins: turn the key. And the microphone on the table in a control room reaches every speaker on the ship'],
