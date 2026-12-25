@@ -1,0 +1,54 @@
+// What people put over the bare metal in three hundred years. One lining to a room; a corridor keeps the same one through its whole section, so a district
+// has a face. The colour of the district stays in it as a rail or a line of light. Own random stream; missing pieces are left to rooms.js (torn).
+import { M } from './geo.js'
+import { Rng, hash } from './core.js'
+const { PANEL, STEEL, TILE, LAMP, CERAMIC, TIMBER, WALLPAPER, CARPET } = M, CLEAN = { rust: .1, grow: .35 }
+const OAK = [[1.35, 1.2, 1], [.85, .62, .48], [1.7, 1.45, 1.15], [1.1, .72, .5]], WASH = [[2, 2.75, 3.4], [1.25, 2.25, 2.7], [2.1, 2.5, 2.3], [1.2, 1.95, 3]]
+const ROLL = [[[.62, .6, .45], 0], [[.35, .5, .42], 0], [[.62, .36, .24], 4], [[.7, .62, .44], 1], [[.44, .5, .58], 1], [[.8, .55, .24], 2], [[.7, .66, .56], 6], [[.36, .44, .3], 0], [[.6, .34, .3], 1]]
+const BY = { // chances by kind of room; metal: as the yard left it
+  quarters: { papered: 3, boards: 3, metal: 2 }, lounge: { papered: 4, slats: 2, panelled: 1, metal: 1 }, library: { panelled: 4, papered: 2 }, office: { papered: 2, slats: 2, moulded: 1, metal: 2 }, chapel: { slats: 3, panelled: 3, metal: 1 },
+  hearth: { papered: 1 }, clockroom: { papered: 2, panelled: 2 }, modelroom: { panelled: 2, slats: 2 }, phones: { panelled: 1 }, school: { boards: 3, papered: 1, metal: 1 }, diner: { tiled: 3, boards: 1 }, cinema: { slats: 2, papered: 2 }, mess: { boards: 2, tiled: 2, metal: 2 },
+  galley: { tiled: 4, boards: 1, metal: 1 }, lab: { moulded: 4, metal: 1 }, control: { moulded: 3, slats: 2, metal: 2 }, observation: { slats: 2, panelled: 1, metal: 1 }, station: { tiled: 3, metal: 1 }, laundry: { tiled: 2, boards: 1, metal: 1 }, gym: { boards: 2, metal: 2 },
+  pad: { moulded: 1 }, upside: { papered: 1 }, mall: { tiled: 2, slats: 1, metal: 1 }, workshop: { boards: 1, metal: 4 }
+}, STREET = { habitat: { papered: 2, boards: 2, metal: 3 }, command: { moulded: 3, slats: 2, metal: 2 }, science: { moulded: 4, metal: 2 }, medical: { moulded: 4, tiled: 1, metal: 1 }, farm: { boards: 4, metal: 3 } }
+
+export function liningOf(room, sx, sz, district, col) { // null: bare metal
+  const corr = room.type === 'corridor', W = corr ? STREET[district] : BY[room.type]; if (!W || room.den) return null
+  const r = new Rng(hash(corr ? hash(sx, room.cy, sz, 41) : room.seed, 111)), kind = r.weighted(W); if (kind === 'metal') return null
+  const [paper, pat] = r.pick(ROLL), wood = r.pick(OAK), wash = r.pick(WASH), tile = r.pick([[.4, .62, .58], [1.05, .95, .7], [.75, .35, .24], [.45, .55, .7], [.95, .97, .95]]), line = corr ? col.map(v => .15 + v * 1.9) : null
+  const tint = { papered: paper, boards: wash.map((v, i) => v * [.47, .34, .25][i]), panelled: wood.map((v, i) => v * [.47, .34, .25][i]), slats: wood.map((v, i) => v * [.42, .3, .22][i]), moulded: [1.15, 1.15, 1.1], tiled: [1, .97, .85] }[kind]
+  const floor = kind === 'papered' ? r.pick([[CARPET, r.pick([[.8, .3, .22], [.42, .52, .4], [.8, .62, .36], [.4, .44, .6]])], [TIMBER, wood]]) : kind === 'panelled' || kind === 'slats' ? r.pick([[TIMBER, wood], [CARPET, [.5, .42, .36]]]) : kind === 'boards' ? [TIMBER, OAK[0]] : null
+  return { kind, paper, pat, wood, wash, tile, line, tint, floor, timber: kind === 'moulded' || kind === 'tiled' ? null : wood, off: r.r(0, 9) }
+}
+// One bay from x0 to x1, wall face at z = T, up to the height H.
+export function bay(g, r, l, x0, x1, T, H, i) {
+  const w = x1 - x0, a = x0 + .001, b = x1 - .001, top = Math.min(H, 9), wood = l.wood; g.solid = false
+  const paint = (y0, y1, t) => { if (y1 - y0 > .05) g.set(PANEL, t, { rust: .3 }).slab(a, y0, T - .1, b, y1, T - .004, .006) }
+  const skirt = t => g.set(TIMBER, t, CLEAN).slab(a, 0, T - .1, b, .13, T + .014, .008)
+  if (l.kind === 'papered') { // a dado of wood, a rail, and paper to the picture rail
+    const y = l.line ? 1.12 : .86, up = Math.min(top - .16, top > 4 ? 3.6 : 2.52); skirt(wood); g.set(TIMBER, wood, CLEAN).slab(a, .13, T - .1, b, y, T - .012, .003); if (w > .4) g.slab(x0 + .09, .23, T - .02, x1 - .09, y - .1, T + .004, .012)
+    g.set(l.line ? PANEL : TIMBER, l.line || wood.map(v => v * .85), CLEAN).slab(a, y, T - .1, b, y + .055, T + .03, .012); g.set(WALLPAPER, l.paper, { ex: l.pat, rust: 0, grow: .5 }).quad([x0, y + .05, T - .004], [x1, y + .05, T - .004], [x1, up, T - .004], [x0, up, T - .004], [0, 0, 1], [x0 + l.off, y, x1 + l.off, y, x1 + l.off, up, x0 + l.off, up])
+    g.set(TIMBER, wood, CLEAN).slab(a, up, T - .1, b, up + .045, T + .018, .008); paint(up + .045, H, [1.05, 1, .86])
+  } else if (l.kind === 'boards') { // tongue and groove, painted often and not lately
+    skirt(l.wash); const n = Math.max(1, Math.round(w / .19)), d = w / n, up = Math.min(top, 2.35); for (let q = 0; q < n; q++) { g.set(TIMBER, l.wash.map(v => v * r.r(.88, 1.06)), CLEAN).slab(x0 + q * d + .002, .13, T - .1, x0 + (q + 1) * d - .002, up, T - r.r(.002, .009), .006) }
+    g.set(l.line ? PANEL : TIMBER, l.line || l.wash.map(v => v * .8), CLEAN).slab(a, 1.2, T - .02, b, 1.3, T + .022, .008); g.set(TIMBER, l.wash, CLEAN).slab(a, up, T - .1, b, up + .05, T + .02, .008); paint(up + .05, H, [1.05, 1, .86])
+  } else if (l.kind === 'panelled') { // framed panels, floor to cornice
+    skirt(wood); const up = Math.min(top - .1, big(top)); g.set(TIMBER, wood, CLEAN).slab(a, .13, T - .1, b, up, T - .016, .003); const rows = l.line ? [.13, 1.05, up] : [.13, .82, 1.0, up]; g.set(TIMBER, wood.map(v => v * .9), CLEAN); for (const x of [x0 + .045, x1 - .045]) g.slab(x - .044, .13, T - .03, x + .044, up, T, .005)
+    for (let k = 0; k < rows.length; k++) { const y = Math.min(rows[k], up - .09); g.set(k === 1 && l.line ? PANEL : TIMBER, k === 1 && l.line ? l.line : wood.map(v => v * .9), CLEAN).slab(a + .085, y, T - .03, b - .085, y + .09, T + (k === 1 ? .012 : 0), .005); if (k < rows.length - 1 && rows[k + 1] - rows[k] > .3 && w > .4) g.set(TIMBER, wood.map(v => v * r.r(.92, 1.1)), CLEAN).slab(x0 + .14, y + .14, T - .02, x1 - .14, Math.min(rows[k + 1], up - .09) - .05, T - .004, .014) }
+    g.set(TIMBER, wood, CLEAN).slab(a, up, T - .1, b, up + .1, T + .05, .02); paint(up + .1, H, [.9, .84, .7])
+  } else if (l.kind === 'slats') { // upright battens over black cloth
+    const up = Math.min(top, big(top) + .1), n = Math.max(2, Math.round(w / .115)), d = w / n; g.set(CARPET, [.16, .16, .17], { grow: .3 }).slab(a, 0, T - .1, b, up, T - .034, .003); for (let q = 0; q < n; q++) g.set(TIMBER, wood.map(v => v * r.r(.85, 1.1)), CLEAN).slab(x0 + (q + .5) * d - .033, .1, T - .04, x0 + (q + .5) * d + .033, up, T, .004)
+    g.set(STEEL, [.6, .6, .6], CLEAN).slab(a, 0, T - .1, b, .1, T + .008, .006); if (l.line) g.set(PANEL, l.line, CLEAN).slab(a, 1.2, T - .03, b, 1.27, T + .02, .01); g.set(TIMBER, wood, CLEAN).slab(a, up, T - .1, b, up + .06, T + .015, .008); paint(up + .06, H, [.5, .47, .42])
+  } else if (l.kind === 'moulded') { // white shells with soft corners, and a line of colour in the seam between them
+    const s = [.98, .97, .92].map(v => v * r.r(.95, 1.02)), up = Math.min(top - .14, 2.62), o = { rust: 0, grow: .3, ex: 2 }; g.set(STEEL, [.4, .4, .42], CLEAN).slab(a, 0, T - .1, b, .1, T - .02, .006).slab(a, .1, T - .1, b, up + .02, T - .05, .002); g.set(CERAMIC, s, o).slab(x0 + .012, .11, T - .08, x1 - .012, 1.1, T + .012, .035).slab(x0 + .012, 1.24, T - .08, x1 - .012, up, T + .004, .035)
+    if (w > .8 && i % 3 === 1) g.set(CERAMIC, s.map(v => v * .86), o).slab(x0 + .2, 1.5, T - .01, x1 - .2, up - .28, T + .016, .02); g.set(LAMP, (l.line || [.75, .7, .6]).map(v => Math.min(1, v) * .3), { ex: r.chance(l.dim) ? 0 : 1 }).slab(a, 1.15, T - .06, b, 1.185, T - .03, .003); g.set(CERAMIC, s, o).push().move((x0 + x1) / 2, up + .1, T - .02).rotX(.62).slab(-w / 2 + .012, -.11, -.03, w / 2 - .012, .16, .02, .015).pop(); paint(up + .2, H, [1, 1, .95])
+  } else { // tiled to the shoulder
+    const up = l.line ? 1.3 : 1.62; g.set(TILE, l.tile, { rust: 0, grow: .5 }).slab(a, 0, T - .1, b, up, T - .002, .003); g.set(CERAMIC, l.line || l.tile.map(v => v * .5), { rust: 0, grow: .2 }).slab(a, up, T - .1, b, up + .06, T + .014, .012); paint(up + .06, H, [1.12, 1.06, .9])
+  }
+  g.solid = true
+}
+const big = top => top > 4 ? 3.3 : 2.62
+export function boards(g, r, W, D, tint) { // a plank floor along the longer side
+  const X = W >= D, L = X ? W : D, Q = X ? D : W, n = Math.round(Q / (g.low ? .24 : .16)), d = Q / n
+  for (let i = 0; i < n; i++) for (let s = -r.r(0, 2.4); s < L;) { const e = Math.min(L, s + r.r(1.6, 3.2)), a = Math.max(0, s), o = r.r(0, 9), p = X ? [[a, (i + 1) * d], [e, (i + 1) * d], [e, i * d], [a, i * d]] : [[i * d, e], [(i + 1) * d, e], [(i + 1) * d, a], [i * d, a]]; g.set(TIMBER, tint.map(v => v * r.r(.8, 1.1)), { grow: .5 }).quad(...p.map(([x, z]) => [x, 0, z]), [0, 1, 0], p.flatMap(([x, z]) => X ? [z + o, x] : [x + o, z])); s = e }
+}

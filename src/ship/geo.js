@@ -3,7 +3,8 @@
 import { VOX } from './core.js'
 export const M = {
   PANEL: 0, STEEL: 1, RUST: 2, TREAD: 3, GRATE: 4, RUBBER: 5, MOSS: 6, FLESH: 7, BARK: 8, FABRIC: 9, TILE: 10, DIRT: 11,
-  LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19, SIGN: 20, WATER: 21
+  LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19, SIGN: 20, WATER: 21,
+  TIMBER: 22, WALLPAPER: 23, CARPET: 24 // baked like the first twelve. Timber: grain along the longest side. Wallpaper: ex 0 leaves, 1 stripes, 2 squares, 3 plain; +4 a dark motif
 }
 const V = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
@@ -99,6 +100,7 @@ export class Geo {
         n[ax] = s; if (ring) { n[u] = a * .9; n[w] = c * .9 } else { n[u] = a * .0; n[w] = c * .0 }
         const l = Math.hypot(...n); n[0] /= l; n[1] /= l; n[2] /= l
         let tu = p[u] + o, tv = p[w] + o * 1.7; if (flip) [tu, tv] = [tv, tu]
+        if (this.k[0] === 22 && h[u] !== h[w] && (h[u] > h[w]) !== flip) [tu, tv] = [tv, tu] // timber: grain runs the long way
         if (this.k[0] === 19) { // paper: the whole print, upright and readable from every side; thin edges stay blank
           const q = i => .5 + p[i] / h[i] * .495; if (Math.min(h[u], h[w]) < .3 * Math.max(h[u], h[w]) && Math.max(...h) !== Math.min(h[u], h[w])) tu = tv = .02; else if (ax === 1) { tu = s > 0 ? q(0) : 1 - q(0); tv = q(2) } else { tu = (ax === 2) === (s > 0) ? q(ax === 2 ? 0 : 2) : 1 - q(ax === 2 ? 0 : 2); tv = 1 - q(1) }
         }
@@ -213,5 +215,5 @@ export function curve(pts, n) { // Catmull-Rom resample
 }
 // average albedo per layer, for the voxel light field
 export const LAYER_RGB = [[.42, .43, .40], [.16, .16, .17], [.28, .13, .06], [.2, .2, .2], [.1, .1, .1], [.04, .04, .04], [.07, .12, .03], [.22, .09, .07], [.14, .1, .07], [.25, .23, .2], [.5, .52, .5], [.1, .075, .05],
-  [.08, .16, .04], [.02, .1, .04], [.7, .7, .7], [.5, .5, .5], [.1, .08, .07], [.1, .3, .25], [0, 0, 0], [.5, .46, .36], [.2, .2, .18]]
+  [.08, .16, .04], [.02, .1, .04], [.7, .7, .7], [.5, .5, .5], [.1, .08, .07], [.1, .3, .25], [0, 0, 0], [.5, .46, .36], [.2, .2, .18], [.02, .03, .02], [.18, .125, .08], [.42, .42, .42], [.22, .21, .2]]
 export { VOX }

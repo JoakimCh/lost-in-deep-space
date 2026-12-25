@@ -44,10 +44,10 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   let px = dpdx(wp); let py = dpdy(wp); let ux = dpdx(uv); let uy = dpdy(uv); let ap = wp + O;
   // cotangent frame, no stored tangents
   let pyn = cross(py, N0); let pxn = cross(N0, px); var T = pyn * ux.x + pxn * uy.x; var Bt = pyn * ux.y + pxn * uy.y; let im = inverseSqrt(max(max(dot(T, T), dot(Bt, Bt)), 1e-20)); T *= im; Bt *= im;
-  var LMAP = array<i32, 22>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 5, 10, 9, 7, 5, 9, 0, 5);
-  var USC = array<f32, 12>(.55, .7, .6, 1., 1., 1.4, 1.1, .9, 1.3, 1.6, .8, .6);
-  let layer = LMAP[clamp(id, 0, 21)]; let us = USC[layer]; var suv = uv * us; let gx = ux * us; let gy = uy * us;
-  let near = dist < 4. && q > 1.5 && id < 12;
+  var LMAP = array<i32, 25>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 5, 10, 9, 7, 5, 9, 0, 5, 12, 13, 14); let bk = id < 12 || id > 21; // bk: a baked surface that dirt, moss and water take hold of
+  var USC = array<f32, 15>(.55, .7, .6, 1., 1., 1.4, 1.1, .9, 1.3, 1.6, .8, .6, .9, .8, 1.1);
+  let layer = LMAP[clamp(id, 0, 24)]; let us = USC[layer]; var suv = uv * us; let gx = ux * us; let gy = uy * us;
+  let near = dist < 4. && q > 1.5 && bk;
   if (near) { // parallax: walk the baked height field a few steps
     let vt = vec3f(dot(V, T), dot(V, Bt), max(dot(V, N0), .25)); let scale = select(.006, .02, id == 4) * us * (1. - dist / 4.);
     let d = vt.xy / vt.z * scale; var h = 1.; var last = 1.; var duv = vec2f(0.);
@@ -58,16 +58,21 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   var alb = a.rgb * col.rgb * 1.0; var nt = b.xy * 2. - 1.; var rough = b.z; var metal = b.w; var h = a.a; var emis = vec3f(0.); var trans = 0.;
   let filth = abs(dirt) * 1.984; let clean = saturate(1. - filth * 1.6); // condition of this place: 0 spotless, 1 neglected, 1.7 foul
   if (id == 0) { let bare = smoothstep(.75, .64, h) * smoothstep(filth - .09, filth + .09, textureSampleLevel(N3, Vs, ap * .13, 0.).z); h = mix(h, .8, bare); nt *= 1. - bare * .75; alb = mix(alb, vec3f(.40, .41, .38) * col.rgb, bare); metal *= 1. - bare; rough = mix(rough, .42, bare); } // where someone still paints over the chips
-  if (q > .5 && dist < 5. && id < 12) { // micro detail so nothing turns to mush at arm's length
+  if (q > .5 && dist < 5. && bk) { // micro detail so nothing turns to mush at arm's length
     let m = textureSampleGrad(B, As, suv * 5.3, layer, gx * 5.3, gy * 5.3); nt += (m.xy * 2. - 1.) * .45 * (1. - dist / 5.); rough = clamp(rough + (m.z - .5) * .15, .03, 1.);
   }
   var f = field(N3, Vs, ap); f.flesh = select(0., 1., dirt < -.02); f.wet = f.wet * min(filth * 1.1, 1.25);
   let n1 = textureSampleLevel(N3, Vs, ap * .055, 0.); let n2 = textureSampleLevel(N3, Vs, ap * .27, 0.); let n3 = textureSampleLevel(N3, Vs, ap * 1.37, 0.); let n4 = textureSampleLevel(N3, Vs, ap * 5.1, 0.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(N0.y, 0.); let side = 1. - abs(N0.y);
   let str = textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.); // vertical run-off streaks
-  if (id < 5 || id == 10) {
+  if (id == 23) { // wallpaper: ground colour and motif, faded, water-stained, and torn where the damp got behind it
+    let k = i32(ex) % 4; let m = select(select(select(0., a.b, k == 2), a.g, k == 1), a.r, k == 0); let c2 = select(col.rgb * 1.75 + .06, col.rgb * .42, ex > 3.5); alb = mix(col.rgb, c2, m) * .42 * (.86 + .28 * n2.w);
+    let sq = n1.x * .5 + n2.z * .5 - .5 + (n3.x - .5) * .12; let ri = smoothstep(.05, .012, abs(sq - .075)) * .8 + smoothstep(.07, .12, sq) * .35; alb = mix(alb, alb * vec3f(.62, .47, .30), ri * min(filth, 1.));
+    let tq = n2.x * .5 + n3.y * .32 + n4.x * .18 - .72 + filth * .1; let to = smoothstep(.0, .008, tq); let rim = smoothstep(-.012, .0, tq) * (1. - smoothstep(.012, .022, tq)); alb = mix(alb, vec3f(.27, .24, .19) * (.75 + .5 * n4.y), to); alb = mix(alb, vec3f(.42, .39, .32), rim * .8); h = mix(h, .2, to); 
+  }
+  if (id < 5 || id == 10 || id > 21) {
     let grime = clamp((n1.y * .5 + n2.z * .3 + n3.w * .2 - .30) * 1.6 + side * (str.x - .52) * 1.7 + (.4 - h) * .7, 0., .9) * min(filth, 1.25);
     alb = mix(alb, alb * vec3f(.23, .19, .14), grime); rough = mix(rough, .75, grime * .6);
-    if (id != 10) { // rust eats in from the low spots of the paint
+    if (id < 5) { // rust eats in from the low spots of the paint
       let ra = f.rust * mat.y * 1.7 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + side * (str.y - .5) * .55 - h * .52 - .17 - clean * .55 + rag * 1.55; let rm = smoothstep(.08, .20, ra); let bleed = smoothstep(-.42, .10, ra) * (1. - rm) * (side * smoothstep(.44, .64, str.x + (n4.x - .5) * .12) * .85 + .22) * (1. - clean * .8); alb *= mix(vec3f(1.), vec3f(.66, .43, .27), bleed); rough = mix(rough, .8, bleed * .5);
       if (rm > .01) {
         let r1 = textureSampleGrad(A, As, suv * .8 + .37, 2, gx * .8, gy * .8); let r2 = textureSampleGrad(B, As, suv * .8 + .37, 2, gx * .8, gy * .8); let edge = rm * (1. - rm) * 4.;
@@ -76,10 +81,10 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
     }
     let film = smoothstep(.45, .8, n1.z + up * .15) * .55 * min(filth, 1.5); alb = mix(alb, vec3f(.12, .105, .085) * (.7 + n2.y * .6), film * up); rough = mix(rough, .92, film * up * .8);
   }
-  if (filth > 1.1 && id < 12) { let gz = smoothstep(.42, .62, n1.x * .6 + n2.y * .5 + side * (str.w - .5) * .8 + (.3 - h) * .3) * (filth - 1.1) * 1.3; alb = mix(alb, vec3f(.055, .036, .014) * (.6 + n3.x), min(gz, .85)); rough = mix(rough, .22, gz * .9); metal *= 1. - min(gz, 1.); }
+  if (filth > 1.1 && bk) { let gz = smoothstep(.42, .62, n1.x * .6 + n2.y * .5 + side * (str.w - .5) * .8 + (.3 - h) * .3) * (filth - 1.1) * 1.3; alb = mix(alb, vec3f(.055, .036, .014) * (.6 + n3.x), min(gz, .85)); rough = mix(rough, .22, gz * .9); metal *= 1. - min(gz, 1.); }
   // living layer: height-blended moss or wet flesh, following the same field the plants were seeded from
   var gm = 0.;
-  if (id < 12) {
+  if (bk) {
     let low = smoothstep(1.2, 0., fract(ap.y / 4.5) * 4.5) * .22; let gr = (f.growth + max(mat.z - .52, 0.) * 1.5) * mat.z * 2.;
     let ga = gr * (.55 + .6 * up + low) + (n2.y - .5) * 1.0 + (n1.w - .5) * .7 - h * .22 - .30 - clean * .5 + (n3.z - .5) * .7 + (n4.w - .5) * .35; gm = smoothstep(.02, .14, ga);
     if (gm > .01 && id != 6 && id != 7) {
@@ -91,7 +96,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   if (id == 6 || id == 7) { trans = .3; }
   // water: pooled on floors, weeping down walls
   let wet = f.wet; var pud = 0.;
-  if (id < 12) {
+  if (bk) {
     pud = smoothstep(.50, .60, wet * .5 + n1.x * .55 + (n2.w - .5) * .16 - h * .16 - .04) * smoothstep(.9, .99, N0.y) * (1. - gm * .7);
     let weep = wet * side * smoothstep(.45, .62, str.z) * .8; let w = max(pud, weep);
     rough = mix(rough, .05, w); alb *= 1. - .5 * max(w, wet * .4); nt *= 1. - pud * .93; metal *= 1. - pud;
@@ -108,7 +113,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
       emis = (vec3f(.10, 1., .30) * s * 2.6 * line + vec3f(.004, .05, .016) * (1. + smoothstep(.1, .0, abs(uv.y - roll)))) * e * power * (.93 + .07 * sin(time * 53.)); }
     alb = vec3f(.012, .016, .014) + n2.x * .02; rough = .12 + smoothstep(.45, .7, n2.y) * .4; metal = 0.; N = N0; 
   } else if (id == 14) { let s = flick(ex, time) * power; emis = pow(col.rgb, vec3f(1.4)) * s * 7. * (.6 + .4 * dot(N0, V)); alb = col.rgb * .35 + .04; rough = .25; metal = 0.; N = N0; }
-  else if (id == 15) { alb = min(col.rgb * .46, vec3f(.5)) * mix(1., .32, smoothstep(.4, .75, n2.x * .8 + n3.y * .25) * min(filth, 1.2)); alb = mix(alb, alb * vec3f(.6, .5, .3), min(filth, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; N = N0; }
+  else if (id == 15) { let fi = filth * select(1., .4, ex > 1.5); alb = min(col.rgb * .46, vec3f(.5)) * mix(1., .32, smoothstep(.4, .75, n2.x * .8 + n3.y * .25) * min(fi, 1.2)); alb = mix(alb, alb * vec3f(.6, .5, .3), min(fi, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; N = N0; }
   else if (id == 16) { alb = col.rgb * .085 * (.35 + 1.1 * n4.x) * (.6 + .8 * smoothstep(-.6, .6, -N0.y)); rough = .75; trans = .15; metal = 0.; }
   else if (id == 17) { let fr = 1. - max(dot(N0, V), 0.); let pulse = .75 + .25 * sin(time * .9 + ap.x * 2. + ap.z * 3.); let br = max(col.r, max(col.g, col.b)); emis = col.rgb * col.rgb * 2.4 * pulse * (1.1 - fr * .8) * (.5 + n2.x) * smoothstep(.1, .3, br); if (ex > 30.) { emis = col.rgb * (1.4 + 1.2 * textureSampleLevel(N3, Vs, vec3f(ap.x * .1, ap.y * .06 - time * .03, ap.z * .1), 0.).x) * 5. * (.6 + .4 * power); } alb = col.rgb * .3 + .015; rough = .15; metal = 0.; N = N0; }
   else if (id == 18) { alb = vec3f(.01); rough = .05; metal = 0.; N = N0; }

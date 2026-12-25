@@ -2,7 +2,7 @@
 import { M, curve } from './geo.js'
 import { PROPS, cable } from './props.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, BARK, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .4 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
+const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .4 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
 
 function suitcase(g, r, w, h, d, t) { g.set(FABRIC, t, { rust: 0, grow: .3 }).box(0, h / 2, 0, w, h, d, .03); g.set(STEEL, [1.5, 1.25, .8], NEAT); for (const x of [-w * .3, w * .3]) g.box(x, h / 2, d / 2 + .003, .035, h * .98, .006, .002); g.tube(curve([[-.07, h, 0], [-.06, h + .045, 0], [.06, h + .045, 0], [.07, h, 0]], 7), .009, 6) }
 const CASES = [[.42, .24, .13], [.2, .28, .24], [.5, .42, .24], [.16, .18, .3], [.45, .14, .12]]
@@ -20,9 +20,9 @@ export function platform({ c, g, r, H, on, lines, col, clean }, W, z0) { // z0: 
     if (on) c.lamp([mid, y - .7, z], [.3, .9, .5], 1, 5); g.solid = true
   }
   { // a kiosk: papers, tins, a shutter half down
-    const x = mid + 7.3, t = r.pick([[.2, .42, .38], [.62, .2, .12], [.22, .3, .5]]); g.push().move(x, 0, z).rotY(-Math.PI / 2); g.set(PANEL, t, O).slab(-.95, 0, -.5, .95, .98, .5, .03).slab(-.95, .98, -.5, -.87, 2.15, .5, .01).slab(.87, .98, -.5, .95, 2.15, .5, .01).slab(-.95, .98, -.5, .95, 2.15, -.44, .01); g.set(PANEL, [1.2, 1.1, .85], O).slab(-1.05, 2.15, -.6, 1.05, 2.24, .72, .02); g.set(BARK, [1.5, 1.1, .75], NEAT).slab(-1, .98, -.5, 1, 1.02, .62, .01)
+    const x = mid + 7.3, t = r.pick([[.2, .42, .38], [.62, .2, .12], [.22, .3, .5]]); g.push().move(x, 0, z).rotY(-Math.PI / 2); g.set(PANEL, t, O).slab(-.95, 0, -.5, .95, .98, .5, .03).slab(-.95, .98, -.5, -.87, 2.15, .5, .01).slab(.87, .98, -.5, .95, 2.15, .5, .01).slab(-.95, .98, -.5, .95, 2.15, -.44, .01); g.set(PANEL, [1.2, 1.1, .85], O).slab(-1.05, 2.15, -.6, 1.05, 2.24, .72, .02); g.set(TIMBER, [1.5, 1.1, .75], NEAT).slab(-1, .98, -.5, 1, 1.02, .62, .01)
     g.solid = false; g.set(STEEL, [1, 1, 1], O); const down = r.r(.25, .6); for (let y = 2.14; y > 2.14 - down; y -= .075) g.slab(-.87, y - .07, .43, .87, y, .455, .004)
-    for (let i = 0; i < 3; i++) { g.set(BARK, [1.2, .85, .55], NEAT).slab(-.86, 1.28 + i * .28, -.44, .86, 1.3 + i * .28, -.26, .004); if (i < 2 || !g.low) for (let q = -.78; q < .8; q += .13) if (r.chance(.6)) g.set(r.chance(.5) ? STEEL : PAPER, r.pick([[1.3, .5, .3], [.5, .9, .9], [1.2, 1, .5], [1.4, 1.4, 1.3]]), { rust: .3, ex: 2 }).cyl([q, 1.3 + i * .28, -.35], [q, 1.41 + i * .28, -.35], .042, .042, 10) }
+    for (let i = 0; i < 3; i++) { g.set(TIMBER, [1.2, .85, .55], NEAT).slab(-.86, 1.28 + i * .28, -.44, .86, 1.3 + i * .28, -.26, .004); if (i < 2 || !g.low) for (let q = -.78; q < .8; q += .13) if (r.chance(.6)) g.set(r.chance(.5) ? STEEL : PAPER, r.pick([[1.3, .5, .3], [.5, .9, .9], [1.2, 1, .5], [1.4, 1.4, 1.3]]), { rust: .3, ex: 2 }).cyl([q, 1.3 + i * .28, -.35], [q, 1.41 + i * .28, -.35], .042, .042, 10) }
     for (let i = 0; i < 5; i++) { const n = r.i(3, 9); g.push().move(-.74 + i * .37, 1.02, .36).rotY(r.r(-.12, .12)); g.set(PAPER, [1, .96, .82], { rust: 0, ex: 8 }).box(0, n * .004, 0, .25, n * .008, .34, .003); g.pop() } text(g, 'NEWS  TEA  TOBACCO', 0, 2.33, .7, .15, [.05, .05, .045], { ink: on ? 2 : 0, width: 2 }); g.solid = true; g.hit(0, 1.1, 0, 2, 2.2, 1.05); c.surf([.2, 1.09, .5]); c.use('look', [0, 1.3, .5], { what: 'kiosk', label: 'The kiosk' }); if (on) c.lamp([0, 1.9, .2], [1.2, .85, .45], 1, 5); g.pop()
   }
   { // luggage that missed its tram
@@ -33,7 +33,7 @@ export function platform({ c, g, r, H, on, lines, col, clean }, W, z0) { // z0: 
 }
 
 export function switchboard({ c, g, r }, W, D) { // one operator's place, cords still in their sockets
-  g.push().move(W / 2, 0, D / 2).rotY(W >= D ? 0 : Math.PI / 2); g.set(BARK, [1.35, .85, .55], NEAT).slab(-1.15, 0, -.5, 1.15, .74, -.06, .02).slab(-1.2, .74, -.52, 1.2, .78, .42, .012).slab(-1.15, .78, -.5, 1.15, 1.72, -.2, .02); for (const x of [-1.12, 1.06]) g.slab(x, 0, -.1, x + .06, .74, .38, .008); g.set(PANEL, [.13, .13, .14], NEAT).slab(-1.05, .86, -.2, 1.05, 1.64, -.185, .004); g.hit(0, .87, -.35, 2.35, 1.74, .32); g.hit(0, .4, -.04, 2.4, .8, .92)
+  g.push().move(W / 2, 0, D / 2).rotY(W >= D ? 0 : Math.PI / 2); g.set(TIMBER, [1.35, .85, .55], NEAT).slab(-1.15, 0, -.5, 1.15, .74, -.06, .02).slab(-1.2, .74, -.52, 1.2, .78, .42, .012).slab(-1.15, .78, -.5, 1.15, 1.72, -.2, .02); for (const x of [-1.12, 1.06]) g.slab(x, 0, -.1, x + .06, .74, .38, .008); g.set(PANEL, [.13, .13, .14], NEAT).slab(-1.05, .86, -.2, 1.05, 1.64, -.185, .004); g.hit(0, .87, -.35, 2.35, 1.74, .32); g.hit(0, .4, -.04, 2.4, .8, .92)
   g.solid = false; const P = (i, j) => [-.95 + i * .126, 1.56 - j * .105, -.182]; for (let j = 0; j < 6; j++) for (let i = 0; i < 16; i++) { const p = P(i, j); g.set(STEEL, [1.7, 1.35, .75], NEAT).cyl(p, [p[0], p[1], p[2] + .006], .017, .015, 8, true); g.set(CERAMIC, [.03, .03, .03], NEAT).cyl([p[0], p[1], p[2] + .006], [p[0], p[1], p[2] + .0065], .008, .008, 6) }
   for (let i = 0; i < 9; i++) { const a = P(r.i(0, 15), r.i(0, 5)), x = -.9 + i * .22, t = r.pick([[.7, .12, .08], [.12, .35, .2], [.75, .55, .15], [.14, .14, .15]]), far = r.chance(.6); g.set(CERAMIC, [.85, .75, .5], NEAT).cyl([x, .78, .06], [x, .85, .06], .013, .01, 8); if (far) { g.set(CERAMIC, [.1, .1, .1], NEAT).cyl([a[0], a[1], a[2]], [a[0], a[1], a[2] + .075], .012, .012, 8); cable(c, [a[0], a[1], a[2] + .07], [x, .82, .06], .1, .007, t, 9) } }
   for (let i = 0; i < 16; i++) { const lit = i === 5 || r.chance(.08); g.set(GLOW, lit ? [1.2, .55, .1] : [.07, .06, .05], { ex: 1, rust: 0 }).cyl([P(i, 0)[0], .92, -.183], [P(i, 0)[0], .92, -.174], .011, .011, 7) }

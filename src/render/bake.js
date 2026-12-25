@@ -1,6 +1,6 @@
-// Bakes every material on the GPU at startup: no image files at all. 12 tileable layers x (albedo+height, normal+rough+metal).
+// Bakes every material on the GPU at startup: no image files at all. 15 tileable layers x (albedo+height, normal+rough+metal).
 import { computePass } from './gpu.js'
-export const LAYERS = 12
+export const LAYERS = 15
 const NOISE = /* wgsl */`
 fn h2(p: vec2f) -> vec2f { var q = fract(vec3f(p.xyx) * vec3f(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 fn h1(p: vec2f) -> f32 { return h2(p).x; }
@@ -46,6 +46,16 @@ const PASS1 = NOISE + /* wgsl */`
   else if (L == 10) { // ceramic tile
     let n = 8.; let p = uv * n; let c = floor(p); let f = abs(fract(p) - .5) * 2.; let e = max(f.x, f.y); let gr = ss(.93, .965, e); let k = h1(c + 3.); let gone = step(.93, k); let crack = ss(.03, .0, abs(wor(wb, vec2f(5.), 2.).y - wor(wb, vec2f(5.), 2.).x)) * step(.55, h1(c + 9.)); let dirt = ss(.45, .75, fbm(wb, vec2f(6.), 6));
     alb = vec3f(.56, .58, .55) * (.88 + .16 * h1(c)); alb = mix(alb, vec3f(.25, .19, .10), dirt * .55); alb = mix(alb, vec3f(.10, .08, .055), max(gr, crack * .8)); alb = mix(alb, vec3f(.20, .18, .15) * (.6 + mid * .7), gone); h = mix(.8 + (k - .5) * .08, .45, max(gr, crack * .5)) - gone * (.4 - mid * .2) - ss(.8, 1., e) * .06; r = mix(.13 + dirt * .4, .9, max(gr, gone));
+  } else if (L == 12) { // timber, grain along v
+    let wx = uv + vec2f(fbm(uv, vec2f(4., 2.), 3) - .5, 0.) * .06; let d = fbm(wx, vec2f(6., 1.), 3); let g = .5 + .5 * sin(d * 74.); let fib = vn(uv * vec2f(230., 6.), vec2f(230., 6.)) * .6 + vn(uv * vec2f(90., 3.), vec2f(90., 3.)) * .4; let pore = ss(.74, .9, vn(uv * vec2f(300., 22.), vec2f(300., 22.)));
+    alb = mix(vec3f(.115, .078, .050), vec3f(.235, .168, .112), g * .42 + fib * .58) * (.82 + .36 * big); alb = mix(alb, alb * .45, pore * .7); let wear = ss(.6, .72, mid); alb = mix(alb, alb * vec3f(.75, .74, .74), wear * .5); h = .62 + g * .08 + fib * .14 - pore * .22; r = .44 + fib * .14 + wear * .22;
+  } else if (L == 13) { // wallpaper: three patterns, one in each channel; the colours come from the wall
+    let p = uv * vec2f(6., 4.); let sw = .16 * sin(p.y * 6.2832); let x = fract(p.x + .5 * (floor(p.y / 4.))) - .5; let st = ss(.022, .010, abs(x - sw * .5)); var lf = 0.; for (var k = 0; k < 4; k++) { let fy = (f32(k) + .5) / 4.; let s = select(-1., 1., k % 2 == 0); var dy = fract(p.y) - fy; dy -= round(dy); let o = vec2f((x - .08 * sin(fy * 6.2832) - s * .17) * 1., dy * 1.5); let q = vec2f(o.x * .8 + s * o.y * .6, -s * o.x * .6 + o.y * .8); lf = max(lf, ss(1.05, .92, length(q / vec2f(.17, .062))) - ss(.012, .004, abs(q.y)) * .6); }
+    let s2 = fract(uv.x * 10.); let band = ss(.0, .02, s2 - .5) * .34; let thin = ss(.012, .006, abs(s2 - .06)) + ss(.012, .006, abs(s2 - .44)); let c2 = vec2f(s2 - .25, fract(uv.y * 10. + .5 * (floor(uv.x * 10.) % 2.)) - .5); let dot2 = ss(.075, .06, abs(c2.x) + abs(c2.y)) ;
+    let q3 = fract(uv * 5.) - .5; let e = max(abs(q3.x), abs(q3.y)); let rd = length(max(abs(q3) - .18, vec2f(0.))) + min(max(abs(q3.x), abs(q3.y)) - .18, 0.); let rr = ss(.0, .012, .27 - rd - .02) * ss(.0, .012, rd - .16) * .6 + ss(.0, .012, .10 - rd) * ss(.0, .012, rd + .03) + ss(.0, .01, -.10 - rd) * .8;
+    alb = clamp(vec3f(max(st, lf), band + thin + dot2, rr), vec3f(0.), vec3f(1.)) * (.92 + .08 * fine); h = .7 + fine * .1 + mid * .08; r = .8 + fine * .1;
+  } else if (L == 14) { // carpet, looped pile trodden flat along the usual ways
+    let w = wor(uv, vec2f(120.), 4.); let lp = 1. - ss(0., .8, w.x); let tr = ss(.45, .65, big); alb = vec3f(.30, .29, .27) * (.45 + .6 * lp) * (.8 + .3 * w.z) * (1. - tr * .25) * (.85 + .3 * mid); h = .3 + lp * .5 * (1. - tr * .5) + mid * .1; r = .95;
   } else { let w = wor(uv, vec2f(26.), 2.); let peb = ss(.42, .2, w.x) * step(.6, w.z); alb = mix(vec3f(.045, .032, .02), vec3f(.13, .095, .06), mid) * (.7 + .6 * fine); alb = mix(alb, vec3f(.17, .16, .14) * (.6 + w.z * .6), peb); h = big * .35 + mid * .3 + peb * .3 + fine * .12; r = .95 - peb * .2; }
   textureStore(oA, id.xy, vec4f(alb, clamp(h, 0., 1.))); textureStore(oH, id.xy, vec4f(h, r, m, 0.));
 }`
@@ -66,7 +76,7 @@ export async function bakeMaterials(device, size, onProgress) {
   const A = mk(), B = mk(), H = device.createTexture({ size: [size, size], format: 'rgba16float', usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
   const p1 = computePass(device, PASS1), p2 = computePass(device, PASS2), mp = computePass(device, MIP)
   const view = (t, l, m) => t.createView({ dimension: '2d', baseArrayLayer: l, arrayLayerCount: 1, baseMipLevel: m, mipLevelCount: 1 })
-  const bump = [2.2, 1.6, 4.5, 5, 7, 1.2, 9, 6, 5, 2.2, 5, 5]
+  const bump = [2.2, 1.6, 4.5, 5, 7, 1.2, 9, 6, 5, 2.2, 5, 5, 1.6, .5, 4]
   for (let l = 0; l < LAYERS; l++) {
     const ub = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(ub, 0, new Float32Array([l, size, bump[l], 0]))
     const enc = device.createCommandEncoder(), n = size / 8
