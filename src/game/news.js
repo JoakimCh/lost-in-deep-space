@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [98, 'Kitchen ovens made of steel again', 'In overgrown kitchens the ovens, hoods and counters were hidden under moss. Now they are rusty and stained steel, with only a little green'],
   [97, 'Moss that spreads from the walls', 'In overgrown rooms the floor beside a green wall is now just as green, and thins out into patches further in. School desks, chairs and computer desks show their wood and paint again'],
   [96, 'Overgrown rooms show their floors again', 'Moss now creeps in from the walls and lies in patches, so you can see tiles, planks and steel underneath. White wall panels, mess tables, sinks and toilets no longer stay spotless where everything else is overgrown'],
   [94, 'A boardwalk in the great gardens', 'The path through the great gardens used to vanish under the same green as the ground. Now it is made of worn planks on beams, with moss only creeping in here and there'],
