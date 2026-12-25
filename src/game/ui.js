@@ -1,6 +1,7 @@
 import { SEEDS } from './grow.js'
 import { book } from './sketch.js'
 import { SIGNS } from './chalk.js'
+import { NEWS } from './news.js'
 import { TAPES } from './tapes.js'
 const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
 export const ICON = {
@@ -79,9 +80,10 @@ export class UI {
   title({ onStart, has, ship }) {
     const st = this.st = $('div', { id: 'status' }, 'Starting'), bar = this.bar = $('i'), row = this.trow = $('div', { className: 'row hide' });
     const again = $('button', { className: 'btn', onclick: () => { if (again.sure) return onStart(true); again.sure = 1; again.textContent = 'Erase this journey?'; setTimeout(() => { again.sure = 0; again.textContent = 'Begin again' }, 4000) } }, 'Begin again')
-    row.append($('button', { className: 'btn pri', onclick: () => onStart(false) }, has ? 'Continue' : 'Wake up'), ...(has ? [again] : []), $('button', { className: 'btn', onclick: () => this.settings(null) }, 'Settings'))
+    row.append($('button', { className: 'btn pri', onclick: () => onStart(false) }, has ? 'Continue' : 'Wake up'), ...(has ? [again] : []), $('button', { className: 'btn', onclick: () => this.settings(null) }, 'Settings'), $('button', { className: 'btn', onclick: () => this.news() }, 'What’s new'))
     this.tt = $('div', { id: 'title', className: 'full boot' }, $('h1', {}, 'Lost in Deep Space'), $('p', {}, 'You went to sleep with everyone else. You wake up alone, more than a century late, on a ship eight kilometres long. Keep four things running, eat what you can catch, and see how far the corridors go.'), $('div', { id: 'bar' }, bar), st, row, ...(ship ? [$('div', { style: 'font-size:13px;color:#a3a295' }, 'Ship: ' + ship)] : []), this.build()); document.body.append(this.tt)
   }
+  news() { this.nav = null; this.panel('What’s new', $('div', { style: 'max-width:66ch' }, ...NEWS.map(([n, t, w]) => $('div', { className: 'note' }, t, $('small', {}, `${w}. Build ${n}`))))) }
   progress(s, p) { this.st.textContent = s; this.bar.style.width = p * 100 + '%' }
   ready() { this.tt.classList.remove('boot'); this.st.textContent = this.touch ? 'Left thumb walks, right thumb looks. Headphones help.' : 'WASD to walk, mouse to look, E to use, F for the lamp, Tab for the menu. Headphones help.'; this.tt.querySelector('#bar').remove(); this.trow.classList.remove('hide') }
   fail(t) { this.st.textContent = t; this.tt.querySelector('#bar')?.remove() }

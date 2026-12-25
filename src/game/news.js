@@ -1,0 +1,15 @@
+// What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
+export const NEWS = [
+  [60, 'This list', 'And the test panel can jump to the post and the fishing rods'],
+  [59, 'Long corridors fade into haze', 'They used to end in a black square'],
+  [57, 'Fishing', 'Rods stand in tubs on deck 2 and by the pond in the great garden. Look at open water to cast, pull when the float goes under. Carp can be grilled on a hot plate'],
+  [56, 'Real crates, cartons and cases', 'Storage rooms, docks, shelves. The reactors have desks with dials'],
+  [55, 'Pneumatic post', 'Brass pipes on corridor walls. Send a slip of paper, then stand near any station some time later'],
+  [54, 'Photo booth', 'One in every arcade. Somebody has left a strip in the tray'],
+  [53, 'Tile floors in patterns, classrooms with rows of desks', 'Kitchens, showers, diners, schools'],
+  [52, 'A stub of chalk', 'In your bag. Pick a sign, then draw it on a bare wall. Look again another day'],
+  [51, 'A crane you can work', 'Cargo bays. Bring a container down and open it'],
+  [50, 'Gunsmith’s bench and engine telegraph', 'Armouries and engine rooms'],
+  [49, 'Telescopes', 'Lookouts over the Hollow. Hold still and the view comes into focus'],
+  [48, 'Two-tone paint, machines and tape cabinets', 'Plant rooms, server rooms, bare corridors']
+]

@@ -2,6 +2,7 @@
 import { SEED, OPT, HOME, configure, seedOf, hashf, SX, DECKS, VOID_Z, HULL_Z, SECT } from '../ship/core.js'
 import { layout, roomAt, doorsOf } from '../ship/layout.js'
 import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, bilgeTop, nestAt } from '../ship/plan.js'
+import { buildRoom } from '../ship/rooms.js'
 import { $ } from './ui.js'
 
 const get = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
@@ -18,11 +19,13 @@ const roll = () => { const p = a => a[Math.random() * a.length | 0]; return p(A)
 
 const lvl = r => levelAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
 // What can be jumped to: every room type, and the special ones that are not a type of their own.
-export const SPECIAL = { pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > .8, 1], sealed: ['Sealed room', r => r.sealed] }
+const has = t => r => r.type === 'corridor' && buildRoom(r, .3, false).uses.some(u => u.t === t)
+export const SPECIAL = { post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > .8, 1], sealed: ['Sealed room', r => r.sealed] }
 const want = k => SPECIAL[k]?.[1] || (r => r.type === k && !r.den)
 const seen = new Set()
 export async function findRoom(kind, from) { // the nearest one not jumped to before, searching outwards
-  const ok = want(kind), S = []; for (let x = -40; x <= 40; x++) for (let y = 0; y < (SPECIAL[kind]?.[2] ? bilgeTop() : DECKS); y++) for (let z = -HULL_Z - 1; z <= HULL_Z; z++) if (Math.abs(from[0] + x) <= SX) S.push([Math.abs(x) + Math.abs(y - from[1]) * .8 + Math.abs(z - from[2]) * .7, from[0] + x, y, z]); S.sort((a, b) => a[0] - b[0])
+  const ok = want(kind), deep = SPECIAL[kind]?.[2] || 0, S = []; // deep: 1 the flooded decks, 2 the first dry one
+  for (let x = -40; x <= 40; x++) for (let y = deep === 2 ? bilgeTop() : 0; y < (deep ? bilgeTop() + deep - 1 : DECKS); y++) for (let z = -HULL_Z - 1; z <= HULL_Z; z++) if (Math.abs(from[0] + x) <= SX) S.push([Math.abs(x) + Math.abs(y - from[1]) * .8 + Math.abs(z - from[2]) * .7, from[0] + x, y, z]); S.sort((a, b) => a[0] - b[0])
   let t = performance.now(); for (const [, x, y, z] of S.slice(0, 9000)) { for (const r of layout(x, y, z).rooms) if (ok(r) && !seen.has(r.id)) { seen.add(r.id); return r } if (performance.now() - t > 30) { await new Promise(r => setTimeout(r)); t = performance.now() } }
   if (seen.size) { const n = seen.size; for (const id of seen) { const [a, b, c, i] = id.split(',').map(Number), r = layout(a, b, c).rooms[i]; if (r && ok(r)) seen.delete(id) } if (seen.size < n) return findRoom(kind, from) } return null
 }
