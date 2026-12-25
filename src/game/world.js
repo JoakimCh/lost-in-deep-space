@@ -59,13 +59,13 @@ export class World {
   }
   install(d) {
     const old = this.rooms.get(d.id); if (old) { if (!old.stale || (d.live || false) !== this.live(d.id)) return; this.remove(d.id) }
-    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
+    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); m.userData.fixed = 1; d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
     const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
     d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0 }))
     const wp = p => [p[0] + x[0], p[1] + x[1], p[2] + x[2]]; for (const u of d.uses) { u.w = wp(u.p); u.room = d } for (const u of d.items) { u.w = wp(u.p); u.room = d; u.key = d.id + ':' + u.n } d.holesW = d.holes.map(wp)
     for (const t of d.turns) { t.mesh = new THREE.Mesh(toGeometry(t.geo), this.R.mat); t.geo = null; t.mesh.position.set(d.org[0] + t.p[0] - O[0], d.org[1] + t.p[1], d.org[2] + t.p[2] - O[2]); t.mesh.visible = false; this.group.add(t.mesh) }
-    if (d.wet) { d.water = new THREE.Mesh(toGeometry(d.skin), this.R.mat); d.skin = null; this.group.add(d.water); this.float(d) }
+    if (d.wet) { d.water = new THREE.Mesh(toGeometry(d.skin), this.R.mat); d.water.userData.fixed = 1; d.skin = null; this.group.add(d.water); this.float(d) }
     this.rooms.set(d.id, d); this.R.light.writeRoom(d, null, !this.visible.size || this.visible.has(d.id)); for (const k of [...doorsOf(room), ...panesOf(room)]) this.addDoor(k); for (const f of this.listeners) f('load', d)
   }
   remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); for (const t of d.turns) { this.group.remove(t.mesh); t.mesh.geometry.dispose() } if (d.water) { this.group.remove(d.water); d.water.geometry.dispose() } this.rooms.delete(id); for (const k of [...doorsOf(d.room), ...panesOf(d.room)]) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
@@ -82,7 +82,7 @@ export class World {
     this.doors.set(k.key, o); this.stamp(o)
   }
   doorMesh(o) {
-    o.mesh = new THREE.Mesh(toGeometry(o.geo && o.geo.sig === o.sig ? o.geo : doorGeo(o, !this.R.t.q)), this.R.mat); o.geo = null; if (o.ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
+    o.mesh = new THREE.Mesh(toGeometry(o.geo && o.geo.sig === o.sig ? o.geo : doorGeo(o, !this.R.t.q)), this.R.mat); o.mesh.userData.rest = [...o.p]; o.geo = null; if (o.ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
   }
   sig(o) { return o.sides.map(s => this.depth(s) > .03 ? 1 : 0).join('') }
   lamps(o) { const s = this.sig(o); if (s === o.sig || !o.mesh) return; o.sig = s; o.mesh.geometry.dispose(); o.mesh.geometry = toGeometry(doorGeo(o, !this.R.t.q)) }

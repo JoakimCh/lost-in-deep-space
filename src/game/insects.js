@@ -36,8 +36,8 @@ function firefly() { const g = start(47); g.set(M.GLOW, [.75, 1.1, .16], { ...o,
 
 export class Insects {
   constructor(R, w, pl, audio) {
-    Object.assign(this, { R, w, pl, audio }); const k = [.5, 1, 1.4][R.t.q] ?? 1, H = (n, g) => new Herd(R, 'i', Math.round(n * k), g, POSE)
-    this.moths = H(24, winged([.8, .7, .55], [.95, .82, .6], 1)); this.flies = H(14, winged([.2, .15, .12], [.25, .75, 1.5], 1.5)); this.beetles = H(36, beetle()); this.roaches = H(34, roach()); this.spiders = H(5, spider(1)); this.hang = H(12, spider(.34, true)); this.glow = H(44, firefly()); this.t = 0; this.song = 3; this.hush = 0; this.id = 0; this.buf = []
+    Object.assign(this, { R, w, pl, audio }); const k = [.5, 1, 1.4][R.t.q] ?? 1, H = (n, g, still) => new Herd(R, 'i', Math.round(n * k), g, POSE, still)
+    this.moths = H(24, winged([.8, .7, .55], [.95, .82, .6], 1)); this.flies = H(14, winged([.2, .15, .12], [.25, .75, 1.5], 1.5)); this.beetles = H(36, beetle()); this.roaches = H(34, roach()); this.spiders = H(5, spider(1)); this.hang = H(12, spider(.34, true), .05); this.glow = H(44, firefly()); this.t = 0; this.song = 3; this.hush = 0; this.id = 0; this.buf = []
     w.listeners.push((e, d) => { if (e === 'unload') for (const h of this.all()) h.list = h.list.filter(a => a.room !== d) })
   }
   all() { return [this.moths, this.flies, this.beetles, this.roaches, this.spiders, this.hang, this.glow] }

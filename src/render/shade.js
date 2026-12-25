@@ -3,6 +3,7 @@
 import { LIB, SLOTS } from './lib.js'
 import { computePass } from './gpu.js'
 import { VOX } from '../ship/core.js'
+export const reach = l => [l.lo.map((v, a) => Math.max(v, l.p[a] - l.r)), l.hi.map((v, a) => Math.min(v, l.p[a] + l.r))] // the box: its room, but no more than its light reaches
 export const cells = q => q ? [96, 32, 96] : [64, 24, 64]
 
 const CODE = n => LIB + /* wgsl */`
@@ -17,10 +18,10 @@ export class Shade {
     const U = GPUTextureUsage, n = this.n = cells(q); this.device = device; this.done = 0
     this.tex = device.createTexture({ size: [n[0], n[1], n[2] * SLOTS], dimension: '3d', format: 'rgba8unorm', usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
     this.pass = computePass(device, CODE(n), 'shade'); const S = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear' }), view = this.tex.createView(), vox = light.vox.createView()
-    this.slots = Array.from({ length: SLOTS }, () => { const buffer = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); return { lamp: null, p: [0, 0, 0], lo: null, hi: null, dirty: false, used: 0, at: -1, buffer, bg: this.pass.bind([vox, S, { buffer }, view]) } })
+    this.slots = Array.from({ length: SLOTS }, () => { const buffer = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); return { lamp: null, p: [0, 0, 0], lo: null, b0: null, b1: null, dirty: false, used: 0, at: -1, buffer, bg: this.pass.bind([vox, S, { buffer }, view]) } })
     light.changed = b => this.changed(b.map(v => v * VOX))
   }
-  changed(b) { for (const s of this.slots) if (s.at >= 0 && [0, 1, 2].every(a => s.lo[a] - .3 < b[a + 3] && s.hi[a] + .3 > b[a])) s.dirty = true } // something solid came or went inside it
+  changed(b) { for (const s of this.slots) if (s.at >= 0 && [0, 1, 2].every(a => s.b0[a] - .3 < b[a + 3] && s.b1[a] + .3 > b[a])) s.dirty = true } // something solid came or went inside it
   update(enc, lamps, n, O, frame) {
     const todo = []; for (let i = 0; i < n; i++) {
       const l = lamps[i]; let s = this.slots.find(s => s.lamp === l); if (!s) { s = this.slots.reduce((a, b) => b.used < a.used ? b : a); s.lamp = l; s.at = -1 } s.used = frame; l.slot = this.slots.indexOf(s)
@@ -29,8 +30,8 @@ export class Shade {
     todo.sort((a, b) => a.at - b.at); this.done = 0
     for (const s of todo) { // a lamp that is new gets its shadows at once, the others take turns: about a millisecond each on a small graphics chip
       if (s.at >= 0 && this.done >= 2) break
-      const l = s.lamp, r = v => [v[0] - O[0], v[1] - O[1], v[2] - O[2]]; s.p = [...l.p]; s.lo = l.lo; s.hi = l.hi; s.dirty = false; s.at = frame; this.done++
-      this.device.queue.writeBuffer(s.buffer, 0, new Float32Array([...r(l.lo), l.slot, ...r(l.hi), 0, ...r(l.p), 0])); this.pass.go(enc, s.bg, this.n[0] / 4, this.n[1] / 4, this.n[2] / 4)
+      const l = s.lamp, r = v => [v[0] - O[0], v[1] - O[1], v[2] - O[2]]; [s.b0, s.b1] = reach(l); s.p = [...l.p]; s.lo = l.lo; s.dirty = false; s.at = frame; this.done++
+      this.device.queue.writeBuffer(s.buffer, 0, new Float32Array([...r(s.b0), l.slot, ...r(s.b1), 0, ...r(l.p), 0])); this.pass.go(enc, s.bg, this.n[0] / 4, this.n[1] / 4, this.n[2] / 4)
     }
   }
 }

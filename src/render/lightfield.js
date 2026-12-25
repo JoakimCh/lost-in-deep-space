@@ -41,13 +41,14 @@ fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return 
   S[idx] = P(vec4u(pack2x16float(res[0].xy), pack2x16float(res[0].zw), pack2x16float(res[1].xy), pack2x16float(res[1].zw)), vec4u(pack2x16float(res[2].xy), pack2x16float(res[2].zw), tg, u32(min(cnt + 1., 60.))));
 }`
 
+// The depth each cell looks at must stay the same from picture to picture: with a new one every time the whole fog flickered
 const FOG = (w, h, d) => GL_COMPUTE + LIB + /* wgsl */`
 @group(0) @binding(1) var vox: texture_3d<f32>; @group(0) @binding(2) var S: sampler; @group(0) @binding(3) var s0: texture_3d<f32>; @group(0) @binding(4) var s1: texture_3d<f32>; @group(0) @binding(5) var s2: texture_3d<f32>; @group(0) @binding(6) var N3: texture_3d<f32>; @group(0) @binding(7) var o: texture_storage_3d<rgba16float, write>;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let uv = (vec2f(id.xy) + .5) / vec2f(${w}., ${h}.); let e = uv * 2. - 1.; let cam = gl(0).xyz; let time = gl(0).w; let dir = gl(18).xyz + gl(16).xyz * e.x - gl(17).xyz * e.y; let dl = length(dir); let V = dir / dl; let wmin = gl(5).xyz; let O = gl(19).xyz;
-  let sky = gl(22).rgb; let dens = gl(6).x; let nl = i32(gl(20).y); let fp = gl(1); let fd = gl(2); var T = 1.; var L = vec3f(0.); var z0 = 0.; let j = ign(vec2f(id.xy) + 5.588 * (gl(7).z % 64.));
+  let sky = gl(22).rgb; let dens = gl(6).x; let nl = i32(gl(20).y); let fp = gl(1); let fd = gl(2); var T = 1.; var L = vec3f(0.); var z0 = 0.; let j = ign(vec2f(id.xy));
   for (var k = 0; k < ${d}; k++) {
-    let z1 = .3 * pow(150., (f32(k) + .5) / ${d}.); let zm = mix(z0, z1, .25 + .5 * j); let p = cam + dir * zm; let ds = (z1 - z0) * dl; z0 = z1; let ap = p + O;
+    let z1 = .3 * pow(150., (f32(k) + .5) / ${d}.); let zm = mix(z0, z1, .5); let p = cam + dir * zm; let ds = (z1 - z0) * dl; z0 = z1; let ap = p + O;
     let n = textureSampleLevel(N3, S, (ap + vec3f(time * .11, -time * .05, time * .07)) * .021, 0.).x * .65 + textureSampleLevel(N3, S, (ap - vec3f(time * .1, time * .06, 0.)) * .08, 0.).y * .35; let hy = fract(ap.y / 4.5) * 4.5; let D = dens * (.25 + 1.5 * smoothstep(.35, .7, n)) * (1. + 1.6 * exp(-hy * 1.6));
     let w = p - wmin; var c = sky * .8;
     if (all(w > vec3f(.3)) && all(w < WIN - .3)) { let q = p / WIN; c = vec3f(textureSampleLevel(s0, S, q, 0.).x, textureSampleLevel(s1, S, q, 0.).x, textureSampleLevel(s2, S, q, 0.).x);
@@ -113,6 +114,6 @@ export class LightField {
       const s = (this.slice * 7) % S; this.device.queue.writeBuffer(this.ubs[i], 0, new Uint32Array([s, S, Math.floor(this.slice / S) * 1 + s * 0, 0])); this.slice++
       this.gi.go(enc, this.gb[i], NP[0] / 4, NP[1] / 4, Math.ceil(NP[2] / S / 2))
     }
-    this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8)); this.frame++
+    if (this.air !== 0 || !this.still) this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8)); this.still = this.air === 0; this.frame++ // without fog one empty picture of it is enough
   }
 }

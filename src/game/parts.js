@@ -30,7 +30,7 @@ export class Parts {
   open(d, i) { return !!d.parts[i].open !== !!this.st.get(d.id + ':' + i) }
   lift(d, i) {
     const key = d.id + ':' + i; let a = this.live.get(key); if (a) return a; const q = d.parts[i], [i0, n0, i1, n1] = q.r, g = d.mesh.geometry, A = g.attributes, ix = g.index, pos = A.position.array.slice(n0 * 3, n1 * 3); for (let k = 0; k < pos.length; k++) pos[k] -= q.p[k % 3]
-    const m = new THREE.Mesh(toGeometry({ pos, nor: A.normal.array.slice(n0 * 4, n1 * 4), uv: A.uv.array.slice(n0 * 2, n1 * 2), col: A.color.array.slice(n0 * 4, n1 * 4), mat: A.mat.array.slice(n0 * 4, n1 * 4), idx: Uint16Array.from(ix.array.subarray(i0, i1), v => Math.max(0, v - n0)) }), this.R.mat); this.w.group.add(m); this.zero(ix, i0, i1)
+    const m = new THREE.Mesh(toGeometry({ pos, nor: A.normal.array.slice(n0 * 4, n1 * 4), uv: A.uv.array.slice(n0 * 2, n1 * 2), col: A.color.array.slice(n0 * 4, n1 * 4), mat: A.mat.array.slice(n0 * 4, n1 * 4), idx: Uint16Array.from(ix.array.subarray(i0, i1), v => Math.max(0, v - n0)) }), this.R.mat); m.userData.rest = q.p.map((v, k) => v + d.org[k]); this.w.group.add(m); this.zero(ix, i0, i1)
     a = { d, i, q, m, s: 0, k: 0, a: 0, v: 0, ax: new THREE.Vector3(...q.ax).normalize() }; if (q.lamp) { const p = this.world(d, q.at); a.L = d.lampsW.find(l => Math.hypot(l.p[0] - p[0], l.p[1] - p[1], l.p[2] - p[2]) < .4); a.l0 = a.L && [...a.L.p] } this.live.set(key, a); this.place(a); return a
   }
   zero(ix, a, b) { ix.array.fill(0, a, b); ix.needsUpdate = true }

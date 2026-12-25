@@ -2,7 +2,7 @@
 // The old one works every pixel out afresh in every frame. Here less than half the pixels are drawn, each time a hair to the side, and `Resolve` puts them
 // together with what earlier frames already found out, moved to where it is seen from now. Edges get smooth the same way, so there is no 4x smoothing.
 import * as THREE from 'three/webgpu'
-import { texture, sampler, uv, float, vec4 } from 'three/tsl'
+import { texture, sampler, uv, float, vec4, select, positionGeometry } from 'three/tsl'
 import { Renderer, TIERS, DOWN, METER, FINAL } from '../render/renderer.js'
 import { wrap } from '../render/gpu.js'
 import { Movers } from './movers.js'
@@ -18,7 +18,7 @@ export class Renderer2 extends Renderer {
   surface(code) { return code.replace('let ux = dpdx(uv); let uy = dpdy(uv);', 'let lb = gl(4).w; let ux = dpdx(uv) * lb; let uy = dpdy(uv) * lb;') } // as crisp as the finished size, not the drawn one
   async init(progress) {
     await super.init(progress); this.scene.matrixWorldAutoUpdate = false; this.movers = new Movers()
-    const mark = m => { m.fragmentNode = vec4(m.fragmentNode.xyz, .5) }, make = this.makeMaterial; mark(this.mat.full); this.makeMaterial = (p, o) => { const m = make(p, o); mark(m.full); if (p) mark(m); return m } // screens and mirrors, and creatures: nothing of their past is trusted
+    const mark = (m, still) => { const f = m.fragmentNode; m.fragmentNode = vec4(f.xyz, still ? select(positionGeometry.y.greaterThan(still), f.w, .5) : .5) }, make = this.makeMaterial; mark(this.mat.full); this.makeMaterial = (p, o) => { const m = make(p, o); mark(m.full, o?.still); if (p) mark(m, o?.still); return m } // screens and mirrors, and creatures: nothing of their past is trusted
     this.rts = [this.rt, this.rt.clone()]; this.rts[1].depthTexture = new THREE.DepthTexture(8, 8, THREE.FloatType); this.resolve = new Resolve(this.dev); this.cut = true; this.resize()
   }
   resize() {
@@ -32,8 +32,13 @@ export class Renderer2 extends Renderer {
     }
     const a = w / h; this.camera.aspect = a; this.camera.fov = a > 1 ? 70 : 84; this.camera.updateProjectionMatrix()
   }
+  jolt() { // did the light jump, by a shot, a switch, or a lamp that flickers? Then the history has to be made brighter or darker, for this picture and the next
+    const was = this.lit, now = this.lit = new Map(); let j = was && !!this.flashOn !== this.flash.power > 0; this.flashOn = this.flash.power > 0
+    for (const l of this.lamps.slice(0, this.t.lamps)) { const v = l.i * Math.max(...l.c); now.set(l.k === 99 ? 'shot' : l, v); if (l.k === 99 && !was?.has('shot')) j = true; const o = was?.get(l); if (o !== undefined && Math.abs(v - o) > .6 * Math.max(v, o) && Math.max(v, o) > .05) j = true }
+    if (was?.has('shot') && !now.has('shot')) j = true; return j
+  }
   render(dt) {
-    this.scene.updateMatrixWorld(); const movers = this.movers.find(this.scene, this.camera, this.O) // before anything is sent off, or the graphics chip would stand waiting for it
+    this.scene.updateMatrixWorld(); this.camera.updateMatrixWorld(); const movers = this.movers.find(this.scene, this.camera, this.O) // before anything is sent off, or the graphics chip would stand waiting for it
     const r = this.r, cam = this.camera, c = cam.position, g = this.gData, enc = this.dev.createCommandEncoder(), put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }; this.time += dt; this.frame++
     this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.t.lamps), this.O, this.frame); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
     g[4 * 4 + 3] = this.size[0] / this.out2[0] * .7; r.setClearColor(0x000000, 0)
@@ -44,7 +49,7 @@ export class Renderer2 extends Renderer {
     r.setRenderTarget(this.rt); this.pipe.on = true; r.render(this.scene, cam); this.pipe.on = false; P[8] = p8; P[9] = p9; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
     const gpu = t => r.backend.get(t).texture, view = { p: [c.x, c.y, c.z], O: [...this.O], r: [...g.subarray(64, 67)], u: [...g.subarray(68, 71)], f: [...g.subarray(72, 75)] }, q = this.view
     if (!q || Math.hypot(...view.p.map((v, i) => v + view.O[i] - q.p[i] - q.O[i])) > 1.5) this.cut = true
-    const S = this.sets[this.resolve.go(gpu(this.rt.texture), gpu(this.rt.depthTexture), gpu((fresh ? this.rt : was).texture), gpu((fresh ? this.rt : was).depthTexture), { movers, view, last: q || view, j, j1: fresh ? j : this.j, size: this.size, near: cam.near, far: cam.far, cut: this.cut })]; this.qFin = S.fin; this.view = view; this.j = j; this.cut = false
+    const S = this.sets[this.resolve.go(gpu(this.rt.texture), gpu(this.rt.depthTexture), gpu((fresh ? this.rt : was).texture), gpu((fresh ? this.rt : was).depthTexture), { movers, light: this.jolt(), view, last: q || view, j, j1: fresh ? j : this.j, size: this.size, near: cam.near, far: cam.far, cut: this.cut })]; this.qFin = S.fin; this.view = view; this.j = j; this.cut = false
     put(this.b1, S.down); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2)
     if (this.frame % 20 === 0 && !this.metering) { put(this.lumRT, S.lum); this.metering = true; this.meter() }
     put(this.out || null, S.fin)

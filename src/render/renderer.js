@@ -1,9 +1,9 @@
 import * as THREE from 'three/webgpu'
-import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying, context, buffer, renderGroup } from 'three/tsl'
+import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying, context, buffer, renderGroup, uniform, select, positionGeometry } from 'three/tsl'
 import { LIB, BRDF, PLAIN, FULL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
-import { Shade } from './shade.js'
+import { Shade, reach } from './shade.js'
 import { FarMemory } from './farmemory.js'
 import { wrap } from './gpu.js'
 import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
@@ -78,9 +78,12 @@ export class Renderer {
     const lib = wgsl(LIB), brdf = wgsl(BRDF), tex = { A: wrap(A, { repeat: true, mips: true, aniso: t.q > 0 ? 8 : 4 }), B: wrap(B, { repeat: true, mips: true, aniso: t.q > 1 ? 8 : 2 }) }
     tex.A = texture(tex.A); tex.B = texture(tex.B); const n3 = texture3D(wrap(this.noise, { repeat: true })), vx = texture3D(wrap(this.light.vox, { repeat: true })), sm = texture3D(wrap(this.shade.tex, { repeat: true })), sh = this.light.sh.map(s => texture3D(wrap(s, { half: true, repeat: true }))), fog = texture3D(wrap(this.light.fog, { half: true })), at = texture(atlas), sd = texture(this.shadowRT.texture)
     const plain = wgslFn(this.surface(PLAIN), [gl, lib, brdf]), full = wgslFn(this.surface(FULL), [gl, lib, wgsl(SIGHTS), brdf])
+    // Dirt, rust and moss come from a pattern that fills the whole ship. What stands still looks it up where it is; anything that can move keeps to the spot it had
+    // when it was first seen (or userData.rest), or the stains would drift over it like the shadows of clouds. userData.fixed: never moves (rooms, water)
+    const rest = uniform(new THREE.Vector4()).onObjectUpdate(({ object: o }, self) => { const u = o.userData, e = o.matrixWorld.elements; if (u.fixed) return self.value.set(0, 0, 0, 0); const p = u.rest ||= [e[12] + this.O[0], e[13] + this.O[1], e[14] + this.O[2]]; return self.value.set(p[0], p[1], p[2], 1) })
     this.makeMaterial = (positionNode, opts = {}) => {
       const inv = context({ invariant: true }), make = frag => { const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode; m.fragmentNode = frag; m.contextNode = inv; return m } // invariant: all of them must land on exactly the same depth
-      const args = { state0, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, shade: sm, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
+      const args = { state0, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, shade: sm, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, ap: varying(select(rest.w.greaterThan(.5), positionGeometry.add(rest.xyz), positionWorld.add(state.element(19).xyz))), nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
       const m = make(plain(args)); m.full = make(full(args)); m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; return m
     }
     this.mat = this.makeMaterial()
@@ -103,14 +106,14 @@ export class Renderer {
   writeG() {
     const g = this.gData, c = this.camera, f = this.flash, b = this.bounce, e = this.env, set = (i, ...v) => { for (let k = 0; k < v.length; k++) g[i * 4 + k] = v[k] }; c.updateMatrixWorld(); const m = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360), tw = th * c.aspect
     set(0, c.position.x, c.position.y, c.position.z, this.time % 3600); set(1, f.pos.x, f.pos.y, f.pos.z, f.power); set(2, f.dir.x, f.dir.y, f.dir.z, Math.cos(.6)); set(3, b.p.x, b.p.y, b.p.z, f.power > 0 ? b.i : 0); set(4, b.n.x, b.n.y, b.n.z, 0)
-    const wm = this.light.min || [0, 0, 0]; set(5, wm[0] * VOX - this.O[0], wm[1] * VOX - this.O[1], wm[2] * VOX - this.O[2], 0); set(6, e.fog, e.amb, e.exposure, this.t.q); set(7, this.size[0], this.size[1], this.frame % 1024, f.power > 0 ? 1 : 0)
+    const wm = this.light.min || [0, 0, 0]; set(5, wm[0] * VOX - this.O[0], wm[1] * VOX - this.O[1], wm[2] * VOX - this.O[2], 0); this.light.air = e.fog; set(6, e.fog, e.amb, e.exposure, this.t.q); set(7, this.size[0], this.size[1], this.frame % 1024, f.power > 0 ? 1 : 0)
     const sc = this.shadowCam; sc.position.copy(f.pos); sc.lookAt(f.pos.x + f.dir.x, f.pos.y + f.dir.y, f.pos.z + f.dir.z); sc.updateMatrixWorld(); sc.coordinateSystem = THREE.WebGPUCoordinateSystem; sc.updateProjectionMatrix(); const vp = new THREE.Matrix4().multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse).elements; for (let i = 0; i < 16; i++) g[32 + i] = vp[i]
     const F = this.far, a = F.org[F.front] || [0, 0, 0], o2 = F.org[1 - F.front] || a, rel = q => [q[0] - this.O[0], q[1] - this.O[1], q[2] - this.O[2]]
     // f0 is always texture 0: swap origins/blend instead of rebinding
     const A = F.front === 0 ? a : o2, B = F.front === 0 ? o2 : a; set(12, ...rel(A), F.front); if (F.win?.c) set(23, ...F.win.c, F.win.k, F.win.w); else set(23, 0, 0, 1, 0); set(13, ...rel(B), F.front === 0 ? F.blend : 1 - F.blend); if (F.blend >= 1) g[13 * 4 + 3] = F.front === 0 ? 1 : 0; set(14, F.active ? 1 : 0, F.ready ? 1 : 0, F.hemi, F.mode); set(15, ...e.walker)
     set(16, m[0] * tw, m[1] * tw, m[2] * tw, 0); set(17, m[4] * th, m[5] * th, m[6] * th, 0); set(18, -m[8], -m[9], -m[10], 0); set(19, ...this.O, 0)
     const L = this.lamps, n = Math.min(MAX_LAMPS, L.length), nd = Math.min(n, this.t.lamps); set(20, n, nd, e.power, 0); set(120, ...(e.ghost || [0, 0, 0, 0])); const dm = e.dome; if (dm) { set(121, ...dm.a); set(122, ...dm.b); set(123, ...dm.c); set(124, ...dm.d); if (this.sky9 !== dm.data) { this.sky9 = dm.data; g.set(dm.data, 130 * 4) } } else set(124, 0, 0, 0, 0); set(21, e.desat, e.fade, 0, 0); set(22, ...e.sky, e.wade || 0)
-    for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); set(k + 2, l.lo[0] - this.O[0], l.lo[1], l.lo[2] - this.O[2], l.slot || 0); set(k + 3, l.hi[0] - this.O[0], l.hi[1], l.hi[2] - this.O[2], 0) }
+    for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); const [lo, hi] = reach(l); set(k + 2, lo[0] - this.O[0], lo[1], lo[2] - this.O[2], l.slot || 0); set(k + 3, hi[0] - this.O[0], hi[1], hi[2] - this.O[2], 0) }
     this.dev.queue.writeBuffer(this.gGPU, 0, g)
   }
   async photo(W, H) { // the picture just drawn, small, cut to W x H: four bytes a pixel. Read back from its own target, since a canvas cannot be read everywhere

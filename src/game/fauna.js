@@ -21,10 +21,10 @@ function build(cat) {
 }
 const POSE = `fn pose(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; let ph = a.x; let m = a.y; if (isN < .5) { let c = sin(ph + r.z); q.z += c * r.x * .055 * m * a.z; q.y += max(0., cos(ph + r.z)) * r.x * .022 * m * a.z; q.x += sin(ph * .5 + a.w + p.z * 14.) * r.y * .05; q.y += sin(ph * 2.) * .004 * m * (1. - r.x) * a.z; q.y += r.w * sin(a.w * 5. + ph * .1) * .004; q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
 export class Herd {
-  constructor(R, cat, max, geo, pose = POSE) {
+  constructor(R, cat, max, geo, pose = POSE, still) { // still: above this height it hangs quietly (the thread of a spider)
     this.max = max; const g = this.g = geo || build(cat); this.ip = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ia = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ip.setUsage(THREE.DynamicDrawUsage); this.ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ip', this.ip); g.setAttribute('ia', this.ia); g.instanceCount = 0
     const f = wgslFn(pose), a = { r: attribute('rig', 'vec4'), ip: attribute('ip', 'vec4'), a: attribute('ia', 'vec4') }
-    this.mesh = new THREE.Mesh(g, R.makeMaterial(f({ p: positionGeometry, ...a, isN: 0 }), { normal: f({ p: normalGeometry, ...a, isN: 1 }).toVarying() })); this.mesh.frustumCulled = false; R.scene.add(this.mesh); this.list = []
+    this.mesh = new THREE.Mesh(g, R.makeMaterial(f({ p: positionGeometry, ...a, isN: 0 }), { normal: f({ p: normalGeometry, ...a, isN: 1 }).toVarying(), still })); this.mesh.frustumCulled = false; if (!pose.includes('posei')) this.mesh.userData.herd = { ip: this.ip.array, ia: this.ia.array, wall: pose.includes('posew'), sized: pose === POSE }; R.scene.add(this.mesh); this.list = [] // herd: src/v2/movers.js follows each of them, but not insects
   }
   sync(O) { const L = this.list; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], k); this.ia.array.set([a.ph, Math.min(1, a.v / .5), a.s, a.id], k) } this.ip.needsUpdate = this.ia.needsUpdate = true }
 }

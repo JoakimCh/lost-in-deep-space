@@ -132,10 +132,10 @@ fn sky9(N3: texture_3d<f32>, Vs: sampler, wp: vec3f) -> vec3f {
 const uber = full => /* wgsl */`
 fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_array<f32>, N3: texture_3d<f32>, Vs: sampler, vox: texture_3d<f32>, shade: texture_3d<f32>,
   sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, shad: texture_2d<f32>, atlas: texture_2d<f32>, Ats: sampler,
-  wp: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
-  let col = vec4f(col0.rgb * 4., col0.a); let g0 = gl(0); let cam = g0.xyz; let time = g0.w; let g6 = gl(6); let q = g6.w; let g7 = gl(7); let O = gl(19).xyz; let power = gl(20).z;
+  wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
+  let col = vec4f(col0.rgb * 4., col0.a); let g0 = gl(0); let cam = g0.xyz; let time = g0.w; let g6 = gl(6); let q = g6.w; let g7 = gl(7); let power = gl(20).z;
   let id = i32(mat.x * 255. + .5); let ex = mat.w * 255.; let V0 = cam - wp; let dist = length(V0); let V = V0 / dist; var N0 = normalize(nrm);
-  let px = dpdx(wp); let py = dpdy(wp); let ux = dpdx(uv); let uy = dpdy(uv); let ap = wp + O;
+  let px = dpdx(wp); let py = dpdy(wp); let ux = dpdx(uv); let uy = dpdy(uv);
   // cotangent frame, no stored tangents
   let pyn = cross(py, N0); let pxn = cross(N0, px); var T = pyn * ux.x + pxn * uy.x; var Bt = pyn * ux.y + pxn * uy.y; let im = inverseSqrt(max(max(dot(T, T), dot(Bt, Bt)), 1e-20)); T *= im; Bt *= im;
   var LMAP = array<i32, 25>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 5, 10, 9, 7, 5, 9, 0, 5, 12, 13, 14); let bk = id < 12 || id > 21; // bk: a baked surface that dirt, moss and water take hold of
