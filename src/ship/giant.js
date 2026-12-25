@@ -79,10 +79,10 @@ export const GIANT = {
   arbor(k) { // a forest, planted for people who would never see one
     const { c, g, r, W, D, H } = k; k.turn(() => {
       catwalk(k); const py = [r.r(5, 7), r.r(6.5, 8.5), r.r(5, 7)], path = x => { const t = x / W * 2, i = Math.min(1, Math.floor(t)), f = t - i; return py[i] + (py[i + 1] - py[i]) * f * f * (3 - 2 * f) }
-      const br = new Rng(hash(k.room.seed, 232)), boards = (w, l, turn, old, t) => { // one step of the boardwalk: three weathered planks on two beams, with gaps between them. Little moss, or it cannot be told from the ground
-        if (turn) g.push().rotY(Math.PI / 2); const n = 3, d = w / n; g.set(M.TIMBER, [.5, .42, .34], { rust: 0, grow: .3 }); for (const z of [-l * .34, l * .34]) g.slab(-w / 2 - .05, 0, z - .045, w / 2 + .05, .035, z + .045, .004)
-        for (let i = 0; i < n; i++) { const x = -w / 2 + d * i, s = t * br.r(.82, 1.12), e = br.r(-.05, .03), grey = br.r(0, 1); if (old && i === 1 && br.chance(.6)) continue; g.set(M.TIMBER, [1.12 - grey * .3, .88 - grey * .1, .64 + grey * .08].map(v => v * s), { rust: 0, grow: old ? .42 : .2 }).slab(x + .012, .035, -l / 2 + e, x + d - .012, .068 + br.r(-.004, .006), l / 2 + e, .006) }
-        if (turn) g.pop() }
+      const br = new Rng(hash(k.room.seed, 232)), boards = (w, l, turn, old, t) => { // one step of the boardwalk: three weathered planks on two beams, with gaps between them. Little moss, or it cannot be told from the ground. Square edges: nobody sees 6 mm from up there, and it is a quarter of the triangles
+        r.f(); const was = g.rng; g.rng = br; if (turn) g.push().rotY(Math.PI / 2); const n = 3, d = w / n; g.set(M.TIMBER, [.5, .42, .34], { rust: 0, grow: .3 }); for (const z of [-l * .34, l * .34]) g.slab(-w / 2 - .05, 0, z - .045, w / 2 + .05, .035, z + .045, 0)
+        for (let i = 0; i < n; i++) { const x = -w / 2 + d * i, s = t * br.r(.82, 1.12), e = br.r(-.05, .03), grey = br.r(0, 1); if (old && i === 1 && br.chance(.6)) continue; g.set(M.TIMBER, [1.12 - grey * .3, .88 - grey * .1, .64 + grey * .08].map(v => v * s), { rust: 0, grow: old ? .42 : .2 }).slab(x + .012, .035, -l / 2 + e, x + d - .012, .068 + br.r(-.004, .006), l / 2 + e, 0) }
+        if (turn) g.pop(); g.rng = was }
       for (let x = 1.6; x < W - 1.2; x += .82) { const z = path(x); g.push().move(x, 0, z).rotY(r.r(-.12, .12)); const old = r.chance(.12), t = [0, 0, 0].map(() => r.r(.75, 1.1)); boards(.68, 1.9, false, old, t[0]); g.pop() }
       const bx = W * r.r(.42, .58); for (let z = path(bx) + 1.3; z < D - 2.4; z += .78) { g.push().move(bx, 0, z).rotY(r.r(-.1, .1)); boards(.6, 1.4, true, false, 1); g.pop() }
       const side = r.chance(.5) ? 1 : -1, px = bx + side * W * .23, pz = D - 5, free = (x, z, m) => Math.abs(z - path(x)) > 1.3 + m && Math.abs(x - bx) > 1 + m && Math.hypot((x - px) / 1.35, z - pz) > 3 + m && z > 3.2 && x > 1.4 && x < W - 1.4 && z < D - 1.2

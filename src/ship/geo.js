@@ -112,7 +112,7 @@ export class Geo {
   box(x, y, z, sx, sy, sz, b = .012) {
     this.mark(x, y, z, sx, sy, sz); if (sx > .25 && sz > .25) { const c = this.pt([x, y, z]); this.sq.push(c[0], c[2], Math.min(sx, sz) / 2, c[1] - sy / 2, c[1] + sy / 2) }
     const h = [sx / 2, sy / 2, sz / 2]; b = Math.min(b, h[0] * .5, h[1] * .5, h[2] * .5)
-    const o = this.rng ? this.rng.f() * 7 : 0, flat = this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
+    const o = this.rng ? this.rng.f() * 7 : 0, flat = !b || this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
     for (let ax = 0; ax < 3; ax++) for (const s of [1, -1]) {
       const u = (ax + 1) % 3, w = (ax + 2) % 3, id = [], c0 = [x, y, z]
       // UV orientation: keep v vertical on side faces
