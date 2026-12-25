@@ -98,3 +98,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Mess halls and schools: `src/ship/mess.js` (three moods: any day, a birthday, closed).
 - Robots: shapes, hatches and dead ones in `src/ship/bots.js`, behaviour in `src/game/robots.js`. Peaceful. They must not visibly repair anything (owner's wish). `buildRoom` returns `hatches`, `tears` (torn wall) and `pots` (what `c.plant` put out).
 - Direction (owner): the ship's own tech is white, smooth and modern, what people added is old and worn; mix the two. Most computers green, each with its own system; Snake/Tetris on some.
+- Computers: which system (`sysOf`) and how it looks from afar (`picture`, CRT material `ex` 16-23 = live pictures in `crt()` of render/lib.js, +32 amber, +64 white) in `src/ship/screens.js`, with the flat wall screens; the programs (Snake, Blocks, hex, traces, star chart) in `src/game/screens.js`. `c.seed`, `c.type` and `c.nth` are there for props.

@@ -21,7 +21,7 @@ export class Robots {
     w.listeners.push((e, d) => e === 'load' ? this.load(d) : this.unload(d))
   }
   load(d) {
-    for (const h of d.hatches || []) { const pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, pots, n: h.n, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + Math.random() * 25, fresh: Math.random() < .5, s: 1, v: 0, id: 0 }) }
+    for (const h of d.hatches || []) { const pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, tag: h.tag, pots, n: h.n, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + Math.random() * 25, fresh: Math.random() < .5, s: 1, v: 0, id: 0 }) }
     const T = d.tears || []; if (T.length && !d.nest && !d.brood && !d.wet && hashf(d.room.seed, 137) < (d.live ? .35 : .2)) { const q = T[d.room.seed % T.length], id = q.n[0] ? q.n[0] > 0 ? 1 : 2 : q.n[1] > 0 ? 3 : 4; this.welders.push({ kind: 'weld', d, q, id, at: q.p.map((v, i) => v + d.org[i]), u: 0, y: q.p[1], p: [0, 0, 0], yaw: 1.5, ph: 0, v: 0, s: 1, st: 'go', to: [0, q.p[1]], t: 1 }) }
   }
   unload(d) { this.homes = this.homes.filter(h => h.d !== d); this.crew = this.crew.filter(b => b.d !== d); this.welders = this.welders.filter(b => b.d !== d) }

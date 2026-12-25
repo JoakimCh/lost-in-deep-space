@@ -1,4 +1,5 @@
 // Furniture and machinery. Each prop is built in a local frame: x along the wall, y up, z into the room, origin on the floor at the wall.
+import { sysOf, picture, alive } from './screens.js'
 import { M, V, curve } from './geo.js'
 import { text } from './signs.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER } = M
@@ -45,8 +46,8 @@ export function gauge(c, x, y, z) {
   const { g } = c; g.set(STEEL, [1.3, 1.2, 1], { rust: .4 }).cyl([x, y, z - .05], [x, y, z], .07, .075, 18)
   g.set(PAPER, [1, 1, .95], { rust: .1, grow: .2, ex: 3 }).cyl([x, y, z], [x, y, z + .003], .06, .06, 18)
 }
-export function screen(c, x, y, z, w, h, on, tilt = 0) {
-  const { g, r } = c, ex = on ? r.i(1, 15) : 0
+export function screen(c, x, y, z, w, h, on, tilt = 0, mode) { // mode: picture() of its system, 0 a still, or left to chance
+  const { g, r } = c, n0 = c.nth = (c.nth || 0) + 1; let ex = on ? r.i(1, 15) : 0; if (on) ex = mode ?? (alive(c.seed, n0) || ex)
   g.push().move(x, y, z).rotX(tilt)
   g.set(PANEL, [1.15, 1.08, .88], { rust: .15, grow: .4 })
   g.slab(-w / 2 - .05, -h / 2 - .06, -.3, w / 2 + .05, h / 2 + .05, -.02, .03) // CRT shell
@@ -124,10 +125,10 @@ export const PROPS = {
     g.set(STEEL, DARK).slab(.74, 0, .1, .78, .7, .14).slab(.74, 0, .64, .78, .7, .68)
     for (let i = 0; i < 3; i++) { g.set(PANEL, c.tint2, { rust: .7 }).slab(-.76, .06 + i * .21, .69, -.44, .25 + i * .21, .715, .008); g.set(STEEL).slab(-.65, .16 + i * .21, .715, -.55, .175 + i * .21, .735, .004) }
     g.hit(0, .4, .4, 1.6, .8, .7)
-    screen(c, .1, 1.02, .5, .42, .32, on, -.08)
+    const sys = sysOf(c.type, c.seed, (c.nth || 0) + 1); screen(c, .1, 1.02, .5, .42, .32, on, -.08, picture(sys))
     keys(c, .1, .75, .66, .46, .15); clutter(c, -.5, .75, .4, .4, .4, 3); clutter(c, .6, .75, .4, .25, .4, 2)
     cable(c, [.1, .8, .2], [.5, .05, .08], .1); cable(c, [.0, .8, .2], [-.3, .02, .06], .1)
-    if (on) c.use('terminal', [.1, 1, .55], { sid: r.i(0, 1e6) })
+    if (on) c.use('terminal', [.1, 1, .55], { sid: r.i(0, 1e6), sys: sys.sys, hue: sys.hue })
     c.surf([-.55, .76, .45])
     PROPS.chair(c, r.r(-.2, .4), r.r(.95, 1.3))
   },
@@ -153,7 +154,7 @@ export const PROPS = {
     g.set(PANEL, c.tint2, { rust: .55 }).slab(-W / 2, .9, .02, W / 2, 1.95, .3, .02)
     for (let i = 0; i < 4; i++) screen(c, -W / 2 + .42 + i * .69, 1.42 + r.r(-.02, .02), .34, .5, .4, r.chance(.4), r.chance(.15) ? r.r(-.1, .2) : 0)
     lights(c, -1.3, 1.83, .3, 26, 2, .1, .035)
-    if (r.chance(.7)) c.use('terminal', [0, 1.3, .5], { sid: r.i(0, 1e6), ctl: 1 })
+    if (r.chance(.7)) c.use('terminal', [0, 1.3, .5], { sid: r.i(0, 1e6), ctl: 1, sys: 'ship', hue: 'green' })
     g.hit(0, .45, .36, W, .9, .72); dangling(c, [r.r(-1, 1), .95, .33], .6, 4); PROPS.chair(c, r.r(-.6, .6), 1.35)
   },
   rack(c) { // server / equipment racks
