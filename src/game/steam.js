@@ -1,0 +1,15 @@
+// Steam from a burst pipe (built by ship/steam.js). The nearest jet is drawn by the fog itself (gl(125) and gl(126) in lightfield.js), so lamps shine into it.
+// Its handwheel turns it off and on again, kept in save.steam. Turning it mends nothing.
+export class Steam {
+  constructor(game) { Object.assign(this, { g: game, k: 0, at: null, snd: 0 }) }
+  update(dt) {
+    const g = this.g, w = g.w, P = g.pl.p, s = g.save, R = g.R; let best = null, bd = 15
+    for (const d of w.rooms.values()) for (const a of d.airs) if (a.t === 'steam') { a.w ||= a.p.map((v, i) => v + d.org[i]); a.k ??= s.steam?.[d.id] ? 0 : 1; const live = g.parts.live.get(d.id + ':' + a.part), to = s.steam?.[d.id] ? live ? 1 - live.k : 0 : live ? 1 - live.k : 1; a.k += (to - a.k) * Math.min(1, dt * 5); const q = Math.hypot(a.w[0] - P[0], (a.w[1] - P[1] - 1) * 2, a.w[2] - P[2]) - (d.id === w.cur?.id ? 4 : 0); if (q < bd && a.k > .01 && (w.visible.has(d.id) || d.id === w.cur?.id)) { bd = q; best = a } }
+    if (best !== this.at) { this.k -= dt * 3; if (this.k <= 0 || !this.at) { this.at = best; this.k = 0 } } else this.k = Math.min(1, this.k + dt * 3)
+    const a = this.at, e = R.env; if (!a || this.k <= 0) { e.plume = null; return }
+    e.plume = { p: a.w, n: a.n, k: a.k * this.k * (.88 + .12 * Math.sin(R.time * 7.3) * Math.sin(R.time * 3.1)) }; const far = Math.hypot(...a.w.map((v, i) => v - P[i] - (i === 1 ? 1.3 : 0)))
+    if ((this.snd -= dt) < 0 && !g.paused) { this.snd = .75; g.audio.noise(a.w, .13 * a.k, 1.5, 3400 + 1200 * a.k, .45, 'bandpass', .25, .6); g.audio.noise(a.w, .06 * a.k, 1.5, 700, .6, 'bandpass', .25, .6) }
+    if (far < 2.2 && a.k > .3) { s.warmth = Math.min(100, s.warmth + dt * .9); if (!s.felt.steam) { s.felt.steam = 1; g.ui.say('Wet heat, coming out of the wall. So this is where the damp is from.', 6) } }
+  }
+  turn(d, shut) { const s = this.g.save, S = s.steam ||= {}; if (shut) S[d.id] = 1; else delete S[d.id]; if (shut && !s.felt.valve) { s.felt.valve = 1; setTimeout(() => this.g.ui.say('The hiss thins out and stops. The pipe is as split as before, but quiet.', 6), 1800) } }
+}

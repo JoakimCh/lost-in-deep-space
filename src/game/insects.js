@@ -5,12 +5,12 @@ import { Geo, M } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
 import { toGeometry } from './world.js'
 import { Herd } from './fauna.js'
-import { Crawlers, FACE } from './crawl.js'
+import { Crawlers, FACE, KIND } from './crawl.js'
 
 const TAU = Math.PI * 2, o = { rust: 0, grow: 0 }
 // ia.w: 0 on the floor, 1-4 on a wall facing +x -x +z -z, where the yaw becomes the heading on that wall.
-// rig.x: leg swing, rig.y: wing beat, both in metres at that vertex; rig.z: phase
-const POSE = `fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y += r.y * sin(a.x) * a.y; q.x -= sign(p.x) * r.y * .35 * (1. - cos(a.x)) * a.y; q.z += r.x * sin(a.x + r.z) * a.y; q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); ${FACE} if (a.w > .5) { var n = vec3f(1., 0., 0.); if (a.w > 3.5) { n = vec3f(0., 0., -1.); } else if (a.w > 2.5) { n = vec3f(0., 0., 1.); } else if (a.w > 1.5) { n = vec3f(-1., 0., 0.); } let f = vec3f(n.z * c, s, -n.x * c); return cross(n, f) * q.x + n * q.y + f * q.z + ip.xyz * (1. - isN); } q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
+// a.y below 0: dead, legs folded in under it. rig.x: leg swing, rig.y: wing beat, both in metres at that vertex; rig.z: phase
+const POSE = `fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y += r.y * sin(a.x) * a.y; q.x -= sign(p.x) * r.y * .35 * (1. - cos(a.x)) * a.y; q.z += r.x * sin(a.x + r.z) * a.y; if (a.y < 0.) { let k = smoothstep(0., .008, r.x); q = vec3f(p.x * (1. - .72 * k), p.y - .3 * k * length(p.xz), p.z * (1. - .72 * k)); } q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); ${FACE} if (a.w > .5) { var n = vec3f(1., 0., 0.); if (a.w > 3.5) { n = vec3f(0., 0., -1.); } else if (a.w > 2.5) { n = vec3f(0., 0., 1.); } else if (a.w > 1.5) { n = vec3f(-1., 0., 0.); } let f = vec3f(n.z * c, s, -n.x * c); return cross(n, f) * q.x + n * q.y + f * q.z + ip.xyz * (1. - isN); } q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
 export const inst = (g, rig) => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4).map((_, i) => rig[i] || 0), 4)); return I }
 export const start = seed => { const g = new Geo(new Rng(seed)); g.solid = false; g.dirt = 20; return g }
 function winged(body, wing, size) {
@@ -38,40 +38,31 @@ function firefly() { const g = start(47); g.set(M.GLOW, [.75, 1.1, .16], { ...o,
 export class Insects {
   constructor(R, w, pl, audio) {
     Object.assign(this, { R, w, pl, audio }); const k = [.5, 1, 1.4][R.t.q] ?? 1, H = (n, g, still) => new Herd(R, 'i', Math.round(n * k), g, POSE, still)
-    this.moths = H(24, winged([.8, .7, .55], [.95, .82, .6], 1)); this.flies = H(14, winged([.2, .15, .12], [.25, .75, 1.5], 1.5)); this.beetles = H(36, beetle()); this.roaches = H(44, roach()); this.spiders = H(5, spider(1)); this.hang = H(12, spider(.34, true), .05); this.glow = H(44, firefly()); this.t = 0; this.song = 3; this.hush = 0; this.id = 0; this.buf = []; this.crawlers = new Crawlers(this)
+    this.moths = H(24, winged([.8, .7, .55], [.95, .82, .6], 1)); this.flies = H(14, winged([.2, .15, .12], [.25, .75, 1.5], 1.5)); this.beetles = H(36, beetle()); this.roaches = H(44, roach()); this.spiders = H(12, spider(1)); this.hang = H(12, spider(.34, true), .05); this.glow = H(44, firefly()); this.t = 0; this.song = 3; this.hush = 0; this.id = 0; this.buf = []; this.crawlers = new Crawlers(this)
     w.listeners.push((e, d) => { if (e === 'unload') for (const h of this.all()) h.list = h.list.filter(a => a.room !== d) })
   }
   all() { return [this.moths, this.flies, this.beetles, this.roaches, this.spiders, this.hang, this.glow] }
   add(h, room, p, more) { if (h.list.length < h.max) h.list.push({ room, p: [...p], c: [...p], yaw: Math.random() * TAU, ph: Math.random() * TAU, v: .5, s: .8 + Math.random() * .5, id: 0, n: this.id++ % 97, r: Math.random() * TAU, t: 0, ...more }) }
   spot(d, y) { const [x, , z] = d.org, m = .5; return [x + m + Math.random() * (d.size[0] - 2 * m), d.org[1] + y, z + m + Math.random() * (d.size[2] - 2 * m)] }
   dist(p) { const P = this.pl.p; return Math.hypot(P[0] - p[0], P[2] - p[2]) }
-  // A place on a wall, found by looking for one.
-  wall(h, d, more) {
-    const e = this.spot(d, .5 + Math.random() * 1.7), k = Math.random() * 4 | 0, dir = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]][k], [t, n] = this.w.ray(e, dir, 3); if (!n || t < .15 ) return; const p = e.map((v, i) => v + dir[i] * (t - .036)); const ax = k < 2 ? 0 : 2, gap = k % 2 ? d.org[ax] + d.size[ax] - p[ax] : p[ax] - d.org[ax]; if (Math.abs(gap - .036 - d.T) > .05 || this.dist(p) < 2 || !this.flat(p, k)) return; // bare wall, not the front of a shelf
-    this.add(h, d, p, { v: 0, id: k + 1, t: 2 + Math.random() * 8, st: 'sit', ...more })
+  // The nearest small thing along a line: { a, h, t }. Whoever swings at one means it, so they are a little wider than they look
+  aim(e, d, max, assist = 0) {
+    let best = null, bt = max; for (const [h, r] of [[this.spiders, .075], [this.hang, .05], [this.roaches, .025], [this.beetles, .02]]) for (const a of h.list) { if (a.dead) continue; const c = a.n?.length ? a.p.map((v, i) => v + a.n[i] * .03) : a.p, v = c.map((q, i) => q - e[i]), t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; if (t < .1 || t > bt) continue; if (Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - t * t)) < r * a.s + assist * (h === this.spiders || h === this.hang ? 1 : .4)) { bt = t; best = { a, h, t, kind: 'bug' } } } return best
   }
-  flat(p, k) { const s = k % 2 ? -1 : 1, x = k < 2 ? s : 0, z = k < 2 ? 0 : s, [t, n] = this.w.ray([p[0] + x * .3, p[1], p[2] + z * .3], [-x, 0, -z], .6); return n && Math.abs(t - .336) < .03 }
-  crawl(h, dt, noise, beam, far, { walk, run, stay, shy }) { // light or a footstep, and they go: along the floor to a wall, along a wall upwards
-    const P = this.pl.p, T = this.R.time; h.list = h.list.filter(a => {
-      a.c = a.p; if (far(a)) return false; a.t -= dt; const d = Math.hypot(this.dist(a.p), a.id ? a.p[1] - P[1] - 1.2 : 0), O = a.room.org, S = a.room.size
-      if (a.st !== 'run' && (d < Math.max(shy, noise * 1.5) || beam && d < 7 && Math.random() < dt * (stay ? .9 : 5) && beam(a.p))) {
-        a.st = 'run'; a.t = stay ? .5 + Math.random() * .9 : 4; if (a.id) a.dir = Math.PI / 2 + Math.random() * 1.8 - .9; else { const e = [a.p[0] - O[0], O[0] + S[0] - a.p[0], a.p[2] - O[2], O[2] + S[2] - a.p[2]], k = e.indexOf(Math.min(...e)), away = Math.atan2(a.p[0] - P[0], a.p[2] - P[2]); a.dir = (d < 1.2 ? away : [-Math.PI / 2, Math.PI / 2, Math.PI, 0][k]) + Math.random() * .8 - .4 } if (stay && d < 5) this.audio.patter(a.p)
-      }
-      if (a.st === 'sit') { a.v = 0; if (a.t < 0) { a.st = 'walk'; a.t = 1 + Math.random() * 3; a.dir = Math.random() * TAU } return true }
-      if (a.t < 0) { if (a.st === 'run' && !stay) return false; a.st = 'sit'; a.t = Math.random() * (stay ? 25 : 6); return true }
-      const sp = a.st === 'run' ? run : walk; a.v = .5; a.ph += dt * (a.st === 'run' ? 70 : 16) * (stay ? .55 : 1); const e = a.dir + Math.sin(T * 6 + a.n) * .3 - a.yaw; a.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 12); const c = Math.cos(a.yaw) * sp * dt, s = Math.sin(a.yaw) * sp * dt
-      let q, ok; if (a.id) { const g = a.id % 2 ? 1 : -1, x = a.id < 3 ? g : 0, z = a.id < 3 ? 0 : g; q = [a.p[0] + z * c, a.p[1] + s, a.p[2] - x * c]; ok = q[1] > O[1] + .2 && q[1] < O[1] + 2.75 && this.flat(q, a.id - 1) } else { q = [a.p[0] + s, a.p[1], a.p[2] + c]; ok = q[0] > O[0] && q[2] > O[2] && q[0] < O[0] + S[0] && q[2] < O[2] + S[2] && !this.w.solid(q, stay ? .08 : .025, q[1] + .02, q[1] + .1, this.buf, a.room.room).length }
-      if (!ok) { if (a.st === 'run' && !stay) return false; a.dir += 2; if (stay) a.t -= .1; return true } a.p = q; return true // gone under the panelling
-    })
+  kill({ a, h }, d) {
+    const big = h === this.spiders || h === this.hang, push = [d[0] * .7, 0, d[2] * .7]; this.audio.squelch(a.p, big ? .35 : .2)
+    if (h === this.hang) { h.list = h.list.filter(x => x !== a); if (this.spiders.list.length >= this.spiders.max) this.spiders.list.shift(); const p0 = a.p.map((v, i) => v - a.room.org[i]); a = { ...a, p: [...a.p], p0, n: [0, 1, 0], h: [Math.sin(a.yaw), 0, Math.cos(a.yaw)], s: a.s * .34 }; this.spiders.list.push(a) } // the thread stays behind, too thin to see
+    if (big) a.tall = .05; this.crawlers.kill(a, push); this.scare(a.p, 3)
   }
+  scare(p, r) { for (const h of [this.spiders, this.roaches, this.beetles]) for (const a of h.list) if (!a.dead && Math.hypot(a.p[0] - p[0], a.p[1] - p[1], a.p[2] - p[2]) < r) a.fear = 1 }
   spawn() {
     const P = this.pl.p, near = [...this.w.rooms.values()].filter(d => d.org[1] - 1 < P[1] && d.org[1] + d.size[1] > P[1] && this.dist([Math.max(d.org[0], Math.min(P[0], d.org[0] + d.size[0])), 0, Math.max(d.org[2], Math.min(P[2], d.org[2] + d.size[2]))]) < 14); if (!near.length) return
     const front = near.filter(d => this.w.visible.has(d.id)), pick = front.length && Math.random() < .6 ? front : near, d = pick[Math.random() * pick.length | 0], count = h => h.list.reduce((n, a) => n + (a.room === d), 0), area = d.size[0] * d.size[2] / 16
     const lamps = d.lampsW.filter(l => l.s > 0 && l.r >= 4 && this.dist(l.p) < 16 && !this.moths.list.some(a => a.l === l)); if (lamps.length && count(this.moths) < 9 && Math.random() < { kept: .2, worn: .5, green: .9, foul: .5 }[d.cond]) { const l = lamps[Math.random() * lamps.length | 0]; for (let i = 1 + Math.random() * 3 | 0; i--;) this.add(this.moths, d, l.p, { l }) }
     if (d.room.type !== 'ladder' && d.room.type !== 'drift') {
-      const crowd = (h, per, many) => { if (count(h) >= area * per) return; const c = this.spot(d, .002); for (let i = 1 + Math.random() * many | 0; i--;) { const p = [c[0] + Math.random() * .5 - .25, c[1], c[2] + Math.random() * .5 - .25]; if (this.dist(p) > 2.5 && !this.w.solid(p, .06, p[1] + .02, p[1] + .1, this.buf, d.room).length) this.add(h, d, p, { v: 0, s: 1 + Math.random() * .5, t: Math.random() * 5, st: 'sit' }) } }, C = d.cond
-      crowd(this.beetles, { kept: 0, worn: .5, green: 1.6, foul: 1 }[C], 4); const many = area * { kept: 0, worn: 1.2, green: .7, foul: 3.5 }[C] * (['galley', 'kitchen', 'mess', 'diner', 'washroom', 'shower', 'storage'].includes(d.room.type) ? 2 : 1); for (let i = 4; i-- && count(this.roaches) < many;) this.crawlers.put(this.roaches, d)
-      if (Math.random() < { kept: 0, worn: .05, green: .12, foul: .2 }[C] && !count(this.spiders)) this.wall(this.spiders, d, { s: .6 + Math.random() * .75 })
+      const C = d.cond, few = area * { kept: 0, worn: .5, green: 1.3, foul: .8 }[C]; for (let i = 2; i-- && count(this.beetles) < few;) this.crawlers.put(this.beetles, d)
+      const many = area * { kept: 0, worn: 1.2, green: .7, foul: 3.5 }[C] * (['galley', 'kitchen', 'mess', 'diner', 'washroom', 'shower', 'storage'].includes(d.room.type) ? 2 : 1); for (let i = 4; i-- && count(this.roaches) < many;) this.crawlers.put(this.roaches, d)
+      if (Math.random() < { kept: 0, worn: .05, green: .12, foul: .2 }[C] && !count(this.spiders) && this.spiders.list.filter(a => !a.dead).length < 5) this.crawlers.put(this.spiders, d, { s: .6 + Math.random() * .75 })
       if (d.room.h === 1 && Math.random() < { kept: .02, worn: .25, green: .5, foul: .5 }[C] && count(this.hang) < Math.min(4, area)) { const p = this.spot(d, 0); if (this.dist(p) > 2 && !this.w.solid(p, .25, p[1] + 1.2, p[1] + 2.4, this.buf, d.room).length) this.add(this.hang, d, p, { len: 1.35 + Math.random() * .9, y: 2.6, s: .6 + Math.random() * .6, v: .1 }) }
     }
     if (d.cond === 'green') { const night = d.dim ??= !d.lampsW.some(l => l.s > 0 && l.r >= 4); if (count(this.glow) < area * (night ? 5 : 2)) for (let i = 0; i < 3; i++) this.add(this.glow, d, this.spot(d, .4 + Math.random() * 1.7)); if (!night && count(this.flies) < area * .8) this.add(this.flies, d, this.spot(d, .7 + Math.random())) }
@@ -88,7 +79,7 @@ export class Insects {
       if (far(a)) return false; a.t -= dt; if (a.t < 0) { a.t = 1.5 + Math.random() * 4; a.rest = Math.random() < .3; a.c = this.spot(a.room, .6 + Math.random() * 1.2) } a.ph += dt * (a.rest ? 2.5 : 21); if (!a.rest) fly(a, [a.c[0], a.c[1] + Math.sin(T * 5 + a.n) * .25, a.c[2]], .75); return true
     })
     this.glow.list = this.glow.list.filter(a => { if (far(a)) return false; const b = Math.sin(T * .8 + a.n * 1.7); a.s = .15 + 1.1 * Math.max(0, b) ** 2; a.p[0] = a.c[0] + Math.sin(T * .31 + a.n) * .5; a.p[1] = a.c[1] + Math.sin(T * .47 + a.n * 2) * .22; a.p[2] = a.c[2] + Math.cos(T * .27 + a.n * 3) * .5; return true })
-    this.crawl(this.beetles, dt, noise, beam, far, { walk: .07, run: .6, shy: 0 }); this.crawlers.update(this.roaches, dt, noise, beam, far); this.crawl(this.spiders, dt, noise * .7, beam, far, { walk: .12, run: 1.5, shy: .7, stay: true })
+    const C = this.crawlers; C.begin(); C.update(this.spiders, dt, noise * .7, beam, far, KIND.spider); C.update(this.roaches, dt, noise, beam, far, KIND.roach); C.update(this.beetles, dt, noise, beam, far, KIND.beetle)
     this.hang.list = this.hang.list.filter(a => { // lets itself down, and hauls up when you get close
       if (far(a)) return false; const up = this.dist(a.c) < 1.1, to = up ? 2.7 : a.len + Math.sin(T * .13 + a.n) * .3, k = Math.max(-dt * .25, Math.min(dt * 1.1, to - a.y)); a.y += k; a.v = Math.abs(k) > dt * .1 ? .5 : .06; a.ph += dt * (Math.abs(k) > dt * .1 ? 24 : 2); a.yaw += Math.sin(T * .4 + a.n) * dt * .5; const w = (2.9 - a.y) * .012; a.p = [a.c[0] + Math.sin(T * 1.1 + a.n) * w, a.room.org[1] + a.y, a.c[2] + Math.cos(T * .9 + a.n) * w]; return true
     })

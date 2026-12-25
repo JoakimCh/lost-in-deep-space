@@ -46,15 +46,15 @@ const FOG = (w, h, d) => GL_COMPUTE + LIB + /* wgsl */`
 @group(0) @binding(1) var vox: texture_3d<f32>; @group(0) @binding(2) var S: sampler; @group(0) @binding(3) var s0: texture_3d<f32>; @group(0) @binding(4) var s1: texture_3d<f32>; @group(0) @binding(5) var s2: texture_3d<f32>; @group(0) @binding(6) var N3: texture_3d<f32>; @group(0) @binding(7) var o: texture_storage_3d<rgba16float, write>;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let uv = (vec2f(id.xy) + .5) / vec2f(${w}., ${h}.); let e = uv * 2. - 1.; let cam = gl(0).xyz; let time = gl(0).w; let dir = gl(18).xyz + gl(16).xyz * e.x - gl(17).xyz * e.y; let dl = length(dir); let V = dir / dl; let wmin = gl(5).xyz; let O = gl(19).xyz;
-  let sky = gl(22).rgb; let dens = gl(6).x; let nl = i32(gl(20).y); let fp = gl(1); let fd = gl(2); var T = 1.; var L = vec3f(0.); var z0 = 0.; let j = ign(vec2f(id.xy));
+  let sky = gl(22).rgb; let dens = gl(6).x; let nl = i32(gl(20).y); let fp = gl(1); let fd = gl(2); let jet = gl(125); let jn = gl(126).xyz; var T = 1.; var L = vec3f(0.); var z0 = 0.; let j = ign(vec2f(id.xy));
   for (var k = 0; k < ${d}; k++) {
     let z1 = .3 * pow(150., (f32(k) + .5) / ${d}.); let zm = mix(z0, z1, .5); let p = cam + dir * zm; let ds = (z1 - z0) * dl; z0 = z1; let ap = p + O;
-    let n = textureSampleLevel(N3, S, (ap + vec3f(time * .11, -time * .05, time * .07)) * .021, 0.).x * .65 + textureSampleLevel(N3, S, (ap - vec3f(time * .1, time * .06, 0.)) * .08, 0.).y * .35; let hy = fract(ap.y / 4.5) * 4.5; let D = dens * (.25 + 1.5 * smoothstep(.35, .7, n)) * (1. + 1.6 * exp(-hy * 1.6));
+    let n = textureSampleLevel(N3, S, (ap + vec3f(time * .11, -time * .05, time * .07)) * .021, 0.).x * .65 + textureSampleLevel(N3, S, (ap - vec3f(time * .1, time * .06, 0.)) * .08, 0.).y * .35; let hy = fract(ap.y / 4.5) * 4.5; var steam = 0.; if (jet.w > 0.) { let r = p - jet.xyz; let r2 = dot(r, r); if (r2 < 16.) { let t = max(dot(r, jn), 0.); let q = r - jn * t - vec3f(0., .3 * t * t, 0.); let w = .03 + .27 * t; let b = textureSampleLevel(N3, S, (ap - jn * time * 1.5 - vec3f(0., time * .35, 0.)) * .42, 0.); let b2 = textureSampleLevel(N3, S, (ap - jn * time * 1.9) * .6, 0.); steam = jet.w * (min(16., 1.1 / w) * exp(-dot(q, q) / (w * w) * 1.6) * smoothstep(2.3, .5, t) * mix(smoothstep(.25, .85, b.x * .55 + b2.y * .5) * 2., .75, smoothstep(.8, 4.5, zm) * .75) + .07 * exp(-r2 * .3)); } } let D = dens * (.25 + 1.5 * smoothstep(.35, .7, n)) * (1. + 1.6 * exp(-hy * 1.6)) + steam;
     let w = p - wmin; var c = sky * .8;
     if (all(w > vec3f(.3)) && all(w < WIN - .3)) { let q = p / WIN; c = vec3f(textureSampleLevel(s0, S, q, 0.).x, textureSampleLevel(s1, S, q, 0.).x, textureSampleLevel(s2, S, q, 0.).x);
       for (var i = 0; i < nl; i++) { let b = ${LAMP0} + i * 4; if (any(p < gl(b + 2).xyz) || any(p > gl(b + 3).xyz)) { continue; } let l0 = gl(b); let l1 = gl(b + 1); let d = l0.xyz - p; let d2 = dot(d, d); let rr = l1.w * l1.w; if (d2 < rr) { let a = 1. - d2 / rr; c += l1.rgb * l0.w * a * a * .16 / (d2 + .35); } } }
     if (fp.w > 0.) { let d = fp.xyz - p; let d2 = dot(d, d); let l = d * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { let g = .35; let hg = (1. - g * g) / pow(1. + g * g - 2. * g * dot(l, V), 1.5); c += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 1.6 + .3 * (1. - x)) * .13 * hg / (d2 + 2.) * voxShadow(vox, S, p, fp.xyz, 5., j); } }
-    let tr = exp(-D * ds); L += T * (1. - tr) * c; T *= tr; textureStore(o, vec3u(id.xy, u32(k)), vec4f(L, T));
+    c *= 1. + 5. * steam / max(D, 1e-5); let tr = exp(-D * ds); L += T * (1. - tr) * c; T *= tr; textureStore(o, vec3u(id.xy, u32(k)), vec4f(L, T));
   }
 }`
 

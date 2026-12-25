@@ -42,9 +42,10 @@ export const rose = (g, x, y, z, R) => { const was = g.solid; g.solid = false; g
 export function valve(c, x, y, z, R = .11) {
   const { g } = c; g.push().move(x, y, z)
   g.set(STEEL, DARK, { rust: .9 }).cyl([0, 0, -.1], [0, 0, 0], .02)
-  g.set(PANEL, RED, { rust: .8 })
+  const wheel = () => { g.set(PANEL, RED, { rust: .8 })
   const ring = []; for (let i = 0; i <= 18; i++) ring.push([Math.cos(i / 18 * 6.2832) * R, Math.sin(i / 18 * 6.2832) * R, 0]); g.tube(ring, .012, 6)
-  for (let i = 0; i < 3; i++) { const a = i * 1.047; g.cyl([Math.cos(a) * R, Math.sin(a) * R, 0], [-Math.cos(a) * R, -Math.sin(a) * R, 0], .008, .008, 6, false) }
+  for (let i = 0; i < 3; i++) { const a = i * 1.047; g.cyl([Math.cos(a) * R, Math.sin(a) * R, 0], [-Math.cos(a) * R, -Math.sin(a) * R, 0], .008, .008, 6, false) } }
+  if (c.part) c.part([0, 0, 0], 'spin', wheel, { ax: [0, 0, 1], name: 'handwheel' }); else wheel()
   g.pop()
 }
 export function gauge(c, x, y, z) {
@@ -253,9 +254,15 @@ export const PROPS = {
     clutter(c, -.2, .94, .36, 1.7, .35, 6); g.solid = was; c.surf([r.r(-.9, .6), .95, .4])
   },
   cabinet(c) {
-    const { g, r } = c; g.set(PANEL, c.tint2, { rust: .4, grow: .26 }); g.collide = true; g.slab(-1.2, 0, .02, 1.2, .85, .55, .015); g.collide = false
+    const { g, r } = c; g.hit(0, .425, .285, 2.4, .85, .53); { const was = [g.solid, g.rng]; for (let i = 0; i < 9; i++) g.rng.f() // what the old, closed front took: the rest of the room must not change
+      g.rng = new Rng(hash(c.seed, 243)); g.solid = false; g.set(PANEL, c.tint2, { rust: .4, grow: .26 }).slab(-1.2, 0, .02, 1.2, .1, .53, .006).slab(-1.2, .1, .02, 1.2, .85, .05, .004).slab(-1.2, .815, .02, 1.2, .85, .55, .006); for (let i = 0; i < 5; i++) { const x = i ? i === 4 ? 1.19 : -.6 + (i - 1) * .6 : -1.19; g.slab(x - .012, .09, .04, x + .012, .83, .548, .004) } g.set(PANEL, c.tint2.map(v => v * .8), { rust: .5, grow: .1 }).slab(-1.18, .46, .05, 1.18, .474, .46, .002)
+      g.solid = true; g.slab(-1.15, .02, .06, 1.15, .08, .5, 0); [g.solid, g.rng] = was }
     g.set(CERAMIC, [.6, .62, .6], { rust: .2, grow: .16, ex: 4 }).slab(-1.22, .85, .02, 1.22, .89, .58, .01)
-    for (let i = 0; i < 4; i++) { g.set(PANEL, c.tint2, { rust: .6, grow: .26 }).slab(-1.18 + i * .6, .1, .55, -.62 + i * .6, .82, .575, .008); g.set(STEEL).slab(-.95 + i * .6, .72, .575, -.85 + i * .6, .735, .6, .004) }
+    for (let i = 0; i < 4; i++) { // hung in pairs, so two open away from each other
+      const x0 = -1.18 + i * .6, L = i % 2 === 0, hx = L ? x0 : x0 + .56, q = new Rng(hash(c.seed, 241, i, ...g.pt([x0, 0, 0]).map(v => Math.round(v * 20)))), open = q.chance(.12), a = (open ? q.r(.3, 1.5) : 0) * (L ? -1 : 1), jam = !open && q.chance(.07), was = [g.solid, g.rng]; g.solid = false; g.rng = q
+      const id = c.part([hx, .1, .555], 'door', () => { g.push().move(hx, .1, .555); if (open) g.rotY(a); const b = L ? 0 : -.56, k = L ? .43 : -.53; g.set(PANEL, c.tint2, { rust: .6, grow: .26 }).slab(b, 0, 0, b + .56, .71, .02, .006); g.set(STEEL).slab(k, .6, .02, k + .1, .615, .045, .004); g.pop() }, { to: open ? -a : L ? -1.7 : 1.7, open, jam, at: [x0 + .28, .47, .58], name: 'cupboard' })
+      for (const y of [.1, .474]) for (let j = 0; j < 3; j++) { const x = x0 + .11 + j * .17, k = q.f(); if (k < .3) g.set(STEEL, q.pick([[1.2, 1.2, 1.18], [1.8, 1, .55], [.4, .4, .42]]), { rust: .4, grow: 0 }).lathe(x, y, .3, [[0, 0], [.075, 0], [.08, .01], [.08, q.r(.07, .15)], [.074, .1], [.07, .012], [0, .01]], 14); else if (k < .5) { g.set(CERAMIC, q.pick([[.95, .93, .86], [.5, .62, .7], [.85, .7, .45]]), { rust: .05, grow: 0 }); for (let m = q.i(2, 7), n = 0; n < m; n++) g.lathe(x, y + n * .012, .3, [[0, 0], [.045, 0], [.082, .014], [.08, .018], [.04, .006], [0, .006]], 14) } else if (k < .68) g.set(STEEL, q.pick([[.9, .3, .2], [.3, .55, .4], [.9, .75, .35]]), { rust: .5, grow: 0 }).cyl([x, y, .28], [x, y + .11, .28], .038, .038, 14) }
+      ;[g.solid, g.rng] = was; if (!open) c.stash([x0 + .3, .48, .42], id, jam) }
     g.set(PANEL, c.tint2, { rust: .5, grow: .26 }).slab(-1.2, 1.5, .02, 1.2, 2.2, .06, .006).slab(-1.2, 1.5, .02, 1.2, 1.52, .335, .004).slab(-1.2, 2.18, .02, 1.2, 2.2, .335, .004).slab(-1.18, 1.845, .05, 1.18, 1.857, .3, .002); for (let i = 0; i < 5; i++) g.slab(-1.2 + i * .595, 1.5, .02, -1.18 + i * .595, 2.2, .335, .003)
     for (let i = 0; i < 4; i++) { const X = -1.18 + i * .6, open = r.chance(.3), a = open ? r.r(.4, 1.8) : 0; g.set(PANEL, c.tint2, { rust: .5, grow: .26 }); const id = c.part([X, 1.52, .34], 'door', () => { g.push().move(X, 1.52, .34); if (open) g.rotY(-a); g.slab(0, 0, 0, .57, .66, .02, .006); g.set(STEEL).slab(.5, .04, .02, .52, .16, .035, .004); g.pop() }, { to: open ? a : -1.75, open, at: [X + .28, 1.82, .36], name: 'cupboard' }), q = new Rng(hash(c.seed, 209, i, ...g.pt([X, 0, 0]).map(v => Math.round(v * 20)))), was = g.solid; g.solid = false; for (let j = 0; j < 4; j++) { const x = X + .09 + j * .125, y = j & 1 ? 1.857 : 1.52, h = q.r(.08, .19), R = q.r(.025, .045), t = q.pick([[.9, .88, .8], [.35, .5, .45], [.75, .4, .22], [.3, .35, .5]]); if (q.chance(.75)) g.set(CERAMIC, t, { rust: .1, grow: .3 }).lathe(x, y, .2, [[0, 0], [R, 0], [R, h * .7], [R * .5, h * .85], [R * .5, h], [0, h]], 12) } g.solid = was; c.stash([X + .3, 1.525, .23], id) }
     clutter(c, 0, .89, .3, 2.2, .4, 8); c.surf([r.r(-.9, .9), .9, .35]); if (r.chance(.5)) c.surf([r.r(-.9, .9), .9, .35])

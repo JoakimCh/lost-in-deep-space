@@ -72,11 +72,12 @@ export function shadow(g, kind) { // the painted outline where one used to hang
 // A hand round something upright, in the frame of the grip: w and d are half its width and depth, m -1 makes it a left hand. It wears a leather work glove with the
 // fingertips cut off, and the sleeve of the suit he woke up in. arm: where the elbow is
 const SKIN = [.6, .335, .235], GLOVE = [2.5, 1.5, .9], fine = (g, k, f) => { const a = g.n; f(); for (let i = a * 2; i < g.n * 2; i++) g.uv[i] *= k } // small things need a finer weave
-export function hand(g, { w, d, m = 1, trigger, arm = [.1, -.16, .42], y0 = 0, close = 0 }) {
+export function hand(g, { w, d, m = 1, trigger, arm = [.1, -.16, .42], y0 = 0, close = 0, only }) { // only: 'hand' or 'arm', when the wrist has to bend
   const was = g.solid; g.solid = false; const low = g.low, n = low ? 6 : 11, p = (x, y, z) => [m * x, y + y0, z], leather = (k = 1) => g.set(RUBBER, GLOVE.map(v => v * k), { rust: .12, grow: 0 }), skin = (k = 1) => g.set(PAPER, SKIN.map((v, i) => v * (i ? k : Math.sqrt(k))), { rust: 0, grow: 0, ex: 2 })
   const loft = (rows, nu = 18) => g.sheet(nu, rows.length * (low ? 1 : 3), (u, v) => { const k = Math.min(rows.length - 1.0001, v * (rows.length - 1)), i = k | 0, t = k - i, at = j => rows[Math.max(0, Math.min(rows.length - 1, j))], L = q => { const a = at(i - 1)[q], b = at(i)[q], c = at(i + 1)[q], e = at(i + 2)[q]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t * t * t) }, a = -m * u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), sq = v => Math.sign(v) * Math.pow(Math.abs(v), .8); return [m * L(0) + m * (sq(c) * L(3)) * L(5) + 0, y0 + L(1) + sq(s) * L(4), L(2) + sq(c) * L(3) * L(6)] }, 1) // rows: middle x y z, half thickness, half height, and which way the thickness points (x, z)
   const finger = (path, r, split, bend = 0) => { const C = curve(path, low ? 7 : 16), N = C.length - 1, k = Math.round(N * split), at = t => r * (1 - .2 * t + .1 * Math.max(0, 1 - Math.abs(t - .46) * 7)); leather().tube(C.slice(0, k + 1), t => at(t * split) + .0013, n); leather(.7).tube(C.slice(k - 1, k + 1), () => at(split) + .0028, n); skin().tube(C.slice(k - 1), t => at(split + t * (1 - split)), n); const e = C[N]; skin(.96).blob(e[0], e[1], e[2], r * .8, r * .8, r * .8, low ? 6 : 10, 0); return [C[N - 1], e] }
   const X = w + .0085 - close, Z = d + .0085 - close, R = [.0094, .0093, .0088, .0076]
+  if (only !== 'arm') {
   for (let i = trigger ? 1 : 0; i < 4; i++) { const y = -.004 - i * .0195, r = R[i], e = i === 3 ? .006 : 0; finger([p(X + .006, y, Z * .55), p(X + .005, y - .001, -Z * .45), p(X * .62, y - .002, -Z - .004), p(-X * .35, y - .002, -Z - .003), p(-X - .001, y - .001, -Z * .45 + e), p(-X - .002, y, Z * .2 + e)], r, .52) }
   if (trigger) finger([p(X + .006, .0, Z * .4), p(X + .003, .012, -Z - .004), p(X * .8, .016, -Z - .024), p(.004, .012, trigger - .002), p(-.006, .01, trigger)], R[0], .5)
   // the back of the hand, from the knuckles to the wrist
@@ -84,14 +85,16 @@ export function hand(g, { w, d, m = 1, trigger, arm = [.1, -.16, .42], y0 = 0, c
   for (let i = trigger ? 1 : 0; i < 4; i++) leather(1.05).blob(m * (X + .0095), y0 - .003 - i * .0195, -Z * .42, .0065, .0088, .0105, low ? 6 : 10, 0)
   leather().blob(m * (w * .3), y0 - .02, Z + .0095, .0165, .032, .0145, low ? 7 : 14, 0) // the ball of the thumb behind the grip
   const T = finger([p(X * .75, -.012, Z + .017), p(.002, .006, Z + .015), p(-X - .003, .011, Z * .55), p(-X - .0055, .013, -Z * .45), p(-X - .004, .013, -Z - .012)], .0112, .56); skin(1.12).blob(T[1][0] - m * .0052, T[1][1], T[1][2] + .001, .0035, .0052, .0068, low ? 5 : 9, 0)
+  }
   // strap at the wrist, sleeve, and its rolled edge
-  const W = [X - .022, -.05, Z + .074], E = arm, A = t => [m * (W[0] + (E[0] - W[0]) * t), y0 + W[1] + (E[1] - W[1]) * t, W[2] + (E[2] - W[2]) * t]; leather(.8).tube([A(-.02), A(.03), A(.08)], .0268, low ? 9 : 18); g.set(STEEL, [1.2, 1.1, .85], { rust: .2, grow: 0 }).blob(A(.03)[0] + m * .025, A(.03)[1] + .008, A(.03)[2], .004, .005, .006, 8, 0); skin().tube([A(-.04), A(.14)], .0235, low ? 9 : 16)
+  const W = [X - .022, -.05, Z + .074], E = arm, A = t => [m * (W[0] + (E[0] - W[0]) * t), y0 + W[1] + (E[1] - W[1]) * t, W[2] + (E[2] - W[2]) * t]; if (only !== 'arm') leather(.8).tube(only ? [A(-.03), A(0), A(.022)] : [A(-.02), A(.03), A(.08)], only ? t => .0262 + t * .0022 : .0268, low ? 9 : 18); if (only !== 'arm') g.set(STEEL, [1.2, 1.1, .85], { rust: .2, grow: 0 }).blob(A(.03)[0] + m * .025, A(.03)[1] + .008, A(.03)[2], .004, .005, .006, 8, 0); if (only === 'hand') { g.solid = was; return g } skin(); if (only) g.blob(...A(0), .0245, .0245, .0245, low ? 8 : 18, 0); g.tube([A(only ? 0 : -.04), A(.14)], .0235, low ? 9 : 16)
   const c0 = [.42, .5, .55]; fine(g, 4, () => { g.set(FABRIC, c0, { rust: .1, grow: 0 }).tube(Array.from({ length: low ? 9 : 26 }, (_, i, q = low ? 8 : 25) => A(.1 + i / q * .95)), t => .031 + t * .02 + Math.sin(t * 46 + Math.sin(t * 17) * 2) * .0013 * (1 - t * .5) + (t < .05 ? .002 : 0), low ? 10 : 22); g.set(FABRIC, c0.map(v => v * .8), { rust: .1, grow: 0 }).tube([A(.092), A(.104), A(.15)], t => .036, low ? 10 : 20); g.set(FABRIC, [.75, .3, .12], { rust: .1, grow: 0 }).tube([A(.158), A(.17)], .0342, low ? 10 : 20) })
   g.solid = was; return g
 }
 // Gun and hand, the way he carries it
-export function held(kind, g) {
-  const G = GUNS[kind], [w, d] = G.grip; g.push(); if (kind === 'crowbar') { g.move(0, .035, 0); hand(g, { w, d, arm: [.03, -.2, .36] }) } else { const z = { colt: .031, beretta: .031, mac: .004, mp7: .014 }[kind], y = { colt: .008, beretta: .008, mac: .016, mp7: .012 }[kind]; g.move(0, y, z).rotX(G.tilt); hand(g, { w, d, trigger: { colt: -.046, beretta: -.052, mac: -.05, mp7: -.058 }[kind], arm: [.07, -.2, .4] }) } g.pop()
+export const WRIST = [-.0015, -.015, .0945], ELBOW = [.03, -.165, .36] // of the hand on the crowbar, seen from the grip
+export function held(kind, g, only) {
+  const G = GUNS[kind], [w, d] = G.grip; g.push(); if (kind === 'crowbar') { g.move(0, .035, 0); hand(g, { w, d, arm: [.03, -.2, .36], only }) } else { const z = { colt: .031, beretta: .031, mac: .004, mp7: .014 }[kind], y = { colt: .008, beretta: .008, mac: .016, mp7: .012 }[kind]; g.move(0, y, z).rotX(G.tilt); hand(g, { w, d, trigger: { colt: -.046, beretta: -.052, mac: -.05, mp7: -.058 }[kind], arm: [.07, -.2, .4] }) } g.pop()
   if (kind === 'mp7') { g.push().move(0, .022, -.166); hand(g, { w: .0135, d: .017, m: -1, arm: [.17, -.19, .5] }); g.pop() } if (kind === 'mac') { g.push().move(0, -.002, -.105); hand(g, { w: .005, d: .009, m: -1, arm: [.18, -.17, .5] }); g.pop() }
   return g
 }
