@@ -26,7 +26,7 @@ Object.assign(PROPS, alone({
 
 // k: as for homes() in bots.js. Ducts and outlets, after everything else, above everybody's head
 export function airways(k) {
-  const { c, g, room, W, D, H, T, big, fitted, inWall, sides, cond } = k; if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'upside', 'drift', 'bridge', 'station'].includes(room.type)) return
+  const { c, g, room, W, D, H, T, big, fitted, inWall, sides, cond } = k; if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'core', 'upside', 'drift', 'bridge', 'station'].includes(room.type)) return
   const corr = room.type === 'corridor', r = new Rng(hash(room.seed, 142)), was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false; const X = room.along ? room.along === 'x' : W >= D, L = X ? W : D, Q = X ? D : W, seen = r.f() < (corr ? .42 : fitted || big ? 0 : .5)
   const ribbon = (p, n) => { if (r.f() < .75) c.airs.push({ t: 'ribbon', p: g.pt(p), n: g.pt(n).map((v, i) => v - g.pt(p)[i]), c: r.i(0, 3), on: 1 }) }
   if (seen) { // one long duct, made of two metre lengths

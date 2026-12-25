@@ -225,6 +225,9 @@ function airDoors(L, air, r, door) {
   for (let x = 0; x < N - 1; x++) if (g(x, R) !== g(x + 1, R)) x === 7 && (L.sx - air.lo + L.sy) % 2 ? fan(x, R, x + 1, R) : door(x, R, x + 1, R, 'duct').big = big
   if (L.sx < air.hi) door(R, R, N, R, 'duct').big = big; const used = new Set(['ladder'])
   if (L.fan) { const x = L.fan.lx + 1; if (g(x, R).type === 'duct') { fan(x, R - 1, x, R); used.add(x - 1); used.add(x); used.add(x + 1) } else { const q = [x - 1, x + 1].find(q => g(q, R).type === 'duct'); door(q, R - 1, q, R, 'vent'); used.add(q) } }
+  // Now and then a room that has no other way in: it gives up its door. The white room (core() in odd.js)
+  if (hashf(L.sx, L.sy, L.sz, 205) < .34) for (let x = 0; x < N; x++) { const q = g(x, R - 1); if (used.has(x) || g(x, R).type !== 'duct' || !q || q === L.fan || q.h > 1 || q.w * q.d < 2 || q.w * q.d > 9 || q.odd || q.den || q.nest || q.sealed || q.pump || q.kept || q.page >= 0 || q.port || q.open || ['pad', 'cryo', 'armory', 'kitchen', 'freezer', 'mess'].includes(q.type) || NOHATCH.includes(q.type)) continue
+    const D = L.doors.filter(d => [d.a, d.b].some(c => g(c[0] - L.sx * N, c[2] - L.sz * N) === q)); if (D.length !== 1 || D[0].kind === 'dead') continue; L.doors.splice(L.doors.indexOf(D[0]), 1); q.type = 'core'; q.odd = 3; L.core = q.i; door(x, R - 1, x, R, 'vent'); for (let i = q.lx; i < q.lx + q.w; i++) used.add(i); break }
   const S = r.shuffle(Array.from({ length: N }, (_, x) => x).filter(x => { const q = g(x, R - 1); return !used.has(x) && g(x, R).type === 'duct' && q && q !== L.fan && q.h === 1 && !q.odd && !q.den && !q.nest && !NOHATCH.includes(q.type) })).sort((a, b) => (g(b, R - 1).sealed || 0) - (g(a, R - 1).sealed || 0)), seen = new Set()
   for (const x of S) { const q = g(x, R - 1); if (seen.size >= (L.fan ? 2 : 3) || seen.has(q)) continue; seen.add(q); door(x, R - 1, x, R, 'vent') }
 }
