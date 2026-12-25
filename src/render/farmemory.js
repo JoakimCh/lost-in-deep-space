@@ -4,8 +4,9 @@
 import { LIB } from './lib.js'
 import { computePass } from './gpu.js'
 const FAR = LIB + /* wgsl */`
-struct FU { org: vec4f, tile: vec4f, inf: vec4f };  // org.xyz abs, hemi | tile xy px, size, frame | mode, time
-@group(0) @binding(0) var<uniform> U: FU; @group(0) @binding(1) var N3: texture_3d<f32>; @group(0) @binding(2) var S: sampler; @group(0) @binding(3) var A: texture_2d_array<f32>; @group(0) @binding(4) var o: texture_storage_2d<rgba16float, write>;
+struct FU { org: vec4f, tile: vec4f, inf: vec4f };  // org.xyz abs, hemi | tile xy px, size, zoom | mode, looks so far, jitter xy, or the middle of the zoomed piece
+@group(0) @binding(0) var<uniform> U: FU; @group(0) @binding(1) var N3: texture_3d<f32>; @group(0) @binding(2) var S: sampler; @group(0) @binding(3) var A: texture_2d_array<f32>; @group(0) @binding(4) var o: texture_storage_2d<rgba16float, write>; @group(0) @binding(5) var was: texture_2d<f32>;
+var<private> fine: f32 = 0.; // painting for a telescope: no short cuts
 fn ns(p: vec3f) -> vec4f { return textureSampleLevel(N3, S, p / 32., 0.); }
 fn box3(p: vec3f, b: vec3f) -> f32 { let q = abs(p) - b; return length(max(q, vec3f(0.))) + min(max(q.x, max(q.y, q.z)), 0.); }
 fn box2(p: vec2f, b: vec2f) -> f32 { let q = abs(p) - b; return length(max(q, vec2f(0.))) + min(max(q.x, q.y), 0.); }
@@ -27,7 +28,7 @@ fn hollow(p: vec3f) -> vec2f { // distance, material
   // footbridges, matching the ones that can be walked
   let bx = md(p.x - 22. + 192., 384.) - 192.; let by = md(p.y - 22.5 + 22.5, 45.) - 22.5; if (p.y > 0. && p.y < 270.) { var b = box3(vec3f(bx, by + .3, 0.), vec3f(1.5, .25, 97.)); b = min(b, box3(vec3f(abs(bx) - 1.35, by - 1.08, 0.), vec3f(.05, .05, 97.))); b = min(b, max(box2(vec2f(abs(bx) - 1.4, md(p.z, 8.) - 4.), vec2f(.09)), abs(by - 1.6) - 1.9)); if (b < r.x) { r = vec2f(b, 2.); } }
   // things that hang: cables and roots from the ceiling
-  { let c = floor(p.xz / vec2f(26., 24.)); let h = hash2(c + 5.); let h2_ = hash2(c + 55.); let l = vec2f(md(p.x, 26.) - 13., md(p.z, 24.) - 12.) + (vec2f(h, h2_) - .5) * 14. + vec2f(sin(p.y * .05 + h * 9.), cos(p.y * .043 + h2_ * 9.)) * 2.4; let len = 60. + h * h * 190.; let R = .18 + pow(h2_, 5.) * 1.7; var d = max(length(l) - R * (1. + .3 * sin(p.y * .4 + h * 20.) * h2_), 281. - len - p.y); if (h > .35) { d *= .8; if (d < r.x) { r = vec2f(d, 4.); } } }
+  { let c = floor(p.xz / vec2f(26., 24.)); let h = hash2(c + 5.); let h2_ = hash2(c + 55.); let l = vec2f(md(p.x, 26.) - 13., md(p.z, 24.) - 12.) + (vec2f(h, h2_) - .5) * 14. + vec2f(sin(p.y * .05 + h * 9.), cos(p.y * .043 + h2_ * 9.)) * 2.4; let len = 60. + h * h * 190.; let R = .18 + pow(h2_, 5.) * 1.7; var d = max(length(l) - R * (1. + .3 * sin(p.y * .4 + h * 20.) * h2_), 281. - len - p.y); if (h > .35) { d *= .8; if (d < r.x) { r = vec2f(d, 4.); } } if (fine > .5 || dot(p - U.org.xyz, p - U.org.xyz) < 20000.) { let b = min(13. - abs(md(p.x, 26.) - 13.), 12. - abs(md(p.z, 24.) - 12.)); r.x = min(r.x, b * 1.7 + select(5., 1.2, fine > .5)); } }
   // fungal towers
   { let c = floor(p.x / 150.); let h = hash2(vec2f(c, 12.)); let h2_ = hash2(vec2f(c, 19.)); let lz = p.z - (h - .5) * 110.; let lx = md(p.x, 150.) - 75. - (h2_ - .5) * 50.; let H = 45. + h2_ * 95.; let w = vec2f(lx + sin(p.y * .03 + h * 6.) * 6., lz + cos(p.y * .035) * 5.); let rad = length(w); var d = rad - (3.2 + 9. * exp(-max(p.y, 0.) * .06) + .6 * sin(atan2(w.y, w.x) * 9.)); d = max(d, p.y - H);
     let R = 17. + h * 20.; let cy = p.y - H; let cap = max(length(vec3f(w.x, cy * 1.9, w.y)) - R, -cy - 1.5 + rad * .10); let gill = cap + .25 * sin(atan2(w.y, w.x) * 60.) * step(cy, 0.); d = smin(d, gill, 5.);
@@ -48,13 +49,22 @@ fn hull(p: vec3f) -> vec2f {
   return r;
 }
 fn mp(p: vec3f, mode: f32) -> vec2f { if (mode < .5) { return hollow(p); } return hull(p); }
+// what a telescope finds behind a lit pane: light from a lamp, curtains, a blind, a plant on the sill. Once in a long while a coat on a hook, or what looks like one
+fn room(u: vec2f, c: vec2f) -> vec3f {
+  let a = hash2(c + 3.7); let b = hash2(c + 8.1); let e = hash2(c + 15.3); let l = u - vec2f(.2 + .6 * a, .25 + .6 * b); var k = vec3f(.45 + 1.5 * exp(-dot(l, l) * 7.)); k *= mix(.72, 1., step(.30, u.y)) ; 
+  let fold = .75 + .25 * sin(u.x * 70. + sin(u.y * 5.) * 1.5); let d = min(u.x, 1. - u.x); let open_ = .06 + .26 * a * (1.1 - .4 * u.y); if (e < .55 && d < open_) { k = mix(vec3f(.42, .20, .12), vec3f(.22, .34, .20), step(.5, b)) * fold; }
+  if (e > .55 && e < .8 && u.y > 1. - b * .9) { k *= .30 + .35 * step(.35, fract(u.y * 16.)); }
+  let q = (u - vec2f(.25 + .5 * b, .0)) * vec2f(1.5, 1.); if (a > .45) { let pot = step(abs(q.x), .07 + q.y * .15) * step(q.y, .16); let an = atan2(q.x, q.y - .14); let r = length(q - vec2f(0., .14)); let leaf = step(r, (.14 + .22 * hash2(vec2f(floor(an * 2.4), a))) * (.55 + .45 * abs(cos(an * 5.)))) * step(.12, q.y); if (pot + leaf > 0.) { k = vec3f(.05, .07, .04); } }
+  if (hash2(c + 44.) > .965) { let s = (u - vec2f(.62, 0.)) * vec2f(1.5, 1.); let body = step(abs(s.x), .15 - .06 * smoothstep(.35, .62, s.y)) * step(s.y, .60); let head = step(length(s - vec2f(0., .70)), .085); if (body + head > 0.) { k = vec3f(.045, .04, .035); } }
+  if ((hash2(c + 21.) > .35 && abs(u.x - .5) < .022) || (hash2(c + 29.) > .6 && abs(u.y - .62) < .03)) { k = vec3f(.03); } return k;
+}
 fn strip(x: f32) -> f32 { let c = floor(x / 48.); let h = hash2(vec2f(c, 91.)); return select(0., .5 + h, h > .52); }
 fn day(x: f32) -> f32 { let u = x / 48. - .5; let i = floor(u); let f = u - i; return mix(mix(strip((i - .0) * 48. + 1.), strip((i + 1.) * 48. + 1.), f), .5 * (strip((i - 1.) * 48. + 1.) + strip((i + 2.) * 48. + 1.)), .45); }
 fn shaft(p: vec3f) -> f32 { let s = ns(vec3f(p.x * .16 + p.y * .02, .3, p.z * .16)).x * .6 + ns(vec3f(p.x * .4 + p.y * .05, 7.3, p.z * .4)).y * .4; return smoothstep(.40, .72, s); }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) gid: vec3u) {
-  let px = vec2f(gid.xy) + U.tile.xy; let size = U.tile.z; let hemi = U.org.w; let mode = U.inf.x; let ro = U.org.xyz; let rd = octD((px + .5) / size, hemi); let pxa = 2.2 / size;
+  let px = vec2f(gid.xy) + U.tile.xy; let size = U.tile.z; let hemi = U.org.w; let mode = U.inf.x; let ro = U.org.xyz; let zk = U.tile.w; let rd = octD(select((px + .5 + U.inf.zw) / size, ((px + .5) / size - .5) / max(zk, 1.) + U.inf.zw, zk > 1.), hemi); let pxa = 2.2 / size / max(zk, 1.);
   var t = .5; var m = vec2f(0.); var hit = false; let mx = select(1500., 2600., mode > .5); var glow = 0.;
-  if (mode > .5) { t = max((338.5 - abs(ro.z)) / max(abs(rd.z), 1e-4), .5); } else if (abs(ro.z) > 95.) { t = max((abs(ro.z) - 95.) / max(abs(rd.z), .02), .5); } for (var i = 0; i < 150; i++) { m = mp(ro + rd * t, mode); if (m.x < pxa * t * .6 + .004) { hit = true; break; } t += max(m.x * .9, .02); if (t > mx) { break; } }
+  if (mode > .5) { t = max((338.5 - abs(ro.z)) / max(abs(rd.z), 1e-4), .5); } else if (abs(ro.z) > 95.) { t = max((abs(ro.z) - 95.) / max(abs(rd.z), .02), .5); } let near_ = zk > 1.; fine = select(0., 1., near_); let N = select(165, 260, near_); let stp = select(.9, .55, near_); for (var i = 0; i < N; i++) { m = mp(ro + rd * t, mode); if (m.x < pxa * t * .6 + .004) { hit = true; break; } t += max(m.x * stp, .02); if (t > mx) { break; } }
   var c = vec3f(0.); let p = ro + rd * t;
   if (hit) {
     let e = max(.03, t * pxa * 1.2); let k = vec2f(1., -1.); let n = normalize(k.xyy * mp(p + k.xyy * e, mode).x + k.yyx * mp(p + k.yyx * e, mode).x + k.yxy * mp(p + k.yxy * e, mode).x + k.xxx * mp(p + k.xxx * e, mode).x);
@@ -71,7 +81,8 @@ fn shaft(p: vec3f) -> f32 { let s = ns(vec3f(p.x * .16 + p.y * .02, .3, p.z * .1
       else { alb = mix(alb, mo, gr); }
       if (id == 5) { em = vec3f(1., .93, .78) * strip(p.x) * 5. * (.6 + .4 * step(.2, fract(p.x * .25))); }
       // lit cells: someone's lights, or only the ship's?
-      if (id == 1 && an.z > .7) { let w = fract(p.xy / vec2f(4., 4.5)); let wc = floor(p.xy / vec2f(4., 4.5)) + select(0., 51., p.z > 0.); let h = hash2(wc + 13.); let in_ = step(.22, w.x) * step(w.x, .78) * step(.35, w.y) * step(w.y, .72); if (in_ > 0. && t > 14.) { let cl = smoothstep(.50, .66, ns(vec3f(wc * vec2f(.5, .9), h * .0 + 4.)).z); let on = step(.9965 - .16 * cl * cl, h); alb *= mix(.18, 1., on * .4); let wcol = mix(vec3f(1., .6, .25), vec3f(.55, .85, 1.), step(.975, h)); em = wcol * on * (1.1 + 1.5 * hash2(wc)) * (.55 + .6 * ns(vec3f(p.xy * 2., h * 40.)).x); } }
+      if (id == 1 && an.z > .7) { let w = fract(p.xy / vec2f(4., 4.5)); let wc = floor(p.xy / vec2f(4., 4.5)) + select(0., 51., p.z > 0.); let h = hash2(wc + 13.); let in_ = step(.22, w.x) * step(w.x, .78) * step(.35, w.y) * step(w.y, .72); if (in_ > 0. && t > 14.) { let cl = smoothstep(.50, .66, ns(vec3f(wc * vec2f(.5, .9), h * .0 + 4.)).z); let on = step(.9965 - .16 * cl * cl, h); alb *= mix(.18, 1., on * .4); let wcol = mix(vec3f(1., .6, .25), vec3f(.55, .85, 1.), step(.975, h)); em = wcol * on * (1.1 + 1.5 * hash2(wc)) * (.55 + .6 * ns(vec3f(p.xy * 2., h * 40.)).x);
+        if (zk > 1.) { em *= room((w - vec2f(.22, .35)) / vec2f(.56, .37), wc) * .8; } } }
       let dl = day(p.x) * exp(-(281. - p.y) * .0035); let sh = mix(.35, 1., shaft(p)); let sun = max(dot(n, normalize(vec3f(.12, 1., -sign(p.z) * .35))), 0.); let amb = vec3f(.075, .12, .115) + vec3f(.16, .19, .15) * dl * (.6 + .4 * n.y); let wrap = select(0., .3, id == 7 || id == 6); 
       c = alb * (amb * ao * 1.5 + vec3f(1., .92, .75) * dl * sh * mix(sun, 1., wrap) * 3.2 * mix(ao, 1., .3)) + em;
     } else {
@@ -92,27 +103,42 @@ fn shaft(p: vec3f) -> f32 { let s = ns(vec3f(p.x * .16 + p.y * .02, .3, p.z * .1
     for (var i = 0; i < 20; i++) { let z1 = T_ * pow((f32(i) + 1.) / 20., 1.6); let q = ro + rd * mix(z0, z1, j); let ds = z1 - z0; z0 = z1; let n = ns(q * .05).x * .6 + ns(q * .17).y * .4; let D = .0009 + .010 * exp(-max(q.y + 8., 0.) * .032) * smoothstep(.3, .75, n) * 1.6 + .0016 * n; let dl = day(q.x) * exp(-(281. - q.y) * .003); let col = vec3f(.045, .08, .078) + vec3f(.72, .74, .55) * dl * (.12 + 1.5 * shaft(q)); let a = exp(-D * ds); L += tr * (1. - a) * col; tr *= a; }
     c = c * tr + L;
   }
-  textureStore(o, vec2u(px), vec4f(min(c, vec3f(30.)), select(6e4, t, hit)));
+  var res = vec4f(min(c, vec3f(30.)), select(6e4, t, hit)); if (U.inf.y > .5) { let w = textureLoad(was, vec2i(px), 0); let k = U.inf.y; // each new look is averaged into the ones before, gently where it is bright
+    let a = w.rgb / (1. + w.rgb); let b = res.rgb / (1. + res.rgb); let m = min(mix(a, b, 1. / (k + 1.)), vec3f(.97)); res = vec4f(m / (1. - m), w.a); }
+  textureStore(o, vec2u(px), res);
 }`
+const LOOKS = 9
+const octE = (d, h) => { const z = Math.max(d[2] * h, 0), s = Math.abs(d[0]) + Math.abs(d[1]) + z + 1e-5; return [(d[0] + d[1]) / s / 2 + .5, (d[0] - d[1]) / s / 2 + .5] }
 export class FarMemory {
   constructor(device, noiseTex, arrA, size, tilesPerFrame) {
     this.device = device; this.size = size; this.tpf = tilesPerFrame; const U = GPUTextureUsage; this.T = 128; this.nt = size / 128
     this.tex = [0, 1].map(() => device.createTexture({ size: [size, size], format: 'rgba16float', usage: U.TEXTURE_BINDING | U.STORAGE_BINDING }))
     this.pass = computePass(device, FAR, 'far'); const s = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' })
     this.ub = Array.from({ length: 16 }, () => device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
-    this.bg = this.tex.map(t => this.ub.map(b => this.pass.bind([{ buffer: b }, noiseTex.createView(), s, arrA.createView(), t.createView()])))
+    this.bg = this.tex.map((t, i) => this.ub.map(b => this.pass.bind([{ buffer: b }, noiseTex.createView(), s, arrA.createView(), t.createView(), this.tex[1 - i].createView()]))); this.looks = 0; this.k = 0
     this.front = 0; this.org = [null, null]; this.next = 0; this.blend = 1; this.active = false; this.mode = 0; this.hemi = 0; this.order = [...Array(this.nt * this.nt).keys()].sort((a, b) => this.dc(a) - this.dc(b)); this.busy = false
   }
   dc(i) { const n = this.nt, c = (n - 1) / 2; return Math.hypot(i % n - c, (i / n | 0) - c) } // centre tiles first
   set(active, mode, hemi) { if (active && (!this.active || mode !== this.mode || hemi !== this.hemi)) { this.org = [null, null]; this.next = 0; this.busy = false } this.active = active; this.mode = mode; this.hemi = hemi }
+  // Through a telescope: the spare picture is spent on the small piece he looks at, so it starts soft and comes into focus. aim = { d: direction, half: half the opening, as a tangent }
+  peek(enc, p, dt) {
+    const e = octE(this.aim.d, this.hemi), half = this.aim.half * .5, k = Math.max(1.01, .5 / (half * 1.9)), W = this.win ||= { c: null, k, n: 1e9, w: 0, last: e, org: [...p] }, off = c => Math.max(Math.abs(e[0] - c[0]), Math.abs(e[1] - c[1])), fast = off(W.last) / Math.max(dt, .001); W.last = e
+    if (!W.c || off(W.c) > half * (W.n < this.order.length ? 1 : .55) && fast < half * 1.2) { W.next = e }
+    if (W.next) { W.w = Math.max(0, W.w - dt * 6); if (W.w > 0) return; W.c = W.next; W.next = null; W.k = k; W.n = 0; W.org = [...p] }
+    if (W.n >= this.order.length) { W.w = Math.min(1, W.w + dt * 2); return }
+    const back = 1 - this.front; for (let i = 0; i < Math.min(16, this.tpf * 2) && W.n < this.order.length; i++) { const q = this.order[W.n++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...W.org, this.hemi, (q % this.nt) * 128, (q / this.nt | 0) * 128, this.size, W.k, this.mode, 0, ...W.c])); this.pass.go(enc, this.bg[back][i], 16, 16) }
+  }
   update(enc, p, dt) {
     if (!this.active) return
+    if (this.aim && this.hemi && this.org[this.front]) { this.busy = false; this.blend = 1; return this.peek(enc, p, dt) } if (this.win) { this.win = null; this.busy = false }
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt * 2.5); if (this.blend < 1) return }
     const back = 1 - this.front, cur = this.org[this.front]
-    if (!this.busy) { if (cur && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < .6) return; this.busy = true; this.next = 0; this.org[back] = [...p] }
+    const still = cur && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < .6 // standing still, the picture is painted again and again from the same spot, a hair to the side each time: the longer he looks, the clearer it gets
+    if (this.busy && this.k && !still) this.busy = false
+    if (!this.busy) { if (still && this.looks >= LOOKS) return; this.busy = true; this.next = 0; this.k = still ? this.looks : 0; this.org[back] = still ? [...cur] : [...p]; const q = this.k; this.j = q ? [(q * .754878) % 1 - .5, (q * .56984) % 1 - .5] : [0, 0] }
     const o = this.org[back]
-    for (let i = 0; i < Math.min(16, this.tpf) && this.next < this.order.length; i++) { const k = this.order[this.next++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...o, this.hemi, (k % this.nt) * 128, (k / this.nt | 0) * 128, this.size, 0, this.mode, 0, 0, 0])); this.pass.go(enc, this.bg[back][i], 16, 16) }
-    if (this.next >= this.order.length) { this.busy = false; this.front = back; this.blend = cur ? 0 : 1 }
+    for (let i = 0; i < Math.min(16, this.tpf) && this.next < this.order.length; i++) { const k = this.order[this.next++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...o, this.hemi, (k % this.nt) * 128, (k / this.nt | 0) * 128, this.size, 0, this.mode, this.k, ...this.j])); this.pass.go(enc, this.bg[back][i], 16, 16) }
+    if (this.next >= this.order.length) { this.busy = false; this.looks = this.k + 1; this.front = back; this.blend = cur ? 0 : 1 }
   }
   get ready() { return !!this.org[this.front] }
 }

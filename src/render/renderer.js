@@ -23,7 +23,8 @@ const FINAL = `fn fin(t: texture_2d<f32>, s: sampler, b1: texture_2d<f32>, b2: t
     let lo = min(a.rgb, min(min(n1, n2), min(n3, n4))); let hi = max(a.rgb, max(max(n1, n2), max(n3, n4))); c = hdr(clamp(c + (a.rgb - (n1 + n2 + n3 + n4) * .25) * .9, lo, hi)); }
   let g12 = gl(G, 12); let g13 = gl(G, 13); let g14 = gl(G, 14); let time = gl(G, 0).w;
   if (a.a < .999 && g14.x > .5) { let e = uv * 2. - 1.; let d = normalize(gl(G, 18).xyz + gl(G, 16).xyz * e.x - gl(G, 17).xyz * e.y); let cam = gl(G, 0).xyz;
-    var far = vec3f(0.); if (g14.y > .5) { far = recall(f0, s, cam - g12.xyz, d, g14.z, time, g14.w); if (g13.w < 1.) { far = mix(recall(f1, s, cam - g13.xyz, d, g14.z, time, g14.w), far, g13.w); } }
+    var far = vec3f(0.); if (g14.y > .5) { far = recall(f0, s, cam - g12.xyz, d, g14.z, time, g14.w); if (g13.w < 1.) { far = mix(recall(f1, s, cam - g13.xyz, d, g14.z, time, g14.w), far, g13.w); }
+      let g23 = gl(G, 23); if (g23.w > 0.) { var q: vec4f; if (g12.w > .5) { q = narrow(f0, s, d, g14.z, time, g14.w, g23); } else { q = narrow(f1, s, d, g14.z, time, g14.w, g23); } far = mix(far, q.rgb, q.a); } }
     let g15 = gl(G, 15); if (g15.w > 0.) { let L = g15.xyz - cam; let ld = length(L); let x = dot(d, L / ld); far += vec3f(1., .85, .6) * g15.w * (smoothstep(.0000022, 0., 1. - x) * 9. + exp(-(1. - x) * 90000.) * .8); } // a light. moving.
     let fg = textureSampleLevel(fog, fs, vec3f(uv, .97), 0.); c = mix(far * mix(fg.a, 1., .35) + fg.rgb * .4, c, a.a); }
   c += textureSampleLevel(b1, s, uv, 0.).rgb * .30 + textureSampleLevel(b2, s, uv, 0.).rgb * .22; let g6 = gl(G, 6); let vit = gl(G, 21);
@@ -37,9 +38,15 @@ fn stars(d: vec3f) -> vec3f { var c = vec3f(0.); for (var k = 0; k < 2; k++) { l
 fn nearStars(d: vec3f, time: f32) -> vec3f { // the ship makes way towards +x: stars close by slide aft, each shell further out slower, the rest stand still
   let r = max(length(d.yz), .04); let th = atan2(d.y, d.z) / 6.2831853 + .5; var c = vec3f(0.);
   for (var k = 0; k < 3; k++) { let P = array<f32, 3>(48., 24., 12.)[k]; let nt = array<f32, 3>(26., 34., 46.)[k]; let p = vec2f(d.x / r * 4. + time * P / 3600., th * nt); let i = floor(p); let q = vec3f(i.x - P * floor(i.x / P), i.y, f32(k) * 9. + 3.); if (hash1(q) > array<f32, 3>(.90, .84, .76)[k]) { let o = vec2f(hash1(q + 5.), hash1(q + 11.)) * .6 + .2; let e = (p - i - o) * vec2f(r * r / 4., r * 6.2831853 / nt); let a = length(e); let m = array<f32, 3>(3.4, 1.7, .9)[k] * (.35 + hash1(q + 17.)); let t = hash1(q + 23.); let col = mix(vec3f(1., .55, .25), mix(vec3f(1., .92, .8), vec3f(.6, .78, 1.), t), smoothstep(.12, .4, t)); c += col * m * (exp(-a * a / .0000045) * 1.4 + .05 * exp(-a / .007)); } } return c; }
+fn soft(f: texture_2d<f32>, s: sampler, e: vec2f, n: vec2f) -> vec3f { // cubic B-spline in four taps: the panorama lies at 45 degrees to the walls, plain filtering turns every upright edge into a comb
+  let x = e * n - .5; let i = floor(x); let f1 = x - i; let f2 = f1 * f1; let f3 = f2 * f1; let w0 = (1. - f1) * (1. - f1) * (1. - f1) / 6.; let w1 = (4. - 6. * f2 + 3. * f3) / 6.; let w3 = f3 / 6.; let w2 = 1. - w0 - w1 - w3;
+  let g0 = w0 + w1; let g1 = w2 + w3; let a = (i - .5 + w1 / g0) / n; let b = (i + 1.5 + w3 / g1) / n;
+  return (textureSampleLevel(f, s, a, 0.).rgb * g0.x + textureSampleLevel(f, s, vec2f(b.x, a.y), 0.).rgb * g1.x) * g0.y + (textureSampleLevel(f, s, vec2f(a.x, b.y), 0.).rgb * g0.x + textureSampleLevel(f, s, b, 0.).rgb * g1.x) * g1.y; }
+fn narrow(f: texture_2d<f32>, s: sampler, d: vec3f, hemi: f32, time: f32, mode: f32, w: vec4f) -> vec4f { // the small piece a telescope is pointed at, and how much of it to believe. It was painted from right here
+  let n = vec2f(textureDimensions(f)); let e = (octE(d, hemi) - w.xy) * w.z + .5; let q = abs(e - .5); var c = soft(f, s, e, n); if (mode > .5) { c += (stars(d) + nearStars(d, time)) * step(5e4, textureLoad(f, vec2i(clamp(e, vec2f(0.), vec2f(.999)) * n), 0).a); } return vec4f(c, smoothstep(.5, .4, max(q.x, q.y)) * w.w); }
 fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time: f32, mode: f32) -> vec3f {
   if (hemi != 0. && d.z * hemi < .0) { return vec3f(0.); } let n = vec2f(textureDimensions(f)); var v = d; var t = textureLoad(f, vec2i(octE(v, hemi) * n), 0).a; for (var i = 0; i < 3; i++) { v = normalize(off + d * min(t, 5e4)); t = textureLoad(f, clamp(vec2i(octE(v, hemi) * n), vec2i(0), vec2i(n) - 1), 0).a; }
-  let e = octE(v, hemi); let c = textureSampleLevel(f, s, e, 0.).rgb; if (mode > .5) { return c + (stars(d) + nearStars(d, time)) * step(5e4, t); } return c; }`
+  let e = octE(v, hemi); let c = soft(f, s, e, n); if (mode > .5) { return c + (stars(d) + nearStars(d, time)) * step(5e4, t); } return c; }`
 
 const half = (d, i) => { if (!(d instanceof Uint16Array)) return d[i]; return THREE.DataUtils.fromHalfFloat(d[i]) }
 export class Renderer {
@@ -89,7 +96,7 @@ export class Renderer {
     const sc = this.shadowCam; sc.position.copy(f.pos); sc.lookAt(f.pos.x + f.dir.x, f.pos.y + f.dir.y, f.pos.z + f.dir.z); sc.updateMatrixWorld(); sc.coordinateSystem = THREE.WebGPUCoordinateSystem; sc.updateProjectionMatrix(); const vp = new THREE.Matrix4().multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse).elements; for (let i = 0; i < 16; i++) g[32 + i] = vp[i]
     const F = this.far, a = F.org[F.front] || [0, 0, 0], o2 = F.org[1 - F.front] || a, rel = q => [q[0] - this.O[0], q[1] - this.O[1], q[2] - this.O[2]]
     // f0 is always texture 0: swap origins/blend instead of rebinding
-    const A = F.front === 0 ? a : o2, B = F.front === 0 ? o2 : a; set(12, ...rel(A), 0); set(13, ...rel(B), F.front === 0 ? F.blend : 1 - F.blend); if (F.blend >= 1) g[13 * 4 + 3] = F.front === 0 ? 1 : 0; set(14, F.active ? 1 : 0, F.ready ? 1 : 0, F.hemi, F.mode); set(15, ...e.walker)
+    const A = F.front === 0 ? a : o2, B = F.front === 0 ? o2 : a; set(12, ...rel(A), F.front); if (F.win?.c) set(23, ...F.win.c, F.win.k, F.win.w); else set(23, 0, 0, 1, 0); set(13, ...rel(B), F.front === 0 ? F.blend : 1 - F.blend); if (F.blend >= 1) g[13 * 4 + 3] = F.front === 0 ? 1 : 0; set(14, F.active ? 1 : 0, F.ready ? 1 : 0, F.hemi, F.mode); set(15, ...e.walker)
     set(16, m[0] * tw, m[1] * tw, m[2] * tw, 0); set(17, m[4] * th, m[5] * th, m[6] * th, 0); set(18, -m[8], -m[9], -m[10], 0); set(19, ...this.O, 0)
     const L = this.lamps, n = Math.min(MAX_LAMPS, L.length), nd = Math.min(n, this.t.lamps); set(20, n, nd, e.power, 0); set(21, e.desat, e.fade, 0, 0); set(22, ...e.sky, e.wade || 0)
     for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); set(k + 2, l.lo[0] - this.O[0], l.lo[1], l.lo[2] - this.O[2], 0); set(k + 3, l.hi[0] - this.O[0], l.hi[1], l.hi[2] - this.O[2], 0) }
