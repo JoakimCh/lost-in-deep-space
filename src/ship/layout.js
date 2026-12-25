@@ -1,6 +1,6 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
 import { OPT, hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
-import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt, airDrop, airBig } from './plan.js'
+import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt, airDrop, airBig, weaverAt } from './plan.js'
 import { DEPTH, ROOMY } from './odd.js'
 
 export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
@@ -110,8 +110,8 @@ function makeLayout(sx, sy, sz) {
     add('observation', long ? 2 : 4, hullSide ? N - 2 : 0, long ? 8 : 3, 2, { open: hullSide ? 'z1' : 'z0', space: true }) }
 
   const air = ductAt(sx, sy, sz); if (air) { // the last row belongs to the air
-    const R = N - 1, big = airBig(air, sy, sz) ? 1 : 0; L.air = []; const rise = airDrop(air, sy) === sx, fall = airDrop(air, sy - 1) === sx; if (rise || fall) { L.air.push(add('duct', 0, R, 4, 1, { along: 'x', big }), add('ladder', 4, R, 1, 1, { up: +rise, down: +fall, air: 1, big }), add('duct', 5, R, 3, 1, { along: 'x', big })) } else L.air.push(add('duct', 0, R, 4, 1, { along: 'x', big }), add('duct', 4, R, 4, 1, { along: 'x', big })); L.air.push(add('duct', 8, R, 4, 1, { along: 'x', big }))
-    if ((sx - air.lo + (sy & 1)) % 2 === 0) { const ar = new Rng(hash(sx, sy, sz, 193)), S = [0, 1, 2, 6, 7, 8, 9].filter(x => [0, 1, 2].every(a => [9, 10].every(z => L.grid[at(x + a, z)] === -1))); if (S.length) L.fan = add('fanroom', ar.pick(S), 9, 3, 2) }
+    const R = N - 1, big = airBig(air, sy, sz) ? 1 : 0, wv = weaverAt(air, sy, sz), web = wv === null ? 0 : Math.max(0, 1 - .4 * Math.abs(sx - wv)); L.air = []; const rise = airDrop(air, sy) === sx, fall = airDrop(air, sy - 1) === sx; if (rise || fall) { L.air.push(add('duct', 0, R, 4, 1, { along: 'x', big, web, lair: web === 1 }), add('ladder', 4, R, 1, 1, { up: +rise, down: +fall, air: 1, big }), add('duct', 5, R, 3, 1, { along: 'x', big, web })) } else L.air.push(add('duct', 0, R, 4, 1, { along: 'x', big, web, lair: web === 1 }), add('duct', 4, R, 4, 1, { along: 'x', big, web })); L.air.push(add('duct', 8, R, 4, 1, { along: 'x', big, web }))
+    if ((sx - air.lo + (sy & 1)) % 2 === 0) { const ar = new Rng(hash(sx, sy, sz, 193)), S = [0, 1, 2, 6, 7, 8, 9].filter(x => [0, 1, 2].every(a => [9, 10].every(z => L.grid[at(x + a, z)] === -1))); if (S.length) L.fan = add('fanroom', ar.pick(S), 9, 3, 2, { web }) }
   }
 
   // 2. corridors: random-cost shortest paths from every sector edge to a hub

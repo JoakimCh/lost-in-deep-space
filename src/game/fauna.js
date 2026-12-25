@@ -32,7 +32,7 @@ export class Fauna {
   constructor(R, world, player, audio, max) { this.R = R; this.w = world; this.pl = player; this.audio = audio; this.rats = new Herd(R, false, max); this.cats = new Herd(R, true, 3); this.t = 0; this.id = 0; world.listeners.push((e, d) => { if (e === 'unload') for (const h of [this.rats, this.cats]) h.list = h.list.filter(a => a.room !== d) }) }
   spawn() {
     const P = this.pl.p, w = this.w, seen = d => w.visible.has(d.id), rooms = [...w.rooms.values()].filter(d => Math.abs(d.org[1] - P[1]) < 1 && d.holesW.length && !d.wet && d.room.type !== 'drift'); if (!rooms.length) return
-    const d = rooms[Math.random() * rooms.length | 0]; if (d.brood && Math.random() < .7) return; if (Math.random() > { kept: .12, worn: .7, green: .8, foul: 1 }[d.cond]) return; const h = d.holesW[Math.random() * d.holesW.length | 0], q = Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < 3 || q > 22) return
+    const d = rooms[Math.random() * rooms.length | 0]; if (d.brood && Math.random() < .7 || d.room.web > .5) return; if (Math.random() > { kept: .12, worn: .7, green: .8, foul: 1 }[d.cond]) return; const h = d.holesW[Math.random() * d.holesW.length | 0], q = Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < 3 || q > 22) return
     if (this.rats.list.length < this.rats.max) for (let i = 1 + (Math.random() * 3 | 0); i-- && this.rats.list.length < this.rats.max;) this.rats.list.push(this.make(d, [h[0], d.org[1], h[2]], .8 + Math.random() * .7))
     if (this.cats.list.length < 2 && Math.random() < .05 && !seen(d)) { const c = this.make(d, [d.org[0] + d.size[0] / 2, d.org[1], d.org[2] + d.size[2] / 2], .85 + Math.random() * .2); c.cat = 1; if (!w.solid(c.p, .12, c.p[1] + .1, c.p[1] + .4, []).length) this.cats.list.push(c) }
   }

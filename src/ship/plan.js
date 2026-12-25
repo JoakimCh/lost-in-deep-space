@@ -51,6 +51,8 @@ export function ductAt(sx, sy, sz) {
 }
 export const airBig = (t, sy, sz) => t.y === 24 && sz === VOID_Z && t.lo === 0 ? !(sy & 1) : hashf(t.lo, sy, sz, 199) < .45 // a tunnel to walk in, or one to crawl in: each deck was built for its own fans
 export const airDrop = (t, sy) => sy < t.y || sy >= t.y + t.n - 1 ? null : sy & 1 ? t.hi : t.lo + 1 // the section with the ladder from deck sy to the one above
+// The section of a tunnel deck where a weaver has its funnel, or null. Not where somebody still cleans.
+export function weaverAt(t, sy, sz) { if (t.y === 24 && sz === VOID_Z && t.lo === 0) return sy === 26 ? 1 : null; if (hashf(t.lo, sy, sz, 200) > .42) return null; const x = t.lo + hash(t.lo, sy, sz, 201) % (t.hi - t.lo + 1); return sectorCondition(x, sy, sz) === 'kept' ? null : x }
 const mod = (a, n) => ((a % n) + n) % n
 // Rows run outward from the Hollow: people live by the view, freight and engines sit against the hull, low down and aft.
 export const rowOf = sz => sz >= 0 ? sz - VOID_Z : -VOID_Z - 1 - sz

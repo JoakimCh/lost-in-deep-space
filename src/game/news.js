@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [78, 'Weavers', 'Something lives in some of the air tunnels. Mind the bones, go round the silk, and keep the lamp charged. White machines now age with the room they stand in'],
   [77, 'Wide and narrow', 'Some decks have air tunnels you can walk in, others the kind you crawl through, and the shafts join them. Fixed: the game froze after reading a LOG on a computer'],
   [75, 'Tighter tunnels', 'The air tunnels are crawl spaces now, with small fans that swing aside, and ladder shafts down through two to four decks. Signs say EXIT now'],
   [74, 'Air tunnels', 'Round tunnels run past several sections on two decks. Get in through a fan room or a crawl hatch, stop the fans, and climb out somewhere else'],

@@ -2,7 +2,7 @@
 import { M } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, LAMP, GLOW, CERAMIC, SCREEN } = M, O = { rust: .04, grow: .02 }, SHELL = [.93, .93, .9], S2 = { ...O, ex: 2 }
+const { PANEL, STEEL, RUBBER, LAMP, GLOW, CERAMIC, SCREEN } = M, O = { rust: .4, grow: .3 }, SHELL = [.93, .93, .9], S2 = { ...O, ex: 4 }
 const BY = {
   quarters: { own: 8, ship: 2 }, lounge: { own: 1 }, office: { own: 3, ship: 3, dump: 2, trend: 2 }, library: { chart: 4, own: 3, ship: 3 }, school: { own: 4, chart: 3 }, medbay: { med: 7, ship: 3 }, cryo: { med: 6, ship: 4 }, lab: { grow: 3, trend: 3, dump: 2, ship: 2 }, hydro: { grow: 8, ship: 2 }, garden: { grow: 8, ship: 2 },
   control: { ship: 5, trend: 3, dump: 2 }, engine: { trend: 7, ship: 3 }, utility: { trend: 5, ship: 5 }, server: { dump: 8, ship: 2 }, datahall: { dump: 8, ship: 2 }, bridge: { chart: 5, ship: 5 }, corridor: { ship: 6, chart: 2, trend: 2, grow: 1 }, mess: { ship: 3, own: 3, grow: 2 }
