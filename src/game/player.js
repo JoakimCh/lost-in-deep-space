@@ -2,7 +2,7 @@ import { DECK, CELL } from '../ship/core.js'
 export class Player {
   constructor(world) { this.w = world; this.p = [0, 0, 0]; this.v = [0, 0, 0]; this.yaw = 0; this.pitch = 0; this.h = 1.68; this.crouch = false; this.bob = 0; this.step = 0; this.buf = []; this.onLadder = false; this.lean = 0; this.moving = 0 }
   update(dt, inp, speedMul = 1) {
-    const w = this.w, p = this.p, r = .27, f = inp.y, s = inp.x, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw); let sp = (this.crouch ? 1.1 : inp.run ? 3.7 : 2.05) * speedMul
+    this.air = this.w.cur?.type === 'duct'; const w = this.w, p = this.p, r = .27, f = inp.y, s = inp.x, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw); let sp = (this.air && this.h < 1.3 ? inp.run ? 2.7 : 1.9 : this.crouch ? 1.1 : inp.run ? 3.7 : 2.05) * speedMul
     const low = !this.crouch && this.h < 1.3 && w.solid(p, r * .9, p[1] + 1.12, p[1] + 1.76, this.buf).length > 0 // no room to stand up
     this.h += (Math.max(this.crouch || low ? .95 : 1.68, this.minH || 0) - this.h) * Math.min(1, dt * 9); let vx = (-sy * f + cy * s) * sp, vz = (-cy * f - sy * s) * sp
     const room = w.cur; this.onLadder = false; if (room?.type === 'drift' && w.rooms.has(room.id)) return this.fly(dt, f, s, inp.run ? 1.7 : 1, w.rooms.get(room.id)); this.aloft = 0

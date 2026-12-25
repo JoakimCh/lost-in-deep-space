@@ -85,11 +85,12 @@ export class World {
   }
   sig(o) { return o.sides.map(s => this.depth(s) > .03 ? 1 : 0).join('') }
   lamps(o) { const s = this.sig(o); if (s === o.sig || !o.mesh) return; o.sig = s; o.mesh.geometry.dispose(); o.mesh.geometry = toGeometry(doorGeo(o, !this.R.t.q)) }
-  place(o) { if (!o.mesh) return; const O = this.R.O; if (o.kind === 'fan') { o.mesh.position.set(o.p[0] - O[0], o.p[1] - O[1] + FAN.y, o.p[2] - O[2]); o.mesh.rotation.z = o.ang; return } const s = o.t * (o.w - .06); o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? s : 0), o.p[1] - O[1], o.p[2] - O[2] - (o.ax === 'x' ? s : 0)) }
+  place(o) { if (!o.mesh) return; const O = this.R.O; if (o.kind === 'fan') { const q = Math.max(0, (o.t - .55) / .45), f = q * q * (3 - 2 * q) * 1.5, h = FAN.R + .02, u = h - Math.cos(f) * h, v = Math.sin(f) * h; o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? u : v), o.p[1] - O[1] + FAN.y, o.p[2] - O[2] + (o.ax === 'z' ? v : -u)); o.mesh.rotation.y = (o.ax === 'x' ? Math.PI / 2 : 0) + f; o.mesh.rotation.z = o.ang; return } // stopped, and then swung aside on its hinge
+    const s = o.t * (o.w - .06); o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? s : 0), o.p[1] - O[1], o.p[2] - O[2] - (o.ax === 'x' ? s : 0)) }
   spin(o, dt, p) { // a fan goes round until somebody stops it, and starts again when he is well away
     if (o.dead) return; if (o.target) { o.goal ??= Math.ceil((o.ang + 1.1) / 2.0944) * 2.0944; o.ang += (o.goal - o.ang) * (1 - Math.exp(-dt * 1.3)); if (Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) > 9 || Math.abs(o.p[1] - p[1]) > 3) o.target = 0 } else { o.goal = undefined; o.ang += dt * 1.45 * (1 - o.t) } this.place(o)
   }
-  box(o) { if (o.kind === 'fan') { const a = o.w / 2, y = o.p[1] + (o.t > .9 ? 1.32 : 0), x = o.ax === 'x'; return [o.p[0] - (x ? .22 : a), y, o.p[2] - (x ? a : .22), o.p[0] + (x ? .22 : a), o.p[1] + o.h, o.p[2] + (x ? a : .22)] } const c = o.t < .3 ? o.w : o.w * Math.max(0, 1 - o.t), a = o.w / 2; return o.ax === 'x' ? [o.p[0] - .06, o.p[1], o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] - a + c] : [o.p[0] + a - c, o.p[1], o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06] }
+  box(o) { if (o.kind === 'fan') { const a = o.w / 2, y = o.p[1], x = o.ax === 'x'; return [o.p[0] - (x ? .22 : a), y, o.p[2] - (x ? a : .22), o.p[0] + (x ? .22 : a), o.p[1] + o.h, o.p[2] + (x ? a : .22)] } const c = o.t < .3 ? o.w : o.w * Math.max(0, 1 - o.t), a = o.w / 2; return o.ax === 'x' ? [o.p[0] - .06, o.p[1], o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] - a + c] : [o.p[0] + a - c, o.p[1], o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06] }
   stamp(o) { if (!o.leaf || o.kind === 'fan') return; const a = o.w / 2, f = o.ax === 'x' ? [o.p[0] - .06, o.p[1] + .25, o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] + a] : [o.p[0] - a, o.p[1] + .25, o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06]; this.R.light.door(f, false); if (o.t < .95) { const b = this.box(o); b[1] += .25; this.R.light.door(b, true) } if (this.visible.has(o.ra?.id) || this.visible.has(o.rb?.id)) this.R.light.warm = Math.max(this.R.light.warm, 5) }
   locked(o) { return o.kind === 'dead' && this.save.doors[o.key] === undefined }
   toggle(o) { if (!o.leaf || o.kind === 'stuck' || this.locked(o)) return false; if (o.dead) return false; o.target = o.target > .5 ? 0 : 1; if (o.kind !== 'fan') this.save.doors[o.key] = o.target; return true }
@@ -141,7 +142,7 @@ export class World {
   *collidersNear(p, c = this.cur) { const n = c ? [c, ...this.others(c).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
   solid(p, rad, y0, y1, out, room) { // gather AABBs overlapping an expanded box
     out.length = 0; for (const d of this.collidersNear(p, room)) { const c = d.colliders, o = d.org; for (let i = 0; i < c.length; i += 6) { const a = c[i] + o[0], b = c[i + 1] + o[1], e = c[i + 2] + o[2], f = c[i + 3] + o[0], g = c[i + 4] + o[1], h = c[i + 5] + o[2]; if (p[0] + rad > a && p[0] - rad < f && p[2] + rad > e && p[2] - rad < h && y1 > b && y0 < g) out.push([a, b, e, f, g, h]) } }
-    for (const o of this.doors.values()) if (o.leaf && (o.t < .9 || o.kind === 'fan')) { const b = this.box(o); if (p[0] + rad > b[0] && p[0] - rad < b[3] && p[2] + rad > b[2] && p[2] - rad < b[5] && y1 > b[1] && y0 < b[4]) out.push(b) }
+    for (const o of this.doors.values()) if (o.leaf && o.t < .9) { const b = this.box(o); if (p[0] + rad > b[0] && p[0] - rad < b[3] && p[2] + rad > b[2] && p[2] - rad < b[5] && y1 > b[1] && y0 < b[4]) out.push(b) }
     return out
   }
   ray(o, d, max) { // nearest collider hit: [t, normal]

@@ -40,15 +40,16 @@ export function giantAt(sx, sy, sz) {
   if (sz !== HULL_Z && sz !== -HULL_Z - 1 || sy < 4) return null; const b = sy & ~3; if (b + 3 >= DECKS || Math.abs(sx) > SX || hashf(sx, b, sz, 171) > .3) return null
   const w = 8 + hash(sx, b, sz, 172) % 5, d = sz > 0 ? 5 : 4; return { type: new Rng(hash(sx, b, sz, 173)).weighted({ dock: 5, arbor: 3, cargobay: 3, works: 2 }), at: sy - b, x: (12 - w) >> 1, z: sz > 0 ? 7 : 0, w, d, seed: hash(sx, b, sz, 174) }
 }
-// Air tunnels: they take the outermost row of cells (z 11) in three to six sections in a row, on two decks at once with a ladder between, and close the streets
-// that would have crossed there. { lo, hi, up }: the first and the last section, and the one with the ladder.
+// Air tunnels: they take the outermost row of cells (z 11) in three to six sections in a row, on two to four decks, and close the streets that would have crossed
+// there. { lo, hi, y, n }: the first and the last section, the lowest deck and how many. The drops between decks are in different sections: airDrop().
 const trunks = new Map()
 export function ductAt(sx, sy, sz) {
-  if (!(sz >= VOID_Z && sz < HULL_Z || sz >= -HULL_Z - 1 && sz < -VOID_Z - 1) || Math.abs(sx) > SX || sy < 0) return null; const y = sy & ~1; if (y + 1 >= DECKS) return null
+  if (!(sz >= VOID_Z && sz < HULL_Z || sz >= -HULL_Z - 1 && sz < -VOID_Z - 1) || Math.abs(sx) > SX || sy < 0) return null; const y = sy & ~3
   const first = y === 24 && sz === VOID_Z && sx >= -4 && sx <= 6, b = first ? 0 : Math.floor((sx + hash(y, sz, 190) % 8) / 8), key = first ? 'first' : b + ',' + y + ',' + sz; let t = trunks.get(key)
-  if (t === undefined) { t = null; const h = hash(b, y, sz, 191), n = 3 + (h >>> 8) % 4, lo = b * 8 - hash(y, sz, 190) % 8 + (h >>> 12) % (8 - n); if (first) t = { lo: 0, hi: 2, up: 1 }; else if (h % 100 < 36 && !(y === 24 && sz === VOID_Z && lo <= 6 && lo + n > -4)) { t = { lo, hi: lo + n - 1, up: lo + 1 }; for (let x = lo; x < lo + n; x++) for (const d of [0, 1]) if (Math.abs(x) > SX || floodAt(x, y + d, sz) || nestAt(x, y + d, sz)) t = null } if (trunks.size > 3000) trunks.clear(); trunks.set(key, t) }
-  return t && sx >= t.lo && sx <= t.hi ? t : null
+  if (t === undefined) { t = null; const h = hash(b, y, sz, 191), n = 3 + (h >>> 8) % 4, lo = b * 8 - hash(y, sz, 190) % 8 + (h >>> 12) % (8 - n); if (first) t = { lo: 0, hi: 2, y, n: 3 }; else if (h % 100 < 42 && !(y === 24 && sz === VOID_Z && lo <= 6 && lo + n > -4)) { const deep = 2 + (h >>> 20) % 3; t = { lo, hi: lo + n - 1, y, n: deep }; for (let x = lo; x < lo + n; x++) for (let d = 0; d < deep; d++) if (y + d >= DECKS || Math.abs(x) > SX || floodAt(x, y + d, sz) || nestAt(x, y + d, sz)) t = null } if (trunks.size > 3000) trunks.clear(); trunks.set(key, t) }
+  return t && sx >= t.lo && sx <= t.hi && sy < y + t.n ? t : null
 }
+export const airDrop = (t, sy) => sy < t.y || sy >= t.y + t.n - 1 ? null : sy & 1 ? t.hi : t.lo + 1 // the section with the ladder from deck sy to the one above
 const mod = (a, n) => ((a % n) + n) % n
 // Rows run outward from the Hollow: people live by the view, freight and engines sit against the hull, low down and aft.
 export const rowOf = sz => sz >= 0 ? sz - VOID_Z : -VOID_Z - 1 - sz
