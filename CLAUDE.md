@@ -95,3 +95,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Trees: `Geo.stem` (ridged trunk), `Geo.cords` (roots winding round it), `twig`/`rosette` in giant.js; `plant(..., far)` / `g.far` = coarse on a phone, `g.flat` = always the 4-point leaf. Call `g.set` again after `plant()`: it leaves its own material behind.
 - Cinemas: `src/game/cinema.js` (five films drawn in WGSL, `PLAN` = running order; the screen has its own material, its light is two lamps pushed into `d.lampsW`; the beam is on layer 1 so it casts no shadow).
 - Chapels, laundries, workshops: `src/ship/craft.js` (`GLASS` = pictures for the round window, `drape` = cloth seen from both sides); candles: `src/game/wicks.js`.
+- Mess halls and schools: `src/ship/mess.js` (three moods: any day, a birthday, closed).

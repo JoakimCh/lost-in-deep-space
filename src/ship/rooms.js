@@ -19,6 +19,7 @@ import { cabinOf } from './cabin.js'
 import './pods.js'
 import './closet.js'
 import './craft.js'
+import './mess.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING }
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
@@ -76,9 +77,9 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
   pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
   chapel: [PANEL, PANEL, ['warm', 'sodium'], { plates: 1, shelf: .6, sofa: .5 }, { pew: 1 }],
-  mess: [TILE, PANEL, ['warm', 'cold'], { water: 1, cabinet: 1, terminal: .4, mural: .4 }, { longtable: 1 }],
+  mess: [TILE, PANEL, ['warm', 'cold'], { water: .7, frames: 1, trolley: .8, cabinet: .5, mural: .3 }, {}],
   den: [TREAD, STEEL, ['warm'], { shelf: 2, crates: 1 }, {}],
-  school: [PANEL, PANEL, ['warm', 'cold'], { board: 3, shelf: 1, bookshelf: 1 }, { schooldesk: 1 }],
+  school: [PANEL, PANEL, ['warm', 'cold'], { cubbies: 1, nature: 1, gallery: 1.4, bookshelf: .7, shelf: .4 }, { schooldesk: 1 }],
   library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bookshelf: 8, sofa: 1, terminal: 1 }, { table: 2, sofa: 1 }],
   gym: [TREAD, PANEL, ['cold', 'warm'], { weights: 3, treadmill: 3, lockers: 1 }, {}],
   shower: [TILE, TILE, ['cold', 'green'], { stall: 6, sink: 1, lockers: 1 }, {}],
@@ -93,6 +94,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 const POSTERS = { corridor: [.035, [9, 10, 11, 12, 13, 13, 14]], quarters: [.12, [10, 11, 13, 15, 15]], lounge: [.09, [8, 9, 10, 11, 13]], mess: [.14, [9, 10, 11, 14]], galley: [.08, [11, 14, 14]], kitchen: [.05, [11, 14]], diner: [.12, [10, 11, 9]], school: [.14, [15, 15, 13, 14]], gym: [.06, [11, 14]], laundry: [.1, [9, 9, 11, 14]], office: [.1, [8, 12, 13, 15]], washroom: [.08, [14]], shower: [.08, [14]], station: [.14, [12, 12, 10, 13, 9]], cinema: [.12, [10]], workshop: [.08, [10, 11, 15]], medbay: [.08, [14, 15]], library: [.06, [8, 13]] }
 const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55, .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]] // below, above
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
+const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
 
@@ -245,7 +247,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
           g.set(lay, top && lay === STEEL ? [1, 1, 1] : wallTint, { rust: .5 + r.r(-.15, .3) }).slab(x0 + .004, y0 + .004, T - .1, x1 - .004, y1 - .004, z, layer === TILE ? .004 : .014)
           if (kind > .85 && w > .7 && k > 0) g.slab(x0 + .12, y0 + .1, z - .01, x1 - .12, y1 - .1, z + .025, .02) // raised inner plate
           if (k === 2 && !big) hang(x0, x1, z + (kind > .85 ? .028 : .004), a, b, side)
-          if (kind > .6 && kind < .66 && !top) { g.solid = false; g.set(PAPER, [1, .95, .8], { ex: 4 + r.i(0, 3), rust: .5 }).slab(x0 + .1, y1 - .42, z, x0 + .42, y1 - .12, z + .004, .001); g.solid = true }
+          if (kind > .6 && kind < .66 && !top && (corr || k > 1)) { g.solid = false; g.set(PAPER, [1, .95, .8], { ex: 4 + r.i(0, 3), rust: .5 }).slab(x0 + .1, y1 - .42, z, x0 + .42, y1 - .12, z + .004, .001); g.solid = true }
         }
       }
       if (!lin && i > 0 && r.chance(corr || big ? .5 : .25)) { g.set(STEEL, [.75, .73, .7], { rust: .85 }).slab(x0 - .05, 0, T - .05, x0 + .05, H, T + .09, .018) } // rib
@@ -383,7 +385,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const mine = room.type === 'quarters' && !room.start && !room.den && !room.nest ? cabinOf(room.seed, new Rng(hash(room.seed, 131))) : null; c.who = [hash(room.seed, 132), hash(room.seed, 133)]
     let k = 0
     let settled = false; const settle = (side, u) => { settled = true; inWall(side, () => { g.push().move(u, 0, T); const was = [c.r, g.rng]; c.r = g.rng = new Rng(hash(room.seed, 89)); homeWall(c, home); [c.r, g.rng] = was; g.pop() }) }, blank = home && new Geo(r) // what stood there is still drawn, into nothing, so the dice fall the same for the rest
-    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (mine) name = k < 5 ? mine[k] : r.pick(['bookshelf', 'sofa']); if (home && k && !settled && name !== 'bunk' && name !== 'sofa' && name !== 'single' && (name !== 'hobby' || slots.length < 3)) { settle(side, u); PROPS[name]({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock', closet: 'secret', chapel: 'candles' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : name === 'sofa' && room.type === 'observation' ? { ...c, use: (t, p) => c.use('seat', p, { what: 'view', f: [0, 0, 1] }) } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++; slot[2] ||= name }
+    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); for (let q = 0; q < 6 && ONCE.has(name) && slots.some(o => o[2] === name); q++) name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (mine) name = k < 5 ? mine[k] : r.pick(['bookshelf', 'sofa']); if (home && k && !settled && name !== 'bunk' && name !== 'sofa' && name !== 'single' && (name !== 'hobby' || slots.length < 3)) { settle(side, u); PROPS[name]({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock', closet: 'secret', chapel: 'candles', mess: 'counter' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : name === 'sofa' && room.type === 'observation' ? { ...c, use: (t, p) => c.use('seat', p, { what: 'view', f: [0, 0, 1] }) } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++; slot[2] ||= name }
     if (home && !settled) { const q = slots.find(q => !q[2]); if (q) settle(...q) }
     if (room.main) { // structure you can count: a pressure frame every eight metres, numbered from the stern
       const X = room.along === 'x', L = X ? W : D, base = (X ? room.cx + 83 * 12 : room.cz + 7 * 12) * CELL

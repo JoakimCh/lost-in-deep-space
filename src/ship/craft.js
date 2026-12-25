@@ -20,7 +20,7 @@ function rose(c, y, R, on) {
   g.set(STEEL, BRASS, { rust: .25, grow: .1 }).tube(Array.from({ length: 41 }, (_, i) => [Math.cos(i * .15708) * R * 1.05, y + Math.sin(i * .15708) * R * 1.05, .04]), .032, 7); g.solid = true
 }
 // Cloth, seen from both sides. f(s, t) gives points, s along the line, t down
-function drape(g, n, m, f) {
+export function drape(g, n, m, f) {
   for (const side of [1, -1]) { const base = g.n; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const s = i / n, t = j / m, e = .02, N = V.norm(V.cross(V.sub(f(s, t + e), f(s, t - e)), V.sub(f(s + e, t), f(s - e, t)))); g.v(f(s, t), V.mul(N, side), s * 2, t * 2) } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; if (side > 0) { g.tri(a, c, d); g.tri(a, d, b) } else { g.tri(a, d, c); g.tri(a, b, d) } } }
 }
 const hang = (g, x0, x1, y, h, z, ph, w = .018) => drape(g, g.low ? 6 : 10, 4, (s, t) => [x0 + (x1 - x0) * (s + (s - .5) * -.06 * t), y - h * t - Math.sin(s * 3.14159) * .012, z + Math.sin(s * 9 + ph) * w * (.25 + t) + Math.sin(t * 3 + ph) * .012])

@@ -74,7 +74,7 @@ export class Geo {
     n = n || V.norm(V.cross(V.sub(b, a), V.sub(d, a)))
     const U = V.len(V.sub(b, a)), W = V.len(V.sub(d, a)); uvs = uvs || [0, 0, U, 0, U, W, 0, W]
     const i = this.v(a, n, uvs[0], uvs[1]); this.v(b, n, uvs[2], uvs[3]); this.v(c, n, uvs[4], uvs[5]); this.v(d, n, uvs[6], uvs[7])
-    this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3)
+    this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3); return this
   }
   aabb(x, y, z, sx, sy, sz) { // transformed bounds of a centred box
     const c = this.pt([x, y, z]), m = this.m, e = [0, 1, 2].map(i => (Math.abs(m[i]) * sx + Math.abs(m[3 + i]) * sy + Math.abs(m[6 + i]) * sz) / 2)
