@@ -67,6 +67,13 @@ export const DRAWINGS = [
 
 // Things to look at in the rooms that do not belong. Read in order, then around again.
 export const LOOKS = {
+  boat: ['A boat, with a name painted on it: SOMEDAY. The oars have never been wet.', 'You knock on the hull. It gives back a wide, patient sound.', 'Somebody comes and oils the rowlocks. The oil is not old.'],
+  skis: ['Forty pairs, waxed every winter, by a calendar that has never had a winter in it.', 'There is a manual. Page one: SNOW IS WATER THAT HAS DECIDED TO WAIT.', 'One pair is worn along the edges. There is nowhere on board to have done that.'],
+  swing: ['You sit. The chains take your weight and say so. You push off once, with one foot, and that is enough for a good while.', 'Someone put this one together early. The other eleven are still in their crates.', 'You swing until it stops by itself.'],
+  bikes: ['Bicycles, in every size a person comes in. All the tyres are flat but one.', 'You turn a pedal by hand and watch the wheel go round, and round.', 'The smallest has a card tied to it: FOR WHOEVER IS SIX WHEN WE GET THERE.'],
+  kites: ['Paper and cloth and a mile of string. No wind has ever touched them.', 'You blow on one. It lifts a little. It knows what it is for.', 'On one of them a child has written: LET GO OF ME.'],
+  barrow: ['Good, plain wheelbarrows, for moving a world from one place to another.', 'In the bottom of one, dry earth, and the print of a small hand.', 'You lift the handles. It is lighter than you expected. It wants to go somewhere.'],
+  sheet: ['You lift a corner. A chair. Of course it is a chair. You put the corner back.', 'You could swear it stood closer to the wall before.', 'A piano, by the feel of it. You press through the cloth, and one low note comes back.'],
   platform: ['You sit and wait for a tram. It is standing right there. You wait anyway, because the bench asks for it.', 'The seats are the kind nobody ever fell asleep on. Someone has carved a very small tram into the edge of this one.', 'You sit until the board clicks over. It says the same thing.'],
   kiosk: ['The newest paper is from the last year anyone printed one. The front page is about beans, and a wedding.', 'Tea, two cups for one token. The kettle is where the kettle would be. It is clean.', 'Under the counter somebody kept a list of who owed them. Every line has been crossed out.'],
   luggage: ['The labels are still on. All of them say the same section, and it is only two stops from here.', 'You lift one. It is packed for a week, not for ever.', 'One of the cases has a child’s drawing pasted inside the lid. You close it again.'],

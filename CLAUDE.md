@@ -37,6 +37,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Loose notes: `src/game/notes.js`, grouped by kind of room; `save.read` holds the numbers already read, so none repeats before all are read.
 - Flying hall (`drift`, two decks high): `src/ship/flying.js` builds it, `Player.fly` moves him without weight, `src/game/drift.js` floats loose things. No rats, insects, nests or water in it.
 - The four life-support machines get their own shape from `machineBody` in props.js.
+- Big store rooms: `src/ship/stores.js`, one kind of thing to a room, all of it packed for the arrival. Signs only have the letters in `GLYPHS` (no comma); `ink: 1` on light plates.
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
 - Whether he is alone is hinted at, never answered.
 

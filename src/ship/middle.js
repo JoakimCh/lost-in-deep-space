@@ -1,6 +1,7 @@
 // What stands in the middle of ordinary rooms. Origin at the centre of the floor, x along the longer side. A: half the usable length, B: half the usable
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
 import { M, curve } from './geo.js'
+import { storage } from './stores.js'
 import { PROPS, cable, pipe, clutter, screen, keys, lights } from './props.js'
 const { PANEL, STEEL, RUBBER, TREAD, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, BARK, LEAF } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], WOOD = [.6, .4, .24], O = { rust: .4 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]]
@@ -34,6 +35,7 @@ export const MIDDLE = {
       g.push().move(x, 0, out * .9).rotY(out > 0 ? 0 : Math.PI); g.set(BARK, [1.5, 1.2, .9], O); for (let i = 0; i < 4; i++) g.slab(-1.2, .43, -.28 + i * .15, 1.2, .47, -.16 + i * .15, .01); for (let i = 0; i < 2; i++) g.slab(-1.2, .62 + i * .17, -.36, 1.2, .75 + i * .17, -.33, .01); g.set(STEEL, DARK, O); for (const q of [-.95, .95]) g.slab(q - .03, 0, -.26, q + .03, .43, .28, .01).slab(q - .025, .4, -.4, q + .025, .94, -.36, .008); g.hit(0, .24, 0, 2.4, .47, .62); g.hit(0, .7, -.36, 2.4, .5, .08); c.surf([r.r(-.9, .9), .48, .05]); c.use('seat', [0, .6, 0], { what: 'view', f: [0, 0, 1] }); g.pop() }
     for (const x of [-A * .8, -A * .34, A * .34, A * .8]) { if (r.chance(.2) || bridge && x * out > 0) continue; g.push().move(x, 0, out * (B + 1.05)).rotY((out > 0 ? 0 : Math.PI) + r.r(-.5, .5)); g.set(STEEL, DARK, O).cyl([0, 0, 0], [0, .03, 0], .2, .19, 18).cyl([0, 0, 0], [0, 1.12, 0], .045, .04, 12); g.push().move(0, 1.24, 0).rotX(r.r(-.12, .25)); g.set(PANEL, [.38, .5, .46], O).blob(0, 0, 0, .13, .14, .19, 16, 0); g.set(STEEL, [1.6, 1.2, .7], O); for (const q of [-.06, .06]) { g.cyl([q, .02, .1], [q, .02, .3], .042, .05, 14).cyl([q, .02, -.24], [q, .02, -.1], .024, .03, 12); g.set(CERAMIC, [.03, .04, .05], { rust: 0 }).cyl([q, .02, .3], [q, .02, .302], .044, .044, 14); g.set(STEEL, [1.6, 1.2, .7], O) } g.pop(); g.hit(0, .7, 0, .3, 1.4, .4); g.pop() }
   },
+  storage,
   library(k, A, B) { // shelves across the room like a proper library, and one table to read at
     const { c, g, r } = k, n = Math.max(1, Math.floor((A * 2 + .9) / 2.1)), at = r.i(0, n - 1); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.1; g.push().move(x, 0, 0)
       if (n > 1 ? i === at : r.chance(.5)) { rug(k, 0, 0, 1.9, Math.min(3, B * 2)); g.push().rotY(Math.PI / 2); g.set(PANEL, WOOD, O).slab(-1, .71, -.42, 1, .76, .42, .02); legs(g, .9, .34, .71, [.5, .4, .3]); g.hit(0, .38, 0, 2, .76, .84); for (let j = 0; j < 4; j++) { const x = r.r(-.8, .8), h = r.i(1, 5); for (let q = 0; q < h; q++) g.set(FABRIC, r.pick(CLOTH), { rust: 0 }).push().move(x, .78 + q * .035, r.r(-.2, .2) * .3 + (j % 2 ? .18 : -.18)).rotY(r.r(-.4, .4)).box(0, 0, 0, .17, .032, .24, .003).pop() } c.surf([r.r(-.5, .5), .77, 0]); g.pop(); g.push().move(.75, 0, 0).rotY(Math.PI / 2); PROPS.chair(c, 0, 0); g.pop(); pendant(k, 0, 0, 1.75, [1, .78, .45]) }
