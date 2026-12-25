@@ -49,7 +49,7 @@ const CSS = `
 const $ = (t, a = {}, ...k) => { const e = document.createElement(t); for (const i in a) i in e ? e[i] = a[i] : e.setAttribute(i, a[i]); e.append(...k); return e }
 export const ITEMS = {
   tape: ['Tape', 'Somebody recorded this', 0], seeds: ['Packet of seeds', '', 0],
-  tomato: ['Tomato', 'You grew this', 'Eat'], strawberry: ['Strawberry', 'You grew this. Smell it first', 'Eat'], bean: ['Beans', 'You grew this. Good raw', 'Eat'], radish: ['Radish', 'You grew this. It bites back', 'Eat'],
+  soup: ['Soup', 'Hot, and made by you', 'Eat'], tomato: ['Tomato', 'You grew this', 'Eat'], strawberry: ['Strawberry', 'You grew this. Smell it first', 'Eat'], bean: ['Beans', 'You grew this. Good raw', 'Eat'], radish: ['Radish', 'You grew this. It bites back', 'Eat'],
   fuse: ['Fuse', 'Restores a power machine', 0], filter: ['Air filter', 'Restores an air scrubber', 0], gasket: ['Gasket', 'Restores a water pump', 0], coil: ['Heater coil', 'Restores a heat exchanger', 0],
   can: ['Ration can', 'Decades old. Still sealed', 'Eat'], bottle: ['Water bottle', 'Clean enough', 'Drink'], meds: ['Med kit', 'Closes wounds, quiets the stomach', 'Use'], battery: ['Battery cell', 'Fills the lamp', 'Load'], rounds: ['Rounds', 'Nine millimetre. Fits both guns', 0], pistol: ['Pistol', 'Slow and accurate', 0], smg: ['Submachine gun', 'Fast, loud and hungry', 0], rat: ['Rat', 'Raw. A hot plate would help', 'Eat raw'], cooked: ['Roast rat', 'Better than it should be', 'Eat'], algae: ['Algae', 'Green, wet and filling', 'Eat']
 }
