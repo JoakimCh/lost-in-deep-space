@@ -1,0 +1,109 @@
+// Things that move when he touches them and things that break when he hits them. A room is one mesh; what can move (c.part in rooms.js) or break (Geo.fragile) is only a note
+// of where in that mesh it lies, so none of it costs anything until it is used. A moved piece is then lifted out into a mesh of its own; a broken one is blanked in place.
+import * as THREE from 'three/webgpu'
+import { M } from '../ship/geo.js'
+import { hash, hashf } from '../ship/core.js'
+import { toGeometry } from './world.js'
+import { Herd } from './fauna.js'
+import { inst, start } from './insects.js'
+const W = 11 // numbers to a fragile thing: layer, i0, i1, n0, n1, lo, hi
+const POSE = `fn posep(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let c = cos(a.x); let s = sin(a.x); var q = vec3f(p.x, c * p.y - s * p.z, s * p.y + c * p.z); let d = cos(ip.w); let e = sin(ip.w); q = vec3f(d * q.x + e * q.z, q.y, d * q.z - e * q.x); return select(q * a.z + ip.xyz, q, isN > .5); }`
+const chip = (seed, layer, tint, x, y, z, ex = 2) => { const g = start(seed); g.set(layer, tint, { rust: 0, grow: 0, ex }).slab(-x, -y, -z, x, y, z * .4, 0); g.push().rotY(.7).slab(-x * .6, -y * .9, -z * .3, x * .8, y * .9, z, 0).pop(); return inst(g, []) }
+const LOUD = { iron: 16, glass: 11, wood: 10, stone: 11, soft: 4 }
+const kindOf = l => l <= M.GRATE || l === M.SIGN ? 'iron' : l === M.TILE || l === M.CERAMIC || l === M.EYE ? 'stone' : l === M.LAMP || l === M.GLOW || l === M.SCREEN ? 'glass' : l === M.TIMBER || l === M.BARK || l === M.WALLPAPER ? 'wood' : 'soft'
+export class Parts {
+  constructor(game) {
+    const { R, w } = Object.assign(this, { game, R: game.R, w: game.w }); this.st = new Map(); this.live = new Map(); this.taps = []; this.ray = new THREE.Raycaster()
+    this.h = { pale: new Herd(R, 'p', 40, chip(321, M.CERAMIC, [.95, .94, .9], .016, .0025, .011), POSE), dark: new Herd(R, 'p', 40, chip(322, M.CERAMIC, [.12, .14, .15], .016, .0015, .013), POSE), wood: new Herd(R, 'p', 28, chip(323, M.TIMBER, [1.1, .85, .58], .13, .008, .028, 0), POSE), spark: new Herd(R, 'p', 40, chip(324, M.LAMP, [1, .72, .32], .011, .0022, .0022, 1), POSE) }
+    w.listeners.push((e, d) => e === 'load' ? this.load(d) : this.unload(d))
+  }
+  get broken() { return this.game.save.broken ||= {} }
+  world(d, p) { return p.map((v, i) => v + d.org[i]) }
+  load(d) {
+    d.gone = new Set(); const L = this.broken[d.id]; if (L) { const boxes = []; for (const [t, x, y, z] of L) { if (t === 'c') { const c = d.crates.find(c => Math.hypot(c.p[0] - x, c.p[1] - y, c.p[2] - z) < .06); if (c) this.crateGone(d, c); continue } const k = this.near(d, t, x, y, z); if (k >= 0) this.blank(d, k, boxes) } this.sweep(d, boxes) }
+    d.parts.forEach((q, i) => { const s = this.st.get(d.id + ':' + i); if (s) { const a = this.lift(d, i); a.s = s; a.k = q.kind === 'spin' ? 0 : 1; this.place(a) } })
+  }
+  unload(d) { for (const [k, a] of this.live) if (a.d === d) { this.w.group.remove(a.m); a.m.geometry.dispose(); this.live.delete(k) } this.taps = this.taps.filter(t => { if (t.d !== d) return true; this.R.scene.remove(t.m); return false }); for (const k in this.h) this.h[k].list = this.h[k].list.filter(a => a.d !== d) }
+  // ---- moving
+  shut(it) { const q = it.shut >= 0 && it.room.parts[it.shut]; return q ? !this.open(it.room, it.shut) : false }
+  open(d, i) { return !!d.parts[i].open !== !!this.st.get(d.id + ':' + i) }
+  lift(d, i) {
+    const key = d.id + ':' + i; let a = this.live.get(key); if (a) return a; const q = d.parts[i], [i0, n0, i1, n1] = q.r, g = d.mesh.geometry, A = g.attributes, ix = g.index, pos = A.position.array.slice(n0 * 3, n1 * 3); for (let k = 0; k < pos.length; k++) pos[k] -= q.p[k % 3]
+    const m = new THREE.Mesh(toGeometry({ pos, nor: A.normal.array.slice(n0 * 4, n1 * 4), uv: A.uv.array.slice(n0 * 2, n1 * 2), col: A.color.array.slice(n0 * 4, n1 * 4), mat: A.mat.array.slice(n0 * 4, n1 * 4), idx: Uint16Array.from(ix.array.subarray(i0, i1), v => Math.max(0, v - n0)) }), this.R.mat); this.w.group.add(m); this.zero(ix, i0, i1)
+    a = { d, i, q, m, s: 0, k: 0, a: 0, v: 0, ax: new THREE.Vector3(...q.ax).normalize() }; if (q.lamp) { const p = this.world(d, q.at); a.L = d.lampsW.find(l => Math.hypot(l.p[0] - p[0], l.p[1] - p[1], l.p[2] - p[2]) < .4); a.l0 = a.L && [...a.L.p] } this.live.set(key, a); this.place(a); return a
+  }
+  zero(ix, a, b) { ix.array.fill(0, a, b); ix.needsUpdate = true }
+  place(a) {
+    const { d, q, m } = a, O = this.R.O, mv = q.mv, k = a.k, turn = q.kind === 'spin' || q.kind === 'swing' ? a.a : q.kind === 'slide' ? 0 : (q.to || 0) * k; m.visible = d.mesh.visible; if (!m.visible && a.shown !== undefined) return; a.shown = 1
+    m.position.set(d.org[0] + q.p[0] - O[0], d.org[1] + q.p[1], d.org[2] + q.p[2] - O[2]); if (mv) m.position.add(new THREE.Vector3(...mv).multiplyScalar(k)); m.quaternion.setFromAxisAngle(a.ax, turn)
+    if (a.L) { const r = a.l0.map((v, i) => v - d.org[i] - q.p[i]), v = new THREE.Vector3(...r).applyQuaternion(m.quaternion); a.L.p = [d.org[0] + q.p[0] + v.x, d.org[1] + q.p[1] + v.y, d.org[2] + q.p[2] + v.z] }
+  }
+  use(d, i, force = 1) {
+    const q = d.parts[i], g = this.game, A = g.audio, p = this.world(d, q.at), key = d.id + ':' + i, s = g.save, say = (...a) => g.ui.say(...a)
+    if (q.kind === 'flush') { if (g.t < (q.t || 0)) return; q.t = g.t + 5; A.clunk(p); if (s.ship.water < 4) return say('The handle goes down, and nothing comes.'); A.noise(p, .28, 3.4, 1500, .5, 'bandpass', .4, .1, 320); A.tone(p, .05, 1.2, 170, 90, 'sine', .4, .4, 2.2); if (!s.felt.flush) { s.felt.flush = 1; say('It flushes. After all these years, that is what works.', 6) } return }
+    if (q.kind === 'tap') { const on = this.taps.findIndex(t => t.q === q); A.clunk(p); if (on >= 0) { this.R.scene.remove(this.taps[on].m); return this.taps.splice(on, 1) } if (s.ship.water < 4) { A.noise(p, .1, .8, 300, 1); return say('It coughs up air and one brown drop.') } this.gush ||= (() => { const c = start(330); c.set(M.CERAMIC, [.62, .72, .74], { rust: 0, grow: 0, ex: 2 }).cyl([0, -.115, 0], [0, 0, 0], .0045, .0065, 7, false); return toGeometry(c.finish()) })(); const m = new THREE.Mesh(this.gush, this.R.mat); this.R.scene.add(m); this.taps.push({ d, q, p, m, t: 14, n: 0 }); if (!s.felt.tap) { s.felt.tap = 1; say('It runs brown, then clear. You hold your hands under it for a while.', 6); s.rest = Math.min(100, s.rest + 3) } return }
+    if (q.jam && !s.forced?.[key]) { A.clang(p, 1.7, .75); if (!s.mag.crowbar) return say('It is bent into its frame. Your fingers will not do it.'); (s.forced ||= {})[key] = 1; g.brood.hear(p, 14); g.weavers.hear(p, 14); A.creak(p); say('The lock gives with a bang.', 3) }
+    const a = this.lift(d, i); if (q.kind === 'spin') { a.v += (q.name === 'globe' ? 3.2 : 7.5) * force; this.st.set(key, 0); A.noise(p, .07, .5, 900, 1.4, 'bandpass', .3, .04, 500); if (q.name !== 'globe') A.tone(p, .025, .5, 640, 520, 'sine', .3, .1) } else if (q.kind === 'swing') { const c = this.game.pl.dir(), n = Math.sign(a.ax.z * c[0] - a.ax.x * c[2]) || 1; a.v += n * (q.name === 'lamp' ? 1.5 : 1.3) * force; A.tone(p, .04, .4, 520, 470, 'triangle', .4, .05) }
+    else { a.s = a.s ? 0 : 1; this.st.set(key, a.s); const now = this.open(d, i); if (q.kind === 'tip') { A.noise(p, .2, .1, 500, 1, 'bandpass', .4); setTimeout(() => A.clunk(p), 380) } else if (q.kind === 'slide') A.noise(p, .16, .35, 420, .9, 'bandpass', .3, .1, 700); else { A.tone(p, .05, .45, now ? 340 : 420, now ? 460 : 300, 'sawtooth', .4, .12); if (!now) setTimeout(() => A.clang(p, 1.9, .95), 330); else { A.clunk(p); this.surprise(d, i, q, p) } } }
+  }
+  surprise(d, i, q, p) { // once in a while something was living in there
+    if (q.name !== 'locker' || q.woke || hashf(d.room.seed, 214, i) > .07) return; q.woke = 1; const f = this.game.fauna, floor = [p[0], d.org[1], p[2]]; for (let n = 0; n < 2 && f.rats.list.length < f.rats.max; n++) { const r = f.make(d, floor, .8 + Math.random() * .5); r.st = 'flee'; const h = d.holesW; r.tg = h.length ? h[n % h.length] : r.home; f.rats.list.push(r) } this.game.audio.squeak(p); this.game.shake = Math.max(this.game.shake, .25)
+  }
+  nudge(w, force = 1, rad = .5, kinds = ['spin', 'swing']) { for (const d of this.w.collidersNear(w)) { const i = d.parts.findIndex(q => kinds.includes(q.kind) && Math.hypot(...this.world(d, q.at).map((v, k) => v - w[k])) < rad); if (i >= 0) { this.use(d, i, force); return true } } }
+  see(see) {
+    const P = this.game.pl.p; for (const d of this.w.collidersNear(P)) for (let i = 0; i < d.parts.length; i++) {
+      const q = d.parts[i]; if (q.quiet) continue; const p = q.w ||= this.world(d, q.at); if (Math.abs(p[0] - P[0]) > 2.4 || Math.abs(p[2] - P[2]) > 2.4) continue; const s = this.st.get(d.id + ':' + i); if (q.kind === 'tip' && s) continue; const swung = q.kind === 'door' && this.open(d, i), at = swung ? this.leaf(d, i, q) : p
+      see(at, 2, q.kind === 'door' && !swung ? q.name === 'locker' ? .42 : .3 : .27, () => ({ f: () => this.use(d, i), ...q.kind === 'flush' ? { label: 'Flush' } : q.kind === 'tap' ? { label: this.taps.some(t => t.q === q) ? 'Turn off the tap' : 'Turn on the tap' } : q.kind === 'tip' ? { label: 'Pick up the ' + q.name } : q.kind === 'spin' ? { label: 'Spin the ' + q.name } : q.kind === 'swing' ? { label: 'Push the ' + q.name } : { label: (this.open(d, i) ? 'Close the ' : 'Open the ') + q.name, sub: q.jam && !this.game.save.forced?.[d.id + ':' + i] ? this.game.save.mag.crowbar ? 'Bent. The crowbar would do it' : 'Bent into its frame' : '' } }))
+    }
+  }
+  leaf(d, i, q) { const v = new THREE.Vector3(...q.at.map((x, k) => x - q.p[k])), a = q.open ? 0 : q.to; v.applyAxisAngle(new THREE.Vector3(...q.ax).normalize(), a); if (q.open && q.at) v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -q.to); return [d.org[0] + q.p[0] + v.x, d.org[1] + q.p[1] + v.y, d.org[2] + q.p[2] + v.z] }
+  // ---- breaking
+  near(d, t, x, y, z) { const F = d.frag; for (let k = 0; k < F.length; k += W) if (F[k] === t && Math.abs((F[k + 5] + F[k + 8]) / 2 - x) < .03 && Math.abs((F[k + 6] + F[k + 9]) / 2 - y) < .03 && Math.abs((F[k + 7] + F[k + 10]) / 2 - z) < .03) return k; return -1 }
+  meshOf(d, k) { const F = d.frag; for (let i = 0; i < d.parts.length; i++) { const r = d.parts[i].r, a = r && F[k + 1] >= r[0] && F[k + 2] <= r[2] && this.live.get(d.id + ':' + i); if (a) return [a.m.geometry, r[0], r[1]] } return [d.mesh.geometry, 0, 0] }
+  // Nearest breakable thing along a line: { k, d, t }. Boxes a little wider than the thing (fat), so that a thin tube can be hit
+  aim(e, v, max, fat) {
+    let best = null, bt = max; const seen = new Set([...this.w.collidersNear(e), ...[...this.w.visible].map(id => this.w.rooms.get(id))]); for (const d of seen) { if (!d?.frag) continue; const F = d.frag, o = e.map((q, i) => q - d.org[i]); for (let k = 0; k < F.length; k += W) { if (d.gone.has(k)) continue; let t0 = 0, t1 = bt; for (let a = 0; a < 3 && t0 <= t1; a++) { const i = 1 / (v[a] || 1e-9); let u = (F[k + 5 + a] - fat - o[a]) * i, w = (F[k + 8 + a] + fat - o[a]) * i; if (u > w) [u, w] = [w, u]; if (u > t0) t0 = u; if (w < t1) t1 = w } if (t0 <= t1 && t0 < bt) { bt = t0; best = { k, d, t: t0 } } } } return best
+  }
+  hit(e, v, max, fat) {
+    const g = this.game, h = this.aim(e, v, max, fat); if (!h) return null; const { d, k } = h, F = d.frag, l = F[k], c = [0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2), p = this.world(d, c), size = Math.max(...[0, 1, 2].map(i => F[k + 8 + i] - F[k + 5 + i])), at = e.map((q, i) => q + v[i] * Math.max(0, h.t)), lit = this.isLit(d, k)
+    if (l === M.CERAMIC && d.pots.some(q => Math.hypot(q[0] - c[0], q[2] - c[2]) < .3 && Math.abs(q[1] - c[1]) < .5)) { g.audio.clang(p, 3.4, 1); return { loud: 8 } } // nobody breaks a flowerpot with a plant in it
+    const L = this.broken[d.id] ||= [], boxes = []; for (const q of l === M.LAMP ? this.group(d, k) : [k]) { this.blank(d, q, boxes); if (L.length < 60) L.push([F[q], ...[0, 1, 2].map(i => +((F[q + 5 + i] + F[q + 8 + i]) / 2).toFixed(3))]) } this.sweep(d, boxes); const ids = Object.keys(this.broken); if (ids.length > 160) delete this.broken[ids[0]]
+    if (l === M.CERAMIC) { this.burst('pale', d, p, v, 5 + size * 26 | 0, size); g.audio.smash(p, size > .2) } else { this.burst('dark', d, l === M.LAMP && size > .5 ? at : p, v, 7 + size * 8 | 0, Math.min(.4, size)); if (lit) { this.burst('spark', d, at, v, 14, .1); g.audio.pop(p) } else g.audio.smash(p, true) }
+    if (l === M.SCREEN) for (const u of d.uses) if (u.t === 'terminal' && Math.hypot(...u.w.map((q, i) => q - p[i])) < 1) u.off = 1; if (l === M.LAMP) this.nudge(at, .8, .5, ['swing']); if (lit && l === M.LAMP && size > .08 && !g.save.felt.smash) { g.save.felt.smash = 1; g.ui.say('It goes out with a bang. A little more dark, and you made it.', 6) } return { loud: 11 }
+  }
+  isLit(d, k) { const [g, , n] = this.meshOf(d, k); return g.attributes.mat.array[(d.frag[k + 3] - n) * 4 + 3] > 0 }
+  group(d, k) { const F = d.frag, out = [], c = q => [0, 1, 2].map(i => (F[q + 5 + i] + F[q + 8 + i]) / 2), a = c(k), big = Math.max(...[0, 1, 2].map(i => F[k + 8 + i] - F[k + 5 + i])) > .07; for (let q = 0; q < F.length; q += W) if (F[q] === M.LAMP && !d.gone.has(q) && (q === k || big && Math.hypot(...c(q).map((v, i) => v - a[i])) < .28)) out.push(q); return out } // the other tubes in the same fitting
+  blank(d, k, boxes) { // a lamp or screen goes dark where it is, china is swept away with its label and lid
+    const F = d.frag; d.gone.add(k); const [g, i0, n0] = this.meshOf(d, k); if (F[k] === M.CERAMIC) { this.zero(g.index, F[k + 1] - i0, F[k + 2] - i0); if (!i0) boxes.push([0, 1, 2, 3, 4, 5].map(i => F[k + 5 + i] + (i < 3 ? -.012 : .012))); return }
+    const { mat, color } = g.attributes; for (let n = F[k + 3] - n0; n < F[k + 4] - n0; n++) { mat.array[n * 4 + 3] = 0; if (F[k] === M.LAMP) color.array.set([5, 5, 5], n * 4) } mat.needsUpdate = color.needsUpdate = true; if (F[k] !== M.LAMP && F[k] !== M.SCREEN) return
+    const c = this.world(d, [0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2)); let b = F[k] === M.LAMP ? .75 : .35, L = null; for (const l of d.lampsW) { const q = Math.hypot(l.p[0] - c[0], l.p[1] - c[1], l.p[2] - c[2]); if (l.s && q < b) { b = q; L = l } } if (L && (F[k] === M.SCREEN || Math.max(...[0, 1, 2].map(i => F[k + 8 + i] - F[k + 5 + i])) > .05)) L.s = 0
+  }
+  sweep(d, B) {
+    if (!B.length) return; const g = d.mesh.geometry, P = g.attributes.position.array, I = g.index.array; let any = false; const inside = (b, v) => P[v] > b[0] && P[v] < b[3] && P[v + 1] > b[1] && P[v + 1] < b[4] && P[v + 2] > b[2] && P[v + 2] < b[5]
+    for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3; for (const b of B) if (inside(b, a) && inside(b, I[i + 1] * 3) && inside(b, I[i + 2] * 3)) { I[i] = I[i + 1] = I[i + 2] = 0; any = true; break } } if (any) g.index.needsUpdate = true
+  }
+  crateGone(d, c) { c.gone = 1; this.zero(d.mesh.geometry.index, ...c.r); d.colliders.fill(-99, c.hit, c.hit + 6) }
+  // Whatever else the bar meets: the first triangle on the way tells what it is made of
+  touch(e, v, max) {
+    const g = this.game, O = this.R.O, A = g.audio, L = [...this.live.values()].filter(a => a.m.visible).map(a => a.m); for (const d of this.w.collidersNear(e)) if (d.mesh.visible) L.push(d.mesh); for (const o of this.w.doors.values()) if (o.mesh?.visible && Math.hypot(o.p[0] - e[0], o.p[2] - e[2]) < 3.5) L.push(o.mesh)
+    this.ray.set(new THREE.Vector3(e[0] - O[0], e[1], e[2] - O[2]), new THREE.Vector3(...v)); this.ray.near = 0; this.ray.far = max; for (const m of L) m.updateMatrixWorld(); const h = this.ray.intersectObjects(L, false)[0]; if (!h) return null; const p = [h.point.x + O[0], h.point.y, h.point.z + O[2]], l = h.object.geometry.attributes.mat.array[h.face.a * 4], k = kindOf(l), q = p.map((x, i) => x - v[i] * .03), here = this.w.rooms.get(this.w.cur?.id)
+    for (const d of this.w.collidersNear(e)) for (const c of d.crates) { const o = this.world(d, c.p); if (!c.gone && Math.hypot(p[0] - o[0], p[2] - o[2]) < Math.max(c.s[0], c.s[2]) * .72 && p[1] > o[1] - .03 && p[1] < o[1] + c.s[1] + .05 && k === 'wood') return this.crate(d, c, o, v, q) }
+    if (k === 'iron') { A.clang(p, l === M.STEEL ? 1.15 : l === M.GRATE ? 1.7 : l === M.PANEL ? .78 : .9, l === M.PANEL ? .25 : 0); g.arms.puff(q, 0); if (here) this.burst('spark', here, q, v.map(x => -x), 6, .02) } else if (k === 'stone') { A.clang(p, 3.4, 1); if (here) this.burst('pale', here, q, v.map(x => -x), 3, .02) } else if (k === 'glass') A.clang(p, 4, 1); else if (k === 'wood') { A.crack(p); if (Math.random() < .5 && here) this.burst('wood', here, q, v.map(x => -x), 1, .02) } else if (l === M.FLESH || l === M.MOSS || l === M.LEAF) A.squelch(p, .7); else A.thud(p)
+    this.nudge(p, .7, .55); return { loud: LOUD[k] }
+  }
+  crate(d, c, o, v, q) {
+    const g = this.game; g.audio.crack(q); c.hp = (c.hp ?? 2) - 1; this.burst('wood', d, q, v.map(x => -x), 2, .05); if (c.hp > 0) return { loud: 10 }; this.crateGone(d, c); (this.broken[d.id] ||= []).push(['c', ...c.p.map(x => +x.toFixed(3))]); this.burst('wood', d, [o[0], o[1] + c.s[1] / 2, o[2]], v, 13, c.s[0] * .6); g.audio.thud(o)
+    const n = 300 + d.crates.indexOf(c), k = hashf(d.room.seed, 215, n); if (k < .62) g.drop(d, ['can', 'can', 'bottle', 'battery', 'rounds', 'meds', 'fuse', 'filter', 'coil', 'gasket'][hash(d.room.seed, 216, n) % 10], [o[0], o[1] + .015, o[2]], n); else if (!g.save.felt.straw) { g.save.felt.straw = 1; g.ui.say('Straw, and the shape of something that has already been taken out.', 5) } return { loud: 13 }
+  }
+  burst(kind, d, p, v, n, spread) {
+    const h = this.h[kind], [down] = this.w.ray([p[0], p[1] + .02, p[2]], [0, -1, 0], 6), floor = down < 5.9 ? p[1] + .02 - down : d.org[1], r = () => Math.random() * 2 - 1; for (let i = 0; i < n; i++) { if (h.list.length >= h.max) h.list.shift(); const s = kind === 'spark' ? 2.6 : 1.1; h.list.push({ d, p: p.map((q, j) => q + r() * spread * .5), u: [v[0] * s * .6 + r() * s, Math.random() * s + (kind === 'spark' ? .4 : .7), v[2] * s * .6 + r() * s], yaw: r() * 3, ph: r() * 3, w: r() * 14, v: 0, id: 0, s: .55 + Math.random() * .9, t: kind === 'spark' ? .3 + Math.random() * .5 : 90, floor }) }
+  }
+  update(dt) {
+    for (const a of this.live.values()) {
+      const q = a.q; if (q.kind === 'spin') { if (Math.abs(a.v) > .02) { a.a += a.v * dt; a.v *= Math.exp(-dt * (q.name === 'globe' ? .28 : .85)) } else a.v = 0 } else if (q.kind === 'swing') { const L = q.name === 'lamp' ? 1.1 : 1.5; if (Math.abs(a.v) + Math.abs(a.a) > .004) { a.v += (-9.8 / L * Math.sin(a.a) - a.v * .22) * dt; a.a += a.v * dt } else a.a = a.v = 0 } else { const to = a.s, sp = q.kind === 'tip' ? 2.4 : 3.2; a.k += Math.sign(to - a.k) * Math.min(Math.abs(to - a.k), dt * sp) }
+      this.place(a)
+    }
+    for (const t of this.taps) { t.m.visible = t.d.mesh.visible; t.m.position.set(t.p[0] - this.R.O[0], t.p[1], t.p[2] - this.R.O[2]); if ((t.n -= dt) < 0) { t.n = .45; this.game.audio.noise(t.p, .05, .6, 2100, .6, 'bandpass', .3, .1) } t.t -= dt } this.taps = this.taps.filter(t => t.t > 0 || (this.R.scene.remove(t.m), false))
+    for (const k in this.h) { const h = this.h[k]; if (h.list.length) { h.list = h.list.filter(a => (a.t -= dt) > 0); for (const a of h.list) { if (a.rest) continue; a.u[1] -= 9.8 * dt; const n = [a.p[0] + a.u[0] * dt, a.p[1] + a.u[1] * dt, a.p[2] + a.u[2] * dt]; if (n[1] <= a.floor + .004) { n[1] = a.floor + .004; a.u[1] *= -.28; a.u[0] *= .5; a.u[2] *= .5; a.w *= .4; if (Math.abs(a.u[1]) < .35) { a.rest = 1; a.ph = 0 } } a.p = n; a.ph += a.w * dt } } else if (!h.g.instanceCount) continue; h.sync(this.R.O) }
+  }
+}

@@ -20,6 +20,6 @@ export function innards(c, r, x0, x1, y0, y1, T, live, cond) {
 }
 // On the frame of a door, z towards whoever is about to press it. Returns where its light belongs
 export function doorPlate(g, x, z, key) {
-  const was = g.solid; g.solid = false; g.set(CERAMIC, [.9, .9, .87], { rust: .4, grow: .4, ex: 4 }).slab(x - .062, 1.1, z, x + .062, 1.36, z + .022, .008); g.set(CERAMIC, [.03, .032, .036], LIT(2)).slab(x - .048, 1.125, z + .02, x + .048, 1.335, z + .025, .003); g.solid = was
+  const was = g.solid; g.solid = false; g.tough = true; g.set(CERAMIC, [.9, .9, .87], { rust: .4, grow: .4, ex: 4 }).slab(x - .062, 1.1, z, x + .062, 1.36, z + .022, .008); g.set(CERAMIC, [.03, .032, .036], LIT(2)).slab(x - .048, 1.125, z + .02, x + .048, 1.335, z + .025, .003); g.solid = was; g.tough = false
   const p = g.pt([x, 1.23, z + .027]), e = g.pt([x, 1.23, z + 1.027]); return { p, n: [e[0] - p[0], e[2] - p[2]], key }
 }

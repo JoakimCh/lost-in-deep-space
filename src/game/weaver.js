@@ -4,6 +4,7 @@
 import { M, curve } from '../ship/geo.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
+import { hashf } from '../ship/core.js'
 import { TUBE } from '../ship/tunnels.js'
 import { HOME, HOLE } from '../ship/lair.js'
 const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (a, to) => to + wrap(a - to) // the turn of a that lies closest to `to`
@@ -32,7 +33,7 @@ export class Weavers {
   get list() { return this.h.list }
   add(d) {
     const r = d.room; if (!r?.lair || this.list.length >= 3 || this.list.some(a => a.home === d.id)) return; const s = r.big ? 1 : .5, dead = this.game.save.taken[d.id + ':w']
-    this.list.push({ home: d.id, room: r, o: [...d.org], big: +!!r.big, s, x: d.org[0] + HOME, th: HOLE, hd: 2.2, roll: HOLE, ins: 0, ph: 0, v: 0, st: dead ? 'dead' : 'sit', t: 0, aware: 0, lit: 0, cd: 0, wind: 0, rear: 0, curl: 0, hp: r.big ? 90 : 55, away: 0, p: [0, 0, 0] }); const a = this.list.at(-1); if (dead) { a.th = near(-PI / 2, HOLE); a.x += 1; a.curl = 1; a.lie = 1 } this.spot(a)
+    this.list.push({ home: d.id, room: r, o: [...d.org], big: +!!r.big, s, x: d.org[0] + HOME, th: HOLE, hd: 2.2, roll: HOLE, ins: 0, ph: 0, v: 0, st: dead ? 'dead' : 'sit', t: 0, aware: 0, lit: 0, cd: 0, wind: 0, rear: 0, curl: 0, hp: r.big ? 90 : 55, tries: 0, mad: hashf(r.seed, 213) < .38 && !(r.cy === 26 && r.cz < 40 && r.cz > 0 && r.cx < 24 && r.cx >= 12), away: 0, p: [0, 0, 0] }); const a = this.list.at(-1); if (a.mad) a.hp *= 1.35; if (dead) { a.th = near(-PI / 2, HOLE); a.x += 1; a.curl = 1; a.lie = 1 } this.spot(a)
   }
   // Where the angle puts it, and which way is up for its feet
   spot(a) {
@@ -50,11 +51,14 @@ export class Weavers {
     let best = null, bt = max + 1.1; for (const a of this.list) { if (a.st === 'dead' || a.ins > .7) continue; const n = [0, -Math.sin(a.roll), -Math.cos(a.roll)], c = a.p.map((v, i) => v + n[i] * .18 * a.s), v = c.map((q, i) => q - e[i]), t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; if (t < .1 || t > bt) continue; const off = Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - t * t)); if (off < .3 * a.s + .05 + t * assist) { bt = t; best = { a, t, kind: 'weaver' } } } return best
   }
   hurt(a, dmg) {
-    const G = this.game; if (a.st === 'dead') return; a.hp -= dmg; a.wind = 0; G.audio.hiss(a.p); this.wake(a, 2); if (a.hp > 0) { if (dmg > 10 && (a.sore = (a.sore || 0) + dmg) > 40) { a.sore = 0; this.flee(a, 14) } return }
+    const G = this.game; if (a.st === 'dead') return; a.hp -= dmg; a.wind = 0; G.audio.hiss(a.p); this.wake(a, 2); if (a.hp > 0) { if (!a.mad && dmg > 10 && (a.sore = (a.sore || 0) + dmg) > 40) { a.sore = 0; this.flee(a, 14) } return }
     a.st = 'dead'; a.t = 0; a.th = near(a.th, 0); G.save.taken[a.home + ':w'] = 1; G.audio.screech(a.p, false, true); G.ui.say('It lets go of the wall, and folds its legs in like a hand closing.\nThe silk will stay up for years.', 8)
   }
   kick(a) { const G = this.game; if (G.kt > 0) return; G.kt = .7; G.audio.thud(a.p); G.shake = Math.max(G.shake, .15); this.hurt(a, 14) }
-  see(see) { for (const a of this.list) if (a.st !== 'dead' && a.ins < .5) see(a.p, 1.9, .55, () => ({ label: 'Kick it', sub: 'It does not like the lamp either', f: () => this.kick(a) })); else if (a.st === 'dead' && a.lie) see(a.p, 2, .5, () => ({ label: 'The weaver', f: () => this.game.ui.say('Dry already. It weighs less than the lamp.', 6) })) }
+  see(see) { for (const a of this.list) if (a.st !== 'dead' && a.ins < .5) see(a.p, 1.9, .55, () => ({ label: 'Kick it', sub: a.mad && a.rage ? 'The lamp only makes it worse' : 'It does not like the lamp either', f: () => this.kick(a) })); else if (a.st === 'dead' && a.lie) see(a.p, 2, .5, () => ({ label: 'The weaver', f: () => this.game.ui.say('Dry already. It weighs less than the lamp.', 6) })) }
+  rage(a) { // it rears up at the light instead of backing away from it. That is the sign: run for a fan or a hatch, or have something to hit it with
+    const G = this.game; a.rage = 1; a.show = 1.1; a.wind = 0; G.audio.screech(a.p, false); G.shake = Math.max(G.shake, .2); if (!G.save.felt.weavermad) { G.save.felt.weavermad = 1; G.ui.say('It rises into the light and screams at it. This one is not going back into its hole.', 7) }
+  }
   flee(a, rest) { if (a.st === 'flee' || a.st === 'dead') return; a.st = 'flee'; a.rest = rest; a.wind = 0; this.game.audio.patter(a.p) }
   update(dt, noise) {
     this.numb = Math.max(0, this.numb - dt); if (!this.list.length) return this.h.g.instanceCount && this.h.sync(this.R.O)
@@ -72,15 +76,17 @@ export class Weavers {
       a.lit = Math.max(0, a.lit + (seen ? dt * (l < 4.5 ? 1.25 : .8) : -dt * .35)); let go = null, sp = 0, up = 0
       if (a.st === 'in') { a.ins = Math.min(1, a.ins + dt * 2.5); if (a.t < 0) { if (can && a.aware > 1 && dx > 1.2) a.st = 'hunt'; else if (!can || dx > 5) { a.st = 'sit'; A.click(a.p) } else a.t = 1.5 } }
       else a.ins = Math.max(0, a.ins - dt * 2.5)
-      if (a.st === 'sit') { if (a.lit > 2.4) this.flee(a, 16); else if (a.aware > 1 && can) { a.st = 'hunt'; a.lost = 0; A.patter(a.p); A.hiss(a.p); if (!s.felt.weaver) { s.felt.weaver = 1; G.ui.say('It has felt you walk. Something that lives in the dark will not like the lamp.', 7) } } }
+      if (a.st === 'sit') { if (a.lit > 2.4 && !a.mad) this.flee(a, 16); else if (a.lit > 1.2 && a.mad && can) { a.st = 'hunt'; a.lost = 0 } else if (a.aware > 1 && can) { a.st = 'hunt'; a.lost = 0; A.patter(a.p); A.hiss(a.p); if (!s.felt.weaver) { s.felt.weaver = 1; G.ui.say('It has felt you walk. Something that lives in the dark will not like the lamp.', 7) } } }
       if (a.st === 'hunt') {
         if (can) a.lost = 0; else a.lost = (a.lost || 0) + dt; const reach = a.big ? 1.5 : .95
-        if (a.lit > (a.big ? 2.6 : 2)) { this.flee(a, 22 + a.o[0] % 7); if (!s.felt.weaverlamp) { s.felt.weaverlamp = 1; G.ui.say('It goes backwards, into its hole. Not for long.', 6) } }
+        if (a.mad && a.lit > .9 && !a.rage) this.rage(a) // some of them are past being afraid
+        if (a.show > 0) { a.show -= dt; up = 1; go = [P[0], this.on(a, P)]; if (Math.random() < dt * 5) A.hiss(a.p) }
+        else if (!a.mad && a.lit > (a.big ? 2.6 : 2)) { this.flee(a, 22 + a.o[0] % 7); if (++a.tries > 1) { a.mad = true; a.hp += 25 } if (!s.felt.weaverlamp) { s.felt.weaverlamp = 1; G.ui.say('It goes backwards, into its hole. Not for long.', 6) } }
         else if (a.lost > 3) this.flee(a, 5)
         else if (a.off > 0) { a.off -= dt; go = [a.x + (a.x > P[0] ? 3 : -3), near(a.side > 0 ? 1.35 : PI - 1.35, a.th)]; sp = 2.4 } // after a bite it climbs away
         else if (a.wind > 0) { if ((a.wind -= dt) <= 0) { a.cd = 1.7; if (d3 < reach * 1.2 && can) { A.bite(a.p, false); G.hurt(a.big ? 14 : 9, a.p); this.numb = 5; a.off = 1.3; if (!s.felt.numb) { s.felt.numb = 1; G.ui.say('It has bitten you. Your legs go slow and far away. It passes.', 6) } } } up = 1; go = [P[0], this.on(a, P)] }
-        else if (d3 < reach && a.cd < 0) { a.wind = seen ? .8 : .5; A.hiss(a.p) }
-        else if (can) { const w = this.on(a, P); a.side = Math.cos(w); go = [P[0], dx > 2.4 ? near((a.side > 0 ? .75 : PI - .75) + Math.sin(a.x * .8) * .45, a.th) : w]; sp = (a.big ? 2.7 : 2.05) * (seen ? .28 : 1); if (d3 < reach * .8) sp = 0 }
+        else if (d3 < reach && a.cd < 0) { a.wind = seen && !a.mad ? .8 : .5; A.hiss(a.p) }
+        else if (can) { const w = this.on(a, P); a.side = Math.cos(w); go = [P[0], dx > 2.4 ? near((a.side > 0 ? .75 : PI - .75) + Math.sin(a.x * .8) * .45, a.th) : w]; sp = (a.big ? 2.7 : 2.05) * (a.mad ? a.rage ? 1.12 : 1 : seen ? .28 : 1); if (d3 < reach * .8) sp = 0 }
       } else if (a.st === 'flee') { go = [a.o[0] + HOME, near(HOLE, a.th)]; sp = 3.6; if (Math.abs(go[0] - a.x) < .12 && Math.abs(go[1] - a.th) < .12) { a.st = 'in'; a.t = a.rest; a.lit = 0; a.aware = 0 } }
       if (go && (a.ins < .3 || a.st === 'flee')) { // along the skin of the tube
         const gx = Math.max(a.lo, Math.min(a.hi, go[0])) - a.x, gt = (go[1] - a.th) * R, L = Math.hypot(gx, gt), want = L > .04 ? sp : 0; a.v += (want - a.v) * Math.min(1, dt * 9); if (L > .02) { const h = Math.atan2(-gt, gx), q = Math.min(L, a.v * dt); a.hd += wrap(h - a.hd) * Math.min(1, dt * 8); a.x += gx / L * q; a.th += gt / L * q / R }

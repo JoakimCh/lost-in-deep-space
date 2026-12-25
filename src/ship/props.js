@@ -2,6 +2,8 @@
 import { sysOf, picture, alive } from './screens.js'
 import { M, V, curve } from './geo.js'
 import { text } from './signs.js'
+import { Rng, hash } from './core.js'
+import { bones } from './lair.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER } = M
 const DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], RED = [.9, .25, .18], YEL = [1.2, .85, .25], TEAL = [.55, .85, .8], OLIVE = [.8, .85, .55], COPPER = [1.5, .85, .55]
 
@@ -58,7 +60,7 @@ export function screen(c, x, y, z, w, h, on, tilt = 0, mode) { // mode: picture(
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const u = i / n * 2 - 1, v = j / n * 2 - 1; g.v([u * w / 2, v * h / 2, -.012 + .022 * (1 - (u * u + v * v) / 2)], V.norm([u * .25, v * .25, 1]), i / n, 1 - j / n)
   }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i; g.tri(a, a + 1, a + n + 2); g.tri(a, a + n + 2, a + n + 1) }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i; g.tri(a, a + 1, a + n + 2); g.tri(a, a + n + 2, a + n + 1) } g.pane(n * n)
   g.pop()
   if (on) c.lamp([x, y, z + .25], [.12, .55, .2], 1, 2.5)
 }
@@ -133,10 +135,9 @@ export const PROPS = {
     PROPS.chair(c, r.r(-.2, .4), r.r(.95, 1.3))
   },
   chair(c, x = 0, z = 1) {
-    const { g, r } = c; if (Math.min(c.W, c.D) <= 4) z = Math.min(z, .92); g.push().move(x, 0, z).rotY(r.r(-1.2, 1.2) + 3.14)
-    if (r.chance(.25)) g.move(0, .25, 0).rotX(1.5)
-    g.set(STEEL, DARK, { rust: .7 }).cyl([0, .06, 0], [0, .44, 0], .025); for (let i = 0; i < 5; i++) { const a = i * 1.2566; g.cyl([0, .07, 0], [Math.cos(a) * .27, .03, Math.sin(a) * .27], .018, .014, 6) }
-    g.set(FABRIC, [.5, .42, .36]).box(0, .48, 0, .46, .09, .45, .035); g.box(0, .82, .21, .42, .5, .07, .03); g.set(STEEL, DARK).box(0, .6, .24, .06, .35, .02)
+    const { g, r } = c; if (Math.min(c.W, c.D) <= 4) z = Math.min(z, .92); g.push().move(x, 0, z).rotY(r.r(-1.2, 1.2) + 3.14); const down = r.chance(.25), foot = () => { for (let i = 0; i < 5; i++) { const a = i * 1.2566; g.cyl([0, .07, 0], [Math.cos(a) * .27, .03, Math.sin(a) * .27], .018, .014, 6) } }, top = () => {
+    g.set(STEEL, DARK, { rust: .7 }).cyl([0, .06, 0], [0, .44, 0], .025); g.set(FABRIC, [.5, .42, .36]).box(0, .48, 0, .46, .09, .45, .035); g.box(0, .82, .21, .42, .5, .07, .03); g.set(STEEL, DARK).box(0, .6, .24, .06, .35, .02) }
+    g.set(STEEL, DARK, { rust: .7 }); if (down) { c.part([0, .25, 0], 'tip', () => { g.push().move(0, .25, 0).rotX(1.5); foot(); top(); g.pop() }, { ax: [1, 0, 0], to: -1.5, mv: [0, -.25, 0], name: 'chair' }); g.move(0, .25, 0).rotX(1.5) } else { foot(); c.part([0, 0, 0], 'spin', top, { at: [0, .6, .1], name: 'chair' }) }
     g.hit(0, .4, 0, .35, .8, .35); g.pop()
   },
   console(c) { // sloped control desk with a bank of screens
@@ -189,7 +190,7 @@ export const PROPS = {
     const { g, r } = c; let x = -1.2
     while (x < 1.2) {
       const w = r.r(.6, 1), d = r.r(.6, .9); let y = 0
-      for (let k = r.i(1, 3); k--;) { const h = r.r(.45, .7); g.push().move(x + w / 2, 0, .1 + d / 2).rotY(r.r(-.12, .12)); crate(c, 0, y, 0, w * .95, h, d); g.hit(0, y + h / 2, 0, w, h, d); g.pop(); y += h }
+      for (let k = r.i(1, 3); k--;) { const h = r.r(.45, .7); g.push().move(x + w / 2, 0, .1 + d / 2).rotY(r.r(-.12, .12)); const i0 = g.ni, kind = crate(c, 0, y, 0, w * .95, h, d); g.hit(0, y + h / 2, 0, w, h, d); if (!k && kind === 'wood') c.crates?.push({ r: [i0, g.ni], p: g.pt([0, y, 0]), s: [w, h, d], hit: g.colliders.length - 6 }); g.pop(); y += h }
       if (r.chance(.5)) c.surf([x + w / 2, y + .02, .1 + d / 2]); x += w + r.r(.05, .4)
     }
   },
@@ -198,9 +199,10 @@ export const PROPS = {
     for (let i = 0; i < 6; i++) {
       const x = -1.35 + i * .45, open = r.chance(.3); g.set(STEEL, DARK, { ao: .35, rust: .8 }).slab(x, 0, .04, x + .44, 2, .1, .004)
       g.set(PANEL, c.tint2, { rust: .8 }).slab(x, 0, .04, x + .02, 2, .5, .004).slab(x + .42, 0, .04, x + .44, 2, .5, .004).slab(x, 1.98, .04, x + .44, 2, .5, .004).slab(x, 0, .04, x + .44, .08, .5, .004)
-      g.push().move(x + .02, .08, .5); if (open) g.rotY(-r.r(.5, 2)); g.slab(0, 0, 0, .4, 1.9, .02, .005)
+      const a = open ? r.r(.5, 2) : 0, q = new Rng(hash(c.seed, 208, ...g.pt([x, 0, 0]).map(v => Math.round(v * 20)))), jam = !open && q.chance(.12), id = c.part([x + .02, .08, .5], 'door', () => { g.push().move(x + .02, .08, .5); if (open) g.rotY(-a); g.slab(0, 0, 0, .4, 1.9, .02, .005)
       g.set(STEEL, DARK, { ao: .3 }); for (let k = 0; k < 5; k++) g.slab(.1, 1.5 + k * .045, .018, .3, 1.515 + k * .045, .026, .002)
-      g.set(STEEL).slab(.33, .9, .02, .36, 1.05, .05, .006); g.pop()
+      g.set(STEEL).slab(.33, .9, .02, .36, 1.05, .05, .006); if (jam) g.set(STEEL, [.7, .5, .35], { rust: 1 }).slab(.335, 1.07, .018, .385, 1.11, .034, .003); g.pop() }, { to: open ? a : -1.75, open, jam, at: [x + .24, 1.05, .52], name: 'locker' })
+      if (!open) { const k = q.f(), was = [g.solid, g.rng]; g.solid = false; g.rng = q; g.set(PANEL, c.tint2, { rust: .7 }).slab(x + .02, 1.62, .1, x + .42, 1.635, .46, .002); if (k < .5) g.set(FABRIC, q.pick([[.5, .3, .2], [.35, .45, .5], [.6, .5, .3], [.24, .28, .26]]), { rust: 0 }).box(x + .22, 1.08, .22, .3, .92, .1, .05); if (k > .3 && k < .8) g.set(RUBBER, [1.5, 1.2, .9], { rust: 0 }).slab(x + .07, .08, .16, x + .19, .3, .4, .03).slab(x + .24, .08, .18, x + .36, .3, .42, .03); if (k > .6) g.set(M.PAPER, [1, .92, .78], { rust: 0, ex: q.i(8, 15) }).slab(x + .1, .95, .101, x + .34, 1.27, .104, 0); if (k > .9) bones(g.push().move(x + .22, 1.637, .28), q, false), g.pop(); [g.solid, g.rng] = was; c.stash([x + .22, .32, .3], id, jam) }
       if (open) { g.set(FABRIC, r.pick([[.5, .3, .2], [.35, .45, .5], [.6, .5, .3]])).box(x + .22, 1.1, .2, .3, .9, .1, .05); if (r.chance(.6)) c.surf([x + .22, .12, .3]) }
     }
     g.hit(0, 1, .25, 2.7, 2, .5)
@@ -232,7 +234,8 @@ export const PROPS = {
     const { g, r } = c; g.set(PANEL, c.tint2, { rust: .4 }); g.collide = true; g.slab(-1.2, 0, .02, 1.2, .85, .55, .015); g.collide = false
     g.set(CERAMIC, [.6, .62, .6], { grow: .6 }).slab(-1.22, .85, .02, 1.22, .89, .58, .01)
     for (let i = 0; i < 4; i++) { g.set(PANEL, c.tint2, { rust: .6 }).slab(-1.18 + i * .6, .1, .55, -.62 + i * .6, .82, .575, .008); g.set(STEEL).slab(-.95 + i * .6, .72, .575, -.85 + i * .6, .735, .6, .004) }
-    g.set(PANEL, c.tint2, { rust: .5 }).slab(-1.2, 1.5, .02, 1.2, 2.2, .34, .012); for (let i = 0; i < 4; i++) { g.push().move(-1.18 + i * .6, 1.52, .34); if (r.chance(.3)) g.rotY(-r.r(.4, 1.8)); g.slab(0, 0, 0, .57, .66, .02, .006); g.pop() }
+    g.set(PANEL, c.tint2, { rust: .5 }).slab(-1.2, 1.5, .02, 1.2, 2.2, .06, .006).slab(-1.2, 1.5, .02, 1.2, 1.52, .335, .004).slab(-1.2, 2.18, .02, 1.2, 2.2, .335, .004).slab(-1.18, 1.845, .05, 1.18, 1.857, .3, .002); for (let i = 0; i < 5; i++) g.slab(-1.2 + i * .595, 1.5, .02, -1.18 + i * .595, 2.2, .335, .003)
+    for (let i = 0; i < 4; i++) { const X = -1.18 + i * .6, open = r.chance(.3), a = open ? r.r(.4, 1.8) : 0; g.set(PANEL, c.tint2, { rust: .5 }); const id = c.part([X, 1.52, .34], 'door', () => { g.push().move(X, 1.52, .34); if (open) g.rotY(-a); g.slab(0, 0, 0, .57, .66, .02, .006); g.set(STEEL).slab(.5, .04, .02, .52, .16, .035, .004); g.pop() }, { to: open ? a : -1.75, open, at: [X + .28, 1.82, .36], name: 'cupboard' }), q = new Rng(hash(c.seed, 209, i, ...g.pt([X, 0, 0]).map(v => Math.round(v * 20)))), was = g.solid; g.solid = false; for (let j = 0; j < 4; j++) { const x = X + .09 + j * .125, y = j & 1 ? 1.857 : 1.52, h = q.r(.08, .19), R = q.r(.025, .045), t = q.pick([[.9, .88, .8], [.35, .5, .45], [.75, .4, .22], [.3, .35, .5]]); if (q.chance(.75)) g.set(CERAMIC, t, { rust: .1, grow: .3 }).lathe(x, y, .2, [[0, 0], [R, 0], [R, h * .7], [R * .5, h * .85], [R * .5, h], [0, h]], 12) } g.solid = was; c.stash([X + .3, 1.525, .23], id) }
     clutter(c, 0, .89, .3, 2.2, .4, 8); c.surf([r.r(-.9, .9), .9, .35]); if (r.chance(.5)) c.surf([r.r(-.9, .9), .9, .35])
   },
   galley(c) {
@@ -249,13 +252,13 @@ export const PROPS = {
   },
   toilet(c) {
     const { g, r } = c; for (let i = -1; i <= 1; i += 2) {
-      g.set(CERAMIC, BONE, { grow: .8 }).lathe(i * .8, 0, .42, [[.16, 0], [.13, .1], [.13, .25], [.21, .36], [.23, .4], [.19, .41], [.15, .32], [0, .25]], 20); g.slab(i * .8 - .22, .38, .04, i * .8 + .22, .8, .24, .04); g.hit(i * .8, .3, .35, .45, .6, .6)
+      g.set(CERAMIC, BONE, { grow: .8 }).lathe(i * .8, 0, .42, [[.16, 0], [.13, .1], [.13, .25], [.21, .36], [.23, .4], [.19, .41], [.15, .32], [0, .25]], 20); g.slab(i * .8 - .22, .38, .04, i * .8 + .22, .8, .24, .04); g.hit(i * .8, .3, .35, .45, .6, .6); c.part([i * .8, .6, .3], 'flush')
       pipe(c, [[i * .8, .8, .14], [i * .8, 1.6, .14], [i * .8 + .3, 1.6, .1]], .02, COPPER)
     }
     g.set(PANEL, c.tint2, { rust: .8 }).slab(-.02, 0, .04, .02, 1.9, 1.2, .006); g.hit(0, .9, .6, .06, 1.8, 1.2)
   },
   sink(c) {
-    const { g, r } = c; g.set(CERAMIC, BONE, { grow: .7 }).slab(-.9, .78, .03, .9, .86, .5, .03); for (const x of [-.45, .45]) { g.set(CERAMIC, [.35, .33, .28], { grow: .9 }).cyl([x, .86, .27], [x, .863, .27], .17, .17, 20); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .3 }).tube(curve([[x, .86, .08], [x, 1.02, .1], [x, 1.04, .2], [x, .98, .23]], 8), .013, 8); pipe(c, [[x, .78, .25], [x, .45, .25], [x, .45, .02]], .03) }
+    const { g, r } = c; g.set(CERAMIC, BONE, { grow: .7 }).slab(-.9, .78, .03, .9, .86, .5, .03); for (const x of [-.45, .45]) { g.set(CERAMIC, [.35, .33, .28], { grow: .9 }).cyl([x, .86, .27], [x, .863, .27], .17, .17, 20); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .3 }).tube(curve([[x, .86, .08], [x, 1.02, .1], [x, 1.04, .2], [x, .98, .23]], 8), .013, 8); pipe(c, [[x, .78, .25], [x, .45, .25], [x, .45, .02]], .03); c.part([x, .98, .23], 'tap') }
     g.hit(0, .5, .26, 1.8, .8, .5); g.set(GLOW, [.03, .035, .035], { rust: 0, grow: .8 }).slab(-.85, 1.15, .02, .85, 1.95, .035, .004); if (r.chance(.4)) c.surf([0, .88, .3])
   },
   tank(c) {
@@ -458,14 +461,14 @@ export function eggshell(g, r, x, y, z, s, open = true) {
 }
 function gaugeFlat(c, x, y, z) { const { g } = c; g.set(STEEL, [1.2, 1.2, 1.1], { rust: .3 }).cyl([x, y, z], [x, y + .015, z], .07, .065, 18); g.set(PAPER, [1, 1, .9], { ex: 3 }).cyl([x, y + .015, z], [x, y + .017, z], .055, .055, 18) }
 function crate(c, x, y, z, w, h, d) { // small ones for shelves: a carton or a tin. Big ones: a steel locker, a slatted wooden crate, or a ribbed case
-  const { g, r } = c, was = g.solid; g.solid = false; g.push().move(x, y, z); const W = w / 2, D = d / 2, B = (a, b, e, f, p, q, o) => g.slab(a, b, e, f, p, q, o)
+  let kindOf = ''; const { g, r } = c, was = g.solid; g.solid = false; g.push().move(x, y, z); const W = w / 2, D = d / 2, B = (a, b, e, f, p, q, o) => g.slab(a, b, e, f, p, q, o)
   if (w <= .4 || h < .34) {
     if (r.chance(.6)) { const t = r.pick([[.95, .68, .42], [.8, .58, .38], [1, .8, .55], [.6, .66, .58]]).map(v => v * r.r(.8, 1.05)); g.set(PAPER, t, { rust: 0, ex: 2 }); B(-W * .96, 0, -D * .94, W * .96, h * .96, D * .94, .004); g.set(PAPER, t.map(v => v * .62), { rust: 0, ex: 2 }); B(-.025, h * .55, -D * .95, .025, h * .965, D * .95, .001); g.set(PAPER, [1.05, 1, .85], { rust: 0, ex: r.i(0, 2) }); const u = r.r(-W * .7, W * .2); B(u, h * .2, D * .94, u + .09, h * .2 + .06, D * .945, 0) }
     else { const t = r.pick([OLIVE, [.75, .7, .6], YEL, c.tint2, [.4, .5, .56], [.62, .2, .14]]); g.set(PANEL, t, { rust: .6 }); B(-W * .94, 0, -D * .92, W * .94, h * .7, D * .92, .012); B(-W * .97, h * .7, -D * .95, W * .97, h * .95, D * .95, .014); g.set(STEEL, [1.2, 1.15, 1], { rust: .4 }); B(-.03, h * .58, D * .93, .03, h * .78, D * .99, .003) }
-  } else { const k = r.weighted({ locker: 4, wood: 4, ribbed: 3 }), code = r.pick(['EREB', 'STORE', 'DECK', 'SPARE', 'KEEP', 'HOLD']) + ' ' + r.i(10, 99), tall = Math.min(.1, h * .16)
+  } else { const k = kindOf = r.weighted({ locker: 4, wood: 4, ribbed: 3 }), code = r.pick(['EREB', 'STORE', 'DECK', 'SPARE', 'KEEP', 'HOLD']) + ' ' + r.i(10, 99), tall = Math.min(.1, h * .16)
     if (k === 'locker') { const t = r.pick([OLIVE, OLIVE, [.42, .5, .54], YEL, c.tint2, [.68, .64, .55]]), l = h * .76; g.set(PANEL, t, { rust: .6 }); B(-W * .95, .03, -D * .95, W * .95, l - .008, D * .95, .02); B(-W * .97, l, -D * .97, W * .97, h - .012, D * .97, .025); g.set(STEEL, DARK, { rust: .7 }); for (const a of [-1, 1]) { for (const b of [-1, 1]) for (const e of [0, h - .07]) g.box(a * W * .95, e + .035, b * D * .95, .07, .07, .07, .012); B(a * W * .55 - .03, l - .07, D * .95, a * W * .55 + .03, l + .05, D * .95 + .022, .004); B(a * W * .97 - .012, h * .4, -.09, a * W * .97 + .012, h * .43, .09, .004); g.cyl([a * (W + .025), h * .36, -.07], [a * (W + .025), h * .36, .07], .01, .01, 6) } text(g, code, 0, h * .38, D * .95 + .003, tall, t.map(v => v * .8)) }
     else if (k === 'wood') { const t = [1.35, 1.05, .72].map(v => v * r.r(.75, 1.05)), n = Math.max(3, Math.round(h / .13)), e = h / n; g.set(M.TIMBER, t.map(v => v * .35), { rust: 0 }); B(-W * .9, .02, -D * .9, W * .9, h * .97, D * .9, .002); for (let i = 0; i < n; i++) { g.set(M.TIMBER, t.map(v => v * r.r(.85, 1.1)), { rust: 0 }); B(-W * .97, i * e + .005, D * .9, W * .97, (i + 1) * e - .007, D * .95, .003); B(-W * .97, i * e + .005, -D * .95, W * .97, (i + 1) * e - .007, -D * .9, .003); for (const a of [-1, 1]) B(a * W * .94 - .01, i * e + .005, -D * .93, a * W * .94 + .01, (i + 1) * e - .007, D * .93, .003) }
       for (let i = 0; i < 4; i++) { g.set(M.TIMBER, t.map(v => v * r.r(.85, 1.1)), { rust: 0 }); B(-W * .97, h - .022, -D * .95 + i * D * .475 + .005, W * .97, h, -D * .95 + (i + 1) * D * .475 - .005, .003) } g.set(M.TIMBER, t.map(v => v * .8), { rust: 0 }); for (const a of [-1, 1]) for (const b of [-1, 1]) B(a * W * .86 - .04, 0, b * D * .97 - .014, a * W * .86 + .04, h, b * D * .97 + .014, .004); const L = Math.hypot(W * 1.6, h * .86); g.push().move(0, h / 2, D * .97).rotZ(Math.atan2(h * .8, W * 1.55) * (r.chance(.5) ? 1 : -1)); g.box(0, 0, 0, L * .93, .07, .022, .004); g.pop() }
     else { const t = r.pick([[.2, .22, .24], [.75, .28, .12], [.24, .36, .5], [.8, .62, .2], [.7, .7, .66]]), n = Math.max(3, Math.round(w / .16)); g.set(PANEL, t.map(v => v * .85), { rust: .15 }); B(-W * .92, 0, -D * .92, W * .92, h * .82, D * .92, .03); for (let i = 0; i < n; i++) { const q = -W * .8 + (i + .5) * W * 1.6 / n; for (const b of [-1, 1]) B(q - .022, .04, b * D * .92 - .02, q + .022, h * .8, b * D * .92 + .02, .008) } g.set(PANEL, t, { rust: .15 }); B(-W * .98, h * .82, -D * .98, W * .98, h * .97, D * .98, .025); B(-W * .8, h * .965, -D * .8, W * .8, h, D * .8, .01); g.set(PAPER, [1, .92, .74], { ex: r.i(0, 2) }); const u = r.r(-W * .6, W * .2); B(u, h * .35, D * .92 + .02, u + .15, h * .35 + .11, D * .92 + .024, .001) }
-  } g.pop(); g.solid = was
+  } g.pop(); g.solid = was; return kindOf
 }

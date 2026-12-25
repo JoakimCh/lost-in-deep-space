@@ -119,14 +119,14 @@ function waterGeo(d, low) {
 export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
   const raw = live, home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
   const isLift = room.type === 'lift'; if (isLift) live = true // a cab looks the same on every deck
-  const r = new Rng(room.seed), g = new Geo(r); g.low = density < .6; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
+  const r = new Rng(room.seed), g = new Geo(r).fragile(); g.low = density < .6; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const st = STYLE[room.den ? 'den' : room.type], mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1, bare = room.type === 'core' // bare: nobody ever ran a pipe or hung a cable here
   const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = home ? 'kept' : conditionOf(room), cond = COND[condName], district = isLift ? DISTRICTS.cargo : DISTRICTS[districtOf(sx, room.cy, sz)], tide = levelAt(sx, room.cy, sz); g.place(cond)
   const keypads = []; let sheets = null; const duct = room.type === 'duct', T = duct ? .5 : room.air ? room.big ? .5 : .8 : room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = duct ? room.big ? 3.05 : 1.5 : room.type === 'fanroom' ? 3.7 : big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
   const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25, bridge: 1.2, overlook: 1.4 }[room.type] ?? 1
   const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, (f.growth * lushMul + (room.type === 'garden' || room.type === 'arbor' ? .35 : condName === 'green' ? .42 : 0)) * cond.plants); f.flesh = cond.flesh; f.wet *= cond.wet; return f }
-  const wet = wetRoom(room); let small = 0; const lamps = [], uses = [], turns = [], surfs = [], holes = [], tears = [], pots = [], hung = [], glowBudget = { n: 0 }
+  const wet = wetRoom(room); let small = 0; const lamps = [], uses = [], turns = [], surfs = [], parts = [], stash = [], crates = [], holes = [], tears = [], pots = [], hung = [], glowBudget = { n: 0 }
   const lin = home ? null : liningOf(room, sx, sz, DISTRICTS[districtOf(sx, room.cy, sz)] ? districtOf(sx, room.cy, sz) : '', district.col), ln = new Rng(hash(room.seed, 112)); if (lin) lin.dim = live ? 0 : { kept: .08, worn: .4, green: .6, foul: .95 }[condName]
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = lin ? (r.f(), r.f(), lin.tint) : room.type === 'hearth' ? [.78, .46, .28] : room.type === 'freezer' ? [1.05, 1.15, 1.22] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
@@ -137,6 +137,10 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     use(t, p, data = {}) { const q = { t, p: g.pt(p), n: uses.length, ...data }; if (data.f) { const a = g.pt([0, 0, 0]), b = g.pt(data.f); q.face = Math.atan2(a[0] - b[0], a[2] - b[2]) } uses.push(q) }, // f: which way somebody sitting here looks
     turning(p, f, ax = 'x', v = 1) { const i0 = g.ni, n0 = g.n; f(); if (g.n > n0 && (live || ax === 'y')) { const a = g.pt(p), b = g.pt(ax === 'z' ? [p[0], p[1], p[2] + 1] : [p[0] + 1, p[1], p[2]]); turns.push([i0, n0, g.ni, g.n, a, ax === 'y' ? 'y' : Math.abs(b[0] - a[0]) > .5 ? 'x' : 'z', v]) } }, // f draws something that goes round its x axis at p while the power is on, or round y always
     surf(p) { surfs.push(g.pt(p)) },
+    // A piece he can move: f draws it, p is what it turns about. to: how far (ax: the axis, up if left out), mv: where it goes. open: it stands open as drawn. Stays part of the room until it is touched (game/parts.js)
+    part(p, kind, f, { ax = [0, 1, 0], mv, at = p, ...o } = {}) { const i0 = g.ni, n0 = g.n; f?.(); if (f && g.n === n0) return -1; const a = g.pt(p), w = v => g.pt(p.map((q, i) => q + v[i])).map((q, i) => q - a[i]); return parts.push({ r: f ? [i0, n0, g.ni, g.n] : null, p: a, kind, ax: w(ax), mv: mv ? w(mv) : null, at: g.pt(at), ...o }) - 1 },
+    stash(p, k, sure) { stash.push([g.pt(p), k, sure]) }, // room for a find behind part k
+    crates,
     plant(p, s, kind) { const q = g.pt(p); if (pots.length < 40 && !pots.some(o => Math.hypot(o[0] - q[0], o[2] - q[2]) < .5)) pots.push(q); plant(p, s, kind) }, // somebody waters these
     vine(p, len) { vine(p, len) }
   }
@@ -509,6 +513,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   if (room.page >= 0) items.push({ t: 'note', p: surfs[0] ? [surfs[0][0], surfs[0][1], surfs[0][2] + .08] : g.pt([crossing[0][0], .02, crossing[0][1]]), n: 95, s: 5e6 + room.page }) // a page of somebody's diary
   if (surfs.length && (room.page === 0 && sx === 0 && room.cy === 25 && sz === 2 || TAPED.includes(room.type) && hashf(room.seed, 97) < .07)) { const p = surfs[surfs.length >> 1]; items.push({ t: 'tape', p: [p[0] + .1, p[1], p[2] - .06], n: 94, s: hash(room.seed, 96) % 1e6 }) }
   if (surfs.length && (room.type === 'hydro' || SEEDED.includes(room.type) && hashf(room.seed, 102) < .1)) { const p = surfs[0]; items.push({ t: 'seeds', p: [p[0] - .11, p[1], p[2] + .05], n: 95, s: hash(room.seed, 103) % 1e6 }) }
+  stash.forEach(([p, k, sure], i) => { const f = new Rng(hash(room.seed, 210, i)); if (k >= 0 && f.chance(sure ? 1 : .3)) items.push({ t: f.weighted(sure ? { rounds: 3, meds: 2, battery: 3, fuse: 2, can: 1 } : table), p, n: 200 + i, s: f.i(0, 1e6), shut: k }) })
+  const first = sx === 1 && room.cy === 25 && sz === 2 && room.i === layout(sx, room.cy, sz).rooms.find(q => q.type === 'closet')?.i; if (first || ['closet', 'storage', 'utility', 'workshop', 'works', 'shaftroom'].includes(room.type) && !wet && hashf(room.seed, 211) < .09) items.push({ t: 'crowbar', p: surfs[1] || g.pt([crossing[0][0], .02, crossing[0][1]]), n: 97, s: hash(room.seed, 212) % 1e6 })
   if (room.lair) for (const [i, t] of ['rounds', 'meds', 'battery'].entries()) items.push({ t, p: g.pt([6.2 + i * .75, .02, D / 2 + (i & 1 ? .12 : -.1)]), n: 90 + i, s: hash(room.seed, 204, i) % 1e6 }) // its last visitor carried a bag
   if (surfs.length > 1 && hashf(room.seed, 99) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 
@@ -528,6 +534,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    return { turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, holes, T, doors, facade: room.open && !room.space }
+    const frag = g.shards(); return { frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, holes, T, doors, facade: room.open && !room.space }
   }
 }

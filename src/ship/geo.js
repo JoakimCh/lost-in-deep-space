@@ -208,6 +208,15 @@ export class Geo {
     else for (let i = 0; i < seg; i++) for (let k = 0; k < 2; k++) { const a = base + i * 3 + k; this.tri(a, a + 1, a + 4); this.tri(a, a + 4, a + 3); this.tri(a, a + 4, a + 1); this.tri(a, a + 3, a + 4) }
     this.k[3] = ex; this.kp = pack(this.k); return this
   }
+  // From here on, remember where every lamp, screen and small round thing of china or glass lies, so that it can be broken (game/parts.js). tough: not this one
+  fragile() {
+    this.frag = []; for (const [i, k] of ['box', 'quad', 'cyl', 'lathe', 'blob', 'tube'].entries()) { const f = Geo.prototype[k]; this[k] = function (...a) { const l = this.k[0]; if (this.deep || this.tough || !(l === M.LAMP && i !== 1 || l === M.SCREEN || l === M.CERAMIC && i > 1 && i < 5)) return f.apply(this, a); this.deep = true; const n = this.n, o = this.ni; f.apply(this, a); this.deep = false; if (this.n > n) this.frag.push(l, o, this.ni, n, this.n); return this } }
+    return this
+  }
+  pane(n) { this.frag?.push(M.SCREEN, this.ni - 6 * n, this.ni, 0, this.n); return this } // the last n squares are a screen (n0 is found in shards)
+  shards() { // [layer, i0, i1, n0, n1, lo, hi] of each that is small enough
+    const F = this.frag || [], out = []; for (let k = 0; k < F.length; k += 5) { if (!F[k + 3]) { let m = 1e9; for (let i = F[k + 1]; i < F[k + 2]; i++) m = Math.min(m, this.idx[i]); F[k + 3] = m } const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let v = F[k + 3]; v < F[k + 4]; v++) for (let a = 0; a < 3; a++) { const q = this.pos[v * 3 + a]; if (q < lo[a]) lo[a] = q; if (q > hi[a]) hi[a] = q } const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); if (s > .008 && s < (F[k] === M.CERAMIC ? .36 : F[k] === M.LAMP ? 1.5 : 1.3)) out.push(F[k], F[k + 1], F[k + 2], F[k + 3], F[k + 4], ...lo, ...hi) } return Float64Array.from(out)
+  }
   cut(i0, n0, i1, n1, p) { // take a stretch of what was drawn out as a mesh of its own, origin at p; it leaves nothing behind
     const pos = this.pos.slice(n0 * 3, n1 * 3), idx = Uint32Array.from(this.idx.subarray(i0, i1), i => i - n0); for (let i = 0; i < pos.length; i++) pos[i] -= p[i % 3]; this.idx.fill(0, i0, i1)
     return { pos, nor: this.nor.slice(n0 * 4, n1 * 4), uv: this.uv.slice(n0 * 2, n1 * 2), col: this.col.slice(n0 * 4, n1 * 4), mat: this.mat.slice(n0 * 4, n1 * 4), idx }
