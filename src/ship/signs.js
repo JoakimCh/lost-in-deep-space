@@ -15,7 +15,7 @@ export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0 } = 
   for (let i = 0; i < str.length; i++) quad(x0 + i * w, y0, x0 + (i + 1) * w, y1, str[i])
   g.solid = was; return W
 }
-const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'mall', 'diner', 'ladder', 'pad', 'medbay', 'kitchen', 'galley', 'garden', 'overlook', 'reactor', 'machinehall', 'hold', 'mess', 'library', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
+const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'planetarium', 'mall', 'diner', 'ladder', 'pad', 'medbay', 'kitchen', 'galley', 'garden', 'overlook', 'reactor', 'machinehall', 'hold', 'mess', 'library', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
 // For one corridor: what can be reached through each of its doors, nearest first.
 export function routes(room, doors) {
   const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), adj = new Map(), here = districtOf(sx, room.cy, sz)

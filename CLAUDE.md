@@ -118,3 +118,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Dreams: `src/game/dreams.js`, each once per game, chosen by what he has done. Never a word about why he was left.
 - Mirrors: CERAMIC with `ex: 6`, traced in `mirr()` (lib.js) through the light field, with a soft standing figure `manD()` for himself. `env.ghost` = [x, y, z, strength] is a second figure, seen only in mirrors; `src/game/glass.js` uses it once per game. Never explain it, never add a sound.
 - `drape()` (curtain on rings) and `towel()` in props.js.
+- Wind-up toys: `src/game/windup.js`, placed through `c.balls` with `ps` (spots to try). Microphone in control rooms: `src/game/speak.js`. Both have one unexplained answer in the whole game (`felt.toy`, `felt.paback`).
+- Planetarium: hall type `planetarium`, `src/ship/dome.js` (CERAMIC `ex: 7` is the inside of the dome), sky drawn by `sky9()` in lib.js from `env.dome` (G slots 121-124, stars and lines from 130), run by `src/game/sky.js` (three skies and what the voice says). Seen from inside, so east and west are swapped compared to a map. Nothing may hang from the ceiling in there.

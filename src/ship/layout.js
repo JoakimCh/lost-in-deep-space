@@ -20,7 +20,7 @@ function ladder(sx, sy, sz) {
   return sy & 1 ? { x: 4, z: 6 } : { x: 6, z: 4 }
 }
 // What each part of the ship was proud enough of to give two decks.
-const HALLS = { habitat: ['mess', 'mess', 'library', 'garden', 'drift', 'pool'], farm: ['garden', 'garden', 'mess'], medical: ['garden', 'pool'], science: ['datahall', 'datahall', 'library', 'reactor', 'garden', 'drift'], command: ['datahall', 'library', 'mess'], engineering: ['reactor', 'machinehall', 'machinehall'], cargo: ['hold', 'hold', 'machinehall'] }
+const HALLS = { habitat: ['mess', 'mess', 'library', 'garden', 'drift', 'pool', 'planetarium'], farm: ['garden', 'garden', 'mess'], medical: ['garden', 'pool'], science: ['datahall', 'datahall', 'library', 'reactor', 'garden', 'drift', 'planetarium'], command: ['datahall', 'library', 'mess'], engineering: ['reactor', 'machinehall', 'machinehall'], cargo: ['hold', 'hold', 'machinehall'] }
 // Two-deck hall whose lower deck is even, in one of the four blocks between the streets.
 function hall(sx, sy, sz) {
   if (sy & 1 || inVoid(sz) || !sectorExists(sx, sy + 1, sz) || hashf(sx, sy, sz, 31) > (isTown(sx, sy, sz) ? .92 : .42)) return null
@@ -94,7 +94,7 @@ function makeLayout(sx, sy, sz) {
   if (H) {
     if (sy & 1) { // upper half belongs to the hall below
       for (let b = 0; b < H.d; b++) for (let a = 0; a < H.w; a++) L.grid[at(H.x + a, H.z + b)] = -2
-    } else { let t = new Rng(H.seed).pick(isTown(sx, sy, sz) ? ['cinema', 'mall', 'mall', 'pool'] : HALLS[districtOf(sx, sy, sz)] || ['garden']); if ((t === 'drift' || t === 'pool') && (floodAt(sx, sy, sz) || nestAt(sx, sy, sz))) t = 'mess'; add(t, H.x, H.z, H.w, H.d, { h: 2 }) }
+    } else { let t = new Rng(H.seed).pick(isTown(sx, sy, sz) ? ['cinema', 'mall', 'mall', 'pool', 'planetarium'] : HALLS[districtOf(sx, sy, sz)] || ['garden']); if ((t === 'drift' || t === 'pool' || t === 'planetarium') && (floodAt(sx, sy, sz) || nestAt(sx, sy, sz))) t = 'mess'; add(t, H.x, H.z, H.w, H.d, { h: 2 }) }
   }
   if (isStation(sx, sy, sz)) add('station', 7, 6, 5, 2)
   const lift = liftAt(sx, sz) ? add('lift', 6, 6, 2, 2, { seed: hash(sx, sz, 777) }) : null
@@ -247,7 +247,7 @@ function oddities(L, r, door) {
   if (r.chance(Math.min(1, .35 * OPT.odd))) { const q = leaf.find(fine); if (q) become(q, 0) }
 }
 // One person's five pages: cabin, work, meals, company, and a corner to be alone in. See game/lives.js.
-const PAGES = [['quarters'], ['workshop', 'office', 'lab', 'utility', 'control', 'medbay', 'hydro', 'server', 'laundry', 'storage'], ['galley', 'mess', 'kitchen', 'diner', 'washroom'], ['lounge', 'library', 'school', 'gym', 'chapel', 'garden', 'mall', 'cinema', 'station', 'pool', 'aquarium'], ['closet', 'shaftroom', 'overlook', 'observation', 'storage', 'office']]
+const PAGES = [['quarters'], ['workshop', 'office', 'lab', 'utility', 'control', 'medbay', 'hydro', 'server', 'laundry', 'storage'], ['galley', 'mess', 'kitchen', 'diner', 'washroom'], ['lounge', 'library', 'school', 'gym', 'chapel', 'garden', 'mall', 'cinema', 'station', 'pool', 'aquarium', 'planetarium'], ['closet', 'shaftroom', 'overlook', 'observation', 'storage', 'office']]
 function pages(L, r) {
   if (L.flood || L.nest !== undefined || !(L.sx === 0 && L.sy === 25 && L.sz === 2) && !r.chance(.3)) return
   const left = L.rooms.filter(q => !q.odd && !q.den && !q.sealed && !q.pump && !q.start && !['corridor', 'ladder', 'lift', 'pad', 'bridge', 'freezer', 'duct', 'fanroom'].includes(q.type)); if (left.length < 9) return; r.shuffle(left)
