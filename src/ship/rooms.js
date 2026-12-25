@@ -26,10 +26,11 @@ import { guides } from './modern.js'
 import { litter } from './lair.js'
 import { innards, doorPlate, lightSwitch } from './innards.js'
 import { rail } from './rail.js'
+import { BATH } from './bath.js'
 import { tunnel, TUBE, collar, fanFrame, fanSwitch } from './tunnels.js'
 import { wallscreens } from './screens.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
-const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING }
+const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING, ...BATH }
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
 const TINTS = [[.95, .92, .8], [.62, .72, .68], [.8, .72, .5], [.6, .64, .7], [.74, .56, .44], [.85, .87, .85]]
@@ -84,6 +85,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   diner: [TILE, PANEL, ['warm'], {}, {}],
   cinema: [M.CARPET, PANEL, ['warm'], {}, {}],
   mall: [TILE, PANEL, ['warm'], {}, {}],
+  pool: [TILE, PANEL, ['warm'], {}, {}],
   drift: [PANEL, PANEL, ['warm'], {}, {}],
   lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
   pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
@@ -504,7 +506,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
 
   // ---- loot & hints --------------------------------------------------------------------------
   const lr = new Rng(hash(room.seed, 71)) // own stream: loot must not depend on graphics quality
-  const items = [], table = { drift: { meds: 2, battery: 2, fuse: 2, coil: 2, filter: 2, note: 3 }, corridor: { can: 1, battery: 1 }, galley: { can: 5, bottle: 2 }, kitchen: { can: 5, bottle: 3, coil: 1 }, freezer: { can: 9, meds: 1 }, dock: { battery: 3, fuse: 2, coil: 2, can: 1, filter: 1 }, arbor: { can: 1, bottle: 3, note: 2, filter: 2, meds: 1 }, cargobay: { can: 4, battery: 2, bottle: 2, meds: 1, rounds: 1 }, works: { coil: 3, gasket: 3, fuse: 3 }, diner: { can: 5, bottle: 3 }, cinema: { bottle: 2, can: 1, note: 2 }, mall: { battery: 3, bottle: 2, meds: 1, can: 2, note: 1 }, medbay: { meds: 5, bottle: 1 }, utility: { fuse: 2, filter: 2, coil: 2, gasket: 2 }, engine: { fuse: 2, coil: 2, gasket: 2 }, hydro: { filter: 1, bottle: 1, gasket: 1 }, quarters: { can: 2, battery: 1, note: 2, bottle: 1 }, office: { note: 3, battery: 1 }, control: { fuse: 1, note: 2, battery: 1 }, armory: { rounds: 7, battery: 1, meds: 1 }, brig: { rounds: 2, note: 2, can: 1 }, mess: { can: 4, bottle: 2 }, school: { note: 3, battery: 1 }, library: { note: 4 }, shower: { bottle: 1, gasket: 2 }, laundry: { gasket: 2, coil: 1 }, morgue: { meds: 2, note: 1 }, suitroom: { battery: 3, filter: 2, gasket: 1, rounds: 1 }, gym: { bottle: 2, meds: 1 } }[room.type] || { fuse: 1, filter: 1, coil: 1, gasket: 1, battery: 1, can: 1, note: 1 }
+  const items = [], table = { drift: { meds: 2, battery: 2, fuse: 2, coil: 2, filter: 2, note: 3 }, corridor: { can: 1, battery: 1 }, galley: { can: 5, bottle: 2 }, kitchen: { can: 5, bottle: 3, coil: 1 }, freezer: { can: 9, meds: 1 }, dock: { battery: 3, fuse: 2, coil: 2, can: 1, filter: 1 }, arbor: { can: 1, bottle: 3, note: 2, filter: 2, meds: 1 }, cargobay: { can: 4, battery: 2, bottle: 2, meds: 1, rounds: 1 }, works: { coil: 3, gasket: 3, fuse: 3 }, diner: { can: 5, bottle: 3 }, cinema: { bottle: 2, can: 1, note: 2 }, pool: { bottle: 3, meds: 1, can: 1, note: 1 }, mall: { battery: 3, bottle: 2, meds: 1, can: 2, note: 1 }, medbay: { meds: 5, bottle: 1 }, utility: { fuse: 2, filter: 2, coil: 2, gasket: 2 }, engine: { fuse: 2, coil: 2, gasket: 2 }, hydro: { filter: 1, bottle: 1, gasket: 1 }, quarters: { can: 2, battery: 1, note: 2, bottle: 1 }, office: { note: 3, battery: 1 }, control: { fuse: 1, note: 2, battery: 1 }, armory: { rounds: 7, battery: 1, meds: 1 }, brig: { rounds: 2, note: 2, can: 1 }, mess: { can: 4, bottle: 2 }, school: { note: 3, battery: 1 }, library: { note: 4 }, shower: { bottle: 1, gasket: 2 }, laundry: { gasket: 2, coil: 1 }, morgue: { meds: 2, note: 1 }, suitroom: { battery: 3, filter: 2, gasket: 1, rounds: 1 }, gym: { bottle: 2, meds: 1 } }[room.type] || { fuse: 1, filter: 1, coil: 1, gasket: 1, battery: 1, can: 1, note: 1 }
   lr.shuffle(surfs); for (const p of surfs.slice(0, room.giant ? 8 : 5)) if (lr.chance(.42)) items.push({ t: lr.weighted(table), p, n: items.length, s: lr.i(0, 1e6) })
   const put = (t, k) => { const p = surfs[surfs.length - 1 - k % surfs.length]; if (p) items.push({ t, p: [p[0] + k * .16, p[1], p[2]], n: 90 + k, s: 2 + k }) }
   if (room.type === 'armory' && surfs.length) { put(lr.chance(.72) || (sx === 1 && room.cy === 25) ? 'pistol' : 'smg', 0); put('rounds', 1); if (lr.chance(.5)) put('rounds', 2) } if (room.nest && surfs.length) { put(lr.chance(.3) ? 'smg' : 'rounds', 0); put('rounds', 1); put(lr.pick(['fuse', 'fuse', 'coil', 'filter']), 2); put(lr.pick(['meds', 'fuse', 'battery']), 3) }
@@ -537,6 +539,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    const frag = g.shards(); return { frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, holes, T, doors, facade: room.open && !room.space }
+    const frag = g.shards(); return { frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, holes, T, doors, facade: room.open && !room.space }
   }
 }

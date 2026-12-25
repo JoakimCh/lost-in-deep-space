@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [82, 'The baths', 'Some halls are now baths, with a raised pool: warm and lit, dark and still, or dry with something else in it. Yes, you can get in'],
   [81, 'Light switches', 'Light switches by the doors, fridges, ovens and washing machines that open, and an arm on a ceiling rail that comes down to have a look at you'],
   [80, 'Crowbar', 'A crowbar lies in a closet near where you wake: it breaks lamps, screens, bottles and crates, forces dead doors, and rings on iron. Lockers, cupboards and drawers open, chairs spin, taps run. Some weavers no longer fear the lamp'],
   [79, 'White rooms', 'A few rooms have no door at all: look for a hatch marked UNLISTED inside an air tunnel. Doors have a plate that lights up, and torn walls show circuits, coolant and glowing fibres'],
