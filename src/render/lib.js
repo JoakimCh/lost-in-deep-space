@@ -64,6 +64,9 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   var f = field(N3, Vs, ap); f.flesh = select(0., 1., dirt < -.02); f.wet = f.wet * min(filth * 1.1, 1.25);
   let n1 = textureSampleLevel(N3, Vs, ap * .055, 0.); let n2 = textureSampleLevel(N3, Vs, ap * .27, 0.); let n3 = textureSampleLevel(N3, Vs, ap * 1.37, 0.); let n4 = textureSampleLevel(N3, Vs, ap * 5.1, 0.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(N0.y, 0.); let side = 1. - abs(N0.y);
   let str = textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.); // vertical run-off streaks
+  if (id == 9) { // cloth takes stains from the place it lies in, not from its weave
+    let sq = n1.x * .3 + n2.y * .5 + n3.x * .2 - .5; let k = min(filth, 1.6); alb *= mix(vec3f(1.), vec3f(.52, .42, .30), smoothstep(.0, .10, sq + .05 * k - .06) * .75 * min(k, 1.)); alb *= mix(vec3f(1.), vec3f(.6, .52, .42), smoothstep(.022, .0, abs(sq + .05 * k - .05)) * .6 * min(k, 1.));
+  }
   if (id == 23) { // wallpaper: ground colour and motif, faded, water-stained, and torn where the damp got behind it
     let k = i32(ex) % 4; let m = select(select(select(0., a.b, k == 2), a.g, k == 1), a.r, k == 0); let c2 = select(col.rgb * 1.75 + .06, col.rgb * .42, ex > 3.5); alb = mix(col.rgb, c2, m) * .42 * (.86 + .28 * n2.w);
     let sq = n1.x * .5 + n2.z * .5 - .5 + (n3.x - .5) * .12; let ri = smoothstep(.05, .012, abs(sq - .075)) * .8 + smoothstep(.07, .12, sq) * .35; alb = mix(alb, alb * vec3f(.62, .47, .30), ri * min(filth, 1.));

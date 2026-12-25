@@ -6,7 +6,7 @@ import { PROPS } from './props.js'
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, TIMBER } = M, WOOD = [1.35, 1, .65], O = { rust: .15, grow: .2 }, NEAT = { rust: .3, grow: .2 }, GAY = [[.85, .25, .15], [1.1, .8, .2], [.25, .5, .6], [.35, .55, .3], [1.15, 1.1, .95]]
 const ring = (R, n) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * 6.28318) * R, Math.sin(i / n * 6.28318) * R, 0])
 const spread = (half, step, most = 99) => { const n = Math.max(1, Math.min(most, Math.floor(half * 2 / step) + 1)); return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step) } // evenly along a line
-function skin(g, P) { // a curved sheet through rows of points, seen from both sides
+export function skin(g, P) { // a curved sheet through rows of points, seen from both sides
   const m = P[0].length, dir = (a, b) => { const n = V.cross(a, b), l = V.len(n); return l > 1e-9 ? V.mul(n, 1 / l) : 0 }, all = dir(V.sub(P.at(-1).at(-1), P[0].at(-1)), V.sub(P[0].at(-1), P[0][0])) || [0, 1, 0]; for (const s of [1, -1]) { const base = g.n
     P.forEach((R, i) => R.forEach((p, j) => { const u = V.sub(P[Math.min(P.length - 1, i + 1)][j], P[Math.max(0, i - 1)][j]), w = V.sub(R[Math.min(m - 1, j + 1)], R[Math.max(0, j - 1)]), n = V.mul(dir(u, w) || all, s); g.v(V.add(p, V.mul(n, .006)), n, i * .3, j * .14) }))
     for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < m - 1; j++) { const a = base + i * m + j, b = a + m; if (s > 0) { g.tri(a, b, b + 1); g.tri(a, b + 1, a + 1) } else { g.tri(a, b + 1, b); g.tri(a, a + 1, b + 1) } } }
