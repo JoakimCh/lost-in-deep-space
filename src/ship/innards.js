@@ -23,3 +23,7 @@ export function doorPlate(g, x, z, key) {
   const was = g.solid; g.solid = false; g.tough = true; g.set(CERAMIC, [.9, .9, .87], { rust: .4, grow: .4, ex: 4 }).slab(x - .062, 1.1, z, x + .062, 1.36, z + .022, .008); g.set(CERAMIC, [.03, .032, .036], LIT(2)).slab(x - .048, 1.125, z + .02, x + .048, 1.335, z + .025, .003); g.solid = was; g.tough = false
   const p = g.pt([x, 1.23, z + .027]), e = g.pt([x, 1.23, z + 1.027]); return { p, n: [e[0] - p[0], e[2] - p[2]], key }
 }
+// Beside the door, on the side the handle is. A rocker he can press (game/parts.js, kind 'switch')
+export function lightSwitch(c, x, z) {
+  const { g } = c, was = g.solid; g.solid = false; g.tough = true; g.set(CERAMIC, [.92, .91, .86], { rust: .3, grow: .4, ex: 4 }).slab(x - .038, 1.17, z, x + .038, 1.29, z + .012, .004); g.set(CERAMIC, [.98, .97, .92], LIT(2)).push().move(x, 1.23, z + .012).rotX(.12).slab(-.017, -.034, -.004, .017, .034, .009, .003).pop(); g.set(LAMP, [.3, .5, .36], LIT(1)).slab(x - .004, 1.276, z + .011, x + .004, 1.28, z + .0135, 0); g.solid = was; g.tough = false; c.part([x, 1.23, z + .02], 'switch')
+}
