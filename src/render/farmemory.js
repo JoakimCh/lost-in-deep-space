@@ -26,7 +26,7 @@ fn hollow(p: vec3f) -> vec2f { // distance, material
   let seg = floor(p.x / 48.); let ls = box3(vec3f(md(p.x, 48.) - 24., p.y - 277. + 9. * step(.86, hash2(vec2f(seg, 4.))) * (md(p.x, 48.) - 24.) / 24., abs(az) - 38.), vec3f(20., 1., 2.2)); if (ls < r.x) { r = vec2f(ls, 5.); }
   for (var i = 0; i < 4; i++) { let f = f32(i); let c = vec2f(array<f32, 4>(212., 158., 74., 190.)[i], array<f32, 4>(-82., 79., -84., 86.)[i]); let R = array<f32, 4>(5.5, 3.2, 4., 2.)[i]; var d = length(p.yz - c) - R; let fl = abs(md(p.x + f * 7., 24.) - 12.) - .6; d = min(d, max(d - .6, fl)); let gap = step(.93, hash2(vec2f(floor(p.x / 72.), f + 9.))); if (gap < .5) { if (d < r.x) { r = vec2f(d, 3.); } } }
   // footbridges, matching the ones that can be walked
-  let bx = md(p.x - 22. + 192., 384.) - 192.; let by = md(p.y - 22.5 + 22.5, 45.) - 22.5; if (p.y > 0. && p.y < 270.) { var b = box3(vec3f(bx, by + .3, 0.), vec3f(1.5, .25, 97.)); b = min(b, box3(vec3f(abs(bx) - 1.35, by - 1.08, 0.), vec3f(.05, .05, 97.))); b = min(b, max(box2(vec2f(abs(bx) - 1.4, md(p.z, 8.) - 4.), vec2f(.09)), abs(by - 1.6) - 1.9)); if (b < r.x) { r = vec2f(b, 2.); } }
+  let bx = md(p.x - 22. + 192., 384.) - 192.; let by = md(p.y - 22.5 + 22.5, 45.) - 22.5; if (p.y > 0. && p.y < 270.) { var b = box3(vec3f(bx, by + .3, 0.), vec3f(1.5, .25, 97.)); b = min(b, box3(vec3f(abs(bx) - 1.35, by - 1.08, 0.), vec3f(.05, .05, 97.))); b = min(b, max(box2(vec2f(abs(bx) - 1.4, md(p.z, 8.) - 4.), vec2f(.09)), abs(by - 1.6) - 1.9)); if (abs(md(U.org.x - 22. + 192., 384.) - 192.) < 16. && abs(p.y - U.org.y) < 8.) { b = max(b, 40. - abs(p.z - U.org.z)); } /* the one he stands on is there for real */ if (b < r.x) { r = vec2f(b, 2.); } }
   // things that hang: cables and roots from the ceiling
   { let c = floor(p.xz / vec2f(26., 24.)); let h = hash2(c + 5.); let h2_ = hash2(c + 55.); let l = vec2f(md(p.x, 26.) - 13., md(p.z, 24.) - 12.) + (vec2f(h, h2_) - .5) * 14. + vec2f(sin(p.y * .05 + h * 9.), cos(p.y * .043 + h2_ * 9.)) * 2.4; let len = 60. + h * h * 190.; let R = .18 + pow(h2_, 5.) * 1.7; var d = max(length(l) - R * (1. + .3 * sin(p.y * .4 + h * 20.) * h2_), 281. - len - p.y); if (h > .35) { d *= .8; if (d < r.x) { r = vec2f(d, 4.); } } if (fine > .5 || dot(p - U.org.xyz, p - U.org.xyz) < 20000.) { let b = min(13. - abs(md(p.x, 26.) - 13.), 12. - abs(md(p.z, 24.) - 12.)); r.x = min(r.x, b * 1.7 + select(5., 1.2, fine > .5)); } }
   // fungal towers
@@ -128,14 +128,20 @@ export class FarMemory {
     if (W.n >= this.order.length) { W.w = Math.min(1, W.w + dt * 2); return }
     const back = 1 - this.front; for (let i = 0; i < Math.min(16, this.tpf * 2) && W.n < this.order.length; i++) { const q = this.order[W.n++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...W.org, this.hemi, (q % this.nt) * 128, (q / this.nt | 0) * 128, this.size, W.k, this.mode, 0, ...W.c])); this.pass.go(enc, this.bg[back][i], 16, 16) }
   }
+  // While he walks, the picture is painted from the spot he will have reached by the time it is halfway through being shown. Along the ship only, or on a bridge also across it
+  ahead(p) {
+    const w = this.vel, T = 1.5 * (this.order.length / Math.min(16, this.tpf) * this.beat + .4), fast = Math.hypot(w[0], w[2]) > 7, m = fast ? 40 : 4, d = [w[0] * T, 0, this.hemi ? 0 : w[2] * T], l = Math.hypot(...d); if (l < .3) return [...p]
+    const k = Math.min(1, m / l), z = p[2] + d[2] * k; return [p[0] + d[0] * k, p[1], this.mode < .5 && Math.abs(p[2]) < 94 ? Math.max(-94, Math.min(94, z)) : p[2]]
+  }
   update(enc, p, dt) {
-    if (!this.active) return
+    if (!this.active) { this.at = null; return }
+    { const a = this.at, w = this.vel ||= [0, 0, 0], k = Math.min(1, dt * 5); if (dt > 0) { for (let i = 0; i < 3; i++) { const s = a ? (p[i] - a[i]) / dt : 0; w[i] += ((Math.abs(s) > 40 ? 0 : s) - w[i]) * k } this.at = [...p]; this.beat = (this.beat || dt) + (dt - (this.beat || dt)) * .1 } }
     if (this.aim && this.hemi && this.org[this.front]) { this.busy = false; this.blend = 1; return this.peek(enc, p, dt) } if (this.win) { this.win = null; this.busy = false }
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt * 2.5); if (this.blend < 1) return }
     const back = 1 - this.front, cur = this.org[this.front]
     const still = cur && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < .6 // standing still, the picture is painted again and again from the same spot, a hair to the side each time: the longer he looks, the clearer it gets
     if (this.busy && this.k && !still) this.busy = false
-    if (!this.busy) { if (still && this.looks >= LOOKS) return; this.busy = true; this.next = 0; this.k = still ? this.looks : 0; this.org[back] = still ? [...cur] : [...p]; const q = this.k; this.j = q ? [(q * .754878) % 1 - .5, (q * .56984) % 1 - .5] : [0, 0] }
+    if (!this.busy) { if (still && this.looks >= LOOKS) return; this.busy = true; this.next = 0; this.k = still ? this.looks : 0; this.org[back] = still ? [...cur] : this.ahead(p); const q = this.k; this.j = q ? [(q * .754878) % 1 - .5, (q * .56984) % 1 - .5] : [0, 0] }
     const o = this.org[back]
     for (let i = 0; i < Math.min(16, this.tpf) && this.next < this.order.length; i++) { const k = this.order[this.next++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...o, this.hemi, (k % this.nt) * 128, (k / this.nt | 0) * 128, this.size, 0, this.mode, this.k, ...this.j])); this.pass.go(enc, this.bg[back][i], 16, 16) }
     if (this.next >= this.order.length) { this.busy = false; this.looks = this.k + 1; this.front = back; this.blend = cur ? 0 : 1 }
