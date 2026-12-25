@@ -1,6 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
-  [72, 'Air', 'Ducts, outlets with ribbons that show if the air is on, tall slow fans and the machines that feed them'],
+  [73, 'The ship’s own things', 'Moulded beds and egg chairs, a food printer, a body scanner, ships and stars made of light, and lines of light along the floor'],
+  [72, 'Air', 'Ducts, outlets with ribbons that show if the air is on, and the machines that feed them'],
   [71, 'Computers', 'Each runs its own system now: some have games, some mutter in hex. New flat screens in the walls. Call a robot from the plant care machines'],
   [70, 'Robots', 'Scrubbers, gardeners that water the plants, and welders on the torn walls. They come and go through small hatches'],
   [69, 'Mess halls and schools', 'Rows of tables, a serving counter with the menu, now and then a birthday. Hooks with names, and pictures on a line'],

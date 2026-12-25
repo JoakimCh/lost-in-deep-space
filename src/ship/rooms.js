@@ -22,6 +22,7 @@ import './craft.js'
 import './mess.js'
 import { homes } from './bots.js'
 import { airways } from './vents.js'
+import { guides } from './modern.js'
 import { wallscreens } from './screens.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING }
@@ -34,26 +35,26 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   corridor: [TREAD, PANEL, ['warm', 'cold', 'sodium', 'warm', 'cold', 'red'], {}, {}],
   quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 3, terminal: 2, shelf: 1, sofa: 1, mural: .5 }, { table: 1 }],
   washroom: [TILE, TILE, ['cold', 'green'], { sink: 1.6, vanity: 1.6, toilet: 3, tub: 1.6, water: .7, pipes: .6 }, {}],
-  galley: [TILE, PANEL, ['warm', 'cold'], { galley: 5, cabinet: 2, water: 2, shelf: 1 }, { table: 3 }],
-  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.6, piano: .8, bar: 1, telly: .9, fishbowl: .9, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
+  galley: [TILE, PANEL, ['warm', 'cold'], { galley: 5, cabinet: 2, water: 2, shelf: 1, printer: 1.6 }, { table: 3 }],
+  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
   closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
   shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], { pipes: 5, breaker: 2, tank: 1 }, {}],
   storage: [TREAD, STEEL, ['sodium', 'cold'], { crates: 5, shelf: 4, lockers: 1 }, { crates: 3 }],
-  utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], { machine: 5, pipes: 4, tank: 3, breaker: 2, water: 1, bigfan: 3.5, airbox: 3 }, { engine: 1, handler: 1.6 }],
-  medbay: [TILE, TILE, ['cold', 'cold', 'green'], { medbed: 4, cabinet: 2.4, sink: 1, terminal: .8, xray: 1.1, bones: 1 }, {}],
-  lab: [TILE, PANEL, ['cold', 'green'], { cabinet: 4, terminal: 2, rack: 1, tank: 2, hydro: 1 }, { table: 2 }],
-  office: [PANEL, PANEL, ['warm', 'cold'], { terminal: 5, shelf: 2, lockers: 1, sofa: 1, mural: .4 }, { table: 1 }],
-  engine: [GRATE, STEEL, ['sodium', 'red', 'warm'], { bigfan: 1.5, airbox: 1, machine: 4, pipes: 4, tank: 3, console: 1, breaker: 1 }, { engine: 5 }],
+  utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], { machine: 5, pipes: 4, tank: 3, breaker: 2, water: 1, airbox: 3 }, { engine: 1, handler: 1.6 }],
+  medbay: [TILE, TILE, ['cold', 'cold', 'green'], { medbed: 3, scanner: 2, cabinet: 2.4, sink: 1, terminal: .8, xray: 1.1, bones: 1 }, {}],
+  lab: [TILE, PANEL, ['cold', 'green'], { cabinet: 4, terminal: 2, rack: 1, tank: 2, hydro: 1, scanner: .7 }, { table: 2 }],
+  office: [PANEL, PANEL, ['warm', 'cold'], { terminal: 5, shelf: 2, lockers: 1, sofa: .7, eggs: 1.2, mural: .4 }, { table: 1, holo: 1 }],
+  engine: [GRATE, STEEL, ['sodium', 'red', 'warm'], { airbox: 1, machine: 4, pipes: 4, tank: 3, console: 1, breaker: 1 }, { engine: 5 }],
   workshop: [TREAD, PANEL, ['warm', 'cold'], { workbench: 5, shelf: 2, lockers: 1, crates: 2, breaker: 1 }, { table: 1, crates: 1 }],
-  control: [PANEL, PANEL, ['green', 'cold', 'red'], { console: 6, rack: 3, terminal: 1 }, {}],
+  control: [PANEL, PANEL, ['green', 'cold', 'red'], { console: 6, rack: 3, terminal: 1 }, { holo: 1 }],
   server: [GRATE, STEEL, ['cold', 'green', 'red'], { airbox: 1.2, rack: 7, console: 1, breaker: 1 }, { rack: 3 }],
   hydro: [GRATE, PANEL, ['cold', 'green', 'warm'], { hydro: 7, tank: 1, water: 1, pipes: 1 }, { hydro2: 3 }],
   ladder: [GRATE, STEEL, ['red', 'sodium', 'green'], {}, {}],
   overlook: [TREAD, PANEL, ['sodium', 'warm'], { console: 1, crates: 1, sofa: 1 }, {}],
-  observation: [PANEL, PANEL, ['sodium', 'green'], { sofa: 3, console: 2 }, {}],
+  observation: [PANEL, PANEL, ['sodium', 'green'], { sofa: 2, eggs: 2, console: 2 }, { holo: 1 }],
   bridge: [GRATE, STEEL, ['sodium', 'warm'], {}, {}],
   reactor: [GRATE, STEEL, ['green', 'red'], { machine: 3, pipes: 4, console: 2, tank: 2 }, { reactor: 1 }],
-  machinehall: [GRATE, STEEL, ['sodium', 'warm'], { bigfan: 2, machine: 4, pipes: 3, tank: 3, breaker: 1 }, { engine: 1 }],
+  machinehall: [GRATE, STEEL, ['sodium', 'warm'], { machine: 4, pipes: 3, tank: 3, breaker: 1 }, { engine: 1 }],
   hold: [TREAD, STEEL, ['sodium', 'cold'], { crates: 4, shelf: 2, lockers: 1, terminal: .5 }, { containers: 1 }],
   garden: [DIRT, PANEL, ['cold', 'warm'], { hydro: 2, pipes: 1, tank: 1 }, { tree: 1 }],
   station: [TREAD, PANEL, ['cold', 'warm'], {}, {}],
@@ -80,13 +81,13 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
   pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
   chapel: [PANEL, PANEL, ['warm', 'sodium'], { plates: 1, shelf: .6, sofa: .5 }, { pew: 1 }],
-  mess: [TILE, PANEL, ['warm', 'cold'], { water: .7, frames: 1, trolley: .8, cabinet: .5, mural: .3 }, {}],
+  mess: [TILE, PANEL, ['warm', 'cold'], { water: .7, printer: 1, frames: 1, trolley: .8, cabinet: .5, mural: .3 }, {}],
   den: [TREAD, STEEL, ['warm'], { shelf: 2, crates: 1 }, {}],
   school: [PANEL, PANEL, ['warm', 'cold'], { cubbies: 1, nature: 1, gallery: 1.4, bookshelf: .7, shelf: .4 }, { schooldesk: 1 }],
-  library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bookshelf: 8, sofa: 1, terminal: 1 }, { table: 2, sofa: 1 }],
+  library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bookshelf: 8, sofa: .6, eggs: .8, terminal: 1 }, { table: 2, sofa: 1 }],
   gym: [TREAD, PANEL, ['cold', 'warm'], { weights: 3, treadmill: 3, lockers: 1 }, {}],
   shower: [TILE, TILE, ['cold', 'green'], { stall: 6, sink: 1, lockers: 1 }, {}],
-  laundry: [TILE, PANEL, ['cold', 'sodium'], { bigfan: .5, washers: 6, shelf: 1, sink: 1 }, {}],
+  laundry: [TILE, PANEL, ['cold', 'sodium'], { washers: 6, shelf: 1, sink: 1 }, {}],
   armory: [TREAD, STEEL, ['red', 'cold'], { gunrack: 5, lockers: 2, crates: 1 }, { crates: 1 }],
   brig: [TREAD, STEEL, ['cold', 'red'], { cell: 6, terminal: 1 }, {}],
   morgue: [TILE, TILE, ['cold'], { drawers: 5, medbed: 1, sink: 1 }, {}],
@@ -97,7 +98,8 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 const POSTERS = { corridor: [.035, [9, 10, 11, 12, 13, 13, 14]], quarters: [.12, [10, 11, 13, 15, 15]], lounge: [.09, [8, 9, 10, 11, 13]], mess: [.14, [9, 10, 11, 14]], galley: [.08, [11, 14, 14]], kitchen: [.05, [11, 14]], diner: [.12, [10, 11, 9]], school: [.14, [15, 15, 13, 14]], gym: [.06, [11, 14]], laundry: [.1, [9, 9, 11, 14]], office: [.1, [8, 12, 13, 15]], washroom: [.08, [14]], shower: [.08, [14]], station: [.14, [12, 12, 10, 13, 9]], cinema: [.12, [10]], workshop: [.08, [10, 11, 15]], medbay: [.08, [14, 15]], library: [.06, [8, 13]] }
 const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55, .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]] // below, above
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
-const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'bigfan', 'airbox']) // one of a kind: where one hangs already, something else is chosen
+const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
+const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
 
@@ -389,7 +391,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const mine = room.type === 'quarters' && !room.start && !room.den && !room.nest ? cabinOf(room.seed, new Rng(hash(room.seed, 131))) : null; c.who = [hash(room.seed, 132), hash(room.seed, 133)]
     let k = 0
     let settled = false; const settle = (side, u) => { settled = true; inWall(side, () => { g.push().move(u, 0, T); const was = [c.r, g.rng]; c.r = g.rng = new Rng(hash(room.seed, 89)); homeWall(c, home); [c.r, g.rng] = was; g.pop() }) }, blank = home && new Geo(r) // what stood there is still drawn, into nothing, so the dice fall the same for the rest
-    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); for (let q = 0; q < 6 && ONCE.has(name) && slots.some(o => o[2] === name); q++) name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (mine) name = k < 5 ? mine[k] : r.pick(['bookshelf', 'sofa']); if (home && k && !settled && name !== 'bunk' && name !== 'sofa' && name !== 'single' && (name !== 'hobby' || slots.length < 3)) { settle(side, u); PROPS[name]({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock', closet: 'secret', chapel: 'candles', mess: 'counter' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : name === 'sofa' && room.type === 'observation' ? { ...c, use: (t, p) => c.use('seat', p, { what: 'view', f: [0, 0, 1] }) } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++; slot[2] ||= name }
+    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); for (let q = 0; q < 6 && ONCE.has(name) && slots.some(o => o[2] === name); q++) name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (mine) name = k < 5 ? mine[k] : r.pick(['bookshelf', 'sofa']); if (room.type === 'quarters' && (name === 'bunk' || name === 'single') && hashf(room.seed, 146) < .28) name = 'sleeper'; if (home && k && !settled && name !== 'bunk' && name !== 'sofa' && name !== 'single' && name !== 'sleeper' && (name !== 'hobby' || slots.length < 3)) { settle(side, u); PROPS[name]({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock', closet: 'secret', chapel: 'candles', mess: 'counter' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (DEEP[name] && Math.min(W, D) <= 4 && k && slots.some(([s2, u2, n2]) => DEEP[n2] && s2 !== side && (s2[0] !== side[0] || Math.abs((side[0] === 'x' ? D : W) - u2 - u) < 2.2))) name = DEEP[name]; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : name === 'sofa' && room.type === 'observation' ? { ...c, use: (t, p) => c.use('seat', p, { what: 'view', f: [0, 0, 1] }) } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++; slot[2] ||= name }
     if (home && !settled) { const q = slots.find(q => !q[2]); if (q) settle(...q) }
     if (room.main) { // structure you can count: a pressure frame every eight metres, numbered from the stern
       const X = room.along === 'x', L = X ? W : D, base = (X ? room.cx + 83 * 12 : room.cz + 7 * 12) * CELL
@@ -409,7 +411,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       const name = r.weighted(cp)
       if (name === 'pad') { g.push().move(W / 2, 0, D / 2).rotY(r.i(0, 3) * 1.5708); PROPS.pad(c); g.pop() } else if (name === 'reactor') { g.push().move(W / 2, 0, D / 2); PROPS.reactor(c, Math.min(W, D) / 9); g.pop() } else if (name === 'tree') { const x = W / 2 + r.r(-1, 1), z = D / 2 + r.r(-1, 1); tree(x, z, H); if (room.type === 'garden' && condName !== 'foul') yard(c, g, room, x, z, W, D) } 
       else if (name === 'engine') { const X = W >= D; for (let q = -1; q <= 1; q += 2) if (Math.min(W, D) >= 14 || q < 0) { g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(1.5708); g.move(0, 0, Math.min(W, D) >= 14 ? q * 2.6 : 0); const eL = Math.max(3, Math.max(W, D) - 6.5), eR = big ? 1.5 : Math.min(1, (Math.min(W, D) - 5) / 3); PROPS.engine(c, eL, eR); const gr = g.rng, cr = c.r; g.rng = c.r = new Rng(hash(room.seed, 118)); engineroom({ c, g, r: c.r, H }, eL, eR, q < 0); g.rng = gr; c.r = cr; g.pop() } }
-      else for (const [x, z] of cells) if (r.chance(big ? .85 : .6)) { g.push().move(x, 0, z).rotY(r.i(0, 3) * 1.5708 + r.r(-.06, .06)); if (name === 'hydro2') PROPS.hydro({ ...c }); else if (name === 'sofa') PROPS.sofa(c); else if (name === 'crates' || name === 'rack') g.move(0, 0, -.4), PROPS[name](c); else PROPS[name](c); g.pop() }
+      else for (const [x, z] of name === 'holo' ? [[W / 2, D / 2]] : cells) if (name === 'holo' || r.chance(big ? .85 : .6)) { g.push().move(x, 0, z).rotY(r.i(0, 3) * 1.5708 + r.r(-.06, .06)); if (name === 'hydro2') PROPS.hydro({ ...c }); else if (name === 'sofa') PROPS.sofa(c); else if (name === 'crates' || name === 'rack') g.move(0, 0, -.4), PROPS[name](c); else PROPS[name](c); g.pop() }
     }
     if (big && (room.type === 'mess' || room.type === 'library')) { // low pendants under a high ceiling, and the name in letters a metre tall
       const col = LAMPCOL[st[2][0]]; for (let z = 4; z < D - 2; z += 4) for (let x = 4; x < W - 2; x += 4) { const y = 3 + r.r(-.05, .05), s = c.lampState(.7), a = r.chance(.12) ? r.r(-.3, .3) : 0; g.solid = false; g.set(STEEL, [.6, .6, .6], { rust: .6 }).cyl([x, y + .3, z], [x + a, H, z], .012, .012, 6, false); g.set(PANEL, accent, { rust: .6 }).lathe(x, y, z, [[.42, 0], [.4, .05], [.14, .24], [.05, .32], [0, .32]], 26); g.set(PANEL, [1.1, 1.05, .95], { rust: .2 }).lathe(x, y - .004, z, [[0, .24], [.12, .23], [.39, .04], [.42, 0]], 26); g.set(LAMP, s ? col : [.09, .085, .08], { ex: s }).blob(x, y + .1, z, .07, .08, .07, 12, 0); g.solid = true; if ((x + z) % 8 === 0) c.lamp([x, y - .12, z], col.map(v => v * 1.6), s, 9) }
@@ -477,6 +479,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
 
   { const ok = tears.filter(t => !plates.some(([o, l]) => Math.hypot(o[0] - t.p[0], o[2] - t.p[2]) < l + .1) && !uses.some(u => Math.hypot(u.p[0] - t.p[0], u.p[2] - t.p[2]) < 1.3)); tears.length = 0; tears.push(...ok) } // a welder does not climb about on the signs
+  guides({ c, g, room, T, sides, inWall, wet, cond: condName, live })
   airways({ c, g, room, W, D, H, T, big, fitted: lin && !corr && !big, inWall, sides, wet, cond: condName, plates })
   wallscreens({ c, g, room, W, D, T, inWall, wet, cond: condName, tears, uses, hung, plates, slots })
   const hatches = homes({ c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears, uses })

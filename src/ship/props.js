@@ -133,7 +133,7 @@ export const PROPS = {
     PROPS.chair(c, r.r(-.2, .4), r.r(.95, 1.3))
   },
   chair(c, x = 0, z = 1) {
-    const { g, r } = c; g.push().move(x, 0, z).rotY(r.r(-1.2, 1.2) + 3.14)
+    const { g, r } = c; if (Math.min(c.W, c.D) <= 4) z = Math.min(z, .92); g.push().move(x, 0, z).rotY(r.r(-1.2, 1.2) + 3.14)
     if (r.chance(.25)) g.move(0, .25, 0).rotX(1.5)
     g.set(STEEL, DARK, { rust: .7 }).cyl([0, .06, 0], [0, .44, 0], .025); for (let i = 0; i < 5; i++) { const a = i * 1.2566; g.cyl([0, .07, 0], [Math.cos(a) * .27, .03, Math.sin(a) * .27], .018, .014, 6) }
     g.set(FABRIC, [.5, .42, .36]).box(0, .48, 0, .46, .09, .45, .035); g.box(0, .82, .21, .42, .5, .07, .03); g.set(STEEL, DARK).box(0, .6, .24, .06, .35, .02)
