@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [101, 'Shop windows, space suits, washrooms', 'Every shop in the arcade shows what it sells. Proper pressure suits hang in the airlocks, washrooms have cubicles with doors that move, the model room has a real model of the ship, and tools instead of kitchens in the big halls'],
   [100, 'Surfaces you can believe', 'Rust lies flat on the decks and follows the welds, well-kept rooms have smooth paint, damp wood has gone brown and rotten (see the benches and boardwalks in the gardens), and nobody has cleaned most of the pools'],
   [99, 'The welding robot gets around', 'It welds for a few seconds, then climbs along the wall to the next torn spot, over doors and past cupboards, or stops somewhere for a look. Listen for the crackle where a wall is torn open'],
   [98, 'Kitchen ovens made of steel again', 'In overgrown kitchens the ovens, hoods and counters were hidden under moss. Now they are rusty and stained steel, with only a little green'],

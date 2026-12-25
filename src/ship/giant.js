@@ -51,7 +51,7 @@ function ship(k, col, name, state) { // state: whole, or stripped to the frames 
 function common(k, mid) { // what all of them share: the window light, masts, markings, things along the walls
   const { c, g, r, W, D, T } = k, clear = catwalk(k); for (const f of [.27, .73]) c.lamp([W * f, 8, D - 2.4], [2.2, 3, 4.4], 1, 28); flood(k, W - 3.2, D * .45, -Math.PI / 2, 1); flood(k, 3.2, D * .5, Math.PI / 2, 1); k.room.type === 'dock' ? flood(k, W * r.pick([.4, .6]), D - 1.5, Math.PI) : flood(k, k.mast ?? W * r.pick([.42, .6]), 2.9, 0, 1)
   g.solid = false; g.set(PANEL, YEL, { rust: .8, grow: .5 }); const [x0, x1, z0, z1] = mid; for (const z of [z0, z1]) g.slab(x0, 0, z - .06, x1, .008, z + .06, .002); for (const x of [x0, x1]) g.slab(x - .06, 0, z0, x + .06, .008, z1, .002); g.solid = true
-  let i = 0; k.each((u, j, side) => { const w = side === k.innerSide; if (side === k.hull || w && clear && !clear(u)) return; const t = [PROPS.lockers, PROPS.workbench, PROPS.shelf, PROPS.breaker, PROPS.crates, PROPS.cabinet, PROPS.pipes, PROPS.workbench][i++ % 8]; if (r.chance(.72)) t(c) })
+  let i = 0; k.each((u, j, side) => { const w = side === k.innerSide; if (side === k.hull || w && clear && !clear(u)) return; const t = [PROPS.lockers, PROPS.workbench, PROPS.shelf, PROPS.breaker, PROPS.crates, PROPS.toolchest, PROPS.pipes, PROPS.workbench][i++ % 8]; if (r.chance(.72)) t(c) })
 }
 
 const bend = (P, n) => { // smooth line through three or four points
