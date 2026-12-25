@@ -18,7 +18,7 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 ## More to discover
 - **Lives in the rooms** (built: `src/game/lives.js`). Follow one crew member through cabin, workplace, notes and locker. Personal stories only, nothing about why he was left asleep.
 - **Spacewalks.** (The owner likes this, but not for now.) Suit up at an airlock and cross the hull to sections that cannot be reached from inside. Near silence, breathing, stars.
-- **Zero-gravity sections.** Float through rooms of drifting objects and water drops.
+- **Zero-gravity sections.** Float through rooms of drifting objects and water drops. *(Built: the flying hall.)*
 - **The great garden** (built: `arbor` in giant.js). A rare, huge, overgrown hall with its own rain. Somewhere beautiful to rest.
 
 ## Atmosphere

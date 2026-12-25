@@ -16,6 +16,7 @@ import { devPanel, standIn, cap } from './dev.js'
 import { specials } from './term.js'
 import { LOOKS, CALLS, ENTER, DRAWINGS, note, lastLogin, map, person } from './lore.js'
 import { Tape, TAPES } from './tapes.js'
+import { Drift } from './drift.js'
 import { Ears } from './hear.js'
 import { pencil, keep, book } from './sketch.js'
 import { page, PAGE } from './lives.js'
@@ -284,7 +285,7 @@ export class Game {
       for (const [k, lim, m] of [['food', 20, 'You are hungry. Something small is scratching behind the panels.'], ['water', 20, 'Your tongue sticks to your teeth.'], ['warmth', 20, 'You cannot feel your fingers. The heat has gone out of the deck.'], ['rest', 15, 'You read the same sign three times. You need a bunk.']]) { const key = '_' + k; if (s[k] < lim && !this[key]) { this[key] = 1; this.ui.say(m) } else if (s[k] > lim + 15) this[key] = 0 }
     } else this.ui.target(null)
     const snd = deep > .05 && this.pl.moving > .4 ? 1.2 : this.pl.crouch ? .25 : this.pl.moving > 2.5 ? 1.5 : this.pl.moving > .4 ? .8 : .3; if (!this.paused) this.brood.update(dt, snd); this.arms.update(this.paused ? 0 : dt)
-    ;(this.ears ||= new Ears(this)).update(dt, this.paused || cur?.type === 'quiet'); if (this.tape && !this.tape.run()) this.tape = null; this.rain.update(this.paused ? 0 : dt, cur); if (!this.paused) this.insects.update(dt, snd, this.lampOn ? p => this.beamHits(p) : null, this.lampOn, this.brood.danger)
+    ;(this.adrift ||= new Drift(R, w)).update(this.paused ? 0 : dt, cur, P, this.pl.h);(this.ears ||= new Ears(this)).update(dt, this.paused || cur?.type === 'quiet'); if (this.tape && !this.tape.run()) this.tape = null; this.rain.update(this.paused ? 0 : dt, cur); if (!this.paused) this.insects.update(dt, snd, this.lampOn ? p => this.beamHits(p) : null, this.lampOn, this.brood.danger)
     this.ui.vitals(s); this.ui.state(this.lampOn, !!this.pl.crouch); this.fauna.update(dt, this.pl.crouch ? .25 : this.pl.moving > 2.5 ? 1.3 : this.pl.moving > .4 ? .8 : .35, p => this.beamHits(p))
     // lamp held low in the right hand; its bounce is one virtual light where the beam lands
     const d = this.pl.dir(), fl = R.flash, c = R.camera.position, cy = Math.cos(this.pl.yaw), sy = Math.sin(this.pl.yaw); this.ld ||= [...d]; for (let i = 0; i < 3; i++) this.ld[i] += (d[i] - this.ld[i]) * Math.min(1, dt * 14); fl.pos.set(c.x + cy * .2, c.y - .24, c.z - sy * .2); fl.dir.set(...this.ld).normalize(); const tgt = this.lampOn ? (s.lamp > 0 ? 23 * Math.min(1, .25 + s.lamp / 20) * (this.near ?? 1) : 2.5) : 0; fl.power += (tgt - fl.power) * Math.min(1, dt * 18); if (fl.power < .05) fl.power = 0

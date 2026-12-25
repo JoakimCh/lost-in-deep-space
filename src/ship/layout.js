@@ -20,7 +20,7 @@ function ladder(sx, sy, sz) {
   return sy & 1 ? { x: 4, z: 6 } : { x: 6, z: 4 }
 }
 // What each part of the ship was proud enough of to give two decks.
-const HALLS = { habitat: ['mess', 'mess', 'library', 'garden'], farm: ['garden', 'garden', 'mess'], medical: ['garden'], science: ['datahall', 'datahall', 'library', 'reactor', 'garden'], command: ['datahall', 'library', 'mess'], engineering: ['reactor', 'machinehall', 'machinehall'], cargo: ['hold', 'hold', 'machinehall'] }
+const HALLS = { habitat: ['mess', 'mess', 'library', 'garden', 'drift'], farm: ['garden', 'garden', 'mess'], medical: ['garden'], science: ['datahall', 'datahall', 'library', 'reactor', 'garden', 'drift'], command: ['datahall', 'library', 'mess'], engineering: ['reactor', 'machinehall', 'machinehall'], cargo: ['hold', 'hold', 'machinehall'] }
 // Two-deck hall whose lower deck is even, in one of the four blocks between the streets.
 function hall(sx, sy, sz) {
   if (sy & 1 || inVoid(sz) || !sectorExists(sx, sy + 1, sz) || hashf(sx, sy, sz, 31) > (isTown(sx, sy, sz) ? .92 : .42)) return null
@@ -93,7 +93,7 @@ function makeLayout(sx, sy, sz) {
   if (H) {
     if (sy & 1) { // upper half belongs to the hall below
       for (let b = 0; b < H.d; b++) for (let a = 0; a < H.w; a++) L.grid[at(H.x + a, H.z + b)] = -2
-    } else add(new Rng(H.seed).pick(isTown(sx, sy, sz) ? ['cinema', 'mall', 'mall'] : HALLS[districtOf(sx, sy, sz)] || ['garden']), H.x, H.z, H.w, H.d, { h: 2 })
+    } else { let t = new Rng(H.seed).pick(isTown(sx, sy, sz) ? ['cinema', 'mall', 'mall'] : HALLS[districtOf(sx, sy, sz)] || ['garden']); if (t === 'drift' && (floodAt(sx, sy, sz) || nestAt(sx, sy, sz))) t = 'mess'; add(t, H.x, H.z, H.w, H.d, { h: 2 }) }
   }
   if (isStation(sx, sy, sz)) add('station', 7, 6, 5, 2)
   const lift = liftAt(sx, sz) ? add('lift', 6, 6, 2, 2, { seed: hash(sx, sz, 777) }) : null

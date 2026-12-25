@@ -1,6 +1,6 @@
 // Loose notes by the kind of room they lie in. {n} becomes somebody's name. Small lives, told sideways: no reason why he was left asleep, no accident, no
 // decision about him, and nothing that tells the player what to do unless the writer would have.
-export const PLACE = { quarters: 'home', lounge: 'home', washroom: 'home', shower: 'home', laundry: 'home', gym: 'home', hearth: 'home', den: 'home', galley: 'food', kitchen: 'food', mess: 'food', diner: 'food', freezer: 'food', hydro: 'grow', garden: 'grow', arbor: 'grow', utility: 'work', engine: 'work', workshop: 'work', reactor: 'work', machinehall: 'work', works: 'work', dock: 'work', shaftroom: 'work', valves: 'work', storage: 'store', closet: 'store', cargobay: 'store', hold: 'store', armory: 'store', control: 'think', server: 'think', datahall: 'think', office: 'think', lab: 'think', library: 'think', school: 'think', clockroom: 'think', phones: 'think', medbay: 'care', cryo: 'care', morgue: 'care', chapel: 'care', overlook: 'view', observation: 'view', station: 'view', bridge: 'view', lift: 'view', cinema: 'town', mall: 'town' }
+export const PLACE = { quarters: 'home', lounge: 'home', washroom: 'home', shower: 'home', laundry: 'home', gym: 'home', hearth: 'home', den: 'home', galley: 'food', kitchen: 'food', mess: 'food', diner: 'food', freezer: 'food', hydro: 'grow', garden: 'grow', arbor: 'grow', utility: 'work', engine: 'work', workshop: 'work', reactor: 'work', machinehall: 'work', works: 'work', dock: 'work', shaftroom: 'work', valves: 'work', storage: 'store', closet: 'store', cargobay: 'store', hold: 'store', armory: 'store', control: 'think', server: 'think', datahall: 'think', office: 'think', lab: 'think', library: 'think', school: 'think', clockroom: 'think', phones: 'think', medbay: 'care', cryo: 'care', morgue: 'care', chapel: 'care', overlook: 'view', observation: 'view', station: 'view', bridge: 'view', lift: 'view', drift: 'town', cinema: 'town', mall: 'town' }
 export const NOTES = {
   home: [
     'The person below me snores in threes. When it stopped I lay awake for a week, and then I asked to be moved.',
@@ -109,6 +109,8 @@ export const NOTES = {
     'I counted lit windows across the Hollow. Nine tonight. I do not know nine people any more.'
   ],
   town: [
+    'I am seventy-one and I went through the top ring today. {n} timed it. I will not say how long. I will say that I waved.',
+    'My shoe is still up there somewhere. I was nine. I look for it whenever I pass.',
     'Closed for lunch. Back at 13:00. (This has been here since before I was born. We all still go round at one, in case.)',
     'I have seen the film two hundred times. The dog always comes back. I still hold my breath.',
     'Somebody is keeping the fountain clean. I sat and watched it for a whole evening, and all I saw was a clean fountain.',
