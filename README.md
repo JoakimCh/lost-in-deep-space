@@ -37,7 +37,6 @@ It is a slow first-person game about exploring and staying alive: bleak, quiet a
 | Shoot, reload | click, R | hold the red button and drag to aim, tap the ammo count |
 | Map, bag, notes, settings | M or Tab | tap the minimap |
 | Fullscreen | G | in Settings |
-| Fog on and off | V | |
 | Ladders | look up or down and walk | the same |
 
 ## How to stay alive
