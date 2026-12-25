@@ -25,7 +25,7 @@ import { DISTRICTS, districtOf, COND, conditionOf } from './plan.js'
 export function doorGeo(k, low) {
   if (k.lock) return lockGeo(k, low); const { w, h } = k, r = new Rng(k.seed), g = new Geo(r), ra = roomAt(...k.a), rb = roomAt(...k.b), rm = rb?.type === 'corridor' || !rb ? ra : rb, ds = DISTRICTS[districtOf(Math.floor(rm.cx / SECT), k.a[1], Math.floor(rm.cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.low = low
   g.place([ra, rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .6 })
-  if (k.kind === 'fan') { blades(g, r); return g.finish() }
+  if (k.kind === 'fan') { blades(g, r, k.w > 2); return g.finish() }
   if (k.kind === 'door') { const t = rm.type, q = kindOf(t); if (q === 'wood') { wooden(g, r, k, t); return g.finish() } if (q === 'shell') { shell(g, r, k, t); return g.finish() } if (r.chance(.6)) { plate(g, r, k, tint); return g.finish() } }
   if (k.kind === 'vent') { // louvred cover on a rail
     for (const [a, b, c, d] of [[-w / 2, 0, w / 2, .09], [-w / 2, h - .09, w / 2, h], [-w / 2, .09, -w / 2 + .09, h - .09], [w / 2 - .09, .09, w / 2, h - .09]]) g.slab(a, b, -.035, c, d, .035, .01); g.set(M.STEEL, [.7, .7, .7], { rust: .8 }); for (let y = .13; y < h - .1; y += .085) { g.push().move(0, y, 0).rotX(.6); g.box(0, 0, 0, w - .18, .012, .085, .003); g.pop() } for (const z of [-1, 1]) g.tube([[w / 2 - .14, .5, z * .035], [w / 2 - .14, .5, z * .08], [w / 2 - .14, .66, z * .08], [w / 2 - .14, .66, z * .035]], .01, 6)

@@ -1,6 +1,6 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
 import { OPT, hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
-import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt, airDrop } from './plan.js'
+import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt, airDrop, airBig } from './plan.js'
 import { DEPTH, ROOMY } from './odd.js'
 
 export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
@@ -110,7 +110,7 @@ function makeLayout(sx, sy, sz) {
     add('observation', long ? 2 : 4, hullSide ? N - 2 : 0, long ? 8 : 3, 2, { open: hullSide ? 'z1' : 'z0', space: true }) }
 
   const air = ductAt(sx, sy, sz); if (air) { // the last row belongs to the air
-    const R = N - 1; L.air = []; const rise = airDrop(air, sy) === sx, fall = airDrop(air, sy - 1) === sx; if (rise || fall) { L.air.push(add('duct', 0, R, 4, 1, { along: 'x' }), add('ladder', 4, R, 1, 1, { up: +rise, down: +fall, air: 1 }), add('duct', 5, R, 3, 1, { along: 'x' })) } else L.air.push(add('duct', 0, R, 4, 1, { along: 'x' }), add('duct', 4, R, 4, 1, { along: 'x' })); L.air.push(add('duct', 8, R, 4, 1, { along: 'x' }))
+    const R = N - 1, big = airBig(air, sy, sz) ? 1 : 0; L.air = []; const rise = airDrop(air, sy) === sx, fall = airDrop(air, sy - 1) === sx; if (rise || fall) { L.air.push(add('duct', 0, R, 4, 1, { along: 'x', big }), add('ladder', 4, R, 1, 1, { up: +rise, down: +fall, air: 1, big }), add('duct', 5, R, 3, 1, { along: 'x', big })) } else L.air.push(add('duct', 0, R, 4, 1, { along: 'x', big }), add('duct', 4, R, 4, 1, { along: 'x', big })); L.air.push(add('duct', 8, R, 4, 1, { along: 'x', big }))
     if ((sx - air.lo + (sy & 1)) % 2 === 0) { const ar = new Rng(hash(sx, sy, sz, 193)), S = [0, 1, 2, 6, 7, 8, 9].filter(x => [0, 1, 2].every(a => [9, 10].every(z => L.grid[at(x + a, z)] === -1))); if (S.length) L.fan = add('fanroom', ar.pick(S), 9, 3, 2) }
   }
 
@@ -221,9 +221,9 @@ function makeLayout(sx, sy, sz) {
 
 // Ways along, into and out of the tunnel: fans across it, the big one in the fan room, and crawl hatches from one to three ordinary rooms.
 function airDoors(L, air, r, door) {
-  const N = SECT, R = N - 1, g = (x, z) => L.rooms[L.grid[z * N + x]], fan = (...a) => { door(...a, 'fan').dead = r.chance(.3) ? 1 : 0 }
-  for (let x = 0; x < N - 1; x++) if (g(x, R) !== g(x + 1, R)) x === 7 && (L.sx - air.lo + L.sy) % 2 ? fan(x, R, x + 1, R) : door(x, R, x + 1, R, 'duct')
-  if (L.sx < air.hi) door(R, R, N, R, 'duct'); const used = new Set(['ladder'])
+  const N = SECT, R = N - 1, big = L.air[0].big, g = (x, z) => L.rooms[L.grid[z * N + x]], fan = (...a) => { const d = door(...a, 'fan'); d.dead = r.chance(.3) ? 1 : 0; d.big = big }
+  for (let x = 0; x < N - 1; x++) if (g(x, R) !== g(x + 1, R)) x === 7 && (L.sx - air.lo + L.sy) % 2 ? fan(x, R, x + 1, R) : door(x, R, x + 1, R, 'duct').big = big
+  if (L.sx < air.hi) door(R, R, N, R, 'duct').big = big; const used = new Set(['ladder'])
   if (L.fan) { const x = L.fan.lx + 1; if (g(x, R).type === 'duct') { fan(x, R - 1, x, R); used.add(x - 1); used.add(x); used.add(x + 1) } else { const q = [x - 1, x + 1].find(q => g(q, R).type === 'duct'); door(q, R - 1, q, R, 'vent'); used.add(q) } }
   const S = r.shuffle(Array.from({ length: N }, (_, x) => x).filter(x => { const q = g(x, R - 1); return !used.has(x) && g(x, R).type === 'duct' && q && q !== L.fan && q.h === 1 && !q.odd && !q.den && !q.nest && !NOHATCH.includes(q.type) })).sort((a, b) => (g(b, R - 1).sealed || 0) - (g(a, R - 1).sealed || 0)), seen = new Set()
   for (const x of S) { const q = g(x, R - 1); if (seen.size >= (L.fan ? 2 : 3) || seen.has(q)) continue; seen.add(q); door(x, R - 1, x, R, 'vent') }

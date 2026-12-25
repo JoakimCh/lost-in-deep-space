@@ -49,6 +49,7 @@ export function ductAt(sx, sy, sz) {
   if (t === undefined) { t = null; const h = hash(b, y, sz, 191), n = 3 + (h >>> 8) % 4, lo = b * 8 - hash(y, sz, 190) % 8 + (h >>> 12) % (8 - n); if (first) t = { lo: 0, hi: 2, y, n: 3 }; else if (h % 100 < 42 && !(y === 24 && sz === VOID_Z && lo <= 6 && lo + n > -4)) { const deep = 2 + (h >>> 20) % 3; t = { lo, hi: lo + n - 1, y, n: deep }; for (let x = lo; x < lo + n; x++) for (let d = 0; d < deep; d++) if (y + d >= DECKS || Math.abs(x) > SX || floodAt(x, y + d, sz) || nestAt(x, y + d, sz)) t = null } if (trunks.size > 3000) trunks.clear(); trunks.set(key, t) }
   return t && sx >= t.lo && sx <= t.hi && sy < y + t.n ? t : null
 }
+export const airBig = (t, sy, sz) => t.y === 24 && sz === VOID_Z && t.lo === 0 ? !(sy & 1) : hashf(t.lo, sy, sz, 199) < .45 // a tunnel to walk in, or one to crawl in: each deck was built for its own fans
 export const airDrop = (t, sy) => sy < t.y || sy >= t.y + t.n - 1 ? null : sy & 1 ? t.hi : t.lo + 1 // the section with the ladder from deck sy to the one above
 const mod = (a, n) => ((a % n) + n) % n
 // Rows run outward from the Hollow: people live by the view, freight and engines sit against the hull, low down and aft.

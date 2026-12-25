@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [77, 'Wide and narrow', 'Some decks have air tunnels you can walk in, others the kind you crawl through, and the shafts join them. Fixed: the game froze after reading a LOG on a computer'],
   [75, 'Tighter tunnels', 'The air tunnels are crawl spaces now, with small fans that swing aside, and ladder shafts down through two to four decks. Signs say EXIT now'],
   [74, 'Air tunnels', 'Round tunnels run past several sections on two decks. Get in through a fan room or a crawl hatch, stop the fans, and climb out somewhere else'],
   [73, 'The ship’s own things', 'Moulded beds and egg chairs, a food printer, a body scanner, ships and stars made of light, and lines of light along the floor'],
