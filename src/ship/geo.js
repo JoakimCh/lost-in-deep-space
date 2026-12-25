@@ -196,6 +196,10 @@ export class Geo {
     else for (let i = 0; i < seg; i++) for (let k = 0; k < 2; k++) { const a = base + i * 3 + k; this.tri(a, a + 1, a + 4); this.tri(a, a + 4, a + 3); this.tri(a, a + 4, a + 1); this.tri(a, a + 3, a + 4) }
     this.k[3] = ex; this.kp = pack(this.k); return this
   }
+  cut(i0, n0, i1, n1, p) { // take a stretch of what was drawn out as a mesh of its own, origin at p; it leaves nothing behind
+    const pos = this.pos.slice(n0 * 3, n1 * 3), idx = Uint32Array.from(this.idx.subarray(i0, i1), i => i - n0); for (let i = 0; i < pos.length; i++) pos[i] -= p[i % 3]; this.idx.fill(0, i0, i1)
+    return { pos, nor: this.nor.slice(n0 * 4, n1 * 4), uv: this.uv.slice(n0 * 2, n1 * 2), col: this.col.slice(n0 * 4, n1 * 4), mat: this.mat.slice(n0 * 4, n1 * 4), idx }
+  }
   finish() {
     const n = this.n
     return {

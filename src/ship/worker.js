@@ -10,5 +10,5 @@ self.onmessage = e => {
   if (!Array.isArray(e.data)) return configure(e.data) // first message: which ship
   const [id, density, live] = e.data, o = buildRoom(roomById(id), density, live), g = o.geo; delete o.doors
   g.ball = sphereOf(g.pos); if (o.skin) o.skin.ball = sphereOf(o.skin.pos)
-  self.postMessage(o, [...bufs(g), ...(o.skin ? bufs(o.skin) : []), o.vox.buffer, o.colliders.buffer])
+  self.postMessage(o, [...bufs(g), ...(o.skin ? bufs(o.skin) : []), ...o.turns.flatMap(t => bufs(t.geo)), o.vox.buffer, o.colliders.buffer])
 }

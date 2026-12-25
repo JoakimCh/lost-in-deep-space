@@ -87,3 +87,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Fishing: `src/game/fishing.js`. Rods come from tubs (`LEFT.rods` in street.js: some corridors on the first dry deck, and by the garden pond). Any flooded room over 12 cm deep, or a `pond` use, takes a cast. A room goes quiet for 12 ship hours the more is taken.
 - `World.boards`: dark boards placed by `cull` in openings whose far side is not loaded, so long corridors end in haze and never in a black hole. Not used towards bridges and lookouts.
 - `src/game/news.js` is the "What's new" list on the start menu. Add a line there for every build the player can notice, with where to find it.
+- Grow bays: `src/ship/farm.js`. `c.turning(p, f)`: what `f` draws goes round its x axis while the section has power. It is cut out of the room mesh into `d.turns` and turned by `World.cull`.

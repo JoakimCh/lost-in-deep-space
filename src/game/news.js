@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [61, 'Grow bays', 'Growing drums, climbing beans and lettuce in pipes. Bring the power back and the drums turn'],
   [60, 'This list', 'And the test panel can jump to the post and the fishing rods'],
   [59, 'Long corridors fade into haze', 'They used to end in a black square'],
   [57, 'Fishing', 'Rods stand in tubs on deck 2 and by the pond in the great garden. Look at open water to cast, pull when the float goes under. Carp can be grilled on a hot plate'],
