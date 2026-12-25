@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [63, 'Cabins that were somebody’s', 'Three in five are homes now, with a made bed, and one wall for what its owner loved: painting, moths, a guitar, small boats and more'],
   [62, 'Pianos and billiards', 'In lounges. Look at the white ball and strike it the way you face. Also cocktail cabinets, television sets, fish tanks and card tables'],
   [62, 'Sickbays', 'An operating table under a big lamp, X-ray films, a skeleton on a stand'],
   [61, 'Grow bays', 'Growing drums, climbing beans and lettuce in pipes. Bring the power back and the drums turn'],

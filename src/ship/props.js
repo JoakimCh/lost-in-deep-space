@@ -6,7 +6,7 @@ const DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], RED = [.9, .25, .18], YEL =
 
 export function cable(c, a, b, sag, r = .012, tint = [1, 1, 1], n = 9) {
   const g = c.g, m = V.mul(V.add(a, b), .5); m[1] -= sag
-  g.set(RUBBER, tint, { grow: .6 }).tube(curve([a, [(a[0] + m[0]) / 2, a[1] * .4 + m[1] * .6, (a[2] + m[2]) / 2], m, [(b[0] + m[0]) / 2, b[1] * .4 + m[1] * .6, (b[2] + m[2]) / 2], b], n), r, 5)
+  g.set(RUBBER, tint, { grow: .6 }).tube(curve([a, [(a[0] + m[0]) / 2, a[1] * .25 + m[1] * .75, (a[2] + m[2]) / 2], m, [(b[0] + m[0]) / 2, b[1] * .25 + m[1] * .75, (b[2] + m[2]) / 2], b], n), r, 5)
 }
 // Loose bundle dangling from a point, frayed copper ends
 export function dangling(c, p, len, count) {
