@@ -1,6 +1,7 @@
 // Streams rooms around the player, owns doors, colliders and visibility. There are no levels and no loading screens.
 import * as THREE from 'three/webgpu'
-import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick } from '../ship/core.js'
+import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng } from '../ship/core.js'
+import { Geo, M } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, planned, adopt } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { doorGeo } from '../ship/doors.js'
@@ -16,6 +17,7 @@ export class World {
   constructor(R, save) {
     this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
     this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
+    { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
     try { this.workers = Array.from({ length: Math.min(R.t.q ? 3 : 2, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT } }); w.onmessage = ({ data }) => { if (data.plan) return adopt(data.plan); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
   }
   live(id) { // true: lit again. A string: his own cabin, and how much has come together there
@@ -114,11 +116,13 @@ export class World {
       const a = o.w / 2 + .05, x0 = o.p[0] - O[0], y0 = o.p[1] - O[1], z0 = o.p[2] - O[2], d = o.ax === 'x' ? Math.abs(cp.x - x0) : Math.abs(cp.z - z0); if (d < .9 && Math.abs(o.ax === 'x' ? cp.z - z0 : cp.x - x0) < a + .9) return [-1, -1, 1, 1]
       let b = [9, 9, -9, -9], behind = 0; for (const u of [-a, a]) for (const y of [-.05, o.h + .05]) for (const t of [-.6, .6]) { const X = x0 + (o.ax === 'x' ? t : u), Y = y0 + y, Z = z0 + (o.ax === 'x' ? u : t), w = vp[3] * X + vp[7] * Y + vp[11] * Z + vp[15]; if (w < .05) { behind++; continue } const sx = (vp[0] * X + vp[4] * Y + vp[8] * Z + vp[12]) / w, sy = (vp[1] * X + vp[5] * Y + vp[9] * Z + vp[13]) / w; b = [Math.min(b[0], sx), Math.min(b[1], sy), Math.max(b[2], sx), Math.max(b[3], sy)] }
       return behind === 8 ? null : behind ? [-1, -1, 1, 1] : b }
+    let stops = 0; const stop = (o, n) => { // nothing is loaded past this opening yet: a dark board just inside it, for the haze to lie on
+      const c = n.id === o.ra?.id ? o.a : o.b, x = o.ax === 'x', s = Math.sign(x ? (c[0] + .5) * CELL - o.p[0] : (c[2] + .5) * CELL - o.p[2]) * .2, m = this.boards[stops++]; if (!m) return; m.position.set(o.p[0] - O[0] + (x ? s : 0), o.p[1] - O[1] + o.h / 2, o.p[2] - O[2] + (x ? 0 : s)); m.rotation.y = x ? Math.PI / 2 : 0; m.scale.set(o.w + .3, o.h + .3, 1); m.visible = true }
     const walk = (r, rect, dep, from) => {
       vis.add(r.id); if (dep > 7) return
-      for (const [key, n] of this.others(r)) { if (n.id === from?.id) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02) continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; walk(n, c, dep + 1, r) }
+      for (const [key, n] of this.others(r)) { if (n.id === from?.id) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02) continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { vis.add(n.id); stop(o, n); continue } walk(n, c, dep + 1, r) }
     }
-    walk(this.cur, [-1, -1, 1, 1], 0, null)
+    walk(this.cur, [-1, -1, 1, 1], 0, null); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)
     let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
     for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = vis.has(o.ra?.id) || vis.has(o.rb?.id)

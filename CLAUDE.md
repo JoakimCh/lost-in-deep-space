@@ -85,3 +85,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Photo booth: built by `booth()` in town.js (one per arcade, streams 123–125), played by `src/game/booth.js`, which draws the strips on a canvas and keeps them in the sketchbook.
 - Pneumatic post: the station is `src/ship/post.js` (placed by `street`, about one per section, kept clear of deck signs with `c.busy`), what is sent and what comes back is `src/game/post.js`. Answers arrive only while he stands near a station.
 - Fishing: `src/game/fishing.js`. Rods come from tubs (`LEFT.rods` in street.js: some corridors on the first dry deck, and by the garden pond). Any flooded room over 12 cm deep, or a `pond` use, takes a cast. A room goes quiet for 12 ship hours the more is taken.
+- `World.boards`: dark boards placed by `cull` in openings whose far side is not loaded, so long corridors end in haze and never in a black hole. Not used towards bridges and lookouts.
