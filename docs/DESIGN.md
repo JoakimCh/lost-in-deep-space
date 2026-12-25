@@ -14,7 +14,7 @@ Bleak, slow and strangely beautiful. There is no quest marker, and danger is loc
 
 **The premise.** He wakes from cryo-sleep 118 years after everybody else was released. The pod gives no reason and no fault code, and he does not know what happened. Why he was left, and why now, is deliberately open and should stay consistent with that.
 
-**Is he alone?** Never answered. The game only leaves signs: a mug still warm, a terminal used three hours ago, fresh tally marks, a door you left open now closed, footsteps, knocks that answer you, and a light walking along the far wall of the Hollow that goes out when you point your lamp at it. `Game.hint()` schedules them minutes apart.
+**Is he alone?** Never answered. The game only leaves signs: a mug still warm, a terminal used three hours ago, fresh tally marks, a door you left open now closed, footsteps, knocks that answer you, a second chalk mark beside his own, and a light walking along the far wall of the Hollow that goes out when you point your lamp at it. `Game.hint()` schedules them minutes apart.
 
 ## Rendering: "the ship is a function"
 
