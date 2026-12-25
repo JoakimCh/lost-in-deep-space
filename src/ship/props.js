@@ -4,7 +4,8 @@ import { M, V, curve, plank } from './geo.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
 import { bones } from './lair.js'
-import { suit } from './shops.js'
+import { suit, body } from './shops.js'
+import { ARM } from './guns.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER } = M
 const DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], RED = [.9, .25, .18], YEL = [1.2, .85, .25], TEAL = [.55, .85, .8], OLIVE = [.8, .85, .55], COPPER = [1.5, .85, .55]
 
@@ -415,11 +416,7 @@ export const PROPS = {
     const { g, r } = c; for (let i = 0; i < 3; i++) { const x = -.95 + i * .95; g.set(PANEL, BONE, { rust: .5 }).slab(x - .42, 0, .04, x + .42, 1.05, .78, .03); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .4 }).cyl([x, .5, .77], [x, .5, .82], .27, .25, 26); g.set(RUBBER, [.12, .12, .13], { rust: 0, grow: 0 }).cyl([x, .5, .82], [x, .5, .823], .2, .2, 24); c.part([x - .24, .5, .83], 'door', () => { g.set(STEEL, [1.6, 1.6, 1.6], { rust: .25 }).cyl([x, .5, .825], [x, .5, .85], .235, .225, 26); g.set(GLOW, [.03, .04, .045], { rust: 0 }).blob(x, .5, .845, .19, .19, .05, 16, 0); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .2 }).slab(x + .2, .47, .845, x + .235, .53, .875, .004) }, { to: -1.9, at: [x + .1, .5, .87], name: 'washing machine' }); lights(c, x - .3, .93, .785, 4, 1, .06, .06); g.set(PANEL, DARK).cyl([x + .25, .93, .78], [x + .25, .93, .81], .04) }
     g.hit(0, .5, .4, 2.8, 1.05, .78); g.set(FABRIC, r.pick([[.7, .65, .55], [.35, .4, .5]]), { rust: 0 }).blob(r.r(-1, 1), 1.05, .4, .35, .16, .22, 12, .3, true); if (r.chance(.4)) c.surf([.9, 1.06, .4])
   },
-  gunrack(c) { // wall cage; most of it was emptied long ago
-    const { g, r } = c; g.set(STEEL, DARK, { rust: .5 }).slab(-1.4, .5, .02, 1.4, 2.1, .06, .01).slab(-1.4, .5, .02, 1.4, .62, .4, .015).slab(-1.4, 1.5, .02, 1.4, 1.56, .22, .01); g.solid = false
-    for (let i = 0; i < 9; i++) { const x = -1.2 + i * .3; g.set(RUBBER, [2, 2, 2]).slab(x - .03, 1.5, .2, x + .03, 1.58, .26, .005); if (!r.chance(.3)) continue; g.set(STEEL, [.9, .9, .95], { rust: .7 }).slab(x - .02, .85, .12, x + .02, 1.45, .2, .006).cyl([x, 1.4, .16], [x, 1.85, .16], .012, .012, 8); g.set(PANEL, [.3, .3, .28], { rust: .3 }).slab(x - .018, .63, .1, x + .018, .9, .24, .01) }
-    for (let i = 0; i <= 14; i++) if (r.chance(.8)) g.set(STEEL, DARK, { rust: .7 }).cyl([-1.4 + i * .2, .62, .4], [-1.4 + i * .2, 2.1, .4], .008, .008, 6, false); g.solid = true; g.hit(0, 1, .2, 2.8, 2, .4); g.set(PANEL, OLIVE, { rust: .5 }).slab(-1.3, 0, .04, 1.3, .48, .5, .02); c.surf([-.7, .49, .43]); c.surf([.7, .49, .43])
-  },
+  gunrack: c => ARM.rack(c, text), vests: c => ARM.vests(c, text, body), ammoshelf: c => ARM.rounds(c, text),
   cell(c) { // bars, a bench, somebody's count of days
     const { g, r } = c, open = r.chance(.6); g.set(STEEL, [1, .95, .9], { rust: .8 }); for (let x = -1.4; x < 1.45; x += .14) if (!(open && x > .3 && x < 1.1)) g.cyl([x, 0, 1.75], [x, c.H - .1, 1.75], .014, .014, 7, false); for (const y of [.12, 1.2, 2.2]) g.slab(-1.42, y, 1.73, open ? .3 : 1.42, y + .05, 1.77, .006); g.slab(-1.45, 0, .04, -1.41, c.H - .1, 1.77, .01).slab(1.41, 0, .04, 1.45, c.H - .1, 1.77, .01)
     g.set(PANEL, c.tint2, { rust: .7 }).slab(-1.35, .38, .05, .1, .45, .75, .02); g.set(FABRIC, [.45, .42, .36]).slab(-1.32, .45, .08, .05, .55, .72, .04); g.hit(-.62, .25, .4, 1.45, .5, .7); g.hit(open ? -.57 : 0, 1.1, 1.75, open ? 1.75 : 2.85, 2.2, .08); if (open) g.hit(1.28, 1.1, 1.75, .3, 2.2, .08); for (const x of [-1.43, 1.43]) g.hit(x, 1.1, .9, .06, 2.2, 1.7); if (r.chance(.5)) { g.push().move(.2, .1, .03).pop(); c.use('tally', [.6, 1.4, .1]) } if (r.chance(.4)) c.surf([-.6, .57, .4])

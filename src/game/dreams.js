@@ -15,7 +15,7 @@ const D = [
   [s => s.felt.nest || s.felt.den, 'You dreamed that the rats held a meeting about you. The mood was not bad.'],
   [s => s.chalk?.length, 'You dreamed that you followed your own chalk marks all night, and that they were getting fresher.'],
   [s => s.home, 'You dreamed of the room you were sleeping in. Everything was the same, except that the table was laid for two.'],
-  [s => s.mag?.pistol !== undefined, 'You dreamed that you put the gun down somewhere, and could not remember where, and did not mind.'],
+  [s => ['colt', 'beretta', 'mac', 'mp7'].some(k => s.mag?.[k] !== undefined), 'You dreamed that you put the gun down somewhere, and could not remember where, and did not mind.'],
   [s => s.dist > 4000, 'You dreamed of a map that was as big as the ship. You had to walk on it to read it.'],
   [s => Object.keys(s.doors).length > 40, 'You dreamed of a door you had not opened. Behind it was a door you had not opened.'],
   [s => s.hours > 30, 'You dreamed that somebody was combing your hair.'],
