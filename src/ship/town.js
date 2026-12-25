@@ -3,7 +3,7 @@ import { M } from './geo.js'
 import { PROPS, cable, drape } from './props.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER, DIRT, TILE } = M, NEAT = { rust: .12, grow: .15 }, O = { rust: .45, grow: .4 }
+const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER, DIRT, TILE } = M, NEAT = { rust: .12, grow: .15 }, O = { rust: .45, grow: .22 }
 const NEON = [[1, .22, .12], [.15, .9, .8], [1, .6, .12], [.35, .5, 1], [.95, .25, .6]]
 const neon = (k, s, x, y, z, h, col, on) => { const { c, g } = k; text(g, s, x, y, z, h, on ? col : col.map(v => .05 + v * .12), { ink: on ? 2 : 0 }); if (on) { g.solid = false; g.set(GLOW, col.map(v => v * .8), { ex: 1, rust: 0, grow: 0 }); const w = s.length * h * .26 + h * .4; for (const q of [-1, 1]) g.cyl([x - w, y + q * h * .72, z + .03], [x + w, y + q * h * .72, z + .03], .014, .014, 7); g.solid = true; c.lamp([x, y - .1, z + .7], col.map(v => v * .7), on, 7) } }
 const pendant = (k, x, y, z, col) => { const { c, g, H } = k, s = c.lampState(.8); g.solid = false; g.set(STEEL, [.4, .4, .4]).cyl([x, y + .2, z], [x, H, z], .007, .007, 5, false); g.set(PANEL, [.8, .3, .1], NEAT).lathe(x, y, z, [[.24, 0], [.2, .1], [.05, .2], [0, .21]], 20); g.set(LAMP, s ? col : [.09, .09, .09], { ex: s }).blob(x, y + .03, z, .07, .06, .07, 12, 0); g.solid = true; if (s) c.lamp([x, y - .1, z], col, s, 8) }

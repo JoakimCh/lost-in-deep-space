@@ -3,7 +3,7 @@
 import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { valve, gauge, pipe, screen, keys, lights } from './props.js'
-const { PANEL, STEEL, RUBBER, CERAMIC, GLOW, TREAD, PAPER, LAMP } = M, DARK = [.7, .7, .72], YEL = [1.15, .75, .12], OLD = { rust: .55, grow: .4 }, OK = { rust: .3, grow: .2 }
+const { PANEL, STEEL, RUBBER, CERAMIC, GLOW, TREAD, PAPER, LAMP } = M, DARK = [.7, .7, .72], YEL = [1.15, .75, .12], OLD = { rust: .55, grow: .18 }, OK = { rust: .3, grow: .2 }
 const PAINT = [[.26, .42, .34], [.24, .36, .5], [.5, .17, .11], [.56, .5, .4], [.62, .44, .16]], COPPER = [2.4, 1.25, .75]
 const plinth = (g, a, b, h = .16) => { // a kerb, and the line you were meant to stay behind
   g.set(PANEL, [.55, .54, .5], OLD).slab(-a, 0, -b, a, h, b, .03); const o = g.solid; g.solid = false; g.set(PANEL, YEL, { rust: .7, grow: .5 }); const p = a + .42, q = b + .42, w = .07

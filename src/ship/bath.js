@@ -2,7 +2,7 @@
 import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER, TILE, WATER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .5 }, CHROME = [1.6, 1.65, 1.7]
+const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER, TILE, WATER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .24 }, CHROME = [1.6, 1.65, 1.7]
 export const EDGE = 1.14, FULL = .98 // height of the poolside, and of the water
 export const BATH = {
   pool(k) {

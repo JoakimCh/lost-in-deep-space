@@ -3,7 +3,7 @@
 import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, GLOW, PAPER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .4 }, WHITE = [.93, .92, .88], SHIP = { rust: .3, grow: .3, ex: 4 }
+const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, GLOW, PAPER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .22 }, WHITE = [.93, .92, .88], SHIP = { rust: .3, grow: .3, ex: 4 }
 export const RIM = 2.55
 export const DOME = {
   planetarium(k) {

@@ -353,7 +353,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   // floor and ceiling
   const laid = corr && !wet && condName !== 'foul' ? underfoot(lin) : null
   // Overgrown, but not a lawn: moss comes in from the walls and lies in patches, some rooms far gone and some hardly touched. The floor is cut into squares of a metre to carry that
-  const patchy = condName === 'green' && !['garden', 'arbor', 'hydro', 'bridge'].includes(room.type), floor0 = g.n, mr = new Rng(hash(room.seed, 233)), lush = mr.f(), ph = [mr.f() * 9, mr.f() * 9, mr.f() * 9]
+  const patchy = (condName === 'green' || condName === 'foul') && !['garden', 'arbor', 'hydro'].includes(room.type), floor0 = g.n, mr = new Rng(hash(room.seed, 233)), lush = mr.f(), ph = [mr.f() * 9, mr.f() * 9, mr.f() * 9]
   const wallGrow = (lin ? { papered: .5, tiled: .5, moulded: .3 }[lin.kind] ?? .35 : .5) * cond.grow, reach = Math.min(4, Math.min(W, D) * .32), shows = (q, G) => 2 * q * (G + Math.max(q - .52, 0) * 1.5) // as gr in uber()
   const mossAt = (x, z) => { // t is how much shows (0 bare, .3 half covered, .7 all green). Beside a wall it is what the foot of that wall has, so the two meet without an edge, and from there it thins out into patches
     const ds = [x, z, W - x, D - z], d = Math.min(...ds), k = ds.indexOf(d), u = Math.max(0, Math.min(1, 1 - (d - T) / reach)), e = u * u * (3 - 2 * u), n = Math.sin(x * .9 + ph[0] + Math.sin(z * .7) * 1.2) * Math.sin(z * 1.1 + ph[1]) + .5 * Math.sin((x + z) * 1.7 + ph[2])
@@ -374,7 +374,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       } else if (corr) { const X = room.along === 'x'; if (X) { flat(0, 1, 0, 0, W, D / 2 - .45, TREAD, tint); flat(0, 1, 0, D / 2 - .45, W, D / 2 + .45, GRATE, tint); flat(0, 1, 0, D / 2 + .45, W, D, TREAD, tint) } else { flat(0, 1, 0, 0, W / 2 - .45, D, TREAD, tint); flat(0, 1, W / 2 - .45, 0, W / 2 + .45, D, GRATE, tint); flat(0, 1, W / 2 + .45, 0, W, D, TREAD, tint) } } else if (lin?.floor && !wet && (st[0] === PANEL || st[0] === TREAD) && !big) lin.floor[0] === M.TIMBER ? boards(g, ln, W, D, lin.floor[1], W >= D, pieces) : flat(0, 1, 0, 0, W, D, ...lin.floor, { grow: .5 }); else flat(0, 1, 0, 0, W, D, st[0], tint, { ex: TILED ? TILED.ex : 0, grow: room.type === 'garden' || room.type === 'arbor' ? 1 : .5 })
       g.hit(W / 2, -.15, D / 2, W, .3, D)
     }
-    if (patchy) for (let i = floor0; i < g.n; i++) if (g.nor[i * 4 + 1] > 100) g.mat[i * 4 + 2] = 255 * mossAt(g.pos[i * 3], g.pos[i * 3 + 2])
+    if (patchy) for (let i = floor0; i < g.n; i++) if (g.nor[i * 4 + 1] > 100) g.mat[i * 4 + 2] = (room.type === 'bridge' ? 150 : 255) * mossAt(g.pos[i * 3], g.pos[i * 3 + 2])
     const ch = isLadder && room.up ? [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]] : [[0, 0, W, D]]
     for (const q of ch) flat(H - (isLadder && room.up ? .25 : 0), 0, ...q, corr || big ? STEEL : PANEL, corr || big ? [.8, .8, .8] : [.55, .55, .52], { ao: .85, rust: .75 })
     const fitted = lin && !corr && !big && !isLadder && !isLift; if (fitted) ceiling(g, new Rng(hash(room.seed, 113)), lin, W, D, H, T)
@@ -386,7 +386,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       for (let i = fitted ? r.i(0, 1) : r.i(corr ? 3 : 1, corr ? 6 : 4); i--;) { const R = r.pick([.03, .05, .08, .13]), t = T + .15 + r.f() * (Q - 2 * T - .3); runs.push([t, R]); pipe(c, [P(0, H - .16 - R, t), P(L, H - .16 - R, t)], R, r.pick([[.7, .7, .72], [.7, .7, .72], [1.4, .8, .5], [.9, .5, .35], [.55, .85, .8]]), r.chance(.3) ? PANEL : STEEL) }
       if (room.type !== 'planetarium') for (let i = Math.ceil(W * D / (room.giant ? 26 : 9)); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (!r.chance(cond.broken)) continue; if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
     }
-    for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s); built = g.colliders.length
+    for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s); built = g.colliders.length; g.kd = .16 // from here on it is things, not walls: metal and paint give moss little to hold on to
     if (isLadder) { if (room.air) for (const s in sides) for (const h of sides[s]) if (h.kind === 'duct') inWall(s, () => { const q = g.solid; g.solid = false; collar(g, h.u, .012, h.w / 2, h.h, TUBE[+!!room.big].R - .005, TUBE[+!!room.big].y); g.solid = q }); buildLadder() } else if (room.type === 'station') buildStation(); else if (isLift) buildLift(); else if (BUILD[room.type]) {
       r.shuffle(slots); const free = side => (u, w, y) => !sides[side].some(h => Math.abs(h.u - u) < h.w / 2 + w && y < h.h + .25)
       BUILD[room.type]({ c, g, r, W, D, H, T, room, each: fn => slots.forEach((q, i) => stand(q, u => inWall(q[0], () => { g.push().move(u, 0, T); fn(u, i, q[0]); g.pop() }), i < 1 || room.giant)),
@@ -432,6 +432,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     { const q = new Rng(hash(room.seed, 101)), was = [g.rng, c.r], L = []; for (let i = 1; L.length < 4 && i < 60; i++) for (const s of [1, -1]) if (L.length < 4 && isStation(sx + i * s, room.cy, sz)) L.push([sectionName(sx + i * s, room.cy, sz), q.pick(['HELD', 'HELD', 'DELAYED', 'CANCELLED', 'NO CREW', 'BOARDING'])]); g.rng = c.r = q; platform({ c, g, r: q, H, on, lines: L, col: district.col }, W, z0); [g.rng, c.r] = was }
   }
   function buildBridge() {
+    g.kd = .2
     const x0 = W / 2 - 1.3, x1 = W / 2 + 1.3; flat(0, 1, x0, 0, x1, D, GRATE, [1, 1, 1], { rust: .8 }); flat(-.35, 0, x0, 0, x1, D, STEEL, [.7, .7, .7], { rust: .9 }); g.hit(W / 2, -.15, D / 2, 2.8, .3, D)
     for (const x of [x0, x1]) {
       g.set(STEEL, [.8, .75, .7], { rust: 1 }).slab(x - .1, -.45, 0, x + .1, .06, D, .02); g.hit(x, .8, D / 2, .14, 1.6, D); g.set(PANEL, [1.2, .85, .25], { rust: 1 }); let z = 0

@@ -143,7 +143,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   let layer = LMAP[clamp(id, 0, 24)]; let us = USC[layer]; var suv = uv * us; let gx = ux * us; let gy = uy * us;
   let near = dist < 4. && q > 1.5 && bk;
   if (near) { // parallax: walk the baked height field a few steps
-    let vt = vec3f(dot(V, T), dot(V, Bt), max(dot(V, N0), .25)); let scale = select(.006, .02, id == 4) * us * (1. - dist / 4.);
+    let vt = vec3f(dot(V, T), dot(V, Bt), max(dot(V, N0), .25)); let scale = select(.006, .02, id == 4) * us * (1. - dist / 4.) * select(1., smoothstep(.1, .45, abs(dirt) * 1.984), id == 0);
     let d = vt.xy / vt.z * scale; var h = 1.; var last = 1.; var duv = vec2f(0.);
     for (var i = 0; i < 7; i++) { let s = textureSampleGrad(A, As, suv - duv, layer, gx, gy).a; if (s >= h) { break; } last = h; h -= 1. / 7.; duv += d / 7.; }
     suv -= duv;
@@ -151,7 +151,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   var a = textureSampleGrad(A, As, suv, layer, gx, gy); var b = textureSampleGrad(B, As, suv, layer, gx, gy);
   var alb = a.rgb * col.rgb * 1.0; var nt = b.xy * 2. - 1.; var rough = b.z; var metal = b.w; var h = a.a; var emis = vec3f(0.); var trans = 0.;
   let filth = abs(dirt) * 1.984; let clean = saturate(1. - filth * 1.6); // condition of this place: 0 spotless, 1 neglected, 1.7 foul
-  if (id == 0) { let bare = smoothstep(.75, .64, h) * smoothstep(filth - .09, filth + .09, textureSampleLevel(N3, Vs, ap * .13, 0.).z); h = mix(h, .8, bare); nt *= 1. - bare * .75; alb = mix(alb, vec3f(.40, .41, .38) * col.rgb, bare); metal *= 1. - bare; rough = mix(rough, .42, bare); } // where someone still paints over the chips
+  if (id == 0) { let bare = smoothstep(.75, .64, h) * smoothstep(filth - .09, filth + .09, textureSampleLevel(N3, Vs, ap * .13, 0.).z); h = mix(h, .8, bare); nt *= 1. - bare * .75; alb = mix(alb, vec3f(.40, .41, .38) * col.rgb, bare); metal *= 1. - bare; rough = mix(rough, .42, bare); let even = smoothstep(.3, .75, clean); nt *= 1. - even * .88; h = mix(h, .8, even); } // where someone still paints over the chips
   if (q > .5 && dist < 5. && bk) { // micro detail so nothing turns to mush at arm's length
     let m = textureSampleGrad(B, As, suv * 5.3, layer, gx * 5.3, gy * 5.3); nt += (m.xy * 2. - 1.) * .45 * (1. - dist / 5.); rough = clamp(rough + (m.z - .5) * .15, .03, 1.);
   }
@@ -178,14 +178,21 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   if (id < 5 || id == 10 || id > 21) {
     let grime = clamp((n1.y * .5 + n2.z * .3 + n3.w * .2 - .30) * 1.6 + side * (str.x - .52) * 1.7 + (.4 - h) * .7, 0., .9) * min(filth, 1.25);
     alb = mix(alb, alb * vec3f(.23, .19, .14), grime); rough = mix(rough, .75, grime * .6);
-    if (id < 5) { // rust eats in from the low spots of the paint
-      let ra = f.rust * mat.y * 1.7 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + side * (str.y - .5) * .55 - h * .52 - .17 - clean * .55 + rag * 1.55; let rm = smoothstep(.08, .20, ra); let bleed = smoothstep(-.42, .10, ra) * (1. - rm) * (side * smoothstep(.44, .64, str.x + (n4.x - .5) * .12) * .85 + .22) * (1. - clean * .8); alb *= mix(vec3f(1.), vec3f(.66, .43, .27), bleed); rough = mix(rough, .8, bleed * .5);
+    if (id < 5) { // rust eats in from the low spots of the paint. On the deck it is trodden flat: wide dark stains, starting from the welds between the plates
+      let deck = select(0., smoothstep(.7, .95, N0.y), id > 2); let sq = abs(fract(ap.xz * .5 + .5) - .5) * 2.; let weld = min(sq.x, sq.y); let seam = smoothstep(.34, .0, weld + (n3.y - .5) * .3);
+      if (id == 3 && dist < 16.) { let lw = max(.007, length(px.xz) + length(py.xz)); alb *= 1. - .6 * deck * smoothstep(lw * 1.6, lw * .4, weld) * (.007 / lw) * smoothstep(16., 8., dist); }
+      let ra = mix(f.rust * mat.y * 1.7 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + side * (str.y - .5) * .55 - h * .52 - .17 - clean * .55 + rag * 1.55, f.rust * mat.y * .9 + (n1.x - .5) * 1.5 + (n2.x - .5) * 1.1 + (n3.x - .5) * .4 + seam * .3 - h * .22 - .36 - clean * .6, deck); let rm = smoothstep(mix(.08, -.02, deck), mix(.20, .42, deck), ra); let bleed = smoothstep(-.42, .10, ra) * (1. - rm) * (side * smoothstep(.44, .64, str.x + (n4.x - .5) * .12) * .85 + .22) * (1. - clean * .8); alb *= mix(vec3f(1.), vec3f(.66, .43, .27), bleed); rough = mix(rough, .8, bleed * .5);
       if (rm > .01) {
         let r1 = textureSampleGrad(A, As, suv * .8 + .37, 2, gx * .8, gy * .8); let r2 = textureSampleGrad(B, As, suv * .8 + .37, 2, gx * .8, gy * .8); let edge = rm * (1. - rm) * 4.;
-        let rc = max(r1.rgb, vec3f(.034, .019, .010)) * mix(vec3f(1.9, 1.5, 1.25), vec3f(1.45, 1.05, .85), smoothstep(.15, .75, ra + (n4.y - .5) * .5)); alb = mix(alb, rc, rm * (.86 + .14 * h)); nt = mix(nt, r2.xy * 2. - 1., rm); rough = mix(rough, r2.z, rm); metal *= 1. - rm; h = mix(h, r1.a, rm); alb *= 1. - edge * .18;
+        let rc = max(r1.rgb, vec3f(.034, .019, .010)) * mix(vec3f(1.9, 1.5, 1.25), vec3f(1.45, 1.05, .85), smoothstep(.15, .75, ra + (n4.y - .5) * .5)); alb = mix(alb, mix(rc, rc * vec3f(.50, .44, .40), deck), rm * (.86 + .14 * h) * (1. - deck * .22)); nt = mix(nt, r2.xy * 2. - 1., rm * (1. - deck * .7)); rough = mix(rough, r2.z, rm); metal *= 1. - rm; h = mix(h, r1.a, rm * (1. - deck)); alb *= 1. - edge * .18 * (1. - deck);
       }
     }
     let film = smoothstep(.45, .8, n1.z + up * .15) * .55 * min(filth, 1.5); alb = mix(alb, vec3f(.12, .105, .085) * (.7 + n2.y * .6), film * up); rough = mix(rough, .92, film * up * .8);
+  }
+  if (id == 22) { // wood that has stood damp for years: brown to black, split along the grain, grey and furry where it dried again
+    let damp = smoothstep(.05, .42, mat.z) * smoothstep(.2, .7, filth); let ro = smoothstep(.40, .60, n1.y * .3 + n2.x * .4 + n3.y * .3 + damp * .26 - .10 + (n4.x - .5) * .12) * damp;
+    alb *= mix(vec3f(1.), vec3f(.50, .40, .30), damp);
+    if (ro > .01) { let gr = textureSampleLevel(N3, Vs, vec3f(suv.x * 2.6, suv.y * .11, .37), 0.); let split = smoothstep(.60, .70, gr.y + (ro - .8) * .16); let soft = n2.z * .5 + n3.w * .5; let old = mix(vec3f(.060, .036, .020), vec3f(.135, .098, .066), smoothstep(.35, .65, gr.x * .6 + soft * .4)); alb = mix(alb, old * (.65 + .7 * h), ro * .88); alb = mix(alb, vec3f(.014, .013, .010), smoothstep(.54, .66, soft + (n4.y - .5) * .2) * ro * .7); alb *= 1. - split * ro * .8; nt *= 1. + ro * .5; rough = mix(rough, .93, ro); h -= split * ro * .4; }
   }
   if (filth > 1.1 && bk) { let gz = smoothstep(.42, .62, n1.x * .6 + n2.y * .5 + side * (str.w - .5) * .8 + (.3 - h) * .3) * (filth - 1.1) * 1.3; alb = mix(alb, vec3f(.055, .036, .014) * (.6 + n3.x), min(gz, .85)); rough = mix(rough, .22, gz * .9); metal *= 1. - min(gz, 1.); }
   // living layer: height-blended moss or wet flesh, following the same field the plants were seeded from
@@ -253,7 +260,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
       let tx = (sign(rf.x) * hs.x - q0.x) / select(rf.x, 1e-4, abs(rf.x) < 1e-4); let tz = (sign(rf.z) * hs.y - q0.y) / select(rf.z, 1e-4, abs(rf.z) < 1e-4); let tb = .95 / max(-rf.y, .05); let tm = max(min(min(tx, tz), tb), 0.); let hp = vec3f(q0.x, 0., q0.y) + rf * tm; let fl = tb <= min(tx, tz);
       let g3 = select(select(hp.xy, hp.zy, tx < tz), hp.xz, fl) * 5.; let lw = .035 + tm * .012; let gl3 = abs(fract(g3) - .5); let gr3 = smoothstep(.5 - lw * 1.6, .5 - lw * .5, max(gl3.x, gl3.y)); let hv = hash1(vec3f(floor(g3), 7.)); var tc = mix(vec3f(.42, .62, .64), vec3f(.30, .55, .60), hv); tc = mix(tc, vec3f(.55, .60, .58), gr3 * .8);
       let ln = select(abs(fract((select(hp.x, hp.z, hs.x > hs.y)) / 1.5 + .5) - .5) * 1.5, 1., !fl); tc = mix(tc, vec3f(.04, .10, .20), smoothstep(.13, .11, ln)); let c1a = textureSampleLevel(N3, Vs, vec3f(hp.x * .42 + t * .02, t * .05, hp.z * .42), 0.).x; let c2a = textureSampleLevel(N3, Vs, vec3f(hp.z * .55, t * .06 + .4, hp.x * .55 - t * .02), 0.).y; let ca3 = pow(1. - min(abs(c1a - c2a) * 5., 1.), 5.);
-      let at3 = exp(-tm * vec3f(.55, .10, .08)); tc *= at3; if ((k & 1) == 1) { emis = tc * vec3f(.55, 1., 1.) * (.55 + ca3 * 1.5) * power; alb = tc * .3; } else { alb = tc * .42; } rough = .03; skinpool = 1.;
+      let mu = smoothstep(.25, .8, filth); let at3 = exp(-tm * mix(vec3f(.55, .10, .08), vec3f(3.4, 2.3, 3.1), mu)); tc = mix(tc * mix(1., .6 + .4 * n1.x, mu), vec3f(.055, .085, .038), mu * .3) * at3 + vec3f(.040, .060, .022) * (1. - at3) * mu * (.7 + .6 * n2.x); if ((k & 1) == 1) { emis = tc * vec3f(.55, 1., 1.) * (.55 + ca3 * 1.5) * power; alb = tc * .3; } else { alb = tc * mix(.42, 1., mu); } rough = .03; skinpool = 1.; let scum = smoothstep(.55, .66, n1.x * .45 + n2.y * .35 + n3.z * .2 + (n4.x - .5) * .1 + saturate(f.growth) * .05) * mu; alb = mix(alb, vec3f(.075, .105, .030) * (.5 + n4.y), scum * .9); emis *= 1. - scum * .85; rough = mix(rough, .7, scum); N = normalize(mix(N, N0, scum));
     }
   }
   if (id == 20) { // signs: enamel, printed letters, some lit from inside

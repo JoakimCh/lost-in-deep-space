@@ -2,7 +2,7 @@
 import { M, curve } from './geo.js'
 import { PROPS, cable } from './props.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .4 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
+const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .22 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
 
 function suitcase(g, r, w, h, d, t) { g.set(FABRIC, t, { rust: 0, grow: .3 }).box(0, h / 2, 0, w, h, d, .03); g.set(STEEL, [1.5, 1.25, .8], NEAT); for (const x of [-w * .3, w * .3]) g.box(x, h / 2, d / 2 + .003, .035, h * .98, .006, .002); g.tube(curve([[-.07, h, 0], [-.06, h + .045, 0], [.06, h + .045, 0], [.07, h, 0]], 7), .009, 6) }
 const CASES = [[.42, .24, .13], [.2, .28, .24], [.5, .42, .24], [.16, .18, .3], [.45, .14, .12]]

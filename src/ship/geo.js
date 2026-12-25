@@ -34,6 +34,8 @@ export function sphereOf(p) { // bounding sphere [x, y, z, r]
   let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9, m = 0; for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (z < c) c = z; if (z > f) f = z }
   const X = (a + d) / 2, Y = (b + e) / 2, Z = (c + f) / 2; for (let i = 0; i < p.length; i += 3) { const x = p[i] - X, y = p[i + 1] - Y, z = p[i + 2] - Z, q = x * x + y * y + z * z; if (q > m) m = q } return [X, Y, Z, Math.sqrt(m)]
 }
+// One piece of wood is lighter or darker than the next, not pinker or greener. Draws as often as the tint has numbers
+export const plank = (r, t, a, b) => { const k = r.r(a, b), w = (r.f() - .5) * .07; r.f(); return t.map((v, i) => v * k * (1 + (1 - i) * w)) }
 export class Geo {
   constructor(rng) {
     this.low = false // phone detail: no bevels on small parts, fewer sides on thin round ones. Never touches the random stream, solids or colliders
@@ -43,11 +45,11 @@ export class Geo {
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] // columns x,y,z,t
     this.stack = []; this.set(M.STEEL)
     this.solids = []; this.colliders = []; this.solid = true; this.collide = false; this.disc = []; this.sq = [] // upright round things and boxes drawn: rounds() finds out from them which colliders are really cylinders
-    this.kr = this.kg = 1; this.dirt = 48 // condition of the place: scales rust and growth; dirt goes into normal.w (negative: flesh)
+    this.kr = this.kg = 1; this.kd = .5; this.dirt = 48 // condition of the place: scales rust and growth; dirt goes into normal.w (negative: flesh)
   }
   set(layer, tint = [1, 1, 1], o = {}) {
     this.c = [...tint.map(v => Math.min(255, v * 63.75)), (o.ao ?? 1) * 255] // tints are stored /4 so paint can be brighter than its base
-    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? .5) * 255 * (this.kg ?? 1)), o.ex ?? 0]; this.tint = tint; this.cp = pack(this.c); this.kp = pack(this.k)
+    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? this.kd) * 255 * (this.kg ?? 1)), o.ex ?? 0]; this.tint = tint; this.cp = pack(this.c); this.kp = pack(this.k)
     return this
   }
   place(c) { this.kr = c.rust; this.kg = c.grow; this.dirt = Math.round(Math.min(127, c.grime * 64)) * (c.flesh ? -1 : 1); return this }

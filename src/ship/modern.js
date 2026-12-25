@@ -5,7 +5,7 @@ import { PROPS } from './props.js'
 import { MIDDLE } from './middle.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC, SCREEN } = M, O = { rust: .4, grow: .4 }, SHELL = [.93, .93, .9], S2 = { rust: .4, grow: .22, ex: 4 }, DARK = [.28, .29, .31], TAU = Math.PI * 2, CUSH = [[.85, .36, .12], [.16, .42, .46], [.72, .6, .2], [.55, .16, .14], [.35, .42, .5]]
+const { PANEL, STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC, SCREEN } = M, O = { rust: .4, grow: .22 }, SHELL = [.93, .93, .9], S2 = { rust: .4, grow: .22, ex: 4 }, DARK = [.28, .29, .31], TAU = Math.PI * 2, CUSH = [[.85, .36, .12], [.16, .42, .46], [.72, .6, .2], [.55, .16, .14], [.35, .42, .5]]
 const LIT = ex => ({ rust: 0, grow: 0, ex })
 // a rounded rectangle, n points a corner, counter-clockwise from the lower right
 const round = (w, h, R, n = 5) => { const P = []; for (const [sx, sy, a0] of [[1, -1, -Math.PI / 2], [1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI]]) for (let i = 0; i <= n; i++) { const a = a0 + i / n * Math.PI / 2; P.push([sx * (w - R) + Math.cos(a) * R, sy * (h - R) + Math.sin(a) * R]) } return P }
