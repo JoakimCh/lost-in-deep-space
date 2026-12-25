@@ -17,6 +17,7 @@ import { street, underfoot } from './street.js'
 import { liningOf, bay, boards, ceiling, fitting } from './walls.js'
 import { cabinOf } from './cabin.js'
 import './pods.js'
+import './closet.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING }
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
@@ -27,7 +28,7 @@ const LAMPCOL = { warm: [1, .72, .4], cold: [.75, .9, 1], green: [.5, 1, .6], re
 const STYLE = { // floor, wall, lamp colour, wall props, centre props
   corridor: [TREAD, PANEL, ['warm', 'cold', 'sodium', 'warm', 'cold', 'red'], {}, {}],
   quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 3, terminal: 2, shelf: 1, sofa: 1, mural: .5 }, { table: 1 }],
-  washroom: [TILE, TILE, ['cold', 'green'], { sink: 3, toilet: 3, water: 1, pipes: 1 }, {}],
+  washroom: [TILE, TILE, ['cold', 'green'], { sink: 1.6, vanity: 1.6, toilet: 3, tub: 1.6, water: .7, pipes: .6 }, {}],
   galley: [TILE, PANEL, ['warm', 'cold'], { galley: 5, cabinet: 2, water: 2, shelf: 1 }, { table: 3 }],
   lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.6, piano: .8, bar: 1, telly: .9, fishbowl: .9, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
   closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
@@ -380,7 +381,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const mine = room.type === 'quarters' && !room.start && !room.den && !room.nest ? cabinOf(room.seed, new Rng(hash(room.seed, 131))) : null; c.who = [hash(room.seed, 132), hash(room.seed, 133)]
     let k = 0
     let settled = false; const settle = (side, u) => { settled = true; inWall(side, () => { g.push().move(u, 0, T); const was = [c.r, g.rng]; c.r = g.rng = new Rng(hash(room.seed, 89)); homeWall(c, home); [c.r, g.rng] = was; g.pop() }) }, blank = home && new Geo(r) // what stood there is still drawn, into nothing, so the dice fall the same for the rest
-    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (mine) name = k < 5 ? mine[k] : r.pick(['bookshelf', 'sofa']); if (home && k && !settled && name !== 'bunk' && name !== 'sofa' && name !== 'single' && (name !== 'hobby' || slots.length < 3)) { settle(side, u); PROPS[name]({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : name === 'sofa' && room.type === 'observation' ? { ...c, use: (t, p) => c.use('seat', p, { what: 'view', f: [0, 0, 1] }) } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++; slot[2] ||= name }
+    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82)) { const [side, u] = slot; let name = r.weighted(wallP); if (room.type === 'quarters' && k === 0) name = 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (mine) name = k < 5 ? mine[k] : r.pick(['bookshelf', 'sofa']); if (home && k && !settled && name !== 'bunk' && name !== 'sofa' && name !== 'single' && (name !== 'hobby' || slots.length < 3)) { settle(side, u); PROPS[name]({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = { armory: 'gunrack', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock', closet: 'secret' }[room.type] || name; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; inWall(side, () => { g.push().move(u, 0, T); slot[2] = name; PROPS[name](big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : name === 'sofa' && room.type === 'observation' ? { ...c, use: (t, p) => c.use('seat', p, { what: 'view', f: [0, 0, 1] }) } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }); k++; slot[2] ||= name }
     if (home && !settled) { const q = slots.find(q => !q[2]); if (q) settle(...q) }
     if (room.main) { // structure you can count: a pressure frame every eight metres, numbered from the stern
       const X = room.along === 'x', L = X ? W : D, base = (X ? room.cx + 83 * 12 : room.cz + 7 * 12) * CELL

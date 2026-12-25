@@ -91,3 +91,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Lounges and sickbays: `src/ship/parlour.js` (wall pieces added to `PROPS`, middle pieces called from middle.js). `src/game/parlour.js`: the piano tune, which now and then goes on by itself far away, and billiards (`save.tables`). `c.turning(p, f, 'y', v)` turns always, power or not (the fish).
 - Cabins: `src/ship/cabin.js`. `cabinOf(seed)` gives the wall pieces in order (bed, hobby, three more) or null for a bunk room. Streams 130 to 133. Number of shapes drawn must not depend on power, every shape takes from `g.rng`.
 - Suspension pods: `src/ship/pods.js` (`capsule`), smooth surfaces by `sheet`: rows from the wall outwards face out, reversed rows face in.
+- Closets and washrooms: `src/ship/closet.js` (`ODDS` is the throw of the dice, by `c.who[0]`).
