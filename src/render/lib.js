@@ -68,9 +68,9 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
     let sq = n1.x * .3 + n2.y * .5 + n3.x * .2 - .5; let k = min(filth, 1.6); alb *= mix(vec3f(1.), vec3f(.52, .42, .30), smoothstep(.0, .10, sq + .05 * k - .06) * .75 * min(k, 1.)); alb *= mix(vec3f(1.), vec3f(.6, .52, .42), smoothstep(.022, .0, abs(sq + .05 * k - .05)) * .6 * min(k, 1.));
   }
   if (id == 23) { // wallpaper: ground colour and motif, faded, water-stained, and torn where the damp got behind it
-    let k = i32(ex) % 4; let m = select(select(select(0., a.b, k == 2), a.g, k == 1), a.r, k == 0); let c2 = select(col.rgb * 1.75 + .06, col.rgb * .42, ex > 3.5); alb = mix(col.rgb, c2, m) * .42 * (.86 + .28 * n2.w);
+    let k = i32(ex + .5) % 4; let pl = ex > 7.5; if (pl) { nt *= .12; h = .55 + n4.x * .1; } let m = select(select(select(0., a.b, k == 2), a.g, k == 1), a.r, k == 0); let c2 = select(col.rgb * 1.75 + .06, col.rgb * .42, ex > 3.5); alb = mix(col.rgb, c2, m) * .42 * (.86 + .28 * n2.w);
     let sq = n1.x * .5 + n2.z * .5 - .5 + (n3.x - .5) * .12; let ri = smoothstep(.05, .012, abs(sq - .075)) * .8 + smoothstep(.07, .12, sq) * .35; alb = mix(alb, alb * vec3f(.62, .47, .30), ri * min(filth, 1.));
-    let tq = n2.x * .5 + n3.y * .32 + n4.x * .18 - .72 + filth * .1; let to = smoothstep(.0, .008, tq); let rim = smoothstep(-.012, .0, tq) * (1. - smoothstep(.012, .022, tq)); alb = mix(alb, vec3f(.27, .24, .19) * (.75 + .5 * n4.y), to); alb = mix(alb, vec3f(.42, .39, .32), rim * .8); h = mix(h, .2, to); 
+    let tq = n2.x * .5 + n3.y * .32 + n4.x * .18 - .72 + filth * .1 - select(0., .035, pl); let to = smoothstep(.0, .008, tq); let rim = smoothstep(-.012, .0, tq) * (1. - smoothstep(.012, .022, tq)); alb = mix(alb, vec3f(.27, .24, .19) * (.75 + .5 * n4.y), to); alb = mix(alb, vec3f(.42, .39, .32), rim * select(.8, .25, pl)); h = mix(h, .2, to); 
   }
   if (id < 5 || id == 10 || id > 21) {
     let grime = clamp((n1.y * .5 + n2.z * .3 + n3.w * .2 - .30) * 1.6 + side * (str.x - .52) * 1.7 + (.4 - h) * .7, 0., .9) * min(filth, 1.25);

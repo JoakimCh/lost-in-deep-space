@@ -52,3 +52,34 @@ export function boards(g, r, W, D, tint) { // a plank floor along the longer sid
   const X = W >= D, L = X ? W : D, Q = X ? D : W, n = Math.round(Q / (g.low ? .24 : .16)), d = Q / n
   for (let i = 0; i < n; i++) for (let s = -r.r(0, 2.4); s < L;) { const e = Math.min(L, s + r.r(1.6, 3.2)), a = Math.max(0, s), o = r.r(0, 9), p = X ? [[a, (i + 1) * d], [e, (i + 1) * d], [e, i * d], [a, i * d]] : [[i * d, e], [(i + 1) * d, e], [(i + 1) * d, a], [i * d, a]]; g.set(TIMBER, tint.map(v => v * r.r(.8, 1.1)), { grow: .5 }).quad(...p.map(([x, z]) => [x, 0, z]), [0, 1, 0], p.flatMap(([x, z]) => X ? [z + o, x] : [x + o, z])); s = e }
 }
+// What hangs under the bare deck above, to match the walls. Where a piece has come down the steel shows.
+export function ceiling(g, r, l, W, D, H, T) {
+  const X = W >= D, L = X ? W : D, Q = X ? D : W, y = H - .1, gone = l.dim * .2, P = (s, t) => X ? [s, t] : [t, s], solid = g.solid, rng = g.rng; g.solid = false; g.rng = r // shapes draw from g.rng too, and how many there are depends on the power
+  const bar = (s0, t0, s1, t1, y0, y1, q = .004) => { const a = P(s0, t0), b = P(s1, t1); g.slab(a[0], y0, a[1], b[0], y1, b[1], q) }, down = (s0, t0, s1, t1, h, o = 0) => { const [a, b] = [P(s0, t0), P(s1, t1)]; g.quad([a[0], h, a[1]], [b[0], h, a[1]], [b[0], h, b[1]], [a[0], h, b[1]], [0, -1, 0], X ? [t0 + o, s0, t0 + o, s1, t1 + o, s1, t1 + o, s0] : [t0 + o, s0, t1 + o, s0, t1 + o, s1, t0 + o, s1]) }
+  const edge = (h, d) => { bar(T, T, L - T, T + d, y - h, H); bar(T, Q - T - d, L - T, Q - T, y - h, H); bar(T, T, T + d, Q - T, y - h, H); bar(L - T - d, T, L - T, Q - T, y - h, H) }, plaster = [.86, .82, .7]
+  if (l.kind === 'papered' || l.kind === 'panelled') {
+    g.set(M.WALLPAPER, plaster, { ex: 11, rust: 0, grow: .5 }); down(T, T, L - T, Q - T, y); g.set(TIMBER, l.wood, CLEAN); edge(.05, .07)
+    if (l.kind === 'panelled') { const n = Math.max(2, Math.round(L / 2)), m = Math.max(2, Math.round(Q / 2)); for (let i = 1; i < n; i++) bar(i * L / n - .055, T, i * L / n + .055, Q - T, y - .09, y + .02, .012); for (let i = 1; i < m; i++) bar(T, i * Q / m - .055, L - T, i * Q / m + .055, y - .085, y + .02, .012) }
+    else { g.set(CERAMIC, [.95, .9, .78], { rust: 0, grow: .3, ex: 2 }); const c = P(L / 2, Q / 2); g.lathe(c[0], y - .035, c[1], [[0, 0], [.12, .004], [.17, .016], [.26, .012], [.3, .035]], g.low ? 20 : 32) }
+  } else if (l.kind === 'boards') {
+    const n = Math.round((Q - 2 * T) / (g.low ? .26 : .17)), d = (Q - 2 * T) / n, t = l.wash.map(v => v * 1.05); for (let i = 0; i < n; i++) { let a = T, b = L - T; if (r.chance(gone)) { a = r.r(T, L * .5); b = Math.min(L - T, a + r.r(1, 4)); g.set(TIMBER, t.map(v => v * r.r(.84, 1.04)), CLEAN); down(T, T + i * d, a, T + (i + 1) * d, y, i); a = b; b = L - T } g.set(TIMBER, t.map(v => v * r.r(.84, 1.04)), CLEAN); if (b - a > .05) down(a, T + i * d, b, T + (i + 1) * d, y - r.r(0, .004), i * 1.7) }
+    g.set(TIMBER, l.wash.map(v => v * .8), CLEAN); edge(.03, .05)
+  } else if (l.kind === 'slats') {
+    const n = Math.round((Q - 2 * T) / .2), d = (Q - 2 * T) / n; for (let i = 0; i < n; i++) if (!r.chance(gone)) { g.set(TIMBER, l.wood.map(v => v * r.r(.85, 1.1)), CLEAN); bar(T, T + (i + .5) * d - .022, L - T, T + (i + .5) * d + .022, y - .05, y + .03) } g.set(STEEL, [.4, .4, .4], CLEAN); for (let s = 1; s < L; s += 2) bar(s - .015, T, s + .015, Q - T, y + .03, y + .05); g.set(TIMBER, l.wood, CLEAN); edge(.06, .05)
+  } else { // plates in a hung frame
+    const soft = l.kind === 'moulded', a = soft ? 1.2 : .9, n = Math.max(1, Math.round((L - 2 * T) / a)), m = Math.max(1, Math.round((Q - 2 * T) / a)), u = (L - 2 * T) / n, v = (Q - 2 * T) / m
+    for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { if (r.chance(gone * .8)) continue; const s = T + i * u, t = T + k * v, q = r.r(.93, 1.03); if (soft) { g.set(CERAMIC, [.98, .97, .92].map(w => w * q), { rust: 0, grow: .3, ex: 2 }); bar(s + .012, t + .012, s + u - .012, t + v - .012, y - .02, y + .02, .018) } else { g.set(M.WALLPAPER, plaster.map(w => w * q * 1.05), { ex: 11, rust: 0, grow: .5 }); down(s, t, s + u, t + v, y - (r.chance(l.dim * .15) ? .03 : 0)) } }
+    if (!soft) { g.set(STEEL, [1.5, 1.45, 1.35], { rust: .4, grow: .2 }); for (let i = 0; i <= n; i++) bar(T + i * u - .012, T, T + i * u + .012, Q - T, y - .012, y + .02, 0); for (let k = 0; k <= m; k++) bar(T, T + k * v - .012, L - T, T + k * v + .012, y - .011, y + .02, 0) }
+  }
+  g.solid = solid; g.rng = rng
+}
+// The lamp that belongs under it. Origin just below the ceiling, long side along x.
+export function fitting(g, l, s, col) {
+  const brass = [1.7, 1.25, .65], o = { rust: .15, grow: .1 }, n = g.low ? 14 : 22, glass = p => g.set(LAMP, col.map(v => v * (s ? .8 : 1.6)), { ex: s, rust: 0 }).lathe(0, 0, 0, p, n)
+  if (l.kind === 'papered') { g.set(STEEL, brass, o).lathe(0, 0, 0, [[0, -.02], [.2, -.02], [.2, .02], [.17, .05]], n); glass([[0, -.12], [.07, -.115], [.14, -.085], [.18, -.03], [.18, -.015]]); g.set(STEEL, brass, o).blob(0, -.128, 0, .014, .016, .014, 8, 0) } // a shallow glass bowl
+  else if (l.kind === 'panelled') { g.set(STEEL, brass, o).lathe(0, 0, 0, [[0, -.02], [.07, -.02], [.07, .02], [0, .05]], n).cyl([0, -.3, 0], [0, 0, 0], .008, .008, 6).lathe(0, 0, 0, [[0, -.33], [.055, -.33], [.055, -.29], [0, -.28]], n); glass([[0, -.55], [.06, -.54], [.105, -.49], [.12, -.43], [.105, -.37], [.055, -.32]]) } // a globe on a rod
+  else if (l.kind === 'slats') { g.set(STEEL, [.35, .35, .36], o).slab(-.75, -.05, -.05, .75, .03, .05, .008); g.set(LAMP, col, { ex: s }).slab(-.73, -.055, -.032, .73, -.045, .032, .003) } // one line of light among the battens
+  else if (l.kind === 'moulded') { g.set(CERAMIC, [.95, .94, .9], { rust: 0, grow: .2, ex: 2 }).slab(-.5, -.03, -.3, .5, .03, .3, .03); g.set(LAMP, col.map(v => v * .75), { ex: s }).slab(-.42, -.036, -.22, .42, -.028, .22, .006) }
+  else if (l.kind === 'boards') { g.set(PANEL, [.3, .42, .36], { rust: .4 }).cyl([0, -.12, 0], [0, .05, 0], .012, .012, 6).lathe(0, 0, 0, [[.21, -.2], [.2, -.17], [.06, -.12], [0, -.11]], n).lathe(0, 0, 0, [[0, -.118], [.05, -.125], [.195, -.175], [.205, -.202]], n); g.set(LAMP, col, { ex: s }).blob(0, -.17, 0, .04, .05, .04, 12, 0) } // an enamel shade
+  else { g.set(STEEL, [1.3, 1.3, 1.25], o).slab(-.6, -.03, -.15, .6, .03, .15, .01); for (const z of [-.07, .07]) g.set(LAMP, col, { ex: s }).slab(-.56, -.036, z - .05, .56, -.028, z + .05, .004) }
+}
