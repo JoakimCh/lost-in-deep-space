@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [70, 'Robots', 'Scrubbers, gardeners that water the plants, and welders on the torn walls. They come and go through small hatches'],
   [69, 'Mess halls and schools', 'Rows of tables, a serving counter with the menu, now and then a birthday. Hooks with names, and pictures on a line'],
   [68, 'Chapels, laundries, workshops', 'A round window of coloured glass, and candles you can light. Washing on the line. A boat, a wooden horse, a lathe'],
   [67, 'Films', 'In every cinema a lever by the stage starts a short silent film. Five of them; take a seat'],

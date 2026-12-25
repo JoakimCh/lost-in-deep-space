@@ -96,3 +96,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Cinemas: `src/game/cinema.js` (five films drawn in WGSL, `PLAN` = running order; the screen has its own material, its light is two lamps pushed into `d.lampsW`; the beam is on layer 1 so it casts no shadow).
 - Chapels, laundries, workshops: `src/ship/craft.js` (`GLASS` = pictures for the round window, `drape` = cloth seen from both sides); candles: `src/game/wicks.js`.
 - Mess halls and schools: `src/ship/mess.js` (three moods: any day, a birthday, closed).
+- Robots: shapes, hatches and dead ones in `src/ship/bots.js`, behaviour in `src/game/robots.js`. Peaceful. They must not visibly repair anything (owner's wish). `buildRoom` returns `hatches`, `tears` (torn wall) and `pots` (what `c.plant` put out).
+- Direction (owner): the ship's own tech is white, smooth and modern, what people added is old and worn; mix the two. Most computers green, each with its own system; Snake/Tetris on some.

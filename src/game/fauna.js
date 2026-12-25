@@ -5,14 +5,7 @@ import { Geo, M, curve, V } from '../ship/geo.js'
 import { Rng, DECK } from '../ship/core.js'
 import { toGeometry } from './world.js'
 
-function buildBot() { // a squat floor scrubber with a lamp for a face
-  const r = new Rng(8), g = new Geo(r), o = { rust: .3, grow: .05 }; g.solid = false; g.dirt = 24
-  g.set(M.RUBBER, [1, 1, 1], o).cyl([0, .03, 0], [0, .1, 0], .25, .25, 24); g.set(M.PANEL, [1.05, 1, .85], o).lathe(0, .1, 0, [[.23, 0], [.24, .04], [.23, .26], [.17, .34], [0, .36]], 28); g.set(M.PANEL, [1.3, .75, .15], o).cyl([0, .2, 0], [0, .24, 0], .243, .243, 28, false)
-  g.set(M.STEEL, [1, 1, 1], o).cyl([0, .44, -.05], [0, .62, -.05], .025, .02, 9).box(0, .67, -.03, .2, .13, .14, .02); g.set(M.LAMP, [.4, 1, .55], { ex: 1 }).cyl([0, .67, .035], [0, .67, .05], .04, .035, 14); g.set(M.STEEL, [.8, .8, .8], o).box(0, .33, .2, .26, .05, .12, .01); g.set(M.FABRIC, [1, .95, .8], o); for (let i = 0; i < 18; i++) { const a = i * .349; g.box(Math.cos(a) * .27, .03, Math.sin(a) * .27, .05, .05, .05, .01) }
-  const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4), 4)); return I
-}
 function build(cat) {
-  if (cat === 'bot') return buildBot()
   const r = new Rng(cat ? 5 : 3), g = new Geo(r), rig = [], mark = (n0, f) => { for (let i = n0; i < g.n; i++) rig[i] = f(i) }, fur = (c, k = 1) => g.set(M.FUR, c.map(v => v * k), { rust: 0, grow: 0 })
   const body = cat ? [1.5, 1.35, 1.2] : [1.5, 1.25, 1.05], s = cat ? 1 : .5, y = cat ? .245 : .062; let n = 0; g.solid = false
   fur(body); const spine = cat ? [[0, y, -.2], [0, y + .01, -.12], [0, y - .005, 0], [0, y + .005, .12], [0, y + .06, .2]] : [[0, y - .012, -.1], [0, y + .008, -.055], [0, y + .004, 0], [0, y - .006, .05], [0, y - .004, .085]]
@@ -36,10 +29,9 @@ export class Herd {
   sync(O) { const L = this.list; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], k); this.ia.array.set([a.ph, Math.min(1, a.v / .5), a.s, a.id], k) } this.ip.needsUpdate = this.ia.needsUpdate = true }
 }
 export class Fauna {
-  constructor(R, world, player, audio, max) { this.R = R; this.w = world; this.pl = player; this.audio = audio; this.rats = new Herd(R, false, max); this.cats = new Herd(R, true, 3); this.bots = new Herd(R, 'bot', 2); this.t = 0; this.id = 0; world.listeners.push((e, d) => { if (e === 'unload') for (const h of [this.rats, this.cats, this.bots]) h.list = h.list.filter(a => a.room !== d) }) }
+  constructor(R, world, player, audio, max) { this.R = R; this.w = world; this.pl = player; this.audio = audio; this.rats = new Herd(R, false, max); this.cats = new Herd(R, true, 3); this.t = 0; this.id = 0; world.listeners.push((e, d) => { if (e === 'unload') for (const h of [this.rats, this.cats]) h.list = h.list.filter(a => a.room !== d) }) }
   spawn() {
     const P = this.pl.p, w = this.w, seen = d => w.visible.has(d.id), rooms = [...w.rooms.values()].filter(d => Math.abs(d.org[1] - P[1]) < 1 && d.holesW.length && !d.wet && d.room.type !== 'drift'); if (!rooms.length) return
-    const k = rooms.filter(d => d.cond === 'kept' && d.room.type === 'corridor' && Math.max(d.room.w, d.room.d) > 3 && !seen(d)); if (k.length && this.bots.list.length < 1 && Math.random() < .25) { const d = k[Math.random() * k.length | 0], b = this.make(d, [d.org[0] + d.size[0] / 2, d.org[1], d.org[2] + d.size[2] / 2], 1); b.cat = 1; b.gift = 1; if (!w.solid(b.p, .24, b.p[1] + .1, b.p[1] + .5, []).length) this.bots.list.push(b) }
     const d = rooms[Math.random() * rooms.length | 0]; if (d.brood && Math.random() < .7) return; if (Math.random() > { kept: .12, worn: .7, green: .8, foul: 1 }[d.cond]) return; const h = d.holesW[Math.random() * d.holesW.length | 0], q = Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < 3 || q > 22) return
     if (this.rats.list.length < this.rats.max) for (let i = 1 + (Math.random() * 3 | 0); i-- && this.rats.list.length < this.rats.max;) this.rats.list.push(this.make(d, [h[0], d.org[1], h[2]], .8 + Math.random() * .7))
     if (this.cats.list.length < 2 && Math.random() < .05 && !seen(d)) { const c = this.make(d, [d.org[0] + d.size[0] / 2, d.org[1], d.org[2] + d.size[2] / 2], .85 + Math.random() * .2); c.cat = 1; if (!w.solid(c.p, .12, c.p[1] + .1, c.p[1] + .4, []).length) this.cats.list.push(c) }
@@ -59,11 +51,6 @@ export class Fauna {
       else { const q = this.step(a, dt, 2.7, a.tg); if (q < .3) return d < 2.5 && Math.random() < .3 } return true
     })
     for (const c of this.cats.list) { const d = Math.hypot(P[0] - c.p[0], P[2] - c.p[2]); c.t -= dt; if (c.st === 'idle') { c.v *= 1 - Math.min(1, dt * 6); if (d < 7) { const y = Math.atan2(P[0] - c.p[0], P[2] - c.p[2]); let e = y - c.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) > .6) c.yaw += e * dt * 1.5 } if (c.t < 0) { c.st = 'roam'; const prey = this.rats.list[Math.random() * this.rats.list.length | 0], o = c.room.org, s = c.room.size; c.tg = prey && prey.room === c.room ? prey.p : [o[0] + .6 + Math.random() * (s[0] - 1.2), 0, o[2] + .6 + Math.random() * (s[2] - 1.2)]; c.t = 8; if (Math.random() < .25 && d < 12) this.audio.meow(c.p) } } else if (this.step(c, dt, d < 1.6 ? 1.3 : .7, c.tg) < .3 || c.t < 0) { c.st = 'idle'; c.t = 4 + Math.random() * 14 } }
-    this.bots.list = this.bots.list.filter(b => { // up and down its corridor for ever; it stops for you
-      const d = Math.hypot(P[0] - b.p[0], P[2] - b.p[2]); if (d > 34 || Math.abs(P[1] - b.p[1]) > 3) return false; b.t -= dt; b.v0 = (b.v0 || 0) - dt; const o = b.room.org, s = b.room.size, X = s[0] > s[2]
-      if (d < 1.5) { b.v *= 1 - Math.min(1, dt * 6); if (!b.met) { b.met = 1; this.audio.chirp(b.p) } const y = Math.atan2(P[0] - b.p[0], P[2] - b.p[2]); let e = y - b.yaw; b.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 2); return true } if (d > 5) b.met = 0
-      if (!b.tg || b.t < 0 || this.step(b, dt, .42, b.tg) < .4) { b.side2 = -(b.side2 || 1); b.t = 90; const w = Math.sin(b.id + this.R.time) * .5; b.tg = X ? [o[0] + (b.side2 > 0 ? s[0] - 1.6 : 1.6), 0, o[2] + s[2] / 2 + w] : [o[0] + s[0] / 2 + w, 0, o[2] + (b.side2 > 0 ? s[2] - 1.6 : 1.6)] } if (b.v0 < 0) { b.v0 = .5; this.audio.noise(b.p, .05, .5, 1900, .9, 'bandpass', .4, .2) } return true
-    }); this.bots.sync(this.R.O)
     this.rats.sync(this.R.O); this.cats.sync(this.R.O)
   }
 }
