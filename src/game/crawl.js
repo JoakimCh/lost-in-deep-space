@@ -1,0 +1,75 @@
+// Cockroaches go where they like: over the deck, up the walls, across the ceiling, along shelves and round the edge of a table to its underside.
+// They feel their way over the triangles that are really drawn. A step is planned a few centimetres at a time, and only so many steps are planned
+// per picture (BUDGET), however many of them there are; in between they simply glide from one foothold to the next.
+import { M } from '../ship/geo.js'
+const TAU = Math.PI * 2, LIFT = .012, BUDGET = [5, 10, 14], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
+const unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], along = (h, n) => unit(add(h, n, -dot(h, n)))
+const SOFT = new Set([M.LEAF, M.WATER, M.GLOW, M.FUR]) // nothing to hold on to
+
+// The nearest drawn triangle along a short line, in the room's own coordinates: [distance, normal towards where the line came from]
+export function touch(d, o, r, max) {
+  const g = d.mesh?.geometry; if (!g?.index) return null; const P = g.attributes.position.array, I = g.index.array, T = g.attributes.mat, W = T?.itemSize, B = d.mesh.boxes; let best = max, hit = -1
+  const lo = [0, 1, 2].map(k => Math.min(o[k], o[k] + r[k] * max)), hi = [0, 1, 2].map(k => Math.max(o[k], o[k] + r[k] * max)), [ox, oy, oz] = o, [rx, ry, rz] = r
+  for (let b = 0; b < B.length; b += 6) {
+    if (B[b] > hi[0] || B[b + 3] < lo[0] || B[b + 1] > hi[1] || B[b + 4] < lo[1] || B[b + 2] > hi[2] || B[b + 5] < lo[2]) continue
+    for (let i = b * 128, e = Math.min(I.length, i + 768); i < e; i += 3) { // Möller and Trumbore
+      const a = I[i] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], q = I[i + 1] * 3, s = I[i + 2] * 3, ux = P[q] - ax, uy = P[q + 1] - ay, uz = P[q + 2] - az, vx = P[s] - ax, vy = P[s + 1] - ay, vz = P[s + 2] - az
+      const hx = ry * vz - rz * vy, hy = rz * vx - rx * vz, hz = rx * vy - ry * vx, det = ux * hx + uy * hy + uz * hz; if (det < 1e-10) continue; /* edge on, or its back, which is never drawn */ const f = 1 / det, sx = ox - ax, sy = oy - ay, sz = oz - az, u = f * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) continue
+      const kx = sy * uz - sz * uy, ky = sz * ux - sx * uz, kz = sx * uy - sy * ux, v = f * (rx * kx + ry * ky + rz * kz); if (v < 0 || u + v > 1) continue; const t = f * (vx * kx + vy * ky + vz * kz); if (t > 1e-5 && t < best && !(T && SOFT.has(Math.round(T.array[I[i] * W])))) { best = t; hit = i }
+    }
+  }
+  if (hit < 0) return null; const p = k => { const j = I[hit + k] * 3; return [P[j], P[j + 1], P[j + 2]] }, a = p(0); let n = unit(cross(add(p(1), a, -1), add(p(2), a, -1))); if (dot(n, r) > 0) n = n.map(v => -v); return [best, n]
+}
+// The next foothold, L metres on: up what stands in the way, on along the surface, or round the edge of it.
+export function step(d, p, n, h, L) {
+  const o = add(p, n, LIFT); let t = touch(d, o, h, L + .02); if (t) { const m = t[1]; if (dot(m, n) > .97) return null; const q = add(o, h, t[0]); return { p: q, n: m, h: along(add(n, h, .02), m), up: 1 } }
+  const e = add(o, h, L); t = touch(d, e, n.map(v => -v), LIFT + .022); if (t) return { p: add(e, n, -t[0]), n: t[1], h: along(h, t[1]) }
+  t = touch(d, add(add(p, n, -.008), h, L), h.map(v => -v), L + .01); if (t && t[0] < L) return { p: add(add(add(p, n, -.008), h, L), h, -t[0]), n: t[1], h: along(n.map(v => -v), t[1]), edge: 1 }
+  return null
+}
+// Which way up and which way it looks, in two numbers. face() in POSE (insects.js) reads them back.
+export function facing(n, h) {
+  const k = Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]); let u = n[0] / k, v = n[2] / k; if (n[1] < 0) [u, v] = [(1 - Math.abs(v)) * (u < 0 ? -1 : 1), (1 - Math.abs(u)) * (v < 0 ? -1 : 1)]; const iu = Math.round((u * .5 + .5) * 2047), iv = Math.round((v * .5 + .5) * 2047), m = unfold(iu, iv), [a, b] = base(m)
+  return [8 + iu * 2048 + iv, Math.atan2(dot(h, b), dot(h, a))]
+}
+const unfold = (iu, iv) => { let u = iu / 2047 * 2 - 1, v = iv / 2047 * 2 - 1; const y = 1 - Math.abs(u) - Math.abs(v); if (y < 0) [u, v] = [(1 - Math.abs(v)) * (u < 0 ? -1 : 1), (1 - Math.abs(u)) * (v < 0 ? -1 : 1)]; return unit([u, y, v]) }
+const base = n => { const a = unit(cross(Math.abs(n[1]) > .7 ? [1, 0, 0] : [0, 1, 0], n)); return [a, cross(n, a)] }
+export const FACE = `if (a.w > 7.5) { let k = a.w - 8.; let iu = floor(k / 2048.); var o = vec2f(iu, k - iu * 2048.) / 2047. * 2. - 1.; let y = 1. - abs(o.x) - abs(o.y); if (y < 0.) { o = (1. - abs(o.yx)) * select(vec2f(1.), vec2f(-1.), o < vec2f(0.)); } let n = normalize(vec3f(o.x, y, o.y)); let e = normalize(cross(select(vec3f(0., 1., 0.), vec3f(1., 0., 0.), abs(n.y) > .7), n)); let f = e * c + cross(n, e) * s; return cross(n, f) * q.x + n * q.y + f * q.z + ip.xyz * (1. - isN); }`
+
+export class Crawlers {
+  constructor(bugs) { this.b = bugs; this.left = 0; this.turn = 0; this.max = BUDGET[bugs.R.t.q] ?? 10 }
+  // Somewhere on any surface of the room, but never where he would see it appear.
+  put(h, d) {
+    const S = d.size, o = [.4 + Math.random() * (S[0] - .8), .3 + Math.random() * (Math.min(S[1], 3.2) - .5), .4 + Math.random() * (S[2] - .8)], z = Math.random() * 2 - 1, a = Math.random() * TAU, q = Math.sqrt(1 - z * z), r = [q * Math.cos(a), z, q * Math.sin(a)], t = touch(d, o, r, 5); if (!t || !this.inside(d, add(o, r, t[0]))) return
+    const p = add(o, r, t[0]), w = p.map((v, i) => v + d.org[i]), P = this.b.pl.p, dist = Math.hypot(w[0] - P[0], w[1] - P[1] - 1.2, w[2] - P[2]); if (dist < 2 || dist < 9 && this.seen(w, dist, d)) return
+    const n = t[1]; if (d.wet && p[1] < this.b.w.level(d) + .02) return; const c = add(w, n, .12); if (this.b.w.solid(c, .01, c[1] - .01, c[1] + .01, this.b.buf, d.room).length) return; const g = along([Math.random() - .5, Math.random() - .5, Math.random() - .5], n); this.b.add(h, d, w, { p0: p, n, h: g, a: null, k: 1, n0: Math.random(), v: 0, s: 1 + Math.random() * .5, st: 'sit', t: Math.random() * 6 })
+  }
+  seen(w, dist) { const e = this.b.pl, f = e.dir(), o = [e.p[0], e.p[1] + e.h, e.p[2]], v = [w[0] - o[0], w[1] - o[1], w[2] - o[2]], l = Math.hypot(...v); return this.b.w.ray(o, v.map(x => x / l), l)[0] > l - .1 && ((w[0] - e.p[0]) * f[0] + (w[1] - e.p[1] - e.h) * f[1] + (w[2] - e.p[2]) * f[2]) / dist > .35 }
+  update(h, dt, noise, beam, far) {
+    this.left = this.max; const P = this.b.pl.p, T = this.b.R.time, L = h.list, N = L.length; if (N) this.turn = (this.turn + 1) % N; const gone = new Set()
+    for (let i = 0; i < N; i++) if (this.one(L[(i + this.turn) % N], dt, noise, beam, far, P, T) === false) gone.add(L[(i + this.turn) % N]); if (gone.size) h.list = L.filter(a => !gone.has(a))
+  }
+  one(a, dt, noise, beam, far, P, T) {
+    const O = a.room.org; a.c = a.p; if (far(a) || Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) > 17 || a.room.wet && a.st !== 'fall' && a.p0[1] < this.b.w.level(a.room)) return false; a.t -= dt; const D = Math.hypot(a.p[0] - P[0], a.p[1] - P[1] - 1, a.p[2] - P[2])
+    if (a.st === 'slip') { a.s -= dt * 7; a.v = .5; a.ph += dt * 60; return a.s > .1 } // flat as a coin, in under the edge of the wall
+    if (a.st === 'fall') { a.vy += dt * 9.8; a.p0 = [a.p0[0], a.p0[1] - a.vy * dt, a.p0[2]]; a.h = along(add(a.h, cross(a.n, a.h), dt * 9), a.n); if (a.p0[1] <= a.y) { a.p0[1] = a.y; a.n = a.m; a.h = along(a.h, a.m); a.st = 'run'; a.t = 1.5; if (D < 6) this.b.audio.patter(a.p) } return this.show(a) }
+    if (a.st !== 'run' && (D < Math.max(.9, noise * 1.5) || beam && D < 7 && Math.random() < dt * 5 && beam(a.p))) { a.st = 'run'; a.t = 1.5 + Math.random() * 3; const w = [a.p[0] - P[0], a.p[1] - P[1] - 1, a.p[2] - P[2]], e = along(w, a.n); a.h = along(add(e, cross(a.n, e), Math.random() * 1.4 - .7), a.n); a.a = null } // away from him, never quite straight
+    if (a.st === 'sit') { a.v = 0; if (a.t > 0) return this.show(a); if (a.n[1] < -.8 && Math.random() < .04 && this.drop(a)) return this.show(a); a.st = 'walk'; a.t = 1 + Math.random() * 6; a.h = along(add(a.h, cross(a.n, a.h), Math.random() * 4 - 2), a.n) }
+    if (a.t < 0) { a.st = 'sit'; a.t = Math.random() * 7 }
+    const run = a.st === 'run', sp = (run ? 1.05 : .13) * (.8 + a.n0 * .4); a.ph += dt * (run ? 62 : 15); a.v = .5
+    if (!a.a) { // the next foothold
+      if (this.left <= 0) return this.show(a); this.left--; const bend = Math.sin(T * (run ? 5 : 1.7) + a.n0 * 40) * (run ? .22 : .16), w = along(add(a.h, cross(a.n, a.h), bend), a.n), s = step(a.room, a.p0, a.n, w, run ? .06 : .035), S = a.room.size, k = s?.p, wet = a.room.wet ? this.b.w.level(a.room) + .02 : -1
+      if (!s || k[1] < wet || !this.inside(a.room, k) || s.edge && !touch(a.room, add(k, s.n, LIFT), s.n, 30)) { a.fail = (a.fail || 0) + 1; if (a.fail > 7) { a.fail = 0; if (a.n[1] < .8 && this.drop(a)) return true; if (!this.probe(a.room, a)) return false; a.st = 'sit'; a.t = 2 + Math.random() * 5 } a.h = along(add(a.h, cross(a.n, a.h), (Math.random() < .5 ? -1 : 1) * (.6 + Math.random() * 2)), a.n); return this.show(a) }
+      a.fail = 0; if (run && s.up && a.n[1] > .8 && a.p0[1] < .3 && Math.abs(s.n[1]) < .3 && Math.random() < .3) { a.st = 'slip'; return true }
+      a.a = { p: a.p0, n: a.n, h: w }; a.b = s; a.k = 0; a.len = Math.max(.012, Math.hypot(...add(s.p, a.p0, -1)))
+    }
+    a.k = Math.min(1, a.k + sp * dt / a.len); const A = a.a, B = a.b, k = a.k; a.p0 = add(A.p, add(B.p, A.p, -1), k); const n = unit(add(A.n.map(v => v * (1 - k)), B.n, k)); a.n = n; a.h = along(add(A.h.map(v => v * (1 - k)), B.h, k), n); if (k >= 1) { a.p0 = B.p; a.n = B.n; a.h = B.h; a.a = null }
+    return this.show(a)
+  }
+  // Not round the door frame to the back of the wall. What faces out of the room has nothing in front of it, which is what the long look in one() finds.
+  inside(d, k) { const T = d.T - .03, S = d.size; return k[0] > T && k[2] > T && k[0] < S[0] - T && k[2] < S[2] - T && k[1] > -.05 && k[1] < S[1] }
+  probe(d, a) { return touch(d, add(a.p0, a.n, LIFT), a.n.map(v => -v), .03) }
+  open(d, a) { return touch(d, add(a.p0, a.n, LIFT), a.n, 30) }
+  drop(a) { const t = touch(a.room, add(a.p0, a.n, .02), [0, -1, 0], 4); if (!t || t[1][1] < .5) return false; a.y = a.p0[1] - t[0]; a.p0 = add(a.p0, a.n, .02); a.m = t[1]; a.vy = 0; a.a = null; a.st = 'fall'; return true }
+  show(a) { const O = a.room.org; a.p = [a.p0[0] + O[0], a.p0[1] + O[1], a.p0[2] + O[2]]; [a.id, a.yaw] = facing(a.n, a.h); return true }
+}

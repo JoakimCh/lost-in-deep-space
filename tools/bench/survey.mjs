@@ -4,7 +4,7 @@
 //     --move      standing still, setting off, walking, and after: for anything that smears, tears, flickers or lags
 //     --gun mp7   with that gun in his hand (keys of GUNS in src/ship/guns.js)     --from 2,24,2   search outwards from that section     --tier low|medium|high
 //     --built     skip the build and use the last one
-// One sheet per room in .bench/survey/. About ten seconds a room, so four or five rooms at a time.
+// One sheet per room in .bench/survey/. About ten seconds a room, so four or five rooms at a time. The flashlight follows him with a delay: let 45 frames run before a picture.
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { B, arg, sh, site, open } from './browser.mjs'
 const has = k => process.argv.includes('--' + k), out = B + 'survey/', rooms = arg('rooms', 'kitchen,mess,corridor,garden').split(','), from = arg('from'), gun = arg('gun'); mkdirSync(out, { recursive: true })
@@ -21,9 +21,9 @@ try {
     const info = await b.ev(`const g=G.game,r=await G.find(${JSON.stringify(k)},home); if(!r) return 0; const f=G.R.scale; G.R.scale=.15;G.R.resize(); g.goto(r); g.paused=false; g.lampOn=false; g.save.lamp=100; await step(40); for(let i=0;i<120&&(G.w.pending.size||G.w.finished.length||G.w.todo.length||G.w.cold.length||i<20);i++) await step(3); await step(60); G.R.scale=f; G.R.resize(); ${gun ? `g.supplies(); g.save.gun=${JSON.stringify(gun)};` : 'g.arms.held=false; g.save.gun=null;'} await step(30)
       window.P0=[...g.pl.p]; window.Y0=g.pl.yaw; const d=window.D0=G.w.rooms.get(G.w.cur.id); window.stand=(x,z,yaw,pitch=0,lamp=false)=>{G.pl.p=[x,P0[1],z];G.pl.yaw=yaw;G.pl.pitch=pitch;g.lampOn=lamp}; return d.id+' '+d.cond+', '+d.size.map(v=>v.toFixed(0)).join('x')+' m, '+(d.tris/1000|0)+'k triangles'+(d.wet?', wet':'')`)
     if (!info) { console.log(k.padEnd(14) + 'none found'); continue }
-    if (has('walls')) await b.ev(`const [W,,D]=D0.size,[x0,,z0]=D0.org,R=2.4,L=[]; for(const [n,len,f] of [['z0',W,u=>[u,R,0]],['x1',D,u=>[W-R,u,-Math.PI/2]],['z1',W,u=>[u,D-R,Math.PI]],['x0',D,u=>[R,u,Math.PI/2]]]){const m=Math.max(1,Math.min(2,Math.round(len/4)));for(let i=0;i<m;i++){const [x,z,y]=f(len*(i+.5)/m);L.push(['wall '+n,x0+Math.min(W-.6,Math.max(.6,x)),z0+Math.min(D-.6,Math.max(.6,z)),y])}} for(const [n,x,z,y] of L){await step(14,()=>stand(x,z,y,-.12,true));keep(n)}`)
+    if (has('walls')) await b.ev(`const [W,,D]=D0.size,[x0,,z0]=D0.org,R=2.4,L=[]; for(const [n,len,f] of [['z0',W,u=>[u,R,0]],['x1',D,u=>[W-R,u,-Math.PI/2]],['z1',W,u=>[u,D-R,Math.PI]],['x0',D,u=>[R,u,Math.PI/2]]]){const m=Math.max(1,Math.min(2,Math.round(len/4)));for(let i=0;i<m;i++){const [x,z,y]=f(len*(i+.5)/m);L.push(['wall '+n,x0+Math.min(W-.6,Math.max(.6,x)),z0+Math.min(D-.6,Math.max(.6,z)),y])}} for(const [n,x,z,y] of L){await step(45,()=>stand(x,z,y,-.12,true));keep(n)}`)
     else if (has('move')) await b.ev(`const s=Math.sin(Y0),c=Math.cos(Y0),go=(i)=>stand(P0[0]-s*i*.045,P0[2]-c*i*.045,Y0+.5); await step(200,()=>go(0));keep('still'); await step(25,i=>go(i));keep('setting off'); await step(60,i=>go(25+i));keep('walking'); await step(160,()=>go(85));keep('stopped')`)
-    else await b.ev(`const mx=D0.org[0]+D0.size[0]/2,mz=D0.org[2]+D0.size[2]/2; for(const [n,t,y,p,l] of [['from the door',0,0,-.12,0],['middle',.5,.8,-.3,0],['back, flashlight',.55,3.14,-.2,1],['side, flashlight',.5,-1.4,-.25,1]]){await step(20,()=>stand(P0[0]+(mx-P0[0])*t,P0[2]+(mz-P0[2])*t,Y0+y,p,!!l));keep(n)}`)
+    else await b.ev(`const mx=D0.org[0]+D0.size[0]/2,mz=D0.org[2]+D0.size[2]/2; for(const [n,t,y,p,l] of [['from the door',0,0,-.12,0],['middle',.5,.8,-.3,0],['back, flashlight',.55,3.14,-.2,1],['side, flashlight',.5,-1.4,-.25,1]]){await step(45,()=>stand(P0[0]+(mx-P0[0])*t,P0[2]+(mz-P0[2])*t,Y0+y,p,!!l));keep(n)}`)
     const file = `${out}${k}${has('walls') ? '_walls' : has('move') ? '_move' : ''}.png`; writeFileSync(file, Buffer.from(await b.ev('return sheet()'), 'base64')); console.log(k.padEnd(14) + info + '  ' + file.replace(B, '.bench/'))
   }
   const err = await b.ev('return [...(__T.err||[]),...errs].slice(0,5)'); console.log(err.length ? 'ERRORS ' + err.join('\n') : 'no errors')
