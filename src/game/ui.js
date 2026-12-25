@@ -1,3 +1,4 @@
+import { SEEDS } from './grow.js'
 import { book } from './sketch.js'
 import { TAPES } from './tapes.js'
 const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
@@ -47,7 +48,8 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){#msg,#vit{transition:none}#flash.on{animation:none}}`
 const $ = (t, a = {}, ...k) => { const e = document.createElement(t); for (const i in a) i in e ? e[i] = a[i] : e.setAttribute(i, a[i]); e.append(...k); return e }
 export const ITEMS = {
-  tape: ['Tape', 'Somebody recorded this', 0],
+  tape: ['Tape', 'Somebody recorded this', 0], seeds: ['Packet of seeds', '', 0],
+  tomato: ['Tomato', 'You grew this', 'Eat'], strawberry: ['Strawberry', 'You grew this. Smell it first', 'Eat'], bean: ['Beans', 'You grew this. Good raw', 'Eat'], radish: ['Radish', 'You grew this. It bites back', 'Eat'],
   fuse: ['Fuse', 'Restores a power machine', 0], filter: ['Air filter', 'Restores an air scrubber', 0], gasket: ['Gasket', 'Restores a water pump', 0], coil: ['Heater coil', 'Restores a heat exchanger', 0],
   can: ['Ration can', 'Decades old. Still sealed', 'Eat'], bottle: ['Water bottle', 'Clean enough', 'Drink'], meds: ['Med kit', 'Closes wounds, quiets the stomach', 'Use'], battery: ['Battery cell', 'Fills the lamp', 'Load'], rounds: ['Rounds', 'Nine millimetre. Fits both guns', 0], pistol: ['Pistol', 'Slow and accurate', 0], smg: ['Submachine gun', 'Fast, loud and hungry', 0], rat: ['Rat', 'Raw. A hot plate would help', 'Eat raw'], cooked: ['Roast rat', 'Better than it should be', 'Eat'], algae: ['Algae', 'Green, wet and filling', 'Eat']
 }
@@ -89,6 +91,7 @@ export class UI {
     const s = g.save, b = $('div', { className: 'cols' }), l = $('div'), r = $('div'); b.append(l, r); l.append($('h3', {}, 'Carrying')); const ks = Object.keys(ITEMS).filter(k => s.inv[k] > 0); if (!ks.length) l.append($('p', {}, 'Nothing yet. Shelves, desks and lockers are worth a look.'))
     for (const k of ks) l.append($('div', { className: 'it' }, $('span', {}, `${ITEMS[k][0]}  × ${s.inv[k]}`), $('small', {}, ITEMS[k][1]), ...(ITEMS[k][2] ? [$('button', { className: 'btn', onclick: () => { use(k); const y = this.pn.scrollTop; this.swap = 1; const nav = this.nav; this.close(); this.swap = 0; this.nav = nav; this.bag(g, use, done); this.pn.scrollTop = y } }, ITEMS[k][2])] : [])))
     if (s.tapes?.length) { l.append($('h3', {}, 'Tapes')); const bs = []; for (const i of s.tapes) { const on = () => g.tape && !g.tape.dead && g.tape.i === i, B = $('button', { className: 'btn', onclick: () => { g.playTape(i); for (const f of bs) f() } }); bs.push(() => { B.textContent = on() ? 'Stop' : 'Play' }); bs.at(-1)(); l.append($('div', { className: 'it' }, $('span', {}, TAPES[i].name), $('small', {}, TAPES[i].by), B)) } }
+    const sd = Object.entries(s.seeds || {}).filter(e => e[1] > 0); if (sd.length) l.append($('h3', {}, 'Seeds'), ...sd.map(([k, n]) => $('div', { className: 'it' }, $('span', {}, `${SEEDS[k].name}  × ${n}`), $('small', {}, 'For a box of earth and a little water'))))
     const bars = (list, v) => list.map(([k, n]) => $('div', { className: 'sys' }, n, $('i', {}, $('u', { style: `width:${v[k]}%` + (v[k] < 25 ? ';background:var(--rust)' : '') })), Math.round(v[k]) + '%'))
     r.append($('h3', {}, 'You'), ...bars([['health', 'Health'], ['food', 'Food'], ['water', 'Water'], ['warmth', 'Warmth'], ['rest', 'Rest'], ['lamp', 'Lamp']], s), $('h3', {}, 'The ship, as far as you can tell'), ...bars([['power', 'Power'], ['air', 'Air'], ['water', 'Water'], ['heat', 'Heat']], s.ship), $('p', { style: 'color:#a3a295' }, `Day ${1 + Math.floor(s.hours / 24)}. ${s.seen} rooms seen, ${(s.dist / 1000).toFixed(1)} km walked.`)); this.panel('Your bag', b, done)
   }

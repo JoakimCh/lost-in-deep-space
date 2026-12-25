@@ -85,6 +85,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 }
 // how often a wall panel has something on it, and what: 8 paper, 9 lost cat, 10 film, 11 dance, 12 trams, 13 where they are going, 14 water, 15 a child's drawing
 const POSTERS = { corridor: [.035, [9, 10, 11, 12, 13, 13, 14]], quarters: [.12, [10, 11, 13, 15, 15]], lounge: [.09, [8, 9, 10, 11, 13]], mess: [.14, [9, 10, 11, 14]], galley: [.08, [11, 14, 14]], kitchen: [.05, [11, 14]], diner: [.12, [10, 11, 9]], school: [.14, [15, 15, 13, 14]], gym: [.06, [11, 14]], laundry: [.1, [9, 9, 11, 14]], office: [.1, [8, 12, 13, 15]], washroom: [.08, [14]], shower: [.08, [14]], station: [.14, [12, 12, 10, 13, 9]], cinema: [.12, [10]], workshop: [.08, [10, 11, 15]], medbay: [.08, [14, 15]], library: [.06, [8, 13]] }
+const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
 
@@ -463,6 +464,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
   if (room.page >= 0) items.push({ t: 'note', p: surfs[0] ? [surfs[0][0], surfs[0][1], surfs[0][2] + .08] : g.pt([crossing[0][0], .02, crossing[0][1]]), n: 95, s: 5e6 + room.page }) // a page of somebody's diary
   if (surfs.length && (room.page === 0 && sx === 0 && room.cy === 25 && sz === 2 || TAPED.includes(room.type) && hashf(room.seed, 97) < .07)) { const p = surfs[surfs.length >> 1]; items.push({ t: 'tape', p: [p[0] + .1, p[1], p[2] - .06], n: 94, s: hash(room.seed, 96) % 1e6 }) }
+  if (surfs.length && (room.type === 'hydro' || SEEDED.includes(room.type) && hashf(room.seed, 102) < .1)) { const p = surfs[0]; items.push({ t: 'seeds', p: [p[0] - .11, p[1], p[2] + .05], n: 95, s: hash(room.seed, 103) % 1e6 }) }
   if (surfs.length > 1 && hashf(room.seed, 99) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 
   return finish()

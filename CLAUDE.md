@@ -38,6 +38,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Flying hall (`drift`, two decks high): `src/ship/flying.js` builds it, `Player.fly` moves him without weight, `src/game/drift.js` floats loose things. No rats, insects, nests or water in it.
 - The four life-support machines get their own shape from `machineBody` in props.js.
 - Big store rooms: `src/ship/stores.js`, one kind of thing to a room, all of it packed for the arrival. Signs only have the letters in `GLYPHS` (no comma); `ink: 1` on light plates.
+- Growing: `src/game/grow.js` (kinds, stages, small plant meshes), `seedbox` in middle.js gives a `plot` use, state in `save.plots`. Plants wait when dry and never die. Sometimes somebody else has watered them.
 - Doors: `src/ship/doors.js`, timber, shell or metal by the room behind (`kindOf`).
 - Wall linings and floors: `src/ship/walls.js` (papered, boards, panelled, slats, moulded, tiled; `metal` = bare). Chances by room type in `BY`, corridors by section and district in `STREET`. Baked materials are layers 0-11 and 22-24 (`bk` in lib.js): `TIMBER` for anything wooden (`BARK` only for plants), `WALLPAPER`, `CARPET`. `CERAMIC` with `ex: 2` stays cleaner.
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.
