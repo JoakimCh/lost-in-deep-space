@@ -194,7 +194,11 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
     let low = smoothstep(1.2, 0., fract(ap.y / 4.5) * 4.5) * .22; let gr = (f.growth + max(mat.z - .52, 0.) * 1.5) * mat.z * 2.;
     let ga = gr * (.55 + .6 * up + low) + (n2.y - .5) * 1.0 + (n1.w - .5) * .7 - h * .22 - .30 - clean * .5 + (n3.z - .5) * .7 + (n4.w - .5) * .35; gm = smoothstep(.02, .14, ga);
     if (gm > .01 && id != 6 && id != 7) {
-      let gl2 = select(6, 7, f.flesh > .5); let gs = select(1.6, 1.3, f.flesh > .5); let m1 = textureSampleGrad(A, As, suv * gs + .13, gl2, gx * gs, gy * gs); let m2 = textureSampleGrad(B, As, suv * gs + .13, gl2, gx * gs, gy * gs);
+      let gl2 = select(6, 7, f.flesh > .5); let gs = select(1.6, 1.3, f.flesh > .5); // one tile of moss, but every patch of ground takes another piece of it, or the clumps line up in rows
+      let pk = (n1.y * .6 + n2.x * .4) * 9.; let pf = smoothstep(.3, .7, fract(pk)); let pi = floor(pk) + step(.5, pf); let ps = suv * gs + sin(vec2f(3.1, 7.3) * pi) * 5.;
+      var m1 = textureSampleGrad(A, As, ps, gl2, gx * gs, gy * gs); var m2 = textureSampleGrad(B, As, ps, gl2, gx * gs, gy * gs);
+      let pb = min(pf, 1. - pf); if (pb > .02) { let po = suv * gs + sin(vec2f(3.1, 7.3) * (pi + select(1., -1., pf > .5))) * 5.; m1 = mix(m1, textureSampleGrad(A, As, po, gl2, gx * gs, gy * gs), pb); m2 = mix(m2, textureSampleGrad(B, As, po, gl2, gx * gs, gy * gs), pb); }
+      if (gl2 == 6) { m1 = vec4f(m1.rgb * mix(vec3f(.66, .78, .76), vec3f(1.17, 1.1, .95), smoothstep(.3, .7, n2.z * .55 + n1.z * .45)), m1.a); } // lusher here, drier there
       gm = smoothstep(.0, .35, ga * 1.6 + m1.a * .5 - .28); alb = mix(alb, m1.rgb, gm); nt = mix(nt, m2.xy * 2. - 1., gm); rough = mix(rough, m2.z, gm); metal *= 1. - gm; h = mix(h, m1.a, gm); trans = gm * .25;
       alb *= 1. - .45 * smoothstep(-.12, .04, ga) * (1. - gm);
     }

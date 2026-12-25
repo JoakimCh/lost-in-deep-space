@@ -53,6 +53,8 @@ fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time:
 // is nearly all the work there is, so it must not run for what ends up behind something else. Then everything, plain; then the few rare surfaces once more, in full.
 class DepthFirst extends THREE.StandardDrawingPipeline {
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
+    if (this.lamp && o.runs && o.lit) { for (const r of o.lit) super.pushRenderItem(list, o, geo, mat, order, z, r, clip); return }
+    if (this.on && mat.full && o.runs) { for (const r of o.runs) { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) } if (o.runs.length) for (const r of geo.rare || []) list.push(o, geo, mat.full, order + 1, z, r, clip); return } // only the parts of a room that can be seen (World.trim)
     if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); for (const r of geo.rare || []) list.push(o, geo, mat.full, order + 1, z, r, clip) }
     super.pushRenderItem(list, o, geo, mat, order, z, group, clip)
   }
@@ -122,11 +124,11 @@ export class Renderer {
   }
   meter() { this.r.readRenderTargetPixelsAsync(this.lumRT, 0, 0, 16, 8).then(d => { let a = 0, w = 0; const st = d.length >> 3; for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) { const v = half(d, y * st + x * 4), k = 1 - Math.hypot((x - 7.5) / 9, (y - 3.5) / 5) * .6; if (isFinite(v)) { a += v * k; w += k } } if (w) this.lum = 2 ** (a / w) }).catch(() => {}).finally(() => { this.metering = false }) }
   render(dt) {
-    const r = this.r, enc = this.dev.createCommandEncoder(); this.time += dt; this.frame++; const c = this.camera.position
+    this.preDraw?.(); const r = this.r, enc = this.dev.createCommandEncoder(); this.time += dt; this.frame++; const c = this.camera.position
     this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.t.lamps), this.O, this.frame); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
     const put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }
     r.setClearColor(0x000000, 0)
-    if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); r.render(this.scene, this.shadowCam); this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
+    if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); this.preLamp?.(this.shadowCam); this.pipe.lamp = true; r.render(this.scene, this.shadowCam); this.pipe.lamp = false; this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
     r.setRenderTarget(this.rt); this.pipe.on = true; r.render(this.scene, this.camera); this.pipe.on = false
     put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2); if (this.frame % 20 === 0 && !this.metering) { put(this.lumRT, this.qLum); this.metering = true; this.meter() } put(this.out || null, this.qFin)
   }

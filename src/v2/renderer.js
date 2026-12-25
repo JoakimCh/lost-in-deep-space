@@ -38,11 +38,11 @@ export class Renderer2 extends Renderer {
     if (was?.has('shot') && !now.has('shot')) j = true; return j
   }
   render(dt) {
-    this.scene.updateMatrixWorld(); this.camera.updateMatrixWorld(); const movers = this.movers.find(this.scene, this.camera, this.O) // before anything is sent off, or the graphics chip would stand waiting for it
+    this.preDraw?.(); this.scene.updateMatrixWorld(); this.camera.updateMatrixWorld(); const movers = this.movers.find(this.scene, this.camera, this.O) // before anything is sent off, or the graphics chip would stand waiting for it
     const r = this.r, cam = this.camera, c = cam.position, g = this.gData, enc = this.dev.createCommandEncoder(), put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }; this.time += dt; this.frame++
     this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.t.lamps), this.O, this.frame); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
     g[4 * 4 + 3] = this.size[0] / this.out2[0] * .7; r.setClearColor(0x000000, 0)
-    if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); r.render(this.scene, this.shadowCam); this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
+    if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); this.preLamp?.(this.shadowCam); this.pipe.lamp = true; r.render(this.scene, this.shadowCam); this.pipe.lamp = false; this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
     // the scene, moved by part of a pixel: j is where it moved to, in drawn pixels, right and down
     const [rw, rh] = this.size, j = JITTER[this.frame % JITTER.length], P = cam.projectionMatrix.elements, p8 = P[8], p9 = P[9]; P[8] -= 2 * j[0] / rw; P[9] += 2 * j[1] / rh; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
     const was = this.rts[this.frame + 1 & 1], fresh = this.drawn !== rw * 1e4 + rh; this.rt = this.rts[this.frame & 1]; this.drawn = rw * 1e4 + rh // two, by turns: the depth of the last one is still needed

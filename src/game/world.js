@@ -1,7 +1,7 @@
 // Streams rooms around the player, owns doors, colliders and visibility. There are no levels and no loading screens.
 import * as THREE from 'three/webgpu'
 import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng } from '../ship/core.js'
-import { Geo, M, rareOf } from '../ship/geo.js'
+import { Geo, M, rareOf, boxesOf, BLOCK } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
@@ -17,7 +17,7 @@ export const secOf = id => id.split(',').slice(0, 3).join()
 export class World {
   constructor(R, save) {
     this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
-    this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
+    this.group = new THREE.Group(); R.scene.add(this.group); R.preDraw = () => this.cull(R.camera, true); R.preLamp = cam => { const v = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; for (const d of this.rooms.values()) if (d.mesh.visible && d.mesh.runs) this.trim(d.mesh, [-1, -1, 1, 1], v, 'lit') }; this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
     { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
     { const g = new Geo(new Rng(1)); g.solid = false; g.set(M.SCREEN, [1, 1, 1], { ex: 16 }).box(0, 0, 0, .001, .001, .001, 0); const m = this.first = new THREE.Mesh(toGeometry(g.finish()), R.mat); m.frustumCulled = false; m.position.y = -50; R.scene.add(m) } // drawn behind the title screen only, so that the big shader is ready before he meets his first mirror
     try { this.workers = Array.from({ length: Math.min(R.t.q ? 3 : 2, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT } }); w.onmessage = ({ data }) => { if (data.plan) return adopt(data.plan); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
@@ -59,7 +59,7 @@ export class World {
   }
   install(d) {
     const old = this.rooms.get(d.id); if (old) { if (!old.stale || (d.live || false) !== this.live(d.id)) return; this.remove(d.id) }
-    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); m.userData.fixed = 1; d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
+    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); m.userData.fixed = 1; m.boxes = d.geo.boxes || boxesOf(d.geo); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
     const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
     d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0 }))
@@ -120,8 +120,10 @@ export class World {
   }
   reorigin(p) { const R = this.R, N = [Math.round(p[0] / SM) * SM, 0, Math.round(p[2] / SM) * SM], d = [N[0] - R.O[0], 0, N[2] - R.O[2]]; R.O = N; for (const r of this.rooms.values()) { r.mesh.position.set(r.org[0] - N[0], r.org[1], r.org[2] - N[2]); r.mesh.updateMatrix(); for (const t of r.turns) t.mesh.position.set(r.org[0] + t.p[0] - N[0], r.org[1] + t.p[1], r.org[2] + t.p[2] - N[2]); if (r.water) this.float(r) } for (const o of this.doors.values()) if (o.mesh) this.place(o); for (const f of this.listeners) f('origin', d) }
   // Portal visibility: walk through open doorways, shrinking a screen rectangle at each one.
-  cull(cam) {
-    const vis = this.visible; vis.clear(); if (!this.cur) return; const O = this.R.O, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, cp = cam.position
+  // Called twice: early, for everybody who asks what is visible, and again just before drawing (R.preDraw), when the camera is where it will be.
+  cull(cam, draw) {
+    const vis = this.visible; vis.clear(); if (!this.cur) return; cam.updateMatrixWorld(); const seen = this.seen ||= new Map(); seen.clear(); const see = (id, b) => { vis.add(id); const q = seen.get(id); if (!q) seen.set(id, [...b]); else { q[0] = Math.min(q[0], b[0]); q[1] = Math.min(q[1], b[1]); q[2] = Math.max(q[2], b[2]); q[3] = Math.max(q[3], b[3]) } }, ALL = [-1, -1, 1, 1] // seen: the part of the screen a room shows up in
+    const O = this.R.O, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, cp = cam.position
     const project = o => { // screen bounds of a doorway
       const a = o.w / 2 + .05, x0 = o.p[0] - O[0], y0 = o.p[1] - O[1], z0 = o.p[2] - O[2], d = o.ax === 'x' ? Math.abs(cp.x - x0) : Math.abs(cp.z - z0); if (d < .9 && Math.abs(o.ax === 'x' ? cp.z - z0 : cp.x - x0) < a + .9) return [-1, -1, 1, 1]
       let b = [9, 9, -9, -9], behind = 0; for (const u of [-a, a]) for (const y of [-.05, o.h + .05]) for (const t of [-.6, .6]) { const X = x0 + (o.ax === 'x' ? t : u), Y = y0 + y, Z = z0 + (o.ax === 'x' ? u : t), w = vp[3] * X + vp[7] * Y + vp[11] * Z + vp[15]; if (w < .05) { behind++; continue } const sx = (vp[0] * X + vp[4] * Y + vp[8] * Z + vp[12]) / w, sy = (vp[1] * X + vp[5] * Y + vp[9] * Z + vp[13]) / w; b = [Math.min(b[0], sx), Math.min(b[1], sy), Math.max(b[2], sx), Math.max(b[3], sy)] }
@@ -129,13 +131,23 @@ export class World {
     let stops = 0; const stop = (o, n) => { // nothing is loaded past this opening yet: a dark board just inside it, for the haze to lie on
       const c = n.id === o.ra?.id ? o.a : o.b, x = o.ax === 'x', s = Math.sign(x ? (c[0] + .5) * CELL - o.p[0] : (c[2] + .5) * CELL - o.p[2]) * .2, m = this.boards[stops++]; if (!m) return; m.position.set(o.p[0] - O[0] + (x ? s : 0), o.p[1] - O[1] + o.h / 2, o.p[2] - O[2] + (x ? 0 : s)); m.rotation.y = x ? Math.PI / 2 : 0; m.scale.set(o.w + .3, o.h + .3, 1); m.visible = true }
     const walk = (r, rect, dep, from) => {
-      vis.add(r.id); if (dep > 7) return
-      for (const [key, n] of this.others(r, 1)) { if (n.id === from?.id) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02 && o.kind !== 'fan') continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { vis.add(n.id); stop(o, n); continue } walk(n, c, dep + 1, r) }
+      see(r.id, rect); if (dep > 7) return
+      for (const [key, n] of this.others(r, 1)) { if (n.id === from?.id) continue; if (!key) { see(n.id, rect); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) see(n2.id, rect); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02 && o.kind !== 'fan') continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { see(n.id, c); stop(o, n); continue } walk(n, c, dep + 1, r) }
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
-    if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)
-    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); for (const t of d.turns) if (t.mesh.visible = d.mesh.visible) t.mesh.rotation[t.ax] = this.R.time * .11 * t.v % 6.2832; if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
+    if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') see(d.id, ALL)
+    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.mesh.visible && draw) this.trim(d.mesh, seen.get(d.id), vp); if (d.mesh === this.warming) { if (d.mesh.visible) d.mesh.geometry.setDrawRange(0, Infinity); else { d.mesh.visible = true; d.mesh.runs = d.mesh.lit = null; continue } } for (const t of d.turns) if (t.mesh.visible = d.mesh.visible) t.mesh.rotation[t.ax] = this.R.time * .11 * t.v % 6.2832; if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
     for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = vis.has(o.ra?.id) || vis.has(o.rb?.id)
+  }
+  // The runs of triangles in a room that can show up inside this part of the screen. Small gaps are drawn along, so there are never many runs.
+  trim(m, r, v, key = 'runs') {
+    const B = m.boxes, p = m.position, e = .02, E = [r[0] - e, r[1] - e, r[2] + e, r[3] + e], Q = this.planes ||= new Float64Array(20), R = this.runs ||= [], end = m.geometry.index.count, n = BLOCK * 3
+    for (let k = 0; k < 5; k++) { const a = k & 1, s = k < 2 ? 1 : -1; for (let i = 0; i < 4; i++) Q[k * 4 + i] = k === 4 ? v[i * 4 + 3] : s * (v[i * 4 + a] - E[k] * v[i * 4 + 3]) } for (let k = 0; k < 20; k += 4) Q[k + 3] += Q[k] * p.x + Q[k + 1] * p.y + Q[k + 2] * p.z
+    let c = 0, was = -9; for (let b = 0, i = 0; b < B.length; b += 6, i++) {
+      let on = true; for (let k = 0; k < 20; k += 4) if (Q[k] * B[b + (Q[k] > 0 ? 3 : 0)] + Q[k + 1] * B[b + (Q[k + 1] > 0 ? 4 : 1)] + Q[k + 2] * B[b + (Q[k + 2] > 0 ? 5 : 2)] + Q[k + 3] < 0) { on = false; break }
+      if (!on) continue; if (was === i - 1) R[c - 1].count += n; else { const q = R[c] ||= {}; q.start = i * n; q.count = n; c++ } was = i }
+    while (c > 8) { let k = 1, b = 1e9; for (let i = 1; i < c; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.push(...R.splice(k, 1)); c-- }
+    const O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) O[i] = { start: R[i].start, count: Math.min(R[i].count, end - R[i].start), materialIndex: 0 }
   }
   collectLamps(p) {
     const L = []; for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id); for (const l of d.lampsW) { const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30) continue; l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4; l.i = flick(l.s, this.R.time % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
