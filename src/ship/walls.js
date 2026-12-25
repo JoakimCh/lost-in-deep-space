@@ -48,9 +48,9 @@ export function bay(g, r, l, x0, x1, T, H, i) {
   g.solid = true
 }
 const big = top => top > 4 ? 3.3 : 2.62
-export function boards(g, r, W, D, tint, X = W >= D) { // a plank floor along the longer side
+export function boards(g, r, W, D, tint, X = W >= D, put = (p, uv) => g.quad(...p, [0, 1, 0], uv)) { // a plank floor along the longer side
   const L = X ? W : D, Q = X ? D : W, n = Math.round(Q / (g.low ? .24 : .16)), d = Q / n
-  for (let i = 0; i < n; i++) for (let s = -r.r(0, 2.4); s < L;) { const e = Math.min(L, s + r.r(1.6, 3.2)), a = Math.max(0, s), o = r.r(0, 9), p = X ? [[a, (i + 1) * d], [e, (i + 1) * d], [e, i * d], [a, i * d]] : [[i * d, e], [(i + 1) * d, e], [(i + 1) * d, a], [i * d, a]]; g.set(TIMBER, tint.map(v => v * r.r(.8, 1.1)), { grow: .5 }).quad(...p.map(([x, z]) => [x, 0, z]), [0, 1, 0], p.flatMap(([x, z]) => X ? [z + o, x] : [x + o, z])); s = e }
+  for (let i = 0; i < n; i++) for (let s = -r.r(0, 2.4); s < L;) { const e = Math.min(L, s + r.r(1.6, 3.2)), a = Math.max(0, s), o = r.r(0, 9), p = X ? [[a, (i + 1) * d], [e, (i + 1) * d], [e, i * d], [a, i * d]] : [[i * d, e], [(i + 1) * d, e], [(i + 1) * d, a], [i * d, a]]; g.set(TIMBER, tint.map(v => v * r.r(.8, 1.1)), { grow: .5 }); put(p.map(([x, z]) => [x, 0, z]), p.flatMap(([x, z]) => X ? [z + o, x] : [x + o, z])); s = e }
 }
 // What hangs under the bare deck above, to match the walls. Where a piece has come down the steel shows.
 export function ceiling(g, r, l, W, D, H, T) {
