@@ -1,41 +1,53 @@
 # Lost in Deep Space
 
-**[▶ Play it in your browser](https://joakimch.github.io/lost-in-deep-space/)** (phone or desktop, needs WebGPU)
+![A footbridge across the Hollow, overgrown, with lit windows in the mist](docs/pictures/hollow.webp)
 
-You went into cryo-sleep with everyone else aboard the *Erebos*. You wake up more than a century after them, for no reason the pod can give you, on a derelict eight kilometres long. Something has been growing in it ever since. Keep four things running, eat what you can catch, and see how far the corridors go.
+**[▶ Play it in your browser](https://joakimch.github.io/lost-in-deep-space/)** on a phone or a computer. Nothing to install; it needs [WebGPU](#what-you-need).
 
-A first-person, mindful exploration and survival game built with **Three.js and WebGPU**. No image, model or sound files: every surface, room, creature and noise is generated.
+You went into cryo-sleep with everyone else aboard the *Erebos*. You wake 118 years after them, and the pod can give you no reason for it. The ship is eight kilometres long, mostly dark, and something has been growing in it ever since. Keep four things running, eat what you can catch, and see how far the corridors go.
 
-**[Ship blueprints](https://joakimch.github.io/lost-in-deep-space/blueprint.html)**: proposed shapes for the whole ship, to choose between.
+It is a slow first-person game about exploring and staying alive: bleak, quiet and, in places, beautiful. There are no quests, and nobody tells you where to go.
 
-## Run it
+| | |
+|---|---|
+| ![Trees and a boardwalk under a wall of stars](docs/pictures/garden.webp) | ![The view from the front of a moving tram](docs/pictures/tram.webp) |
+| **Gardens** that got loose, four decks high, against the hull | **A tram** that rides along the wall of the Hollow |
+| ![A row of white suspension pods](docs/pictures/pods.webp) | ![Red diner seats in front of an overgrown wall](docs/pictures/diner.webp) |
+| **The suspension bay** where you wake up | **Diners, cinemas and shops** where people used to live |
+| ![A dark lookout with a glowing star table](docs/pictures/viewport.webp) | ![A submachine gun held in a rusty armoury](docs/pictures/armoury.webp) |
+| **Lookouts** onto deep space | **Armouries**, for the sections that are not empty |
 
-```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # static site in dist/
-```
+## What is special about it
 
-Needs a browser with WebGPU (recent Chrome or Edge, Safari 26, Android 12+). WebGPU only works over `https://` or on `localhost`, so to try it on a phone, use the deployed site or an https tunnel. A plain LAN address will not work.
+- **Everything is generated.** There is not one image, model or sound file in the game. Every surface, room, plant, creature and noise is made by code when you play. (The pictures on this page are screenshots.)
+- **It is enormous.** Sixty decks and over four million rooms, and you walk from one to the next without a loading screen. The same ship name always gives the same ship.
+- **It is planned like a real ship.** Homes near the middle, then farms and laboratories, then freight and engines. Signs and plan boards tell the truth, so you can find your way by reading them.
+- **The light is real.** Light bounces from wall to wall, lamps cast soft shadows, and it all runs live on the graphics chip, also on a phone.
 
-| | Desktop | Touch |
+## Controls
+
+| | Computer | Phone |
 |---|---|---|
-| Walk / run | WASD / Shift | left thumb / push further |
+| Walk, run | WASD, Shift | left thumb, push further to run |
 | Look | mouse | right thumb |
 | Use | E, or click with empty hands | tap it, or the hand button that appears |
 | Jump | Space | an arrow, when there is something to jump up on |
 | Lamp, crouch | F, C | the two small buttons |
-| Draw, switch or put away a gun | Q or mouse wheel | gun button (once you own one) |
-| Shoot, reload | click, R | hold the red button (drag to aim), tap the ammo count |
-| Menu: map, bag, notes, settings | M, Tab | tap the minimap |
+| Draw, switch or put away a gun | Q or mouse wheel | gun button, once you own one |
+| Shoot, reload | click, R | hold the red button and drag to aim, tap the ammo count |
+| Map, bag, notes, settings | M or Tab | tap the minimap |
 | Fullscreen | G | in Settings |
-| Ladders | look up or down and walk | same |
-
-`?q=low`, `?q=medium` and `?q=high` force a quality tier. Settings remembers your choice, along with look speed and volume.
+| Fog on and off | V | |
+| Ladders | look up or down and walk | the same |
 
 ## How to stay alive
 
-Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). **Finding your way.** Every deck has a straight main street with cross streets, and ladders sit at the crossings. Signs show the way to ladders, trams, medbays and more. Trams run along the Hollow. A fuse in a section board brings that section's lights back for good.
+<details>
+<summary>Hints. Skip them if you would rather find out for yourself.</summary>
+
+Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). 
+
+**Finding your way.** Every deck has a straight main street with cross streets, and ladders sit at the crossings. Signs show the way to ladders, trams, medbays and more. Trams run along the Hollow. A fuse in a section board brings that section's lights back for good.
 
 Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks; that is also where you wake if things go badly. Moths, beetles, cockroaches and spiders of all sizes are harmless, whatever they look like. Rats are food. Crouch to catch them and cook them on a hot plate.
 
@@ -57,12 +69,39 @@ Plan boards at the crossings list every room in the section. You can copy the ou
 
 **Hatches and dead doors.** Low hatches join some rooms; crouch to crawl through, which the big creatures cannot. Some doors have lost power. A battery cell opens them, and what is behind has not been touched for a century. A few lockers on the plan are not lockers any more. If the crickets stop, so should you.
 
-## How it works
+</details>
 
-See [docs/DESIGN.md](docs/DESIGN.md) for the rendering approach, the world generator and the roadmap.
+## What you need
 
-## Deploying
+A browser with WebGPU: a recent Chrome, Edge or Brave, Safari 26, or Chrome on Android 12 or later. On Linux, Chrome and Brave may have to be started with `--enable-features=Vulkan`.
 
-The title screen shows the build number (the workflow run) and offers to load a newer build if one is out.
+If it runs slowly, pick a lower quality in Settings. `?q=low`, `?q=medium` or `?q=high` after the address does the same.
 
-`.github/workflows/pages.yml` builds and publishes to GitHub Pages. Enable it once under *Settings → Pages → Source: GitHub Actions*, then push or run the workflow.
+## Run it yourself
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static site in dist/
+```
+
+WebGPU only works over `https://` or on `localhost`. To try it on a phone, use the published page or an https tunnel; a plain network address will not work.
+
+| Command | What it does |
+|---|---|
+| `npm run bench` | measures the graphics on your own computer, and against an earlier version with `-- --ref HEAD~1` |
+| `npm run survey` | photographs rooms, to look for things that could be better |
+| `npm run shots` | takes the pictures on this page again |
+
+These three open a Brave, Chrome or Chromium window by themselves, and close it when they are done.
+
+## How it is made
+
+Built with [Three.js](https://threejs.org/) and WebGPU.
+
+- [docs/DESIGN.md](docs/DESIGN.md): how the pictures, the light and the ship are made
+- [docs/IMPROVE.md](docs/IMPROVE.md): how we go about making the game better
+- [docs/IDEAS.md](docs/IDEAS.md): loose ideas
+- [Ship blueprints](https://joakimch.github.io/lost-in-deep-space/blueprint.html): proposed shapes for the whole ship, to choose between
+
+Every push to `main` is built and published by `.github/workflows/pages.yml`. The start menu shows the build number, says what is new, and offers to load a newer build when there is one. In a copy of your own, first choose *Settings → Pages → Source: GitHub Actions*.

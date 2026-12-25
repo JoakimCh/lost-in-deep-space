@@ -8,6 +8,8 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - It must run on a phone with WebGPU. Watch vertex counts in big rooms.
 - Everything is generated: no image, model or sound files.
 
+- **"Do an improvement run"** means the way of working in `docs/IMPROVE.md`: look (`npm run survey`), judge, list, fix in stages, prove, publish.
+
 ## What the game should be
 - Bleak yet beautiful, mindful, immersive. It should feel like being on a real, planned ship.
 - Variation adds immersion: lighting, condition and room types should differ from place to place, from clean to disgusting.

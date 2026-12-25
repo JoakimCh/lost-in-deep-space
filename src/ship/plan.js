@@ -69,7 +69,7 @@ export function districtOf(sx, sy, sz) {
   return new Rng(hash(bx, by, sz, 77)).weighted(w)
 }
 // "FARM 42C": the number grows towards the bow, the letter is the row (A to E starboard, V to Z port).
-export const sectionCode = (sx, sz) => String((sx >> 1) + 42).padStart(2, '0') + (sz >= 0 ? 'ABCDE'[sz - VOID_Z] : 'VWXYZ'[-VOID_Z - 1 - sz])
+export const sectionCode = (sx, sz) => String((sx >> 1) + 42).padStart(2, '0') + ((sz >= 0 ? 'ABCDE'[sz - VOID_Z] : 'VWXYZ'[-VOID_Z - 1 - sz]) || '') // no letter out in the Hollow
 export const sectionName = (sx, sy, sz) => districtOf(sx, sy, sz).toUpperCase() + ' ' + sectionCode(sx, sz)
 
 // What became of a place. rust, grow, grime scale the shader layers; the rest drives the room builder.

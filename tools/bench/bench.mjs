@@ -4,33 +4,18 @@
 //   npm run bench -- --rooms kitchen,arbor*    which rooms (a star: with the flashlight)   --tier low|medium|high   --walk 0   --page v2renderer/
 //   npm run bench -- --vs v2renderer/         today's renderer against the one on that page, from the same code
 // Everything lands in .bench, which git ignores. The browser profile there is kept; only its old tabs are thrown away. A ref must know G.find (build 88 or later).
-import { spawn, execSync } from 'node:child_process'
-import http from 'node:http'
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, symlinkSync } from 'node:fs'
-const ROOT = new URL('../..', import.meta.url).pathname, B = ROOT + '.bench/', arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1] }
-const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), secs = +arg('walk', 10), vs = arg('vs'), page = arg('page', ''), wait = ms => new Promise(r => setTimeout(r, ms)), sh = (c, cwd = ROOT) => execSync(c, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim()
-mkdirSync(B, { recursive: true }); if (process.env.BRAVE === undefined) process.env.BRAVE = ['brave-browser', 'google-chrome', 'chromium'].find(b => { try { return sh('command -v ' + b) } catch { return 0 } })
+import { writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
+import { ROOT, B, arg, wait, sh, site, open } from './browser.mjs'
+const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), secs = +arg('walk', 10), vs = arg('vs'), page = arg('page', '')
 
 const runs = [{ name: 'now', dir: B + 'now' }]; sh(`npx vite build --logLevel error --outDir ${B}now --emptyOutDir`)
 if (ref) { const src = B + 'src'; rmSync(src, { recursive: true, force: true }); mkdirSync(src); sh(`git archive ${JSON.stringify(ref)} | tar -x -C ${src}`); symlinkSync(ROOT + 'node_modules', src + '/node_modules'); sh(`npx vite build --logLevel error --outDir ${B}ref --emptyOutDir`, src); runs.unshift({ name: 'ref', dir: B + 'ref' }) }
 
 if (vs) { runs.length = 0; runs.push({ name: 'ref', dir: B + 'now', page: '' }, { name: 'now', dir: B + 'now', page: vs }) }
-let dir, at = page; const PORT = 8123, CDP = 9333, O = `http://127.0.0.1:${PORT}`
-const server = http.createServer((q, a) => { let p = new URL(q.url, O).pathname; if (p.endsWith('/')) p += 'index.html'; try { const b = readFileSync(dir + p); a.setHeader('cache-control', 'no-store'); a.setHeader('content-type', p.endsWith('.js') ? 'text/javascript' : p.endsWith('.json') ? 'application/json' : 'text/html'); a.end(b) } catch { a.statusCode = 404; a.end() } }).listen(PORT, '127.0.0.1')
-async function open() {
-  const prof = B + 'profile', ls = prof + '/Local State'; if (existsSync(prof + '/SingletonLock') && sh(`pgrep -f 'user-data-dir=${prof.slice(0, -1)}[e]' || true`)) throw new Error('A test window is already open')
-  mkdirSync(prof, { recursive: true }); rmSync(prof + '/Default/Sessions', { recursive: true, force: true }); let j = {}; try { j = JSON.parse(readFileSync(ls, 'utf8')) } catch {} j.brave = { ...j.brave, p3a: { enabled: false, notice_acknowledged: true } }; writeFileSync(ls, JSON.stringify(j))
-  const p = spawn(process.env.BRAVE, [`--user-data-dir=${prof}`, `--remote-debugging-port=${CDP}`, '--enable-features=Vulkan', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--start-maximized', 'about:blank'], { stdio: 'ignore' })
-  const tabs = async () => (await (await fetch(`http://127.0.0.1:${CDP}/json`)).json()).filter(x => x.type === 'page'); let t; for (let i = 0; i < 60 && !t; i++) { await wait(300); t = await tabs().then(x => x[0]).catch(() => null) }
-  const ws = new WebSocket(t.webSocketDebuggerUrl), W = new Map(); let id = 0; await new Promise(r => ws.onopen = r); ws.onmessage = m => { const d = JSON.parse(m.data), w = W.get(d.id); if (w) { W.delete(d.id); d.error ? w[1](new Error(d.error.message)) : w[0](d.result) } }
-  const send = (method, params = {}) => new Promise((a, b) => { W.set(++id, [a, b]); ws.send(JSON.stringify({ id, method, params })) }), ev = async s => { const r = await send('Runtime.evaluate', { expression: `(async()=>{${s}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value }
-  await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1536, height: 720, deviceScaleFactor: 1.25, mobile: false }); await send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(new URL('inject.js', import.meta.url), 'utf8') + ';{let s=1234567;Math.random=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}' })
-  return { send, ev, go: async (q, ready) => { await send('Storage.clearDataForOrigin', { origin: O, storageTypes: 'all' }); await send('Page.navigate', { url: `${O}/${at}?q=${tier}${q}` }); for (let i = 0; ; i++) { await wait(250); if (await ev('return ' + ready).catch(() => 0)) break; if (i > 160) throw new Error('The game did not start') } if ((await tabs()).length !== 1) throw new Error('More than one tab is open') }, close: async () => { await send('Browser.close').catch(() => {}); for (let i = 0; i < 40 && p.exitCode === null; i++) await wait(250); p.kill() } }
-}
 const b = await open(), out = {}
 try {
   for (const r of runs) {
-    dir = r.dir; at = r.page ?? page; const o = out[r.name] = { rooms: {} }; await b.go('&test', '!!window.G')
+    Object.assign(site, { dir: r.dir, page: r.page ?? page, tier }); const o = out[r.name] = { rooms: {} }; await b.go('&test', '!!window.G')
     await b.ev(`const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.run=async n=>{for(let i=0;i<n;i++){g.fade=g.fadeTo=0;G.frame(.016);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}; window.size=s=>{G.R.scale=s;G.R.resize()}; window.full=G.R.scale; await run(60); window.home=[G.w.cur.cx,G.w.cur.cy,G.w.cur.cz].map((v,i)=>i===1?v:Math.floor(v/12))`)
     for (const k of rooms) {
       const lamp = k.endsWith('*'), found = await b.ev(`const g=G.game, r=await G.find(${JSON.stringify(k.replace('*', ''))},home); if(!r) return 0; size(.15); g.goto(r); g.paused=false; g.lampOn=${lamp}; g.save.lamp=100; await run(40); for(let i=0;i<150&&(G.w.pending.size||G.w.finished.length||G.w.todo.length||G.w.cold.length||i<30);i++) await run(4); await run(120); size(full); await run(8); return r.id`); if (!found) continue // settled small, measured at full size
@@ -47,4 +32,4 @@ try {
     console.log(pad(k, 13) + pad(two('gpu'), 18) + pad(two('scene'), 16) + pad(two('cpu'), 14) + diff + (n.err ? '  ERROR ' + n.err[0] : '')) }
   for (const r of runs) if (out[r.name].walk) { const w = out[r.name].walk; console.log(`walk, ${pad(r.name + ':', 5)} ${w.fps} fps, 95% of frames under ${w.p95} ms, worst ${w.worst} ms, picture ${w.size} at the end`) }
 } catch (e) { console.error(e.message); process.exitCode = 1 }
-await b.close(); server.close(); process.exit()
+await b.close(); process.exit()
