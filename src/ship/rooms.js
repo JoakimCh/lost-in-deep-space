@@ -27,10 +27,12 @@ import { litter } from './lair.js'
 import { innards, doorPlate, lightSwitch } from './innards.js'
 import { rail } from './rail.js'
 import { BATH } from './bath.js'
+import { AQUA, aquawall } from './aqua.js'
+Object.assign(PROPS, { aquawall })
 import { tunnel, TUBE, collar, fanFrame, fanSwitch } from './tunnels.js'
 import { wallscreens } from './screens.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
-const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING, ...BATH }
+const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING, ...BATH, ...AQUA }
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
 const TINTS = [[.95, .92, .8], [.62, .72, .68], [.8, .72, .5], [.6, .64, .7], [.74, .56, .44], [.85, .87, .85]]
@@ -41,7 +43,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 3, terminal: 2, shelf: 1, sofa: 1, mural: .5 }, { table: 1 }],
   washroom: [TILE, TILE, ['cold', 'green'], { sink: 1.6, vanity: 1.6, toilet: 3, tub: 1.6, water: .7, pipes: .6 }, {}],
   galley: [TILE, PANEL, ['warm', 'cold'], { galley: 5, cabinet: 2, fridge: 2.4, water: 2, shelf: 1, printer: 1.6 }, { table: 3 }],
-  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
+  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, aquawall: .7, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
   closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
   shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], { pipes: 5, breaker: 2, tank: 1 }, {}],
   storage: [TREAD, STEEL, ['sodium', 'cold'], { crates: 5, shelf: 4, lockers: 1 }, { crates: 3 }],
@@ -86,6 +88,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   cinema: [M.CARPET, PANEL, ['warm'], {}, {}],
   mall: [TILE, PANEL, ['warm'], {}, {}],
   pool: [TILE, PANEL, ['warm'], {}, {}],
+  aquarium: [M.CARPET, PANEL, ['warm'], {}, {}],
   drift: [PANEL, PANEL, ['warm'], {}, {}],
   lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
   pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
@@ -108,7 +111,7 @@ const POSTERS = { corridor: [.035, [9, 10, 11, 12, 13, 13, 14]], quarters: [.12,
 const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55, .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]] // below, above
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge']) // one of a kind: where one hangs already, something else is chosen
+const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 
@@ -507,7 +510,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
 
   // ---- loot & hints --------------------------------------------------------------------------
   const lr = new Rng(hash(room.seed, 71)) // own stream: loot must not depend on graphics quality
-  const items = [], table = { drift: { meds: 2, battery: 2, fuse: 2, coil: 2, filter: 2, note: 3 }, corridor: { can: 1, battery: 1 }, galley: { can: 5, bottle: 2 }, kitchen: { can: 5, bottle: 3, coil: 1 }, freezer: { can: 9, meds: 1 }, dock: { battery: 3, fuse: 2, coil: 2, can: 1, filter: 1 }, arbor: { can: 1, bottle: 3, note: 2, filter: 2, meds: 1 }, cargobay: { can: 4, battery: 2, bottle: 2, meds: 1, rounds: 1 }, works: { coil: 3, gasket: 3, fuse: 3 }, diner: { can: 5, bottle: 3 }, cinema: { bottle: 2, can: 1, note: 2 }, pool: { bottle: 3, meds: 1, can: 1, note: 1 }, mall: { battery: 3, bottle: 2, meds: 1, can: 2, note: 1 }, medbay: { meds: 5, bottle: 1 }, utility: { fuse: 2, filter: 2, coil: 2, gasket: 2 }, engine: { fuse: 2, coil: 2, gasket: 2 }, hydro: { filter: 1, bottle: 1, gasket: 1 }, quarters: { can: 2, battery: 1, note: 2, bottle: 1 }, office: { note: 3, battery: 1 }, control: { fuse: 1, note: 2, battery: 1 }, armory: { rounds: 7, battery: 1, meds: 1 }, brig: { rounds: 2, note: 2, can: 1 }, mess: { can: 4, bottle: 2 }, school: { note: 3, battery: 1 }, library: { note: 4 }, shower: { bottle: 1, gasket: 2 }, laundry: { gasket: 2, coil: 1 }, morgue: { meds: 2, note: 1 }, suitroom: { battery: 3, filter: 2, gasket: 1, rounds: 1 }, gym: { bottle: 2, meds: 1 } }[room.type] || { fuse: 1, filter: 1, coil: 1, gasket: 1, battery: 1, can: 1, note: 1 }
+  const items = [], table = { drift: { meds: 2, battery: 2, fuse: 2, coil: 2, filter: 2, note: 3 }, corridor: { can: 1, battery: 1 }, galley: { can: 5, bottle: 2 }, kitchen: { can: 5, bottle: 3, coil: 1 }, freezer: { can: 9, meds: 1 }, dock: { battery: 3, fuse: 2, coil: 2, can: 1, filter: 1 }, arbor: { can: 1, bottle: 3, note: 2, filter: 2, meds: 1 }, cargobay: { can: 4, battery: 2, bottle: 2, meds: 1, rounds: 1 }, works: { coil: 3, gasket: 3, fuse: 3 }, diner: { can: 5, bottle: 3 }, cinema: { bottle: 2, can: 1, note: 2 }, aquarium: { bottle: 1, note: 2 }, pool: { bottle: 3, meds: 1, can: 1, note: 1 }, mall: { battery: 3, bottle: 2, meds: 1, can: 2, note: 1 }, medbay: { meds: 5, bottle: 1 }, utility: { fuse: 2, filter: 2, coil: 2, gasket: 2 }, engine: { fuse: 2, coil: 2, gasket: 2 }, hydro: { filter: 1, bottle: 1, gasket: 1 }, quarters: { can: 2, battery: 1, note: 2, bottle: 1 }, office: { note: 3, battery: 1 }, control: { fuse: 1, note: 2, battery: 1 }, armory: { rounds: 7, battery: 1, meds: 1 }, brig: { rounds: 2, note: 2, can: 1 }, mess: { can: 4, bottle: 2 }, school: { note: 3, battery: 1 }, library: { note: 4 }, shower: { bottle: 1, gasket: 2 }, laundry: { gasket: 2, coil: 1 }, morgue: { meds: 2, note: 1 }, suitroom: { battery: 3, filter: 2, gasket: 1, rounds: 1 }, gym: { bottle: 2, meds: 1 } }[room.type] || { fuse: 1, filter: 1, coil: 1, gasket: 1, battery: 1, can: 1, note: 1 }
   lr.shuffle(surfs); for (const p of surfs.slice(0, room.giant ? 8 : 5)) if (lr.chance(.42)) items.push({ t: lr.weighted(table), p, n: items.length, s: lr.i(0, 1e6) })
   const put = (t, k) => { const p = surfs[surfs.length - 1 - k % surfs.length]; if (p) items.push({ t, p: [p[0] + k * .16, p[1], p[2]], n: 90 + k, s: 2 + k }) }
   if (room.type === 'armory' && surfs.length) { put(lr.chance(.72) || (sx === 1 && room.cy === 25) ? 'pistol' : 'smg', 0); put('rounds', 1); if (lr.chance(.5)) put('rounds', 2) } if (room.nest && surfs.length) { put(lr.chance(.3) ? 'smg' : 'rounds', 0); put('rounds', 1); put(lr.pick(['fuse', 'fuse', 'coil', 'filter']), 2); put(lr.pick(['meds', 'fuse', 'battery']), 3) }

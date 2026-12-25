@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [84, 'Aquariums', 'Long lit tanks with shoals, weed and two old carp, in rooms of their own and now and then in a lounge. Some have not been cleaned for a while'],
   [83, 'Books and balls', 'Take a book down from any shelf and read a little. Gyms have a bag to hit, a treadmill to run on and a ball to kick. Wet boots leave prints, and coats look like coats'],
   [82, 'The baths', 'Some halls are now baths, with a raised pool: warm and lit, dark and still, or dry with something else in it. Yes, you can get in'],
   [81, 'Light switches', 'Light switches by the doors, fridges, ovens and washing machines that open, and an arm on a ceiling rail that comes down to have a look at you'],
