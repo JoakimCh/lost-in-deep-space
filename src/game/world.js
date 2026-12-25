@@ -1,7 +1,7 @@
 // Streams rooms around the player, owns doors, colliders and visibility. There are no levels and no loading screens.
 import * as THREE from 'three/webgpu'
 import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng } from '../ship/core.js'
-import { Geo, M } from '../ship/geo.js'
+import { Geo, M, rareOf } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
@@ -10,7 +10,7 @@ import { floodAt, levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
 export function toGeometry(g) {
-  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 4, true)); b.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2))
+  const b = new THREE.BufferGeometry(); b.rare = g.rare || rareOf(g); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 4, true)); b.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2))
   b.setAttribute('color', new THREE.BufferAttribute(g.col, 4, true)); b.setAttribute('mat', new THREE.BufferAttribute(g.mat, 4, true)); b.setIndex(new THREE.BufferAttribute(g.idx, 1)); if (g.ball) b.boundingSphere = new THREE.Sphere(new THREE.Vector3(...g.ball), g.ball[3]); else b.computeBoundingSphere(); return b
 }
 export const secOf = id => id.split(',').slice(0, 3).join()
@@ -19,6 +19,7 @@ export class World {
     this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
     this.group = new THREE.Group(); R.scene.add(this.group); this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
     { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
+    { const g = new Geo(new Rng(1)); g.solid = false; g.set(M.SCREEN, [1, 1, 1], { ex: 16 }).box(0, 0, 0, .001, .001, .001, 0); const m = this.first = new THREE.Mesh(toGeometry(g.finish()), R.mat); m.frustumCulled = false; m.position.y = -50; R.scene.add(m) } // drawn behind the title screen only, so that the big shader is ready before he meets his first mirror
     try { this.workers = Array.from({ length: Math.min(R.t.q ? 3 : 2, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT } }); w.onmessage = ({ data }) => { if (data.plan) return adopt(data.plan); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
   }
   live(id) { // true: lit again. A string: his own cabin, and how much has come together there
@@ -102,6 +103,7 @@ export class World {
   update(p, dt, cam) { // p absolute feet position
     const R = this.R, room = this.roomAtPos(p[0], p[1], p[2]) || this.cur; if (room) this.cur = room
     if (R.O[0] === undefined || Math.abs(p[0] - R.O[0]) > 300 || Math.abs(p[2] - R.O[2]) > 300) this.reorigin(p)
+    if (this.first && R.frame > 4) { R.scene.remove(this.first); this.first.geometry.dispose(); this.first = null }
     this.inline = false; this.at = p; this.ahead(); this.work()
     const fresh = R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values()); if (fresh) for (const o of this.doors.values()) if (o.leaf && fresh.some(b => [0, 1, 2].every(a => o.p[a] > b[a] * VOX - 3 && o.p[a] < b[a + 3] * VOX + 3))) this.stamp(o)
     for (const o of this.doors.values()) if (o.kind === 'fan') this.spin(o, dt, p)

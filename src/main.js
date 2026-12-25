@@ -4,7 +4,7 @@ import { Audio } from './game/audio.js'
 import { Input } from './game/input.js'
 import { Game, loadSave, saveKey } from './game/game.js'
 import { burn } from './game/sketch.js'
-import { loadConfig, devPanel } from './game/dev.js'
+import { loadConfig, devPanel, findRoom } from './game/dev.js'
 import { HOME } from './ship/core.js'
 
 const cfg = loadConfig()
@@ -29,7 +29,7 @@ async function boot() {
     const R = new Renderer(canvas, tier); await R.init((s, p) => ui.progress('Growing surfaces', p * .7)); R.onLost = m => { running = false; ui.tt.classList.remove('hide'); ui.fail('The graphics device was lost. Reload to continue from your last save. ' + m) }
     game = window.erebos = new Game(R, ui, audio, false); input = new Input(ui, canvas, game.pl); game.input = input; input.armed = () => game.save.gun; game.arms.hud(); input.ev = { use: () => game.use(), jump: () => { if (!game.paused && !game.sit) game.pl.jump() }, gun: () => game.arms.cycle(), reload: () => game.arms.reload(), fire: v => { game.arms.held = v }, lamp: () => game.toggleLamp(), bag: () => game.bag(), map: () => game.openMap(), full: () => fullscreen.ok && fullscreen.toggle(), esc: () => { ui.crtClose?.(); ui.close() } }; input.sens = +(store.get('erebos.sens') ?? 1)
     addEventListener('resize', () => R.resize()); addEventListener('visibilitychange', () => { if (document.hidden && input.enabled) game.store(); audio.away(document.hidden); last = performance.now() }); R.env.fade = 1
-    const frameTest = dt => game.update(dt); if (test) { window.G = { R, get w() { return game.w }, get pl() { return game.pl }, game, input, ui, frame: frameTest }; return }
+    const frameTest = dt => game.update(dt); if (test) { window.G = { R, get w() { return game.w }, get pl() { return game.pl }, game, input, ui, frame: frameTest, find: findRoom }; return }
     ui.progress('Waking the ship', .75); for (let i = 0; i < 400; i++) { game.w.update(game.pl.p, .016, R.camera); await new Promise(r => setTimeout(r, 12)); if (game.w.rooms.has(game.w.cur?.id) && game.w.rooms.size >= 3) break; ui.progress('Waking the ship', .75 + Math.min(.2, i / 400)) }
     game.fadeTo = .35; running = true; last = performance.now(); requestAnimationFrame(frame); ui.ready()
   } catch (e) { console.error(e); ui.fail('Could not start: ' + e.message) }

@@ -126,3 +126,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Dark computers: use `terminal` with `dark: 1, pic`, started by `src/game/boot.js`, kept in `save.booted`. `off` means smashed. `out` on a use: only from the side it faces.
 - Menus: `freeze()` sets `game.still`; main.js then updates once a second. `audio.hold` silences everything for the bag, map, notes, settings; terminals keep their sound.
 - Birds: `src/game/birds.js`, perches from `c.perch` in the arbor (x, y, z, 1 = on the path, 2 = bench).
+- Speed of the picture (measured on an Intel Iris Plus 655 in Brave, timestamp queries): nearly all GPU time is the surface shader in `src/render/lib.js`. **The size of that shader costs every pixel, also what a pixel never runs.** Anything big that only a few surfaces need goes in the `full` half of `uber(full)`, and `isRare()` in `ship/geo.js` must then name its material and `ex`; those triangles are drawn once more on top with the full shader. Mirrors, domes, aquariums and live screens were in there for everybody and more than doubled the cost.
+- `DepthFirst` (renderer.js) draws depth before colour in the same pass, so hidden surfaces are never shaded. New materials for solid things come from `makeMaterial`, which makes all three versions.
+- Tried and measured as no gain: skipping shadows of weak lamps, a one-byte copy of the voxels for shadows, skipping dead lamps, leaving out parallax. What is left is mostly the shadows of the six lamps.
+- `?test` gives `G.find(kind, [section])` to find a room to jump to.

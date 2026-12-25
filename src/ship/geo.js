@@ -15,6 +15,13 @@ const V = {
 export { V }
 const u8 = v => Math.trunc(v) & 255, pack = c => (u8(c[0]) | u8(c[1]) << 8 | u8(c[2]) << 16 | u8(c[3]) << 24) >>> 0 // four bytes written at once
 
+// Which triangles need the big shader: busy screens, mirrors, planetarium domes and aquariums (see FULL in render/lib.js). Runs of the index,
+// joined over small gaps so there are never many: the big shader can draw anything, so a run may hold ordinary triangles too.
+export const isRare = (id, ex) => id === M.SCREEN ? ex % 32 > 15 : id === M.CERAMIC ? ex > 5 : id === M.WATER && ex > 131
+export function rareOf(g) {
+  const { mat, idx } = g, R = []; for (let i = 0; i < idx.length; i += 3) { const v = idx[i] * 4; if (!isRare(mat[v], mat[v + 3])) continue; const l = R.at(-1); if (l && i - l.start - l.count < 60) l.count = i + 3 - l.start; else R.push({ start: i, count: 3 }) }
+  while (R.length > 10) { let k = 1, b = 1e9; for (let i = 1; i < R.length; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.splice(k, 1) } return R
+}
 export function sphereOf(p) { // bounding sphere [x, y, z, r]
   let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9, m = 0; for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (z < c) c = z; if (z > f) f = z }
   const X = (a + d) / 2, Y = (b + e) / 2, Z = (c + f) / 2; for (let i = 0; i < p.length; i += 3) { const x = p[i] - X, y = p[i + 1] - Y, z = p[i + 2] - Z, q = x * x + y * y + z * z; if (q > m) m = q } return [X, Y, Z, Math.sqrt(m)]

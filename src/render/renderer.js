@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
-import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying } from 'three/tsl'
-import { LIB, BRDF, UBER, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
+import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying, context } from 'three/tsl'
+import { LIB, BRDF, PLAIN, FULL, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
 import { FarMemory } from './farmemory.js'
@@ -48,13 +48,21 @@ fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time:
   if (hemi != 0. && d.z * hemi < .0) { return vec3f(0.); } let n = vec2f(textureDimensions(f)); var v = d; var t = textureLoad(f, vec2i(octE(v, hemi) * n), 0).a; for (var i = 0; i < 3; i++) { v = normalize(off + d * min(t, 5e4)); t = textureLoad(f, clamp(vec2i(octE(v, hemi) * n), vec2i(0), vec2i(n) - 1), 0).a; }
   let e = octE(v, hemi); let c = soft(f, s, e, n); if (mode > .5) { return c + (stars(d) + nearStars(d, time)) * step(5e4, t); } return c; }`
 
+// How the scene is drawn, all in one pass. First only the depth of everything solid: a room is one mesh in no particular order, and the surface shader
+// is nearly all the work there is, so it must not run for what ends up behind something else. Then everything, plain; then the few rare surfaces once more, in full.
+class DepthFirst extends THREE.StandardDrawingPipeline {
+  pushRenderItem(list, o, geo, mat, order, z, group, clip) {
+    if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); for (const r of geo.rare || []) list.push(o, geo, mat.full, order + 1, z, r, clip) }
+    super.pushRenderItem(list, o, geo, mat, order, z, group, clip)
+  }
+}
 const half = (d, i) => { if (!(d instanceof Uint16Array)) return d[i]; return THREE.DataUtils.fromHalfFloat(d[i]) }
 export class Renderer {
   constructor(canvas, tier) { this.canvas = canvas; this.t = TIERS[tier]; this.tier = tier; this.scale = this.t.scale; this.lamps = []; this.O = [0, 0, 0] }
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst()
     const dev = this.dev = r.backend.device, t = this.t; dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
     const U = GPUTextureUsage
     this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createTexture({ size: [G_SIZE, 1], format: 'rgba32float', usage: U.TEXTURE_BINDING | U.COPY_DST })
@@ -67,10 +75,11 @@ export class Renderer {
     this.shadowCam = new THREE.PerspectiveCamera(74, 1, .12, 30)
     const lib = wgsl(LIB), brdf = wgsl(BRDF), tex = { G: texture(G), A: wrap(A, { repeat: true, mips: true, aniso: t.q > 0 ? 8 : 4 }), B: wrap(B, { repeat: true, mips: true, aniso: t.q > 1 ? 8 : 2 }) }
     tex.A = texture(tex.A); tex.B = texture(tex.B); const n3 = texture3D(wrap(this.noise, { repeat: true })), vx = texture3D(wrap(this.light.vox, { repeat: true })), sh = this.light.sh.map(s => texture3D(wrap(s, { half: true, repeat: true }))), fog = texture3D(wrap(this.light.fog, { half: true })), at = texture(atlas), sd = texture(this.shadowRT.texture)
-    this.fn = wgslFn(UBER, [lib, brdf])
+    const plain = wgslFn(PLAIN, [lib, brdf]), full = wgslFn(FULL, [lib, brdf])
     this.makeMaterial = (positionNode, opts = {}) => {
-      const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode
-      m.fragmentNode = this.fn({ G: tex.G, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }); return m
+      const inv = context({ invariant: true }), make = frag => { const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode; m.fragmentNode = frag; m.contextNode = inv; return m } // invariant: all of them must land on exactly the same depth
+      const args = { G: tex.G, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: at, Ats: sampler(at), wp: positionWorld, nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
+      const m = make(plain(args)); m.full = make(full(args)); m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; return m
     }
     this.mat = this.makeMaterial()
     this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending
@@ -112,7 +121,7 @@ export class Renderer {
     const put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }
     r.setClearColor(0x000000, 0)
     if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); r.render(this.scene, this.shadowCam); this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
-    r.setRenderTarget(this.rt); r.render(this.scene, this.camera)
+    r.setRenderTarget(this.rt); this.pipe.on = true; r.render(this.scene, this.camera); this.pipe.on = false
     put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2); if (this.frame % 20 === 0 && !this.metering) { put(this.lumRT, this.qLum); this.metering = true; r.readRenderTargetPixelsAsync(this.lumRT, 0, 0, 16, 8).then(d => { let a = 0, w = 0; const st = d.length >> 3; for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) { const v = half(d, y * st + x * 4), k = 1 - Math.hypot((x - 7.5) / 9, (y - 3.5) / 5) * .6; if (isFinite(v)) { a += v * k; w += k } } if (w) this.lum = 2 ** (a / w) }).catch(() => {}).finally(() => { this.metering = false }) } put(this.out || null, this.qFin)
   }
 }

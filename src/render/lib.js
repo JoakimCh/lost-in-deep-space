@@ -124,7 +124,9 @@ fn field(N: texture_3d<f32>, S: sampler, p: vec3f) -> Field { // mirrors core.js
   return Field(smoothstep(.40, .68, a.x), smoothstep(.25, .75, a.y), smoothstep(.42, .66, a.z), smoothstep(.47, .60, f));
 }
 `
-export const UBER = /* wgsl */`
+// full: with the effects that look into another space (busy screens, mirrors, domes, aquariums). They are so big that merely having them in the shader
+// makes every pixel on board more than twice as slow, so only the triangles that need them get them: isRare() in ship/geo.js decides which.
+const uber = full => /* wgsl */`
 fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d_array<f32>, N3: texture_3d<f32>, Vs: sampler, vox: texture_3d<f32>,
   sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, shad: texture_2d<f32>, atlas: texture_2d<f32>, Ats: sampler,
   wp: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
@@ -211,7 +213,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
     let v = abs(uv.x - .5) * 2.; let vein = smoothstep(.12, .0, v) + .5 * smoothstep(.35, .0, abs(fract(uv.y * 7. + v * 1.6) - .5)); alb = col.rgb * vec3f(.17, .21, .12) * (.7 + .5 * n2.x + vein * .35); alb = mix(alb, vec3f(.13, .085, .03), smoothstep(.55, 1., mat.y * .8 + n2.y * .5 * v + uv.y * .2 - .1)); rough = .42; metal = 0.; trans = .8; N = N0; if (dot(N, V) < 0.) { N = -N; }
   } else if (id == 13) { // CRT
     let hue = floor(ex / 32.); let mode = ex - hue * 32.; let ph = select(select(vec3f(.10, 1., .30), vec3f(1., .52, .1), hue > .5), vec3f(.6, .85, 1.), hue > 1.5);
-    if (mode > 15.5) { let li = .72 + .28 * sin(uv.y * 520.); let ed = 1. - pow(max(abs(uv.x - .5), abs(uv.y - .5)) * 2., 9.); emis = (ph * crt(mode - 16., uv, time, floor(ap.x * .5) + floor(ap.z * .5) * 7.) * 2.2 * li + ph * .03) * max(ed, 0.) * power * (.93 + .07 * sin(time * 53.)); }
+    if (mode > 15.5) { let li = .72 + .28 * sin(uv.y * 520.); let ed = 1. - pow(max(abs(uv.x - .5), abs(uv.y - .5)) * 2., 9.); emis = (ph * ${full ? 'crt(mode - 16., uv, time, floor(ap.x * .5) + floor(ap.z * .5) * 7.)' : '0.'} * 2.2 * li + ph * .03) * max(ed, 0.) * power * (.93 + .07 * sin(time * 53.)); }
     else if (ex > .5) { let ex0 = ex; let ex = mode; let cell = vec2f(ex % 4., floor(ex / 4.)); let roll = fract(time * .13 + ex * .37); let jit = select(0., .012 * sin(time * 40. + uv.y * 30.), hash1(vec3f(floor(time * 7.), ex, 1.)) > .965);
       let su = clamp(vec2f(uv.x + jit, uv.y), vec2f(.005), vec2f(.995)); let s = textureSampleLevel(atlas, Ats, (cell + su) / vec2f(4., 10.), 0.).r; let line = .72 + .28 * sin(uv.y * 520.); let e = 1. - pow(max(abs(uv.x - .5), abs(uv.y - .5)) * 2., 9.);
       emis = (ph * s * 2.6 * line + ph * .045 * (1. + smoothstep(.1, .0, abs(uv.y - roll)))) * e * power * (.93 + .07 * sin(time * 53.)); }
@@ -219,9 +221,9 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   } else if (id == 14) { let s = flick(ex, time) * power; emis = pow(col.rgb, vec3f(1.4)) * s * 7. * (.6 + .4 * dot(N0, V)); alb = col.rgb * .35 + .04; rough = .25; metal = 0.; N = N0; }
   else if (id == 15) { let fi = filth * select(1., .4, ex > 1.5); alb = min(col.rgb * .46, vec3f(.5)) * mix(1., .32, smoothstep(.4, .75, n2.x * .8 + n3.y * .25) * min(fi, 1.2)); alb = mix(alb, alb * vec3f(.6, .5, .3), min(fi, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; N = N0;
     if (ex > 6.5) { // the inside of a planetarium's dome: smooth plaster, and whatever is thrown on it
-      let sm = max(smoothstep(.485, .497, abs(fract(uv.x * 24.) - .5)), smoothstep(.49, .4975, abs(fract(uv.y * 6.) - .5))); let st = smoothstep(.52, .78, n1.x * .5 + n2.y * .3 + n3.x * .1 + filth * .14); let k9 = (1. - .22 * sm) * (1. - .24 * st); emis = sky9(G, N3, Vs, wp) * k9; alb = vec3f(.30, .29, .27) * k9; rough = .7;
+      let sm = max(smoothstep(.485, .497, abs(fract(uv.x * 24.) - .5)), smoothstep(.49, .4975, abs(fract(uv.y * 6.) - .5))); let st = smoothstep(.52, .78, n1.x * .5 + n2.y * .3 + n3.x * .1 + filth * .14); let k9 = (1. - .22 * sm) * (1. - .24 * st); ${full ? 'emis = sky9(G, N3, Vs, wp) * k9;' : ''} alb = vec3f(.30, .29, .27) * k9; rough = .7;
     } else if (ex > 5.5) { // a mirror, losing its silver from the edges and wherever damp got in
-      let old = smoothstep(.56, .74, n1.x * .5 + n2.y * .38 + filth * .14); let film = smoothstep(.35, .8, n3.x * .5 + n1.w * .5) * .5; emis = mirr(G, vox, Vs, sh0, sh1, sh2, wp, N0, reflect(-V, N0), ign(frag.xy)) * vec3f(.74, .80, .77) * (1. - old * .85) * (1. - film * .3); alb = mix(vec3f(.006 + film * .02), vec3f(.055, .045, .03), old); rough = .36;
+      let old = smoothstep(.56, .74, n1.x * .5 + n2.y * .38 + filth * .14); let film = smoothstep(.35, .8, n3.x * .5 + n1.w * .5) * .5; ${full ? 'emis = mirr(G, vox, Vs, sh0, sh1, sh2, wp, N0, reflect(-V, N0), ign(frag.xy)) * vec3f(.74, .80, .77) * (1. - old * .85) * (1. - film * .3);' : ''} alb = mix(vec3f(.006 + film * .02), vec3f(.055, .045, .03), old); rough = .36;
     } else if (ex > 3.5) { // the ship's own white housings: they age with the room they stand in. Runs of dirt, rust from the seams, then whatever grows here
       let low = smoothstep(.9, 0., fract(ap.y / 4.5) * 4.5); let run = side * smoothstep(.46, .68, str.x + (n4.x - .5) * .16) + low * .5 + smoothstep(.5, .7, n1.y * .5 + n2.z * .3 + n3.w * .2) * .6; let k = min(filth, 1.3); alb *= mix(vec3f(1.), vec3f(.42, .34, .24), saturate(run * k * .75)); rough = mix(rough, .8, saturate(run * k * .5));
       let ra = f.rust * mat.y * 1.5 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + rag * 1.3 + low * .16 - .5 - clean; let rm = smoothstep(.06, .16, ra); alb *= mix(vec3f(1.), vec3f(.7, .46, .28), smoothstep(-.3, .08, ra) * .7); if (rm > .01) { let r1 = textureSampleGrad(A, As, suv * .8 + .37, 2, gx * .8, gy * .8).rgb; alb = mix(alb, max(r1, vec3f(.034, .019, .01)) * vec3f(1.6, 1.25, 1.), rm * .92); rough = mix(rough, .85, rm); }
@@ -239,7 +241,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
     for (var k = 0; k < 2; k++) { let g2 = ap.xz * .42 + f32(k) * 7.37; let ce = floor(g2); let ph = t * .33 + hash1(vec3f(ce, 3.)); let o = vec2f(hash1(vec3f(ce, floor(ph))), hash1(vec3f(ce, floor(ph) + 41.))) * .5 + .25; let v = (fract(g2) - o) / .42; let r = length(v) + .001; let a = fract(ph); let b = r - a * 1.1; s += v / r * sin(b * 42.) * exp(-b * b * 90.) * .16 * (1. - a) * smoothstep(1.05, .5, r); }
     let skin = smoothstep(.5, .85, n1.x * .6 + n2.y * .34 + n3.z * .14) * .6; alb = mix(vec3f(.010, .014, .012), mix(vec3f(.075, .066, .045), vec3f(.05, .075, .022), saturate(f.growth)), skin * .55); rough = mix(.045, .2, skin); metal = 0.; h = 1.; trans = 0.;
     N = normalize(vec3f(-s.x * (1. - skin * .6), 1., -s.y * (1. - skin * .6)));
-    if (ex > 131.5) { let w9 = aqua(N3, Vs, ex, uv - 10., fract(ap.y / 4.5) * 4.5 - 1.45, -V, N0, time, saturate(filth - .55)); let ed = smoothstep(.62, .80, n1.x * .45 + n2.y * .4 + (abs(fract(ap.y / 4.5) * 4.5 - 1.45) / .85) * .34 + filth * .10 - .10); emis = w9 * power * (1. - ed * .9); alb = mix(vec3f(.004), vec3f(.03, .05, .012), ed); rough = .03; N = N0; skinpool = 1.; } else if (ex > 1.5) { // a swimming pool: clear. The eye goes on through the surface to the tiles. ex carries its size and whether it is lit; uv is metres from the middle, plus ten
+    if (ex > 131.5) { let w9 = ${full ? 'aqua(N3, Vs, ex, uv - 10., fract(ap.y / 4.5) * 4.5 - 1.45, -V, N0, time, saturate(filth - .55))' : 'vec3f(0.)'}; let ed = smoothstep(.62, .80, n1.x * .45 + n2.y * .4 + (abs(fract(ap.y / 4.5) * 4.5 - 1.45) / .85) * .34 + filth * .10 - .10); emis = w9 * power * (1. - ed * .9); alb = mix(vec3f(.004), vec3f(.03, .05, .012), ed); rough = .03; N = N0; skinpool = 1.; } else if (ex > 1.5) { // a swimming pool: clear. The eye goes on through the surface to the tiles. ex carries its size and whether it is lit; uv is metres from the middle, plus ten
       let k = i32(ex + .5) - 2; let hs = vec2f(f32((k / 2) % 8), f32(k / 16)) * .5 + 2.; N = normalize(vec3f(-s.x * .7, 1., -s.y * .7)); let rf = refract(-V, N, .75); let q0 = uv - 10.;
       let tx = (sign(rf.x) * hs.x - q0.x) / select(rf.x, 1e-4, abs(rf.x) < 1e-4); let tz = (sign(rf.z) * hs.y - q0.y) / select(rf.z, 1e-4, abs(rf.z) < 1e-4); let tb = .95 / max(-rf.y, .05); let tm = max(min(min(tx, tz), tb), 0.); let hp = vec3f(q0.x, 0., q0.y) + rf * tm; let fl = tb <= min(tx, tz);
       let g3 = select(select(hp.xy, hp.zy, tx < tz), hp.xz, fl) * 5.; let lw = .035 + tm * .012; let gl3 = abs(fract(g3) - .5); let gr3 = smoothstep(.5 - lw * 1.6, .5 - lw * .5, max(gl3.x, gl3.y)); let hv = hash1(vec3f(floor(g3), 7.)); var tc = mix(vec3f(.42, .62, .64), vec3f(.30, .55, .60), hv); tc = mix(tc, vec3f(.55, .60, .58), gr3 * .8);
@@ -288,6 +290,7 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   let o = min(Lo * fg.a + fg.rgb, vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js
 }
 `
+export const PLAIN = uber(false), FULL = uber(true)
 export const BRDF = /* wgsl */`
 fn ggx(N: vec3f, V: vec3f, L: vec3f, a: f32, F0: vec3f, nv: f32) -> vec3f {
   let H = normalize(V + L); let nh = max(dot(N, H), 0.); let nl = max(dot(N, L), .001); let a2 = a * a; let d = nh * nh * (a2 - 1.) + 1.; let D = a2 / (3.14159 * d * d + 1e-6);
