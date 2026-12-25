@@ -4,6 +4,7 @@ import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng } from '../ship/
 import { Geo, M } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, planned, adopt } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
+import { FAN } from '../ship/tunnels.js'
 import { doorGeo } from '../ship/doors.js'
 import { floodAt, levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
@@ -70,9 +71,10 @@ export class World {
   addDoor(k) {
     if (this.doors.has(k.key)) { this.stamp(this.doors.get(k.key)); return }
     const [w, h] = holeSize(k.kind), ax = k.a[0] !== k.b[0] ? 'x' : 'z', y = k.a[1] * DECK, p = ax === 'x' ? [Math.max(k.a[0], k.b[0]) * CELL, y, (k.a[2] + .5) * CELL] : [(k.a[0] + .5) * CELL, y, Math.max(k.a[2], k.b[2]) * CELL]
-    const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck' || k.kind === 'vent' || k.kind === 'dead', t: 1, target: 1 }
+    const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck' || k.kind === 'vent' || k.kind === 'dead' || k.kind === 'fan', t: 1, target: 1 }
+    if (o.kind === 'fan') o.ang = k.dead ? (k.a[0] & 3) * .11 : 0
     if (o.leaf) {
-      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'stuck' ? .52 : s !== undefined ? s : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 ? 1 : 0; o.seed = hs
+      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'fan' ? +!!k.dead : k.kind === 'stuck' ? .52 : s !== undefined ? s : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 ? 1 : 0; o.seed = hs
       if (o.lock) { o.sides = [k.a, k.b].sort((p, q) => p[0] - q[0] || p[2] - q[2]).map(c => [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)].join()); o.sig = this.sig(o) }
       if (this.workers) this.workers[0].postMessage({ key: o.key, kind: o.kind, lock: o.lock, seed: hs, w, h, a: k.a, b: k.b, sig: o.sig, low: !this.R.t.q }); else this.todo.push(o)
     }
@@ -83,11 +85,14 @@ export class World {
   }
   sig(o) { return o.sides.map(s => this.depth(s) > .03 ? 1 : 0).join('') }
   lamps(o) { const s = this.sig(o); if (s === o.sig || !o.mesh) return; o.sig = s; o.mesh.geometry.dispose(); o.mesh.geometry = toGeometry(doorGeo(o, !this.R.t.q)) }
-  place(o) { if (!o.mesh) return; const O = this.R.O, s = o.t * (o.w - .06); o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? s : 0), o.p[1] - O[1], o.p[2] - O[2] - (o.ax === 'x' ? s : 0)) }
-  box(o) { const c = o.t < .3 ? o.w : o.w * Math.max(0, 1 - o.t), a = o.w / 2; return o.ax === 'x' ? [o.p[0] - .06, o.p[1], o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] - a + c] : [o.p[0] + a - c, o.p[1], o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06] }
-  stamp(o) { if (!o.leaf) return; const a = o.w / 2, f = o.ax === 'x' ? [o.p[0] - .06, o.p[1] + .25, o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] + a] : [o.p[0] - a, o.p[1] + .25, o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06]; this.R.light.door(f, false); if (o.t < .95) { const b = this.box(o); b[1] += .25; this.R.light.door(b, true) } if (this.visible.has(o.ra?.id) || this.visible.has(o.rb?.id)) this.R.light.warm = Math.max(this.R.light.warm, 5) }
+  place(o) { if (!o.mesh) return; const O = this.R.O; if (o.kind === 'fan') { o.mesh.position.set(o.p[0] - O[0], o.p[1] - O[1] + FAN.y, o.p[2] - O[2]); o.mesh.rotation.z = o.ang; return } const s = o.t * (o.w - .06); o.mesh.position.set(o.p[0] - O[0] + (o.ax === 'z' ? s : 0), o.p[1] - O[1], o.p[2] - O[2] - (o.ax === 'x' ? s : 0)) }
+  spin(o, dt, p) { // a fan goes round until somebody stops it, and starts again when he is well away
+    if (o.dead) return; if (o.target) { o.goal ??= Math.ceil((o.ang + 1.1) / 2.0944) * 2.0944; o.ang += (o.goal - o.ang) * (1 - Math.exp(-dt * 1.3)); if (Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) > 9 || Math.abs(o.p[1] - p[1]) > 3) o.target = 0 } else { o.goal = undefined; o.ang += dt * 1.45 * (1 - o.t) } this.place(o)
+  }
+  box(o) { if (o.kind === 'fan') { const a = o.w / 2, y = o.p[1] + (o.t > .9 ? 1.32 : 0), x = o.ax === 'x'; return [o.p[0] - (x ? .22 : a), y, o.p[2] - (x ? a : .22), o.p[0] + (x ? .22 : a), o.p[1] + o.h, o.p[2] + (x ? a : .22)] } const c = o.t < .3 ? o.w : o.w * Math.max(0, 1 - o.t), a = o.w / 2; return o.ax === 'x' ? [o.p[0] - .06, o.p[1], o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] - a + c] : [o.p[0] + a - c, o.p[1], o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06] }
+  stamp(o) { if (!o.leaf || o.kind === 'fan') return; const a = o.w / 2, f = o.ax === 'x' ? [o.p[0] - .06, o.p[1] + .25, o.p[2] - a, o.p[0] + .06, o.p[1] + o.h, o.p[2] + a] : [o.p[0] - a, o.p[1] + .25, o.p[2] - .06, o.p[0] + a, o.p[1] + o.h, o.p[2] + .06]; this.R.light.door(f, false); if (o.t < .95) { const b = this.box(o); b[1] += .25; this.R.light.door(b, true) } if (this.visible.has(o.ra?.id) || this.visible.has(o.rb?.id)) this.R.light.warm = Math.max(this.R.light.warm, 5) }
   locked(o) { return o.kind === 'dead' && this.save.doors[o.key] === undefined }
-  toggle(o) { if (!o.leaf || o.kind === 'stuck' || this.locked(o)) return false; o.target = o.target > .5 ? 0 : 1; this.save.doors[o.key] = o.target; return true }
+  toggle(o) { if (!o.leaf || o.kind === 'stuck' || this.locked(o)) return false; if (o.dead) return false; o.target = o.target > .5 ? 0 : 1; if (o.kind !== 'fan') this.save.doors[o.key] = o.target; return true }
   roomAtPos(x, y, z) { return roomAt(Math.floor(x / CELL), Math.floor((y + .3) / DECK), Math.floor(z / CELL)) }
   others(r) { // neighbouring rooms: [door|null, room]
     const out = []; for (const k of doorsOf(r)) { const a = roomAt(...k.a), b = roomAt(...k.b), o = a?.id === r.id ? b : a; if (o) out.push([k.key, o]) }
@@ -98,10 +103,11 @@ export class World {
     if (R.O[0] === undefined || Math.abs(p[0] - R.O[0]) > 300 || Math.abs(p[2] - R.O[2]) > 300) this.reorigin(p)
     this.inline = false; this.at = p; this.ahead(); this.work()
     const fresh = R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values()); if (fresh) for (const o of this.doors.values()) if (o.leaf && fresh.some(b => [0, 1, 2].every(a => o.p[a] > b[a] * VOX - 3 && o.p[a] < b[a + 3] * VOX + 3))) this.stamp(o)
-    for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.lock ? .4 : o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
+    for (const o of this.doors.values()) if (o.kind === 'fan') this.spin(o, dt, p)
+    for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.kind === 'fan' ? .33 : o.lock ? .4 : o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
     if (this.tick++ % 6 === 0 && this.cur) { // breadth-first by walking distance
       const want = new Map([[this.cur.id, 0]]), q = [[this.cur, 0, 0]]
-      while (q.length) { const [r, dep, dist] = q.shift(); if (dep >= (this.R.t.q ? 4 : 3)) continue; for (const [key, n] of this.others(r)) { if (!n || want.has(n.id)) continue; const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'bridge'; if (d > (dep < 1 ? 60 : (corr ? 34 : dep < 2 ? 22 : 13) * (this.R.t.q ? 1 : .8))) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
+      while (q.length) { const [r, dep, dist] = q.shift(); if (dep >= (this.R.t.q ? 4 : 3)) continue; for (const [key, n] of this.others(r)) { if (!n || want.has(n.id)) continue; const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'bridge' || n.type === 'duct'; if (d > (dep < 1 ? 60 : (corr ? 34 : dep < 2 ? 22 : 13) * (this.R.t.q ? 1 : .8))) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
       if (this.hold) want.set(this.hold, 1)
       this.want = want; for (const id of want.keys()) this.request(id)
       for (const d of this.rooms.values()) if (!want.has(d.id)) { d.idle = (d.idle || 0) + 1; if (d.idle > 60 || this.rooms.size > (this.R.t.q ? 70 : 34)) this.remove(d.id) } else d.idle = 0
@@ -121,7 +127,7 @@ export class World {
       const c = n.id === o.ra?.id ? o.a : o.b, x = o.ax === 'x', s = Math.sign(x ? (c[0] + .5) * CELL - o.p[0] : (c[2] + .5) * CELL - o.p[2]) * .2, m = this.boards[stops++]; if (!m) return; m.position.set(o.p[0] - O[0] + (x ? s : 0), o.p[1] - O[1] + o.h / 2, o.p[2] - O[2] + (x ? 0 : s)); m.rotation.y = x ? Math.PI / 2 : 0; m.scale.set(o.w + .3, o.h + .3, 1); m.visible = true }
     const walk = (r, rect, dep, from) => {
       vis.add(r.id); if (dep > 7) return
-      for (const [key, n] of this.others(r)) { if (n.id === from?.id) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02) continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { vis.add(n.id); stop(o, n); continue } walk(n, c, dep + 1, r) }
+      for (const [key, n] of this.others(r)) { if (n.id === from?.id) continue; if (!key) { vis.add(n.id); if (n.type === 'ladder' && dep < 3) for (const [k2, n2] of this.others(n)) if (!k2 && n2.id !== r.id) vis.add(n2.id); continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02 && o.kind !== 'fan') continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { vis.add(n.id); stop(o, n); continue } walk(n, c, dep + 1, r) }
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)
@@ -135,7 +141,7 @@ export class World {
   *collidersNear(p, c = this.cur) { const n = c ? [c, ...this.others(c).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
   solid(p, rad, y0, y1, out, room) { // gather AABBs overlapping an expanded box
     out.length = 0; for (const d of this.collidersNear(p, room)) { const c = d.colliders, o = d.org; for (let i = 0; i < c.length; i += 6) { const a = c[i] + o[0], b = c[i + 1] + o[1], e = c[i + 2] + o[2], f = c[i + 3] + o[0], g = c[i + 4] + o[1], h = c[i + 5] + o[2]; if (p[0] + rad > a && p[0] - rad < f && p[2] + rad > e && p[2] - rad < h && y1 > b && y0 < g) out.push([a, b, e, f, g, h]) } }
-    for (const o of this.doors.values()) if (o.leaf && o.t < .9) { const b = this.box(o); if (p[0] + rad > b[0] && p[0] - rad < b[3] && p[2] + rad > b[2] && p[2] - rad < b[5] && y1 > b[1] && y0 < b[4]) out.push(b) }
+    for (const o of this.doors.values()) if (o.leaf && (o.t < .9 || o.kind === 'fan')) { const b = this.box(o); if (p[0] + rad > b[0] && p[0] - rad < b[3] && p[2] + rad > b[2] && p[2] - rad < b[5] && y1 > b[1] && y0 < b[4]) out.push(b) }
     return out
   }
   ray(o, d, max) { // nearest collider hit: [t, normal]

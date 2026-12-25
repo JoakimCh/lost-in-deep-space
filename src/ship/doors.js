@@ -19,11 +19,13 @@ function plate(g, r, k, tint) { // the yard's own: pressed ribs, or a painted lo
   const { w, h } = k, a = w / 2; g.set(M.PANEL, tint, { rust: .85, grow: .6 }).slab(-a, 0, -.045, a, h, .045, .012); const rib = r.chance(.5); for (const z of [-1, 1]) { if (rib) for (let i = 0; i < 6; i++) { const x = -a + .14 + i * (w - .28) / 5; g.slab(x - .035, .2, z * .05 - .012, x + .035, h - .2, z * .05 + .012, .01) } else { g.set(M.PANEL, [1.2, .8, .2], { rust: .8 }); for (let i = 0; i < 5; i++) { const x = -a + .08 + i * (w - .16) / 5; g.quad(...(z > 0 ? [[x, .12, .047], [x + .1, .12, .047], [x + .22, .5, .047], [x + .12, .5, .047]] : [[x + .12, .5, -.047], [x + .22, .5, -.047], [x + .1, .12, -.047], [x, .12, -.047]])) } g.set(M.STEEL, [.8, .8, .8], { rust: .7 }).slab(-a + .1, 1.35, z * .05 - .006, a - .1, 1.5, z * .05 + .006, .006) } g.set(M.STEEL, [.8, .8, .8], { rust: .8 }).slab(-a, 0, z * .055 - .008, -a + .08, h, z * .055 + .008, .006).slab(a - .08, 0, z * .055 - .008, a, h, z * .055 + .008, .006); handle(g, w, z, [1, 1, 1]) }
 }
 import { roomAt } from './layout.js'
+import { blades } from './tunnels.js'
 import { DISTRICTS, districtOf, COND, conditionOf } from './plan.js'
 
 export function doorGeo(k, low) {
   if (k.lock) return lockGeo(k, low); const { w, h } = k, r = new Rng(k.seed), g = new Geo(r), ra = roomAt(...k.a), rb = roomAt(...k.b), rm = rb?.type === 'corridor' || !rb ? ra : rb, ds = DISTRICTS[districtOf(Math.floor(rm.cx / SECT), k.a[1], Math.floor(rm.cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.low = low
   g.place([ra, rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .6 })
+  if (k.kind === 'fan') { blades(g, r); return g.finish() }
   if (k.kind === 'door') { const t = rm.type, q = kindOf(t); if (q === 'wood') { wooden(g, r, k, t); return g.finish() } if (q === 'shell') { shell(g, r, k, t); return g.finish() } if (r.chance(.6)) { plate(g, r, k, tint); return g.finish() } }
   if (k.kind === 'vent') { // louvred cover on a rail
     for (const [a, b, c, d] of [[-w / 2, 0, w / 2, .09], [-w / 2, h - .09, w / 2, h], [-w / 2, .09, -w / 2 + .09, h - .09], [w / 2 - .09, .09, w / 2, h - .09]]) g.slab(a, b, -.035, c, d, .035, .01); g.set(M.STEEL, [.7, .7, .7], { rust: .8 }); for (let y = .13; y < h - .1; y += .085) { g.push().move(0, y, 0).rotX(.6); g.box(0, 0, 0, w - .18, .012, .085, .003); g.pop() } for (const z of [-1, 1]) g.tube([[w / 2 - .14, .5, z * .035], [w / 2 - .14, .5, z * .08], [w / 2 - .14, .66, z * .08], [w / 2 - .14, .66, z * .035]], .01, 6)

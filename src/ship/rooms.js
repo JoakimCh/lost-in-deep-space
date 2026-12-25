@@ -23,6 +23,7 @@ import './mess.js'
 import { homes } from './bots.js'
 import { airways } from './vents.js'
 import { guides } from './modern.js'
+import { tunnel, fanFrame, fanSwitch } from './tunnels.js'
 import { wallscreens } from './screens.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING }
@@ -40,6 +41,8 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
   shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], { pipes: 5, breaker: 2, tank: 1 }, {}],
   storage: [TREAD, STEEL, ['sodium', 'cold'], { crates: 5, shelf: 4, lockers: 1 }, { crates: 3 }],
+  duct: [GRATE, STEEL, ['cold'], {}, {}],
+  fanroom: [GRATE, PANEL, ['cold', 'sodium'], { airbox: 3, breaker: 2, pipes: 2, terminal: 1.2, shelf: 1, lockers: .6 }, {}],
   utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], { machine: 5, pipes: 4, tank: 3, breaker: 2, water: 1, airbox: 3 }, { engine: 1, handler: 1.6 }],
   medbay: [TILE, TILE, ['cold', 'cold', 'green'], { medbed: 3, scanner: 2, cabinet: 2.4, sink: 1, terminal: .8, xray: 1.1, bones: 1 }, {}],
   lab: [TILE, PANEL, ['cold', 'green'], { cabinet: 4, terminal: 2, rack: 1, tank: 2, hydro: 1, scanner: .7 }, { table: 2 }],
@@ -101,7 +104,7 @@ const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'gal
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
 const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
-export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
+export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? [3.24, 3.04] : kind === 'fan' ? [3.1, 3.1] : [1.3, 2.25]
 
 // One quad of black water per room, with what floats on it. The quad comes first, so a drained room can draw only the litter.
 function waterGeo(d, low) {
@@ -116,7 +119,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const r = new Rng(room.seed), g = new Geo(r); g.low = density < .6; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const st = STYLE[room.den ? 'den' : room.type], mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1
   const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = home ? 'kept' : conditionOf(room), cond = COND[condName], district = isLift ? DISTRICTS.cargo : DISTRICTS[districtOf(sx, room.cy, sz)], tide = levelAt(sx, room.cy, sz); g.place(cond)
-  const T = room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
+  const duct = room.type === 'duct', T = duct ? .5 : room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = duct ? 3.05 : room.type === 'fanroom' ? 3.7 : big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
   const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25, bridge: 1.2, overlook: 1.4 }[room.type] ?? 1
   const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, (f.growth * lushMul + (room.type === 'garden' || room.type === 'arbor' ? .35 : condName === 'green' ? .42 : 0)) * cond.plants); f.flesh = cond.flesh; f.wet *= cond.wet; return f }
@@ -182,7 +185,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const me = ina ? d.a : d.b, ot = ina ? d.b : d.a, lx = (me[0] - room.cx + .5) * CELL, lz = (me[2] - room.cz + .5) * CELL
     const side = ot[0] > me[0] ? 'x1' : ot[0] < me[0] ? 'x0' : ot[2] > me[2] ? 'z1' : 'z0'
     const u = side === 'z0' ? lx : side === 'z1' ? W - lx : side === 'x0' ? D - lz : lz
-    const [w, h] = holeSize(d.kind); sides[side].push({ u, w, h: Math.min(h, H), kind: d.kind, to: roomAt(...ot), ot }); crossing.push([lx, lz])
+    const [w, h] = holeSize(d.kind); sides[side].push({ u, w, h: Math.min(h, H), kind: d.kind, dead: d.dead, to: roomAt(...ot), ot }); crossing.push([lx, lz])
   }
   if (room.port) { const L = W; for (let q = 0; q < room.w; q++) { const f = hashf(room.seed, q, 151); if (room.w > 1 && f < .2) continue; const w = room.port === 2 ? 2.7 : 1.5; sides[room.open].push({ u: (q + .5) * CELL, w, h: 1.3, y0: 1, port: 1, shut: f > .88 ? .55 : f > .78 ? .3 : 0, kind: 'window' }) } } else if (room.giant) sides[room.open].push({ u: W / 2, w: W - 5, h: 9.8, y0: 1.7, kind: 'window' }); else if (room.open) sides[room.open].push({ u: W / 2, w: W - 1, h: H - .5, y0: room.space ? .8 : 0, kind: 'window' })
   const frames = { z0: [0, 0, 0, W], z1: [W, D, Math.PI, W], x0: [0, D, Math.PI / 2, D], x1: [W, 0, -Math.PI / 2, D] }
@@ -304,6 +307,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const uvo = [org[0] % 64, org[2] % 64], flat = (y, up, x0, z0, x1, z1, lay, tint, o) => { g.set(lay, tint, o); const uv = up ? [x0 + uvo[0], z1 + uvo[1], x1 + uvo[0], z1 + uvo[1], x1 + uvo[0], z0 + uvo[1], x0 + uvo[0], z0 + uvo[1]] : [x0, z0, x1, z0, x1, z1, x0, z1]; up ? g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [0, 1, 0], uv) : g.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], uv) }
   const isLadder = room.type === 'ladder', hole = [W / 2 - .55, D / 2 - .55, W / 2 + .55, D / 2 + .55]
   if (room.type === 'bridge') buildBridge()
+  else if (duct) tunnel({ c, g, room, W, D, sides, inWall, wall, cond: condName, live })
   else {
     if (isLadder && room.down) { for (const [x0, z0, x1, z1] of [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]]) { flat(0, 1, x0, z0, x1, z1, st[0], [.9, .9, .9], { rust: .7 }); g.hit((x0 + x1) / 2, -.12, (z0 + z1) / 2, x1 - x0, .24, z1 - z0) } for (const [x, z, sx, sz] of [[W / 2, hole[1], 1.2, .1], [W / 2, hole[3], 1.2, .1], [hole[0], D / 2, .1, 1.2], [hole[2], D / 2, .1, 1.2]]) g.set(PANEL, [1.2, .85, .2], { rust: .9 }).box(x, -.09, z, sx, .24, sz, .01) } else {
       const tint = room.type === 'cinema' ? tr.pick([[.75, .17, .14], [.62, .2, .28], [.28, .38, .6], [.68, .42, .16]]) : room.type === 'hearth' ? [.42, .25, .15] : TILED ? TILED.floor : st[0] === PANEL ? [.45, .43, .4] : [.85, .85, .85]
@@ -331,6 +335,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       BUILD[room.type]({ c, g, r, W, D, H, T, room, each: fn => slots.forEach(([side, u], i) => inWall(side, () => { g.push().move(u, 0, T); fn(u, i, side); g.pop() })),
         hull: room.open, innerSide: room.open === 'z1' ? 'z0' : 'z1', inner: free(room.open === 'z1' ? 'z0' : 'z1'), turn: fn => { g.push(); if (room.open === 'z0') g.move(W, 0, D).rotY(Math.PI); fn(); g.pop() }, walls: fn => { for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, len => fn(len, free(s))) } }); if (room.type !== 'quiet' && condName !== 'kept' || room.odd && room.type !== 'quiet') { debris(); grow(room.type === 'arbor' ? .07 : room.giant ? .3 : room.odd ? .4 : 1) }
     } else furnish()
+    if (room.type === 'fanroom') for (const s in sides) for (const h of sides[s]) if (h.kind === 'fan') inWall(s, len => { fanFrame(c, h.u, T, h.w / 2, h.h, room.seed); fanSwitch(c, h.u + (h.u + 2.2 < len ? 1.95 : -1.95), T, h.dead); const was = g.solid; g.solid = false; for (let i = 0; i < 9; i++) g.set(PANEL, i & 1 ? [.1, .1, .1] : [1.3, .9, .18], { rust: .4 }).slab(h.u - 1.62 + i * .36, .002, T + .5, h.u - 1.26 + i * .36, .008, T + .66, 0); g.solid = was })
     if (corr) hangSigns(g, room, doors, W, D, H, condName, live || condName === 'kept', r)
   }
 
@@ -462,14 +467,14 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
 
   // ---- cobwebs in the upper corners
-  { const wr = new Rng(hash(room.seed, 57)), gr = g.rng; g.rng = wr; g.solid = false; if (room.h === 1 && room.type !== 'ladder') for (const [x, z, a, b] of [[T, T, 1, 1], [W - T, T, -1, 1], [T, D - T, 1, -1], [W - T, D - T, -1, -1]]) if (wr.chance({ kept: .04, worn: .3, green: .45, foul: .55 }[condName])) {
+  { const wr = new Rng(hash(room.seed, 57)), gr = g.rng; g.rng = wr; g.solid = false; if (room.h === 1 && room.type !== 'ladder' && !duct) for (const [x, z, a, b] of [[T, T, 1, 1], [W - T, T, -1, 1], [T, D - T, 1, -1], [W - T, D - T, -1, -1]]) if (wr.chance({ kept: .04, worn: .3, green: .45, foul: .55 }[condName])) {
     const L = wr.r(.45, .95), y = H - .12, hub = [x + a * L * .36, y - L * .34, z + b * L * .36], ends = [[x + a * L, y, z + .05 * b], [x + a * L * .9, y - L * .25, z + .04 * b], [x + .05 * a, y - L, z + .05 * b], [x + .04 * a, y - L * .3, z + b * L * .9], [x + .05 * a, y, z + b * L], [x + a * L * .55, y + .06, z + b * L * .55]]; g.set(PAPER, [.85, .85, .8], { rust: 0, grow: 0 })
     for (const e of ends) g.cyl(hub, e, .0011, .0011, 3, false); for (let k = 1; k < 6; k++) for (let i = 0; i < 6; i++) { if (wr.chance(.12)) continue; const f = k / 6 + wr.r(-.02, .02), m = (p, q) => p.map((v, j) => v + (q[j] - v) * f); g.cyl(m(hub, ends[i]), m(hub, ends[(i + 1) % 6]), .0008, .0008, 3, false) } }
     g.solid = true; g.rng = gr }
 
   // ---- nests: shells and scratches are the warning, live eggs are the problem
   const eggs = [], spots = [], er = new Rng(hash(room.seed, 73)), nestHere = nestAt(sx, room.cy, sz), nestNear = !nestHere && corr && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => nestAt(sx + a, room.cy, sz + b))
-  if ((nestHere || nestNear) && room.type !== 'ladder' && room.type !== 'bridge') {
+  if ((nestHere || nestNear) && room.type !== 'ladder' && room.type !== 'bridge' && !duct) {
     const gr = g.rng; g.rng = er; const spot = () => { for (let t = 0; t < 12; t++) { const x = er.r(T + .4, W - T - .4), z = er.r(T + .4, D - T - .4), P = g.pt([x, 0, z]); if (crossing.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.3)) continue; const b = g.colliders; let hit = false; for (let i = 0; i < b.length && !hit; i += 6) hit = P[0] > b[i] - .3 && P[0] < b[i + 3] + .3 && P[2] > b[i + 2] - .3 && P[2] < b[i + 5] + .3 && b[i + 4] > .05 && b[i + 1] < 1; if (!hit) return [x, 0, z] } }
     const area = W * D / 16, shells = room.nest ? 9 : nestHere ? Math.round(area * .5) : er.chance(.55) ? er.i(1, 3) : 0; for (let i = 0; i < shells; i++) { const p = spot(); if (p) eggshell(g, er, ...p, er.r(.2, .3)) }
     if (nestHere) { for (let i = room.nest ? er.i(5, 8) : er.chance(.3) ? er.i(1, 2) : 0; i--;) { const p = spot(); if (p) eggs.push({ p, s: er.r(.8, 1.15) }) } for (let i = 0; i < 4; i++) { const p = spot(); if (p) spots.push(p) } }
@@ -480,9 +485,9 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
 
   { const ok = tears.filter(t => !plates.some(([o, l]) => Math.hypot(o[0] - t.p[0], o[2] - t.p[2]) < l + .1) && !uses.some(u => Math.hypot(u.p[0] - t.p[0], u.p[2] - t.p[2]) < 1.3)); tears.length = 0; tears.push(...ok) } // a welder does not climb about on the signs
   guides({ c, g, room, T, sides, inWall, wet, cond: condName, live })
-  airways({ c, g, room, W, D, H, T, big, fitted: lin && !corr && !big, inWall, sides, wet, cond: condName, plates })
-  wallscreens({ c, g, room, W, D, T, inWall, wet, cond: condName, tears, uses, hung, plates, slots })
-  const hatches = homes({ c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears, uses })
+  if (!duct) airways({ c, g, room, W, D, H, T, big, fitted: lin && !corr && !big, inWall, sides, wet, cond: condName, plates })
+  if (!duct) wallscreens({ c, g, room, W, D, T, inWall, wet, cond: condName, tears, uses, hung, plates, slots })
+  const hatches = duct ? [] : homes({ c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears, uses })
 
   // ---- loot & hints --------------------------------------------------------------------------
   const lr = new Rng(hash(room.seed, 71)) // own stream: loot must not depend on graphics quality

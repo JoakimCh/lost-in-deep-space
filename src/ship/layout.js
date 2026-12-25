@@ -1,6 +1,6 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
 import { OPT, hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
-import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt } from './plan.js'
+import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt } from './plan.js'
 import { DEPTH, ROOMY } from './odd.js'
 
 export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
@@ -33,6 +33,7 @@ function hall(sx, sy, sz) {
 function edge(sx, sy, sz, axis) {
   const nx = sx + (axis === 0), nz = sz + (axis === 1)
   if (!sectorExists(sx, sy, sz) || !sectorExists(nx, sy, nz) || inVoid(sz) || inVoid(nz)) return -1
+  if (axis && ductAt(sx, sy, sz)) return -1 // an air tunnel runs there
   if (hashf(sx, sy, sz, 41 + axis) > (axis ? .88 : .95)) return -1
   return axis === 0 || hashf(sx, sy, sz, 45) < .55 ? MAIN : 2 + hash(sx, sy, sz, 43 + axis) % 8
 }
@@ -108,6 +109,11 @@ function makeLayout(sx, sy, sz) {
   if (hullSide >= 0 && !G && rng.chance(.7)) { const long = rng.chance(.35) // a viewport, or a promenade along the hull
     add('observation', long ? 2 : 4, hullSide ? N - 2 : 0, long ? 8 : 3, 2, { open: hullSide ? 'z1' : 'z0', space: true }) }
 
+  const air = ductAt(sx, sy, sz); if (air) { // the last row belongs to the air
+    const R = N - 1; L.air = []; if (sx === air.up) { L.air.push(add('duct', 0, R, 4, 1, { along: 'x' }), add('ladder', 4, R, 1, 1, { up: sy & 1 ? 0 : 1, down: sy & 1, air: 1 }), add('duct', 5, R, 3, 1, { along: 'x' })) } else L.air.push(add('duct', 0, R, 4, 1, { along: 'x' }), add('duct', 4, R, 4, 1, { along: 'x' })); L.air.push(add('duct', 8, R, 4, 1, { along: 'x' }))
+    if ((sx - air.lo + (sy & 1)) % 2 === 0) { const ar = new Rng(hash(sx, sy, sz, 193)), S = [0, 1, 2, 6, 7, 8, 9].filter(x => [0, 1, 2].every(a => [9, 10].every(z => L.grid[at(x + a, z)] === -1))); if (S.length) L.fan = add('fanroom', ar.pick(S), 9, 3, 2) }
+  }
+
   // 2. corridors: random-cost shortest paths from every sector edge to a hub
   const cost = new Float32Array(N * N); for (let i = 0; i < cost.length; i++) cost[i] = 1 + rng.f() * 2.2
   for (let i = 0; i < N; i++) { cost[MAIN * N + i] = .15; cost[i * N + MAIN] = .3 } // streets are the easy way through; everything else wanders
@@ -172,11 +178,11 @@ function makeLayout(sx, sy, sz) {
     }
   })
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (free(x, z)) { let w = 1; while (w < 3 && free(x + w, z)) w++; add(w > 1 ? 'storage' : 'closet', x, z, w, 1) } // what is left along unbuilt streets
-  if (nestAt(sx, sy, sz)) { const q = L.rooms.filter(r => !['corridor', 'ladder', 'station', 'overlook', 'observation', 'lift'].includes(r.type) && !r.giant).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (q) { q.nest = 1; L.nest = q.i } }
+  if (nestAt(sx, sy, sz)) { const q = L.rooms.filter(r => !['corridor', 'ladder', 'station', 'overlook', 'observation', 'lift', 'duct', 'fanroom'].includes(r.type) && !r.giant).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (q) { q.nest = 1; L.nest = q.i } }
 
   if (hullSide >= 0) for (const q of L.rooms) if (q.h === 1 && !q.open && !NOPORT.includes(q.type) && (hullSide ? q.lz + q.d === N : q.lz === 0) && hashf(q.seed, 150) < .6) { q.open = hullSide ? 'z1' : 'z0'; q.space = true; q.port = hashf(q.seed, 152) < .3 ? 2 : 1 }
   if (padAt(sx, sy, sz)) { // whatever room was here, they gave it up for this
-    const c = L.rooms.filter(r => r.h === 1 && r.w > 1 && r.d > 1 && !['corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'cryo', 'lift'].includes(r.type)).sort((a, b) => Math.abs(a.w * a.d - 6) - Math.abs(b.w * b.d - 6))[0]; if (c) { c.type = 'pad'; L.pad = c.i }
+    const c = L.rooms.filter(r => r.h === 1 && r.w > 1 && r.d > 1 && !['corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'cryo', 'lift', 'duct', 'fanroom'].includes(r.type)).sort((a, b) => Math.abs(a.w * a.d - 6) - Math.abs(b.w * b.d - 6))[0]; if (c) { c.type = 'pad'; L.pad = c.i }
   }
   if (floodAt(sx, sy, sz)) { // something has to be able to get the water out again
     const rank = ['utility', 'workshop', 'engine', 'storage', 'server', 'hydro', 'laundry', 'washroom', 'office', 'quarters', 'closet'], q = L.rooms.filter(r => r.h === 1 && rank.includes(r.type)).sort((a, b) => rank.indexOf(a.type) - rank.indexOf(b.type) || b.w * b.d - a.w * a.d)[0]; if (q) q.pump = 1; L.flood = 1
@@ -190,7 +196,7 @@ function makeLayout(sx, sy, sz) {
     const a = L.grid[at(x, z)]; if (a < 0) continue
     for (const [dx, dz] of [[1, 0], [0, 1]]) {
       if (x + dx >= N || z + dz >= N) continue
-      const b = L.grid[at(x + dx, z + dz)]; if (b < 0 || a === b) continue
+      const b = L.grid[at(x + dx, z + dz)]; if (b < 0 || a === b || air && z + dz === N - 1) continue
       const ca = L.rooms[a].type === 'corridor', cb = L.rooms[b].type === 'corridor'
       cand.push([a, b, x, z, x + dx, z + dz, ca && cb, rng.f() + (ca || cb ? 0 : 1) - (pair(L.rooms[a].type, L.rooms[b].type) ? 3 : 0)])
     }
@@ -208,8 +214,19 @@ function makeLayout(sx, sy, sz) {
   if (!L.flood && OPT.odd) oddities(L, new Rng(hash(sx, sy, sz, 83)), door)
   secrets(L, new Rng(hash(sx, sy, sz, 81)), door) // own stream: adding these must not move any walls
   pages(L, new Rng(hash(sx, sy, sz, 85)))
+  if (air) airDoors(L, air, new Rng(hash(sx, sy, sz, 194)), door)
   for (const e of ends) if (e[2] !== null) door(e[0], e[1], e[2], e[3], 'gate').lock = floodAt(sx, sy, sz) || floodAt(sx + (e[2] >= N) - (e[2] < 0), sy, sz + (e[3] >= N) - (e[3] < 0)) // watertight below
   return L
+}
+
+// Ways along, into and out of the tunnel: fans across it, the big one in the fan room, and crawl hatches from one to three ordinary rooms.
+function airDoors(L, air, r, door) {
+  const N = SECT, R = N - 1, g = (x, z) => L.rooms[L.grid[z * N + x]], fan = (...a) => { door(...a, 'fan').dead = r.chance(.3) ? 1 : 0 }
+  for (let x = 0; x < N - 1; x++) if (g(x, R) !== g(x + 1, R)) g(x, R).type === 'ladder' || g(x + 1, R).type === 'ladder' ? door(x, R, x + 1, R, 'open1') : x === 7 && (L.sx - air.lo + L.sy) % 2 ? fan(x, R, x + 1, R) : door(x, R, x + 1, R, 'duct')
+  if (L.sx < air.hi) door(R, R, N, R, 'duct'); const used = new Set(['ladder'])
+  if (L.fan) { const x = L.fan.lx + 1; if (g(x, R).type === 'duct') { fan(x, R - 1, x, R); used.add(x - 1); used.add(x); used.add(x + 1) } else { const q = [x - 1, x + 1].find(q => g(q, R).type === 'duct'); door(q, R - 1, q, R, 'vent'); used.add(q) } }
+  const S = r.shuffle(Array.from({ length: N }, (_, x) => x).filter(x => { const q = g(x, R - 1); return !used.has(x) && g(x, R).type === 'duct' && q && q !== L.fan && q.h === 1 && !q.odd && !q.den && !q.nest && !NOHATCH.includes(q.type) })).sort((a, b) => (g(b, R - 1).sealed || 0) - (g(a, R - 1).sealed || 0)), seen = new Set()
+  for (const x of S) { const q = g(x, R - 1); if (seen.size >= (L.fan ? 2 : 3) || seen.has(q)) continue; seen.add(q); door(x, R - 1, x, R, 'vent') }
 }
 
 // A room or two that nobody planned. Dead ends are taken over: one is a plant room with a hatch behind the pipes, and each hatch leads on to
@@ -229,12 +246,12 @@ function oddities(L, r, door) {
 const PAGES = [['quarters'], ['workshop', 'office', 'lab', 'utility', 'control', 'medbay', 'hydro', 'server', 'laundry', 'storage'], ['galley', 'mess', 'kitchen', 'diner', 'washroom'], ['lounge', 'library', 'school', 'gym', 'chapel', 'garden', 'mall', 'cinema', 'station'], ['closet', 'shaftroom', 'overlook', 'observation', 'storage', 'office']]
 function pages(L, r) {
   if (L.flood || L.nest !== undefined || !(L.sx === 0 && L.sy === 25 && L.sz === 2) && !r.chance(.3)) return
-  const left = L.rooms.filter(q => !q.odd && !q.den && !q.sealed && !q.pump && !q.start && !['corridor', 'ladder', 'lift', 'pad', 'bridge', 'freezer'].includes(q.type)); if (left.length < 9) return; r.shuffle(left)
+  const left = L.rooms.filter(q => !q.odd && !q.den && !q.sealed && !q.pump && !q.start && !['corridor', 'ladder', 'lift', 'pad', 'bridge', 'freezer', 'duct', 'fanroom'].includes(q.type)); if (left.length < 9) return; r.shuffle(left)
   PAGES.forEach((T, i) => { const q = left.find(q => T.includes(q.type)) || left[0]; q.page = i; left.splice(left.indexOf(q), 1) })
 }
 // Doors that lost power with something still behind them, crawl hatches between rooms, and now and then a hideout.
 const NOPORT = ['ladder', 'station', 'lift', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo']
-const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift']
+const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['duct', 'fanroom', 'corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift']
 function secrets(L, r, door) {
   const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], ends = d => [g(d.a[0] - L.sx * N, d.a[2] - L.sz * N), g(d.b[0] - L.sx * N, d.b[2] - L.sz * N)].filter(Boolean), by = new Map(); for (const d of L.doors) for (const q of ends(d)) by.set(q, [...(by.get(q) || []), d])
   const leaf = L.rooms.filter(q => by.get(q)?.length === 1 && !q.odd && !q.nest && !q.pump && q.h === 1); let n = 0
