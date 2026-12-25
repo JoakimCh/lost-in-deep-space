@@ -3,7 +3,7 @@
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { M } from '../ship/geo.js'
-import { hashf } from '../ship/core.js'
+import { hashf, VOX } from '../ship/core.js'
 import { scrubber, gardener, welder, HOLE } from '../ship/bots.js'
 const TAU = Math.PI * 2, C = .25, turn = (a, y, k) => { let e = y - a.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); a.yaw += e * Math.min(1, k); return Math.abs(e) }
 // rig.x: rides on the telescope, rig.y: nods with the spout. ia.x: how far tipped, ia.w: metres of telescope
@@ -22,7 +22,7 @@ export class Robots {
   }
   load(d) {
     for (const h of d.hatches || []) { const pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, tag: h.tag, pots, n: h.n, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + Math.random() * 25, fresh: Math.random() < .5, s: 1, v: 0, id: 0 }) }
-    const T = d.tears || []; if (T.length && !d.nest && !d.brood && !d.wet && hashf(d.room.seed, 137) < (d.live ? .35 : .2)) { const q = T[d.room.seed % T.length], id = q.n[0] ? q.n[0] > 0 ? 1 : 2 : q.n[1] > 0 ? 3 : 4; this.welders.push({ kind: 'weld', d, q, id, at: q.p.map((v, i) => v + d.org[i]), u: 0, y: q.p[1], p: [0, 0, 0], yaw: 1.5, ph: 0, v: 0, s: 1, st: 'go', to: [0, q.p[1]], t: 1 }) }
+    const T = d.tears || []; if (T.length && !d.nest && !d.brood && !d.wet && hashf(d.room.seed, 137) < (d.live ? .35 : .2)) { const q = T[d.room.seed % T.length], id = q.n[0] ? q.n[0] > 0 ? 1 : 2 : q.n[1] > 0 ? 3 : 4; this.welders.push({ kind: 'weld', d, q, id, at: q.p.map((v, i) => v + d.org[i]), u: 0, y: q.p[1], p: [0, 0, 0], yaw: 1.5, ph: 0, v: 0, s: 1, st: 'go', way: [[0, q.p[1]]], in: true, t: 1 }) }
   }
   unload(d) { this.homes = this.homes.filter(h => h.d !== d); this.crew = this.crew.filter(b => b.d !== d); this.welders = this.welders.filter(b => b.d !== d) }
   // which quarter metres of a room a robot fits on, from the room's own colliders
@@ -74,12 +74,27 @@ export class Robots {
     b.id = Math.max(0, b.id - dt * .5); b.ph = 0; if (!b.path) { const n = b.left[0], to = n ? n.p : this.front(h); b.path = this.way(b.d, b.p, to); if (!b.path) { if (!n) return this.w.visible.has(b.d.id); b.left.shift(); return true } }
     if (go(b.path[0], b.kind === 'scrub' ? .45 : .5)) { b.path.shift(); if (!b.path.length) { b.path = null; const n = b.left.shift(); if (!n) { b.st = 'in'; this.servo(h.p) } else if (n.pot) { b.st = 'pour'; b.pot = n.pot; b.t = 0 } } } return true
   }
-  arc(dt, P) { // the welders: shuffle, look, burn, look again
+  // Where a welder goes next. Never long in one place: to the next torn spot along the same wall, out over the wall for a look, or to the other end of its own hole.
+  // d.vox (25 cm cells, made for the light) tells what is wall and what stands in front of it
+  climb(b) {
+    const { d, q } = b, [nx, ny, nz] = d.dims, tx = q.n[1], tz = -q.n[0], H = d.size[1], cell = (u, y, o) => { const x = Math.floor((q.p[0] + tx * u + q.n[0] * o) / VOX), v = Math.floor(y / VOX), z = Math.floor((q.p[2] + tz * u + q.n[1] * o) / VOX); return x < 0 || v < 0 || z < 0 || x >= nx || v >= ny || z >= nz ? -1 : d.vox[((z * ny + v) * nx + x) * 4 + 3] }
+    const ok = (u, y) => { for (const [a, c] of [[0, 0], [.24, 0], [-.24, 0], [0, .24], [0, -.24]]) if (!(cell(u + a, y + c, -.12) > 0) || cell(u + a, y + c, .16) !== 0) return false; return true }
+    const clear = (u, y, v, w) => { const n = Math.max(1, Math.ceil(Math.hypot(v - u, w - y) / .12)); for (let i = 1; i <= n; i++) if (!ok(u + (v - u) * i / n, y + (w - y) * i / n)) return false; return true }
+    const route = (v, w) => { if (clear(b.u, b.y, v, w)) return [[v, w]]; for (let h = H - .5; h > 1.2; h -= .3) if (clear(b.u, b.y, b.u, h) && clear(b.u, h, v, h) && clear(v, h, v, w)) return [[b.u, h], [v, h], [v, w]]; return null }
+    const spot = t => { const u = (t.p[0] - q.p[0]) * tx + (t.p[2] - q.p[2]) * tz, w = Math.max(0, t.w / 2 - .22), y0 = Math.max(.55, t.y0 + .25), y1 = Math.max(y0 + .05, Math.min(1.95, t.y1 - .25)); return [u + (Math.random() * 2 - 1) * w, y0 + Math.random() * (y1 - y0)] }
+    const same = d.tears.filter(t => t.n[0] === q.n[0] && t.n[1] === q.n[1] && Math.abs((t.p[0] - q.p[0]) * q.n[0] + (t.p[2] - q.p[2]) * q.n[1]) < .1), here = b.in, r = Math.random()
+    for (let i = 0; i < 10; i++) {
+      const out = here && (same.length < 2 || r > .65) && i < 7, t = out ? null : same[Math.floor(Math.random() * same.length)], to = t ? spot(t) : [b.u + (Math.random() < .5 ? -1 : 1) * (1 + Math.random() * 2.6), .8 + Math.random() * (H - 1.5)]
+      if (t && i < 8 && Math.hypot(to[0] - b.u, to[1] - b.y) < (same.length > 1 ? .9 : .35)) continue; const way = route(...to); if (way) { b.way = way; b.in = !!t; return }
+    }
+    b.way = [spot(q)]; b.in = true; if (Math.hypot(b.way[0][0] - b.u, b.way[0][1] - b.y) > 1.5) b.way = [[b.u, b.y]] // shut in: stay, and try again soon
+  }
+  arc(dt, P) { // the welders: climb, look, burn, climb on
     for (const b of this.welders) {
       const q = b.q, tx = q.n[1], tz = -q.n[0], a = b.at, near = Math.hypot(a[0] - P[0], a[2] - P[2]); b.t -= dt; const lit = b.L && b.d.lampsW.includes(b.L), off = () => { if (lit) b.d.lampsW.splice(b.d.lampsW.indexOf(b.L), 1) }; if (near > 28 || Math.abs(P[1] - b.d.org[1]) > 5) { off(); continue }
-      if (b.st === 'go') { const du = b.to[0] - b.u, dy = b.to[1] - b.y, l = Math.hypot(du, dy); turn(b, Math.atan2(dy, du), dt * 4); if (l < .03) { b.st = 'burn'; b.v = 0; b.t = 4 + Math.random() * 6; b.look = .8 } else { const m = Math.min(l, dt * .24); b.u += du / l * m; b.y += dy / l * m; b.v = .5; b.ph += dt * 11 } }
+      if (b.st === 'go') { const to = b.way[0], du = to[0] - b.u, dy = to[1] - b.y, l = Math.hypot(du, dy), e = l < .03 ? 0 : turn(b, Math.atan2(dy, du), dt * 4); if (l < .03) { b.way.shift(); if (!b.way.length) { b.st = 'burn'; b.v = 0; b.t = b.in ? 2.2 + Math.random() * 2.3 : .8 + Math.random() * 1.4; b.look = b.in ? .5 : 9 } } else { const m = Math.min(l, dt * .34 * Math.max(.15, 1 - e)); b.u += du / l * m; b.y += dy / l * m; b.v = .5; b.ph += dt * 13 } }
       const s = Math.sin(b.yaw), c = Math.cos(b.yaw), at = (f, o) => [a[0] + tx * (b.u + c * f) + q.n[0] * o, b.d.org[1] + b.y + s * f, a[2] + tz * (b.u + c * f) + q.n[1] * o]; b.p = at(0, .012)
-      const on = b.st === 'burn' && b.look < 0 && near > .9 && Math.sin(this.R.time * 2.3 + b.d.room.seed) > -.72; if (b.st === 'burn') { b.look -= dt; if (b.t < 0) { b.st = 'go'; const w = Math.max(0, q.w / 2 - .22), y0 = Math.max(.55, q.y0 + .25), y1 = Math.max(y0 + .05, Math.min(1.95, q.y1 - .25)); b.to = [(Math.random() * 2 - 1) * w, y0 + Math.random() * (y1 - y0)] } }
+      const on = b.st === 'burn' && b.look < 0 && near > .9 && Math.sin(this.R.time * 2.3 + b.d.room.seed) > -.72; if (b.st === 'burn') { b.look -= dt; if (b.t < 0) { b.st = 'go'; this.climb(b) } }
       this.say(b, near); if (!on) { off(); continue } const z = this.w.rooms.get(b.d.id)?.lampsW[0]; b.L ||= { p: at(.24, .3), c: [0, 0, 0], s: 1, r: 8, lo: z?.lo || b.d.lo, hi: z?.hi || b.d.hi, i: 0 }; if (!lit) b.d.lampsW.push(b.L); const f = .35 + Math.random() * .65; b.L.p = at(.24, .22); b.L.c = [.5 * f, 1.02 * f, 1.7 * f]
       const tip = at(.21, .04); if (this.w.visible.has(b.d.id)) for (let i = 0; i < 3; i++) if (this.spark.list.length < this.spark.max && Math.random() < dt * 28) { const v = .3 + Math.random() * 1.1, k = Math.random() * 2 - 1; this.spark.list.push({ p: [...tip], w: [q.n[0] * v + tx * k, Math.random() * 1.6 - .2, q.n[1] * v + tz * k], y0: b.d.org[1] + .01, life: .4 + Math.random() * .7, s: 1, yaw: 0, ph: 0, v: 0, id: 0, hop: 0 }) }
       if ((b.snd = (b.snd || 0) - dt) < 0) { b.snd = .05 + Math.random() * .1; this.audio.noise(tip, .05 + Math.random() * .06, .09, 2600 + Math.random() * 2600, 1.4, 'bandpass', .5, .002); if (Math.random() < .2) this.audio.tone(tip, .03, .3, 100, 98, 'sawtooth', .4, .01) }
