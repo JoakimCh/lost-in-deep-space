@@ -443,20 +443,6 @@ export const PROPS = {
     g.set(STEEL, [2.2, 1.6, .7], { rust: .2 }); const ring = []; for (let i = 0; i <= 26; i++) ring.push([Math.cos(i * .2417) * .5, 1.85 + Math.sin(i * .2417) * .5, .05]); g.tube(ring, .025, 8); g.cyl([0, 1.2, .05], [0, 2.5, .05], .018, .018, 8)
     for (let i = 0; i < 13; i++) { const x = -.95 + i * .158, h = r.r(.04, .17), z = r.r(.2, .5); g.set(CERAMIC, [1.1, 1, .75], { rust: 0 }).cyl([x, .96, z], [x, .96 + h, z], .024, .022, 9); if (on && r.chance(.55)) g.set(LAMP, [1, .55, .2], { ex: 1 }).blob(x, .98 + h, z, .007, .018, .007, 6, 0) } if (on) c.lamp([0, 1.35, .5], [1, .5, .18], 60, 6.5); c.surf([.7, .97, .3])
   },
-  pod(c) { // suspension pod; most are dark, a few are not
-    const { g, r } = c; for (const x of [-.72, .72]) {
-      const k = c.start ? r.f() * .2 : r.f(), open = k < .22, on = k > .7; g.set(PANEL, BONE, { rust: .4 }).slab(x - .58, 0, .04, x + .58, 2.35, .3, .05); for (const s of [-1, 1]) g.slab(x + s * .52 - .07, 0, .2, x + s * .52 + .07, 2.35, .72, .04); g.slab(x - .58, 0, .2, x + .58, .28, .78, .05).slab(x - .58, 2.12, .2, x + .58, 2.38, .74, .05)
-      g.set(FABRIC, [.35, .4, .42], { rust: 0 }).slab(x - .42, .3, .28, x + .42, 2.08, .36, .03); if (!open) { g.set(FABRIC, on ? [.5, .42, .36] : [.16, .14, .12], { rust: 0, grow: 0 }).blob(x, 1.72, .47, .1, .14, .1, 12, .03); g.blob(x, 1.1, .46, .2, .5, .11, 14, .05); g.set(GLOW, on ? [.1, .5, .62] : [.02, .03, .035], { rust: 0, ex: on ? 1 : 0, grow: .3 }); for (const s of [-1, 1]) g.slab(x + s * .43 - .02, .3, .6, x + s * .43 + .02, 2.1, .63, .005) } else { g.push().move(x + .5, 0, .72).rotY(-1.1); g.set(GLOW, [.03, .04, .045], { rust: 0 }).slab(-.9, .3, 0, 0, 2.1, .02, .005); g.pop() }
-      if (on) c.lamp([x, 1.7, .75], [.25, .7, .9], 1, 3); lights(c, x - .15, 2.24, .75, 3, 1, .1, .1); pipe(c, [[x - .3, 2.38, .3], [x - .3, c.H, .3]], .04, COPPER); g.hit(x, 1.15, .4, 1.16, 2.3, .72)
-    } if (r.chance(.4)) c.use('pod', [0, 1.4, .8])
-  },
-  mypod(c) { // yours: the only one with its lights on
-    const { g, r } = c; g.set(PANEL, BONE, { rust: .15 }).slab(-.62, 0, .04, .62, 2.4, .3, .05); for (const s of [-1, 1]) g.slab(s * .56 - .07, 0, .2, s * .56 + .07, 2.4, .8, .04); g.slab(-.62, 0, .2, .62, .26, .86, .05).slab(-.62, 2.16, .2, .62, 2.42, .82, .05); g.set(FABRIC, [.7, .72, .7], { rust: 0 }).slab(-.46, .28, .28, .46, 2.12, .38, .04); g.set(FABRIC, [.55, .57, .56], { rust: 0 }).blob(0, 1.78, .4, .17, .13, .05, 14, .05)
-    g.set(GLOW, [.12, .55, .68], { rust: 0, ex: 1, grow: 0 }); for (const s of [-1, 1]) g.slab(s * .47 - .015, .32, .7, s * .47 + .015, 2.1, .73, .005); g.slab(-.44, 2.13, .5, .44, 2.15, .53, .004); c.lamp([0, 1.9, .95], [.15, .36, .45], 1, 6)
-    g.push().move(-.62, 0, .82).rotY(2.2); g.set(GLOW, [.05, .075, .085], { rust: 0, grow: 0 }).slab(0, .3, -.02, 1.02, 2.12, .01, .008); g.set(STEEL, [1.4, 1.4, 1.4], { rust: .1 }); for (const y of [.3, 2.12]) g.cyl([0, y, 0], [1.02, y, 0], .022, .022, 9); for (const x of [0, 1.02]) g.cyl([x, .3, 0], [x, 2.12, 0], .022, .022, 9); g.pop()
-    for (let i = 0; i < 4; i++) { const x = r.r(-.4, .4); g.set(RUBBER, [2, 2, 2]).tube(curve([[x, 1.5 + r.r(-.3, .3), .34], [x + r.r(-.1, .1), .7, .62], [x + r.r(-.25, .25), .02, 1.05 + r.r(0, .3)]], 12), .009, 6) } g.set(FABRIC, [.75, .77, .75], { rust: 0 }).blob(.55, .02, 1.25, .34, .07, .22, 14, .35, true)
-    lights(c, -.2, 2.28, .83, 5, 1, .1, .1); for (const x of [-.3, .3]) pipe(c, [[x, 2.42, .3], [x, c.H, .3]], .05, COPPER); g.hit(0, 1.2, .43, 1.24, 2.4, .78); c.use('mypod', [0, 1.5, .85], { out: g.pt([0, .01, 1.75]), way: g.pt([0, .01, 3]) })
-  },
   mural(c) { // tally marks: someone was counting
     const { g, r } = c; g.solid = false; for (let k = 0; k < 3; k++) for (let i = 0; i < r.i(4, 9); i++) { const x = -1 + i * .28, y = 1.75 - k * .25; for (let j = 0; j < 5; j++) { g.push().move(x + (j < 4 ? j * .04 : .06), y, .012).rotZ(j < 4 ? r.r(-.1, .1) : -1); g.set(PAPER, [.05, .04, .04], { ex: 3, rust: 0, grow: .2 }).box(0, 0, 0, .009, j < 4 ? .15 : .24, .004, .001); g.pop() } } g.solid = true
     c.use('tally', [0, 1.5, .1])
