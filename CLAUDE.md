@@ -83,3 +83,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Chalk: `src/game/chalk.js`. Signs are picked in the bag, drawn where a ray meets the room mesh, kept in `save.chalk`. After 12 ship hours one in four gets an answer (`a`), decided once when the room loads.
 - `TILE` with `ex` 1–3 is laid in a pattern (checkers, dark dots, crosses) in the shader; `TILED` in rooms.js picks floor, pattern and wall colour per tiled room (stream 119).
 - Photo booth: built by `booth()` in town.js (one per arcade, streams 123–125), played by `src/game/booth.js`, which draws the strips on a canvas and keeps them in the sketchbook.
+- Pneumatic post: the station is `src/ship/post.js` (placed by `street`, about one per section, kept clear of deck signs with `c.busy`), what is sent and what comes back is `src/game/post.js`. Answers arrive only while he stands near a station.

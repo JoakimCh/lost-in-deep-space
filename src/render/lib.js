@@ -64,6 +64,10 @@ fn uber(G: texture_2d<f32>, A: texture_2d_array<f32>, As: sampler, B: texture_2d
   var f = field(N3, Vs, ap); f.flesh = select(0., 1., dirt < -.02); f.wet = f.wet * min(filth * 1.1, 1.25);
   let n1 = textureSampleLevel(N3, Vs, ap * .055, 0.); let n2 = textureSampleLevel(N3, Vs, ap * .27, 0.); let n3 = textureSampleLevel(N3, Vs, ap * 1.37, 0.); let n4 = textureSampleLevel(N3, Vs, ap * 5.1, 0.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(N0.y, 0.); let side = 1. - abs(N0.y);
   let str = textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.); // vertical run-off streaks
+  if (id == 10) { // tiles that have let go, more of them where nobody has cared; never in a repeating pattern
+    let c = floor(suv * 8.); let k = hash1(vec3f(c, 7.)); let far = smoothstep(.35, .9, max(length(gx), length(gy)) * 8.); let p = .012 + .06 * min(filth, 1.5) * smoothstep(.35, .7, n1.x); let q = abs(fract(suv * 8.) - .5) * 2.; let rim = smoothstep(.97, .82, max(q.x, q.y)); let on = select(0., 1., k < p) * (1. - far);
+    alb = mix(alb, vec3f(.17, .155, .13) * (.55 + .7 * n4.x) * (.45 + .55 * rim), on); nt = mix(nt, (vec2f(n4.x, n4.y) - .5) * .7, on); rough = mix(rough, .93, on); h = mix(h, .2, on); alb *= 1. + (hash1(vec3f(c, 3.)) - .5) * .2 * (1. - far);
+  }
   if (id == 10 && ex > .5) { // tiles laid in a pattern: 1 checkers, 2 a dark one now and then, 3 small crosses. Gone before it can shimmer
     let c = floor(suv * 8.); let k = i32(ex + .5); let m4 = c - floor(c / 4.) * 4.; let m2 = floor(c / 2.); let ch = m2.x + m2.y - floor((m2.x + m2.y) / 2.) * 2.; let o = c + vec2f(0., 2.) * step(4., c.x - floor(c.x / 8.) * 8.); let m = o - floor(o / 4.) * 4.;
     let on = select(select(select(0., 1., abs(m.x - 1.) + abs(m.y - 1.) < 1.5), select(0., 1., m4.x + m4.y < .5), k == 2), ch, k == 1); let mean = select(select(.31, .063, k == 2), .5, k == 1);
