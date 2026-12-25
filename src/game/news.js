@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [66, 'Trees', 'Trunks with ridges, bark and climbing roots, and crowns made of real leaves. In the gardens and the big arbors'],
   [65, 'Closets and washrooms', 'Behind one small door in three is something somebody kept there. Baths, and basins under long mirrors'],
   [64, 'New sleeping pods', 'The first thing you see. Start again to look at it, or jump to Suspension in the test panel'],
   [63, 'Cabins that were somebody’s', 'Three in five are homes now, with a made bed, and one wall for what its owner loved: painting, moths, a guitar, small boats and more'],

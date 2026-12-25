@@ -128,7 +128,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
 
   // ---- organic growth ------------------------------------------------------------------------
-  function plant(p, s, kind) {
+  function plant(p, s, kind, far) { // far: only ever seen from below, coarse on a phone
+    g.far = far
     const w = g.pt(p), f = growth(...w); kind = kind || (f.flesh > .5 ? r.pick(['tendril', 'polyp', 'shroom', 'sac']) : r.pick(['fern', 'fern', 'blade', 'broad', 'shroom', 'bulb']))
     const was = g.solid; g.solid = false; const hue = r.f()
     if (kind === 'fern' || kind === 'broad' || kind === 'blade') {
@@ -137,13 +138,13 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
         const a = i / n * 6.283 + r.r(-.3, .3), L = s * r.r(.6, 1.2), d = [Math.cos(a), kind === 'blade' ? 2.4 : r.r(.7, 1.6), Math.sin(a)]
         g.set(LEAF, tint.map(t => t * r.r(.75, 1.2)), { rust: r.r(0, 1) })
         if (kind === 'fern') { // midrib with paired leaflets
-          let q = p, v = V.norm(d); const st = Math.max(5, Math.min(9, Math.round(L * 16)))
-          for (let k = 1; k <= st; k++) { q = V.add(q, V.mul(v, L / st)); v = V.norm(V.add(v, [0, -1.5 / st, 0])); const sd = V.norm(V.cross(v, [0, 1, 0])), l = L * .34 * Math.sin(k / st * 2.6 + .35); for (const z of [-1, 1]) g.leaf(q, V.add(V.mul(sd, z), V.mul(v, .6)), l, l * .34, .5, 2, 1.2 * k / st) }
+          let q = p, v = V.norm(d); const m = far && g.low ? 1.25 : 1, st = Math.max(5, Math.min(9, Math.round(L * 16)))
+          for (let k = 1; k <= st; k++) { q = V.add(q, V.mul(v, L / st)); v = V.norm(V.add(v, [0, -1.5 / st, 0])); const sd = V.norm(V.cross(v, [0, 1, 0])), l = L * .34 * Math.sin(k / st * 2.6 + .35); if (far && g.low && (st - k) & 1) { r.f(); r.f(); continue } for (const z of [-1, 1]) g.leaf(q, V.add(V.mul(sd, z), V.mul(v, .6)), l * m, l * .34 * m * m, .5, 2, 1.2 * k / st) } // on a phone every second pair, a bit bigger (the draws of the skipped ones are still made)
         } else g.leaf(p, d, L, kind === 'blade' ? L * .07 : L * .38, kind === 'blade' ? 1.1 : 1.6, kind === 'blade' ? 5 : 4, 1)
       }
     } else if (kind === 'shroom') {
       const glow = glowBudget.n < 3 && r.chance(.35), col = r.pick([[.15, .8, .7], [.35, .9, .25], [.8, .45, .1]])
-      for (let i = r.i(4, 9); i--;) { const x = p[0] + r.r(-.5, .5) * s, z = p[2] + r.r(-.5, .5) * s, h = s * r.r(.12, .4), R = h * r.r(.35, .75), tx = r.r(-.05, .05); g.set(BARK, [2.6, 2.4, 2], { grow: 0, rust: 0 }).cyl([x, p[1] - .03, z], [x + tx, p[1] + h, z], h * .09 + .004, h * .06 + .003, 7, false); g.set(glow ? GLOW : FLESH, glow ? col.map(v => v * .5) : r.pick([[1.6, 1.1, .8], [1.3, .7, .5], [2, 1.9, 1.6]]), { grow: 0, rust: 0, ex: 1 }).lathe(x + tx, p[1] + h - R * .3, z, [[R * .1, R * .1], [R * .9, 0], [R, R * .06], [R * .82, R * .34], [R * .45, R * .55], [0, R * .62]], g.low ? 8 : 12) }
+      for (let i = r.i(4, 9); i--;) { const x = p[0] + r.r(-.5, .5) * s, z = p[2] + r.r(-.5, .5) * s, h = s * r.r(.12, .4), R = h * r.r(.35, .75), tx = r.r(-.05, .05); g.set(BARK, [2.6, 2.4, 2], { grow: 0, rust: 0 }).cyl([x, p[1] - .03, z], [x + tx, p[1] + h, z], h * .09 + .004, h * .06 + .003, 7, false); g.set(glow ? GLOW : FLESH, glow ? col.map(v => v * .5) : r.pick([[1.6, 1.1, .8], [1.3, .7, .5], [2, 1.9, 1.6]]), { grow: 0, rust: 0, ex: 1 }).lathe(x + tx, p[1] + h - R * .3, z, [[R * .1, R * .1], [R * .9, 0], [R, R * .06], [R * .82, R * .34], [R * .45, R * .55], [0, R * .62]], g.low ? R < .06 ? 6 : 8 : 12) }
       if (glow) { glowBudget.n++; c.lamp([p[0], p[1] + s * .5, p[2]], col.map(v => v * .5), 1, 3.2) }
     } else if (kind === 'bulb') {
       const col = r.pick([[.2, .9, .8], [.55, .3, 1], [.3, 1, .3]]), glow = glowBudget.n < 3
@@ -152,7 +153,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     } else if (kind === 'tendril') for (let i = r.i(5, 9); i--;) { const a = r.r(0, 6.28), h = s * r.r(.7, 1.7); g.set(FLESH, [1.1, .8, .75], { grow: 0, rust: 0 }).tube(thinned(curve([[p[0], p[1] - .04, p[2]], [p[0] + Math.cos(a) * h * .2, p[1] + h * .5, p[2] + Math.sin(a) * h * .2], [p[0] + Math.cos(a) * h * .5, p[1] + h * r.r(.4, 1), p[2] + Math.sin(a) * h * .5], [p[0] + Math.cos(a + 1) * h * .5, p[1] + h * r.r(.3, 1.1), p[2] + Math.sin(a + 1) * h * .5]], 11)), t => .035 * s * (1.1 - t), 6) }
     else if (kind === 'polyp') for (let i = r.i(7, 16); i--;) { const R = s * r.r(.05, .16), a = r.r(0, 6.28), q = s * r.f() * .5; g.set(FLESH, r.pick([[1.5, 1.05, .8], [1.2, .7, .65], [1, .9, .5]]), { grow: 0, rust: 0 }).blob(p[0] + Math.cos(a) * q, p[1] + R * .4, p[2] + Math.sin(a) * q, R, R * r.r(.7, 1.4), R, g.low ? 6 : 9, .1) }
     else if (kind === 'sac') { const glow = glowBudget.n < 3 && r.chance(.5), col = [.9, .3, .06]; g.set(glow ? GLOW : FLESH, glow ? col.map(v => v * .35) : [1.2, .8, .6], { ex: 1, grow: 0 }).blob(p[0], p[1] + s * .22, p[2], s * .24, s * .32, s * .24, 14, .12); g.set(FLESH, [1, .7, .6], { grow: 0 }); for (let i = 0; i < 6; i++) { const a = i * 1.05 + r.r(-.3, .3); g.tube(curve([[p[0] + Math.cos(a) * s * .8, p[1] - .02, p[2] + Math.sin(a) * s * .8], [p[0] + Math.cos(a) * s * .35, p[1] + s * .06, p[2] + Math.sin(a) * s * .35], [p[0] + Math.cos(a) * s * .2, p[1] + s * .35, p[2] + Math.sin(a) * s * .2]], 7), t => s * (.025 + .02 * t), 6) } if (glow) { glowBudget.n++; c.lamp([p[0], p[1] + s * .6, p[2]], col.map(v => v * .5), 1, 3.5) } }
-    g.solid = was
+    g.solid = was; g.far = false
   }
   const thinned = P => g.low && P.length > 6 ? P.filter((_, i) => !(i & 1) || i === P.length - 1) : P // stems on a phone: every second point
   function vine(p, len, sway) { // hanging, with leaves or flesh strands
@@ -420,11 +421,11 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     g.solid = true
   }
   function tree(x, z, h) { // a hall-sized growth: roots, trunk, canopy pressed against the ceiling
-    const flesh = growth(x, 0, z).flesh > .5; const lay = flesh ? FLESH : BARK, tint = flesh ? [1, .75, .65] : [1, 1, .9]; g.set(DIRT, [1, 1, 1], { grow: 1 }).blob(x, 0, z, Math.min(W, D) * .32, .5, Math.min(W, D) * .32, 22, .12, true); { const R = Math.min(W, D) * .32; g.hit(x, .11, z, R * 1.25, .22, R * 1.25); g.hit(x, .21, z, R * .85, .42, R * .85) } g.set(lay, tint, { grow: .8 })
+    const flesh = growth(x, 0, z).flesh > .5; const lay = BARK, tint = flesh ? [2, 1.2, 1.05] : [1.7, 1.6, 1.4]; g.set(DIRT, [1, 1, 1], { grow: 1 }).blob(x, 0, z, Math.min(W, D) * .32, .5, Math.min(W, D) * .32, g.low ? 30 : 40, .12, true); { const R = Math.min(W, D) * .32; g.hit(x, .11, z, R * 1.25, .22, R * 1.25); g.hit(x, .21, z, R * .85, .42, R * .85) } g.set(lay, tint, { grow: .8 })
     const R0 = Math.min(W, D) * .3; for (let i = Math.round(60 * density); i--;) { const a = r.r(0, 6.28), q = Math.sqrt(r.f()) * R0; if (q > .9) plant([x + Math.cos(a) * q, .5 * Math.sqrt(Math.max(0, 1 - (q / R0 * .92) ** 2)) - .06, z + Math.sin(a) * q], r.r(.3, .8)) }
-    const top = [x + r.r(-1, 1), h * .62, z + r.r(-1, 1)]; g.tube(curve([[x, .1, z], [x + r.r(-.3, .3), h * .3, z + r.r(-.3, .3)], top], 12), t => .55 - .25 * t + .25 * Math.exp(-t * 9), 16); g.hit(x, h / 3, z, .9, h * .66, .9)
+    const top = [x + r.r(-1, 1), h * .62, z + r.r(-1, 1)], TP = curve([[x, .1, z], [x + r.r(-.3, .3), h * .3, z + r.r(-.3, .3)], top], 12), TR = t => .5 - .22 * t + .34 * Math.exp(-t * 9); g.set(lay, tint, { grow: .5 }).stem(TP, TR); g.solid = false; const keep = g.rng; g.rng = new Rng(hash(room.seed, 128)); g.cords(TP, TR, 9); g.rng = keep; g.solid = true; g.hit(x, h / 3, z, .9, h * .66, .9)
     for (let i = 0; i < 9; i++) { const a = i * .698 + r.r(-.2, .2), L = r.r(1.2, Math.min(W, D) * .42); g.set(lay, tint, { grow: .8 }).tube(curve([[x + Math.cos(a) * .2, .7, z + Math.sin(a) * .2], [x + Math.cos(a) * .9, .35, z + Math.sin(a) * .9], [x + Math.cos(a + .2) * L * .7, .1, z + Math.sin(a + .2) * L * .7], [x + Math.cos(a) * L, -.05, z + Math.sin(a) * L]], 12), t => .2 * (1.1 - t), 9) }
-    for (let i = 0; i < 11; i++) { const a = i * .571 + r.r(-.2, .2), L = r.r(1.6, Math.min(W, D) * .42), e = [Math.min(W - .5, Math.max(.5, x + Math.cos(a) * L)), h * r.r(.7, .96), Math.min(D - .5, Math.max(.5, z + Math.sin(a) * L))], P = curve([[top[0], top[1] - .5, top[2]], [(top[0] + e[0]) / 2, h * .74, (top[2] + e[2]) / 2], e], 9); g.set(lay, tint, { grow: .8 }).tube(P, t => .16 * (1.15 - t), 8); for (let k = 3; k < 10; k++) { for (let q = 0; q < (density < 1 ? 1 : 2); q++) vine(P[k], r.r(.5, 2.6)); if (!flesh) plant(P[k], r.r(.4, .8), r.pick(['fern', 'broad'])) } if (i % 4 === 0) { g.set(GLOW, [.12, .5, .42], { ex: 1 }).blob(e[0], e[1] - .3, e[2], .13, .2, .13, 10, .1); c.lamp([e[0], e[1] - .5, e[2]], [.25, .9, .75], 1, 9) } }
+    for (let i = 0; i < 11; i++) { const a = i * .571 + r.r(-.2, .2), L = r.r(1.6, Math.min(W, D) * .42), e = [Math.min(W - .5, Math.max(.5, x + Math.cos(a) * L)), h * r.r(.7, .96), Math.min(D - .5, Math.max(.5, z + Math.sin(a) * L))], P = curve([[top[0], top[1] - .5, top[2]], [(top[0] + e[0]) / 2, h * .74, (top[2] + e[2]) / 2], e], 9); g.set(lay, tint, { grow: .8 }).tube(P, t => .16 * (1.15 - t), 8); for (let k = 3; k < 10; k++) { for (let q = 0; q < (density < 1 ? 1 : 2); q++) vine(P[k], r.r(.5, 2.6)); if (!flesh) plant(P[k], r.r(.4, .8), r.pick(['fern', 'broad']), true) } if (i % 4 === 0) { g.set(GLOW, [.12, .5, .42], { ex: 1 }).blob(e[0], e[1] - .3, e[2], .13, .2, .13, 10, .1); c.lamp([e[0], e[1] - .5, e[2]], [.25, .9, .75], 1, 9) } }
   }
   function grow(k) {
     const per = 2 * (W + D)

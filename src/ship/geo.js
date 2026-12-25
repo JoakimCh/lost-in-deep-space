@@ -148,6 +148,18 @@ export class Geo {
     if (rf(0) > .09 && this.solid) for (let i = 0; i < n - 1; i += 2) { const j = Math.min(n - 1, i + 2), c = V.mul(V.add(pts[i], pts[j]), .5), d = V.sub(pts[j], pts[i]); this.mark(...c, Math.abs(d[0]) + rf(0), Math.abs(d[1]) + rf(0), Math.abs(d[2]) + rf(0)) }
     return this
   }
+  stem(pts, rad, { seg = 34, n = 5, amp = .13, twist = 1.4, flare = 2.6 } = {}) { // a trunk: ridges that run up it, turn slowly and spread into the roots
+    if (this.low) seg = Math.round(seg * .66); const N = pts.length, o = this.rng.f() * 5, ph = o * 7, P = [], C = Math.max(1, Math.round(2 * Math.PI * rad(.4) / .5)) * .5; let X = this.frame(V.sub(pts[1], pts[0]))[0], len = 0
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), Z = V.norm(V.sub(pts[Math.min(N - 1, i + 1)], pts[Math.max(0, i - 1)])); X = V.norm(V.sub(X, V.mul(Z, V.dot(X, Z)))); const Y = V.cross(Z, X), r = rad(t), A = amp * (1 + flare * Math.exp(-t * 8)), row = []; for (let k = 0; k <= seg; k++) { const a = k / seg * 6.28318, w = a + twist * t, q = r * (1 + A * (.62 * Math.cos(n * w + ph) + .3 * Math.cos((n + 3) * w - ph * 2 + t * 3) + .2 * Math.cos((2 * n + 1) * w + ph * 3 - t * 5))); row.push(V.add(pts[i], V.add(V.mul(X, Math.cos(a) * q), V.mul(Y, Math.sin(a) * q)))) } P.push(row) }
+    const base = this.n; for (let i = 0; i < N; i++) { if (i) len += V.len(V.sub(pts[i], pts[i - 1])); for (let k = 0; k <= seg; k++) { const u = V.sub(P[i][k === seg ? 1 : k + 1], P[i][k ? k - 1 : seg - 1]), v = V.sub(P[Math.min(N - 1, i + 1)][k], P[Math.max(0, i - 1)][k]); this.v(P[i][k], V.norm(V.cross(u, v)), k / seg * C + o, len * .5 + o) } }
+    for (let i = 0; i < N - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b) }
+    if (this.solid) for (let i = 0; i < N - 1; i += 2) { const j = Math.min(N - 1, i + 2), c = V.mul(V.add(pts[i], pts[j]), .5), d = V.sub(pts[j], pts[i]), R = rad(0); this.mark(...c, Math.abs(d[0]) + R, Math.abs(d[1]) + R, Math.abs(d[2]) + R) }
+    return this
+  }
+  cords(pts, rad, m, w = .05) { // thin roots winding down round a trunk; own numbers, so nothing else moves
+    const N = pts.length; for (let c = 0; c < m; c++) { const h = (c * 2.399 + pts[0][0] * 1.7) % 6.283, turn = (c % 2 ? -1 : 1) * (.9 + (c * .37) % 1), end = .55 + (c * .23) % .4, L = []; for (let i = 0; i <= 14; i++) { const t = i / 14 * end, k = Math.min(N - 2, Math.floor(t * (N - 1))), f = t * (N - 1) - k, p = V.add(V.mul(pts[k], 1 - f), V.mul(pts[k + 1], f)), a = h + turn * t * 3 + Math.sin(i * 1.3 + c) * .16, r = rad(t) * (1.03 + .5 * Math.exp(-t * 16)); L.push([p[0] + Math.cos(a) * r, p[1], p[2] + Math.sin(a) * r]) } this.tube(L, t => w * (1.25 - t) * (.7 + (c * .41) % .6), 7) }
+    return this
+  }
   lathe(x, y, z, prof, seg = 16) { // profile [[r,y],...] bottom to top
     seg = this.few(seg, Math.max(...prof.map(p => p[0])))
     const base = this.n; let len = 0
@@ -180,7 +192,7 @@ export class Geo {
   leaf(p, dir, len, width, droop, seg = 4, sway = 1) {
     dir = V.norm(dir); let side = V.norm(V.cross(dir, [0, 1, 0.01])), q = p, d = dir; const base = this.n, ex = this.k[3], tw = this.rng.r(-.4, .4); const thin = this.low && (len < .16 || width < .07); if (this.low && len < .5) seg = Math.min(seg, 3)
     side = V.norm(V.add(side, [0, tw, 0]))
-    if (thin && len < .2) { // a small leaf on a phone: a diamond of four points, bent at the middle
+    if (thin && len < .2 || this.far && this.low || this.flat) { // a small leaf on a phone: a diamond of four points, bent at the middle
       const n0 = V.norm(V.cross(side, d)), nn = n0[1] < 0 ? V.mul(n0, -1) : n0, w = width * .5, mid = V.add(q, V.mul(d, len * .45)), end = V.add(mid, V.mul(V.norm(V.add(d, [0, -droop * .55, 0])), len * .55)), at = (p, n, u, t) => { this.k[3] = Math.min(255, sway * t * 60); this.kp = pack(this.k); this.v(p, n, u, t) }
       at(q, nn, .5, 0); at(V.add(mid, V.mul(side, -w)), V.norm(V.add(nn, V.mul(side, -.5))), 0, .45); at(V.add(mid, V.mul(side, w)), V.norm(V.add(nn, V.mul(side, .5))), 1, .45); at(end, nn, .5, 1)
       this.tri(base, base + 1, base + 3); this.tri(base, base + 3, base + 2); this.tri(base, base + 3, base + 1); this.tri(base, base + 2, base + 3); this.k[3] = ex; this.kp = pack(this.k); return this

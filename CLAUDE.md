@@ -92,3 +92,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Cabins: `src/ship/cabin.js`. `cabinOf(seed)` gives the wall pieces in order (bed, hobby, three more) or null for a bunk room. Streams 130 to 133. Number of shapes drawn must not depend on power, every shape takes from `g.rng`.
 - Suspension pods: `src/ship/pods.js` (`capsule`), smooth surfaces by `sheet`: rows from the wall outwards face out, reversed rows face in.
 - Closets and washrooms: `src/ship/closet.js` (`ODDS` is the throw of the dice, by `c.who[0]`).
+- Trees: `Geo.stem` (ridged trunk), `Geo.cords` (roots winding round it), `twig`/`rosette` in giant.js; `plant(..., far)` / `g.far` = coarse on a phone, `g.flat` = always the 4-point leaf. Call `g.set` again after `plant()`: it leaves its own material behind.
