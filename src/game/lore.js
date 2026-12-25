@@ -2,7 +2,7 @@ import { Rng, hash, SECT } from '../ship/core.js'
 import { layout } from '../ship/layout.js'
 import { sectionName } from '../ship/plan.js'
 import { NOTES, PLACE } from './notes.js'
-const FIRST = ['Ines', 'Tomas', 'Oyelaran', 'Mirek', 'Sunniva', 'Dao', 'Halvard', 'Priya', 'Anselm', 'Yuki', 'Corvin', 'Leila', 'Bram', 'Noor', 'Eskil', 'Wren'], LAST = ['Vahl', 'Okonjo', 'Lindqvist', 'Marsh', 'Tanaka', 'Reyes', 'Aurdal', 'Sethi', 'Kowal', 'Brandt', 'Achterberg', 'Ilves']
+import { FIRST, LAST } from '../ship/names.js'
 const OLD = [
   'Deck seals at the aft end are holding, but I can hear them. Metal should not breathe. I have stopped mentioning it at the briefings, because there are no more briefings.',
   'The gardens were meant to stay in the trays. Dr. {n} says they still are, in a sense. The trays are just bigger now.',

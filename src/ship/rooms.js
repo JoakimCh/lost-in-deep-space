@@ -182,7 +182,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
         g.set(STEEL, [.9, .9, .9], { rust: .6 }) // jambs + lintel
         if (h.kind === 'open') { for (const x of [a, b]) g.slab(x - .07, 0, -.005, x + .07, h.h, T + .06, .012); g.set(...over, { rust: .6 }).slab(a, h.h - .02, 0, b, H + .05, T, .01) } else {
           const yel = room.type !== 'medbay' && r.chance(.4)
-          g.set(PANEL, yel ? [1.2, .8, .2] : accent, { rust: .8 }); g.slab(a - .16, 0, 0, a, h.h + .16, T + .06, .02).slab(b, 0, 0, b + .16, h.h + .16, T + .06, .02).slab(a, h.h, 0, b, h.h + .16, T + .06, .02)
+          lin?.timber && h.kind !== 'gate' && !corr ? g.set(M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood, { rust: .1 }) : g.set(PANEL, yel ? [1.2, .8, .2] : accent, { rust: .8 }); g.slab(a - .16, 0, 0, a, h.h + .16, T + .06, .02).slab(b, 0, 0, b + .16, h.h + .16, T + .06, .02).slab(a, h.h, 0, b, h.h + .16, T + .06, .02)
           if (H > h.h + .16) g.set(...over, { rust: .55 }).slab(a - .16, h.h + .16, 0, b + .16, H, T, .01)
           g.set(TREAD, [.8, .8, .8], { rust: .7 }).slab(a, -.02, 0, b, .012, T + .1, .005)
           if (H > h.h + .42 && h.to && h.kind !== 'vent') nameplate(h, (a + b) / 2, T + .012)
