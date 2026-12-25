@@ -2,10 +2,21 @@
 import { M } from './geo.js'
 import { PROPS, cable } from './props.js'
 import { text } from './signs.js'
+import { Rng, hash } from './core.js'
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER, DIRT, TILE } = M, NEAT = { rust: .12, grow: .15 }, O = { rust: .45, grow: .4 }
 const NEON = [[1, .22, .12], [.15, .9, .8], [1, .6, .12], [.35, .5, 1], [.95, .25, .6]]
 const neon = (k, s, x, y, z, h, col, on) => { const { c, g } = k; text(g, s, x, y, z, h, on ? col : col.map(v => .05 + v * .12), { ink: on ? 2 : 0 }); if (on) { g.solid = false; g.set(GLOW, col.map(v => v * .8), { ex: 1, rust: 0, grow: 0 }); const w = s.length * h * .26 + h * .4; for (const q of [-1, 1]) g.cyl([x - w, y + q * h * .72, z + .03], [x + w, y + q * h * .72, z + .03], .014, .014, 7); g.solid = true; c.lamp([x, y - .1, z + .7], col.map(v => v * .7), on, 7) } }
 const pendant = (k, x, y, z, col) => { const { c, g, H } = k, s = c.lampState(.8); g.solid = false; g.set(STEEL, [.4, .4, .4]).cyl([x, y + .2, z], [x, H, z], .007, .007, 5, false); g.set(PANEL, [.8, .3, .1], NEAT).lathe(x, y, z, [[.24, 0], [.2, .1], [.05, .2], [0, .21]], 20); g.set(LAMP, s ? col : [.09, .09, .09], { ex: s }).blob(x, y + .03, z, .07, .06, .07, 12, 0); g.solid = true; if (s) c.lamp([x, y - .1, z], col, s, 8) }
+
+// A photo booth against the wall, 1.9 wide: the stool and its curtain on the left, the machine on the right
+export function booth(k, r) {
+  const { c, g } = k, on = c.lampState(.8), t = r.pick([[.62, .13, .09], [.12, .34, .36], [.7, .5, .16]]), cream = [1.15, 1.08, .9]; g.set(PANEL, cream, NEAT).slab(-.95, .04, .02, .95, 2, .06, .01).slab(-.95, 0, .02, -.9, 2, .85, .012); g.set(PANEL, t, NEAT).slab(-.97, 1.98, 0, .97, 2.32, .9, .03).slab(.3, 0, .05, .95, 1.98, .85, .02); g.set(STEEL, [1.4, 1.4, 1.4], NEAT).slab(-.92, 0, .06, .3, .05, .84, .008)
+  g.solid = false; neon({ g, c: { ...c, lamp: (p, q, ...o) => c.lamp([p[0], p[1], p[2] + .35], q.map(v => v * .3), ...o) } }, 'PHOTOS', 0, 2.15, .905, .17, [1, .4, .14], on); g.set(STEEL, [1.5, 1.45, 1.35], NEAT).cyl([-.9, 1.9, .82], [.3, 1.9, .82], .012, .012, 8); for (let i = 0; i < 9; i++) g.set(FABRIC, t.map(v => v * (i % 2 ? .8 : 1.05)), NEAT).cyl([-.86 + i * .058, .72, .82 + (i % 2) * .022], [-.86 + i * .05, 1.89, .82], .036, .026, 8)
+  g.set(CERAMIC, [.02, .022, .025], { rust: 0, grow: 0, ex: 2 }).slab(.285, .96, .22, .3, 1.42, .68, .003); g.set(STEEL, [1.2, 1.2, 1.2], NEAT).slab(.28, .93, .19, .299, .96, .71, .003).slab(.28, 1.42, .19, .299, 1.45, .71, .003); for (const y of [1.52, .76]) g.set(LAMP, on ? [1, .93, .8].map(v => v * .17) : [.12, .12, .11], { ex: on }).slab(.285, y, .24, .3, y + .12, .66, .003); g.set(STEEL, [1.3, 1.3, 1.3], NEAT).slab(.42, .95, .85, .84, 1.12, .875, .008); g.set(CERAMIC, [.03, .03, .03], { rust: 0 }).slab(.47, .985, .875, .79, 1.07, .878, .001); g.set(PAPER, [1, .97, .88], { rust: 0, grow: 0, ex: 2 }).slab(.52, 1, .86, .74, 1.045, .9, .001)
+  for (let i = 0; i < 3; i++) { g.set(PAPER, [1.05, 1, .9], { rust: 0, grow: 0, ex: 2 }).slab(.4 + i * .17, 1.26, .85, .51 + i * .17, 1.78, .856, .001); for (let q = 0; q < 4; q++) { const y = 1.275 + q * .126, x = .455 + i * .17, v = r.r(.5, .8); g.set(PAPER, [.26, .25, .23], { rust: 0, grow: 0, ex: 2 }).slab(x - .045, y, .856, x + .045, y + .11, .857, 0); g.set(PAPER, [v, v * .96, v * .88], { rust: 0, grow: 0, ex: 2 }).slab(x - .016, y + .045, .857, x + .016, y + .09, .8585, .012).slab(x - .034, y, .857, x + .034, y + .032, .858, .008) } }
+  g.solid = true; g.set(STEEL, [1.2, 1.2, 1.2], NEAT).cyl([-.5, .05, .45], [-.5, .42, .45], .04, .04, 12); g.set(TIMBER, [.9, .6, .38], NEAT).cyl([-.5, .42, .45], [-.5, .47, .45], .17, .165, 24); g.hit(.62, 1, .45, .66, 2, .82); g.hit(0, 1, .04, 1.9, 2, .06); g.hit(-.92, 1, .45, .06, 2, .85); g.hit(-.5, .24, .45, .32, .48, .32); if (on) c.lamp([-.2, 1.7, .55], [.3, .26, .19], on, 3.5)
+  c.use('booth', [-.5, .6, .45], { on: on ? 1 : 0, f: [1, 0, 0] }); c.use('tray', [.63, 1.02, .88])
+}
 
 export const TOWN = {
   diner(k) { // booths, a counter, and a coffee machine that has outlived its customers
@@ -40,7 +51,7 @@ export const TOWN = {
   },
   mall(k) { // an arcade: shopfronts both ways round, a gallery above nobody reaches, something planted in the middle
     const { c, g, r, W, D, H, T } = k, SHOPS = r.shuffle(['TAILOR', 'RECORDS', 'TOYS', 'BARBER', 'SEEDS', 'SHOES', 'CLOCKS', 'BOOKS', 'SWEETS', 'REPAIRS', 'FLOWERS', 'HATS', 'OPTICIAN', 'PAWN']); let i = 0
-    k.each(() => { const s = SHOPS[i % SHOPS.length], on = c.lampState(.75), col = NEON[i++ % NEON.length], a = 1.32, t = r.pick([[.6, .16, .1], [.14, .36, .3], [.2, .26, .42], [.65, .45, .15]])
+    let nb = 0; k.each(() => { if (nb++ === 1) { const br = new Rng(hash(k.room.seed, 125)), was = g.rng; g.rng = br; booth(k, br); g.rng = was; return } const s = SHOPS[i % SHOPS.length], on = c.lampState(.75), col = NEON[i++ % NEON.length], a = 1.32, t = r.pick([[.6, .16, .1], [.14, .36, .3], [.2, .26, .42], [.65, .45, .15]])
       g.set(TIMBER, [1.3, .85, .55], O).slab(-a, 0, 0, -a + .12, 2.7, .75, .02).slab(a - .12, 0, 0, a, 2.7, .75, .02).slab(-a, 2.35, 0, a, 2.75, .75, .02).slab(-a, 0, 0, a, .5, .75, .02); g.hit(0, 1.35, .37, a * 2, 2.7, .76); neon(k, s, 0, 2.55, .77, .26, col, on); g.set(CERAMIC, [.2, .18, .16], NEAT).slab(-a + .12, .5, 0, a - .12, 2.35, .03, .004)
       for (let q = 0; q < 6; q++) { g.push().move(-a + .22 + q * .44, 2.95, .02).rotX(.62); g.set(FABRIC, q & 1 ? [1.2, 1.1, .9] : t, O).slab(-.22, 0, 0, .22, .02, 1.25, .004); g.pop() }
       if (on) { g.solid = false; g.set(LAMP, [1, .8, .55], { ex: on }).slab(-.9, 2.28, .3, .9, 2.33, .4, .01); g.solid = true; c.lamp([0, 2.1, .5], [.8, .62, .4], on, 5) }

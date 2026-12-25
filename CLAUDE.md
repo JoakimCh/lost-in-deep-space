@@ -82,3 +82,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Cargo bays: `src/game/crane.js`. `cargobay` in giant.js keeps one cell clear (`land`), marks one stack (`lift`) and hands over a `rig` with the `crane` use; the bridge, hook and that container are separate meshes, its colliders are appended to the room's. `save.crates[room]`: 1 down, 2 opened. What is inside: `LOADS`.
 - Chalk: `src/game/chalk.js`. Signs are picked in the bag, drawn where a ray meets the room mesh, kept in `save.chalk`. After 12 ship hours one in four gets an answer (`a`), decided once when the room loads.
 - `TILE` with `ex` 1–3 is laid in a pattern (checkers, dark dots, crosses) in the shader; `TILED` in rooms.js picks floor, pattern and wall colour per tiled room (stream 119).
+- Photo booth: built by `booth()` in town.js (one per arcade, streams 123–125), played by `src/game/booth.js`, which draws the strips on a canvas and keeps them in the sketchbook.

@@ -66,7 +66,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   cargobay: [TREAD, STEEL, ['sodium'], {}, {}],
   works: [TREAD, STEEL, ['sodium'], {}, {}],
   diner: [TILE, PANEL, ['warm'], {}, {}],
-  cinema: [PANEL, PANEL, ['warm'], {}, {}],
+  cinema: [M.CARPET, PANEL, ['warm'], {}, {}],
   mall: [TILE, PANEL, ['warm'], {}, {}],
   drift: [PANEL, PANEL, ['warm'], {}, {}],
   lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
@@ -292,7 +292,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   if (room.type === 'bridge') buildBridge()
   else {
     if (isLadder && room.down) { for (const [x0, z0, x1, z1] of [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]]) { flat(0, 1, x0, z0, x1, z1, st[0], [.9, .9, .9], { rust: .7 }); g.hit((x0 + x1) / 2, -.12, (z0 + z1) / 2, x1 - x0, .24, z1 - z0) } for (const [x, z, sx, sz] of [[W / 2, hole[1], 1.2, .1], [W / 2, hole[3], 1.2, .1], [hole[0], D / 2, .1, 1.2], [hole[2], D / 2, .1, 1.2]]) g.set(PANEL, [1.2, .85, .2], { rust: .9 }).box(x, -.09, z, sx, .24, sz, .01) } else {
-      const tint = room.type === 'hearth' ? [.42, .25, .15] : TILED ? TILED.floor : st[0] === PANEL ? [.45, .43, .4] : [.85, .85, .85]
+      const tint = room.type === 'cinema' ? tr.pick([[.75, .17, .14], [.62, .2, .28], [.28, .38, .6], [.68, .42, .16]]) : room.type === 'hearth' ? [.42, .25, .15] : TILED ? TILED.floor : st[0] === PANEL ? [.45, .43, .4] : [.85, .85, .85]
       if (laid) { // people do not live three hundred years on bare grating
         const X = room.along === 'x', q = room.main ? .75 : .62, m = (X ? D : W) / 2, L = X ? W : D, strip = (a, b, y, lay, t, o) => { g.set(lay, t, { rust: .2, grow: .5, ...o }); const P = X ? [[0, b], [L, b], [L, a], [0, a]] : [[a, L], [b, L], [b, 0], [a, 0]]; g.quad(...P.map(([x, z]) => [x, y, z]), [0, 1, 0], P.flatMap(([x, z]) => X ? [z + uvo[1], x + uvo[0]] : [x + uvo[0], z + uvo[1]])) }
         if (lin.kind === 'boards') boards(g, new Rng(hash(room.seed, 114)), W, D, laid[1], X); else strip(0, 2 * m, 0, ...laid)
