@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [87, 'Jumping, and computers that start', 'Jump on or over low things: Space, or the arrow that shows up on a phone. Computers with a black screen can be switched on. Round things are round when you walk into them, furniture no longer stands in other furniture, torn walls show coloured wiring, and an open menu stops the game, the sound and most of the drawing. Small birds live in the great gardens'],
   [86, 'The planetarium', 'Some two-deck halls are now planetariums. Start the star machine, find a seat and lean back: three skies, about a minute each. Also: Wind-up toys on the floor in schools, lounges and some cabins: turn the key. And the microphone on the table in a control room reaches every speaker on the ship'],
   [85, 'Windows inside the ship', 'Labs, kitchens, schools and others now have windows to the corridor, some with blinds, also into rooms whose door will not open. He sometimes remembers what he dreamed, and it depends on what you have done. And the mirrors are mirrors now'],
   [84, 'Aquariums', 'Long lit tanks with shoals, weed and two old carp, in rooms of their own and now and then in a lounge. Some have not been cleaned for a while'],

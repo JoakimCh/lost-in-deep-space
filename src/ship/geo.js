@@ -27,7 +27,7 @@ export class Geo {
     this.col = new Uint8Array(this.cap * 4); this.mat = new Uint8Array(this.cap * 4); this.idx = new Uint32Array(this.icap); this.col32 = new Uint32Array(this.col.buffer); this.mat32 = new Uint32Array(this.mat.buffer)
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] // columns x,y,z,t
     this.stack = []; this.set(M.STEEL)
-    this.solids = []; this.colliders = []; this.solid = true; this.collide = false
+    this.solids = []; this.colliders = []; this.solid = true; this.collide = false; this.disc = []; this.sq = [] // upright round things and boxes drawn: rounds() finds out from them which colliders are really cylinders
     this.kr = this.kg = 1; this.dirt = 48 // condition of the place: scales rust and growth; dirt goes into normal.w (negative: flesh)
   }
   set(layer, tint = [1, 1, 1], o = {}) {
@@ -85,9 +85,17 @@ export class Geo {
     if (this.collide) this.colliders.push(...this.aabb(x, y, z, sx, sy, sz))
   }
   hit(x, y, z, sx, sy, sz) { this.colliders.push(...this.aabb(x, y, z, sx, sy, sz)) }
+  ring(x, y0, y1, z, R) { if (R < .13 || Math.abs(this.m[4]) < .97) return; const a = this.pt([x, y0, z]), b = this.pt([x, y1, z]); this.disc.push(a[0], a[2], R, Math.min(a[1], b[1]), Math.max(a[1], b[1])) }
+  rounds() { // per collider: 0 for a box, else the radius of the cylinder that stands in its place
+    const C = this.colliders, D = this.disc, S = this.sq, out = new Float32Array(C.length / 6); for (let i = 0; i < C.length; i += 6) {
+      const h = (C[i + 3] - C[i]) / 2, k = (C[i + 5] - C[i + 2]) / 2; if (h < .1 || h > 4 || Math.abs(h - k) > .04 * h) continue; const x = C[i] + h, z = C[i + 2] + k, y0 = C[i + 1], y1 = C[i + 4]; let R = 0, box = 0
+      for (let j = 0; j < D.length; j += 5) if (D[j + 2] > h * .78 && D[j + 2] < h * 1.4 && Math.abs(D[j] - x) < h * .12 && Math.abs(D[j + 1] - z) < h * .12 && D[j + 3] < y1 - .02 && D[j + 4] > y0 + .02) R = Math.max(R, D[j + 2])
+      if (R) for (let j = 0; j < S.length && !box; j += 5) box = S[j + 2] > h * .8 && Math.abs(S[j] - x) < h * .3 && Math.abs(S[j + 1] - z) < h * .3 && S[j + 3] < y1 - .02 && S[j + 4] > Math.max(y0, .12)
+      if (R && !box) out[i / 6] = R } return out
+  }
   // Bevelled box. The bevel is a real rounded-normal chamfer: it is what makes hard surface look real up close.
   box(x, y, z, sx, sy, sz, b = .012) {
-    this.mark(x, y, z, sx, sy, sz)
+    this.mark(x, y, z, sx, sy, sz); if (sx > .25 && sz > .25) { const c = this.pt([x, y, z]); this.sq.push(c[0], c[2], Math.min(sx, sz) / 2, c[1] - sy / 2, c[1] + sy / 2) }
     const h = [sx / 2, sy / 2, sz / 2]; b = Math.min(b, h[0] * .5, h[1] * .5, h[2] * .5)
     const o = this.rng ? this.rng.f() * 7 : 0, flat = this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
     for (let ax = 0; ax < 3; ax++) for (const s of [1, -1]) {
@@ -135,7 +143,7 @@ export class Geo {
       for (let i = 0; i < seg; i++) f ? this.tri(k, k + 2 + i, k + 1 + i) : this.tri(k, k + 1 + i, k + 2 + i)
     }
     const c = V.mul(V.add(p, q), .5), r = Math.max(r0, r1) * 1.8, e = [0, 1, 2].map(i => Math.abs(Z[i]) * L + (1 - Math.abs(Z[i])) * r)
-    this.mark(...c, ...e)
+    this.mark(...c, ...e); if (Math.abs(Z[1]) > .97) this.ring(c[0], Math.min(p[1], q[1]), Math.max(p[1], q[1]), c[2], Math.max(r0, r1))
     return this
   }
   // Tube along a polyline (parallel-transported frame). rad may be a function of t.
@@ -175,7 +183,7 @@ export class Geo {
     }
     for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; if (prof[i][0]) this.tri(a, b + 1, a + 1); if (prof[i + 1][0]) this.tri(a, b, b + 1) }
     const R = Math.max(...prof.map(p => p[0])), y0 = Math.min(...prof.map(p => p[1])), y1 = Math.max(...prof.map(p => p[1]))
-    this.mark(x, y + (y0 + y1) / 2, z, R * 1.7, y1 - y0, R * 1.7)
+    this.mark(x, y + (y0 + y1) / 2, z, R * 1.7, y1 - y0, R * 1.7); this.ring(x, y + y0, y + y1, z, R)
     return this
   }
   // Noisy ellipsoid; cut: keep only the upper part (mounds on a surface)
@@ -190,7 +198,7 @@ export class Geo {
       const flat = half && rx > .6; this.v([x + p[0], y + p[1], z + p[2]], n, flat ? p[0] : k / seg * 6.28 * rx * .7, flat ? p[2] : i / rows * 3 * ry); P.push(p)
     }
     for (let i = 0; i < rows; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; if (i) this.tri(a, a + 1, b + 1); if (half || i < rows - 1) this.tri(a, b + 1, b) } // none without an area at the tips
-    if (rx > .25) this.mark(x, y, z, rx * 1.3, ry * 1.2, rz * 1.3)
+    if (Math.abs(rx - rz) < rx * .12) this.ring(x, y - ry, y + ry, z, rx); if (rx > .25) this.mark(x, y, z, rx * 1.3, ry * 1.2, rz * 1.3)
     return this
   }
   // Curved two-sided leaf strip; ex carries the sway amount (0 at the root).

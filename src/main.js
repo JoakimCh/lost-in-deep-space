@@ -11,10 +11,10 @@ const cfg = loadConfig()
 const Q = new URLSearchParams(location.search), store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } }
 const mobile = matchMedia('(pointer:coarse)').matches, tier = TIERS[Q.get('q')] ? Q.get('q') : TIERS[store.get('erebos.tier')] ? store.get('erebos.tier') : mobile ? 'low' : 'medium'
 const canvas = document.getElementById('c'), ui = new UI(), audio = new Audio(), test = Q.has('test')
-let game, input, running = false, last = 0, slow = 0, fast = 0, lid = 9, lidT = 0, perf = store.get('erebos.perf') === '1'; const times = []
+let game, input, running = false, last = 0, slow = 0, fast = 0, drawn = 0, since = 0, lid = 9, lidT = 0, perf = store.get('erebos.perf') === '1'; const times = []
 
 function frame(t) {
-  if (!running) return; requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden) return; const dt = Math.min(.05, Math.max(.001, raw)); game.update(dt)
+  if (!running) return; requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden) return; const dt = Math.min(.05, Math.max(.001, raw)); if (game.still && ui.shut()) { if (t - drawn < 1000 || t - since < 250 && t - drawn < 100) return; drawn = t; times.length = 0; return game.update(.001) } since = drawn = t; game.update(dt)
   // dynamic resolution. Every change rebuilds the picture buffers, a hitch of its own: so it follows the typical frame, never single hitches, and does not climb back to a size that proved too much
   if (raw < .25) { times.push(raw * 1000); if (perf) ui.perf(raw * 1000, performance.now() - t, game) }
   if (times.length >= 60) { const ms = times.sort((a, b) => a - b)[30], R = game.R; times.length = 0; slow = ms > 24 ? slow + 1 : 0; fast = ms < 17.6 ? fast + 1 : 0; if (last > lidT) lid = 9
@@ -27,8 +27,8 @@ async function boot() {
   if (!navigator.gpu) return ui.fail('This game needs WebGPU. Use a recent Chrome, Edge or Safari (iOS 26 or Android 12 and later).')
   try {
     const R = new Renderer(canvas, tier); await R.init((s, p) => ui.progress('Growing surfaces', p * .7)); R.onLost = m => { running = false; ui.tt.classList.remove('hide'); ui.fail('The graphics device was lost. Reload to continue from your last save. ' + m) }
-    game = window.erebos = new Game(R, ui, audio, false); input = new Input(ui, canvas, game.pl); game.input = input; input.armed = () => game.save.gun; game.arms.hud(); input.ev = { use: () => game.use(), gun: () => game.arms.cycle(), reload: () => game.arms.reload(), fire: v => { game.arms.held = v }, lamp: () => game.toggleLamp(), bag: () => game.bag(), map: () => game.openMap(), full: () => fullscreen.ok && fullscreen.toggle(), esc: () => { ui.crtClose?.(); ui.close() } }; input.sens = +(store.get('erebos.sens') ?? 1)
-    addEventListener('resize', () => R.resize()); addEventListener('visibilitychange', () => { if (document.hidden && input.enabled) game.store(); last = performance.now() }); R.env.fade = 1
+    game = window.erebos = new Game(R, ui, audio, false); input = new Input(ui, canvas, game.pl); game.input = input; input.armed = () => game.save.gun; game.arms.hud(); input.ev = { use: () => game.use(), jump: () => { if (!game.paused && !game.sit) game.pl.jump() }, gun: () => game.arms.cycle(), reload: () => game.arms.reload(), fire: v => { game.arms.held = v }, lamp: () => game.toggleLamp(), bag: () => game.bag(), map: () => game.openMap(), full: () => fullscreen.ok && fullscreen.toggle(), esc: () => { ui.crtClose?.(); ui.close() } }; input.sens = +(store.get('erebos.sens') ?? 1)
+    addEventListener('resize', () => R.resize()); addEventListener('visibilitychange', () => { if (document.hidden && input.enabled) game.store(); audio.away(document.hidden); last = performance.now() }); R.env.fade = 1
     const frameTest = dt => game.update(dt); if (test) { window.G = { R, get w() { return game.w }, get pl() { return game.pl }, game, input, ui, frame: frameTest }; return }
     ui.progress('Waking the ship', .75); for (let i = 0; i < 400; i++) { game.w.update(game.pl.p, .016, R.camera); await new Promise(r => setTimeout(r, 12)); if (game.w.rooms.has(game.w.cur?.id) && game.w.rooms.size >= 3) break; ui.progress('Waking the ship', .75 + Math.min(.2, i / 400)) }
     game.fadeTo = .35; running = true; last = performance.now(); requestAnimationFrame(frame); ui.ready()

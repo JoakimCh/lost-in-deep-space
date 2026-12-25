@@ -23,6 +23,7 @@ Needs a browser with WebGPU (recent Chrome or Edge, Safari 26, Android 12+). Web
 | Walk / run | WASD / Shift | left thumb / push further |
 | Look | mouse | right thumb |
 | Use | E, or click with empty hands | tap it, or the hand button that appears |
+| Jump | Space | an arrow, when there is something to jump up on |
 | Lamp, crouch | F, C | the two small buttons |
 | Draw, switch or put away a gun | Q or mouse wheel | gun button (once you own one) |
 | Shoot, reload | click, R | hold the red button (drag to aim), tap the ammo count |

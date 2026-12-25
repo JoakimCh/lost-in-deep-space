@@ -120,3 +120,9 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - `drape()` (curtain on rings) and `towel()` in props.js.
 - Wind-up toys: `src/game/windup.js`, placed through `c.balls` with `ps` (spots to try). Microphone in control rooms: `src/game/speak.js`. Both have one unexplained answer in the whole game (`felt.toy`, `felt.paback`).
 - Planetarium: hall type `planetarium`, `src/ship/dome.js` (CERAMIC `ex: 7` is the inside of the dome), sky drawn by `sky9()` in lib.js from `env.dome` (G slots 121-124, stars and lines from 130), run by `src/game/sky.js` (three skies and what the voice says). Seen from inside, so east and west are swapped compared to a map. Nothing may hang from the ceiling in there.
+- Round colliders: colliders stay boxes (6 numbers), `rounds[i]` is the radius if the thing is really a cylinder. `g.rounds()` finds that out by itself from the upright `cyl`/`lathe`/`blob` drawn at the same place. `world.solid` gives such a hit a 7th number.
+- Nothing stands in anything: furniture goes through `stand(slot, draw, must)` (moves it along the wall, or takes it away), loose bits of the walls through `free(box, fn)` and `late` (drawn last, only where there is room).
+- Jump: `Player.jump`, `bars()` decides what he cannot get over (railings and glass, too high, too near the ceiling). `pl.hurdle` shows the phone button.
+- Dark computers: use `terminal` with `dark: 1, pic`, started by `src/game/boot.js`, kept in `save.booted`. `off` means smashed. `out` on a use: only from the side it faces.
+- Menus: `freeze()` sets `game.still`; main.js then updates once a second. `audio.hold` silences everything for the bag, map, notes, settings; terminals keep their sound.
+- Birds: `src/game/birds.js`, perches from `c.perch` in the arbor (x, y, z, 1 = on the path, 2 = bench).

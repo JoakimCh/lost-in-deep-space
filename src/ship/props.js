@@ -142,7 +142,7 @@ export const PROPS = {
     const sys = sysOf(c.type, c.seed, (c.nth || 0) + 1); screen(c, .1, 1.02, .5, .42, .32, on, -.08, picture(sys))
     keys(c, .1, .75, .66, .46, .15); clutter(c, -.5, .75, .4, .4, .4, 3); clutter(c, .6, .75, .4, .25, .4, 2)
     cable(c, [.1, .8, .2], [.5, .05, .08], .1); cable(c, [.0, .8, .2], [-.3, .02, .06], .1)
-    if (on) c.use('terminal', [.1, 1, .55], { sid: r.i(0, 1e6), sys: sys.sys, hue: sys.hue })
+    c.use('terminal', [.1, 1, .55], { sid: r.i(0, 1e6), sys: sys.sys, hue: sys.hue, dark: on ? 0 : 1, pic: picture(sys) })
     c.surf([-.55, .76, .45])
     PROPS.chair(c, r.r(-.2, .4), r.r(.95, 1.3))
   },

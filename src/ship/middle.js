@@ -7,6 +7,7 @@ import { utility, server, armory } from './industry.js'
 import { farm } from './farm.js'
 import { surgery, billiards, cards } from './parlour.js'
 import { PROPS, cable, pipe, clutter, screen, keys, lights, towel } from './props.js'
+import { sysOf, picture } from './screens.js'
 const { PANEL, STEEL, RUBBER, TREAD, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, TIMBER, LEAF } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], WOOD = [1.35, 1.2, 1], O = { rust: .4 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]]
 
@@ -94,7 +95,7 @@ export const MIDDLE = {
   },
   cryo(k) { // the column the sleepers are watched from
     const { c, g, r, H } = k; g.set(CERAMIC, [.95, .97, .95], { rust: 0, grow: .3, ex: 2 }).lathe(0, 0, 0, [[0, 0], [.62, 0], [.62, .06], [.5, .12], [.46, .7], [.74, .86], [.76, .92], [.44, .98], [.3, 1.05], [.27, 1.9], [.4, 2.05], [.4, 2.2], [0, 2.2]], 32); g.set(STEEL, DARK, O).cyl([0, 2.2, 0], [0, H, 0], .16, .2, 18); g.hit(0, .5, 0, 1.4, 1, 1.4); g.hit(0, 1.5, 0, .6, 1.4, .6)
-    for (let i = 0; i < 4; i++) { g.push().rotY(i * 1.5708); const on = c.lampState(.7); screen(c, 0, 1.45, .3, .34, .26, on, -.08); g.push().move(0, .955, .6).rotX(.25); keys(c, 0, 0, 0, .36, .13, 3); g.pop(); g.pop() } const on = c.lampState(.8); g.set(LAMP, on ? [.5, .9, 1] : [.06, .08, .09], { ex: on }).tube(Array.from({ length: 33 }, (_, i) => [Math.cos(i * .19635) * .41, 2.12, Math.sin(i * .19635) * .41]), .014, 6); if (on) c.lamp([0, 2.1, .6], [.4, .8, .95], on, 6)
+    for (let i = 0; i < 4; i++) { g.push().rotY(i * 1.5708); const on = c.lampState(.7) && !(c.start && i === 2); screen(c, 0, 1.45, .3, .34, .26, on, -.08); g.push().move(0, .955, .6).rotX(.25); keys(c, 0, 0, 0, .36, .13, 3); g.pop(); const s = sysOf('cryo', c.seed, 60 + i); c.use('terminal', [0, 1.42, .36], { sid: hash(c.seed, 233, i) % 1e6, sys: s.sys, hue: s.hue, dark: on ? 0 : 1, pic: picture(s), out: g.pt([0, 0, 1]).map((v, k) => v - g.pt([0, 0, 0])[k]) }); g.pop() } const on = c.lampState(.8); g.set(LAMP, on ? [.5, .9, 1] : [.06, .08, .09], { ex: on }).tube(Array.from({ length: 33 }, (_, i) => [Math.cos(i * .19635) * .41, 2.12, Math.sin(i * .19635) * .41]), .014, 6); if (on) c.lamp([0, 2.1, .6], [.4, .8, .95], on, 6)
   },
   lounge(k, A, B) { // two sofas and something unfinished between them
     const { c, g, r } = k, w = r.f(); rug(k, 0, 0, Math.min(A * 2, 3.4) + .3, 2.9); if (w < .28) return billiards(k); if (w < .5) { cards(k); return pendant(k, 0, 0, 1.75, [1, .75, .42]) } for (const s of [0, Math.PI]) { g.push().rotY(s).move(0, 0, -1.55); if (r.chance(.9)) PROPS.sofa(c); g.pop() } g.set(TIMBER, WOOD, O).slab(-.6, .32, -.34, .6, .37, .34, .02); legs(g, .5, .26, .32, [.4, .3, .2]); g.hit(0, .19, 0, 1.2, .38, .68)
