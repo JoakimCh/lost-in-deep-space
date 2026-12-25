@@ -42,6 +42,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Lined rooms also get a fitted `ceiling` and matching lamp `fitting` (walls.js); wallpaper `ex: 11` is plaster. `ex` is interpolated across a surface: round it (`ex + .5`) in shaders before using it as a number.
 - Corridors: `src/ship/street.js` holds the floor laid over the steel (`underfoot`, none in foul or wet places) and what stands along the walls (`LEFT`, chances per district in `BY`). Nothing deeper than 45 cm.
 - Wet footprints: `src/game/prints.js`. Laid in a loaded corridor nobody can see, at most one trail every 5 ship hours, dry up while he is there. Hints like this never explain themselves.
+- Bare metal rooms and corridors wear two-tone gloss paint (`DUO` in rooms.js, one pair per section for corridors). `src/ship/industry.js`: machinery in the middle of utility and server rooms, on a plinth inside a yellow line.
 - Doors: `src/ship/doors.js`, timber, shell or metal by the room behind (`kindOf`).
 - Wall linings and floors: `src/ship/walls.js` (papered, boards, panelled, slats, moulded, tiled; `metal` = bare). Chances by room type in `BY`, corridors by section and district in `STREET`. Baked materials are layers 0-11 and 22-24 (`bk` in lib.js): `TIMBER` for anything wooden (`BARK` only for plants), `WALLPAPER`, `CARPET`. `CERAMIC` with `ex: 2` stays cleaner.
 - Insects and spiders are harmless. Only the egg-laying brood is dangerous.

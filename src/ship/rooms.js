@@ -86,6 +86,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 }
 // how often a wall panel has something on it, and what: 8 paper, 9 lost cat, 10 film, 11 dance, 12 trams, 13 where they are going, 14 water, 15 a child's drawing
 const POSTERS = { corridor: [.035, [9, 10, 11, 12, 13, 13, 14]], quarters: [.12, [10, 11, 13, 15, 15]], lounge: [.09, [8, 9, 10, 11, 13]], mess: [.14, [9, 10, 11, 14]], galley: [.08, [11, 14, 14]], kitchen: [.05, [11, 14]], diner: [.12, [10, 11, 9]], school: [.14, [15, 15, 13, 14]], gym: [.06, [11, 14]], laundry: [.1, [9, 9, 11, 14]], office: [.1, [8, 12, 13, 15]], washroom: [.08, [14]], shower: [.08, [14]], station: [.14, [12, 12, 10, 13, 9]], cinema: [.12, [10]], workshop: [.08, [10, 11, 15]], medbay: [.08, [14, 15]], library: [.06, [8, 13]] }
+const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55, .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]] // below, above
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = kind => kind === 'open' ? [2.6, 2.9] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : [1.3, 2.25]
@@ -174,7 +175,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const inWall = (side, fn) => { const [x, z, a, len] = frames[side]; g.push().move(x, 0, z).rotY(a); fn(len); g.pop() }
 
   const nooks = [], slots = [] // free wall positions for props
-  const over = !lin ? [PANEL, wallTint] : lin.timber && lin.kind !== 'papered' ? [M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood] : [PANEL, [1.05, 1, .88]] // above the doors
+  const duo = !lin && st[1] !== TILE && !['hearth', 'freezer', 'lift', 'den', 'quiet', 'cryo', 'drift', 'arbor', 'garden'].includes(room.type) && !room.den && !home ? DUO[hash(corr ? hash(sx, room.cy, sz, 42) : room.seed, 117) % DUO.length] : null // gloss paint to the shoulder, cream above it
+  const over = duo ? [PANEL, duo[1]] : !lin ? [PANEL, wallTint] : lin.timber && lin.kind !== 'papered' ? [M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood] : [PANEL, [1.05, 1, .88]] // above the doors
   function wall(side) {
     inWall(side, len => {
       const hs = sides[side].sort((a, b) => a.u - b.u); let u = 0; const segs = []
@@ -216,7 +218,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
           }
   }
   function bays(a, b, side) {
-    const L = b - a; if (L < .08) return
+    const L = b - a, tone = wallTint; if (L < .08) return
     const n = Math.max(1, Math.round(L / (H > 9 ? 2 : 1.15))), w = L / n, layer = st[1] === TILE ? TILE : PANEL
     for (let i = 0; i < n; i++) {
       const x0 = a + i * w, x1 = x0 + w, missing = w > .5 && r.chance(.13 * cond.broken), lh = big ? 4.2 : H, hs = lin ? (big ? [0, 2.2, 4.2, 6.3, H] : [0, H]) : H > 9 ? [0, .3, 2.2, 5.2, 9, 13, H] : big ? [0, .3, 2.2, 4.2, 6.3, H] : [0, .28, 1.12, 2.35, H]
@@ -227,7 +229,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
         if (missing && k === (i % 2) + 1 || r.chance(.035 * cond.broken)) { // torn-off panel: guts of the ship
           torn(x0, x1, y0, y1, w); continue
         }
-        const kind = r.f(); const lay = layer === TILE || !top ? layer : STEEL
+        const kind = r.f(); const lay = layer === TILE || !top || duo ? layer : STEEL, wallTint = duo ? duo[y1 < (big ? 2.4 : 1.3) ? 0 : 1] : tone
         if (kind < .1 && w > .6 && lay === PANEL) { // louvred vent
           g.set(STEEL, [.7, .7, .7], { ao: .5 }).slab(x0 + .01, y0 + .01, T - .1, x1 - .01, y1 - .01, T - .06, .004); g.set(PANEL, wallTint, { rust: .7 }); for (let y = y0 + .05; y < y1 - .05; y += .06) { g.push().move((x0 + x1) / 2, y, T - .02).rotX(.6); g.box(0, 0, 0, w - .06, .05, .008, .003); g.pop() }
           for (const x of [x0 + .02, x1 - .02]) g.slab(x - .02, y0 + .01, T - .1, x + .02, y1 - .01, T + .01, .004)
@@ -479,7 +481,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
 
   function finish() {
     // voxelise: solid block, carve the interior and openings, then stamp every solid primitive
-    const nx = W / VOX, ny = room.h * DECK / VOX, nz = D / VOX, vox = new Uint8Array(nx * ny * nz * 4), wc = LAYER_RGB[st[1]].map((v, i) => v * wallTint[i]), fc = laid ? LAYER_RGB[laid[0]].map((v, i) => v * laid[1][i]) : lin?.floor && !wet && (st[0] === PANEL || st[0] === TREAD) && !big ? LAYER_RGB[lin.floor[0]].map((v, i) => v * lin.floor[1][i]) : LAYER_RGB[st[0]]
+    const nx = W / VOX, ny = room.h * DECK / VOX, nz = D / VOX, vox = new Uint8Array(nx * ny * nz * 4), wc = LAYER_RGB[st[1]].map((v, i) => v * (duo ? duo[0][i] * .35 + duo[1][i] * .65 : wallTint[i])), fc = laid ? LAYER_RGB[laid[0]].map((v, i) => v * laid[1][i]) : lin?.floor && !wet && (st[0] === PANEL || st[0] === TREAD) && !big ? LAYER_RGB[lin.floor[0]].map((v, i) => v * lin.floor[1][i]) : LAYER_RGB[st[0]]
     const fill = (b, rgb, a) => { const q = [0, 1, 2].map(i => Math.max(0, Math.round(b[i] / VOX - .15))), e = [nx, ny, nz].map((n, i) => Math.min(n, Math.max(q[i] + (a ? 1 : 0), Math.round(b[i + 3] / VOX + .15)))); for (let z = q[2]; z < e[2]; z++) for (let y = q[1]; y < e[1]; y++) for (let x = q[0]; x < e[0]; x++) { const o = ((z * ny + y) * nx + x) * 4; vox[o] = Math.min(255, rgb[0] * 255); vox[o + 1] = Math.min(255, rgb[1] * 255); vox[o + 2] = Math.min(255, rgb[2] * 255); vox[o + 3] = a } }
     if (room.type === 'bridge') { fill([0, 0, 0, W, 9, D], [0, 0, 0], 0); fill([W / 2 - 1.3, 0, 0, W / 2 + 1.3, .2, D], fc, 255) } else {
       fill([0, 0, 0, W, room.h * DECK, D], wc, 255); fill([T, VOX, T, W - T, H, D - T], [0, 0, 0], 0) // bottom voxel layer is the floor

@@ -2,6 +2,7 @@
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
 import { M, curve } from './geo.js'
 import { storage, skin } from './stores.js'
+import { utility, server } from './industry.js'
 import { PROPS, cable, pipe, clutter, screen, keys, lights } from './props.js'
 const { PANEL, STEEL, RUBBER, TREAD, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, TIMBER, LEAF } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], WOOD = [1.35, 1.2, 1], O = { rust: .4 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]]
@@ -36,6 +37,7 @@ export function homeWall(c, h) {
   g.set(CERAMIC, [.85, .9, .95], o).lathe(.42, .776, .3, [[0, 0], [.036, 0], [.04, .09], [.036, .09], [.032, .01], [0, .01]], 14); g.set(STEEL, [1.6, 1.2, .7], o).cyl([.82, .776, .24], [.82, .79, .24], .08, .075, 18).cyl([.82, .79, .24], [.82, 1.02, .24], .01, .01, 8); g.set(LAMP, [1, .66, .34], { ex: 1 }).lathe(.82, .99, .24, [[.13, 0], [.08, .17], [.078, .17], [.128, 0]], 20); seedbox(c, .13, .776, .37); g.solid = true; c.lamp([.82, 1.2, .5], [1.5, .9, .42], 1, 7); c.surf([.62, .778, .32])
 }
 export const MIDDLE = {
+  utility, server,
   overlook(k, A, B) { // benches for the view, and scopes on posts that once took a token
     const { c, g, r, out, bridge } = k; for (const x of bridge ? [-out * 1.9, -out * 4.7] : [-A * .62, A * .62]) { // by a bridge door half the view is wall
       g.push().move(x, 0, out * .9).rotY(out > 0 ? 0 : Math.PI); g.set(TIMBER, [1.5, 1.2, .9], O); for (let i = 0; i < 4; i++) g.slab(-1.2, .43, -.28 + i * .15, 1.2, .47, -.16 + i * .15, .01); for (let i = 0; i < 2; i++) g.slab(-1.2, .62 + i * .17, -.36, 1.2, .75 + i * .17, -.33, .01); g.set(STEEL, DARK, O); for (const q of [-.95, .95]) g.slab(q - .03, 0, -.26, q + .03, .43, .28, .01).slab(q - .025, .4, -.4, q + .025, .94, -.36, .008); g.hit(0, .24, 0, 2.4, .47, .62); g.hit(0, .7, -.36, 2.4, .5, .08); c.surf([r.r(-.9, .9), .48, .05]); c.use('seat', [0, .6, 0], { what: 'view', f: [0, 0, 1] }); g.pop() }
