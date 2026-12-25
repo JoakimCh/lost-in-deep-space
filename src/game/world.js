@@ -125,7 +125,7 @@ export class World {
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') vis.add(d.id)
-    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); for (const t of d.turns) if (t.mesh.visible = d.mesh.visible) t.mesh.rotation[t.ax] = this.R.time * .11 % 6.2832; if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
+    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); for (const t of d.turns) if (t.mesh.visible = d.mesh.visible) t.mesh.rotation[t.ax] = this.R.time * .11 * t.v % 6.2832; if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
     for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = vis.has(o.ra?.id) || vis.has(o.rb?.id)
   }
   collectLamps(p) {

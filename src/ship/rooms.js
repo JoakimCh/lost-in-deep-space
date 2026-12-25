@@ -27,12 +27,12 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 3, terminal: 2, shelf: 1, sofa: 1, mural: .5 }, { table: 1 }],
   washroom: [TILE, TILE, ['cold', 'green'], { sink: 3, toilet: 3, water: 1, pipes: 1 }, {}],
   galley: [TILE, PANEL, ['warm', 'cold'], { galley: 5, cabinet: 2, water: 2, shelf: 1 }, { table: 3 }],
-  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 5, terminal: 1, shelf: 1, cabinet: 1, mural: .6 }, { table: 2 }],
+  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.6, piano: .8, bar: 1, telly: .9, fishbowl: .9, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
   closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
   shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], { pipes: 5, breaker: 2, tank: 1 }, {}],
   storage: [TREAD, STEEL, ['sodium', 'cold'], { crates: 5, shelf: 4, lockers: 1 }, { crates: 3 }],
   utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], { machine: 5, pipes: 4, tank: 3, breaker: 2, water: 1 }, { engine: 1 }],
-  medbay: [TILE, TILE, ['cold', 'cold', 'green'], { medbed: 5, cabinet: 3, sink: 1, terminal: 1 }, {}],
+  medbay: [TILE, TILE, ['cold', 'cold', 'green'], { medbed: 4, cabinet: 2.4, sink: 1, terminal: .8, xray: 1.1, bones: 1 }, {}],
   lab: [TILE, PANEL, ['cold', 'green'], { cabinet: 4, terminal: 2, rack: 1, tank: 2, hydro: 1 }, { table: 2 }],
   office: [PANEL, PANEL, ['warm', 'cold'], { terminal: 5, shelf: 2, lockers: 1, sofa: 1, mural: .4 }, { table: 1 }],
   engine: [GRATE, STEEL, ['sodium', 'red', 'warm'], { machine: 4, pipes: 4, tank: 3, console: 1, breaker: 1 }, { engine: 5 }],
@@ -118,7 +118,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit * OPT.light / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { const q = { t, p: g.pt(p), n: uses.length, ...data }; if (data.f) { const a = g.pt([0, 0, 0]), b = g.pt(data.f); q.face = Math.atan2(a[0] - b[0], a[2] - b[2]) } uses.push(q) }, // f: which way somebody sitting here looks
-    turning(p, f) { const i0 = g.ni, n0 = g.n; f(); if (live) { const a = g.pt(p), b = g.pt([p[0] + 1, p[1], p[2]]); turns.push([i0, n0, g.ni, g.n, a, Math.abs(b[0] - a[0]) > .5 ? 'x' : 'z']) } }, // f draws something that goes round its x axis at p while the power is on
+    turning(p, f, ax = 'x', v = 1) { const i0 = g.ni, n0 = g.n; f(); if (g.n > n0 && (live || ax === 'y')) { const a = g.pt(p), b = g.pt([p[0] + 1, p[1], p[2]]); turns.push([i0, n0, g.ni, g.n, a, ax === 'y' ? 'y' : Math.abs(b[0] - a[0]) > .5 ? 'x' : 'z', v]) } }, // f draws something that goes round its x axis at p while the power is on, or round y always
     surf(p) { surfs.push(g.pt(p)) },
     plant(p, s, kind) { plant(p, s, kind) },
     vine(p, len) { vine(p, len) }
@@ -496,6 +496,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    return { turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5] })), skin, id: room.id, cond: condName, live: raw, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, holes, T, doors, facade: room.open && !room.space }
+    return { turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, holes, T, doors, facade: room.open && !room.space }
   }
 }

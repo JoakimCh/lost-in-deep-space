@@ -64,11 +64,7 @@ export class Crane {
     return this.g.save.ship.power < 5 ? { label: 'Crane control', sub: 'No power', f: () => this.g.audio.clunk(u.w) } : { label: 'Bring down the container', sub: 'The one on top', f: () => this.start(c) }
   }
   see(see) { for (const c of this.on.values()) if (c.st) { const S = c.flip ? -1 : 1, w = [c.pad[0], c.pad[1] + 1.2, c.pad[2] - S * B]; if (c.st === 1 && c.job === null) see(w, 2.6, 1.2, () => ({ label: 'Open the container', f: () => { c.st = this.g.save.crates[c.d.id] = 2; this.g.audio.door(w); this.g.audio.creak(w); this.g.ui.say(LOADS[c.kind].say, 9) } })); else if (c.st === 2 && c.kind === 'piano') see([c.pad[0] + S * .55, c.pad[1] + .82, c.pad[2] + S * .35], 1.9, .6, () => ({ label: 'Touch the keys', f: () => this.play(c) })) } }
-  play(c) { // four bars, a little further each time. It is only slightly out of tune
-    const T = [[57, 0], [64, .5], [69, 1], [72, 1.5], [71, 2.4], [67, 2.9], [64, 3.4], [53, 4.4], [60, 4.9], [65, 5.4], [69, 5.9], [67, 6.8], [64, 7.3], [60, 7.8], [55, 8.8], [62, 9.3], [67, 9.8], [71, 10.3], [69, 11.6], [45, 11.6]], n = c.tune = (c.tune || 0) + 1, A = this.g.audio, p = [c.pad[0], c.pad[1] + .9, c.pad[2]], from = (n - 1) % 4 * 5
-    T.slice(from, from + 5).forEach(([k, t], i, a) => { const f = 440 * 2 ** ((k - 69 + ((k * 7) % 5 - 2) * .035) / 12); for (const [m, v] of [[1, .2], [2, .07], [3.01, .03]]) A.tone(p, v, 2.6 / m, f * m, f * m * .998, m > 1 ? 'sine' : 'triangle', .7, .004, t - a[0][1]) })
-    if (n === 1) this.g.ui.say('You did not know that your hands knew this.', 7); this.g.save.rest = Math.min(100, this.g.save.rest + 1.5)
-  }
+  play(c) { this.g.parlour.play([c.pad[0], c.pad[1] + .9, c.pad[2]]) }
   place(c) {
     const O = this.g.R.O, y = c.top, S = c.flip ? Math.PI : 0, at = (m, x, yy, z) => m.position.set(x - O[0], yy - O[1], z - O[2]), k = c.open * 1.9, s = c.flip ? -1 : 1; at(c.box, ...c.p); c.box.rotation.y = S; at(c.dl, c.p[0] - s * GAP, c.p[1], c.p[2] - s * (B + .02)); c.dl.rotation.y = S + k; at(c.dr, c.p[0] + s * GAP, c.p[1], c.p[2] - s * (B + .02)); c.dr.rotation.y = S - k
     at(c.bridge, c.h[0], y, (c.z[0] + c.z[1]) / 2); at(c.trolley, c.h[0], y, c.h[2]); at(c.hook, ...c.h); at(c.rope, c.h[0], c.h[1] + .95, c.h[2]); c.rope.scale.y = Math.max(.05, y + .8 - c.h[1] - .95)
