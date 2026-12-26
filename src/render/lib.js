@@ -156,7 +156,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
     let m = textureSampleGrad(B, As, suv * 5.3, layer, gx * 5.3, gy * 5.3); nt += (m.xy * 2. - 1.) * .45 * (1. - dist / 5.); rough = clamp(rough + (m.z - .5) * .15, .03, 1.);
   }
   var f = field(N3, Vs, ap); f.flesh = select(0., 1., dirt < -.02); f.wet = f.wet * min(filth * 1.1, 1.25);
-  let n1 = textureSampleLevel(N3, Vs, ap * .055, 0.); let n2 = textureSampleLevel(N3, Vs, ap * .27, 0.); let n3 = textureSampleLevel(N3, Vs, ap * 1.37, 0.); let n4 = textureSampleLevel(N3, Vs, ap * 5.1, 0.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(N0.y, 0.); let side = 1. - abs(N0.y);
+  let n1 = textureSampleLevel(N3, Vs, ap * .055, 0.); let n2 = textureSampleLevel(N3, Vs, ap * .27, 0.); let n3 = textureSampleLevel(N3, Vs, ap * 1.37, 0.); let n4 = textureSampleLevel(N3, Vs, ap * 5.1, 0.); let spots = saturate((n1.z + (n3.z - .5) * .3) * 5. - 2.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(N0.y, 0.); let side = 1. - abs(N0.y);
   let str = textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.); // vertical run-off streaks
   if (id == 10) { // tiles that have let go, more of them where nobody has cared; never in a repeating pattern
     let c = floor(suv * 8.); let k = hash1(vec3f(c, 7.)); let far = smoothstep(.35, .9, max(length(gx), length(gy)) * 8.); let p = .012 + .06 * min(filth, 1.5) * smoothstep(.35, .7, n1.x); let q = abs(fract(suv * 8.) - .5) * 2.; let rim = smoothstep(.97, .82, max(q.x, q.y)); let on = select(0., 1., k < p) * (1. - far);
@@ -168,7 +168,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
     alb *= mix(vec3f(1.), vec3f(.3, .31, .33), mix(on, mean, smoothstep(.35, .9, max(length(gx), length(gy)) * 8.)));
   }
   if (id == 9) { // cloth takes stains from the place it lies in, not from its weave
-    let sq = n1.x * .3 + n2.y * .5 + n3.x * .2 - .5; let k = min(filth, 1.6); alb *= mix(vec3f(1.), vec3f(.52, .42, .30), smoothstep(.0, .10, sq + .05 * k - .06) * .75 * min(k, 1.)); alb *= mix(vec3f(1.), vec3f(.6, .52, .42), smoothstep(.022, .0, abs(sq + .05 * k - .05)) * .6 * min(k, 1.));
+    let sq = n1.x * .3 + n2.y * .5 + n3.x * .2 - .5; let k = min(filth, 1.6) * spots; /* here a lot, there hardly any: evenly spread they look like a leopard */ alb *= mix(vec3f(1.), vec3f(.52, .42, .30), smoothstep(-.02, .18, sq + .05 * k - .06) * .7 * min(k, 1.)); alb *= mix(vec3f(1.), vec3f(.6, .52, .42), smoothstep(.022, .0, abs(sq + .05 * k - .05)) * .6 * min(k, 1.));
   }
   if (id == 23) { // wallpaper: ground colour and motif, faded, water-stained, and torn where the damp got behind it
     let k = i32(ex + .5) % 4; let pl = ex > 7.5; if (pl) { nt *= .12; h = .55 + n4.x * .1; } let m = select(select(select(0., a.b, k == 2), a.g, k == 1), a.r, k == 0); let c2 = select(col.rgb * 1.75 + .06, col.rgb * .42, ex > 3.5); alb = mix(col.rgb, c2, m) * .42 * (.86 + .28 * n2.w);
@@ -233,7 +233,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
       emis = (ph * s * 2.6 * line + ph * .045 * (1. + smoothstep(.1, .0, abs(uv.y - roll)))) * e * power * (.93 + .07 * sin(time * 53.)); }
     alb = vec3f(.012, .016, .014) + n2.x * .02; rough = .12 + smoothstep(.45, .7, n2.y) * .4; metal = 0.; N = N0; 
   } else if (id == 14) { let s = flick(ex, time) * power; emis = pow(col.rgb, vec3f(1.4)) * s * 7. * (.6 + .4 * dot(N0, V)); alb = col.rgb * .35 + .04; rough = .25; metal = 0.; N = N0; }
-  else if (id == 15) { let fi = filth * select(1., .4, ex > 1.5); alb = min(col.rgb * .46, vec3f(.5)) * mix(1., .32, smoothstep(.4, .75, n2.x * .8 + n3.y * .25) * min(fi, 1.2)); alb = mix(alb, alb * vec3f(.6, .5, .3), min(fi, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; N = N0;
+  else if (id == 15) { let fi = filth * select(1., .4, ex > 1.5); alb = min(col.rgb * .46, vec3f(.5)) * mix(1., .32, smoothstep(.38, .82, n2.x * .8 + n3.y * .25) * min(fi, 1.2) * spots); alb = mix(alb, alb * vec3f(.6, .5, .3), min(fi, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; N = N0;
     if (ex > 6.5) { // the inside of a planetarium's dome: smooth plaster, and whatever is thrown on it
       let sm = max(smoothstep(.485, .497, abs(fract(uv.x * 24.) - .5)), smoothstep(.49, .4975, abs(fract(uv.y * 6.) - .5))); let st = smoothstep(.52, .78, n1.x * .5 + n2.y * .3 + n3.x * .1 + filth * .14); let k9 = (1. - .22 * sm) * (1. - .24 * st); ${full ? 'emis = sky9(N3, Vs, wp) * k9;' : ''} alb = vec3f(.30, .29, .27) * k9; rough = .7;
     } else if (ex > 5.5) { // a mirror, losing its silver from the edges and wherever damp got in

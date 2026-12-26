@@ -14,7 +14,7 @@ export function mattress(g, r, x0, x1, y, h, z0, z1, wear = .5) {
   const cx = (x0 + x1) / 2 + r.r(-.15, .15), cz = (z0 + z1) / 2, L = (x1 - x0) / 2, D = (z1 - z0) / 2, q = ripple(r), top = (x, z) => y + h - wear * .045 * Math.exp(-(((x - cx) / L) ** 2 * 3 + ((z - cz) / D) ** 2 * 2.5)) + q(x, z) * .004, R = .045
   g.set(FABRIC, r.pick(TICK), { grow: .3 }); const rim = (u, v) => { // from the middle of the top out over a round edge and down to the bed
     const a = u * TAU, c = Math.cos(a), s = Math.sin(a), k = Math.max(Math.abs(c), Math.abs(s)), ex = c / k, ez = s / k, t = Math.min(1, v / .7), e = Math.max(0, (v - .7) / .3), out = e < .5 ? Math.sin(e * Math.PI) * R : R, dn = e < .5 ? (1 - Math.cos(e * Math.PI)) * R : R + (e - .5) * 2 * (h - R), X = (x0 + x1) / 2 + ex * ((L - R) * t + out), Z = cz + ez * ((D - R) * t + out); return [X, Math.max(y, top(X, Z) - dn), Z] }
-  g.sheet(48, 12, (u, v) => rim(u, v)); g.set(FABRIC, [.42, .38, .34], { grow: .3 }); for (const [a, b] of [[[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]]) g.cyl([a[0], y + h - .05, a[1]], [b[0], y + h - .05, b[1]], .006, .006, 5, false); return top
+  { const n0 = g.n; g.sheet(48, 12, rim).laid(n0) } g.set(FABRIC, [.42, .38, .34], { grow: .3 }); for (const [a, b] of [[[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]]) g.cyl([a[0], y + h - .05, a[1]], [b[0], y + h - .05, b[1]], .006, .006, 5, false); return top
 }
 // The blanket, over [x0, x1], tucked in at the wall; drop: how far it hangs over the front
 export function blanket(g, r, top, x0, x1, z0, z1, { drop = .22, heap = 0, colour = r.pick(WOOL) } = {}) {

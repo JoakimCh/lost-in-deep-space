@@ -143,6 +143,7 @@ export class Geo {
     if (this.low) { nu = Math.max(3, Math.ceil(nu * .6)); nv = Math.max(2, Math.ceil(nv * .6)) } const e = .004, id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v), a = V.sub(f(Math.min(1, u + e), v), f(Math.max(0, u - e), v)), b = V.sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))), n = V.cross(a, b); id.push(this.v(p, V.len(n) > 1e-12 ? V.norm(n) : [0, 0, 1], u * k, v * k)) }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = j * (nu + 1) + i; this.tri(id[q], id[q + 1], id[q + nu + 2]); this.tri(id[q], id[q + nu + 2], id[q + nu + 1]) } return this
   }
+  laid(from, k = 1) { for (let i = from; i < this.n; i++) { this.uv[i * 2] = this.pos[i * 3] * k; this.uv[i * 2 + 1] = this.pos[i * 3 + 2] * k } return this } // the pattern straight down from above: for round and lying sheets, whose own runs in rings
   frame(d) { d = V.norm(d); const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], x = V.norm(V.cross(a, d)); return [x, V.cross(d, x), d] }
   few(seg, r) { return this.low ? Math.min(seg, r < .006 ? 3 : r < .013 ? 4 : r < .03 ? 5 : r < .08 ? 8 : r < .2 ? 12 : 99) : seg }
   cyl(p, q, r0, r1 = r0, seg = 14, caps = true) {
