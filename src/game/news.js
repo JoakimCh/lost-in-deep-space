@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [215, 'Laundry', 'The washing machines with a small lamp lit on the panel still work, unless a note says otherwise. They wash and dry what he has on in about 50 seconds, and he has to stand there and wait without it. It is not a quiet machine'],
   [214, 'The showers run', 'Every cubicle has its own tap. Rust first, then clear, and hot after some seconds while the ship has heat. It washes him and warms him, but his clothes get wet: there are towels on the changing bench. Look up to drink. Some are dead, and he is not the only one who hears it running'],
   [213, 'Toilets in the cells', 'The steel ones in the brig work too, where the door stands open'],
   [212, 'Watch where you point it', 'The stream wavers like a real one, and the water in the toilet turns yellow until you flush. Robots are electric. So are the wires in a torn wall, where the lights are on'],
