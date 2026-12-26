@@ -323,3 +323,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Moulded walls have raised plates 1.6 cm thick: anything flat on a wall starts 2 cm out. Posters on tiles lie over the trim (`hang` in rooms.js).
 - Fountains: `src/game/fountain.js` (use `spring`, stream 363 = which hold water; `rim` on a use puts it on the side of a big round thing where he stands). Its drops follow from the clock alone.
 - The survey starts with half-closed eyes and lets them settle: a room that is burnt out in an older survey picture may be fine.
+- `BEYOND` (lib.js) starts at 96.2 m, inside the wall of the Hollow: at 95 the plates and pipes round the lookouts (`near facade` in rooms.js, front at 96.0) got no light and hung there black. Moss on a trunk is set corner by corner (`elder` in giant.js): from the damp foot upwards, higher on one side.

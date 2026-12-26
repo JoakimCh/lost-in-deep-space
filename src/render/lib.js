@@ -2,7 +2,7 @@
 // It used to be a float texture, and reading that cost every pixel more than any single light. GL_DRAW is for Three materials (see `state` in renderer.js), GL_COMPUTE for our own passes.
 export const G_SIZE = 288, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 20
 // The light grid ends 24 m from him. Beyond it only the Hollow is lit by its own sky; inside the ship every room in view brings a light of its own, worked out from its lamps (World.beyond): slots 256 up, four to a room (light at one end, box, box, light at the other end), how many in gl(21).w
-export const BEYOND = p => /* wgsl */`{ let az = abs(${p}.z + gl(19).z); if (az > 95. && az < 337.) { sky = vec3f(0.); let nb = i32(gl(21).w); for (var i = 0; i < nb; i++) { let k = 256 + i * 4; let a = gl(k + 1); let b = gl(k + 2); if (all(${p} > a.xyz) && all(${p} < b.xyz)) { let u = (${p} - a.xyz) / (b.xyz - a.xyz); sky = mix(gl(k).rgb, gl(k + 3).rgb, select(u.x, u.z, a.w > .5)); break; } } } }`
+export const BEYOND = p => /* wgsl */`{ let az = abs(${p}.z + gl(19).z); if (az > 96.2 && az < 337.) { sky = vec3f(0.); let nb = i32(gl(21).w); for (var i = 0; i < nb; i++) { let k = 256 + i * 4; let a = gl(k + 1); let b = gl(k + 2); if (all(${p} > a.xyz) && all(${p} < b.xyz)) { let u = (${p} - a.xyz) / (b.xyz - a.xyz); sky = mix(gl(k).rgb, gl(k + 3).rgb, select(u.x, u.z, a.w > .5)); break; } } } }`
 export const GL_DRAW = 'fn gl(i: i32) -> vec4f { return GB.value[i]; }', GL_COMPUTE = `@group(0) @binding(0) var<uniform> GB: array<vec4f, ${G_SIZE}>; fn gl(i: i32) -> vec4f { return GB[i]; }\n`
 export const LIB = /* wgsl */`
 const WIN = vec3f(48.0, 12.0, 48.0);

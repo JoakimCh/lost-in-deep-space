@@ -390,8 +390,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, top = y0 + h.h - (y0 ? .6 : 0)
     if (y0) { g.set(PANEL, wallTint, { rust: .6 }).slab(a, 0, 0, b, y0, T + .25, .03); g.hit(h.u, H / 2, T / 2, h.w, H, T + .2) }
     g.set(PANEL, accent, { rust: .75 }).slab(a, top, 0, b, H, T + .1, .02); const n = Math.round(h.w / (room.giant ? 4 : room.space ? 1.7 : 3.6))
-    if (room.giant) for (const y of [y0 + 3, y0 + 6]) g.set(STEEL, [.9, .88, .85], { rust: .8 }).slab(a, y - .12, -.1, b, y + .12, T + .12, .03)
-    for (let i = 0; i <= n; i++) { const x = a + i * h.w / n; g.set(STEEL, [.9, .88, .85], { rust: .8 }).slab(x - .07, y0, -.05, x + .07, top, T + .16, .03) }
+    if (room.giant) for (const y of [y0 + 3, y0 + 6]) g.set(STEEL, [.9, .88, .85], { rust: .8, grow: .16 }).slab(a, y - .12, -.1, b, y + .12, T + .12, .03)
+    for (let i = 0; i <= n; i++) { const x = a + i * h.w / n; g.set(STEEL, [.9, .88, .85], { rust: .8, grow: .16 }).slab(x - .07, y0, -.05, x + .07, top, T + .16, .03) }
     if (!room.space) { // balcony jutting into the Hollow
       const Z = 2.4; g.set(TREAD, [1, 1, 1], { rust: .8 }).slab(a - .1, -.3, -Z, b + .1, 0, 0, .02); g.hit(h.u, -.15, -Z / 2, h.w + .4, .3, Z)
       const gap = room.bridge ? W / 2 + (side => side === 'z0' ? -1 : 1)(room.open) * 0 : -99, bx = room.bridge ? (room.open === 'z0' ? 6 : W - 6) : -99

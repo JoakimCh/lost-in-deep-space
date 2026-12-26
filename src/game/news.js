@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [234, 'The great garden', 'Trees have bark, with moss climbing from the foot on one side, and the tall window bars rust'],
+  [234, 'Bridges over the Hollow', 'The plates and pipes around the lookouts are lit like the wall they hang on'],
   [233, 'Metal doors', 'A narrow window of wired glass instead of a blank plate'],
   [233, 'Rowing boats', 'The boats in the big stores have a real stern, a sharp bow and a keel that follows the hull'],
   [232, 'Docks and cargo bays', 'A ship without its plates shows what its legs hang from, and nothing sticks out through the wall of the container somebody lived in'],
