@@ -271,10 +271,10 @@ export class Game {
   }
   liftTick(dt) {
     const g = this.lg, w = this.w, P = this.pl.p; if (!g) return; const gate = w.doors.get(doorsOf(g.moved ? g.to : g.from)[0].key); if (!g.go) { if (gate && gate.t > .01) return; if (w.cur?.id !== g.from.id) { this.lg = null; w.hold = null; return } g.go = 1; this.audio.lift(g.T); this.shake = .6 }
-    g.t += dt; const f = Math.min(1, g.t / g.T), e = f * f * (3 - 2 * f), at = Math.round(g.from.cy + g.dn * e); if (at !== g.at) { g.at = at; this.ui.say(`DECK ${at}`, 1.4) } this.shake = Math.max(this.shake, f < .95 ? .16 : 0)
+    g.t += dt; const f = Math.min(1, g.t / g.T), e = f * f * (3 - 2 * f), at = Math.round(w.deck = g.from.cy + g.dn * e); if (at !== g.at) { g.at = at; this.ui.say(`DECK ${at}`, 1.4) } this.shake = Math.max(this.shake, f < .95 ? .16 : 0)
     if (!g.moved && f >= .5) { if (!w.rooms.has(g.to.id)) { g.t = g.T * .5; g.dark = .02; return } P[1] += g.dn * DECK; g.moved = 1; g.mt = g.t; w.cur = g.to; w.hold = null }
     const k = Math.abs(g.t - (g.mt ?? g.T * .5)); g.dark = k < .7 ? .02 : .72 + .28 * Math.sign(Math.sin(g.t * 5)) // a deck goes by; between two of them the lamps drop out
-    if (f < 1) return; this.lg = null; const o = w.doors.get(doorsOf(g.to)[0].key); if (o && o.target < .5) { w.toggle(o); this.audio.door(o.p) } const q = g.to.id.split(',').map(Number); this.ui.say(`Deck ${g.to.cy}. ${cap(sectionName(q[0], q[1], q[2]))}.`, 5); this.store()
+    if (f < 1) return; this.lg = w.deck = null; const o = w.doors.get(doorsOf(g.to)[0].key); if (o && o.target < .5) { w.toggle(o); this.audio.door(o.p) } const q = g.to.id.split(',').map(Number); this.ui.say(`Deck ${g.to.cy}. ${cap(sectionName(q[0], q[1], q[2]))}.`, 5); this.store()
   }
   // ---- transfer plates: anywhere it has already been, or somewhere it picks itself
   supplies() { for (const k of ['fuse', 'filter', 'gasket', 'coil', 'battery', 'can', 'bottle', 'meds']) this.give(k, 5); this.give('rounds', 60); this.save.tracker ||= { c: 100, on: 1 }; for (const k in GUNS) this.arms.gain(k); const s = this.save; Object.assign(s, { food: 100, water: 100, warmth: 90, rest: 100, health: 100, lamp: 100 }); for (const k in s.ship) s.ship[k] = 100 }

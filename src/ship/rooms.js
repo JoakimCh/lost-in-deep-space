@@ -11,6 +11,7 @@ import { FOOD } from './food.js'
 import { GIANT } from './giant.js'
 import { TOWN } from './town.js'
 import { car } from './tram.js'
+import { cab } from './cab.js'
 import { platform } from './wait.js'
 import { FLYING } from './flying.js'
 import { yard } from './yard.js'
@@ -429,8 +430,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const yel = [1.25, .85, .2]; g.solid = false; g.set(PANEL, yel, { rust: .6 }); for (const [a, b, e, f] of [[T, T, W - T, T + .16], [T, D - T - .16, W - T, D - T], [T, T, T + .16, D - T], [W - T - .16, T, W - T, D - T]]) g.slab(a, 0, b, e, .012, f, .003); g.solid = true
     g.set(STEEL, [1.1, 1.05, 1], { rust: .5 }); for (const y of [.55, 1.05]) { g.cyl([T + .12, y, 1], [T + .12, y, D - .6], .03, .03, 10).cyl([W - T - .12, y, .6], [W - T - .12, y, D - .6], .03, .03, 10).cyl([.6, y, D - T - .12], [W - .6, y, D - T - .12], .03, .03, 10) } g.hit(T + .1, .6, D / 2, .16, 1.2, D - 1.5); g.hit(W - T - .1, .6, D / 2, .16, 1.2, D - 1); g.hit(W / 2, .6, D - T - .1, W - 1, 1.2, .16)
     for (let i = 0; i < 4; i++) { const x = W * (i + .5) / 4; g.set(LAMP, [1, .82, .55], { ex: 1 }).slab(x - .55, H - .07, D / 2 - .12, x + .55, H - .04, D / 2 + .12, .005); g.set(STEEL, [.7, .7, .7]).slab(x - .6, H - .05, D / 2 - .17, x + .6, H, D / 2 + .17, .01) } c.lamp([W * .3, H - .3, D / 2], LAMPCOL.warm, 1, 9); c.lamp([W * .75, H - .3, D / 2], LAMPCOL.warm, 1, 9)
-    inWall('z0', len => { const x = 3.55; g.push().move(x, 0, T); g.set(PANEL, accent, { rust: .5 }).slab(-.26, .75, 0, .26, 1.95, .09, .02); g.set(STEEL, [.6, .6, .6]).slab(-.2, 1.68, .09, .2, 1.88, .1, .004); text(g, 'DECK', 0, 1.78, .102, .13, [.02, .025, .02], { ink: 2, width: .36 }); for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) g.set(j * 4 + i === 17 ? GLOW : CERAMIC, j * 4 + i === 17 ? [1, .5, .08] : [.75, .7, .58], { rust: 0, ex: 1 }).cyl([-.135 + i * .09, .84 + j * .1, .09], [-.135 + i * .09, .84 + j * .1, .108], .03, .028, 14); c.use('lift', [0, 1.35, .2]); g.pop() })
-    text(g, 'LOAD 9 TONNES', W / 2, 2.6, T + .02, .16, [.03, .03, .03], { width: 1.6 }); debris()
+    cab({ c, g, W, D, H, T, inWall, seed: room.seed, accent })
+    text(g, 'LOAD 9 TONNES', 4.6, 2.3, T + .02, .14, [.03, .03, .03], { width: 1.5 }); g.push().move(0, .013, 0); debris(); g.pop()
   }
   function buildStation() { // the car hangs outside, behind the sliding door in the long wall towards the Hollow
     g.push(); if (sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1)) g.move(W, 0, D).rotY(Math.PI); const on = condName === 'kept' || live || r.chance(.75), tr = district.col.map(v => .1 + v * 2), body = [.95, .9, .78] // now the car is at z = D

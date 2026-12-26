@@ -189,3 +189,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Fan rooms: `src/ship/blower.js` (blower, motor, filters from white to black by `paint`), called from MIDDLE.
 - Store goods: `src/ship/goods.js` (sacks, rolls, tins, tarp), wall pieces for `storage`. Positions in `sides[s]` (doors) are measured along the wall inside `inWall(s)`, never in room coordinates: compare `u` with `h.u` of the same side.
 - A smooth cloth's `uv` runs 0-1 over the whole sheet: multiply it (about 3 per metre), or the weave is as coarse as a net.
+- Lift cab: `src/ship/cab.js`, everything from the seed of the shaft (stream 255), nothing from the deck; its dirt is pinned too (`userData.rest`). `c.turning(..., 'z', 'deck')` is the dial's hand: `World.deck` while the lift moves, otherwise the room's own deck (`needle`).

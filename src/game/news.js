@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [124, 'The lifts', 'A plank floor, quilted pads on the wall, a seat for whoever drove it, sixty buttons, and a dial over the gate whose hand follows the decks'],
   [123, 'Storerooms', 'Sacks on pallets, rolled-up carpets, shelves of paint, and now and then something under a tarpaulin. Wheelbarrows lost their spikes, and vents no longer cover the signs over doors'],
   [122, 'The fan rooms', 'Behind the big fans: a blower with its wheel turning, a motor on a belt, and a wall of filters somebody was half way through changing'],
   [121, 'Something soft to sit on', 'Sofas, diner booths, cinema seats, gym mats and the beds in cells and infirmaries are stuffed and sewn, with a hollow where people sat and now and then a tear'],
