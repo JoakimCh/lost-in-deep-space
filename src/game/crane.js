@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu'
 import { Geo, M } from '../ship/geo.js'
 import { Rng, hash } from '../ship/core.js'
 import { text } from '../ship/signs.js'
+import { castings, folds } from '../ship/box.js'
 import { toGeometry } from './world.js'
 const { PANEL, STEEL, TIMBER, PAPER, FABRIC, CERAMIC, LAMP, RUBBER } = M, YEL = [1.25, .85, .2], DARK = [.3, .3, .3], O = { rust: .5, grow: .2 }, NEW = { rust: .1, grow: 0 }, L = 3.05, B = 1.25, H = 2.55, GAP = 1.4
 const PAINT = [[.9, .42, .14], [.42, .58, .66], [.55, .6, .42], [.95, .78, .25], [.62, .2, .2]], BOX = [1.5, 1.2, .85]
@@ -19,8 +20,9 @@ export const loadOf = seed => Object.keys(LOADS)[hash(seed, 121) % 5]
 const make = f => { const g = new Geo(new Rng(7)); g.solid = false; g.dirt = 20; f(g); return toGeometry(g.finish()) }
 function shell(g, t, code) { // the steel box, open in the middle of one long side
   g.set(PANEL, t, O).slab(-L, 0, -B, L, .06, B, .02).slab(-L, 0, B - .06, L, H, B, .02).slab(-L, 0, -B, -L + .06, H, B, .02).slab(L - .06, 0, -B, L, H, B, .02).slab(-L, H - .06, -B, L, H, B, .02).slab(-L, 0, -B, -GAP, H, -B + .06, .02).slab(GAP, 0, -B, L, H, -B + .06, .02).slab(-GAP, H - .22, -B, GAP, H, -B + .06, .01)
-  for (let q = -L + .2; q < L - .1; q += .42) { g.slab(q, .15, B - .01, q + .2, H - .13, B + .035, .008); if (Math.abs(q + .1) > GAP + .15) g.slab(q, .15, -B - .035, q + .2, H - .13, -B + .01, .008) } g.set(TIMBER, [1.2, .95, .65], O).slab(-L + .07, .06, -B + .07, L - .07, .08, B - .07, .004)
-  g.set(STEEL, [.6, .6, .6], O); for (const x of [-L, L]) for (const z of [-B, B]) g.box(x - Math.sign(x) * .08, H + .02, z - Math.sign(z) * .08, .2, .1, .2, .015); g.push().move(-2.2, H - .5, -B - .04).rotY(Math.PI); text(g, code, 0, 0, 0, .24, t.map(v => v * .8)); g.pop()
+  { const e = .037; folds(g, L - .1, B + e, -L + .1, B + e, .12, H - .1); folds(g, -L - e, B - .1, -L - e, -B + .1, .12, H - .1); folds(g, L + e, -B + .1, L + e, B - .1, .12, H - .1); folds(g, -L + .1, -B - e, -GAP - .08, -B - e, .12, H - .1); folds(g, GAP + .08, -B - e, L - .1, -B - e, .12, H - .1); g.set(PANEL, t.map(v => v * .82), O); for (const x of [-L - e, L + e]) for (const z of [-B - e, B + e]) { const a = -Math.sign(x) * .13, b = -Math.sign(z) * .13; g.slab(Math.min(x, x + a), 0, Math.min(z, z + b), Math.max(x, x + a), H, Math.max(z, z + b), .01) } for (const [y0, y1] of [[0, .13], [H - .11, H]]) { g.slab(-L - e, y0, B, L + e, y1, B + e + .004, .004).slab(-L - e - .004, y0, -B, -L, y1, B, .004).slab(L, y0, -B, L + e + .004, y1, B, .004).slab(-L - e, y0, -B - e - .004, -GAP, y1, -B, .004).slab(GAP, y0, -B - e - .004, L + e, y1, -B, .004) } castings(g, -L - e, -B - e, L + e, B + e, 0, H) }
+  g.set(TIMBER, [1.2, .95, .65], O).slab(-L + .07, .06, -B + .07, L - .07, .08, B - .07, .004)
+  g.push().move(-2.2, H - .5, -B - .045).rotY(Math.PI); text(g, code, 0, 0, 0, .2, t.map(v => v * .22)); g.pop()
 }
 const leaf = (g, t, s) => { g.set(PANEL, t, O).slab(Math.min(0, s * GAP), .08, -.03, Math.max(0, s * GAP), H - .24, .03, .012); for (const q of [.35, 1]) g.slab(s * q - .13, .2, -.055, s * q + .13, H - .4, -.02, .01); g.set(STEEL, [1.2, 1.2, 1.2], O).cyl([s * (GAP - .16), .15, -.075], [s * (GAP - .16), H - .3, -.075], .02, .02, 8).slab(s * (GAP - .36) - .14, 1.05, -.1, s * (GAP - .36) + .14, 1.1, -.07, .008) } // hinge at the origin, the leaf towards s
 function cargo(g, kind, r) {
