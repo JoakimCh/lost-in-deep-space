@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [162, 'Clear doorways', 'Furniture no longer stands in the way of a door, a vent or an open cell, and nothing worth having lies behind a locked one'],
   [161, 'The guard in the brig', 'A board of keys, the book everybody was written into, and pigeonholes with what they had in their pockets'],
   [160, 'Offices', 'Filing cabinets with drawers full of folders, a board with everybody\'s watches, and a typewriter with a sheet still in it'],
   [159, 'Bunk rooms', 'Proper bunks with a ladder, a rail and a curtain, and coats, scarves and shoes by the pegs'],
