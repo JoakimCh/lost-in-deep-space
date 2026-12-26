@@ -33,12 +33,13 @@ export function slabtable(c) { // a steel table with a hollow top that runs down
   g.solid = was
 }
 // The steel thing in the corner of a cell: a basin over a bowl, one piece, nothing to unscrew
-export function lavatory(c, x) {
+export function lavatory(c, x, open) {
   const { g } = c, was = [g.rng, g.solid], q = g.low ? 20 : 30, IN = [1.15, 1.17, 1.2], T = { rust: .28, grow: .06 }; g.rng = new Rng(c.r.i(0, 1e9)); g.solid = false; g.push().move(x, 0, .04)
   g.set(STEEL, IN, T).slab(-.17, 0, 0, .17, .82, .2, .02).slab(-.2, .8, 0, .2, .835, .05, .008).slab(-.2, .8, .33, .2, .835, .36, .008).slab(-.2, .8, .04, -.17, .835, .34, .008).slab(.17, .8, .04, .2, .835, .34, .008)
   g.sheet(q, 7, (u, v) => { const a = u * TAU, co = Math.cos(a), si = Math.sin(a), e = (Math.abs(co) ** 5 + Math.abs(si) ** 5) ** -.2, k = v ** .6; return [co * e * .175 * k, .7 + .125 * v ** 2.2, .19 + si * e * .15 * k] }).sheet(q, 5, (u, v) => { const a = -u * TAU, co = Math.cos(a), si = Math.sin(a), e = (Math.abs(co) ** 5 + Math.abs(si) ** 5) ** -.2, k = 1 - v * .75; return [co * e * .19 * k, .815 - .2 * v ** .7, .19 + si * e * .165 * k] })
   g.set(RUBBER, [.03, .03, .03], NO).cyl([0, .7, .19], [0, .704, .19], .018, .018, 10); g.set(STEEL, [1.4, 1.4, 1.4], NO).tube([[0, .83, .03], [0, .9, .04], [0, .91, .09], [0, .885, .12]], .011, 7).cyl([.1, .83, .028], [.1, .85, .028], .016, .014, 10)
   const bowl = (y, k, f) => (u, v) => { const a = f * u * TAU, co = Math.cos(a), si = Math.sin(a), [Y, w] = y(v); return [co * .175 * w, Y, .4 + si * .235 * w * (si > 0 ? 1 : .8) - (1 - w) * .06] }
   g.set(STEEL, IN, T).sheet(q, 9, bowl(v => [.4 - .4 * v ** 1.1, 1 - .42 * Math.sin(v * 1.9) ** 1.4], 1, -1)).sheet(q, 7, bowl(v => [.24 + .17 * v ** 1.6, .15 + .65 * v ** .7], 1, 1)).sheet(q, 3, bowl(v => [.41 + .01 * Math.sin(v * 3.14), .8 + .2 * v], 1, 1)); g.set(RUBBER, [.05, .06, .055], NO).sheet(q, 2, bowl(v => [.262, .02 + .28 * v], 1, 1))
+  if (open) c.part([.1, .86, .035], 'flush', null, { mv: [-.1, 0, .355], rim: .41, sea: .2635, wide: .62, back: .11 })
   g.hit(0, .42, .1, .4, .84, .2); g.hit(0, .2, .42, .36, .42, .42); g.pop(); g.rng = was[0]; g.solid = was[1]
 }

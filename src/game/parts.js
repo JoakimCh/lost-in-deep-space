@@ -57,7 +57,7 @@ export class Parts {
   }
   lid(q, p) { // up it goes, before he aims. Returns what there is to hit (stream.js)
     const [d, i] = this.partOf(q), j = d.parts.findIndex((o, k) => o.name === 'lid' && k > i && Math.hypot(o.p[0] - q.p[0], o.p[2] - q.p[2]) < .3); if (j >= 0 && !this.open(d, j)) { const a = this.lift(d, j); a.s = a.s ? 0 : 1; this.st.set(d.id + ':' + j, a.s); setTimeout(() => this.game.audio.clunk(p), 350) }
-    return { k: 'bowl', q, r: .165, at: [p[0] + q.mv[0], d.org[1] + q.p[1] - .2, p[2] + q.mv[2]] }
+    return { k: 'bowl', q, r: .165, at: [p[0] + q.mv[0], d.org[1] + (q.rim || .4), p[2] + q.mv[2]] }
   }
   partOf(q) { for (const d of this.w.rooms.values()) { const i = d.parts.indexOf(q); if (i >= 0) return [d, i] } return [this.w.rooms.get(this.w.cur.id), 0] }
   surprise(d, i, q, p) { // once in a while something was living in there

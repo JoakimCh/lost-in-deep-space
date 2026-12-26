@@ -13,7 +13,7 @@ Object.assign(site, { dir: B + 'now', tier: arg('tier', 'medium') }); const b = 
 try {
   await b.go('&test', '!!window.G')
   await b.ev(`const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; if(g.walkers) g.walkers.look=()=>{}; window.errs=[]; const ce=console.error; console.error=(...a)=>{errs.push(a.join(' ').slice(0,300));ce(...a)}
-    window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.pics=[]; window.step=async(n,f)=>{for(let i=0;i<n;i++){f?.(i);g.fade=g.fadeTo=0;g.eye=g.glare=1;G.frame(.016);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}
+    window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.pics=[]; window.step=async(n,f)=>{for(let i=0;i<n;i++){f?.(i);g.fade=g.fadeTo=0;g.eye=g.glare=(G.R.lum>.045?undefined:1);G.frame(.016);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}
     window.keep=name=>{g.fade=g.fadeTo=0;G.frame(.0001);const c=G.R.canvas,o=new OffscreenCanvas(800,Math.round(800*c.height/c.width));o.getContext('2d').drawImage(c,0,0,o.width,o.height);pics.push([name,o])}
     window.sheet=async()=>{const h=pics[0][1].height,o=new OffscreenCanvas(1600,Math.ceil(pics.length/2)*h),x=o.getContext('2d');x.font='14px sans-serif';pics.forEach(([n,p],i)=>{const X=i%2*800,Y=(i>>1)*h;x.drawImage(p,X,Y);x.fillStyle='#ff0';x.fillText(n,X+8,Y+18)});pics=[];const u=new Uint8Array(await (await o.convertToBlob()).arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)}
     await step(60); window.home=${from ? `[${from}]` : '[G.w.cur.cx/12,G.w.cur.cy,G.w.cur.cz/12].map(Math.floor)'}`)
