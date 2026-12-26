@@ -1,6 +1,7 @@
 // The test panel: which ship, how much of everything, jump to any kind of room, and a list of what was fun. For development.
 import { SEED, OPT, HOME, configure, seedOf, hashf, SX, DECKS, VOID_Z, HULL_Z, SECT } from '../ship/core.js'
 import { layout, roomAt, doorsOf } from '../ship/layout.js'
+import { sensed } from './sensors.js'
 import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, bilgeTop, nestAt, walkersAt, beatOf } from '../ship/plan.js'
 import { buildRoom } from '../ship/rooms.js'
 import { $ } from './ui.js'
@@ -20,7 +21,7 @@ const roll = () => { const p = a => a[Math.random() * a.length | 0]; return p(A)
 const lvl = r => levelAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
 // What can be jumped to: every room type, and the special ones that are not a type of their own.
 const has = t => r => r.type === 'corridor' && buildRoom(r, .3, false).uses.some(u => u.t === t)
-export const SPECIAL = { walker: ['Something that walks', r => r.type === 'corridor' && walkersAt(...beatOf(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))).length > 0], hatch: ['Robot hatch', r => r.type === 'corridor' && buildRoom(r, .3, false).hatches.length > 0], poster: ['Poster', r => ['corridor', 'lounge', 'laundry', 'office'].includes(r.type) && buildRoom(r, .3, false).prints.length > 0], post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > .8, 1], sealed: ['Sealed room', r => r.sealed] }
+export const SPECIAL = { walker: ['Something that walks', r => r.type === 'corridor' && walkersAt(...beatOf(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))).length > 0], hatch: ['Robot hatch', r => r.type === 'corridor' && buildRoom(r, .3, false).hatches.length > 0], poster: ['Poster', r => ['corridor', 'lounge', 'laundry', 'office'].includes(r.type) && buildRoom(r, .3, false).prints.length > 0], post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > .8, 1], sealed: ['Sealed room', r => r.sealed], sensor: ['Lamps with sensors', r => r.w * r.d >= 6 && sensed(r, 4) && sensed(r, buildRoom(r, .3, false).lamps.filter(l => l[7] > 7.5 && l[6] > 0).length)] }
 const want = k => SPECIAL[k]?.[1] || (r => r.type === k && !r.den)
 const seen = new Set()
 export async function findRoom(kind, from) { // the nearest one not jumped to before, searching outwards

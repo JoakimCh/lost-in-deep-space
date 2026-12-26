@@ -67,9 +67,11 @@ export class Parts {
     return d.fix ||= d.lampsW.filter(l => l.r >= 4 && l.s && !l.own).map(l => { const F = d.frag, fr = []; for (let k = 0; k < F.length; k += W) if (F[k] === M.LAMP && Math.max(F[k + 8] - F[k + 5], F[k + 9] - F[k + 6], F[k + 10] - F[k + 7]) > .07 && Math.hypot(...[0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2 + d.org[i] - l.p[i])) < .85) fr.push(k); return { l, s: l.s, fr, keep: null } })
   }
   light(d, on) {
-    const X = this.fittings(d), D = this.game.save.dark ||= {}; if (on) delete D[d.id]; else D[d.id] ??= this.game.save.hours; for (const x of X) {
-      const live = !x.fr.length || x.fr.some(k => !d.gone.has(k)); x.l.s = on && live ? x.s : 0; for (const k of x.fr) if (!d.gone.has(k)) { const [g, , n0] = this.meshOf(d, k), F = d.frag, a = (F[k + 3] - n0) * 4, b = (F[k + 4] - n0) * 4, { mat, color } = g.attributes, K = x.keep ||= {}
-        if (!on) { K[k] ||= [mat.array.slice(a, b), color.array.slice(a, b)]; for (let i = a; i < b; i += 4) { mat.array[i + 3] = 0; color.array.set([7, 7, 6], i) } } else if (K[k]) { mat.array.set(K[k][0], a); color.array.set(K[k][1], a) } mat.needsUpdate = color.needsUpdate = true } }
+    const X = this.fittings(d), D = this.game.save.dark ||= {}; if (on) delete D[d.id]; else D[d.id] ??= this.game.save.hours; for (const x of X) this.glass(d, x, on)
+  }
+  glass(d, x, on) { // one lamp and its glass
+    const live = !x.fr.length || x.fr.some(k => !d.gone.has(k)); x.l.s = on && live ? x.s : 0; for (const k of x.fr) if (!d.gone.has(k)) { const [g, , n0] = this.meshOf(d, k), F = d.frag, a = (F[k + 3] - n0) * 4, b = (F[k + 4] - n0) * 4, { mat, color } = g.attributes, K = x.keep ||= {}
+      if (!on) { K[k] ||= [mat.array.slice(a, b), color.array.slice(a, b)]; for (let i = a; i < b; i += 4) { mat.array[i + 3] = 0; color.array.set([7, 7, 6], i) } } else if (K[k]) { mat.array.set(K[k][0], a); color.array.set(K[k][1], a) } mat.needsUpdate = color.needsUpdate = true }
   }
   // ---- breaking
   near(d, t, x, y, z) { const F = d.frag; for (let k = 0; k < F.length; k += W) if (F[k] === t && Math.abs((F[k + 5] + F[k + 8]) / 2 - x) < .03 && Math.abs((F[k + 6] + F[k + 9]) / 2 - y) < .03 && Math.abs((F[k + 7] + F[k + 10]) / 2 - z) < .03) return k; return -1 }
