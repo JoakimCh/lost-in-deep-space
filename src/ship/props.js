@@ -6,6 +6,7 @@ import { Rng, hash } from './core.js'
 import { bones } from './lair.js'
 import { suit, body } from './shops.js'
 import { ARM } from './guns.js'
+import { bedding, pillow, blanket } from './bedding.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER } = M
 const DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], RED = [.9, .25, .18], YEL = [1.2, .85, .25], TEAL = [.55, .85, .8], OLIVE = [.8, .85, .55], COPPER = [1.5, .85, .55]
 
@@ -225,11 +226,9 @@ export const PROPS = {
   },
   bunk(c) {
     const { g, r } = c, usable = r.chance(.75)
-    for (const y of [.35, 1.45]) {
-      g.set(PANEL, c.tint2).slab(-1.05, y - .1, .03, 1.05, y, 1, .02); g.set(FABRIC, [.75, .7, .62], { grow: .7 }).slab(-1, y, .08, 1, y + .14, .93, .05)
-      g.push().move(-.72, y + .18, .5).rotY(r.r(-.3, .3)); g.set(FABRIC, [1, .95, .85]).box(0, 0, 0, .4, .12, .6, .05); g.pop()
-      if (r.chance(.8)) { g.set(FABRIC, r.pick([[.35, .3, .26], [.3, .36, .4], [.5, .25, .18]])); g.push().move(.4, y + .16, .5).rotY(r.r(-.15, .15)); g.box(0, 0, 0, r.r(.7, 1.1), .06, .9, .03); g.slab(-.4, -.45, .43, .4, .02, .47, .015); g.pop() }
-    }
+    const wool = r.pick([[.35, .3, .26], [.3, .36, .4], [.5, .25, .18], [.28, .34, .27]]); g.solid = false; for (const y of [.35, 1.45]) { // a steel tray with a rolled edge, and what is left of the bed
+      g.set(PANEL, c.tint2).slab(-1.05, y - .1, .03, 1.05, y - .055, 1, .012); for (const z of [.03, .97]) g.slab(-1.05, y - .1, z, 1.05, y + .012, z + .03, .01); bedding(g, r, -1, 1, y - .05, .165, .075, .95, { state: usable ? undefined : r.pick(['bare', 'slept']), drop: r.r(.1, .24), colour: wool })
+    } g.solid = true
     for (const x of [-1.05, 1.05]) for (const z of [.05, .98]) g.set(STEEL, [.9, .85, .8], { rust: .8 }).cyl([x, 0, z], [x, 2.05, z], .022, .022, 8)
     g.hit(0, .25, .5, 2.1, .5, 1); g.hit(0, 1.5, .5, 2.1, .3, 1)
     if (usable) c.use('bed', [0, .55, .6]); if (r.chance(.4)) c.surf([.7, .51, .6])
@@ -238,7 +237,7 @@ export const PROPS = {
   medbed(c) {
     const { g, r } = c; g.push().move(0, 0, 1.1)
     g.set(PANEL, BONE, { rust: .35 }).slab(-.35, 0, -.5, .35, .5, .5, .05); g.slab(-.42, .5, -.95, .42, .62, .95, .05); g.set(FABRIC, [.55, .75, .7]).slab(-.36, .62, -.9, .36, .7, .9, .04)
-    g.push().move(0, .7, -.65).rotX(-.5); g.box(0, .05, 0, .7, .1, .5, .04); g.pop(); g.hit(0, .4, 0, .85, .8, 1.9)
+    g.push().move(0, .7, -.65).rotX(-.5); g.box(0, .05, 0, .7, .1, .5, .04); g.solid = false; g.set(FABRIC, [1, .97, .9], { grow: .25 }); pillow(g, r, 0, .095, 0, r.r(-.2, .2), .5, .34, .1); g.pop(); g.push().move(0, 0, 0).rotY(-Math.PI / 2); blanket(g, r, () => .7, r.r(-.3, .1), .88, -.37, .37, { drop: .24, heap: r.chance(.4) ? .8 : 0, colour: r.pick([[.8, .78, .7], [.55, .72, .68], [.62, .68, .76]]) }); g.pop(); g.solid = true; g.hit(0, .4, 0, .85, .8, 1.9)
     g.set(STEEL, [1.2, 1.2, 1.2], { rust: .4 }).cyl([-.7, 0, -.7], [-.7, 1.9, -.7], .015, .015, 8); g.set(GLOW, [.16, .1, .03]).blob(-.7, 1.65, -.64, .07, .13, .03, 8, .05); cable(c, [-.7, 1.5, -.64], [-.3, .75, -.2], .25, .004, [9, 8, 6])
     g.pop()
     // articulated lamp arm

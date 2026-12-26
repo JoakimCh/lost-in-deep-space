@@ -2,6 +2,7 @@
 // Wall pieces: origin at the wall, z out into the room. holo stands free.
 import { M, V } from './geo.js'
 import { PROPS } from './props.js'
+import { bedding } from './bedding.js'
 import { MIDDLE } from './middle.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
@@ -23,7 +24,7 @@ export const alone = L => { for (const k in L) L[k] = own(L[k]); return L }
 Object.assign(PROPS, alone({
   sleeper(c) { // a bed that grew out of the wall, with the light on for you
     const { g, r } = c, on = c.lampState(.7) > 0, t = r.pick(CUSH); g.solid = false; g.set(CERAMIC, SHELL, S2).slab(-1.3, 0, 0, 1.3, .36, .98, .05); g.solid = true; g.hit(0, .28, .5, 2.6, .56, 1); g.hit(0, 1.2, .1, 2.6, 2, .2); g.solid = false
-    niche(g, 0, 1.0, 1.14, .62, .3, .03, .3, .15, on ? [GLOW, [.5, .36, .2], LIT(1)] : [CERAMIC, [.6, .6, .6], S2]); g.set(FABRIC, [.8, .78, .72], O).slab(-1.14, .36, .1, 1.14, .52, .93, .06); g.set(FABRIC, t, O).slab(-.32, .4, .085, 1.15, .545, .945, .05); g.set(FABRIC, [.95, .93, .88], O).slab(-1.05, .5, .22, -.62, .62, .82, .055)
+    niche(g, 0, 1.0, 1.14, .62, .3, .03, .3, .15, on ? [GLOW, [.5, .36, .2], LIT(1)] : [CERAMIC, [.6, .6, .6], S2]); bedding(g, r, -1.14, 1.14, .355, .165, .09, .935, { state: r.weighted({ made: 3, slept: 3, bare: 1 }), drop: .08, colour: t })
     g.set(on ? LAMP : RUBBER, on ? [1, .72, .4] : DARK, LIT(on ? 1 : 0)).slab(-1.05, 1.585, .1, 1.05, 1.6, .24, 0); g.set(CERAMIC, [.95, .5, .06], S2).slab(-1.302, .2, .5, -1.2, .215, .982, 0); g.set(RUBBER, [.2, .2, .22], O).slab(1.17, .95, .3, 1.25, 1.2, .306, .002); g.set(on ? LAMP : RUBBER, on ? [.4, .9, 1] : DARK, LIT(on ? 1 : 0)).slab(1.185, 1.1, .3, 1.235, 1.15, .309, 0); g.set(CERAMIC, SHELL, S2).slab(-1.0, .8, .06, -.45, .82, .26, .006); g.solid = true
     if (on) c.lamp([0, 1.3, .5], [1.2, .78, .4], 1, 5.5); c.surf([-.75, .825, .16]); if (r.f() < .85) c.use('bed', [0, .6, .7], { mod: 'sleeper' })
   },
