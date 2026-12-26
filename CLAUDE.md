@@ -196,3 +196,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Containers: `src/ship/box.js` (`container`, `folds` = a wall pressed in folds, `castings` = corners), shared by the cargo bay and `src/game/crane.js`. Folds are plain quads: cheaper than the slabs they replaced and they throw no dice.
 - Ships in the docks: `src/ship/boat.js` (own stream 256). Dark hull (`shell`) with plates (`patch`) over it, 2 cm apart: the gaps are the seams. `wing` draws a real wing section. Text on a round body is bent after it is written (the loop over `g.pos`).
 - Public seats and suitcases: `src/ship/seats.js` (`shell` = pressed plastic, `recliner`, `suitcase`). Plastic takes `rust` under .05, or it rusts like steel.
+- Gym gear, hanging meat and frozen goods: `src/ship/gear.js` (`frozen` returns how high the thing came, for the frost on top).

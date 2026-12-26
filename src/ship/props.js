@@ -1,4 +1,5 @@
 // Furniture and machinery. Each prop is built in a local frame: x along the wall, y up, z into the room, origin on the floor at the wall.
+import { treadmill, weights } from './gear.js'
 import { sysOf, picture, alive } from './screens.js'
 import { pile, lavatory } from './pile.js'
 import { M, V, curve, plank } from './geo.js'
@@ -399,13 +400,8 @@ export const PROPS = {
     const { g, r } = c; g.set(M.TIMBER, [1.1, 0.99, 0.8], { rust: .3 }); for (const x of [-1.3, 0, 1.3]) g.slab(x - .02, 0, .02, x + .02, 2.2, .36, .005); for (let y = .08; y < 2.3; y += .42) { g.set(M.TIMBER, [1.1, 0.99, 0.8], { rust: .3 }).slab(-1.3, y - .03, .02, 1.3, y, .36, .005); if (y > 2) break; let x = -1.24; while (x < 1.2) { if (r.chance(.13)) { x += r.r(.05, .3); continue } const w = r.r(.018, .05) * (c.far ? 2.6 : 1), h = r.r(.2, .33); g.set(FABRIC, r.pick([[.5, .15, .12], [.2, .3, .4], [.6, .5, .3], [.25, .35, .22], [.8, .75, .62]]), { rust: 0, grow: .4 }).push().move(x + w / 2, y + h / 2, .2).rotZ(r.chance(.12) ? .25 : 0); g.quad([-w * .47, -h / 2, .11], [w * .47, -h / 2, .11], [w * .47, h / 2, .11], [-w * .47, h / 2, .11]); g.quad([-w * .47, h / 2, .11], [w * .47, h / 2, .11], [w * .47, h / 2, -.11], [-w * .47, h / 2, -.11]); for (const q of [-1, 1]) g.quad([q * w * .47, -h / 2, -.11 * q], [q * w * .47, -h / 2, .11 * q], [q * w * .47, h / 2, .11 * q], [q * w * .47, h / 2, -.11 * q]); g.pop(); x += w } }
     g.hit(0, 1.1, .19, 2.6, 2.2, .36); c.use('book', [0, 1.35, .3]); if (r.chance(.4)) c.surf([r.r(-1, 1), .51, .33])
   },
-  weights(c) { // bench and bar
-    const { g, r } = c; g.set(CERAMIC, [.5, .1, .08], { rust: 0, grow: .1, ex: 4 }).push().move(0, .4, .7); cushion(g, r, 1.2, .1, .3, { sag: .015, crown: .012, nu: 18, nv: 9, split: .6, piping: [.12, .1, .1] }); g.pop(); g.set(STEEL, DARK, { rust: .6 }); for (const x of [-.5, .5]) g.slab(x - .03, 0, .6, x + .03, .4, .8, .01); for (const z of [.35, 1.05]) g.cyl([-.55, 0, z], [-.55, 1.05, z], .025); g.set(STEEL, [1.6, 1.6, 1.6], { rust: .4 }).cyl([-.55, 1.07, -.05], [-.55, 1.07, 1.45], .014)
-    for (const z of [.05, .11, 1.29, 1.35]) g.set(RUBBER, [2, 2, 2]).cyl([-.55, 1.07, z], [-.55, 1.07, z + .045], .2, .2, 20); g.hit(0, .5, .7, 1.3, 1, 1.5); for (let i = 0; i < 5; i++) { const x = 1 + (i % 2) * .3, z = .2 + i * .2; g.set(RUBBER, [2, 2, 2]).cyl([x, .07, z], [x, .07, z + .06], .07, .07, 12).cyl([x + .18, .07, z], [x + .18, .07, z + .06], .07, .07, 12) }
-  },
-  treadmill(c) {
-    const { g } = c; for (const x of [-.7, .7]) { g.set(PANEL, DARK, { rust: .5 }).slab(x - .38, .02, .1, x + .38, .2, 1.8, .03); g.set(RUBBER, [1.5, 1.5, 1.5]).slab(x - .28, .2, .2, x + .28, .212, 1.75, .003); g.set(STEEL, [1.2, 1.2, 1.2], { rust: .4 }); for (const s of [-1, 1]) g.tube(curve([[x + s * .33, .2, .25], [x + s * .33, 1.1, .2], [x + s * .33, 1.05, .8]], 8), .02, 8); screen(c, x, 1.25, .22, .36, .24, c.r.chance(.3), -.2); g.hit(x, .1, .95, .8, .2, 1.7); g.hit(x, .6, .2, .7, 1.2, .14); c.use('tread', [x, .81, 1.05], { f: [0, 0, -1] }) }
-  },
+  weights,
+  treadmill(c) { for (const x of [-.7, .7]) { treadmill(c, x, screen); c.use('tread', [x, .81, 1.05], { f: [0, 0, -1] }) } },
   stall(c) { // shower stalls
     const { g, r } = c; for (const x of [-.65, .65]) { g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(x - .6, 0, .02, x + .6, .1, 1, .02); g.set(PANEL, [.8, .9, .88], { rust: .5 }); g.slab(x - .64, 0, .02, x - .6, 2, 1, .006); pipe(c, [[x, .9, .08], [x, 2.15, .08], [x, 2.15, .4]], .016, [1.6, 1.6, 1.5]); g.set(STEEL, [1.5, 1.5, 1.4], { rust: .4 }).cyl([x, 2.15, .4], [x, 2.08, .42], .02, .08, 14); valve(c, x, 1.1, .12, .05); if (r.chance(.5)) { g.solid = false; const q = new Rng(hash(c.seed, 226, c.nth || 0, x > 0 ? 1 : 0)); drape(g, x - .57, x - .57 + q.pick([.3, .55, .8, 1.1]), 1.96, .2, .99, q, q.pick([[.8, .82, .74], [.85, .72, .5], [.42, .6, .62], [.8, .5, .42]]), q.chance(.3)); g.solid = true } }
     g.set(PANEL, [.8, .9, .88], { rust: .5 }).slab(1.21, 0, .02, 1.25, 2, 1, .006); g.set(STEEL, [1.3, 1.3, 1.3]).cyl([-1.25, 1.97, .99], [1.25, 1.97, .99], .012); for (const x of [-1.27, .02, 1.23]) g.hit(x, 1, .5, .06, 2, 1); if (r.chance(.4)) c.use('water', [.65, 1.4, .4])
