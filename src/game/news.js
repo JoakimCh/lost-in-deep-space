@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [220, 'Show lights', 'The test panel, under Help, has a box that outlines every light and says why it is on or off, with the light budget and the latest changes. Green is lit, yellow fades in, orange fades out, red has no free place, blue is too far away, purple is in a room that does not count as in view, grey is off'],
   [219, 'Small lights fade', 'Plants, screens and other small lights fade in and out as he walks, instead of jumping. The baked lights are gone again: they were slow'],
   [218, 'Fountains', 'Some fountains in the shopping arcades hold water, and run where there is power. You can drink from them'],
   [216, 'No empty little rooms', 'Small rooms with a door in nearly every wall used to stand empty. Now there is something in the corners, and such a washroom has its toilet and basin'],

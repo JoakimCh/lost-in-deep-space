@@ -171,7 +171,7 @@ export class World {
     const small = L.filter(l => l.v && l.s && l.r <= 5 && l.k < t.reach).sort((a, b) => stay(a) - stay(b)), want = new Set([...mid, ...small.slice(0, n)]), B = L.filter(l => l.f && l.r <= SOFT && l.v && l.s).slice(0, 20 - A.length)
     for (const l of want) if (!l.f && l.s && B.length < n + mid.length) { l.f = l.now ? 1 : 1e-3; B.push(l) } // a room that comes into view has its glows lit already
     for (const l of B) { if (!l.now) l.f = want.has(l) ? Math.min(1, l.f + dt / GLOW) : Math.max(0, l.f - dt / GLOW); l.w = l.f * l.f * (3 - 2 * l.f) * (l.r > 5 ? 1 : Math.min(1, Math.max(0, (t.reach - l.k) / 3))) }
-    const near = new Set([...A, ...B]); this.R.lamps = [...near, ...L.filter(l => !near.has(l)).sort(k)].slice(0, 24); this.R.lamps.near = near.size; this.beyond(p)
+    const near = new Set([...A, ...B]); this.R.lamps = [...near, ...L.filter(l => !near.has(l)).sort(k)].slice(0, 24); this.R.lamps.near = near.size; this.budget = { near, want, all: t.all, lamps: t.lamps, reach: t.reach } /* for lightinfo.js */; this.beyond(p)
   }
   *collidersNear(p, c = this.cur) { const n = c ? [c, ...this.others(c).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
   solid(p, rad, y0, y1, out, room) { // gather AABBs overlapping an expanded box

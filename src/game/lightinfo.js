@@ -1,0 +1,44 @@
+// Test panel, Show lights: an outline round every light with why it is on or off, the light budget, and the latest changes with their reasons.
+// It only reads what World.collectLamps, Renderer.inView and Shade decided for the picture just drawn. Nothing here changes a light.
+import * as THREE from 'three'
+const COL = { on: '#7dff8a', in: '#ffe14d', out: '#ff9d3c', wait: '#ff5a5a', far: '#6cb6ff', off: '#9a9a9a', hid: '#c88cff' }, V = new THREE.Vector3(), H = 60, pct = v => Math.round(v * 100) + '%'
+export class LightInfo {
+  constructor(game) { this.g = game; this.was = new Map(); this.log = []; this.t = 0; this.on = false; try { this.on = localStorage.getItem('erebos.lightinfo') === '1' } catch {} }
+  set(v) { this.on = v; try { localStorage.setItem('erebos.lightinfo', v ? '1' : '0') } catch {} if (!v) { this.el?.remove(); this.el = null; this.was.clear(); this.log.length = 0 } }
+  // [state, reason] of one light
+  state(l, d, near, drawn) {
+    const g = this.g, b = g.w.budget, small = l.r <= 5, q = Math.hypot(l.p[0] - g.pl.p[0], l.p[1] - g.pl.p[1] - 1, l.p[2] - g.pl.p[2]); l.q = q
+    if (l.sense && !l.s) return ['off', 'its sensor sees nobody, or it is dead']
+    if (!l.s) return ['off', g.save.dark?.[d.id] !== undefined ? 'switched off at the door' : 'dead or broken' + (near.has(l) ? ', but takes a place' : '')]
+    if (!g.w.visible.has(d.id)) return ['hid', 'its room does not count as in view']
+    if (q > 30) return ['far', 'over 30 m away']
+    if (near.has(l)) {
+      const skip = !drawn.has(l) ? ', skipped: its reach is outside the picture' : l.wait ? ', dark until its shadow is ready' : ''
+      if (l.r > 7.5 || b.want.has(l)) return l.f < 1 && l.r <= 7.5 ? ['in', 'fading in' + skip] : ['on', (l.w < .99 ? 'dimmed by distance' : l.s >= 1.5 ? 'failing lamp, flickers' : 'lit') + skip]
+      return ['out', small && l.k >= b.reach ? 'fading out: too far' : 'fading out: nearer lights took its place']
+    }
+    if (small && l.k >= b.reach) return ['far', `too far, counts from ${(q - l.k + b.reach).toFixed(0)} m`]
+    return ['wait', b.want.has(l) ? 'chosen, waits for one to fade out' : 'no free place, others are nearer']
+  }
+  draw(dt) {
+    if (!this.on) return; const g = this.g, w = g.w, R = g.R, b = w.budget; if (!b) return; this.t += dt
+    const el = this.el ||= (() => { const e = document.createElement('canvas'); e.id = 'lightinfo'; e.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; g.ui.hud.prepend(e); return e })(), k = Math.min(2, devicePixelRatio || 1), W = innerWidth, T = innerHeight; if (el.width !== Math.round(W * k) || el.height !== Math.round(T * k)) { el.width = Math.round(W * k); el.height = Math.round(T * k) }
+    const x = el.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, T); x.textBaseline = 'top'; x.font = '11px ui-monospace,Menlo,Consolas,monospace'
+    const near = new Set(b.near), drawn = new Set(R.lamps.slice(0, R.lamps.near)), cam = R.camera, L = [], n = { waiting: 0, big: 0, small: 0, out: 0, seen: 0, all: 0 }, now = new Map(); cam.updateMatrixWorld()
+    for (const d of w.rooms.values()) for (const l of d.lampsW) {
+      const [st, why] = this.state(l, d, near, drawn); n.all++; if (w.visible.has(d.id)) n.seen++; if (st === 'wait') n.waiting++; if (st === 'out') n.out++; if (near.has(l) && l.r <= 7.5) n.small++; else if (near.has(l)) n.big++
+      const lit = near.has(l) && l.s ? 1 : 0, old = this.was.get(l); now.set(l, { st, lit }); if (old && (old.lit !== lit || st === 'out' && old.st !== 'out') && l.q < 30) this.log.unshift({ t: this.t, st, s: `${lit && st !== 'out' ? 'ON ' : 'OFF'} ${l.r > 7.5 ? 'ceiling' : 'small'} ${l.q.toFixed(1)} m: ${why}` })
+      if (l.q > 30 || st === 'hid' && l.q > 12) continue; V.set(l.p[0] - R.O[0], l.p[1], l.p[2] - R.O[2]).applyMatrix4(cam.matrixWorldInverse); if (V.z > -.15) continue; const z = -V.z; V.applyMatrix4(cam.projectionMatrix); const X = (V.x * .5 + .5) * W, Y = (.5 - V.y * .5) * T; if (X < -40 || X > W + 40 || Y < -40 || Y > T + 40) continue
+      const h = Math.max(6, Math.min(130, (l.r > 7.5 ? .32 : .18) * cam.projectionMatrix.elements[5] * T / 2 / z)); L.push({ l, st, why, X, Y, h })
+    }
+    this.was = now; if (this.log.length > 7) this.log.length = 7
+    const P = [`LIGHT BUDGET  ${near.size} of ${b.all} places used${n.out ? `, ${n.out} fading out` : ''}`, `ceiling ${n.big} (at most ${b.lamps}), small ${n.small}, no place for ${n.waiting}`, `worked out in this picture: ${drawn.size}`, `small lights count up to about ${b.reach} m, setting: ${R.lit}`, `lights in rooms in view ${n.seen}, loaded ${n.all}`, `power ${pct(R.env.power)}`, ...this.log.map(e => `${(this.t - e.t).toFixed(0).padStart(3)} s ago ${e.s}`)]
+    const phone = W < 700, x0 = 10, pw = Math.min(W - 20, Math.max(...P.map(s => x.measureText(s).width)) + 16), ph = P.length * 14 + 10, y0 = phone ? Math.max(H + 110, T * .24) : T - ph - 90, used = [[x0, y0, x0 + pw, y0 + ph]]
+    L.sort((a, c) => a.l.q - c.l.q); for (const { l, st, why, X, Y, h } of L) {
+      x.strokeStyle = x.fillStyle = COL[st]; x.lineWidth = st === 'on' || st === 'in' ? 2 : 1; x.setLineDash(st === 'hid' ? [2, 4] : st === 'on' || st === 'in' || st === 'out' ? [] : [5, 4]); x.strokeRect(X - h, Y - h, h * 2, h * 2); if (st === 'hid' && l.q > 6) continue
+      const a = `${st === 'on' || st === 'in' ? 'ON' : st === 'out' ? 'GOING' : 'OFF'} ${near.has(l) && l.s ? pct(l.w ?? 1) + ' ' : ''}${l.r > 7.5 ? 'ceiling' : 'small'} ${l.q.toFixed(1)} m, reach ${l.r.toFixed(1)}`, tw = Math.max(x.measureText(a).width, x.measureText(why).width) + 6, bx = Math.max(2, Math.min(W - tw - 2, X - h)), by = [Y + h + 2, Y - h - 30].find(v => v > 2 && v + 28 < T && !used.some(u => bx < u[2] && bx + tw > u[0] && v < u[3] && v + 28 > u[1])); if (by === undefined) continue // no room for the words: the colour says most of it
+      used.push([bx, by, bx + tw, by + 28]); x.fillStyle = 'rgba(6,7,6,.7)'; x.fillRect(bx, by, tw, 28); x.fillStyle = COL[st]; x.fillText(a, bx + 3, by + 2); x.fillText(why, bx + 3, by + 15)
+    }
+    x.setLineDash([]); x.fillStyle = 'rgba(6,7,6,.78)'; x.fillRect(x0, y0, pw, ph); P.forEach((s, i) => { x.fillStyle = i < 1 ? '#fff' : i < 6 ? '#d9d6c8' : COL[this.log[i - 6].st]; x.fillText(s, x0 + 8, y0 + 6 + i * 14, pw - 12) })
+  }
+}
