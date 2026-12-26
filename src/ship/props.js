@@ -3,7 +3,8 @@ import { basin, deskchair, schoolchair } from './home.js'
 import { tank } from './tanks.js'
 import { treadmill, weights } from './gear.js'
 import { sysOf, picture, alive } from './screens.js'
-import { pile, lavatory } from './pile.js'
+import { pile } from './pile.js'
+import { cell } from './cells.js'
 import { M, V, curve, plank } from './geo.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
@@ -414,10 +415,7 @@ export const PROPS = {
     g.hit(0, .5, .4, 2.8, 1.05, .78); g.set(FABRIC, r.pick([[.7, .65, .55], [.35, .4, .5]]), { rust: 0 }).blob(r.r(-1, 1), 1.05, .4, .35, .16, .22, 12, .3, true); if (r.chance(.4)) c.surf([.9, 1.06, .4])
   },
   gunrack: c => ARM.rack(c, text), vests: c => ARM.vests(c, text, body), ammoshelf: c => ARM.rounds(c, text),
-  cell(c) { // bars, a bench, somebody's count of days
-    const { g, r } = c, open = r.chance(.6); g.set(STEEL, [1, .95, .9], { rust: .8 }); for (let x = -1.4; x < 1.45; x += .14) if (!(open && x > .3 && x < 1.1)) g.cyl([x, 0, 1.75], [x, c.H - .1, 1.75], .014, .014, 7, false); for (const y of [.12, 1.2, 2.2]) g.slab(-1.42, y, 1.73, open ? .3 : 1.42, y + .05, 1.77, .006); g.slab(-1.45, 0, .04, -1.41, c.H - .1, 1.77, .01).slab(1.41, 0, .04, 1.45, c.H - .1, 1.77, .01)
-    g.set(PANEL, c.tint2, { rust: .7 }).slab(-1.35, .38, .05, .1, .45, .75, .02); mattress(g, r, -1.32, .06, .45, .1, .08, .72, .95); g.set(FABRIC, [.62, .58, .5], { rust: 0, grow: .3 }); pillow(g, r, -1.08, .53, .4, 1.5708 + r.r(-.3, .3), .5, .34, .09); if (r.chance(.6)) folded(g, r, -.18, .54, .4, .36, .44); g.hit(-.62, .25, .4, 1.45, .5, .7); g.hit(open ? -.57 : 0, 1.1, 1.75, open ? 1.75 : 2.85, 2.2, .08); if (open) g.hit(1.28, 1.1, 1.75, .3, 2.2, .08); for (const x of [-1.43, 1.43]) g.hit(x, 1.1, .9, .06, 2.2, 1.7); lavatory(c, .72); if (r.chance(.5)) { g.push().move(.2, .1, .03).pop(); c.use('tally', [.6, 1.4, .1]) } if (r.chance(.4)) c.surf([-.6, .57, .4])
-  },
+  cell,
   drawers(c) { // morgue wall
     const { g, r } = c; for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const x = -1.05 + i * .7, y = .12 + j * .68, out = r.chance(.12) ? r.r(.5, 1.3) : 0; g.set(STEEL, [1.5, 1.55, 1.55], { rust: .3 }).slab(x - .33, y, .04 + out, x + .33, y + .63, .1 + out, .012); g.set(STEEL, DARK).slab(x - .1, y + .34, .1 + out, x + .1, y + .37, .15 + out, .006); g.set(PAPER, [1, .95, .8], { ex: 2, rust: 0 }).slab(x - .08, y + .45, .1 + out, x + .08, y + .54, .104 + out, .001); if (out) { g.set(STEEL, [1.2, 1.2, 1.2]).slab(x - .28, y + .1, .1, x + .28, y + .14, out + .04, .005); g.set(FABRIC, [.8, .8, .76], { rust: 0 }).blob(x, y + .16, out / 2 + .05, .22, .12, out / 2, 12, .08, true); g.hit(x, y + .3, out / 2, .6, .6, out) } }
     g.hit(0, 1.1, .05, 2.8, 2.1, .12); if (r.chance(.4)) c.use('pod', [0, 1.3, .3])

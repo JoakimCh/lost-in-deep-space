@@ -1,5 +1,6 @@
 // The town: where people went when they were not at work. Same kit as odd.js.
 import { coffee, counter, pie } from './diner.js'
+import { bench, lantern } from './lookout.js'
 import { M } from './geo.js'
 import { PROPS, cable, drape } from './props.js'
 import { text } from './signs.js'
@@ -61,7 +62,8 @@ export const TOWN = {
       const y = .5; shopWindow(c, new Rng(hash(k.room.seed, 234, i)), s); c.surf([r.r(-.8, .8), y + .02, .62])
       g.set(PANEL, [1, .95, .8], O).slab(-1.5, 4.15, 0, 1.5, 4.3, 1.1, .03); g.set(STEEL, [1.2, 1, .6], NEAT); for (const h of [.5, 1]) g.cyl([-1.5, 4.3 + h, 1.05], [1.5, 4.3 + h, 1.05], .022, .022, 7); for (let x = -1.5; x < 1.6; x += .5) g.cyl([x, 4.3, 1.05], [x, 5.3, 1.05], .014, .014, 6) })
     const x = W / 2, z = D / 2, R = Math.min(1.7, Math.min(W, D) * .16); g.set(CERAMIC, [.9, .86, .76], O).lathe(x, 0, z, [[R, 0], [R + .08, .1], [R + .02, .42], [R + .1, .5], [R - .22, .5], [R - .25, .3], [0, .3]], 36); const dry = r.chance(.6); if (dry) { g.set(DIRT, [1, 1, 1], O).blob(x, .28, z, R - .25, .16, R - .25, 18, .1, true); for (let i = 0; i < 16; i++) { const a = r.r(0, 6.28), q = Math.sqrt(r.f()) * (R - .4); c.plant([x + Math.cos(a) * q, .4, z + Math.sin(a) * q], r.r(.35, .9)) } } else { g.set(STEEL, [.5, .9, .75], O).lathe(x, .3, z, [[.3, 0], [.12, .3], [.12, .9], [.7, 1.1], [.72, 1.15], [.1, 1.1], [.08, 1.6], [.34, 1.7], [0, 1.72]], 28); c.use('look', [x, .8, z], { what: 'fountain', label: 'The fountain' }) } g.hit(x, .25, z, R * 1.75, .5, R * 1.75); g.hit(x, .25, z, R * 2.1, .5, R * .8); g.hit(x, .25, z, R * .8, .5, R * 2.1)
-    for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785, q = R + 1.5; if (x + Math.cos(a) * q < 2.6 || z + Math.sin(a) * q < 2.6) continue; g.push().move(x + Math.cos(a) * q, 0, z + Math.sin(a) * q).rotY(-a + 1.5708); g.set(TIMBER, [1.4, .95, .6], O); for (let j = 0; j < 4; j++) g.slab(-.75, .42, -.22 + j * .12, .75, .45, -.12 + j * .12, .006); g.set(STEEL, [.4, .4, .4], O); for (const s of [-.6, .6]) g.slab(s - .03, 0, -.2, s + .03, .42, .2, .01); g.hit(0, .22, 0, 1.3, .45, .5); g.pop() }
+    for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785, q = R + 1.5; if (x + Math.cos(a) * q < 2.6 || z + Math.sin(a) * q < 2.6) continue; g.push().move(x + Math.cos(a) * q, 0, z + Math.sin(a) * q).rotY(-a + 1.5708); bench(c, 1.6, 'arcade'); g.pop() }
+    { const q = new Rng(hash(k.room.seed, 279)), v = W >= D, lit = q.chance(.85) ? q.pick([-1, 1]) : 0; for (const e of [-1, 1]) { g.push().move(x + (v ? e * (R + .75) : 0), 0, z + (v ? 0 : e * (R + .75))); lantern(c, e === lit ? 1 : 0); g.pop() } }
     const m = Math.max(1, Math.round(Math.max(W, D) / 7)); for (let i = 0; i < m; i++) { const f = (i + .5) / m, p = W >= D ? [W * f, z] : [x, D * f], s = c.lampState(.7); g.solid = false; g.set(STEEL, [1.2, 1, .6], NEAT).cyl([p[0], 5.4, p[1]], [p[0], H, p[1]], .012, .012, 6, false); g.set(LAMP, s ? [1, .82, .58] : [.09, .09, .09], { ex: s }); for (let j = 0; j < 6; j++) g.blob(p[0] + Math.cos(j * 1.047) * .4, 5.4, p[1] + Math.sin(j * 1.047) * .4, .11, .11, .11, 12, 0); g.solid = true; if (s) c.lamp([p[0], 5.1, p[1]], [3, 2.4, 1.6], s, 14) }
   }
 }
