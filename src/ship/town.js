@@ -31,7 +31,7 @@ export const TOWN = {
     for (let i = 0; i < n; i++) { const x = a + .4 + i * .8; if (r.chance(.12)) continue; g.set(STEEL, [1.4, 1.4, 1.4], NEAT).cyl([x, 0, z - .85], [x, .03, z - .85], .2, .18, 20).cyl([x, 0, z - .85], [x, .66, z - .85], .035, .035, 10).cyl([x, .64, z - .85], [x, .68, z - .85], .19, .19, 20); g.set(CERAMIC, col.map(v => v * 1.3), VINYL).lathe(x, .675, z - .85, [[.185, 0], [.2, .02], [.2, .045], [.18, .075], [.12, .087], [0, .08 - r.r(0, .02)]], 22); g.hit(x, .38, z - .85, .32, .76, .32) }
     coffee(c, a + .65, 1.043, z + .08, r.pick(['MAMA ODE', 'STRONG', 'FRESH TODAY'])); g.set(CERAMIC, [.12, .06, .03], { rust: 0 }).cyl([a + .42, 1.09, z - .22], [a + .42, 1.25, z - .22], .07, .08, 16).cyl([a + .78, 1.09, z - .22], [a + .78, 1.25, z - .22], .07, .08, 16); c.use('look', [a + .6, 1.4, z - .3], { what: 'coffee', label: 'The coffee machine' })
     pie(g, b - .7, 1.043, z - .05, r); for (let i = 0; i < n; i += 2) { g.set(CERAMIC, r.pick([[1.4, 1.35, 1.2], [.5, .12, .08]]), NEAT).lathe(a + 1.5 + i * .5, 1.05, z - .2 + r.r(0, .1), [[0, .004], [.034, .003], [.04, .09], [.037, .092], [.034, .014], [0, .012]], 12) } c.surf([L / 2, 1.06, z]); c.surf([b - 1.2, 1.06, z + .1])
-    for (let x = a + .6; x < b; x += 1.7) pendant(k, x, 2.1, z - .1, warm); g.pop(); let i = 0
+    for (let x = a + .9; x < b; x += 2.5) pendant(k, x, 2.1, z - .1, warm); g.pop(); let i = 0
     k.each(u => { const t = i++
       if (t === 0) { const s = c.lampState(.95); neon(k, r.pick(['THE LONG NIGHT', 'STARLIGHT', 'AFTER WATCH', 'EGGS ALL DAY', 'MAMA ODE']), 0, 2.35, .03, .36, r.pick(NEON), s) }
       if (t === 2) { // jukebox

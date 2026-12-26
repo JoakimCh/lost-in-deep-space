@@ -492,13 +492,13 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     for (let z = 4; z < D; z += 8) { ceilingLamp(W / 2, z, .6, 3.3) } for (let i = 0; i < 40; i++) { const s = r.chance(.5) ? x0 : x1; vine([s, r.chance(.5) ? 3.35 : -.3, r.r(0, D)], r.r(.4, 2.4)) } for (let i = 0; i < 26; i++) { const s = r.chance(.5) ? x0 + r.r(.1, .4) : x1 - r.r(.1, .4); plant([s, 0, r.r(0, D)], r.r(.2, .6)) }
   }
-  function ceilingLamp(x, z, p, y = H - (big ? .4 : .15)) {
+  function ceilingLamp(x, z, p, y = H - (big ? .4 : .15), f = 1) {
     let col = LAMPCOL[r.pick(st[2])], s = c.lampState(p); const h = hashf(room.seed, lampN++, 61)
     if (mood === 'amber' && h < .9) col = LAMPCOL.sodium; if (mood === 'bright') { col = LAMPCOL.cold; if (h < .85) s = 1 } if (!live) { if (mood === 'alarm') { col = LAMPCOL.red; s = h < .5 ? 1 : 0 } else if (mood === 'dying') s = s && h < .8 ? 2 + Math.floor(h * 300) : s; else if (mood === 'dark') s = h < .1 ? s : 0 } if (room.den) s = 0
     const dead = [.09, .085, .08], q = big ? 4.5 : 1; g.push().move(x, y, z); if (room.along === 'z' || (!room.along && D > W)) g.rotY(1.5708); if (r.chance(.15) && !big) g.rotZ(r.r(.1, .5)).move(0, -.1, 0)
     const type = r.i(0, 2); g.solid = false
     if (lin && !corr && !big && !isLift) fitting(g, lin, s, s ? col : dead); else if (type < 2) { g.set(PANEL, [.9, .9, .85], { rust: .6 }).slab(-.65, -.05, -.12, .65, .03, .12, .012); for (const k of [-.055, .055]) g.set(LAMP, s ? col : dead, { ex: s }).cyl([-.6, -.075, k], [.6, -.075, k], .019, .019, 10); g.set(STEEL, [1, 1, 1]); for (const k of [-.62, .62]) g.slab(k - .02, -.1, -.09, k + .02, -.04, .09, .004) } else { g.set(STEEL, [.9, .85, .8], { rust: .8 }).lathe(0, -.06, 0, [[.05, 0], [.16, 0], [.15, .05], [.06, .1], [0, .1]], 18); g.set(LAMP, s ? col : dead, { ex: s }).blob(0, -.1, 0, .085, .09, .085, 14, 0); g.set(STEEL, [.8, .8, .8], { rust: .7 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; g.tube(curve([[Math.cos(a) * .13, -.06, Math.sin(a) * .13], [Math.cos(a) * .12, -.17, Math.sin(a) * .12], [0, -.21, 0]], 6), .005, 5) } }
-    c.lamp([0, -.22, 0], col.map(v => v * q), s, big ? 16 : 9); g.solid = true; g.pop()
+    c.lamp([0, -.22, 0], col.map(v => v * q * f), s, big ? 16 : 9 * (.6 + .4 * f)); g.solid = true; g.pop()
   }
 
   function furnish() {
@@ -536,7 +536,12 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       const col = LAMPCOL[st[2][0]]; for (let z = 4; z < D - 2; z += 4) for (let x = 4; x < W - 2; x += 4) { const y = 3 + r.r(-.05, .05), s = c.lampState(.7), a = r.chance(.12) ? r.r(-.3, .3) : 0; g.solid = false; g.set(STEEL, [.6, .6, .6], { rust: .6 }).cyl([x, y + .3, z], [x + a, H, z], .012, .012, 6, false); g.set(PANEL, accent, { rust: .6 }).lathe(x, y, z, [[.42, 0], [.4, .05], [.14, .24], [.05, .32], [0, .32]], 26); g.set(PANEL, [1.1, 1.05, .95], { rust: .2 }).lathe(x, y - .004, z, [[0, .24], [.12, .23], [.39, .04], [.42, 0]], 26); g.set(LAMP, s ? col : [.09, .085, .08], { ex: s }).blob(x, y + .1, z, .07, .08, .07, 12, 0); g.solid = true; if ((x + z) % 8 === 0) c.lamp([x, y - .12, z], col.map(v => v * 1.6), s, 9) }
       const long = W >= D ? ['z0', 'z1'] : ['x0', 'x1']; for (const s of long) inWall(s, len => { text(g, ROOMNAME[room.type], len / 2, 6.9, T + .1, 1, wallTint.map(v => v * .45), { width: 7 }); g.solid = false; for (let u = 3; u < len - 2; u += 4) if (!r.chance(.25) && Math.abs(u - len / 2) > 4.2) { const h = r.r(2.2, 3), t = r.chance(.5) ? district.col.map(v => .15 + v * 2) : [.8, .74, .6]; g.set(FABRIC, t, { rust: 0 }); for (let i = 0; i < 6; i++) g.slab(u - .6 + i * .2, 7.4 - h + r.r(0, .25), T + .12 + (i % 2) * .03, u - .4 + i * .2, 7.4, T + .135 + (i % 2) * .03, .004); g.set(STEEL, [1, 1, 1]).cyl([u - .7, 7.42, T + .14], [u + .7, 7.42, T + .14], .02, .02, 8) } g.solid = true })
     }
-    const step = big ? 6 : corr ? 5 : 4.4; let any = false; for (let z = Math.min(D / 2, step / 2); z < D; z += step) for (let x = Math.min(W / 2, step / 2); x < W; x += step) { ceilingLamp(Math.min(x, W - 1), Math.min(z, D - 1), room.type === 'garden' || room.type === 'machinehall' ? .85 : lit < .12 ? .1 : .62) }
+    const often = room.type === 'garden' || room.type === 'machinehall' ? .85 : lit < .12 ? .1 : .62
+    if (big || corr) { const step = big ? 6 : 5; for (let z = Math.min(D / 2, step / 2); z < D; z += step) for (let x = Math.min(W / 2, step / 2); x < W; x += step) ceilingLamp(Math.min(x, W - 1), Math.min(z, D - 1), often) }
+    else { // four at the most, evenly spread and stronger the more floor each has: every lamp costs every surface in the room about half a millisecond
+      const X = W >= D, [L, Q] = X ? [W, D] : [D, W]; let n = Math.ceil(L / 7), m = Math.ceil(Q / 7); if (n * m > 4) [n, m] = Q <= 8 ? [Math.min(4, Math.ceil(L / 5)), 1] : [2, 2]
+      const f = Math.min(1.7, Math.max(1, (L * Q / n / m / 16) ** .7)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const u = L * (i + .5) / n, v = Q * (j + .5) / m; ceilingLamp(X ? u : v, X ? v : u, often, undefined, f) }
+    }
     debris(); grow(1)
   }
   function debris() {
