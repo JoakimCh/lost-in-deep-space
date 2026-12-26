@@ -76,7 +76,7 @@ function calmly(nodes, R) { const ask = nodes.needsRefresh; nodes.needsRefresh =
 class DepthFirst extends THREE.StandardDrawingPipeline {
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
     if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
-    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.runs.length && geo.rare) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
+    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length) many(o.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
     if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
     super.pushRenderItem(list, o, geo, mat, order, z, group, clip)
   }

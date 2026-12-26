@@ -155,13 +155,15 @@ export class World {
   }
   // The runs of triangles in a room that can show up inside this part of the screen. Small gaps are drawn along, so there are never many runs.
   trim(m, r, v, key = 'runs') {
-    const B = m.boxes, p = m.position, e = .02, E = [r[0] - e, r[1] - e, r[2] + e, r[3] + e], Q = this.planes ||= new Float64Array(20), R = this.runs ||= [], end = m.geometry.index.count, n = BLOCK * 3
+    const B = m.boxes, F = m.fine, p = m.position, e = .02, E = [r[0] - e, r[1] - e, r[2] + e, r[3] + e], Q = this.planes ||= new Float64Array(20), R = this.runs ||= [], I = m.geometry.index.count, n = BLOCK * 3, f = FINE * 3, K = BLOCK / FINE, gap = 64 * 3
     for (let k = 0; k < 5; k++) { const a = k & 1, s = k < 2 ? 1 : -1; for (let i = 0; i < 4; i++) Q[k * 4 + i] = k === 4 ? v[i * 4 + 3] : s * (v[i * 4 + a] - E[k] * v[i * 4 + 3]) } for (let k = 0; k < 20; k += 4) Q[k + 3] += Q[k] * p.x + Q[k + 1] * p.y + Q[k + 2] * p.z
-    let c = 0, was = -9; for (let b = 0, i = 0; b < B.length; b += 6, i++) {
-      let on = true; for (let k = 0; k < 20; k += 4) if (Q[k] * B[b + (Q[k] > 0 ? 3 : 0)] + Q[k + 1] * B[b + (Q[k + 1] > 0 ? 4 : 1)] + Q[k + 2] * B[b + (Q[k + 2] > 0 ? 5 : 2)] + Q[k + 3] < 0) { on = false; break }
-      if (!on) continue; if (was === i - 1) R[c - 1].count += n; else { const q = R[c] ||= {}; q.start = i * n; q.count = n; c++ } was = i }
-    while (c > 8) { let k = 1, b = 1e9; for (let i = 1; i < c; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.push(...R.splice(k, 1)); c-- }
-    const O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) { const q = O[i] ||= { start: 0, count: 0, materialIndex: 0, more: null }; q.start = R[i].start; q.count = Math.min(R[i].count, end - R[i].start) }
+    // 0: a box outside one of the five planes, 2: inside all of them, 1: across
+    const inside = (B, b) => { let all = 2; for (let k = 0; k < 20; k += 4) { const x = Q[k], y = Q[k + 1], z = Q[k + 2], w = Q[k + 3]; if (x * B[b + (x > 0 ? 3 : 0)] + y * B[b + (y > 0 ? 4 : 1)] + z * B[b + (z > 0 ? 5 : 2)] + w < 0) return 0; if (all === 2 && x * B[b + (x > 0 ? 0 : 3)] + y * B[b + (y > 0 ? 1 : 4)] + z * B[b + (z > 0 ? 2 : 5)] + w < 0) all = 1 } return all }
+    let c = 0; const add = (s, l) => { const q = R[c - 1]; if (c && s - q.start - q.count <= gap) q.count = s + l - q.start; else { const q = R[c] ||= {}; q.start = s; q.count = l; c++ } }
+    for (let b = 0, i = 0; b < B.length; b += 6, i++) { const q = inside(B, b); if (q === 2) add(i * n, n); else if (q) for (let j = i * K, l = Math.min(j + K, F.length / 6); j < l; j++) if (inside(F, j * 6)) add(j * f, f) } // blocks of 256 triangles, and where the edge of the picture runs through one, its pieces of 32
+    while (c > 24) { let k = 1, b = 1e9; for (let i = 1; i < c; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.push(...R.splice(k, 1)); c-- }
+    const put = (O, i, s, e) => { const q = O[i] ||= { start: 0, count: 0, materialIndex: 0, more: null }; q.start = s; q.count = e - s }, O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) put(O, i, R[i].start, Math.min(R[i].start + R[i].count, I))
+    if (key === 'runs' && m.geometry.rare) { const X = m.rare ||= []; let k = 0; for (const q of m.geometry.rare) for (const o of O) { const a = Math.max(q.start, o.start), b = Math.min(q.start + q.count, o.start + o.count); if (b > a) put(X, k++, a, b) } X.length = k } // the few surfaces that are drawn once more in full, as far as they are in view
   }
   // Rooms in view that reach past the light grid: how bright they are at the near and the far end of that piece, from their own lamps. What a lamp gives fades along the room, and a little less than a third comes back from the walls each time
   beyond(p) {
