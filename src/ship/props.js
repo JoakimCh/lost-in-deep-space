@@ -2,6 +2,7 @@
 import { basin, deskchair, schoolchair } from './home.js'
 import { tank } from './tanks.js'
 import { desk } from './desk.js'
+import { couch } from './ward.js'
 import { carton } from './carton.js'
 import { workbench } from './tools.js'
 import { bookcase, pew } from './joiner.js'
@@ -150,7 +151,7 @@ export function towel(g, x, y, z, s, q, tint, L = q.r(.62, .86)) {
 // A curtain on a rod from x0 to x1: rings, even pleats at the top that loosen on the way down; 'torn' has lost some of its rings at one end
 export function drape(g, x0, x1, top, low, z, q, tint, torn, n = Math.max(4, Math.round(5 + (x1 - x0) * 5))) {
   const ph = q.r(0, 6), W = x1 - x0, amp = Math.min(.05, .16 / W * .16 + .018), sag = u => torn ? Math.max(0, u - .55) ** 2 * 1.5 : 0
-  g.set(FABRIC, tint, { rust: .25, grow: .35 }); const F = (u, v) => { const a = u * n * 6.283 + ph + Math.sin(u * 5 + ph) * v * 1.3, k = amp * (.55 + v * .75); return [x0 + W * (u + Math.sin(a * .5 + 1) * .01 * v) + Math.cos(a) * k * .35, top - .03 - sag(u) - (top - low - .03) * v * (1 - .012 * Math.sin(a + 1)) + sag(u) * v * .8, z + Math.sin(a) * k + v * v * .02 * Math.sin(u * 7 + ph)] }; const N = Math.min(72, n * 8); g.sheet(N, 10, F, W).sheet(N, 10, (u, v) => { const p = F(1 - u, v); return [p[0], p[1], p[2] - .002] }, W) // both sides of it
+  g.set(FABRIC, tint, { rust: .25, grow: .35 }); const F = (u, v) => { const a = u * n * 6.283 + ph + Math.sin(u * 5 + ph) * v * 1.3, k = amp * (.55 + v * .75); return [x0 + W * (u + Math.sin(a * .5 + 1) * .01 * v) + Math.cos(a) * k * .35, top - .03 - sag(u) - (top - low - .03) * v * (1 - .012 * Math.sin(a + 1)) + sag(u) * v * .8, z + Math.sin(a) * k + v * v * .02 * Math.sin(u * 7 + ph)] }; const N = Math.min(72, n * 8), n0 = g.n; g.sheet(N, 10, F, W).sheet(N, 10, (u, v) => { const p = F(1 - u, v); return [p[0], p[1], p[2] - .002] }, W).weave(n0, 3, 3 * (top - low) / W) // both sides of it
   g.set(STEEL, [1.4, 1.4, 1.35], { rust: .3 }); for (let i = 0; i <= n; i++) { const x = x0 + W * i / n; if (torn && i / n > .6 && i < n) continue; g.tube(Array.from({ length: 9 }, (_, k) => [x, top + .006 + Math.cos(k * .7854) * .022, z + Math.sin(k * .7854) * .022]), .0028, 4) }
 }
 export const PROPS = {
@@ -235,14 +236,7 @@ export const PROPS = {
     g.set(PAPER, [1, .9, .7], { ex: 1 }).slab(.2, 1, .02, .42, 1.3, .025, .001)
   },
   medbed(c) {
-    const { g, r } = c; g.push().move(0, 0, 1.1)
-    g.set(PANEL, BONE, { rust: .35 }).slab(-.35, 0, -.5, .35, .5, .5, .05); g.slab(-.42, .5, -.95, .42, .62, .95, .05); g.set(CERAMIC, [.62, .82, .76], { rust: 0, grow: .12, ex: 4 }).push().move(0, .615, 0); cushion(g, r, .74, .09, 1.82, { sag: .02, crown: .008, nu: 12, nv: 16, split: .2 }); g.pop()
-    g.push().move(0, .7, -.65).rotX(-.5); g.box(0, .05, 0, .7, .1, .5, .04); g.solid = false; g.set(FABRIC, [1, .97, .9], { grow: .25 }); pillow(g, r, 0, .095, 0, r.r(-.2, .2), .5, .34, .1); g.pop(); g.push().move(0, 0, 0).rotY(-Math.PI / 2); blanket(g, r, () => .7, r.r(-.3, .1), .88, -.37, .37, { drop: .24, heap: r.chance(.4) ? .8 : 0, colour: r.pick([[.8, .78, .7], [.55, .72, .68], [.62, .68, .76]]) }); g.pop(); g.solid = true; g.hit(0, .4, 0, .85, .8, 1.9)
-    g.set(STEEL, [1.2, 1.2, 1.2], { rust: .4 }).cyl([-.7, 0, -.7], [-.7, 1.9, -.7], .015, .015, 8); g.set(GLOW, [.16, .1, .03]).blob(-.7, 1.65, -.64, .07, .13, .03, 8, .05); cable(c, [-.7, 1.5, -.64], [-.3, .75, -.2], .25, .004, [9, 8, 6])
-    g.pop()
-    // articulated lamp arm
-    g.solid = false; g.set(PANEL, BONE, { rust: .4 }).cyl([.7, c.H, .5], [.7, 2.2, .5], .04); g.cyl([.7, 2.2, .5], [.2, 2, 1.1], .03); g.lathe(.2, 1.86, 1.1, [[.25, 0], [.27, .02], [.2, .12], [.05, .16], [0, .16]], 20)
-    const s = c.lampState(); g.set(LAMP, s ? [1, .95, .8] : [.1, .1, .1], { ex: s }).cyl([.2, 1.862, 1.1], [.2, 1.858, 1.1], .22, .2, 20); if (s) c.lamp([.2, 1.72, 1.1], [1, .95, .85], s, 6); g.solid = true
+    const { r } = c; couch(c)
     screen(c, -1.1, 1.5, .4, .34, .26, r.chance(.5)); if (r.chance(.6)) c.surf([-.1, .73, 1.4])
   },
   toolchest(c) { // steel drawers on a plinth, a wooden top with a vice, what is used most on hooks above
