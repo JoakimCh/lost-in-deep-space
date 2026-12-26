@@ -190,3 +190,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Store goods: `src/ship/goods.js` (sacks, rolls, tins, tarp), wall pieces for `storage`. Positions in `sides[s]` (doors) are measured along the wall inside `inWall(s)`, never in room coordinates: compare `u` with `h.u` of the same side.
 - A smooth cloth's `uv` runs 0-1 over the whole sheet: multiply it (about 3 per metre), or the weave is as coarse as a net.
 - Lift cab: `src/ship/cab.js`, everything from the seed of the shaft (stream 255), nothing from the deck; its dirt is pinned too (`userData.rest`). `c.turning(..., 'z', 'deck')` is the dial's hand: `World.deck` while the lift moves, otherwise the room's own deck (`needle`).
+- Washing machines: `src/ship/washer.js`. A front with a real hole in it is one `sheet` running from the circle out to the edge and back along the sides.
+- Steam in the fog: each depth layer looks at the point nearest the jet within its own thickness (`q0` to `q` in `FOG`), or a thin jet falls between two layers and shows as separate white balls. Anything else thin in the fog needs the same.
