@@ -65,7 +65,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   workshop: [TREAD, PANEL, ['warm', 'cold'], { workbench: 5, shelf: 2, lockers: 1, crates: 2, breaker: 1 }, { table: 1, crates: 1 }],
   control: [PANEL, PANEL, ['green', 'cold', 'red'], { console: 6, rack: 3, terminal: 1 }, { holo: 1 }],
   server: [GRATE, STEEL, ['cold', 'green', 'red'], { airbox: 1.2, rack: 7, console: 1, breaker: 1 }, { rack: 3 }],
-  hydro: [GRATE, PANEL, ['cold', 'green', 'warm'], { hydro: 7, tank: 1, water: 1, pipes: 1 }, { hydro2: 3 }],
+  hydro: [TILE, PANEL, ['cold', 'green', 'warm'], { hydro: 7, tank: 1, water: 1, pipes: 1 }, { hydro2: 3 }],
   ladder: [GRATE, STEEL, ['red', 'sodium', 'green'], {}, {}],
   overlook: [TREAD, PANEL, ['sodium', 'warm'], { sofa: 2, eggs: 2, mural: 1, crates: .5, console: .3 }, {}],
   observation: [PANEL, PANEL, ['sodium', 'green'], { sofa: 2, eggs: 2, console: 1, bookshelf: .5 }, {}],
@@ -247,7 +247,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const plates = [], nooks = [], slots = [] // free wall positions for props
   const duo = !lin && st[1] !== TILE && !['hearth', 'freezer', 'lift', 'den', 'quiet', 'core', 'cryo', 'drift', 'arbor', 'garden'].includes(room.type) && !room.den && !home ? DUO[hash(corr ? hash(sx, room.cy, sz, 42) : room.seed, 117) % DUO.length] : null // gloss paint to the shoulder, cream above it
   const over = duo ? [PANEL, duo[1]] : !lin ? [PANEL, wallTint] : lin.timber && (lin.kind !== 'papered' || lin.flip) ? [M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood] : [PANEL, [1.05, 1, .88]] // above the doors
-  const tr = new Rng(hash(room.seed, 119)), TILED = st[0] === TILE ? { floor: tr.pick([[.9, .92, .9], [.9, .92, .9], [.95, .5, .34], [.5, .72, .62], [.52, .64, .78], [.9, .82, .62]]), ex: tr.pick([0, 1, 1, 2, 2, 3]), wall: tr.pick([[1, 1, 1], [1, 1, 1], [.74, .95, .84], [.76, .9, 1], [1.05, .97, .78], [1.05, .82, .78]]) } : null // each washroom had its own tiler
+  const tr = new Rng(hash(room.seed, 119)), TILED = st[0] === TILE ? { floor: tr.pick([[.9, .92, .9], [.9, .92, .9], [.95, .5, .34], [.5, .72, .62], [.52, .64, .78], [.9, .82, .62]]), ex: tr.pick([0, 1, 1, 2, 2, 3]), wall: tr.pick([[1, 1, 1], [1, 1, 1], [.74, .95, .84], [.76, .9, 1], [1.05, .97, .78], [1.05, .82, .78]]) } : null; if (room.type === 'hydro') { TILED.floor = tr.pick([[.62, .3, .2], [.5, .56, .5], [.72, .66, .52], [.4, .44, .46]]); TILED.ex = 0 } // each washroom had its own tiler; grow bays were done in plain quarry tiles
   function wall(side) {
     inWall(side, len => {
       const hs = sides[side].sort((a, b) => a.u - b.u); let u = 0; const segs = []
@@ -372,7 +372,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   // floor and ceiling
   const laid = corr && !wet && condName !== 'foul' ? underfoot(lin) : null
   // Overgrown, but not a lawn: moss comes in from the walls and lies in patches, some rooms far gone and some hardly touched. The floor is cut into squares of a metre to carry that
-  const patchy = (condName === 'green' || condName === 'foul') && !['garden', 'arbor', 'hydro'].includes(room.type), floor0 = g.n, mr = new Rng(hash(room.seed, 233)), lush = mr.f(), ph = [mr.f() * 9, mr.f() * 9, mr.f() * 9]
+  const patchy = (condName === 'green' || condName === 'foul') && !['garden', 'arbor'].includes(room.type), floor0 = g.n, mr = new Rng(hash(room.seed, 233)), lush = mr.f(), ph = [mr.f() * 9, mr.f() * 9, mr.f() * 9]
   const wallGrow = (lin ? { papered: .5, tiled: .5, moulded: .3 }[lin.kind] ?? .35 : .5) * cond.grow, reach = Math.min(4, Math.min(W, D) * .32), shows = (q, G) => 2 * q * (G + Math.max(q - .52, 0) * 1.5) // as gr in uber()
   const plate = big && [STEEL, TREAD, GRATE].includes(st[0]) ? .35 : 1 // the open deck of a big hall is bare steel: it rusts, there is little for moss to hold on to
   const mossAt = (x, z) => { // t is how much shows (0 bare, .3 half covered, .7 all green). Beside a wall it is what the foot of that wall has, so the two meet without an edge, and from there it thins out into patches
