@@ -70,9 +70,13 @@ export class World {
     const wp = p => [p[0] + x[0], p[1] + x[1], p[2] + x[2]]; for (const u of d.uses) { u.w = wp(u.p); u.room = d } for (const u of d.items) { u.w = wp(u.p); u.room = d; u.key = d.id + ':' + u.n } d.holesW = d.holes.map(wp)
     for (const t of d.turns) { t.mesh = new THREE.Mesh(toGeometry(t.geo), this.R.mat); t.geo = null; t.mesh.position.set(d.org[0] + t.p[0] - O[0], d.org[1] + t.p[1], d.org[2] + t.p[2] - O[2]); t.mesh.visible = false; this.group.add(t.mesh) }
     if (d.wet) { d.water = new THREE.Mesh(toGeometry(d.skin), this.R.mat); d.water.userData.fixed = 1; d.skin = null; this.group.add(d.water); this.float(d) }
-    this.rooms.set(d.id, d); this.R.light.writeRoom(d, null, !this.visible.size || this.visible.has(d.id)); for (const k of [...doorsOf(room), ...panesOf(room)]) this.addDoor(k); for (const f of this.listeners) f('load', d)
+    this.rooms.set(d.id, d); this.R.light.writeRoom(d, null, !this.visible.size || this.visible.has(d.id)); for (const k of [...doorsOf(room), ...panesOf(room)]) this.addDoor(k); this.walls(d); for (const f of this.listeners) f('load', d)
   }
   remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); for (const t of d.turns) { this.group.remove(t.mesh); t.mesh.geometry.dispose() } if (d.water) { this.group.remove(d.water); d.water.geometry.dispose() } this.rooms.delete(id); for (const k of [...doorsOf(d.room), ...panesOf(d.room)]) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
+  walls(d) { // where the walls of a room stand and the openings in them, so that its lamps do not shine on the edges of the room next door (shade.js). A side open to space or the Hollow has no wall
+    const q = d.room, x = d.org; if (q.type === 'bridge') return; const lo = [x[0], x[1], x[2]], hi = [x[0] + d.size[0], x[1], x[2] + d.size[2]]; if (q.open === 'z0') lo[2] -= 99; if (q.open === 'z1') hi[2] += 99
+    d.lo.walls = { lo, hi, holes: [...doorsOf(q), ...panesOf(q)].map(k => this.doors.get(k.key)).filter(Boolean).map(o => { const a = o.w / 2 + .25, x = o.ax === 'x'; return [o.p[0] - (x ? 1.2 : a), o.p[1] - .6, o.p[2] - (x ? a : 1.2), o.p[0] + (x ? 1.2 : a), o.p[1] + o.h + (o.kind === 'pane' ? 1.5 : .35), o.p[2] + (x ? a : 1.2)] }) }
+  }
   addDoor(k) {
     if (this.doors.has(k.key)) { this.stamp(this.doors.get(k.key)); return }
     const [w, h] = holeSize(k.kind, k.big), ax = k.a[0] !== k.b[0] ? 'x' : 'z', y = k.a[1] * DECK, p = ax === 'x' ? [Math.max(k.a[0], k.b[0]) * CELL, y, (k.a[2] + .5) * CELL] : [(k.a[0] + .5) * CELL, y, Math.max(k.a[2], k.b[2]) * CELL]

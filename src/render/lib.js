@@ -292,7 +292,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
     let k = ${LAMP0} + i * 4; let lo4 = gl(k + 2); let lo = lo4.xyz; let hi4 = gl(k + 3); let hi = hi4.xyz; if (hi4.w <= 0. || any(wp < lo) || any(wp > hi)) { continue; }
     let l0 = gl(k); let l1 = gl(k + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r = l1.w; if (d2 > r * r) { continue; }
     let L = d * inverseSqrt(d2); let nl = dot(N, L); let tr = trans * max(-nl, 0.) * .6; if (nl <= 0. && tr <= 0.) { continue; }
-    let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * hi4.w * w * w / (d2 + .12); let sn = vec3f(textureDimensions(shade)) / vec3f(1., 1., ${SLOTS}.); let sq = clamp((wp + N0 * .3 - lo) / (hi - lo) * sn, vec3f(.5), sn - .5); E *= mix(1., textureSampleLevel(shade, Vs, (sq + vec3f(0., 0., lo4.w * sn.z)) / vec3f(textureDimensions(shade)), 0.).r, win); // its shadow, remembered (shade.js). Outside the window the voxels repeat
+    let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * hi4.w * w * w / (d2 + .12); let sn = vec3f(textureDimensions(shade)) / vec3f(1., 1., ${SLOTS}.); let sq = clamp((wp + N0 * .3 - lo) / (hi - lo) * sn, vec3f(.5), sn - .5); let sv = textureSampleLevel(shade, Vs, (sq + vec3f(0., 0., lo4.w * sn.z)) / vec3f(textureDimensions(shade)), 0.); let e2 = min(wp.xz - lo.xz, hi.xz - wp.xz); E *= mix(1., sv.r, win) * select(sv.g, 1., min(e2.x, e2.y) > .5); /* past its own walls it shines only through openings */ // its shadow, remembered (shade.js). Outside the window the voxels repeat
     Lo += E * (dif * (max(nl, 0.) + tr) + max(nl, 0.) * ggx(N, V, L, al, F0, nv));
   }
   // flashlight: cookie, shadow map, retro-reflective eyes
