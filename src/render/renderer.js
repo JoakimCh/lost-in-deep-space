@@ -74,6 +74,15 @@ function ranges(backend) { const draw = backend._draw; backend._draw = function 
 // Three looks through every texture and number of a mesh again, in every pass of every picture, as soon as its material brings its own shader. Ours depend on nothing but the mesh's place
 // (calm), and for that Three has a check of its own: where it is, its triangles, the size of the picture. Only what changed is gone through
 function calmly(nodes, R) { const ask = nodes.needsRefresh; nodes.needsRefresh = function (o) { const c = o.material.calm; if (c) o.getMonitor().hasNode = !R.calm; return ask.call(this, o) } }
+// Two more things Three asks of every mesh in every pass: whether lights, fog or surroundings are other ones than when it was first drawn (there are none here), and whether any of thirty
+// settings of its pipeline changed. Once settled, only those that this game ever changes are looked at
+function settled(r, R) {
+  const make = r._objects.createRenderObject; r._objects.createRenderObject = function (...a) { const o = make.apply(this, a), ask = o.getDynamicCacheKey; o.getDynamicCacheKey = function () { return R.sure ? this.initialNodesCacheKey : ask.call(this) }; return o }
+  const P = r._pipelines, ask = P._needsRenderUpdate; P._needsRenderUpdate = function (o) {
+    const m = o.material; if (R.sure && o.sure && o.sureV === m.version && o.sureG === o.geometryVersion && o.sureS === m.side && o.sureT === m.transparent) return false
+    if (ask.call(this, o)) { o.sure = false; return true } o.sure = true; o.sureV = m.version; o.sureG = o.geometryVersion; o.sureS = m.side; o.sureT = m.transparent; return false
+  }
+}
 class DepthFirst extends THREE.StandardDrawingPipeline {
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
     if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
@@ -90,7 +99,7 @@ export class Renderer {
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this)
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this); this.sure = true; settled(r, this)
     const dev = this.dev = r.backend.device, t = this.t; dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
     const U = GPUTextureUsage
     this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createBuffer({ size: G_SIZE * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
@@ -159,7 +168,7 @@ export class Renderer {
     const put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }
     r.setClearColor(0x000000, 0)
     if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); this.preLamp?.(this.shadowCam); this.pipe.lamp = true; r.render(this.scene, this.shadowCam); this.pipe.lamp = false; this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
-    r.setRenderTarget(this.rt); this.pipe.on = true; r.render(this.scene, this.camera); this.pipe.on = false
+    r.setRenderTarget(this.rt); this.pipe.on = true; this.scene.matrixWorldAutoUpdate = !(this.sure && this.flash.power > 0); /* the lamp's pass has just worked out where everything is */ r.render(this.scene, this.camera); this.scene.matrixWorldAutoUpdate = true; this.pipe.on = false
     if (this.glow) this.glow.run(this.rt, this.b1, this.b1b, this.b2, this.b2b); else { put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2) }
     if (this.frame % 20 === 0 && !this.metering) { put(this.lumRT, this.qLum); this.metering = true; this.meter() } put(this.out || null, this.qFin)
   }
