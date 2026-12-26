@@ -28,6 +28,7 @@ export class Rng {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
   r(a, b) { return a + (b - a) * this.f() }
+  apart(f) { const s = this.f() * 4294967296 >>> 0; f(); this.s = s } // for whatever draws less on a phone: afterwards the dice stand the same, however often they were thrown
   i(a, b) { return Math.floor(this.r(a, b + 1)) }              // inclusive
   chance(p) { return this.f() < p }
   pick(arr) { return arr[Math.floor(this.f() * arr.length)] }

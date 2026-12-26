@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [159, 'Bunk rooms', 'Proper bunks with a ladder, a rail and a curtain, and coats, scarves and shoes by the pegs'],
   [158, 'The flying hall', 'Walls and floor in quilted padding with buttons, right up to the roof'],
   [157, 'The great machine works', 'A press you can stand under, gears that really fit each other in front of the stars, and the machine that ate rock, with all its teeth (halls four decks high, by the hull)'],
   [156, 'Airlocks and laundries', 'Suits clamped to the wall on their air hoses, bottles behind a chain, a bench with boots under it; an ironing board, shirts, and clean linen in stacks'],

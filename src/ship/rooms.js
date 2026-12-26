@@ -31,6 +31,7 @@ import './goods.js'
 import './washer.js'
 import './shower.js'
 import './lock.js'
+import './berth.js'
 import { guides } from './modern.js'
 import { litter } from './lair.js'
 import { innards, doorPlate, lightSwitch } from './innards.js'
@@ -51,7 +52,7 @@ const LAMPCOL = { warm: [1, .72, .4], cold: [.75, .9, 1], green: [.5, 1, .6], re
 
 const STYLE = { // floor, wall, lamp colour, wall props, centre props
   corridor: [TREAD, PANEL, ['warm', 'cold', 'sodium', 'warm', 'cold', 'red'], {}, {}],
-  quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 3, terminal: 2, shelf: 1, sofa: 1, mural: .5 }, { table: 1 }],
+  quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 2.4, pegs: 2.4, terminal: 2, shelf: 1, sofa: 1, mural: .5 }, { table: 1 }],
   washroom: [TILE, TILE, ['cold', 'green'], { sink: 1.6, vanity: 1.6, toilet: 3, tub: 1.6, water: .7, pipes: .6 }, {}],
   galley: [TILE, PANEL, ['warm', 'cold'], { galley: 5, nook: 3.2, cabinet: 2, fridge: 2.4, water: 2, shelf: 1, printer: 1.6 }, { table: 3 }],
   lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, aquawall: .7, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
@@ -123,9 +124,9 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 const POSTERS = { corridor: [.045, [9, 10, 11, 12, 13, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 25]], quarters: [.12, [10, 11, 13, 15, 15, 17, 20, 23]], lounge: [.1, [8, 9, 10, 11, 13, 16, 19, 23, 25]], mess: [.15, [9, 10, 11, 16, 17, 22, 25, 25]], galley: [.08, [11, 14, 25]], kitchen: [.06, [11, 14, 20, 25]], diner: [.13, [10, 11, 9, 25, 25]], school: [.16, [15, 15, 13, 14, 18, 20, 21, 22, 22]], gym: [.08, [11, 14, 17, 17, 18]], laundry: [.1, [9, 9, 11, 14, 24, 16]], office: [.1, [8, 12, 13, 15, 23, 25]], washroom: [.08, [14, 14, 18]], shower: [.08, [14, 18]], station: [.15, [12, 12, 10, 13, 9, 17, 23]], cinema: [.12, [10, 10, 22]], workshop: [.1, [10, 24, 24, 15]], medbay: [.08, [14, 15, 25]], library: [.08, [8, 19, 19, 22]], hydro: [.08, [20, 21]], garden: [.08, [21, 20]], storage: [.03, [24, 17]], armory: [.05, [24, 25]], lab: [.05, [21, 24, 25]] }
 const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55, .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]] // below, above
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
-const HUNG = new Set(['vests', 'frames', 'mural', 'hobby', 'mirror']) // these need a whole wall behind them
+const HUNG = new Set(['pegs', 'vests', 'frames', 'mural', 'hobby', 'mirror']) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
+const ONCE = new Set(['pegs', 'bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 
@@ -528,9 +529,10 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const R0 = Math.min(W, D) * .3; for (let i = Math.round(60 * density); i--;) { const a = r.r(0, 6.28), q = Math.sqrt(r.f()) * R0; if (q > .9) plant([x + Math.cos(a) * q, .5 * Math.sqrt(Math.max(0, 1 - (q / R0 * .92) ** 2)) - .06, z + Math.sin(a) * q], r.r(.3, .8)) }
     const top = [x + r.r(-1, 1), h * .62, z + r.r(-1, 1)], TP = curve([[x, .1, z], [x + r.r(-.3, .3), h * .3, z + r.r(-.3, .3)], top], 12), TR = t => .5 - .22 * t + .34 * Math.exp(-t * 9); g.set(lay, tint, { grow: .5 }).stem(TP, TR); g.solid = false; const keep = g.rng; g.rng = new Rng(hash(room.seed, 128)); g.cords(TP, TR, 9); g.rng = keep; g.solid = true; g.hit(x, h / 3, z, .9, h * .66, .9)
     for (let i = 0; i < 9; i++) { const a = i * .698 + r.r(-.2, .2), L = r.r(1.2, Math.min(W, D) * .42); g.set(lay, tint, { grow: .8 }).tube(curve([[x + Math.cos(a) * .2, .7, z + Math.sin(a) * .2], [x + Math.cos(a) * .9, .35, z + Math.sin(a) * .9], [x + Math.cos(a + .2) * L * .7, .1, z + Math.sin(a + .2) * L * .7], [x + Math.cos(a) * L, -.05, z + Math.sin(a) * L]], 12), t => .2 * (1.1 - t), 9) }
-    for (let i = 0; i < 11; i++) { const a = i * .571 + r.r(-.2, .2), L = r.r(1.6, Math.min(W, D) * .42), e = [Math.min(W - .5, Math.max(.5, x + Math.cos(a) * L)), h * r.r(.7, .96), Math.min(D - .5, Math.max(.5, z + Math.sin(a) * L))], P = curve([[top[0], top[1] - .5, top[2]], [(top[0] + e[0]) / 2, h * .74, (top[2] + e[2]) / 2], e], 9); g.set(lay, tint, { grow: .8 }).tube(P, t => .16 * (1.15 - t), 8); for (let k = 3; k < 10; k++) { for (let q = 0; q < (density < 1 ? 1 : 2); q++) vine(P[k], r.r(.5, 2.6)); if (!flesh) plant(P[k], r.r(.4, .8), r.pick(['fern', 'broad']), true) } if (i % 4 === 0) { g.set(GLOW, [.12, .5, .42], { ex: 1 }).blob(e[0], e[1] - .3, e[2], .13, .2, .13, 10, .1); c.lamp([e[0], e[1] - .5, e[2]], [.25, .9, .75], 1, 9) } }
+    for (let i = 0; i < 11; i++) { const a = i * .571 + r.r(-.2, .2), L = r.r(1.6, Math.min(W, D) * .42), e = [Math.min(W - .5, Math.max(.5, x + Math.cos(a) * L)), h * r.r(.7, .96), Math.min(D - .5, Math.max(.5, z + Math.sin(a) * L))], P = curve([[top[0], top[1] - .5, top[2]], [(top[0] + e[0]) / 2, h * .74, (top[2] + e[2]) / 2], e], 9); g.set(lay, tint, { grow: .8 }).tube(P, t => .16 * (1.15 - t), 8); r.apart(() => { for (let k = 3; k < 10; k++) { for (let q = 0; q < (density < 1 ? 1 : 2); q++) vine(P[k], r.r(.5, 2.6)); if (!flesh) plant(P[k], r.r(.4, .8), r.pick(['fern', 'broad']), true) } }); if (i % 4 === 0) { g.set(GLOW, [.12, .5, .42], { ex: 1 }).blob(e[0], e[1] - .3, e[2], .13, .2, .13, 10, .1); c.lamp([e[0], e[1] - .5, e[2]], [.25, .9, .75], 1, 9) } }
   }
-  function grow(k) {
+  function grow(k) { r.apart(() => sprout(k)) }
+  function sprout(k) {
     const per = 2 * (W + D)
     for (let i = Math.round(W * D * 1.5 * k * density); i--;) { // floor plants, biased to wall/floor corners
       const e = r.f() < .72, s = r.f() * per; let x, z

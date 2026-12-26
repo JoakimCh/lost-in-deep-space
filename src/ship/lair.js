@@ -13,7 +13,8 @@ export function deadRat(g, r, dry) {
   g.set(FLESH, skin, NO); const T = curve([[-.004, y * .7, -.108], [.012, .009, -.15], [-.012, .006, -.2], [.014, .005, -.262]], 7); for (let i = 0; i < T.length - 1; i++) g.cyl(T[i], T[i + 1], .0062 - i * .00065, .0055 - i * .00065, 6, false)
 }
 // z = 1 a cat, about .55 a rat. On its side, a little pulled apart
-export function bones(g, r, cat) {
+export function bones(g, r, cat) { r.apart(() => skeleton(g, r, cat)) }
+function skeleton(g, r, cat) {
   const z = cat ? 1 : .5, n = cat ? 13 : 11, q = .006 * z, S = i => { const u = i / (n - 1); return [Math.sin(u * 2.6) * .05 * z, .016 * z, (.17 - u * .36) * z] }; g.set(CERAMIC, BONE, { ...NO, ex: 2 })
   for (let i = 0; i < n; i++) { const p = S(i); g.push().move(p[0] + r.r(-.004, .004) * z, p[1], p[2]).rotY(r.r(-.3, .3)); g.box(0, 0, 0, .017 * z, .013 * z, .016 * z, .003 * z).box(-.011 * z, .004 * z, 0, .014 * z, .004 * z, .006 * z, .001); g.pop() }
   for (let i = 0; i < (g.low ? 6 : 8); i++) { const [x, y, a] = S(1.6 + i * (n * .055)), L = (.075 - Math.abs(i - 3) * .008) * z, off = r.f() < .15 ? .03 * z : 0; for (const s of [0, 1]) thread(g, curve([[x + .005 * z, y, a], [x + L * .5, y + (s ? .034 : .002) * z, a - .008 * z], [x + L + off, y * .6 + (s ? .014 : 0) * z, a - .02 * z]], 4), q * .42) } // ribs, both sides fallen together

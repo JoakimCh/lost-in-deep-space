@@ -53,7 +53,7 @@ export function bay(g, r, l, x0, x1, T, H, i) {
 const big = top => top > 4 ? 3.3 : 2.62
 export function boards(g, r, W, D, tint, X = W >= D, put = (p, uv) => g.quad(...p, [0, 1, 0], uv)) { // a plank floor along the longer side
   const L = X ? W : D, Q = X ? D : W, n = Math.round(Q / (g.low ? .24 : .16)), d = Q / n
-  for (let i = 0; i < n; i++) for (let s = -r.r(0, 2.4); s < L;) { const e = Math.min(L, s + r.r(1.6, 3.2)), a = Math.max(0, s), o = r.r(0, 9), p = X ? [[a, (i + 1) * d], [e, (i + 1) * d], [e, i * d], [a, i * d]] : [[i * d, e], [(i + 1) * d, e], [(i + 1) * d, a], [i * d, a]]; g.set(TIMBER, plank(r, tint, .8, 1.1), { grow: .5 }); put(p.map(([x, z]) => [x, 0, z]), p.flatMap(([x, z]) => X ? [z + o, x] : [x + o, z])); s = e }
+  r.apart(() => { for (let i = 0; i < n; i++) for (let s = -r.r(0, 2.4); s < L;) { const e = Math.min(L, s + r.r(1.6, 3.2)), a = Math.max(0, s), o = r.r(0, 9), p = X ? [[a, (i + 1) * d], [e, (i + 1) * d], [e, i * d], [a, i * d]] : [[i * d, e], [(i + 1) * d, e], [(i + 1) * d, a], [i * d, a]]; g.set(TIMBER, plank(r, tint, .8, 1.1), { grow: .5 }); put(p.map(([x, z]) => [x, 0, z]), p.flatMap(([x, z]) => X ? [z + o, x] : [x + o, z])); s = e } })
 }
 // What hangs under the bare deck above, to match the walls. Where a piece has come down the steel shows.
 export function ceiling(g, r, l, W, D, H, T) {
@@ -66,7 +66,7 @@ export function ceiling(g, r, l, W, D, H, T) {
     if (l.kind === 'panelled') { const n = Math.max(2, Math.round(L / 2)), m = Math.max(2, Math.round(Q / 2)); for (let i = 1; i < n; i++) bar(i * L / n - .055, T, i * L / n + .055, Q - T, y - .09, y + .02, .012); for (let i = 1; i < m; i++) bar(T, i * Q / m - .055, L - T, i * Q / m + .055, y - .085, y + .02, .012) }
     else { g.set(CERAMIC, [.95, .9, .78], { rust: 0, grow: .3, ex: 2 }); const c = P(L / 2, Q / 2); g.lathe(c[0], y - .035, c[1], [[0, 0], [.12, .004], [.17, .016], [.26, .012], [.3, .035]], g.low ? 20 : 32) }
   } else if (l.kind === 'boards') {
-    const n = Math.round((Q - 2 * T) / (g.low ? .26 : .17)), d = (Q - 2 * T) / n, t = l.wash.map(v => v * 1.05); for (let i = 0; i < n; i++) { let a = T, b = L - T; if (r.chance(gone)) { a = r.r(T, L * .5); b = Math.min(L - T, a + r.r(1, 4)); g.set(TIMBER, plank(r, t, .84, 1.04), CLEAN); down(T, T + i * d, a, T + (i + 1) * d, y, i); a = b; b = L - T } g.set(TIMBER, plank(r, t, .84, 1.04), CLEAN); if (b - a > .05) down(a, T + i * d, b, T + (i + 1) * d, y - r.r(0, .004), i * 1.7) }
+    const n = Math.round((Q - 2 * T) / (g.low ? .26 : .17)), d = (Q - 2 * T) / n, t = l.wash.map(v => v * 1.05); r.apart(() => { for (let i = 0; i < n; i++) { let a = T, b = L - T; if (r.chance(gone)) { a = r.r(T, L * .5); b = Math.min(L - T, a + r.r(1, 4)); g.set(TIMBER, plank(r, t, .84, 1.04), CLEAN); down(T, T + i * d, a, T + (i + 1) * d, y, i); a = b; b = L - T } g.set(TIMBER, plank(r, t, .84, 1.04), CLEAN); if (b - a > .05) down(a, T + i * d, b, T + (i + 1) * d, y - r.r(0, .004), i * 1.7) } })
     g.set(TIMBER, l.wash.map(v => v * .8), CLEAN); edge(.03, .05)
   } else if (l.kind === 'slats') {
     const n = Math.round((Q - 2 * T) / .2), d = (Q - 2 * T) / n; for (let i = 0; i < n; i++) if (!r.chance(gone)) { g.set(TIMBER, plank(r, l.wood, .85, 1.1), CLEAN); bar(T, T + (i + .5) * d - .022, L - T, T + (i + .5) * d + .022, y - .05, y + .03) } g.set(STEEL, [.4, .4, .4], CLEAN); for (let s = 1; s < L; s += 2) bar(s - .015, T, s + .015, Q - T, y + .03, y + .05); g.set(TIMBER, l.wood, CLEAN); edge(.06, .05)

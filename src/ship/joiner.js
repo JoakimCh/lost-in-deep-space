@@ -22,7 +22,7 @@ export function bookcase(c) { // against the wall, 2.6 m wide, two bays of five 
   const thick = c.far ? 1.9 : 1; let no = r.i(1, 60)
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
     const y = .08 + i * .42, a = s < 0 ? -1.284 : .016, b = a + 1.268, seen = y < 1.65; let x = a + .004, last = 0; const full = r.f() < .12 ? r.r(.1, .4) : r.r(.62, 1), end = a + 1.268 * full, keep = i === 1 && spot !== null ? [spot - .13, spot + .13] : null
-    if (lib && !g.low) { g.push().move(0, 0, .3535); text(g, String(no).padStart(3, '0') + '-' + String(no += r.i(4, 19)).padStart(3, '0'), a + .634, y - .0125, 0, .015, [.75, .7, .56], { ink: 1, pad: .2 }); g.pop(); g.set(TIMBER, w0, W) }
+    if (lib) r.apart(() => { const n0 = no; no += r.i(4, 19); if (g.low) return; g.push().move(0, 0, .3535); text(g, String(n0).padStart(3, '0') + '-' + String(no).padStart(3, '0'), a + .634, y - .0125, 0, .015, [.75, .7, .56], { ink: 1, pad: .2 }); g.pop(); g.set(TIMBER, w0, W) })
     const put = (w, h, d, t, o, lean = 0) => { const wide = lean ? h * Math.sin(lean) + w * Math.cos(lean) : w; if (x + wide > b - .004) return false; if (keep && x + wide > keep[0] && x < keep[1]) { x = keep[1]; last = 0; return true } g.push().move(lean ? x + h * Math.sin(lean) : x, y, o.z); if (lean) g.rotZ(lean); volume(g, w - .0008, h, d, t, { ...o, top: seen }); g.pop(); x += wide; last = lean ? 0 : h; return true }
     while (x < end) {
       const f = r.f(), look = () => ({ round: r.chance(.7), mark: r.pick([0, 1, 1, 2, 3]), z: .325 + r.r(-.018, .006) })

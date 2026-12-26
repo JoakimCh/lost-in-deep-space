@@ -143,7 +143,7 @@ const machineBody = {
   },
   heat(c, col) { // an exchanger: a block of fins with a red heart
     const { g } = c; g.set(STEEL, DARK, { rust: .7 }).slab(-.28, .16, .12, 1.25, .34, .9, .02).slab(-.28, 1.36, .12, 1.25, 1.5, .9, .02); g.set(GLOW, [1.1, .24, .04], { ex: 1, rust: 0, grow: 0 }).slab(-.2, .36, .42, 1.17, 1.34, .6, .01)
-    g.set(PANEL, col, { rust: .8 }); const n = g.low ? 13 : 19; for (let i = 0; i < n; i++) { const x = -.25 + i * 1.46 / (n - 1); g.slab(x, .34, .14, x + .022, 1.36, .88, .004) } g.set(STEEL, [3, 1.4, .7], { rust: .2 }); for (const y of [.55, .85, 1.15]) g.cyl([-.27, y, .8], [1.24, y, .8], .022, .022, 9)
+    g.set(PANEL, col, { rust: .8 }); const n = g.low ? 13 : 19; g.rng.apart(() => { for (let i = 0; i < n; i++) { const x = -.25 + i * 1.46 / (n - 1); g.slab(x, .34, .14, x + .022, 1.36, .88, .004) } }); g.set(STEEL, [3, 1.4, .7], { rust: .2 }); for (const y of [.55, .85, 1.15]) g.cyl([-.27, y, .8], [1.24, y, .8], .022, .022, 9)
     c.lamp([.5, .85, 1.15], [.9, .26, .06], 1, 3.4); pipe(c, [[.1, 1.5, .5], [.1, c.H, .4]], .09); pipe(c, [[.85, 1.5, .5], [.85, 1.95, .5], [1.3, 1.95, .3], [1.3, c.H, .3]], .06, COPPER)
   }
 }
@@ -230,16 +230,6 @@ export const PROPS = {
     }
     g.hit(0, 1, .25, 2.7, 2, .5)
   },
-  bunk(c) {
-    const { g, r } = c, usable = r.chance(.75)
-    const wool = r.pick([[.35, .3, .26], [.3, .36, .4], [.5, .25, .18], [.28, .34, .27]]); g.solid = false; for (const y of [.35, 1.45]) { // a steel tray with a rolled edge, and what is left of the bed
-      g.set(PANEL, c.tint2).slab(-1.05, y - .1, .03, 1.05, y - .055, 1, .012); for (const z of [.03, .97]) g.slab(-1.05, y - .1, z, 1.05, y + .012, z + .03, .01); bedding(g, r, -1, 1, y - .05, .165, .075, .95, { state: usable ? undefined : r.pick(['bare', 'slept']), drop: r.r(.1, .24), colour: wool })
-    } g.solid = true
-    for (const x of [-1.05, 1.05]) for (const z of [.05, .98]) g.set(STEEL, [.9, .85, .8], { rust: .8 }).cyl([x, 0, z], [x, 2.05, z], .022, .022, 8)
-    g.hit(0, .25, .5, 2.1, .5, 1); g.hit(0, 1.5, .5, 2.1, .3, 1)
-    if (usable) c.use('bed', [0, .55, .6]); if (r.chance(.4)) c.surf([.7, .51, .6])
-    g.set(PAPER, [1, .9, .7], { ex: 1 }).slab(.2, 1, .02, .42, 1.3, .025, .001)
-  },
   medbed(c) {
     const { r } = c; couch(c)
     screen(c, -1.1, 1.5, .4, .34, .26, r.chance(.5)); if (r.chance(.6)) c.surf([-.1, .73, 1.4])
@@ -300,7 +290,7 @@ export const PROPS = {
     const { g, r } = c; kind = kind || r.pick(['power', 'air', 'water', 'heat'])
     const col = { power: YEL, air: TEAL, water: [.5, .65, .95], heat: [1, .5, .3] }[kind]; g.collide = true
     g.set(STEEL, DARK, { rust: .8 }).slab(-1.35, 0, .05, 1.35, .16, 1.15, .02); g.set(PANEL, col, { rust: .8 }).slab(-1.25, .16, .1, -.35, 1.5, .95, .04); g.collide = false; g.hit(0, .8, .6, 2.6, 1.6, 1)
-    machineBody[kind](c, col)
+    g.rng.apart(() => machineBody[kind](c, col))
     text(g, { power: 'POWER', air: 'AIR', water: 'WATER', heat: 'HEAT' }[kind], -.8, .6, .955, .15, col.map(v => v * .3), { ink: 0, width: .66 })
     g.set(STEEL, DARK, { ao: .4 }).slab(-1.15, .85, .95, -.45, 1.4, .96, .003); gauge(c, -1, 1.25, .99); gauge(c, -.8, 1.25, .99); lights(c, -1.1, .95, .96, 8, 3, .06, .05); valve(c, -.55, 1.05, 1.08, .09)
     dangling(c, [-.4, 1.4, .98], .8, 4); cable(c, [-1.2, 1.4, .3], [-1.4, c.H - .1, .1], .2, .03); c.use('machine', [-.8, 1.1, 1], { kind })
