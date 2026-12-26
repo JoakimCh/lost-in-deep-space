@@ -1,4 +1,5 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
+import { LAB } from './lab.js'
 import { stop, backwall } from './stop.js'
 import { PICTURED } from './posters.js'
 import { OPT, CELL, DECK, VOX, Rng, hash, hashf, noise3, field } from './core.js'
@@ -36,7 +37,7 @@ import { rail } from './rail.js'
 import { BATH } from './bath.js'
 import { DOME } from './dome.js'
 import { AQUA, aquawall } from './aqua.js'
-Object.assign(PROPS, { aquawall })
+Object.assign(PROPS, { aquawall, ...LAB })
 import { tunnel, TUBE, collar, fanFrame, fanSwitch } from './tunnels.js'
 import { wallscreens } from './screens.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
@@ -59,7 +60,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   fanroom: [GRATE, PANEL, ['cold', 'sodium'], { airbox: 3, breaker: 2, pipes: 2, terminal: 1.2, shelf: 1, lockers: .6 }, {}],
   utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], { machine: 5, pipes: 4, tank: 3, breaker: 2, water: 1, airbox: 3 }, { engine: 1, handler: 1.6 }],
   medbay: [TILE, TILE, ['cold', 'cold', 'green'], { medbed: 3, scanner: 2, cabinet: 2.4, sink: 1, terminal: .8, xray: 1.1, bones: 1 }, {}],
-  lab: [TILE, PANEL, ['cold', 'green'], { cabinet: 4, terminal: 2, rack: 1, tank: 2, hydro: 1, scanner: .7 }, { table: 2 }],
+  lab: [TILE, PANEL, ['cold', 'green'], { labbench: 5, fumehood: 1.6, incubator: 1.6, terminal: 1.6, cabinet: .5, rack: .7, tank: .5, hydro: .6, scanner: .7 }, { table: 2 }],
   office: [PANEL, PANEL, ['warm', 'cold'], { terminal: 5, shelf: 2, lockers: 1, sofa: .7, eggs: 1.2, mural: .4 }, { table: 1, holo: 1 }],
   engine: [GRATE, STEEL, ['sodium', 'red', 'warm'], { airbox: 1, machine: 4, pipes: 4, tank: 3, console: 1, breaker: 1 }, { engine: 5 }],
   workshop: [TREAD, PANEL, ['warm', 'cold'], { workbench: 5, shelf: 2, lockers: 1, crates: 2, breaker: 1 }, { table: 1, crates: 1 }],
@@ -122,7 +123,7 @@ const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]],
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
 const HUNG = new Set(['vests', 'frames', 'mural', 'hobby', 'mirror']) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
+const ONCE = new Set(['fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 

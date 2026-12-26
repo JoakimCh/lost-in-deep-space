@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [153, 'Laboratories', 'Real benches with microscopes, centrifuges and rows of bottles, a fume cupboard, and a warm cupboard where something may still be growing'],
   [152, 'Grow bays', 'Tiled floors with moss creeping in from the walls instead of a lawn, and steam from a burst pipe looks like steam from across the room too'],
   [151, 'Tram stops', 'The stations have tiled floors, columns, a clock, light along the edge, ticket machines and a map of the line with the real names of the stops'],
   [150, 'Valves and the lit column', 'Plant rooms behind the hatches have real manifolds, a pressure vessel and gauges you can read. In the room with the column of blue water, look closely at what has taken hold of the cage'],
