@@ -80,7 +80,7 @@ export class Renderer {
   constructor(canvas, tier) { this.canvas = canvas; this.t = { ...TIERS[tier] }; this.tier = tier; this.lights('normal'); this.scale = this.t.scale; this.lamps = []; this.O = [0, 0, 0] }
   surface(code) { return code } // src/v2 makes a small change here
   async init(progress) {
-    const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false })
+    const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst()
     const dev = this.dev = r.backend.device, t = this.t; dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
@@ -107,7 +107,7 @@ export class Renderer {
     }
     this.mat = this.makeMaterial(); this.paper = this.makeMaterial(null, { own: 1 })
     this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending
-    const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.rt = rt(8, 8, { depthBuffer: true, samples: t.msaa }); if (!t.msaa) this.rt.depthTexture = new THREE.DepthTexture(8, 8, THREE.FloatType); this.b1 = rt(4, 4); this.b1b = rt(4, 4); this.b2 = rt(2, 2); this.b2b = rt(2, 2)
+    const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.rt = rt(8, 8, { depthBuffer: true, samples: t.msaa, storeMultisampledColorBuffer: false, storeMultisampledDepthBuffer: false }); /* only the finished pixels are kept: sending all four samples of each to memory is what costs a phone most */ if (!t.msaa) this.rt.depthTexture = new THREE.DepthTexture(8, 8, THREE.FloatType); this.b1 = rt(4, 4); this.b1b = rt(4, 4); this.b2 = rt(2, 2); this.b2b = rt(2, 2)
     const hdrFn = wgsl(HDR), quad = (code, args, inc = []) => { const m = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(code, [hdrFn, ...inc])(args); m.depthTest = m.depthWrite = false; return new THREE.QuadMesh(m) }
     const T = x => texture(x.texture), s0 = T(this.rt), v = (x, y) => new THREE.Vector2(x, y), UV = uv(); const U2 = (x, y) => vec4(x, y, 0, 0).xy
     this.qDown1 = quad(DOWN, { t: s0, s: sampler(s0), uv: UV, k: float(1) }); const b1 = T(this.b1), b1b = T(this.b1b), b2 = T(this.b2), b2b = T(this.b2b)
