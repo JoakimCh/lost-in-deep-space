@@ -1,6 +1,8 @@
 // WGSL shared by the material shader and the compute passes. All per-frame state lives in one list of 256 vec4, a uniform buffer: gl(i) reads it.
 // It used to be a float texture, and reading that cost every pixel more than any single light. GL_DRAW is for Three materials (see `state` in renderer.js), GL_COMPUTE for our own passes.
-export const G_SIZE = 256, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 20
+export const G_SIZE = 288, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 20
+// The light grid ends 24 m from him. Beyond it only the Hollow is lit by its own sky; inside the ship every room in view brings a light of its own, worked out from its lamps (World.beyond): slots 256 up, four to a room (light at one end, box, box, light at the other end), how many in gl(21).w
+export const BEYOND = p => /* wgsl */`{ let az = abs(${p}.z + gl(19).z); if (az > 95. && az < 337.) { sky = vec3f(0.); let nb = i32(gl(21).w); for (var i = 0; i < nb; i++) { let k = 256 + i * 4; let a = gl(k + 1); let b = gl(k + 2); if (all(${p} > a.xyz) && all(${p} < b.xyz)) { let u = (${p} - a.xyz) / (b.xyz - a.xyz); sky = mix(gl(k).rgb, gl(k + 3).rgb, select(u.x, u.z, a.w > .5)); break; } } } }`
 export const GL_DRAW = 'fn gl(i: i32) -> vec4f { return GB.value[i]; }', GL_COMPUTE = `@group(0) @binding(0) var<uniform> GB: array<vec4f, ${G_SIZE}>; fn gl(i: i32) -> vec4f { return GB[i]; }\n`
 export const LIB = /* wgsl */`
 const WIN = vec3f(48.0, 12.0, 48.0);
@@ -277,7 +279,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   let nv = max(dot(N, V), .02); let al = max(rough * rough, .006); let F0 = mix(vec3f(select(.04, select(.17, .03, skinpool > .5), id == 21)), alb, metal); let dif = alb * (1. - metal); var Lo = vec3f(0.);
   let inW = gl(5).xyz; let we = smoothstep(vec3f(0.), vec3f(1.5), wp - inW) * smoothstep(vec3f(0.), vec3f(1.5), inW + WIN - wp); let win = we.x * we.y * we.z;
   var occ = select(col.a, 1., col.a < .35) * mix(.45, 1., smoothstep(0., .5, h)); occ *= 1. - .55 * win * textureSampleLevel(vox, Vs, (wp + N0 * .42) / WIN, 0.).a;
-  let sp = (wp + N0 * .34) / WIN; let c0 = textureSampleLevel(sh0, Vs, sp, 0.); let c1 = textureSampleLevel(sh1, Vs, sp, 0.); let c2 = textureSampleLevel(sh2, Vs, sp, 0.); let sky = gl(22).rgb;
+  let sp = (wp + N0 * .34) / WIN; let c0 = textureSampleLevel(sh0, Vs, sp, 0.); let c1 = textureSampleLevel(sh1, Vs, sp, 0.); let c2 = textureSampleLevel(sh2, Vs, sp, 0.); var sky = gl(22).rgb; if (win < 1.) ${BEYOND('wp')}
   let irr = mix(sky * (.6 + .4 * N.y), shEval(c0, c1, c2, N, 2.), win) + g6.y * (.55 + .45 * N.y + .25 * N.x) * vec3f(.72, .95, 1.1);
   Lo += dif * irr * occ; if (trans > 0.) { Lo += dif * trans * .7 * mix(sky, shEval(c0, c1, c2, -N, 2.), win); }
   // ambient specular; smooth surfaces trace the voxel field for a real reflection

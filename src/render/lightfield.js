@@ -1,6 +1,6 @@
 // The light field: a voxel window that scrolls with the player (toroidal, nothing is ever copied),
 // path-traced a slice at a time into L1 spherical harmonics. It drives indirect light, fog, soft shadows and reflections.
-import { LIB, LAMP0, GL_COMPUTE } from './lib.js'
+import { LIB, LAMP0, GL_COMPUTE, BEYOND } from './lib.js'
 import { computePass } from './gpu.js'
 import { WIN, VOX, DECK, VOID_Z, HULL_Z, SM } from '../ship/core.js'
 const NV = [WIN[0] / VOX, WIN[1] / VOX, WIN[2] / VOX], NP = [96, 24, 96]
@@ -18,10 +18,10 @@ fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return 
   let org = (vec3f(cell) + .5) * .5; var st = S[idx]; let tg = tag(cell); var prev = dec(st); var cnt = f32(st.b.w); if (st.b.z != tg) { prev = mat3x4f(); cnt = 0.; }
   // probes inside matter stay dark: that darkness is what makes creases read as creases
   if (textureLoad(vox, voxI(org), 0).a > .5) { textureStore(o0, tx, vec4f(0.)); textureStore(o1, tx, vec4f(0.)); textureStore(o2, tx, vec4f(0.)); st = P(); st.b.z = tg; S[idx] = st; return; }
-  let nl = i32(gl(20).x); let sky = gl(22).rgb; let time = gl(0).w; let O = gl(19).xyz; var acc = mat3x4f(); let rays = ${steps.rays}; let rot = f32(U.z % 64u) * .618034 + hash1(vec3f(cell)) ;
+  let nl = i32(gl(20).x); let time = gl(0).w; let O = gl(19).xyz; var acc = mat3x4f(); let rays = ${steps.rays}; let rot = f32(U.z % 64u) * .618034 + hash1(vec3f(cell)) ;
   for (var r = 0; r < rays; r++) {
     let u = (f32(r) + fract(f32(U.z) * .7548776)) / f32(rays); let y = 1. - 2. * u; let ph = 6.2831853 * fract(f32(r) * .618034 + rot); let s = sqrt(max(1. - y * y, 0.)); let d = vec3f(cos(ph) * s, y, sin(ph) * s);
-    var ip = vec3i(floor(org * 4.)); let sg = vec3i(sign(d)); let inv = 1. / max(abs(d), vec3f(1e-5)); var tm = (vec3f(select(vec3i(0), vec3i(1), sg > vec3i(0)) + ip) * .25 - org) * vec3f(sg) * inv; let dt = .25 * inv; var t = 0.; var nn = vec3f(0.); var L = vec3f(0.); var hit = false; var v = vec4f(0.);
+    var ip = vec3i(floor(org * 4.)); let sg = vec3i(sign(d)); let inv = 1. / max(abs(d), vec3f(1e-5)); var tm = (vec3f(select(vec3i(0), vec3i(1), sg > vec3i(0)) + ip) * .25 - org) * vec3f(sg) * inv; let dt = .25 * inv; var t = 0.; var nn = vec3f(0.); var L = vec3f(0.); var hit = false; var v = vec4f(0.); var sky = gl(22).rgb;
     for (var i = 0; i < ${steps.march}; i++) {
       if (tm.x < tm.y && tm.x < tm.z) { t = tm.x; tm.x += dt.x; ip.x += sg.x; nn = vec3f(-f32(sg.x), 0., 0.); } else if (tm.y < tm.z) { t = tm.y; tm.y += dt.y; ip.y += sg.y; nn = vec3f(0., -f32(sg.y), 0.); } else { t = tm.z; tm.z += dt.z; ip.z += sg.z; nn = vec3f(0., 0., -f32(sg.z)); }
       let rel = vec3f(ip) * .25 - wmin; if (any(rel < vec3f(0.)) || any(rel >= WIN)) { break; }
@@ -33,7 +33,7 @@ fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return 
       for (var i = 0; i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
       let fp = gl(1); if (fp.w > 0.) { let fd = gl(2); let dl = fp.xyz - p; let d2 = dot(dl, dl); let l = dl * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { E += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 2.2 + .4 * (1. - x)) * max(dot(nn, l), 0.) / (d2 + .35) * .5; } }
       L = min(v.rgb, vec3f(.85)) * E;
-    } else { let az = abs(p.z + O.z); if (az < 95. || az > 337.) { L = sky * (.55 + .6 * d.y); } }
+    } else { ${BEYOND('p')} L = sky * (.55 + .6 * d.y); }
     L = min(L, vec3f(6.)); acc[0] += L.r * vec4f(1., d); acc[1] += L.g * vec4f(1., d); acc[2] += L.b * vec4f(1., d);
   }
   acc = acc * (1. / f32(rays)); let al = max(1. / (cnt + 1.), .05); let res = prev * (1. - al) + acc * al;
@@ -46,13 +46,13 @@ const FOG = (w, h, d) => GL_COMPUTE + LIB + /* wgsl */`
 @group(0) @binding(1) var vox: texture_3d<f32>; @group(0) @binding(2) var S: sampler; @group(0) @binding(3) var s0: texture_3d<f32>; @group(0) @binding(4) var s1: texture_3d<f32>; @group(0) @binding(5) var s2: texture_3d<f32>; @group(0) @binding(6) var N3: texture_3d<f32>; @group(0) @binding(7) var o: texture_storage_3d<rgba16float, write>;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let uv = (vec2f(id.xy) + .5) / vec2f(${w}., ${h}.); let e = uv * 2. - 1.; let cam = gl(0).xyz; let time = gl(0).w; let dir = gl(18).xyz + gl(16).xyz * e.x - gl(17).xyz * e.y; let dl = length(dir); let V = dir / dl; let wmin = gl(5).xyz; let O = gl(19).xyz;
-  let sky = gl(22).rgb; let dens = gl(6).x; let nl = i32(gl(20).y); let fp = gl(1); let fd = gl(2); let jet = gl(125); let jn = gl(126).xyz; var T = 1.; var L = vec3f(0.); var z0 = 0.; let j = ign(vec2f(id.xy));
+  let dens = gl(6).x; let nl = i32(gl(20).y); let fp = gl(1); let fd = gl(2); let jet = gl(125); let jn = gl(126).xyz; var T = 1.; var L = vec3f(0.); var z0 = 0.; let j = ign(vec2f(id.xy));
   for (var k = 0; k < ${d}; k++) {
     let z1 = .3 * pow(150., (f32(k) + .5) / ${d}.); let zm = mix(z0, z1, .5); let p = cam + dir * zm; let ds = (z1 - z0) * dl; z0 = z1; let ap = p + O;
     let n = textureSampleLevel(N3, S, (ap + vec3f(time * .11, -time * .05, time * .07)) * .021, 0.).x * .65 + textureSampleLevel(N3, S, (ap - vec3f(time * .1, time * .06, 0.)) * .08, 0.).y * .35; let hy = fract(ap.y / 4.5) * 4.5; var steam = 0.; if (jet.w > 0.) { let rm = p - jet.xyz; let al = dot(V, jn); let r = rm + V * clamp((al * dot(rm, jn) - dot(rm, V)) / (1.04 - al * al), -ds * .5, ds * .5); let r2 = dot(r, r); if (r2 < 16.) { let t = max(dot(r, jn), 0.); let q0 = r - jn * t - vec3f(0., .3 * t * t, 0.); let q = q0 - V * clamp(dot(q0, V), -ds * .5 - dot(r - rm, V), ds * .5 - dot(r - rm, V)); let w = .03 + .27 * t; let b = textureSampleLevel(N3, S, (ap - jn * time * 1.5 - vec3f(0., time * .35, 0.)) * .42, 0.); let b2 = textureSampleLevel(N3, S, (ap - jn * time * 1.9) * .6, 0.); steam = jet.w * (min(16., 1.1 / w) * min(1., 1.8 * w / ds) * mix(.6, .3, smoothstep(1.5, 7., zm)) * exp(-dot(q, q) / (w * w) * 1.6) * smoothstep(2.3, .5, t) * mix(.55 + smoothstep(.3, .85, b.x * .55 + b2.y * .5) * 1.1, .8, smoothstep(1.2, 7., zm) * .75) + .07 * exp(-r2 * .3)); } } let D = dens * (.25 + 1.5 * smoothstep(.35, .7, n)) * (1. + 1.6 * exp(-hy * 1.6)) + steam;
-    let w = p - wmin; var c = sky * .8;
+    let w = p - wmin; var c = vec3f(0.);
     if (all(w > vec3f(.3)) && all(w < WIN - .3)) { let q = p / WIN; c = vec3f(textureSampleLevel(s0, S, q, 0.).x, textureSampleLevel(s1, S, q, 0.).x, textureSampleLevel(s2, S, q, 0.).x);
-      for (var i = 0; i < nl; i++) { let b = ${LAMP0} + i * 4; if (any(p < gl(b + 2).xyz) || any(p > gl(b + 3).xyz)) { continue; } let l0 = gl(b); let l1 = gl(b + 1); let d = l0.xyz - p; let d2 = dot(d, d); let rr = l1.w * l1.w; if (d2 < rr) { let a = 1. - d2 / rr; c += l1.rgb * l0.w * a * a * .16 / (d2 + .35); } } }
+      for (var i = 0; i < nl; i++) { let b = ${LAMP0} + i * 4; if (any(p < gl(b + 2).xyz) || any(p > gl(b + 3).xyz)) { continue; } let l0 = gl(b); let l1 = gl(b + 1); let d = l0.xyz - p; let d2 = dot(d, d); let rr = l1.w * l1.w; if (d2 < rr) { let a = 1. - d2 / rr; c += l1.rgb * l0.w * a * a * .16 / (d2 + .35); } } } else { var sky = gl(22).rgb; ${BEYOND('p')} c = sky * .8; }
     if (fp.w > 0.) { let d = fp.xyz - p; let d2 = dot(d, d); let l = d * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { let g = .35; let hg = (1. - g * g) / pow(1. + g * g - 2. * g * dot(l, V), 1.5); c += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 1.6 + .3 * (1. - x)) * .13 * hg / (d2 + 2.) * voxShadow(vox, S, p, fp.xyz, 5., j); } }
     c *= 1. + 1.6 * steam / max(D, 1e-5); let tr = exp(-D * ds); L += T * (1. - tr) * c; T *= tr; textureStore(o, vec3u(id.xy, u32(k)), vec4f(L, T));
   }
