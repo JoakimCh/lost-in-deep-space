@@ -2,6 +2,7 @@
 import { basin, deskchair, schoolchair } from './home.js'
 import { tank } from './tanks.js'
 import { desk } from './desk.js'
+import { bookcase, pew } from './joiner.js'
 import { treadmill, weights } from './gear.js'
 import { sysOf, picture, alive } from './screens.js'
 import { pile } from './pile.js'
@@ -381,10 +382,7 @@ export const PROPS = {
     const { g, r } = c; g.set(M.TIMBER, [1.54, 1.45, 1.2], { rust: .3 }).slab(-1.3, .85, .02, 1.3, 2.15, .05, .01); g.set(PANEL, [.1, .22, .16], { rust: .1, grow: .2 }).slab(-1.23, .92, .04, 1.23, 2.08, .06, .004); g.solid = false; g.set(CERAMIC, [1.2, 1.2, 1.1], { rust: 0, grow: 0 })
     const line = (...p) => g.tube(p.map(([x, y]) => [x + r.r(-.01, .01), y + r.r(-.01, .01), .063]), .005, 4); line([-.9, 1.5], [.2, 1.55], [.6, 1.4], [.15, 1.22], [-.9, 1.25], [-.9, 1.5]); for (let i = 0; i < 6; i++) line([-.75 + i * .15, 1.34], [-.7 + i * .15, 1.42]); line([.75, 1.8], [.85, 1.7], [.75, 1.6], [.65, 1.7], [.75, 1.8]); for (let i = 0; i < 4; i++) { const x = -.6 + i * .16; line([x, 1.02], [x, 1.12]); line([x - .04, 1.09], [x + .04, 1.09]) } g.solid = true
   },
-  bookshelf(c) {
-    const { g, r } = c; g.set(M.TIMBER, [1.1, 0.99, 0.8], { rust: .3 }); for (const x of [-1.3, 0, 1.3]) g.slab(x - .02, 0, .02, x + .02, 2.2, .36, .005); for (let y = .08; y < 2.3; y += .42) { g.set(M.TIMBER, [1.1, 0.99, 0.8], { rust: .3 }).slab(-1.3, y - .03, .02, 1.3, y, .36, .005); if (y > 2) break; let x = -1.24; while (x < 1.2) { if (r.chance(.13)) { x += r.r(.05, .3); continue } const w = r.r(.018, .05) * (c.far ? 2.6 : 1), h = r.r(.2, .33); g.set(FABRIC, r.pick([[.5, .15, .12], [.2, .3, .4], [.6, .5, .3], [.25, .35, .22], [.8, .75, .62]]), { rust: 0, grow: .4 }).push().move(x + w / 2, y + h / 2, .2).rotZ(r.chance(.12) ? .25 : 0); g.quad([-w * .47, -h / 2, .11], [w * .47, -h / 2, .11], [w * .47, h / 2, .11], [-w * .47, h / 2, .11]); g.quad([-w * .47, h / 2, .11], [w * .47, h / 2, .11], [w * .47, h / 2, -.11], [-w * .47, h / 2, -.11]); for (const q of [-1, 1]) g.quad([q * w * .47, -h / 2, -.11 * q], [q * w * .47, -h / 2, .11 * q], [q * w * .47, h / 2, .11 * q], [q * w * .47, h / 2, -.11 * q]); g.pop(); x += w } }
-    g.hit(0, 1.1, .19, 2.6, 2.2, .36); c.use('book', [0, 1.35, .3]); if (r.chance(.4)) c.surf([r.r(-1, 1), .51, .33])
-  },
+  bookshelf: bookcase,
   weights,
   treadmill(c) { for (const x of [-.7, .7]) { treadmill(c, x, screen); c.use('tread', [x, .81, 1.05], { f: [0, 0, -1] }) } },
   stall(c) { // shower stalls
@@ -448,9 +446,7 @@ export const PROPS = {
     c.plan.names.forEach(([name, col], i) => { const y = Y - lh * (i + .5), t = String(i + 1).padStart(2, ' ') + ' ' + name; g.set(GLOW, css(col), o).slab(.0, y - lh * .36, .0582, .035, y + lh * .36, .0595, .0003); text(g, t, .05 + t.length * th * .26, y, .0594, th, [.015, .02, .018], { ink: 2, pad: 0 }) })
     const [mx, mz] = c.plan.me; g.set(GLOW, [1, .08, .04], o).cyl([X + mx * K, Y - mz * K, .058], [X + mx * K, Y - mz * K, .0635], .015, .015, 14); g.solid = true; c.use('plan', [0, 1.55, .1])
   },
-  pew(c) { // free-standing, facing -z
-    const { g } = c; g.set(M.TIMBER, [1.36, 1.16, 0.96], { rust: .4 }).slab(-1.4, .4, -.24, 1.4, .46, .2, .02).slab(-1.4, .46, .16, 1.4, .95, .21, .02); for (const x of [-1.3, 0, 1.3]) g.slab(x - .04, 0, -.22, x + .04, .42, .2, .01); g.hit(0, .45, 0, 2.8, .9, .46); if (c.r.chance(.3)) c.surf([c.r.r(-1, 1), .47, -.05])
-  },
+  pew,
   candles(c) { // an altar of small lights, tended or not
     const { g, r } = c, on = r.chance(.6); g.set(M.TIMBER, [1.32, 1.16, 0.96], { rust: .4 }).slab(-1.1, 0, .08, 1.1, .95, .6, .03); g.set(FABRIC, [.5, .1, .08], { rust: 0 }).slab(-.5, .93, .06, .5, .965, .63, .01); g.hit(0, .5, .34, 2.2, 1, .55)
     g.set(STEEL, [2.2, 1.6, .7], { rust: .2 }); const ring = []; for (let i = 0; i <= 26; i++) ring.push([Math.cos(i * .2417) * .5, 1.85 + Math.sin(i * .2417) * .5, .05]); g.tube(ring, .025, 8); g.cyl([0, 1.2, .05], [0, 2.5, .05], .018, .018, 8)

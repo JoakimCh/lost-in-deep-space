@@ -211,3 +211,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Quiet chamber: `wedges` in odd.js (plain quads, stream 280). Things that hang themselves on walls everywhere (wall screens, robot hatches, ducts) must be told which rooms to leave alone.
 - Ladder wells (`buildLadder` in rooms.js): nothing may run along the walls there, the deck signs need them. The survey's "middle" camera stands inside the ladder.
 - Control desk: `src/ship/desk.js` (stream 281), called by `PROPS.console`. `EDGE` is the outline of its cheeks; the screens lean back 4.5 degrees with the face, and anything on the sloping top further back than .3 m is hidden behind it.
+- Bookcases and pews: `src/ship/joiner.js` (streams 282, 283). `volume` is one book, x from 0 to its thickness, its back towards +z; on a phone the round back is only shaded, not modelled. About 2500 triangles a case.
