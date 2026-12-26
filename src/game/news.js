@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [147, 'Data halls', 'The cabinets are real machines: registers with a lamp for every bit, disc drives, shelves of plug-in cards, tape. Restore the power and the reels start to turn'],
   [146, 'The sickbay', 'Couches with a raised back, folding rails and foot pedals, drip stands beside them, a jointed lamp above. Curtains are cloth, not netting'],
   [145, 'Cardboard', 'Cartons are cardboard, taped or left open with things inside. Labels, book covers and envelopes no longer have a ration card printed on them'],
   [144, 'The workshops', 'The carousel horse is properly carved, benches have a vice, a drawer and real tools hanging in front of their painted outlines'],

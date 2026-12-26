@@ -217,3 +217,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Blank paper is PAPER with `ex: 99` (`BLANK` in geo.js: every point is pinned to the empty corner of a sheet). `ex: 2` is a printed ration card and shows on anything it is put on. Cardboard is CERAMIC `ex: 4` in kraft brown: `carton` in `src/ship/carton.js`.
 - Sickbay: `src/ship/ward.js` (`couch`, `drip`, stream 286). Hanging cloth: `g.weave(from, a, b)` after `g.sheet` scales its weave (about 3 per metre each way).
 - Letters from `text` stand on a patch of SIGN. On a plate of another material the patches show: lay a blank `text(g, ' ', ..., { width })` of the same colour under all of them.
+- Data hall cabinets: `src/ship/mainframe.js` (`front`, stream 287, own dice per cabinet and side). `c.turning(..., 'z')` parts only exist with the power on: test with `s.lit['x,y,z'] = 1` for the section before loading the room.
