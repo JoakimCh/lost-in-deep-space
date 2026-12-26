@@ -1,6 +1,7 @@
 // What stands in the middle of ordinary rooms. Origin at the centre of the floor, x along the longer side. A: half the usable length, B: half the usable
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
-import { bedding } from './bedding.js'
+import { bedding, folded } from './bedding.js'
+import { slabtable } from './pile.js'
 import { M, curve } from './geo.js'
 import { cushion } from './cushion.js'
 import { Rng, hash } from './core.js'
@@ -152,7 +153,7 @@ export const MIDDLE = {
   },
   workbench0({ g }, a) { g.set(STEEL, [.9, .9, .9], O).slab(-a, .84, -.5, a, .9, .5, .012); g.set(PANEL, [.35, .4, .3], O).slab(-a + .1, 0, -.4, a - .1, .84, .4, .015); g.hit(0, .45, 0, a * 2, .9, 1) },
   morgue(k) { // the table, tilted a little towards the drain
-    const { c, g, r, H } = k; g.set(STEEL, [1.4, 1.4, 1.4], { rust: .3 }).slab(-1.05, .84, -.4, 1.05, .87, .4, .01); for (const z of [-.41, .41]) g.slab(-1.05, .84, z - .015, 1.05, .93, z + .015, .006); for (const x of [-1.05, 1.05]) g.slab(x - .015, .84, -.42, x + .015, .93, .42, .006); g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(-.35, 0, -.25, .35, .84, .25, .02); g.hit(0, .46, 0, 2.1, .92, .84); g.set(STEEL, DARK, O).cyl([.8, .872, 0], [.8, .876, 0], .05, .05, 14); if (r.chance(.4)) g.set(FABRIC, [.85, .85, .78], { rust: 0 }).slab(-1, .875, -.38, .5, .9, .38, .01); c.surf([-.4, .9, .1]); pendant(k, 0, 0, 1.95, [.8, .95, 1], 2)
+    const { c, g, r, H } = k; slabtable(c); g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(-.35, 0, -.25, .35, .84, .25, .02); g.hit(0, .46, 0, 2.1, .92, .84); if (r.chance(.5)) { g.set(FABRIC, [.8, .8, .74], { rust: 0, grow: .1 }); folded(g, r, -.15, .87, 0, .5, .4, [.8, .8, .74]) } c.surf([-.4, .9, .1]); pendant(k, 0, 0, 1.95, [.8, .95, 1], 2)
   },
   suitroom(k, A) { const { c, g, r } = k; MIDDLE.shower(k, A); g.solid = false; for (let i = 0; i < 3; i++) { const x = r.r(-A + .4, A - .4); if (Math.abs(x) > 2.4) continue; g.push().move(x, .48, r.r(-.08, .08)).rotY(r.r(0, 6)); g.set(CERAMIC, [1.1, 1.08, 1], O).blob(0, .15, 0, .16, .16, .17, 16, 0); g.set(CERAMIC, [.04, .05, .06], { rust: 0 }).blob(0, .15, .06, .13, .1, .13, 14, 0); g.pop() } g.solid = true }
 }

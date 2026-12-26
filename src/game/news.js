@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [126, 'The reactor', 'A bundle of glowing rods in a cage, on a bolted vessel with its own ring of pipes. Cells have a steel basin and toilet, and the morgue a proper table'],
   [125, 'Laundries and steam', 'Real washing machines: open the door and look in the drum. Steam from a burst pipe is one plume now, also from far away. The egg chairs are padded'],
   [124, 'The lifts', 'A plank floor, quilted pads on the wall, a seat for whoever drove it, sixty buttons, and a dial over the gate whose hand follows the decks'],
   [123, 'Storerooms', 'Sacks on pallets, rolled-up carpets, shelves of paint, and now and then something under a tarpaulin. Wheelbarrows lost their spikes, and vents no longer cover the signs over doors'],
