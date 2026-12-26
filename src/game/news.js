@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [195, 'A table in the galley', 'The shared galleys have a table with an oilcloth: laid for a meal, halfway through the potatoes, or with the chairs up for mopping'],
+  [195, 'Lamps by floor area', 'Big rooms can have more ceiling lamps than before, but far from all do: some have half, some a single one. Light no longer jumps when you walk through them'],
   [194, 'Simple or advanced sound', 'Settings has a choice for the sound. Phones start on Simple, which is half the work and should crackle less. Advanced has the full echo'],
   [193, 'The round fish tank', 'The round tanks in the lounges have a proper wooden lid with a flap for feeding, a stone arch, and water that is lighter towards the top'],
   [192, 'At the baths', 'The pool halls have strings of flags over the water, a board with the records and a pace clock, facing the mosaic'],

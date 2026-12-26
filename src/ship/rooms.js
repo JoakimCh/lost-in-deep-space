@@ -51,6 +51,7 @@ import { litter } from './lair.js'
 import { innards, doorPlate, lightSwitch } from './innards.js'
 import { burst, burstIn } from './steam.js'
 import { rail } from './rail.js'
+import { supper, spot } from './supper.js'
 import { BATH } from './bath.js'
 import { DOME } from './dome.js'
 import { AQUA, aquawall } from './aqua.js'
@@ -156,6 +157,15 @@ const frost = (g, H, W, D, T) => { for (let i = 0; i < g.n; i++) {
   const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], id = g.mat[i * 4]; if (id === M.LAMP || id === M.GLOW || id === M.SCREEN || id === M.EYE || id === M.CERAMIC || id === M.SIGN) continue; const edge = Math.min(x - T, W - T - x, z - T, D - T - z), n = noise3(x / .8, y / .8, z / .8, 5) * .6 + noise3(x / .27, y / .27, z / .27, 6) * .4, up = g.nor[i * 4 + 1] / 127
   const k = Math.max(0, Math.min(.92, .12 + (n - .5) * 1.7 + Math.max(0, y / H - .6) * .9 + Math.max(0, .5 - y) * .5 * (edge < .5 ? 1.6 : .35) + Math.max(0, up) * (y > .1 ? .45 : .22 + (n - .5) * 1.5))); for (let q = 0; q < 3; q++) g.col[i * 4 + q] += ([150, 163, 172][q] - g.col[i * 4 + q]) * k; g.mat[i * 4 + 1] *= 1 - k; g.mat[i * 4 + 2] = 0
 } }
+// How much of the most a room could have it was given: where work needs light nearly always all of it, where people rest or things are stored often half, or a single lamp
+const WORK = new Set(['kitchen', 'medbay', 'lab', 'shower', 'mess', 'school', 'gym', 'workshop', 'hydro', 'washroom']), REST = new Set(['storage', 'lounge', 'hearth', 'chapel', 'utility', 'valves', 'library', 'armory', 'clockroom', 'tank', 'cryo', 'brig', 'specimens', 'server'])
+const lampShare = room => { const h = hashf(room.seed, 314), [a, b] = WORK.has(room.type) ? [.75, .97] : REST.has(room.type) ? [.3, .75] : [.5, .85]; return h < a ? 1 : h < b ? .6 : 0 }
+// At the most one ceiling lamp for about 24 square metres, more floor each under a high ceiling, where the light spreads wider before it lands. Of the
+// grids that come close, the one whose fields are nearest to square
+export function lampGrid(L, Q, H, share = 1) {
+  const want = share * L * Q / (24 * Math.max(.9, Math.min(1.6, H / 3.4))); let best = [1, 1], d = 1e9
+  for (let n = 1; n < 9; n++) for (let m = 1; m <= n; m++) { const e = Math.abs(Math.log(n * m / Math.max(1, want))) + (share < 1 ? .2 : .5) * Math.abs(Math.log(L / n / (Q / m))); if (e < d - 1e-6) { d = e; best = [n, m] } } return best
+}
 export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
   const raw = live, home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
   const isLift = room.type === 'lift', isTram = room.type === 'tram'; if (isLift || isTram) live = true // a cab looks the same on every deck
@@ -525,6 +535,9 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       const X = W >= D, gr = g.rng, mr = new Rng(hash(room.seed, 88)), L = X ? W : D, Q = X ? D : W, cr = c.r, al = slots.find(q => q[2] === 'candles'), bo = slots.find(q => q[2] === 'board') // everybody in the pews faces the lights
       g.rng = c.r = mr; g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(Math.PI / 2); MIDDLE[room.type]({ c, g, r: mr, H, out: room.open === 'z0' ? -1 : 1, bridge: room.bridge, front: bo ? { x0: X ? 1 : 0, x1: X ? -1 : 2, z0: X ? 0 : -1, z1: X ? 2 : 1 }[bo[0]] * Math.PI / 2 : 0, face: al && al[0] === (X ? 'x1' : 'z0') ? -Math.PI / 2 : Math.PI / 2 }, L / 2 - 2.3, Q / 2 - 2.4); g.pop(); g.rng = gr; c.r = cr
     }
+    if (room.type === 'galley' && Math.min(W, D) < 8 && !room.den && !room.nest && !room.sealed) { // the table everybody ate at, where there is room to walk round it
+      const X = W >= D, C = g.colliders, go = (a, b) => spot(X ? W : D, X ? D : W, X, C, fronts, a, b), wide = go(1.25, .74), at = wide || go(.84, .74); if (at) { g.push().move(X ? at[0] : at[1], 0, X ? at[1] : at[0]); if (!X) g.rotY(Math.PI / 2); supper(c, room.seed, !!wide); g.pop() }
+    }
     const cp = MIDDLE[room.type] ? {} : st[4]; if (Object.keys(cp).length && W >= 8 && D >= 8) {
       const cells = []; for (let z = 0; z < Math.floor((D - 3.2) / 4); z++) for (let x = 0; x < Math.floor((W - 3.2) / 4); x++) cells.push([W / 2 + (x - (Math.floor((W - 3.2) / 4) - 1) / 2) * 4, D / 2 + (z - (Math.floor((D - 3.2) / 4) - 1) / 2) * 4])
       const name = r.weighted(cp), home = name === 'containers' ? cells[hash(room.seed, 305) % cells.length] : null // one container stands open
@@ -538,9 +551,9 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     const often = room.type === 'garden' || room.type === 'machinehall' ? .85 : lit < .12 ? .1 : .62
     if (big || corr) { const step = big ? 6 : 5; for (let z = Math.min(D / 2, step / 2); z < D; z += step) for (let x = Math.min(W / 2, step / 2); x < W; x += step) ceilingLamp(Math.min(x, W - 1), Math.min(z, D - 1), often) }
-    else { // four at the most, evenly spread and stronger the more floor each has: every lamp costs every surface in the room about half a millisecond
-      const X = W >= D, [L, Q] = X ? [W, D] : [D, W]; let n = Math.ceil(L / 7), m = Math.ceil(Q / 7); if (n * m > 4) [n, m] = Q <= 8 ? [Math.min(4, Math.ceil(L / 5)), 1] : [2, 2]
-      const f = Math.min(1.7, Math.max(1, (L * Q / n / m / 16) ** .7)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const u = L * (i + .5) / n, v = Q * (j + .5) / m; ceilingLamp(X ? u : v, X ? v : u, often, undefined, f) }
+    else { // the floor says how many there can be at the most. Each room has its own number up to that, and fewer are not made stronger: dark corners belong to it
+      const X = W >= D, [L, Q] = X ? [W, D] : [D, W], [n0, m0] = lampGrid(L, Q, H), [n, m] = lampGrid(L, Q, H, lampShare(room))
+      const f = Math.min(1.7, Math.max(1, (L * Q / n0 / m0 / 16) ** .7)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const u = L * (i + .5) / n, v = Q * (j + .5) / m; ceilingLamp(X ? u : v, X ? v : u, often, undefined, f) }
     }
     debris(); grow(1)
   }

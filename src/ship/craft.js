@@ -21,6 +21,7 @@ const GLASS = [
 function rose(c, y, R, on) {
   const { g } = c, r = c.r, pic = GLASS[c.who[1] % 4], N = 11; g.solid = false; g.set(STEEL, [.09, .09, .1], { rust: .1, grow: 0 }).cyl([0, y, .005], [0, y, .035], R * 1.03, R * 1.03, 40)
   for (let j = 0; j < N; j++) { const r0 = j ? (j / N) * R + .004 : .001, r1 = (j + 1) / N * R - .004, n = [8, 12, 18, 24, 30, 36, 40, 44, 48, 52, 56][j]; for (let i = 0; i < n; i++) { const w = 6.28318 / n, a0 = (i + (j & 1) * .5) * w, a = a0 + w / 2, q = (r0 + r1) / 2 / R, p = .005, col = pic(Math.cos(a) * q, Math.sin(a) * q, a, q, r), k = r.r(.62, 1.1) * (on ? .26 : .07), P = (rr, t, s) => [Math.cos(t + s * p / rr) * rr, y + Math.sin(t + s * p / rr) * rr, .04]; g.set(on ? LAMP : GLOW, col.map(v => v ** 1.4 * k), { ...NO, ex: on ? 1 : 0 }).quad(P(Math.max(r0, .02), a0, 1), P(r1, a0, 1), P(r1, a0 + w, -1), P(Math.max(r0, .02), a0 + w, -1), [0, 0, 1]) } }
+  (c.keep ||= []).push(g.aabb(0, y, .1, R * 2.2, R * 2.2, .3)) // nothing else of the ship's on that piece of wall
   g.set(STEEL, BRASS, { rust: .25, grow: .1 }).tube(Array.from({ length: 41 }, (_, i) => [Math.cos(i * .15708) * R * 1.05, y + Math.sin(i * .15708) * R * 1.05, .04]), .032, 7); g.solid = true
 }
 // Cloth, seen from both sides. f(s, t) gives points, s along the line, t down

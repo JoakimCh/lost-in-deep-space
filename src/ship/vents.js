@@ -42,6 +42,6 @@ export function airways(k) {
     g.pop()
   } else if (!k.wet) { const want = corr ? Math.ceil(L / 14) : 1; for (let q = 0, t = 0; q < want && t < 16; t++) { const side = r.pick(corr ? (W > D ? ['z0', 'z1'] : ['x0', 'x1']) : ['x0', 'x1', 'z0', 'z1']); inWall(side, len => { // a small white outlet high on the wall
     const u = r.r(T + .5, len - T - .5), y = Math.min(H - .42, 3); if (sides[side].some(h => Math.abs(u - h.u) < h.w / 2 + .85)) return
-    if ((k.plates || []).some(([o, l]) => { const p = g.pt([u, 0, T]); return Math.hypot(o[0] - p[0], o[2] - p[2]) < l + .4 })) return; q++; g.set(CERAMIC, SHELL, S2).slab(u - .3, y - .12, T - .02, u + .3, y + .12, T + .07, .02); g.set(RUBBER, [.15, .15, .16], O); for (let i = 0; i < 4; i++) g.slab(u - .25, y - .085 + i * .046, T + .068, u + .25, y - .062 + i * .046, T + .0715, 0); ribbon([u, y - .1, T + .08], [u, y - .1, T + 1.08])
+    if ((k.plates || []).some(([o, l]) => { const p = g.pt([u, 0, T]); return Math.hypot(o[0] - p[0], o[2] - p[2]) < l + .4 })) return; if (c.keep) { const f = g.aabb(u, y, T, .7, .3, .3); if (c.keep.some(b => [0, 1, 2].every(j => b[j] < f[j + 3] && b[j + 3] > f[j]))) return } q++; g.set(CERAMIC, SHELL, S2).slab(u - .3, y - .12, T - .02, u + .3, y + .12, T + .07, .02); g.set(RUBBER, [.15, .15, .16], O); for (let i = 0; i < 4; i++) g.slab(u - .25, y - .085 + i * .046, T + .068, u + .25, y - .062 + i * .046, T + .0715, 0); ribbon([u, y - .1, T + .08], [u, y - .1, T + 1.08])
   }) } } [g.rng, g.solid, c.r] = was
 }
