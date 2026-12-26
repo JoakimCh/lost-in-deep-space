@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [212, 'Watch where you point it', 'The stream wavers like a real one, and the water in the toilet turns yellow until you flush. Robots are electric. So are the wires in a torn wall, where the lights are on'],
   [211, 'The bottle', 'Drink often enough and his body starts to count on it. Then going without is dangerous: shaking hands, things that are not there, fits, fever on the third day. Less each time is the safe way out. Sedatives and vitamins lie in sickbays and washrooms. Never sedatives and alcohol together. To try it: Make me dependent, in the test panel'],
   [210, 'You have to aim', 'Peeing is a real stream that comes down where you look, with less reach towards the end. You can miss. In the water recycler (some laboratories) only what hits the funnel becomes water. Try it drunk. The test panel, under Help, has a button for a full bladder'],
   [209, 'Baked small lights, to try', 'Settings, Small lights. Baked lets every plant, screen and dial light up what is around it, not only the nearest few, and is lighter work. It changes at once, so stand somewhere with plants or screens and compare'],
