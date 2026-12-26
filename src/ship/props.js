@@ -69,7 +69,7 @@ export function gauge(c, x, y, z) {
   const { g } = c; g.set(STEEL, [1.3, 1.2, 1], { rust: .4 }).cyl([x, y, z - .05], [x, y, z], .07, .075, 18)
   g.push().move(x, y, z); dialOf(g); g.pop()
 }
-function dialOf(g) { // a white dial, looking along +z: marks round three quarters of it, the last stretch red, a needle
+export function dialOf(g) { // a white dial, looking along +z: marks round three quarters of it, the last stretch red, a needle
   const N = { rust: 0, grow: .05, ex: 2 }, at = i => (-135 + i * 27) * Math.PI / 180, q = g.pt([0, 0, 0]), Q = (a, r0, r1, w0, w1, z) => { const s = Math.sin(a), k = Math.cos(a), P = (r, w) => [s * r + k * w, k * r - s * w, z]; g.quad(P(r0, -w0), P(r0, w0), P(r1, w1), P(r1, -w1), [0, 0, 1]) }
   g.set(CERAMIC, [.95, .93, .85], N).cyl([0, 0, 0], [0, 0, .003], .06, .06, 18); g.set(CERAMIC, [.04, .04, .04], N); for (let i = 0; i < 11; i++) Q(at(i), i % 5 ? .044 : .038, .052, .0014, .0014, .0035)
   Q(at((Math.abs(Math.sin(q[0] * 12.99 + q[1] * 78.2 + q[2] * 37.7)) * 97 % 1) ** 2 * 9), -.012, .044, .0026, .0006, .0048); g.set(CERAMIC, [.6, .06, .03], N); for (const i of [8.5, 9.5]) Q(at(i), .0535, .0575, .0125, .0132, .0035)
@@ -331,11 +331,6 @@ export const PROPS = {
     g.set(PANEL, [.3, .55, .75], { rust: .9 }).cyl([.22, .8, .52], [.62, .8, .52], .38, .38, 28).cyl([.1, .78, .52], [.24, .79, .52], .12, .2, 16); g.set(STEEL, [.9, .9, .9], { rust: .8 }); for (let i = 0; i < 8; i++) { const a = i * .785; g.cyl([.6, .8 + Math.cos(a) * .33, .52 + Math.sin(a) * .33], [.65, .8 + Math.cos(a) * .33, .52 + Math.sin(a) * .33], .022, .022, 6) }
     pipe(c, [[.42, 1.1, .52], [.42, c.H, .52]], .13, [.55, .75, .85]); pipe(c, [[.62, .8, .52], [.95, .8, .52], [.95, 0, .52]], .13, [.55, .75, .85]); valve(c, .42, 1.55, .72, .16)
     g.set(PANEL, BONE, { rust: .5 }).slab(-.85, 1.35, 0, -.2, 1.95, .14, .02); g.set(CERAMIC, [.03, .03, .03], { rust: 0 }).cyl([-.68, 1.7, .14], [-.68, 1.7, .155], .1, .1, 18); g.set(CERAMIC, RED, { rust: 0 }).cyl([-.36, 1.68, .14], [-.36, 1.68, .19], .045, .04, 14); lights(c, -.72, 1.45, .145, 3, 1, .1, .1); g.hit(0, .6, .52, 2, 1.2, .85); c.use('sump', [0, 1.15, .8])
-  },
-  breaker(c) {
-    const { g, r } = c; g.set(PANEL, [.7, .75, .7], { rust: .75 }).slab(-.5, .7, .02, .5, 2, .22, .015); g.push().move(-.5, .7, .22).rotY(-r.r(.6, 2.2)); g.slab(0, 0, 0, 1, 1.3, .015, .005); g.pop()
-    g.set(STEEL, DARK, { ao: .4 }).slab(-.46, .74, .21, .46, 1.96, .222, .002); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { g.set(CERAMIC, [.16, .15, .14], { rust: 0 }).box(-.35 + i * .14, .95 + j * .26, .245, .09, .16, .05, .008); g.set(CERAMIC, r.chance(.3) ? RED : [.7, .7, .6]).box(-.35 + i * .14, .95 + j * .26 + r.pick([-.03, .03]), .275, .025, .05, .03, .005) }
-    dangling(c, [.1, .72, .15], .8, 7); for (let i = 0; i < 4; i++) cable(c, [-.3 + i * .2, 2, .12], [-.6 + i * .4, c.H, .1], -.1, .02); r.f(); c.use('relay', [0, 1.35, .35]); if (r.chance(.4)) c.surf([.2, .02, .4])
   },
   table(c) { // free-standing: origin at centre
     const { g, r } = c; g.set(c.timber ? M.TIMBER : PANEL, c.timber || c.tint2, { rust: .5 }).slab(-.9, .72, -.45, .9, .77, .45, .02); g.set(STEEL, DARK).cyl([0, 0, 0], [0, .72, 0], .06); g.cyl([0, 0, 0], [0, .03, 0], .35, .33, 20); g.hit(0, .4, 0, 1.7, .8, .85)
