@@ -2,8 +2,8 @@
 import { M } from './geo.js'
 import { text } from './signs.js'
 const { PAPER, CERAMIC, FABRIC } = M, K = { rust: 0, grow: .12, ex: 4 }, KRAFT = [[.42, .28, .16], [.36, .24, .135], [.47, .33, .2], [.5, .46, .39]], SAY = ['SOCKS', 'LAMPS', 'SOAP', 'FUSES', 'SEED', 'WICK', 'CUPS', 'GLOVES', 'STRING', 'RAGS', 'FORMS', 'BULBS', 'SPARES', 'TEA', 'KEEP DRY', 'DECK 12', 'MISC']
-export function carton(g, r, w, h, d) {
-  const W = w / 2 * .96, D = d / 2 * .94, H = h * .96, t = r.pick(KRAFT).map(v => v * r.r(.85, 1.12)), open = r.chance(.2) && H < .36, in_ = t.map(v => v * .8), dark = t.map(v => v * .3)
+export function carton(g, r, w, h, d, say = '') { // say: what is written on it, and then it is shut
+  const W = w / 2 * .96, D = d / 2 * .94, H = h * .96, t = r.pick(KRAFT).map(v => v * r.r(.85, 1.12)), open = r.chance(.2) && H < .36 && !say, in_ = t.map(v => v * .8), dark = t.map(v => v * .3)
   g.set(CERAMIC, t, K)
   if (!open) {
     g.slab(-W, 0, -D, W, H, D, .003); g.set(CERAMIC, dark, K).quad([-W * .985, H + .0006, .0011], [W * .985, H + .0006, .0011], [W * .985, H + .0006, -.0011], [-W * .985, H + .0006, -.0011], [0, 1, 0]) // where the flaps meet
@@ -16,5 +16,5 @@ export function carton(g, r, w, h, d) {
     else for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if (r.chance(.65)) { const x = -W + (i + .5) * W * 2 / n, z = -D + (j + .5) * D * 2 / m, k = H * r.r(.6, .85); g.set(M.STEEL, [1, 1, .95], { rust: .4, grow: .05 }).cyl([x, .006, z], [x, k, z], .042, .042, 12).set(CERAMIC, c, K).cyl([x, .02, z], [x, k - .012, z], .0428, .0428, 12, false) }
   }
   const lw = Math.min(.1, W * .7), lh = lw * .72, u = r.r(-W + lw / 2 + .012, W - lw / 2 - .012), v = H * r.r(.2, .32) + lh / 2; g.set(PAPER, [.95, .9, .76], { rust: 0, grow: .1, ex: r.i(0, 2) }).slab(u - lw / 2, v - lh / 2, D, u + lw / 2, v + lh / 2, D + .0012, 0)
-  if (r.chance(.6)) { const s = r.pick(SAY), th = Math.min(.05, H * .18, W * 1.5 / s.length / .52); g.push().move(0, 0, 0).rotZ(r.r(-.03, .03)); text(g, s, 0, H * .74, D + .0014, th, t, { ink: 1, pad: 0 }); g.pop() } // what somebody wrote on it
+  if (say || r.chance(.6)) { const s = say || r.pick(SAY), th = Math.min(.05, H * .18, W * 1.5 / s.length / .52); g.push().move(0, 0, 0).rotZ(r.r(-.03, .03)); text(g, s, 0, H * .74, D + .0014, th, t, { ink: 1, pad: 0 }); g.pop() } // what somebody wrote on it
 }

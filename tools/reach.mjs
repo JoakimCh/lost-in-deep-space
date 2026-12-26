@@ -3,7 +3,7 @@
 import { layout, doorsOf } from '../src/ship/layout.js'
 import { buildRoom } from '../src/ship/rooms.js'
 import { CELL } from '../src/ship/core.js'
-const NEAR = process.argv[2] === 'far' ? Array.from({ length: 36 }, (_, i) => [(i * 5) % 17 - 8, 9 + (i * 7) % 45, [2, 3, 4, 5, 6, -3, -4, -6, -7][i % 9]]) : [[0, 25, 2], [0, 25, 3], [1, 25, 2], [0, 24, 2], [1, 24, 2], [0, 26, 2], [0, 23, 2], [1, 25, 6], [0, 24, 6], [-1, 26, 6]], SKIP = new Set(['ladder', 'lift', 'duct', 'bridge', 'drift', 'tram', 'arbor', 'overlook', 'station']), S = .1, RAD = .27, ARM = 1.7
+const NEAR = process.argv[2] === 'far' ? Array.from({ length: 36 }, (_, i) => [(i * 5) % 17 - 8, 9 + (i * 7) % 45, [2, 3, 4, 5, 6, -3, -4, -6, -7][i % 9]]) : [[0, 25, 2], [0, 25, 3], [1, 25, 2], [0, 24, 2], [1, 24, 2], [0, 26, 2], [0, 23, 2], [1, 25, 6], [0, 24, 6], [-1, 26, 6], [0, 24, 4], [-1, 25, 6], [4, 38, -7]], SKIP = new Set(['ladder', 'lift', 'duct', 'bridge', 'drift', 'tram', 'arbor', 'overlook', 'station']), S = .1, RAD = .27, ARM = 1.7
 const out = {}, add = (k, v) => (out[k] = out[k] || []).push(v); let n = 0, uses = 0
 for (const r of NEAR.flatMap(q => layout(...q).rooms)) {
   if (SKIP.has(r.type)) continue; n++; const d = buildRoom(r, process.argv[2] === 'low' ? .4 : 1), C = d.colliders, [W, , D] = d.size, nx = Math.round(W / S), nz = Math.round(D / S), no = new Uint8Array(nx * nz), seen = new Uint8Array(nx * nz)

@@ -4,7 +4,7 @@
 import { layout } from '../src/ship/layout.js'
 import { buildRoom } from '../src/ship/rooms.js'
 import { Rng } from '../src/ship/core.js'
-const [mode, type, what] = process.argv.slice(2), NEAR = [[0, 25, 2], [0, 25, 3], [1, 25, 2], [0, 24, 2], [1, 24, 2], [0, 26, 2], [0, 23, 2], [1, 25, 6], [0, 24, 6], [-1, 26, 6]]
+const [mode, type, what] = process.argv.slice(2), NEAR = [[0, 25, 2], [0, 25, 3], [1, 25, 2], [0, 24, 2], [1, 24, 2], [0, 26, 2], [0, 23, 2], [1, 25, 6], [0, 24, 6], [-1, 26, 6], [0, 24, 4], [-1, 25, 6], [4, 38, -7]]
 const rooms = NEAR.flatMap(q => layout(...q).rooms), sig = d => JSON.stringify([d.items?.map(i => [i.t, i.p]), d.uses.map(u => [u.t, u.what, u.p?.map(v => +v.toFixed(2))]), d.colliders.length])
 if (mode === 'find') { for (const r of rooms) if (r.type === type) { const d = buildRoom(r), u = d.uses.filter(u => u.what === what || u.t === what); if (u.length) console.log(r.id, d.size.join(' x '), u.map(u => u.p.map(v => v.toFixed(1)).join()).join('  ')) } process.exit() }
 Error.stackTraceLimit = 9; let log = null; const f = Rng.prototype.f, apart = Rng.prototype.apart
