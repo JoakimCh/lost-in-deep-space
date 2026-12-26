@@ -74,7 +74,7 @@ export function dialOf(g) { // a white dial, looking along +z: marks round three
   g.set(CERAMIC, [.95, .93, .85], N).cyl([0, 0, 0], [0, 0, .003], .06, .06, 18); g.set(CERAMIC, [.04, .04, .04], N); for (let i = 0; i < 11; i++) Q(at(i), i % 5 ? .044 : .038, .052, .0014, .0014, .0035)
   Q(at((Math.abs(Math.sin(q[0] * 12.99 + q[1] * 78.2 + q[2] * 37.7)) * 97 % 1) ** 2 * 9), -.012, .044, .0026, .0006, .0048); g.set(CERAMIC, [.6, .06, .03], N); for (const i of [8.5, 9.5]) Q(at(i), .0535, .0575, .0125, .0132, .0035)
 }
-export function screen(c, x, y, z, w, h, on, tilt = 0, mode) { // mode: picture() of its system, 0 a still, or left to chance
+export function screen(c, x, y, z, w, h, on, tilt = 0, mode, glow = 1) { // mode: picture() of its system, 0 a still, or left to chance
   const { g, r } = c, n0 = c.nth = (c.nth || 0) + 1; let ex = on ? r.i(1, 15) : 0; if (on) ex = mode ?? (alive(c.seed, n0) || ex)
   g.push().move(x, y, z).rotX(tilt)
   g.set(PANEL, [1.15, 1.08, .88], { rust: .15, grow: .4 })
@@ -88,7 +88,7 @@ export function screen(c, x, y, z, w, h, on, tilt = 0, mode) { // mode: picture(
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i; g.tri(a, a + 1, a + n + 2); g.tri(a, a + n + 2, a + n + 1) } g.pane(n * n)
   g.pop()
-  if (on) c.lamp([x, y, z + .25], [.12, .55, .2], 1, 2.5)
+  if (on && glow) c.lamp([x, y, z + .25], [[.12, .55, .2], [.5, .27, .06], [.27, .38, .46]][Math.min(2, ex >> 5)], 1, 2.5) // in the colour of the picture. glow 0: a set that brings its own light
 }
 export function keys(c, x, y, z, w, d, rows = 4) {
   const { g, r } = c; g.set(PANEL, [.75, .72, .62], { rust: .1 }).slab(x - w / 2, y, z - d / 2, x + w / 2, y + .035, z + d / 2, .01)
