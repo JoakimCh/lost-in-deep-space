@@ -8,6 +8,7 @@ import { switchboard } from './wait.js'
 import { front } from './mainframe.js'
 import { wallOf, tall } from './clocks.js'
 import { upside } from './over.js'
+import { maker, slab as examine } from './maker.js'
 import { text } from './signs.js'
 import { SX, DECKS, HULL_Z, hashf } from './core.js'
 const { PANEL, STEEL, GRATE, RUBBER, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW, PAPER, SCREEN } = M, NEAT = { rust: .1, grow: .05 }, LIT = { rust: 0, grow: 0, ex: 1 }
@@ -65,7 +66,7 @@ export const ODD = {
     g.set(STEEL, [1.9, 1.45, .7], NEAT); for (const t of [.24, .72]) { const x = X0(t), y = Y - H2 * (.35 + .65 * F(t)); g.cyl([x, .905, 0], [x, .915, 0], .07, .065, 24).cyl([x, .91, 0], [x, y - .02, 0], .012, .012, 12).tube(curve([[x, y + .03, -hz * .55], [x, y - .012, -hz * .3], [x, y - .02, 0], [x, y - .012, hz * .3], [x, y + .03, hz * .55]], 14), .008, 8) } g.set(STEEL, [1.9, 1.45, .7], NEAT).slab(-.3, .906, .5, .3, .955, .515, .003); text(g, 'SCALE 1:2400', 0, .93, .517, .032, [1.6, 1.2, .6], { ink: 1, pad: 0 })
     const X = room.cx * 4 * S, yy = Y + ((room.cy + .5) / DECKS - .5) * h, zz = (room.cz * 4 / 336) * hz, out = zz < 0 ? -hz - .03 : hz + .03; g.set(GLOW, [1.4, .06, .03], LIT).blob(X, yy, out, .014, .014, .014, 10, 0).cyl([X, yy, out], [X, Y + h / 2 + .14, out], .0016, .0016, 5).cyl([X, Y + h / 2 + .14, zz], [X, Y + h / 2 + .14, out], .0016, .0016, 5).cyl([X, Y + h / 2 + .01, zz], [X, Y + h / 2 + .14, zz], .0016, .0016, 5); g.solid = true
     for (const [s, a, b, ry] of [['BOW', 1.96, 0, 1.5708], ['STERN', -1.96, 0, -1.5708], ['STARBOARD', 0, .73, 0], ['PORT', 0, -.73, Math.PI]]) { g.push().move(a, .86, b).rotY(ry); text(g, s, 0, 0, .004, .065, [.12, .09, .05]); g.pop() } c.use('look', [0, Y, .4], { what: 'model', label: 'The ship, to scale' }); c.use('look', [0, Y, -.4], { what: 'model', label: 'The ship, to scale' }); g.pop()
-    for (const a of [-1.1, 1.1]) spotlight(k, x + a, H - .7, z, [.62, .51, .37], 7); let n = 0; k.each(() => { n++ < 3 && [PROPS.bookshelf, PROPS.terminal, PROPS.shelf][n - 1](c) })
+    for (const a of [-1.1, 1.1]) spotlight(k, x + a, H - .7, z, [.62, .51, .37], 7); let n = 0; k.each(() => { n++ < 4 && [maker, PROPS.terminal, PROPS.bookshelf, PROPS.shelf][n - 1](c) })
   },
   clockroom(k) { // every clock that was ever taken off a wall; all but one agree
     const { c, g, r, W, D, H, room } = k, h = r.i(0, 11), m = r.i(0, 59); let first = 1
@@ -106,7 +107,7 @@ export const ODD = {
         const w = r.i(0, 3), f = r.pick([[1.3, .9, .75], [.8, .85, .7], [1.1, .6, .6]]); g.set(FLESH, f, { rust: 0, grow: 0 }); if (w === 0) { g.blob(x, 1.3, .32, .13, .19, .12, 14, .18); for (let j = 0; j < 6; j++) { const a = j * 1.05; g.tube([[x, 1.2, .32], [x + Math.cos(a) * .1, 1.02, .32 + Math.sin(a) * .1], [x + Math.cos(a) * .15, .8, .32 + Math.sin(a) * .13], [x + Math.cos(a) * .07, .66, .32 + Math.sin(a) * .08]], t => .022 * (1.15 - t), 6) } } else if (w === 1) { const P = []; for (let j = 0; j < 40; j++) P.push([x + Math.cos(j * .42) * .14, .7 + j * .026, .32 + Math.sin(j * .42) * .13]); g.tube(P, t => .032 * Math.sin(.15 + t * 2.8) + .006, 8) } else if (w === 2) for (let j = 0; j < 9; j++) g.blob(x + r.r(-.14, .14), .7 + j * .12, .32 + r.r(-.1, .1), .06, .075, .06, 9, .08); else { g.set(M.LEAF, [.7, .9, .6], { rust: .3 }); for (let j = 0; j < 16; j++) { const a = j * 2.4; g.leaf([x, .62 + j * .07, .32], [Math.cos(a), .9, Math.sin(a)], .2, .05, 1, 3, .5) } }
         if (!dark && i === 0) c.lamp([x, 1.4, .75], col.map(v => v * .7), 1, 5); g.solid = true; text(g, 'S ' + r.i(100, 999), x, .3, .624, .08, [.06, .07, .06]) }
       if (n++ < 4) c.use('look', [0, 1.3, .7], { what: 'jar', n, label: 'Specimens' }); c.surf([-.44, .52, .55])
-    }); if (!n) spotlight(k, k.W / 2, H - .4, k.D / 2, [.5, .9, .7])
+    }); examine(k, spotlight); if (!n) spotlight(k, k.W / 2, H - .4, k.D / 2, [.5, .9, .7])
   },
   upside: k => upside(k, PROPS), // furnished with great care, on the ceiling
   phones(k) { // an exchange with nobody at it

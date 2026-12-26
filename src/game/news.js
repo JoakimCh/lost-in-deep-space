@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [168, 'The next ship', 'Whoever built the model of the ship was working on another one, and there is a table to work at among the jars. Both are rooms that do not belong'],
   [167, 'Who lives here', 'The dry aquariums have stones, a root and a small lighthouse in them, and somebody painted the fish and kept count. Signs in dirty rooms are easier to read'],
   [166, 'Nine names and nine mugs', 'The small galleys always have a cooker now, and many have mugs on named hooks, tins of tea and a board that says whose turn it is'],
   [165, 'The smallest at school', 'A reading corner with a rabbit, the alphabet on the wall and a board where everybody was measured. Long walls all over the ship are less often bare'],
