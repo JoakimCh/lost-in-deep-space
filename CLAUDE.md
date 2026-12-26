@@ -219,3 +219,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Letters from `text` stand on a patch of SIGN. On a plate of another material the patches show: lay a blank `text(g, ' ', ..., { width })` of the same colour under all of them.
 - Data hall cabinets: `src/ship/mainframe.js` (`front`, stream 287, own dice per cabinet and side). `c.turning(..., 'z')` parts only exist with the power on: test with `s.lit['x,y,z'] = 1` for the section before loading the room.
 - `front` (mainframe.js) is also used at .6 of its size in server rooms (`g.basis([.6, 0, 0], ...)`): a scaled frame works for everything drawn. Plant rooms big enough for the machines of industry.js are nearly all on decks 8 to 13 by the hull.
+- Upside-down room: `src/ship/over.js` (stream 288). `flip` on a lining (walls.js) turns its bays over, lays the floor on the ceiling and plaster underfoot. Nothing grows or lies about in there.
+- Clocks: `src/ship/clocks.js` (`CLOCKS` = kinds with their size, `tall`, streams 289, 290). `c.turning(p, f, 'z', 'swing')` swings like a pendulum, power or not; at most four to a room, each is a mesh of its own.

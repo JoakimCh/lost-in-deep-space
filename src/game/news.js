@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [149, 'Two strange rooms', 'The upside-down room is upside down all the way, wallpaper, floorboards and tea for two. The clock room has every sort of clock, and the pendulums swing'],
   [148, 'Server rooms', 'The row in the middle has the same machines as the data halls, no two alike, and the tape there turns with the power on too'],
   [147, 'Data halls', 'The cabinets are real machines: registers with a lamp for every bit, disc drives, shelves of plug-in cards, tape. Restore the power and the reels start to turn'],
   [146, 'The sickbay', 'Couches with a raised back, folding rails and foot pedals, drip stands beside them, a jointed lamp above. Curtains are cloth, not netting'],

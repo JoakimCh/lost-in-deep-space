@@ -5,6 +5,8 @@ import { M, curve } from './geo.js'
 import { PROPS, pipe, valve, cable, rose } from './props.js'
 import { switchboard } from './wait.js'
 import { front } from './mainframe.js'
+import { wallOf, tall } from './clocks.js'
+import { upside } from './over.js'
 import { text } from './signs.js'
 import { SX, DECKS, HULL_Z, hashf } from './core.js'
 const { PANEL, STEEL, GRATE, RUBBER, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW, PAPER, SCREEN } = M, NEAT = { rust: .1, grow: .05 }, LIT = { rust: 0, grow: 0, ex: 1 }
@@ -66,8 +68,8 @@ export const ODD = {
   },
   clockroom(k) { // every clock that was ever taken off a wall; all but one agree
     const { c, g, r, W, D, H, room } = k, h = r.i(0, 11), m = r.i(0, 59); let first = 1
-    k.each(() => { g.solid = false; const used = []; for (let t = 0; t < 40 && used.length < 11; t++) { const R = r.pick([.1, .13, .16, .22, .3]), x = r.r(-1.3, 1.3), y = r.r(.6, H - .5); if (used.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + R + .03)) continue; used.push([x, y, R]); const odd = first && y > 1.2 && y < 1.8 && R > .15; if (odd) first = 0; clock(g, x, y, R, odd ? h + 5 : h, odd ? m + 21 : m, r.pick([[.9, .7, .4], [.35, .35, .35], [.9, .9, .85], [.5, .2, .12]])); if (odd) c.use('look', [x, y, .15], { what: 'clock', label: 'The clock that is wrong' }) } g.solid = true; c.use('look', [r.r(-.5, .5), 1.4, .15], { what: 'clocks', label: 'Clocks' }) })
-    g.push().move(W / 2, 0, D / 2); g.set(STEEL, [.9, .7, .4], NEAT).cyl([0, 0, 0], [0, .06, 0], .5, .46, 30).cyl([0, .06, 0], [0, 1.1, 0], .05, .05, 12); g.push().move(0, 1.35, -.04); clock(g, 0, 0, .34, h, m, [.9, .7, .4]); g.pop(); g.hit(0, .7, 0, .5, 1.6, .5); g.pop(); spotlight(k, W / 2, H - .4, D / 2, [1, .78, .5], 10)
+    let n = 0; k.each(() => { if (n === 1) { g.push().move(0, 0, .02); tall(c, h, m); g.pop() } const odd = n === 1 ? null : wallOf(c, 1.4, H, h, m, first, n); n++; if (odd) { first = 0; c.use('look', [odd[0], odd[1], .15], { what: 'clock', label: 'The clock that is wrong' }) } c.use('look', [r.r(-.5, .5), 1.4, .15], { what: 'clocks', label: 'Clocks' }) })
+    spotlight(k, W / 2, H - .4, D / 2, [1, .78, .5], 10)
   },
   core(k) { // white, silent, and swept. The robots keep it, and the only way in is through the air
     const { c, g, W, D, H, T } = k, x = W / 2, z = D / 2, S2 = { rust: .2, grow: .2, ex: 4 }, WHITE = [.95, .95, .93], GOLD = [.95, .72, .36], TAU = Math.PI * 2; g.solid = false
@@ -105,11 +107,7 @@ export const ODD = {
       if (n++ < 4) c.use('look', [0, 1.3, .7], { what: 'jar', n, label: 'Specimens' }); c.surf([-.44, .52, .55])
     }); if (!n) spotlight(k, k.W / 2, H - .4, k.D / 2, [.5, .9, .7])
   },
-  upside(k) { // furnished with great care, on the ceiling
-    const { c, g, r, W, D, H } = k, q = { ...c, use() {}, surf() {}, lamp() {} }, x = W / 2, z = D / 2; g.push().move(x, H, z).rotZ(Math.PI); g.set(FABRIC, [.2, .3, .42], NEAT).slab(-1.4, .002, -1, 1.4, .02, 1, .004); PROPS.table(q); g.pop()
-    for (const [a, b, ry, f] of [[W / 2, .25, 0, PROPS.sofa], [W / 2, D - .25, Math.PI, PROPS.bookshelf], [W - .25, D / 2, -1.5708, PROPS.sofa]]) { g.push().move(a, H, b).rotY(ry).rotZ(Math.PI); f(q); g.pop() }
-    g.set(STEEL, [.6, .6, .6], NEAT).cyl([x + .9, 0, z + .6], [x + .9, .5, z + .6], .012, .012, 6); g.set(LAMP, [1, .8, .5], { ex: 1 }).lathe(x + .9, .5, z + .6, [[.1, 0], [.24, .22]], 22); c.lamp([x + .9, .75, z + .6], [1, .75, .45], 1, 12); g.hit(x + .9, .35, z + .6, .3, .7, .3); c.use('look', [x, H - .75, z], { what: 'upside', label: 'The table is laid' }); c.use('look', [x + .9, .6, z + .6], { what: 'updown', label: 'Hanging lamp' })
-  },
+  upside: k => upside(k, PROPS), // furnished with great care, on the ceiling
   phones(k) { // an exchange with nobody at it
     const { c, g, r, W, D, H, T } = k; let n = 0; const mine = r.i(0, 5); k.each(() => {
       g.set(TIMBER, [1.3, .85, .6], { rust: .1, grow: .1 }).slab(-1.3, .85, 0, 1.3, 2.05, .06, .012); g.solid = false; for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) { const x = -.96 + i * .64, y = 1.68 - j * .56, off = r.chance(.24) && j > 0, hot = !off && n === 0 && i === 1 && j === 0; phone(c, x, y, .06, { hot, off }); if (hot) c.use('phone', [x, y, .2]) }

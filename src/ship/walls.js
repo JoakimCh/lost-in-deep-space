@@ -18,10 +18,12 @@ export function liningOf(room, sx, sz, district, col) { // null: bare metal
   const [paper, pat] = r.pick(ROLL), wood = r.pick(OAK), wash = r.pick(WASH), tile = r.pick([[.4, .62, .58], [1.05, .95, .7], [.75, .35, .24], [.45, .55, .7], [.95, .97, .95]]), line = corr ? col.map(v => .15 + v * 1.9) : null
   const tint = { papered: paper, boards: wash.map((v, i) => v * [.47, .34, .25][i]), panelled: wood.map((v, i) => v * [.47, .34, .25][i]), slats: wood.map((v, i) => v * [.42, .3, .22][i]), moulded: [1.15, 1.15, 1.1], tiled: [1, .97, .85] }[kind]
   const floor = kind === 'papered' ? r.pick([[CARPET, r.pick([[.8, .3, .22], [.42, .52, .4], [.8, .62, .36], [.4, .44, .6]])], [TIMBER, wood]]) : kind === 'panelled' || kind === 'slats' ? r.pick([[TIMBER, wood], [CARPET, [.5, .42, .36]]]) : kind === 'boards' ? [TIMBER, OAK[0]] : null
-  return { kind, paper, pat, wood, wash, tile, line, tint, floor, timber: kind === 'moulded' || kind === 'tiled' ? null : wood, off: r.r(0, 9) }
+  const flip = room.type === 'upside' // the whole room is the other way up: what was laid on the floor is on the ceiling
+  return { flip, laid: floor, kind, paper, pat, wood, wash, tile, line, tint, floor: flip ? [WALLPAPER, [.86, .82, .7]] : floor, timber: kind === 'moulded' || kind === 'tiled' ? null : wood, off: r.r(0, 9) }
 }
 // One bay from x0 to x1, wall face at z = T, up to the height H.
 export function bay(g, r, l, x0, x1, T, H, i) {
+  if (l.flip) { g.push().move(x0 + x1, H - .1, 0).rotZ(Math.PI); bay(g, r, { ...l, flip: 0 }, x0, x1, T, H - .1, i); g.pop(); return }
   const w = x1 - x0, a = x0 + .001, b = x1 - .001, top = Math.min(H, 9), wood = l.wood; g.solid = false
   const paint = (y0, y1, t) => { if (y1 - y0 > .05) g.set(PANEL, t, { rust: .3 }).slab(a, y0, T - .1, b, y1, T - .004, .006) }
   const skirt = t => g.set(TIMBER, t, CLEAN).slab(a, 0, T - .1, b, .13, T + .014, .008)
@@ -57,7 +59,8 @@ export function ceiling(g, r, l, W, D, H, T) {
   const X = W >= D, L = X ? W : D, Q = X ? D : W, y = H - .1, gone = l.dim * .2, P = (s, t) => X ? [s, t] : [t, s], solid = g.solid, rng = g.rng; g.solid = false; g.rng = r // shapes draw from g.rng too, and how many there are depends on the power
   const bar = (s0, t0, s1, t1, y0, y1, q = .004) => { const a = P(s0, t0), b = P(s1, t1); g.slab(a[0], y0, a[1], b[0], y1, b[1], q) }, down = (s0, t0, s1, t1, h, o = 0) => { const [a, b] = [P(s0, t0), P(s1, t1)]; g.quad([a[0], h, a[1]], [b[0], h, a[1]], [b[0], h, b[1]], [a[0], h, b[1]], [0, -1, 0], X ? [t0 + o, s0, t0 + o, s1, t1 + o, s1, t1 + o, s0] : [t0 + o, s0, t1 + o, s0, t1 + o, s1, t0 + o, s1]) }
   const edge = (h, d) => { bar(T, T, L - T, T + d, y - h, H); bar(T, Q - T - d, L - T, Q - T, y - h, H); bar(T, T, T + d, Q - T, y - h, H); bar(L - T - d, T, L - T, Q - T, y - h, H) }, plaster = [.86, .82, .7]
-  if (l.kind === 'papered' || l.kind === 'panelled') {
+  if (l.flip) { const [m, t] = l.laid; if (m === TIMBER) boards(g, r, W, D, t, X, (p, uv) => g.quad(...[3, 2, 1, 0].map(i => [p[i][0], y, p[i][2]]), [0, -1, 0], [3, 2, 1, 0].flatMap(i => [uv[i * 2], uv[i * 2 + 1]]))); else { g.set(m, t, { grow: .1 }); down(T, T, L - T, Q - T, y) } g.set(TIMBER, l.wood, CLEAN); for (const a of [[T, T, L - T, T + .06], [T, Q - T - .06, L - T, Q - T], [T, T, T + .06, Q - T], [L - T - .06, T, L - T, Q - T]]) bar(...a, 0, .05) }
+  else if (l.kind === 'papered' || l.kind === 'panelled') {
     g.set(M.WALLPAPER, plaster, { ex: 11, rust: 0, grow: .5 }); down(T, T, L - T, Q - T, y); g.set(TIMBER, l.wood, CLEAN); edge(.05, .07)
     if (l.kind === 'panelled') { const n = Math.max(2, Math.round(L / 2)), m = Math.max(2, Math.round(Q / 2)); for (let i = 1; i < n; i++) bar(i * L / n - .055, T, i * L / n + .055, Q - T, y - .09, y + .02, .012); for (let i = 1; i < m; i++) bar(T, i * Q / m - .055, L - T, i * Q / m + .055, y - .085, y + .02, .012) }
     else { g.set(CERAMIC, [.95, .9, .78], { rust: 0, grow: .3, ex: 2 }); const c = P(L / 2, Q / 2); g.lathe(c[0], y - .035, c[1], [[0, 0], [.12, .004], [.17, .016], [.26, .012], [.3, .035]], g.low ? 20 : 32) }
