@@ -29,10 +29,11 @@ export function capsule(c, { open, on, mine, no }) {
 }
 Object.assign(PROPS, {
   pod(c) { // most are dark, a few are not
-    const { g, r } = c, no = r.i(3, 880); [-.72, .72].forEach((x, i) => { const k = c.start ? r.f() * .19 : r.f(), open = k < .2, on = k > .7; g.push().move(x, 0, 0); capsule(c, { open, on, no: no + i }); if (on) c.lamp([0, 1.7, .95], [.25, .65, .8], 1, 3.4); g.pop() }); if (r.chance(.4)) c.use('pod', [0, 1.4, .8])
+    const { g, r } = c, no = r.i(3, 880); [-.72, .72].forEach((x, i) => { const k = r.f() * .19, open = k < .2, on = k > .7; g.push().move(x, 0, 0); capsule(c, { open, on, no: no + i }); if (on) c.lamp([0, 1.7, .95], [.25, .65, .8], 1, 3.4); g.pop() }); if (r.chance(.4)) c.use('pod', [0, 1.4, .8])
   },
   mypod(c) { // yours: the only one with its lights on
-    const { g, r } = c; capsule(c, { open: true, on: true, mine: true, no: 214 }); c.lamp([0, 1.9, 1.05], [.2, .46, .56], 1, 6.5); g.solid = false; for (let i = 0; i < 4; i++) { const x = r.r(-.3, .3); g.set(RUBBER, [2, 2, 2], NO).tube(curve([[x, 1.5 + r.r(-.3, .3), .32], [x + r.r(-.1, .1), .75, .6], [x + r.r(-.2, .2), .16, .95], [x + r.r(-.3, .3), .02, 1.2 + r.r(0, .3)]], 14), .009, 6) } g.set(FABRIC, [.75, .77, .75], NO).blob(.55, .02, 1.25, .34, .07, .22, 14, .35, true); g.solid = true
+    const { g, r } = c; if (c.start !== 2) { capsule(c, { open: true, on: false, no: 214 }); return c.use('pod', [0, 1.4, .8]) } // somebody else's bay, or his own in another life
+    capsule(c, { open: true, on: true, mine: true, no: 214 }); c.lamp([0, 1.9, 1.05], [.2, .46, .56], 1, 6.5); g.solid = false; for (let i = 0; i < 4; i++) { const x = r.r(-.3, .3); g.set(RUBBER, [2, 2, 2], NO).tube(curve([[x, 1.5 + r.r(-.3, .3), .32], [x + r.r(-.1, .1), .75, .6], [x + r.r(-.2, .2), .16, .95], [x + r.r(-.3, .3), .02, 1.2 + r.r(0, .3)]], 14), .009, 6) } g.set(FABRIC, [.75, .77, .75], NO).blob(.55, .02, 1.25, .34, .07, .22, 14, .35, true); g.solid = true
     c.use('mypod', [0, 1.5, .85], { out: g.pt([0, .01, 1.75]), way: g.pt([0, .01, 3]) })
   }
 })

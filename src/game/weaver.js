@@ -84,7 +84,7 @@ export class Weavers {
         else if (!a.mad && a.lit > (a.big ? 2.6 : 2)) { this.flee(a, 22 + a.o[0] % 7); if (++a.tries > 1) { a.mad = true; a.hp += 25 } if (!s.felt.weaverlamp) { s.felt.weaverlamp = 1; G.ui.say('It goes backwards, into its hole. Not for long.', 6) } }
         else if (a.lost > 3) this.flee(a, 5)
         else if (a.off > 0) { a.off -= dt; go = [a.x + (a.x > P[0] ? 3 : -3), near(a.side > 0 ? 1.35 : PI - 1.35, a.th)]; sp = 2.4 } // after a bite it climbs away
-        else if (a.wind > 0) { if ((a.wind -= dt) <= 0) { a.cd = 1.7; if (d3 < reach * 1.2 && can) { A.bite(a.p, false); G.hurt(a.big ? 14 : 9, a.p); this.numb = 5; a.off = 1.3; if (!s.felt.numb) { s.felt.numb = 1; G.ui.say('It has bitten you. Your legs go slow and far away. It passes.', 6) } } } up = 1; go = [P[0], this.on(a, P)] }
+        else if (a.wind > 0) { if ((a.wind -= dt) <= 0) { a.cd = 1.7; if (d3 < reach * 1.2 && can) { A.bite(a.p, false); G.hurt(a.big ? 14 : 9, a.p, 'weaver'); this.numb = 5; a.off = 1.3; if (!s.felt.numb) { s.felt.numb = 1; G.ui.say('It has bitten you. Your legs go slow and far away. It passes.', 6) } } } up = 1; go = [P[0], this.on(a, P)] }
         else if (d3 < reach && a.cd < 0) { a.wind = seen && !a.mad ? .8 : .5; A.hiss(a.p) }
         else if (can) { const w = this.on(a, P); a.side = Math.cos(w); go = [P[0], dx > 2.4 ? near((a.side > 0 ? .75 : PI - .75) + Math.sin(a.x * .8) * .45, a.th) : w]; sp = (a.big ? 2.7 : 2.05) * (a.mad ? a.rage ? 1.12 : 1 : seen ? .28 : 1); if (d3 < reach * .8) sp = 0 }
       } else if (a.st === 'flee') { go = [a.o[0] + HOME, near(HOLE, a.th)]; sp = 3.6; if (Math.abs(go[0] - a.x) < .12 && Math.abs(go[1] - a.th) < .12) { a.st = 'in'; a.t = a.rest; a.lit = 0; a.aware = 0 } }

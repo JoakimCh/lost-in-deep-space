@@ -12,7 +12,7 @@ const NEVER = ['ladder', 'lift', 'pad', 'bridge', 'tram', 'duct', 'fanroom', 'co
 const doorAt = k => { const ax = k.a[0] !== k.b[0]; return { ax: ax ? 0 : 2, p: [ax ? Math.max(k.a[0], k.b[0]) * CELL : (k.a[0] + .5) * CELL, k.a[1] * DECK, ax ? (k.a[2] + .5) * CELL : Math.max(k.a[2], k.b[2]) * CELL] } }
 export class Walkers {
   constructor(game) {
-    Object.assign(this, { g: game, R: game.R, w: game.w, list: [], herds: {}, t: 0, buf: [], took: 0 }); const g = start(409); g.set(M.FLESH, [.3, .05, .04], { rust: 0, grow: 0 }).blob(0, 0, 0, .05, .004, .042, 9, .25); this.drips = new Herd(this.R, 'i', 40, inst(g, []))
+    Object.assign(this, { g: game, R: game.R, w: game.w, list: [], herds: {}, t: 0, buf: [] }); const g = start(409); g.set(M.FLESH, [.3, .05, .04], { rust: 0, grow: 0 }).blob(0, 0, 0, .05, .004, .042, 9, .25); this.drips = new Herd(this.R, 'i', 40, inst(g, []))
   }
   herd(k) { return this.herds[k] ||= new Herd(this.R, 'w', 2, walkerGeo(k, !this.R.t.q), poseFor(k)) }
   get saved() { return this.g.save.walk ||= {} }
@@ -88,7 +88,7 @@ export class Walkers {
     if (a.st === 'hunt') {
       a.turn = 0; if (weak && a.d > 3.2 && !a.cornered) return this.flee(a); if (a.los && !(hid && !hid.known)) this.at(a, P); else if (a.lost < 1.3 && !(hid && !hid.known)) { a.last = [...(hid ? g.sit.back : P)]; a.lastRoom = this.w.cur }
       if (a.lost > 5 || hid && !hid.known && a.lost > 1) return this.search(a)
-      const arm = hid ? .75 : 0; if (a.level && a.d < 1.75 + arm && a.los) { this.face(a, P, dt, 7); if (a.wind > 0) { a.wind -= dt; a.reach = 1; if (a.wind <= 0) { a.cd = 1.15; a.reach = 0; A.swipe(a.p); if (a.d < 2 + arm && !g.paused) { this.took = this.t; g.hurt(K.dmg, a.p); if (hid) g.hideouts.out(true) } } } else if (a.cd < 0) { a.wind = .42; A.croak(a.p, 1) } return } a.wind = 0; a.reach = 0; if (a.flinch > 0) { a.v *= Math.max(0, 1 - dt * 5); return }
+      const arm = hid ? .75 : 0; if (a.level && a.d < 1.75 + arm && a.los) { this.face(a, P, dt, 7); if (a.wind > 0) { a.wind -= dt; a.reach = 1; if (a.wind <= 0) { a.cd = 1.15; a.reach = 0; A.swipe(a.p); if (a.d < 2 + arm && !g.paused) { g.hurt(K.dmg, a.p, 'walker'); if (hid) g.hideouts.out(true) } } } else if (a.cd < 0) { a.wind = .42; A.croak(a.p, 1) } return } a.wind = 0; a.reach = 0; if (a.flinch > 0) { a.v *= Math.max(0, 1 - dt * 5); return }
       if ((a.plan -= dt) < 0 && !(a.legs[0]?.in)) { a.plan = .3; if (!this.send(a, a.lastRoom, a.last)) this.toward(a) } if (this.go(a, dt, K.run)) { a.v *= 1 - Math.min(1, dt * 6); if (a.last) this.face(a, a.last, dt) } return
     }
     if (a.st === 'flee') { if (this.go(a, dt, K.run * 1.18)) { a.st = 'rest'; a.t = 150 + Math.random() * 120; a.sus = 0 } return }

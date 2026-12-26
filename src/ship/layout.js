@@ -1,6 +1,6 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
 import { OPT, hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
-import { districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt, airDrop, airBig, weaverAt } from './plan.js'
+import { STARTS, startAt, districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt, airDrop, airBig, weaverAt } from './plan.js'
 import { DEPTH, ROOMY } from './odd.js'
 
 export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
@@ -16,7 +16,7 @@ export const MAIN = 5 // every deck has a main street along the ship at z cell 5
 function ladder(sx, sy, sz) {
   if (inVoid(sz) || !sectorExists(sx, sy, sz) || !sectorExists(sx, sy + 1, sz)) return null
   if (hashf(sx, sy >> 3, sz, 21) < .4 && (sy & 7) !== 7) return { x: 4, z: 4 }
-  if (hashf(sx, sy, sz, 23) > .7 && !(sx === 0 && sz === VOID_Z)) return null
+  if (hashf(sx, sy, sz, 23) > .7 && !(sx === 0 && sz === VOID_Z) && !startAt(sx, sy, sz)) return null
   return sy & 1 ? { x: 4, z: 6 } : { x: 6, z: 4 }
 }
 // What each part of the ship was proud enough of to give two decks.
@@ -189,7 +189,7 @@ function makeLayout(sx, sy, sz) {
   if (floodAt(sx, sy, sz)) { // something has to be able to get the water out again
     const rank = ['utility', 'workshop', 'engine', 'storage', 'server', 'hydro', 'laundry', 'washroom', 'office', 'quarters', 'closet'], q = L.rooms.filter(r => r.h === 1 && rank.includes(r.type)).sort((a, b) => rank.indexOf(a.type) - rank.indexOf(b.type) || b.w * b.d - a.w * a.d)[0]; if (q) q.pump = 1; L.flood = 1
   }
-  if (sx === 0 && sy === 25 && sz === VOID_Z) { const q = L.rooms.find(r => r.type === 'cryo'); q.kept = q.start = 1 }
+  if (startAt(sx, sy, sz)) { const q = L.rooms.find(r => r.type === 'cryo'); if (q) q.kept = q.start = 1 }
 
   // 4. doors: spanning tree over adjacency, plus a few loops
   const par = L.rooms.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]))
@@ -251,7 +251,7 @@ function oddities(L, r, door) {
 // One person's five pages: cabin, work, meals, company, and a corner to be alone in. See game/lives.js.
 const PAGES = [['quarters'], ['workshop', 'office', 'lab', 'utility', 'control', 'medbay', 'hydro', 'server', 'laundry', 'storage'], ['galley', 'mess', 'kitchen', 'diner', 'washroom'], ['lounge', 'library', 'school', 'gym', 'chapel', 'garden', 'mall', 'cinema', 'station', 'pool', 'aquarium', 'planetarium'], ['closet', 'shaftroom', 'overlook', 'observation', 'storage', 'office']]
 function pages(L, r) {
-  if (L.flood || L.nest !== undefined || !(L.sx === 0 && L.sy === 25 && L.sz === 2) && !r.chance(.3)) return
+  if (L.flood || L.nest !== undefined || !startAt(L.sx, L.sy, L.sz) && !r.chance(.3)) return
   const left = L.rooms.filter(q => !q.odd && !q.den && !q.sealed && !q.pump && !q.start && !['corridor', 'ladder', 'lift', 'pad', 'bridge', 'tram', 'freezer', 'duct', 'fanroom'].includes(q.type)); if (left.length < 9) return; r.shuffle(left)
   PAGES.forEach((T, i) => { const q = left.find(q => T.includes(q.type)) || left[0]; q.page = i; left.splice(left.indexOf(q), 1) })
 }
@@ -295,4 +295,4 @@ export function doorsOf(room) {
     for (const d of layout(sx + dx, room.cy, sz + dz).doors) if (inside(d.a) || inside(d.b)) if (!out.has(d.key)) out.set(d.key, d)
   return room._doors = [...out.values()]
 }
-export const startRoom = () => layout(0, 25, VOID_Z).rooms.find(r => r.start) // a suspension bay, close to the Hollow and a tram stop
+export const startRoom = (n = 0) => layout(...STARTS[n] || STARTS[0]).rooms.find(r => r.start) // the suspension bay of this life

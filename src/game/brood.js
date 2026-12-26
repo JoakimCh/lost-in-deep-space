@@ -62,7 +62,7 @@ export class Brood {
     const s = this.game.save, sec = this.sec(id), q = [...this.w.rooms.values()].find(d => d.nest && this.sec(d.id) === sec); if (!q || s.cleared[sec] || !s.taken[q.id + ':b0'] || this.eggs.list.some(e => e.home === q.id)) return
     s.cleared[sec] = 1; this.eggs.list = this.eggs.list.filter(e => this.sec(e.home) !== sec); this.game.ui.say(`Quiet. Then, somewhere, a rat. ${sectionName(...sec.split(',').map(Number))} is yours to walk through.`, 9); this.game.store()
   }
-  attack(a) { const g = this.game; this.audio.bite(a.p, a.big); g.hurt(a.big ? 24 : 9, a.p) }
+  attack(a) { const g = this.game; this.audio.bite(a.p, a.big); g.hurt(a.big ? 24 : 9, a.p, a.big ? 'mother' : 'brood') }
   update(dt, noise) {
     const P = this.pl.p, here = this.w.cur, G = this.game, s = G.save; let danger = 0; if (!here) return
     for (const e of [...this.eggs.list]) { // eggs breathe; stand too close and they answer

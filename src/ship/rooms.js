@@ -6,7 +6,7 @@ import { OPT, SX, DECKS, CELL, DECK, VOX, Rng, hash, hashf, noise3, field } from
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve, rose } from './props.js'
 import { doorsOf, roomAt, layout, panesOf } from './layout.js'
-import { address, COAMING, bilgeTop, levelAt, wetRoom, coldRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
+import { hisBay, startAt, address, COAMING, bilgeTop, levelAt, wetRoom, coldRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
 import { text, hangSigns } from './signs.js'
 import { ODD } from './odd.js'
 import { FOOD } from './food.js'
@@ -181,7 +181,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = lin ? (r.f(), r.f(), lin.tint) : room.type === 'hearth' ? [.78, .46, .28] : room.type === 'freezer' ? [1.05, 1.15, 1.22] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
-    g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start, live, airs: [], drips: [], balls: [], type: room.type, seed: room.seed,
+    g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start && (hisBay(room) ? 2 : 1), live, airs: [], drips: [], balls: [], type: room.type, seed: room.seed,
     lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit * OPT.light / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { const q = { t, p: g.pt(p), n: uses.length, ...data }; if (data.f) { const a = g.pt([0, 0, 0]), b = g.pt(data.f); q.face = Math.atan2(a[0] - b[0], a[2] - b[2]) } uses.push(q) }, // f: which way somebody sitting here looks
@@ -247,6 +247,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   // Draws something against a wall. If it ends up in something else it is moved along the wall until it is clear, and taken away again if there is no room for it
   const move3 = (p, x, z) => { p[0] += x; p[2] += z }
   const fronts = []; let front = null // fronts: floor that has to stay free, because somebody must be able to stand there (c.front)
+  if (room.type === 'medbay' && Math.min(W, D) >= 8 && !room.den && !room.nest && !room.sealed) { const X = W >= D, A = (X ? W : D) / 2 - 2.3, q = (A > 2.5 ? Math.min(A - .75, 3.6) : A - .1) + .66, a = X ? q : 1.85, b = X ? 1.85 : q; fronts.push([W / 2 - a, .1, D / 2 - b, W / 2 + a, 2, D / 2 + b]) } // the row of beds in the middle: couches along the walls must leave a way past its ends
   function stand(slot, draw, must) {
     front = null; const ok = place(slot, draw, must); if (ok && front) { const go = slot[1] - front.u, a = frames[slot[0]][2], x = go * Math.cos(a), z = -go * Math.sin(a), b = front.b; fronts.push([b[0] + x, b[1], b[2] + z, b[3] + x, b[4], b[5] + z]) } return ok
   }
@@ -649,8 +650,8 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   if (surfs.length && (room.page === 0 && sx === 0 && room.cy === 25 && sz === 2 || TAPED.includes(room.type) && hashf(room.seed, 97) < .07)) { const p = surfs[surfs.length >> 1]; items.push({ t: 'tape', p: [p[0] + .1, p[1], p[2] - .06], n: 94, s: hash(room.seed, 96) % 1e6 }) }
   if (surfs.length && (room.type === 'hydro' || SEEDED.includes(room.type) && hashf(room.seed, 102) < .1)) { const p = surfs[0]; items.push({ t: 'seeds', p: [p[0] - .11, p[1], p[2] + .05], n: 95, s: hash(room.seed, 103) % 1e6 }) }
   stash.forEach(([p, k, sure], i) => { const f = new Rng(hash(room.seed, 210, i)); if (k >= 0 && f.chance(sure ? 1 : .3)) items.push({ t: f.weighted(sure ? { rounds: 3, meds: 2, battery: 3, fuse: 2, can: 1 } : table), p, n: 200 + i, s: f.i(0, 1e6), shut: k }) })
-  const first = sx === 1 && room.cy === 25 && sz === 2 && room.i === layout(sx, room.cy, sz).rooms.find(q => q.type === 'closet')?.i; if (first || ['closet', 'storage', 'utility', 'workshop', 'works', 'shaftroom'].includes(room.type) && !wet && hashf(room.seed, 211) < .09) items.push({ t: 'crowbar', p: surfs[1] || g.pt([crossing[0][0], .02, crossing[0][1]]), n: 97, s: hash(room.seed, 212) % 1e6 })
-  if (surfs.length && (room.type === 'armory' && (sx === 1 && room.cy === 25 || hashf(room.seed, 243) < .5) || ['control', 'medbay', 'workshop', 'server'].includes(room.type) && hashf(room.seed, 243) < .05)) { const p = surfs[surfs.length - 1]; items.push({ t: 'tracker', p: [p[0] - .3, p[1], p[2]], n: 98, s: 1 }) }
+  const first = startAt(sx - 1, room.cy, sz) && room.i === layout(sx, room.cy, sz).rooms.toSorted((a, b) => (b.type === 'closet') - (a.type === 'closet')).find(q => ['closet', 'storage', 'utility'].includes(q.type))?.i; if (first || ['closet', 'storage', 'utility', 'workshop', 'works', 'shaftroom'].includes(room.type) && !wet && hashf(room.seed, 211) < .09) items.push({ t: 'crowbar', p: surfs[1] || g.pt([crossing[0][0], .02, crossing[0][1]]), n: 97, s: hash(room.seed, 212) % 1e6 })
+  if (surfs.length && (room.type === 'armory' && (startAt(sx - 1, room.cy, sz) || hashf(room.seed, 243) < .5) || ['control', 'medbay', 'workshop', 'server'].includes(room.type) && hashf(room.seed, 243) < .05)) { const p = surfs[surfs.length - 1]; items.push({ t: 'tracker', p: [p[0] - .3, p[1], p[2]], n: 98, s: 1 }) }
   if (room.lair) for (const [i, t] of ['rounds', 'meds', 'battery'].entries()) items.push({ t, p: g.pt([6.2 + i * .75, .02, D / 2 + (i & 1 ? .12 : -.1)]), n: 90 + i, s: hash(room.seed, 204, i) % 1e6 }) // its last visitor carried a bag
   if (surfs.length > 1 && hashf(room.seed, 99) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 

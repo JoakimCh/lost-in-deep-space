@@ -1,5 +1,5 @@
 // The plan of the ship: what each part was for, and what has become of it. Everything here is a pure function of position.
-import { hash, hashf, Rng, SX, VOID_Z, HULL_Z, DECKS, OPT } from './core.js'
+import { hash, hashf, Rng, SX, VOID_Z, HULL_Z, DECKS, OPT, BAY } from './core.js'
 
 export const DISTRICTS = { // sign colour (linear), wall paints
   habitat: { col: [.55, .27, .05], walls: [[.95, .9, .76], [.86, .74, .56]] },
@@ -26,11 +26,17 @@ const PROGRAMS = {
   command: { watch: [3, P([['control', 3, 2], ['server', 2, 2], ['office', 1, 2]], { office: 2, control: 1 })], security: [2.5, P([['armory', 2, 2], ['brig', 3, 2], ['office', 2, 1]], { office: 1, storage: 1 })], officers: [2, P([['lounge', 3, 2], ['library', 2, 2], ['washroom', 1, 2]], { quarters: 4, office: 1 })] }
 }
 export const SIZE = { quarters: [1, 2, 2, 2], closet: [1, 1, 1, 1], washroom: [1, 1, 1, 2], storage: [2, 3, 2, 3], utility: [1, 2, 2, 3], hydro: [2, 3, 2, 3], medbay: [2, 3, 2, 2], shaftroom: [1, 1, 1, 2] } // filler: w and d ranges in cells
+// Where he can wake up: a suspension bay each, spread over the ship. He starts a new life in another one than the last. Around every one of them it is
+// quiet: worn but not foul, no nests, no walkers, a ladder, and an armoury and a crowbar in the next section towards the bow.
+export const STARTS = [[0, 25, 2], [-31, 33, 2], [27, 19, -3], [-14, 41, 3], [46, 29, -4], [61, 38, 2], [-24, 14, 2], [7, 31, -3]]
+export const startAt = (sx, sy, sz) => STARTS.some(q => q[0] === sx && q[1] === sy && q[2] === sz)
+export const hisBay = room => !!room.start && [Math.floor(room.cx / 12), room.cy, Math.floor(room.cz / 12)].join() === STARTS[BAY].join() // the others were left long ago
+export const nearStart = (sx, sy, sz, dx, dy, dz = 0) => STARTS.some(q => Math.abs(q[2] - sz) <= dz && Math.abs(q[0] - sx) <= dx && Math.abs(q[1] - sy) <= dy)
 export function programsFor(sx, sy, sz, r) { // one program per block
   const T = PROGRAMS[districtOf(sx, sy, sz)], out = []; for (let i = 0; i < 4; i++) { const w = {}; for (const k in T) w[k] = T[k][0] * (out.includes(k) ? .25 : 1); out.push(r.weighted(w)) }
   if (isTown(sx, sy, sz)) { out[0] = out[0] === 'town' ? out[0] : 'town'; out[3] = 'town2' }
-  if (sx === 0 && sy === 25 && sz === VOID_Z) out[2] = 'waking' // the bay you wake up in
-  if (sx === 1 && sy === 25 && sz === VOID_Z) out[3] = 'security' // the first armoury is one section from your pod
+  if (startAt(sx, sy, sz)) out[2] = 'waking' // a bay to wake up in
+  if (startAt(sx - 1, sy, sz)) out[3] = 'security' // there is an armoury one section from every pod
   return out.map(k => k === 'town' ? P([['diner', 3, 3], ['lounge', 2, 2], ['washroom', 1, 2]], { quarters: 3, storage: 1 }) : k === 'town2' ? P([['library', 3, 2], ['gym', 3, 2], ['chapel', 2, 2]], { lounge: 2, quarters: 2, office: 1 }) : k === 'waking' ? P([['cryo', 4, 2], ['medbay', 2, 2], ['washroom', 1, 2], ['quarters', 2, 1]], { office: 2, quarters: 2, storage: 1 }) : (T[k] || PROGRAMS.command[k])[1])
 }
 // The town: neighbourhoods where people went after their watch. The first is a short walk towards the bow from the pod.
@@ -83,7 +89,7 @@ export const COND = {
   foul: { rust: 1.1, grow: 1, grime: 1.7, wet: 1.3, flesh: 1, plants: .9, lit: .34, broken: 1.5, debris: 1.6 }
 }
 export function sectorCondition(sx, sy, sz) {
-  if (Math.abs(sx) <= 1 && sz === VOID_Z && sy === 25) return 'worn'
+  if (nearStart(sx, sy, sz, 1, 0)) return 'worn'
   if (sz >= -VOID_Z && sz < VOID_Z) return 'green'
   const w = { kept: 2.6, worn: 4.4, green: 2.4, foul: 1.8 }, d = districtOf(sx, sy, sz)
   if (d === 'farm') w.green += 5; if (d === 'medical' || d === 'command') w.kept += 2; if (d === 'engineering') w.foul += 1.4; if (d === 'cargo') w.worn += 3
@@ -92,7 +98,7 @@ export function sectorCondition(sx, sy, sz) {
   return new Rng(hash(sx >> 1, sy >> 1, sz, 91)).weighted(w)
 }
 // Something has moved into some of the foul sections. A pure function too, so what they leave behind can spill into the next section.
-export const nestAt = (sx, sy, sz) => !(Math.abs(sx) <= 2 && Math.abs(sy - 25) <= 1) && !floodAt(sx, sy, sz) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6 * OPT.creatures
+export const nestAt = (sx, sy, sz) => !nearStart(sx, sy, sz, 2, 1, 1) && !floodAt(sx, sy, sz) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6 * OPT.creatures
 // Water has run down for a century and gathers in the bilges, the lowest decks. Every section there is walled off from the next by
 // watertight doors that shut by themselves when the water came, so each holds its own level. The rows along the Hollow stay dry.
 export const FLOOD = .28, COAMING = .34
@@ -110,7 +116,7 @@ export const coldRoom = r => r.type === 'freezer' && hashf(r.seed, 141) < .7 && 
 export const nameOf = r => r.odd > 1 ? 'UNLISTED' : r.pump ? 'PUMP ROOM' : ROOMNAME[r.type]
 const NEXT = { kept: ['worn', 'worn', 'green'], worn: ['kept', 'kept', 'green', 'foul'], green: ['worn', 'worn', 'foul'], foul: ['green', 'worn', 'worn'] }
 export function conditionOf(room) { // single rooms can differ from the corridor outside: somebody sealed a door in time, or did not
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.type === 'lift' || room.type === 'tram') return 'worn'; if (room.type === 'core') return 'kept'; if (room.odd) return hashf(room.seed, 92) < .5 ? 'kept' : 'worn'; if (room.kept || room.sealed) return 'kept'; if (room.type === 'freezer') return coldRoom(room) ? 'kept' : 'foul'; if (room.den) return 'worn'; if (room.nest) return 'foul'
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), c = sectorCondition(sx, room.cy, sz); if (room.type === 'lift' || room.type === 'tram') return 'worn'; if (room.type === 'core') return 'kept'; if (room.odd) return hashf(room.seed, 92) < .5 ? 'kept' : 'worn'; if (room.kept && (!room.start || hisBay(room)) || room.sealed) return 'kept'; if (room.type === 'freezer') return coldRoom(room) ? 'kept' : 'foul'; if (room.den) return 'worn'; if (room.nest) return 'foul'
   if (['corridor', 'bridge', 'ladder', 'overlook', 'station', 'duct'].includes(room.type)) return c
   if (room.type === 'arbor') return 'green'
   if (room.type === 'garden') return c === 'foul' ? 'foul' : 'green'
@@ -137,7 +143,7 @@ for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
 export const catOf = type => CATS[CAT[type]] || CATS.store
 // Every section wears its age differently. Rooms join in most of the time.
 export function moodOf(room) {
-  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), sy = room.cy; if (room.type === 'lift' || room.type === 'tram' || room.odd || Math.abs(sx) <= 1 && sy === 25 && sz === VOID_Z || hashf(room.seed, 62) < .22) return 'plain'
+  const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), sy = room.cy; if (room.type === 'lift' || room.type === 'tram' || room.odd || nearStart(sx, sy, sz, 1, 0) || hashf(room.seed, 62) < .22) return 'plain'
   const l = Math.max(.1, OPT.light); return new Rng(hash(sx, sy, sz, 63)).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 * l } : { plain: 5.2, amber: 1.3, bright: .7 * l, alarm: 1.1, dying: 1.6 / l, dark: 1.1 / l })
 }
 export const ROOMNAME = {
@@ -149,6 +155,6 @@ export const ROOMNAME = {
 // What walks the ship keeps to its own few sections: three along the ship, two deep, on one deck. A pure function, so it is the same ones every time.
 export const beatOf = (sx, sy, sz) => [Math.floor((sx + 1) / 3), sy, sz >= 0 ? 1 : 0, rowOf(sz) >> 1]
 export function walkersAt(bx, sy, side, row) { // kinds, or none
-  if (row < 0 || sy < bilgeTop() || bx === 0 && side && !row && Math.abs(sy - 25) <= 1) return []; const h = hashf(bx, sy, side, row, 251), p = .14 * OPT.walkers; if (h >= p) return []
+  if (row < 0 || sy < bilgeTop() || STARTS.some(([x, y, z]) => beatOf(x, y, z).join() === [bx, y, side, row].join() && Math.abs(sy - y) <= 1)) return []; const h = hashf(bx, sy, side, row, 251), p = .14 * OPT.walkers; if (h >= p) return []
   return Array.from({ length: h < p * .16 ? 2 : 1 }, (_, i) => { const k = hashf(bx, sy, side * 8 + row, 252 + i); return k < .56 ? 'lean' : k < .82 ? 'pale' : 'old' })
 }
