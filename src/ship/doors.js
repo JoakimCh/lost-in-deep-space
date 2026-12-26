@@ -23,6 +23,14 @@ import { roomAt } from './layout.js'
 import { blades } from './tunnels.js'
 import { DISTRICTS, districtOf, COND, conditionOf } from './plan.js'
 
+// A narrow window at eye height: a screwed frame and wired glass, too scratched and dark to see through
+function lookThrough(g, r, w, h, z) {
+  r.f(); const was = g.rng, a = Math.min(w * .3, .34), y0 = h * .66, y1 = h * .78, f = .045, box = (x0, u, x1, v, d0, d1, b = 0) => g.slab(x0, u, z > 0 ? d0 : -d1, x1, v, z > 0 ? d1 : -d0, b); g.rng = new Rng(5); const E = { rust: .35, grow: .1 }
+  g.set(M.STEEL, [1.15, 1.15, 1.12], E); box(-a, y1, a, y1 + f, .046, .064, .004); box(-a, y0 - f, a, y0, .046, .064, .004); box(-a - f, y0 - f, -a, y1 + f, .046, .064, .004); box(a, y0 - f, a + f, y1 + f, .046, .064, .004)
+  g.set(M.CERAMIC, [.04, .058, .058], { rust: 0, grow: 0, ex: 2 }); box(-a, y0, a, y1, .046, .053)
+  if (!g.low) { g.set(M.CERAMIC, [.15, .18, .175], { rust: 0, grow: 0, ex: 2 }); for (let x = -a + .05; x < a - .02; x += .05) box(x - .001, y0, x + .001, y1, .053, .0534); for (let y = y0 + .05; y < y1 - .01; y += .05) box(-a, y - .001, a, y + .001, .053, .0534); g.set(M.STEEL, [.7, .7, .68], E); for (const x of [-a - f / 2, 0, a + f / 2]) for (const y of [y0 - f / 2, y1 + f / 2]) g.cyl([x, y, z * .064], [x, y, z * .068], .008, .007, 6) }
+  g.rng = was
+}
 export function doorGeo(k, low) {
   if (k.lock) return lockGeo(k, low); if (k.tram) { const g = new Geo(new Rng(7)); g.low = low; gate(g, k); return g.finish() } const { w, h } = k, r = new Rng(k.seed), g = new Geo(r), ra = roomAt(...k.a), rb = roomAt(...k.b), rm = rb?.type === 'corridor' || !rb ? ra : rb, ds = DISTRICTS[districtOf(Math.floor(rm.cx / SECT), k.a[1], Math.floor(rm.cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.low = low
   g.place([ra, rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .2 })
@@ -30,7 +38,7 @@ export function doorGeo(k, low) {
   if (k.kind === 'door') { const t = rm.type, q = kindOf(t); if (q === 'wood') { wooden(g, r, k, t); return g.finish() } if (q === 'shell') { shell(g, r, k, t); return g.finish() } if (r.chance(.6)) { plate(g, r, k, tint); return g.finish() } }
   if (k.kind === 'vent') { // louvred cover on a rail
     for (const [a, b, c, d] of [[-w / 2, 0, w / 2, .09], [-w / 2, h - .09, w / 2, h], [-w / 2, .09, -w / 2 + .09, h - .09], [w / 2 - .09, .09, w / 2, h - .09]]) g.slab(a, b, -.035, c, d, .035, .01); g.set(M.STEEL, [.7, .7, .7], { rust: .8 }); for (let y = .13; y < h - .1; y += .085) { g.push().move(0, y, 0).rotX(.6); g.box(0, 0, 0, w - .18, .012, .085, .003); g.pop() } for (const z of [-1, 1]) g.tube([[w / 2 - .14, .5, z * .035], [w / 2 - .14, .5, z * .08], [w / 2 - .14, .66, z * .08], [w / 2 - .14, .66, z * .035]], .01, 6)
-  } else for (let i = 0; i < 4; i++) g.slab(-w / 2, i * h / 4 + .004, -.05, w / 2, (i + 1) * h / 4 - .004, .05, .015); if (k.kind !== 'vent') g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); if (k.kind !== 'vent') for (const z of [-1, 1]) { g.slab(-w / 2, 0, z * .055 - .01, -w / 2 + .1, h, z * .055 + .01, .006).slab(w / 2 - .1, 0, z * .055 - .01, w / 2, h, z * .055 + .01, .006); g.slab(-w * .3, h * .62, z * .06 - .012, w * .3, h * .8, z * .06 + .012, .01); g.tube([[w / 2 - .18, .9, z * .06], [w / 2 - .18, .92, z * .11], [w / 2 - .18, 1.2, z * .11], [w / 2 - .18, 1.22, z * .06]], .012, 6); g.set(M.PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .4 }).slab(-.17, h * .4, z * .052 - .003, .17, h * .4 + .32, z * .052 + .003, .001).set(M.STEEL, [.8, .8, .8], { rust: .8 }) }
+  } else for (let i = 0; i < 4; i++) g.slab(-w / 2, i * h / 4 + .004, -.05, w / 2, (i + 1) * h / 4 - .004, .05, .015); if (k.kind !== 'vent') g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); if (k.kind !== 'vent') for (const z of [-1, 1]) { g.slab(-w / 2, 0, z * .055 - .01, -w / 2 + .1, h, z * .055 + .01, .006).slab(w / 2 - .1, 0, z * .055 - .01, w / 2, h, z * .055 + .01, .006); lookThrough(g, r, w, h, z); g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); g.tube([[w / 2 - .18, .9, z * .06], [w / 2 - .18, .92, z * .11], [w / 2 - .18, 1.2, z * .11], [w / 2 - .18, 1.22, z * .06]], .012, 6); g.set(M.PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .4 }).slab(-.17, h * .4, z * .052 - .003, .17, h * .4 + .32, z * .052 + .003, .001).set(M.STEEL, [.8, .8, .8], { rust: .8 }) }
   return g.finish()
 }
 function lockGeo(o, low) { // watertight door: a ribbed slab, a hand wheel, and a lamp that tells what stands behind it
