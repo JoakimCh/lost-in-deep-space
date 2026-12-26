@@ -5,7 +5,7 @@ import { M, curve } from './geo.js'
 import { PROPS, pipe, valve, cable, rose } from './props.js'
 import { switchboard } from './wait.js'
 import { text } from './signs.js'
-import { SX, DECKS, HULL_Z } from './core.js'
+import { SX, DECKS, HULL_Z, hashf } from './core.js'
 const { PANEL, STEEL, GRATE, RUBBER, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW, PAPER, SCREEN } = M, NEAT = { rust: .1, grow: .05 }, LIT = { rust: 0, grow: 0, ex: 1 }
 
 const spotlight = ({ c, g }, x, y, z, col, range = 8) => { g.solid = false; g.set(STEEL, [.3, .3, .3], NEAT).lathe(x, y, z, [[.16, 0], [.15, .1], [.05, .16], [.02, .3], [0, .3]], 18); g.set(LAMP, col, { ex: 1 }).cyl([x, y + .02, z], [x, y + .012, z], .13, .13, 18); c.lamp([x, y - .1, z], col, 1, range); g.solid = true }
@@ -83,9 +83,13 @@ export const ODD = {
     c.use('look', [x, 1.35, z], { what: 'core', label: 'The column' })
   },
   quiet(k) { // a chamber that swallows sound; the ship stops when the hatch closes
-    const { c, g, r, W, D, H, T } = k, s = .42; g.solid = false; g.set(FABRIC, [.24, .23, .27], { rust: 0, grow: .05 }); const cone = (p, n) => g.cyl(p, n, .29, .012, 4, false)
-    k.walls((len, free) => { for (let u = T + s / 2; u < len - T; u += s) for (let y = s / 2 + .05; y < H - .1; y += s) if (free(u, .28, y)) cone([u, y, T + .01], [u, y, T + .34]) })
-    for (let x = T + s / 2; x < W - T; x += s) for (let z = T + s / 2; z < D - T; z += s) if (Math.hypot(x - W / 2, z - D / 2) > .4) cone([x, H - .01, z], [x, H - .33, z]); g.solid = true
+    const { c, g, r, W, D, H, T } = k, s = .44, d = .3; g.solid = false; const tone = i => g.set(FABRIC, [.2, .195, .23].map(v => v * (.85 + .3 * hashf(k.room.seed, 280, i))), { rust: 0, grow: .05 }); let q = 0
+    const wedges = (o, a, b, n, h) => { // a block of foam, two ridges along a. a, b and n are right-handed, o the middle, h half its width
+      tone(q++); const P = (x, y, z) => o.map((v, i) => v + a[i] * x + b[i] * y + n[i] * z), tri = (N, ...p) => { const i = p.map((v, j) => g.v(v, N, j === 1 ? h : 0, j === 2 ? h : 0)); g.tri(...i) }
+      for (const y of [-h, 0]) { g.quad(P(-h, y, 0), P(h, y, 0), P(h, y + h / 2, d), P(-h, y + h / 2, d)).quad(P(h, y + h, 0), P(-h, y + h, 0), P(-h, y + h / 2, d), P(h, y + h / 2, d)); tri(a.map(v => -v), P(-h, y, 0), P(-h, y + h / 2, d), P(-h, y + h, 0)); tri(a, P(h, y, 0), P(h, y + h, 0), P(h, y + h / 2, d)) } const e = h + .03; g.quad(P(-e, -e, .012), P(e, -e, .012), P(e, e, .012), P(-e, e, .012)) } // the slab it is cut from closes the seams
+    k.walls((len, free) => { const n = Math.round((len - T * 2) / s), m = Math.floor((H - .06) / s), e = (len - T * 2) / n, h = Math.min(e, (H - .04) / m) / 2, f = (H - .02) / m, put = (u, y, h, t) => wedges([u, y, T + .035], t ? [1, 0, 0] : [0, 1, 0], t ? [0, 1, 0] : [-1, 0, 0], [0, 0, 1], h), ok = (u, y, h) => free(u, h + .14, y - h + .1)
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = T + (i + .5) * e, y = (j + .5) * f; if (ok(u, y, h)) put(u, y, h, (i + j) & 1); else for (const x of [-1, 1]) for (const z of [-1, 1]) if (ok(u + x * h / 2, y + z * h / 2, h / 2)) put(u + x * h / 2, y + z * h / 2, h / 2, (i + j) & 1) } })
+    { const n = Math.round((W - T * 2) / s), m = Math.round((D - T * 2) / s), e = (W - T * 2) / n, f = (D - T * 2) / m, h = Math.min(e, f) / 2; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const x = T + (i + .5) * e, z = T + (j + .5) * f; if (Math.hypot(x - W / 2, z - D / 2) > .4) wedges([x, H - .004, z], (i + j) & 1 ? [1, 0, 0] : [0, 0, 1], (i + j) & 1 ? [0, 0, 1] : [-1, 0, 0], [0, -1, 0], h) } } g.solid = true
     g.push().move(W / 2, 0, D / 2); PROPS.chair(c, 0, 0); g.set(STEEL, [.4, .4, .4], NEAT).cyl([.7, 0, .1], [.7, 1.25, .1], .012, .012, 8).cyl([.7, 0, .1], [.7, .02, .1], .13, .13, 18); g.set(STEEL, [.7, .7, .7], NEAT).cyl([.7, 1.25, .1], [.55, 1.33, .05], .025, .03, 12); c.use('look', [.6, 1.3, .1], { what: 'mic', label: 'Microphone' }); g.pop(); spotlight(k, W / 2, H - .75, D / 2, [.85, .9, 1], 7)
   },
   specimens(k) { // tall jars, still lit
