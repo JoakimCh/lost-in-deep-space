@@ -68,15 +68,18 @@ export class Welders {
     let C = add(mean(gp), n, .01 + Math.max(0, out) * .5); if (b.feel <= 0) { b.feel = busy ? .07 : .5; const t = touch(b.d, add(C, n, .2), n.map(v => -v), .2); b.belly = t ? Math.max(0, Math.min(.12, .2 - t[0])) : 0 } C = add(C, n, b.belly || 0) // over a pipe or a ledge it lifts its belly
     const k = Math.min(1, dt * 7); b.C = mix(b.C, C, b.fresh ? k : 1); b.up = unit(mix(b.up, n, b.fresh ? k : 1)); const h = add(f0, b.up, -dot(f0, b.up)); b.fwd = unit(mix(b.fwd, unit(h), b.fresh ? k : 1)); b.fwd = unit(add(b.fwd, b.up, -dot(b.fwd, b.up))); b.fresh = 1; b.p = b.C.map((v, i) => v + b.d.org[i]); return busy
   }
+  blind(b) { // out of sight it has no feet, only a place. They are put down again in the picture in which it is seen
+    const q = b.st === 'walk' ? this.along(b, b.s0) : { p: b.P, n: b.n, h: b.h }; b.feet = null; b.due = b.fresh = b.feel = b.rest = 0; b.C = add(q.p, q.n, .1); b.up = q.n; b.fwd = q.h; b.p = b.C.map((v, i) => v + b.d.org[i])
+  }
   // ---- what it does with its day
   update(dt, P) {
     this.seen = this.list.filter(b => this.w.visible.has(b.d.id)).slice(0, 4); const T = this.R.time
     for (const b of this.list) {
       const d = b.d, near = b.near = Math.hypot(b.p[0] - P[0], b.p[2] - P[2]), lit = b.L && d.lampsW.includes(b.L), off = () => { if (lit) d.lampsW.splice(d.lampsW.indexOf(b.L), 1) }; if (near > 28 || Math.abs(P[1] - d.org[1]) > 5) { off(); continue } b.t -= dt
       if (b.st === 'turn') { const A = this.along(b, .01), [h, e] = turnTo(b.h, A.h, b.n, dt * .9); b.h = h; if (e < .06) b.st = 'walk' }
-      else if (b.st === 'walk') { const over = 1 - len(mean(b.feet.map(f => f.n))), wait = b.due && b.feet.some((f, i) => f.k >= 1 && len(sub(f.p, b.C)) > .43); b.hold = wait ? (b.hold || 0) + dt : 0; if (!wait || b.hold > 1.2) b.s0 += dt * .27 * (over > .04 ? .5 : 1); if (b.s0 >= b.total) { const A = this.along(b, b.total); b.P = A.p; b.n = A.n; b.h = A.h; b.st = 'burn'; b.t = b.in ? 3 + Math.random() * 3 : 1.5 + Math.random() * 2.5; b.look = b.in ? .9 : 99 } }
+      else if (b.st === 'walk') { const F = b.feet || [], over = F.length ? 1 - len(mean(F.map(f => f.n))) : 0, wait = b.due && F.some((f, i) => f.k >= 1 && len(sub(f.p, b.C)) > .43); b.hold = wait ? (b.hold || 0) + dt : 0; if (!wait || b.hold > 1.2) b.s0 += dt * .27 * (over > .04 ? .5 : 1); if (b.s0 >= b.total) { const A = this.along(b, b.total); b.P = A.p; b.n = A.n; b.h = A.h; b.st = 'burn'; b.t = b.in ? 3 + Math.random() * 3 : 1.5 + Math.random() * 2.5; b.look = b.in ? .9 : 99 } }
       else if (b.t < 0) this.plan(b)
-      this.walk(b, dt); this.b.say(b, near); const at = (f, o) => add(add(b.p, b.fwd, f), b.up, o), on = b.st === 'burn' && (b.look -= dt) < 0 && near > .9 && Math.sin(T * 2.3 + d.room.seed) > -.72; if (!on) { off(); continue }
+      if (this.w.visible.has(d.id)) this.walk(b, dt); else this.blind(b); this.b.say(b, near); const at = (f, o) => add(add(b.p, b.fwd, f), b.up, o), on = b.st === 'burn' && (b.look -= dt) < 0 && near > .9 && Math.sin(T * 2.3 + d.room.seed) > -.72; if (!on) { off(); continue }
       const z = this.w.rooms.get(d.id)?.lampsW[0]; b.L ||= { p: at(.24, .3), c: [0, 0, 0], s: 1, r: 8, lo: z?.lo || d.lo, hi: z?.hi || d.hi, i: 0 }; if (!lit) d.lampsW.push(b.L); const f = .35 + Math.random() * .65; b.L.p = at(.24, .22); b.L.c = [.5 * f, 1.02 * f, 1.7 * f]; const tip = at(.21, .04), S = this.b.spark, side = cross(b.up, b.fwd)
       if (this.w.visible.has(d.id)) for (let i = 0; i < 3; i++) if (S.list.length < S.max && Math.random() < dt * 28) { const v = .3 + Math.random() * 1.1, k = Math.random() * 2 - 1; S.list.push({ p: [...tip], w: [b.up[0] * v + side[0] * k, b.up[1] * v * .3 + side[1] * k * .4 + Math.random() * 1.6 - .2, b.up[2] * v + side[2] * k], y0: d.org[1] + .01, life: .4 + Math.random() * .7, s: 1, yaw: 0, ph: 0, v: 0, id: 0, hop: 0 }) }
       if ((b.snd = (b.snd || 0) - dt) < 0) { b.snd = .05 + Math.random() * .1; this.audio.noise(tip, .05 + Math.random() * .06, .09, 2600 + Math.random() * 2600, 1.4, 'bandpass', .5, .002); if (Math.random() < .2) this.audio.tone(tip, .03, .3, 100, 98, 'sawtooth', .4, .01) }

@@ -53,10 +53,13 @@ export class Crawlers {
     const n = t[1]; if (d.wet && p[1] < this.b.w.level(d) + .02) return; const c = add(w, n, .12); if (this.b.w.solid(c, .01, c[1] - .01, c[1] + .01, this.b.buf, d.room).length) return; const g = along([Math.random() - .5, Math.random() - .5, Math.random() - .5], n); this.b.add(h, d, w, { p0: p, n, h: g, a: null, k: 1, n0: Math.random(), v: 0, s: 1 + Math.random() * .5, st: 'sit', t: Math.random() * 6, ...more })
   }
   seen(w, dist) { const e = this.b.pl, f = e.dir(), o = [e.p[0], e.p[1] + e.h, e.p[2]], v = [w[0] - o[0], w[1] - o[1], w[2] - o[2]], l = Math.hypot(...v); return this.b.w.ray(o, v.map(x => x / l), l)[0] > l - .1 && ((w[0] - e.p[0]) * f[0] + (w[1] - e.p[1] - e.h) * f[1] + (w[2] - e.p[2]) * f[2]) / dist > .35 }
-  begin() { this.left = this.max } // one purse of footholds for all of them, every picture
+  begin() { this.left = this.max; this.beat = (this.beat || 0) + 1 } // one purse of footholds for all of them, every picture
   update(h, dt, noise, beam, far, K) {
     const P = this.b.pl.p, T = this.b.R.time, L = h.list, N = L.length; if (N) this.turn = (this.turn + 1) % N; const gone = new Set()
-    for (let i = 0; i < N; i++) if (this.one(L[(i + this.turn) % N], dt, noise, beam, far, P, T, K) === false) gone.add(L[(i + this.turn) % N]); if (gone.size) h.list = L.filter(a => !gone.has(a))
+    for (let i = 0; i < N; i++) {
+      const a = L[(i + this.turn) % N]; let t = dt; if (!this.b.w.visible.has(a.room.id)) { a.lag = (a.lag || 0) + dt; if (this.beat + i & 3) continue } if (a.lag) { t = Math.max(dt, Math.min(.1, a.lag)); a.lag = 0 } // behind a wall they live in every fourth picture, and make up for it
+      if (this.one(a, t, noise, beam, far, P, T, K) === false) gone.add(a)
+    } if (gone.size) h.list = L.filter(a => !gone.has(a))
   }
   one(a, dt, noise, beam, far, P, T, K) {
     const O = a.room.org; a.c = a.p; if (a.st === 'dead') return !far(a) && a.t > 0 && ((a.t -= dt), a.t < .5 && (a.s *= 1 - dt * 6), true)

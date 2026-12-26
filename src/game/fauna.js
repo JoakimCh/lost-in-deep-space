@@ -41,13 +41,13 @@ export class Fauna {
     const nx = a.p[0] + Math.sin(a.yaw) * a.v * dt, nz = a.p[2] + Math.cos(a.yaw) * a.v * dt, r = a.cat ? .1 : .05, buf = this.buf ||= []; this.w.solid([nx, a.p[1], nz], r, a.p[1] + .03, a.p[1] + .15, buf); if (!buf.length) { a.p[0] = nx; a.p[2] = nz } else { a.avoid = .35; a.side = Math.random() < .5 ? 1 : -1; if (++a.tries > 12) { a.tries = 0; return 0 } } a.ph += a.v * dt * (a.cat ? 14 : 42) / a.s; return d
   }
   update(dt, noise, beam) {
-    if ((this.t -= dt) < 0) { this.t = .5; this.spawn() } const P = this.pl.p
+    this.beat = (this.beat || 0) + 1; if ((this.t -= dt) < 0) { this.t = .5; this.spawn() } const P = this.pl.p
     this.rats.list = this.rats.list.filter(a => {
-      const dx = P[0] - a.p[0], dz = P[2] - a.p[2], d = Math.hypot(dx, dz); if (d > 26 || Math.abs(P[1] - a.p[1]) > 6) return false; a.t -= dt; const cat = this.cats.list.find(c => Math.hypot(c.p[0] - a.p[0], c.p[2] - a.p[2]) < 1.8)
-      if (a.st !== 'flee' && (cat || d < noise * 3.4 || d < 4 && beam && beam(a.p) && Math.random() < dt * 1.5)) { a.st = 'flee'; let b = 1e9; for (const h of a.room.holesW) { const q = Math.hypot(h[0] - a.p[0], h[2] - a.p[2]) - .7 * Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < b) { b = q; a.tg = h } } a.tg ||= a.home; if (Math.random() < .5) this.audio.squeak(a.p) }
-      if (a.st === 'idle') { a.v *= 1 - Math.min(1, dt * 8); if (a.t < 0) { a.st = 'roam'; const o = a.room.org, s = a.room.size, e = Math.random() < .7; a.tg = [o[0] + .4 + Math.random() * (s[0] - .8), 0, o[2] + .4 + Math.random() * (s[2] - .8)]; if (e) a.tg[Math.random() < .5 ? 0 : 2] = Math.random() < .5 ? a.home[0] * 0 + o[0] + .5 : a.tg[0]; a.t = 6 } }
-      else if (a.st === 'roam') { const q = this.step(a, dt, .55 + a.id % 5 * .12, a.tg); if (q < .15 || a.t < 0) { a.st = 'idle'; a.t = Math.random() * 3.5 } }
-      else { const q = this.step(a, dt, 2.7, a.tg); if (q < .3) return d < 2.5 && Math.random() < .3 } return true
+      const dx = P[0] - a.p[0], dz = P[2] - a.p[2], d = Math.hypot(dx, dz); if (d > 26 || Math.abs(P[1] - a.p[1]) > 6) return false; let k = dt; if (a.st !== 'flee' && !this.w.visible.has(a.room.id)) { a.lag = (a.lag || 0) + dt; if (this.beat + a.id & 3) return true } if (a.lag) { k = Math.max(dt, Math.min(.1, a.lag)); a.lag = 0 } /* as with the beetles in crawl.js */ a.t -= k; const cat = this.cats.list.find(c => Math.hypot(c.p[0] - a.p[0], c.p[2] - a.p[2]) < 1.8)
+      if (a.st !== 'flee' && (cat || d < noise * 3.4 || d < 4 && beam && beam(a.p) && Math.random() < k * 1.5)) { a.st = 'flee'; let b = 1e9; for (const h of a.room.holesW) { const q = Math.hypot(h[0] - a.p[0], h[2] - a.p[2]) - .7 * Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < b) { b = q; a.tg = h } } a.tg ||= a.home; if (Math.random() < .5) this.audio.squeak(a.p) }
+      if (a.st === 'idle') { a.v *= 1 - Math.min(1, k * 8); if (a.t < 0) { a.st = 'roam'; const o = a.room.org, s = a.room.size, e = Math.random() < .7; a.tg = [o[0] + .4 + Math.random() * (s[0] - .8), 0, o[2] + .4 + Math.random() * (s[2] - .8)]; if (e) a.tg[Math.random() < .5 ? 0 : 2] = Math.random() < .5 ? a.home[0] * 0 + o[0] + .5 : a.tg[0]; a.t = 6 } }
+      else if (a.st === 'roam') { const q = this.step(a, k, .55 + a.id % 5 * .12, a.tg); if (q < .15 || a.t < 0) { a.st = 'idle'; a.t = Math.random() * 3.5 } }
+      else { const q = this.step(a, k, 2.7, a.tg); if (q < .3) return d < 2.5 && Math.random() < .3 } return true
     })
     this.rats.sync(this.R.O)
   }
