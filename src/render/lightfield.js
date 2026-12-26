@@ -83,25 +83,32 @@ export class LightField {
     this.min = m; const boxes = []; let cur = [...m, m[0] + NV[0], m[1] + NV[1], m[2] + NV[2]]
     if (!o || [0, 1, 2].some(a => Math.abs(m[a] - o[a]) >= NV[a])) boxes.push(cur)
     else for (let a = 0; a < 3; a++) { const d = m[a] - o[a]; if (!d) continue; const b = cur.slice(); if (d > 0) { b[a] = cur[a + 3] - d; cur[a + 3] = b[a] } else { b[a + 3] = cur[a] - d; cur[a] = b[a + 3] } boxes.push(b) }
-    const all = boxes[0] === cur; for (const b of boxes) { this.clear(b); for (const r of rooms) this.writeRoom(r, b, false) }
+    const all = boxes[0] === cur; for (const b of boxes) this.fill(b, rooms)
     if (all) this.warm = 24 // everything is new
     return boxes
   }
   solo(d, rooms) { // on the tram there is only the car: the ship beside its dock must not darken what goes past outside. null: everything back
-    this.alone = d; if (!this.min) return; const m = this.min; this.clear([...m, m[0] + NV[0], m[1] + NV[1], m[2] + NV[2]]); for (const r of rooms) this.writeRoom(r, null, false); this.warm = 24
+    this.alone = d; if (!this.min) return; const m = this.min; this.fill([...m, m[0] + NV[0], m[1] + NV[1], m[2] + NV[2]], rooms); this.warm = 24
   }
-  clear(b) { // unloaded ship is solid black, the Hollow and outer space are empty
-    const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], d = new Uint32Array(n[0] * n[1] * n[2]), V = VOID_Z * SM / VOX, H = (HULL_Z + 1) * SM / VOX
+  fill(b, rooms) { // a new piece of the window is put together here and sent once: an upload for every room in it took far longer than the copying
+    const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], d = this.blank(b, n); for (const r of rooms) { const c = this.part(r, b); if (c) this.copy(r, c, d, b, n) } this.upload(b, d, n)
+  }
+  blank(b, n) { // unloaded ship is solid black, the Hollow and outer space are empty
+    const d = new Uint32Array(n[0] * n[1] * n[2]), V = VOID_Z * SM / VOX, H = (HULL_Z + 1) * SM / VOX
     for (let z = 0; z < n[2]; z++) { const w = z + b[2]; if (this.alone || (w >= -V && w < V) || w >= H || w < -H) continue; d.fill(0xff000000, z * n[1] * n[0], (z + 1) * n[1] * n[0]) }
-    this.upload(b, d, n)
+    return d
   }
-  writeRoom(r, clip, near = true) { // near: seen right now, so its light may cost extra for a few frames
-    const W = this.min; if (!W || this.alone && this.alone !== r) return; clip = clip || [...W, W[0] + NV[0], W[1] + NV[1], W[2] + NV[2]]
-    const o = r.org.map(v => Math.round(v / VOX)), D = r.dims, b = [0, 1, 2].map(a => Math.max(clip[a], o[a])).concat([0, 1, 2].map(a => Math.min(clip[a + 3], o[a] + D[a]))), n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]
-    if (n[0] <= 0 || n[1] <= 0 || n[2] <= 0) return
-    const d = new Uint8Array(n[0] * n[1] * n[2] * 4)
-    for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) { const s = (((z + b[2] - o[2]) * D[1] + y + b[1] - o[1]) * D[0] + b[0] - o[0]) * 4; d.set(r.vox.subarray(s, s + n[0] * 4), (z * n[1] + y) * n[0] * 4) }
-    this.upload(b, d, n); if (near) this.warm = Math.max(this.warm, 6)
+  part(r, clip) { // the piece of a room that lies inside a box, or null
+    if (this.alone && this.alone !== r) return null; const o = r.cell ||= r.org.map(v => Math.round(v / VOX)), D = r.dims, b = [0, 0, 0, 0, 0, 0]
+    for (let a = 0; a < 3; a++) { b[a] = Math.max(clip[a], o[a]); b[a + 3] = Math.min(clip[a + 3], o[a] + D[a]); if (b[a + 3] <= b[a]) return null } return b
+  }
+  copy(r, b, d, B, n) { // that piece, row by row, into d, which covers the box B and is n in size
+    const o = r.cell, D = r.dims, v = r.vox4 ||= new Uint32Array(r.vox.buffer, r.vox.byteOffset, r.vox.length >> 2), w = b[3] - b[0]
+    for (let z = b[2]; z < b[5]; z++) for (let y = b[1]; y < b[4]; y++) { let s = ((z - o[2]) * D[1] + y - o[1]) * D[0] + b[0] - o[0], t = ((z - B[2]) * n[1] + y - B[1]) * n[0] + b[0] - B[0]; for (const e = s + w; s < e;) d[t++] = v[s++] }
+  }
+  writeRoom(r, near = true) { // near: seen right now, so its light may cost extra for a few frames
+    const W = this.min; if (!W) return; const b = this.part(r, [...W, W[0] + NV[0], W[1] + NV[1], W[2] + NV[2]]); if (!b) return
+    const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], d = new Uint32Array(n[0] * n[1] * n[2]); this.copy(r, b, d, b, n); this.upload(b, d, n); if (near) this.warm = Math.max(this.warm, 6)
   }
   door(box, solid) { // stamp a door leaf (absolute metres)
     const b = box.map((v, i) => i < 3 ? Math.floor(v / VOX + .01) : Math.ceil(v / VOX - .01)), W = this.min; if (!W) return; for (let a = 0; a < 3; a++) { b[a] = Math.max(b[a], W[a]); b[a + 3] = Math.min(b[a + 3], W[a] + NV[a]); if (b[a + 3] <= b[a]) return }
