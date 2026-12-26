@@ -17,7 +17,7 @@ const u8 = v => Math.trunc(v) & 255, pack = c => (u8(c[0]) | u8(c[1]) << 8 | u8(
 
 // Which triangles need the big shader: busy screens, mirrors, planetarium domes and aquariums (see FULL in render/lib.js). Runs of the index,
 // joined over small gaps so there are never many: the big shader can draw anything, so a run may hold ordinary triangles too.
-export const isRare = (id, ex) => id === M.SCREEN ? ex % 32 > 15 : id === M.CERAMIC ? ex > 5 : id === M.WATER && ex > 131
+export const isRare = (id, ex) => id === M.SCREEN ? ex % 32 > 15 : id === M.CERAMIC ? ex > 5 : id === M.FUR ? ex > 1 : id === M.WATER && ex > 131
 export function rareOf(g) {
   const { mat, idx } = g, R = []; for (let i = 0; i < idx.length; i += 3) { const v = idx[i] * 4; if (!isRare(mat[v], mat[v + 3])) continue; const l = R.at(-1); if (l && i - l.start - l.count < 60) l.count = i + 3 - l.start; else R.push({ start: i, count: 3 }) }
   while (R.length > 10) { let k = 1, b = 1e9; for (let i = 1; i < R.length; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.splice(k, 1) } return R

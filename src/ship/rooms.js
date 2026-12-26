@@ -517,7 +517,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       if (r.f() * .9 > f.growth || taken(g.pt([x, .1, z]))) continue
       if (!e && crossing.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.1)) continue
       const roll = r.f(); g.solid = false
-      if (roll < .45) { const R = r.r(.08, .32); g.set(f.flesh > .5 ? FLESH : MOSS, [1, 1, 1].map(v => v * r.r(.8, 1.2)), { grow: 1, rust: 0 }).blob(x, -.01, z, R, R * r.r(.2, .5), R * r.r(.7, 1.2), g.low ? 8 : 11, .22, true) } else plant([x, 0, z], r.r(.18, .3 + .45 * f.growth)); g.solid = true
+      if (roll < .45) { r.f(); r.f(); r.f() } else plant([x, 0, z], r.r(.18, .3 + .45 * f.growth)); g.solid = true // no cushions of moss: whatever their shape, on a clean floor they look like something dropped. The moss on the floor itself does it better
     }
     if (room.type !== 'planetarium') for (let i = Math.round(W * D * .8 * k * density); i--;) { const x = r.r(T, W - T), z = r.r(T, D - T), f = growth(x, H, z); if (r.f() < f.growth * .75 && !crossing.some(q => Math.hypot(q[0] - x, q[1] - z) < .8)) vine([x, H - .02, z], r.r(.2, big ? 3.5 : 1.3)) }
     for (const side of ['z0', 'z1', 'x0', 'x1']) inWall(side, len => { // creepers and wall fungus

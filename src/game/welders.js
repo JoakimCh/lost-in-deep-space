@@ -1,0 +1,95 @@
+// The welders: six legs with a magnet on each foot, at home on any wall and on the ceiling. The way is planned on the coarse shape of the room (d.vox, 25 cm cells, made
+// for the light): from cell to cell along a wall, and where wall and ceiling meet over onto the next. Openings are gone round. Then every foot feels for the triangles
+// that are really there (touch in crawl.js), three legs at a time, reaching ahead of the body. The body hangs between its feet, so it tips over
+// a corner by itself, bit by bit, as one pair of legs after the other takes hold on the other side.
+import { Herd } from './fauna.js'
+import { inst, start } from './insects.js'
+import { M, curve } from '../ship/geo.js'
+import { hashf, VOX } from '../ship/core.js'
+import { welder } from '../ship/bots.js'
+import { touch, facing, FACE } from './crawl.js'
+const POSE = `fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.z += r.x * (a.y - 1.); } let c = cos(ip.w); let s = sin(ip.w); ${FACE} return q; }` // rig.x: how far along the leg, which can be pushed out like a telescope (a.y)
+const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], mean = L => L.reduce((a, b) => add(a, b), [0, 0, 0]).map(v => v / L.length)
+const N = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]], FEMUR = .155, TIBIA = .2, WIDE = .25, LEGS = [-1, 1].flatMap(s => [.17, 0, -.17].map((z, i) => ({ s, z, group: (i + (s > 0 ? 1 : 0)) % 2 }))), turnTo = (h, to, n, k) => { const c = Math.max(-1, Math.min(1, dot(h, to))), e = Math.acos(c) * (dot(cross(h, to), n) < 0 ? -1 : 1), a = Math.abs(e) > 3.1 ? k : Math.max(-k, Math.min(k, e)); return [unit(add(h.map(v => v * Math.cos(a)), cross(n, h), Math.sin(a))), Math.abs(e)] }
+export class Welders {
+  constructor(bots) {
+    Object.assign(this, { b: bots, R: bots.R, w: bots.w, audio: bots.audio, list: [], seen: [] }); const R = this.R, G = [.62, .64, .66], O = { rust: .04, grow: .02 }, at = (g, rig, n) => { for (let i = n; i < g.n; i++) rig[i * 4] = g.pos[i * 3 + 2] > .06 ? 1 : 0 }
+    let g = start(10); welder(g, null); this.body = new Herd(R, 'i', 4, inst(g, []), POSE)
+    g = start(14); g.set(M.STEEL, G, O).tube([[0, 0, 0], [0, 0, FEMUR]], t => .0155 - t * .003, 8).blob(0, 0, 0, .021, .021, .021, 9, 0); g.set(M.CERAMIC, [.93, .93, .9], { ...O, ex: 2 }).slab(-.0145, .004, .03, .0145, .021, FEMUR - .035, .005); g.set(M.RUBBER, [.5, .5, .5], O).cyl([-.02, 0, FEMUR], [.02, 0, FEMUR], .0165, .0165, 10); this.thigh = new Herd(R, 'i', 24, inst(g, []), POSE)
+    g = start(15); let rig = []; g.set(M.STEEL, G, O).tube([[0, 0, 0], [0, 0, TIBIA * .55]], .0125, 8).blob(0, 0, 0, .0165, .0165, .0165, 8, 0); g.set(M.STEEL, [1.5, 1.5, 1.5], O).tube([[0, 0, .05], [0, 0, TIBIA - .02]], .0075, 7); at(g, rig, 0); for (let i = 0; i < g.n; i++) rig[i * 4] = g.pos[i * 3 + 2] > TIBIA * .6 ? 1 : 0; this.shin = new Herd(R, 'i', 24, inst(g, rig), POSE)
+    g = start(16); g.set(M.RUBBER, [.5, .5, .5], O).cyl([0, 0, 0], [0, .012, 0], .03, .027, 12); g.set(M.STEEL, [1.2, 1.2, 1.2], O).cyl([0, .012, 0], [0, .02, 0], .017, .012, 10).blob(0, .025, 0, .012, .012, .012, 8, 0); this.foot = new Herd(R, 'i', 24, inst(g, []), POSE)
+  }
+  load(d) {
+    const T = d.tears || []; if (!T.length || d.nest || d.brood || d.wet || !(hashf(d.room.seed, 137) < (d.live ? .35 : .2))) return; const q = T[d.room.seed % T.length], at = this.spot(d, q); if (at) this.list.push(this.make(d, at))
+  }
+  make(d, node) { const p = this.point(d, node), n = N[node.k], h = Math.abs(n[1]) ? [1, 0, 0] : [0, 1, 0], b = { kind: 'weld', d, node, P: p, n, h, s0: 0, line: [{ p, n }, { p: add(p, h, .01), n }], total: 0, st: 'burn', in: true, t: 1 + Math.random() * 2, look: .5, v: 0, feet: null, C: p, up: n, fwd: h, p: p.map((v, i) => v + d.org[i]), swing: -1 }; return b }
+  unload(d) { this.list = this.list.filter(b => b.d !== d) }
+  // ---- where it can walk. A place is an empty cell and the side of it that holds: four walls or the ceiling
+  grid(d) {
+    if (d.holds) return d.holds; const [nx, ny, nz] = d.dims, on = new Uint8Array(nx * ny * nz * 5), solid = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 1 : d.vox[((z * ny + y) * nx + x) * 4 + 3] > 0 ? 1 : 0, S = d.size, T = d.T, w = Math.round(T / VOX), ups = []
+    for (let i = 0; i < 25; i++) { const t = touch(d, [S[0] * (.12 + .19 * (i % 5)), Math.min(2, S[1] - .5), S[2] * (.12 + .19 * (i / 5 | 0))], [0, 1, 0], S[1]); if (t) ups.push(Math.min(2, S[1] - .5) + t[0]) } const top = ups.length ? ups.sort((a, b) => a - b)[ups.length * .6 | 0] : S[1], cy = Math.ceil(top / VOX - .3) - 1
+    for (let z = 0; z < nz; z++) for (let y = 3; y < ny; y++) for (let x = 0; x < nx; x++) {
+      if (x > w && x < nx - 1 - w && z > w && z < nz - 1 - w && Math.abs(y - cy) > 1 || solid(x, y, z)) continue; for (let k = 0; k < 5; k++) {
+        const n = N[k]; if (!solid(x - n[0], y - n[1], z - n[2])) continue; if (k === 0 && x > w || k === 1 && x < nx - 1 - w || k === 2 && z > w || k === 3 && z < nz - 1 - w || k === 4 && Math.abs(y - cy) > 1) continue
+        let ok = 1; for (const t of N.concat([[0, 1, 0]])) if (!dot(t, n) && !solid(x + t[0], y + t[1], z + t[2]) && !solid(x + t[0] - n[0], y + t[1] - n[1], z + t[2] - n[2])) { ok = 0; break } if (ok) on[((z * ny + y) * nx + x) * 5 + k] = 1
+      }
+    }
+    return d.holds = { nx, ny, nz, on, solid, top, w, plane: [T, S[0] - T, T, S[2] - T, top] }
+  }
+  id(G, c) { return ((c.z * G.ny + c.y) * G.nx + c.x) * 5 + c.k } node(G, i) { const k = i % 5, q = (i - k) / 5, x = q % G.nx, r = (q - x) / G.nx; return { x, y: r % G.ny, z: Math.floor(r / G.ny), k } }
+  point(d, c) { const G = this.grid(d), p = [(c.x + .5) * VOX, (c.y + .5) * VOX, (c.z + .5) * VOX]; p[c.k < 2 ? 0 : c.k < 4 ? 2 : 1] = G.plane[c.k]; return p }
+  spot(d, t) { // a place to stand in a torn piece of wall
+    const G = this.grid(d), k = t.n[0] ? t.n[0] > 0 ? 0 : 1 : t.n[1] > 0 ? 2 : 3, L = [], w = t.w / 2; for (let y = 3; y < G.ny; y++) for (let e = 0; e < (k < 2 ? G.nz : G.nx); e++) for (const o of [G.w - 1, G.w]) { const c = { x: k === 0 ? o : k === 1 ? G.nx - 1 - o : e, y, z: k === 2 ? o : k === 3 ? G.nz - 1 - o : e, k }; if (!G.on[this.id(G, c)] || this.corner(G, c)) continue; const p = this.point(d, c), u = Math.abs((p[0] - t.p[0]) * t.n[1]) + Math.abs((p[2] - t.p[2]) * t.n[0]); if (u < Math.max(.15, w - .1) && p[1] > t.y0 && p[1] < Math.min(G.top - .5, t.y1)) L.push(c) } return L[Math.random() * L.length | 0]
+  }
+  corner(G, c) { const n = N[c.k]; return N.concat([[0, 1, 0]]).some(t => !dot(t, n) && G.solid(c.x + t[0], c.y + t[1], c.z + t[2])) }
+  flood(d, from) { // everything it can reach, and the way there
+    const G = this.grid(d), a = this.id(G, from), prev = new Map([[a, -1]]); let Q = [a]; for (let s = 0; s < 46 && Q.length; s++) { const L = []; for (const i of Q) { const c = this.node(G, i), n = N[c.k]; for (const t of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) { if (dot(t, n)) continue; const e = { x: c.x + t[0], y: c.y + t[1], z: c.z + t[2], k: c.k }; if (G.solid(e.x, e.y, e.z)) { const k = N.findIndex(m => m[0] === -t[0] && m[1] === -t[1] && m[2] === -t[2]); if (k < 0) continue; Object.assign(e, { x: c.x, y: c.y, z: c.z, k }) } const j = this.id(G, e); if (G.on[j] && !prev.has(j)) { prev.set(j, i); L.push(j) } } } Q = L } return prev
+  }
+  plan(b) { // to a torn spot anywhere in the room, more often than not another one, or somewhere just to have a look
+    const { d } = b, G = this.grid(d), prev = this.flood(d, b.node), all = [...prev.keys()], here = this.id(G, b.node); let to = null, work = Math.random() < .68 || !b.in; for (let i = 0; i < 14 && !to; i++) { const c = work && i < 9 ? this.spot(d, d.tears[Math.random() * d.tears.length | 0]) : this.node(G, all[Math.random() * all.length | 0]), j = c && this.id(G, c); if (!c || j === here || !prev.has(j) || this.corner(G, c)) continue; const p = this.point(d, c); if (len(sub(p, b.P)) < .5 && i < 7) continue; to = c; b.in = work && i < 9 }
+    if (!to) { b.t = 3; return } const L = []; for (let j = this.id(G, to); j >= 0; j = prev.get(j)) L.unshift(this.node(G, j)); const straight = (p, q) => { const A = L[p], B = L[q], m = Math.max(Math.abs(A.x - B.x), Math.abs(A.y - B.y), Math.abs(A.z - B.z)) * 3; for (let i = 1; i < m; i++) { const c = { x: Math.round(A.x + (B.x - A.x) * i / m), y: Math.round(A.y + (B.y - A.y) * i / m), z: Math.round(A.z + (B.z - A.z) * i / m), k: A.k }; if (!G.on[this.id(G, c)]) return false } return true }
+    const line = [{ p: b.P, n: N[L[0].k] }]; for (let i = 0; i < L.length - 1;) { if (L[i + 1].k !== L[i].k) { const p = this.point(d, L[i]), q = this.point(d, L[i + 1]), m = N[L[i + 1].k], ax = m.findIndex(v => v), k = [...p]; k[ax] = q[ax]; const l = line[line.length - 1]; if (Math.abs(l.p[ax] - k[ax]) < .2 && line.length > 1 && len(sub(l.p, p)) < .01) line.pop(); line.push({ p: k, n: m }); i++; continue } let e = i + 1; while (e + 1 < L.length && L[e + 1].k === L[i].k && e - i < 40 && straight(i, e + 1)) e++; line.push({ p: this.point(d, L[e]), n: N[L[e].k] }); i = e }
+    for (let i = line.length - 1; i > 0; i--) if (len(sub(line[i].p, line[i - 1].p)) < .02) { line[i - 1].n = line[i].n; line.splice(i, 1) } if (line.length < 2) { b.t = 2; return } let s = 0; line.forEach((q, i) => { if (i) s += len(sub(q.p, line[i - 1].p)); q.s = s }); Object.assign(b, { line, s0: 0, total: s, node: to, st: 'turn' })
+  }
+  along(b, s) { // a point on the way: where, which side is out, which way it goes. Before the start and after the end it goes straight on
+    const L = b.line; let i = 1; while (i < L.length - 1 && L[i].s < s) i++; const A = L[i - 1], B = L[i], h = unit(sub(B.p, A.p)); return { p: add(A.p, h, s - (A.s || 0)), n: A.n, h }
+  }
+  // ---- feet
+  home(b, l, lead) { // where a foot wants to stand: beside the way, on whatever is really there
+    const q = b.st === 'walk' ? this.along(b, b.s0 + l.z + lead) : { p: add(b.P, b.h, l.z), n: b.n, h: b.h }, side = cross(q.n, q.h); let best = null; for (const [w, f] of [[WIDE, 0], [WIDE - .05, .03], [WIDE + .04, -.03], [WIDE - .09, 0]]) { const p = add(add(q.p, side, l.s * w), q.h, f), t = touch(b.d, add(p, q.n, .13), q.n.map(v => -v), .25); if (t && dot(t[1], q.n) > .6) return { p: add(add(p, q.n, .13), q.n, -t[0]), n: t[1] }; best ||= { p, n: q.n } }
+    return best // nothing there: it feels about in the air just over the wall
+  }
+  walk(b, dt) {
+    b.feet ||= LEGS.map(l => ({ ...this.home(b, l, 0), k: 1 })); b.due ??= 0; const F = b.feet, moving = b.st === 'walk' || b.st === 'turn'; let busy = false
+    F.forEach((f, i) => { if (f.k >= 1) return; f.k = Math.min(1, f.k + dt / f.time); busy = true; const e = f.k * f.k * (3 - 2 * f.k), up = unit(add(f.a.n, f.b.n)); f.p = add(mix(f.a.p, f.b.p, e), up, Math.sin(Math.PI * f.k) * f.lift); f.n = unit(mix(f.a.n, f.b.n, e)); if (f.k >= 1) { f.p = f.b.p; f.n = f.b.n; if (b.near < 9 && i % 3 === 1) this.audio.noise(b.p, .035, .035, 1900 + Math.random() * 700, 2, 'bandpass', .4, .002) } })
+    if (!busy) { const H = LEGS.map(l => this.home(b, l, 0)), E = [0, 1].map(g => Math.max(...LEGS.map((l, i) => l.group === g ? len(sub(H[i].p, F[i].p)) : 0))), g = E[0] > E[1] ? 0 : 1; b.due = E[g] > (moving ? .055 : .03); if (b.due) LEGS.forEach((l, i) => { if (l.group !== g) return; const to = b.st === 'walk' ? this.home(b, l, .09) : H[i], far = len(sub(to.p, F[i].p)), over = dot(to.n, F[i].n) < .6; Object.assign(F[i], { a: { p: F[i].p, n: F[i].n }, b: to, k: 0, time: over ? .62 : .3 + (i % 3) * .03, lift: over ? .1 : .045 + far * .12 }) }) }
+    // the body: between its feet, turned the way they are
+    const gp = F.map(f => f.k < 1 ? mix(f.a.p, f.b.p, f.k) : f.p), front = mean([gp[0], gp[3]]), back = mean([gp[2], gp[5]]), left = mean([gp[0], gp[1], gp[2]]), right = mean([gp[3], gp[4], gp[5]]), nn = mean(F.map(f => f.n)), out = 1 - len(nn), f0 = unit(sub(front, back)); let n = cross(f0, unit(sub(right, left))); if (dot(n, nn) < 0) n = n.map(v => -v); n = unit(add(unit(n), unit(nn), .6))
+    let C = add(mean(gp), n, .01 + Math.max(0, out) * .5); const t = touch(b.d, add(C, n, .2), n.map(v => -v), .2); if (t) C = add(C, n, Math.max(0, Math.min(.12, .2 - t[0]))) // over a pipe or a ledge it lifts its belly
+    const k = Math.min(1, dt * 7); b.C = mix(b.C, C, b.fresh ? k : 1); b.up = unit(mix(b.up, n, b.fresh ? k : 1)); const h = add(f0, b.up, -dot(f0, b.up)); b.fwd = unit(mix(b.fwd, unit(h), b.fresh ? k : 1)); b.fwd = unit(add(b.fwd, b.up, -dot(b.fwd, b.up))); b.fresh = 1; b.p = b.C.map((v, i) => v + b.d.org[i]); return busy
+  }
+  // ---- what it does with its day
+  update(dt, P) {
+    this.seen = this.list.filter(b => this.w.visible.has(b.d.id)).slice(0, 4); const T = this.R.time
+    for (const b of this.list) {
+      const d = b.d, near = b.near = Math.hypot(b.p[0] - P[0], b.p[2] - P[2]), lit = b.L && d.lampsW.includes(b.L), off = () => { if (lit) d.lampsW.splice(d.lampsW.indexOf(b.L), 1) }; if (near > 28 || Math.abs(P[1] - d.org[1]) > 5) { off(); continue } b.t -= dt
+      if (b.st === 'turn') { const A = this.along(b, .01), [h, e] = turnTo(b.h, A.h, b.n, dt * .9); b.h = h; if (e < .06) b.st = 'walk' }
+      else if (b.st === 'walk') { const over = 1 - len(mean(b.feet.map(f => f.n))), wait = b.due && b.feet.some((f, i) => f.k >= 1 && len(sub(f.p, b.C)) > .43); b.hold = wait ? (b.hold || 0) + dt : 0; if (!wait || b.hold > 1.2) b.s0 += dt * .27 * (over > .04 ? .5 : 1); if (b.s0 >= b.total) { const A = this.along(b, b.total); b.P = A.p; b.n = A.n; b.h = A.h; b.st = 'burn'; b.t = b.in ? 3 + Math.random() * 3 : 1.5 + Math.random() * 2.5; b.look = b.in ? .9 : 99 } }
+      else if (b.t < 0) this.plan(b)
+      this.walk(b, dt); this.b.say(b, near); const at = (f, o) => add(add(b.p, b.fwd, f), b.up, o), on = b.st === 'burn' && (b.look -= dt) < 0 && near > .9 && Math.sin(T * 2.3 + d.room.seed) > -.72; if (!on) { off(); continue }
+      const z = this.w.rooms.get(d.id)?.lampsW[0]; b.L ||= { p: at(.24, .3), c: [0, 0, 0], s: 1, r: 8, lo: z?.lo || d.lo, hi: z?.hi || d.hi, i: 0 }; if (!lit) d.lampsW.push(b.L); const f = .35 + Math.random() * .65; b.L.p = at(.24, .22); b.L.c = [.5 * f, 1.02 * f, 1.7 * f]; const tip = at(.21, .04), S = this.b.spark, side = cross(b.up, b.fwd)
+      if (this.w.visible.has(d.id)) for (let i = 0; i < 3; i++) if (S.list.length < S.max && Math.random() < dt * 28) { const v = .3 + Math.random() * 1.1, k = Math.random() * 2 - 1; S.list.push({ p: [...tip], w: [b.up[0] * v + side[0] * k, b.up[1] * v * .3 + side[1] * k * .4 + Math.random() * 1.6 - .2, b.up[2] * v + side[2] * k], y0: d.org[1] + .01, life: .4 + Math.random() * .7, s: 1, yaw: 0, ph: 0, v: 0, id: 0, hop: 0 }) }
+      if ((b.snd = (b.snd || 0) - dt) < 0) { b.snd = .05 + Math.random() * .1; this.audio.noise(tip, .05 + Math.random() * .06, .09, 2600 + Math.random() * 2600, 1.4, 'bandpass', .5, .002); if (Math.random() < .2) this.audio.tone(tip, .03, .3, 100, 98, 'sawtooth', .4, .01) }
+    }
+    this.draw()
+  }
+  draw() {
+    const put = (H, p, n, h, o, y = 1) => { const [w, yaw] = facing(n, h); H.list.push({ p: add(p, o), yaw, ph: 0, v: 0, s: w, y }) }, all = [this.body, this.thigh, this.shin, this.foot]; for (const H of all) H.list = []
+    if (!this.R.ride) for (const b of this.seen) { if (!b.feet) continue; const o = b.d.org, side = cross(b.up, b.fwd); put(this.body, b.C, b.up, b.fwd, o)
+      LEGS.forEach((l, i) => { // hip, knee, foot: two bones and where they must meet, with the knee up and out
+        const f = b.feet[i], hip = add(add(add(b.C, side, l.s * .105), b.up, .085), b.fwd, l.z * .55), foot = add(f.p, f.n, .024), v = sub(foot, hip), D = Math.max(.06, len(v)), e = v.map(q => q / D), reach = Math.min(D, FEMUR + TIBIA - .012), x = (FEMUR * FEMUR - TIBIA * TIBIA + reach * reach) / (2 * reach), y = Math.sqrt(Math.max(0, FEMUR * FEMUR - x * x)), out = add(b.up, side, l.s * .5), q = unit(add(out, e, -dot(out, e))), knee = add(add(hip, e, x), q, y), a = unit(sub(knee, hip)), c = sub(foot, knee), m = len(c), cu = c.map(v => v / m), perp = u => unit(add(q, u, -dot(q, u)))
+        put(this.thigh, hip, perp(a), a, o); put(this.shin, knee, perp(cu), cu, o, 1 + (m - TIBIA)); put(this.foot, f.p, f.n, unit(add(b.fwd, f.n, -dot(b.fwd, f.n))), o)
+      }) }
+    const O = this.R.O; for (const H of all) { const L = H.list; H.g.instanceCount = L.length; H.mesh.visible = L.length > 0; L.forEach((a, i) => { H.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], i * 4); H.ia.array.set([0, a.y, 1, a.s], i * 4) }); H.ip.needsUpdate = H.ia.needsUpdate = true }
+  }
+}

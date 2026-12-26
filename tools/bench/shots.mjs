@@ -10,7 +10,7 @@ if (!process.argv.includes('--built')) sh(`npx vite build --logLevel error --out
 Object.assign(site, { dir: B + 'now', tier: 'high' }); const b = await open()
 try {
   await b.go('&test', '!!window.G')
-  await b.ev(`const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.step=async(n,f,dt=.016)=>{for(let i=0;i<n;i++){f?.(i);g.fade=g.fadeTo=0;G.frame(dt);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}; window.small=on=>{window.full??=G.R.scale;G.R.scale=on?.15:full;G.R.resize()}
+  await b.ev(`const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; if(g.walkers) g.walkers.look=()=>{}; window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.step=async(n,f,dt=.016)=>{for(let i=0;i<n;i++){f?.(i);g.fade=g.fadeTo=0;G.frame(dt);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}; window.small=on=>{window.full??=G.R.scale;G.R.scale=on?.15:full;G.R.resize()}
     window.pic=async()=>{g.fade=g.fadeTo=0;G.frame(.0001);const c=G.R.canvas,o=new OffscreenCanvas(1600,Math.round(1600*c.height/c.width)),x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);const u=new Uint8Array(await (await o.convertToBlob({type:'image/webp',quality:.86})).arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)}; await step(30)`)
   for (const [name, [kind, from, t = 0, turn = 0, tilt = 0, lamp = 0, gun]] of Object.entries(SHOTS)) {
     if (only && !only.includes(name)) continue

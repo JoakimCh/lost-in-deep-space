@@ -134,7 +134,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, shad: texture_2d<f32>, atlas: texture_2d<f32>, Ats: sampler,
   wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
   let col = vec4f(col0.rgb * 4., col0.a); let g0 = gl(0); let cam = g0.xyz; let time = g0.w; let g6 = gl(6); let q = g6.w; let g7 = gl(7); let power = gl(20).z;
-  let id = i32(mat.x * 255. + .5); let ex = mat.w * 255.; let V0 = cam - wp; let dist = length(V0); let V = V0 / dist; var N0 = normalize(nrm);
+  let id = i32(mat.x * 255. + .5); let ex = mat.w * 255.; let V0 = cam - wp; let dist = length(V0); let V = V0 / dist; var N0 = select(V, nrm * inverseSqrt(max(dot(nrm, nrm), 1e-12)), dot(nrm, nrm) > 1e-5); /* a flattened spot in a mesh has no direction, and would shine white */
   let px = dpdx(wp); let py = dpdy(wp); let ux = dpdx(uv); let uy = dpdy(uv);
   // cotangent frame, no stored tangents
   let pyn = cross(py, N0); let pxn = cross(N0, px); var T = pyn * ux.x + pxn * uy.x; var Bt = pyn * ux.y + pxn * uy.y; let im = inverseSqrt(max(max(dot(T, T), dot(Bt, Bt)), 1e-20)); T *= im; Bt *= im;
@@ -244,7 +244,10 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
       let ga = (f.growth + max(mat.z - .52, 0.) * 1.5) * mat.z * 2. * (.5 + .6 * up + low * .5) + (n2.y - .5) * 1.1 + (n1.w - .5) * .7 - .36 - clean * .5 + (n3.z - .5) * .7 + (n4.w - .5) * .4;
       if (ga > -.05) { let gl2 = select(6, 7, f.flesh > .5); let m1 = textureSampleGrad(A, As, suv * 1.6 + .13, gl2, gx * 1.6, gy * 1.6); let m2 = textureSampleGrad(B, As, suv * 1.6 + .13, gl2, gx * 1.6, gy * 1.6); let g5 = smoothstep(0., .35, ga * 1.6 + m1.a * .5 - .28); alb = mix(alb * (1. - .4 * smoothstep(-.05, .06, ga)), m1.rgb, g5); rough = mix(rough, m2.z, g5); trans = g5 * .25; let mt = (m2.xy * 2. - 1.) * g5; N = normalize(T * mt.x + Bt * mt.y + N0 * sqrt(max(1. - dot(mt, mt), .05))); }
     } }
-  else if (id == 16) { alb = col.rgb * .085 * (.35 + 1.1 * n4.x) * (.6 + .8 * smoothstep(-.6, .6, -N0.y)); rough = .75; trans = .15; metal = 0.; }
+  else if (id == 16) { alb = col.rgb * .085 * (.35 + 1.1 * n4.x) * (.6 + .8 * smoothstep(-.6, .6, -N0.y)); rough = .75; trans = .15; metal = 0.;
+    ${full ? `if (ex > 1.5) { // skin stretched over sinew: strands run along the limbs, veins, a damp shine
+      let st = textureSampleLevel(N3, Vs, ap * vec3f(3.7, .42, 3.7) + .3, 0.); let ve = smoothstep(.045, .0, abs(st.z - .5)) * smoothstep(.4, .6, n3.w); alb = col.rgb * .085 * mix(.35, 1.5, st.x) * (.55 + .9 * n3.y) * (1. - ve * .55); alb = mix(alb, alb * vec3f(1.05, .62, .56), smoothstep(.45, .7, n2.x * .6 + n3.x * .4)); rough = .4 + .35 * n3.z; trans = .05;
+      let sn = vec3f(st.x - .5, (n3.y - .5) * .35, st.y - .5) * .95; N = normalize(N0 + sn - N0 * dot(sn, N0)); h = st.x; }` : ''} }
   else if (id == 17) { let fr = 1. - max(dot(N0, V), 0.); let pulse = .75 + .25 * sin(time * .9 + ap.x * 2. + ap.z * 3.); let br = max(col.r, max(col.g, col.b)); emis = col.rgb * col.rgb * 2.4 * pulse * (1.1 - fr * .8) * (.5 + n2.x) * smoothstep(.1, .3, br); if (ex > 30.) { emis = col.rgb * (1.4 + 1.2 * textureSampleLevel(N3, Vs, vec3f(ap.x * .1, ap.y * .06 - time * .03, ap.z * .1), 0.).x) * 5. * (.6 + .4 * power); } alb = col.rgb * .3 + .015; rough = .15; metal = 0.; N = N0; }
   else if (id == 18) { alb = vec3f(.01); rough = .05; metal = 0.; N = N0; }
   else if (id == 19) { let cell = vec2f(ex % 4., floor(ex / 4.) + 4.); let own = ex > 39.; let k = select(vec2f(.25, .1), vec2f(1.), own); let s = textureSampleGrad(atlas, Ats, select((cell + clamp(fract(uv), vec2f(.012), vec2f(.988))) * k, uv, own), ux * k, uy * k).rgb; alb = s * s * col.rgb * .75 * mix(1., .35, smoothstep(.45, .75, n2.x)); rough = .85; metal = 0.; if (gm > 0.) { alb = mix(alb, vec3f(.05, .07, .02), gm); } }
@@ -308,6 +311,6 @@ export const PLAIN = uber(false), FULL = uber(true)
 export const BRDF = /* wgsl */`
 fn ggx(N: vec3f, V: vec3f, L: vec3f, a: f32, F0: vec3f, nv: f32) -> vec3f {
   let H = normalize(V + L); let nh = max(dot(N, H), 0.); let nl = max(dot(N, L), .001); let a2 = a * a; let d = nh * nh * (a2 - 1.) + 1.; let D = a2 / (3.14159 * d * d + 1e-6);
-  let v = .5 / mix(2. * nl * nv, nl + nv, a); let F = F0 + (1. - F0) * pow(1. - max(dot(V, H), 0.), 5.); return min(D * v * F, vec3f(40.));
+  let v = .5 / mix(2. * nl * nv, nl + nv, a); let F = F0 + (1. - F0) * pow(1. - max(dot(V, H), 0.), 5.); return min(D * v * F, vec3f(mix(40., 4., smoothstep(.01, .06, a)))); // only water glints that hard: glazed and painted things seen edge on burnt out
 }
 `
