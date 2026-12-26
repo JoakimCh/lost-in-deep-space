@@ -145,3 +145,10 @@ export const ROOMNAME = {
   engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', duct: 'AIR TUNNEL', fanroom: 'FAN ROOM', overlook: 'LOOKOUT', observation: 'VIEWPORT', bridge: 'BRIDGE', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', arbor: 'GREAT GARDEN', station: 'TRAM', tram: 'TRAM CAR', chapel: 'CHAPEL', cryo: 'SUSPENSION',
   mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER', lift: 'LIFT', dock: 'DOCK', cargobay: 'CARGO BAY', works: 'MACHINE WORKS', diner: 'DINER', cinema: 'CINEMA', pool: 'BATHS', planetarium: 'PLANETARIUM', aquarium: 'AQUARIUM', mall: 'ARCADE', drift: 'FLYING HALL', datahall: 'DATA HALL', valves: 'PLANT ROOM', hearth: 'LIVING ROOM', modelroom: 'MODEL ROOM', clockroom: 'CLOCKS', quiet: 'QUIET CHAMBER', core: 'UNLISTED', specimens: 'SPECIMENS', upside: 'WRONG WAY UP', phones: 'EXCHANGE', tank: 'THE TANK'
 }
+
+// What walks the ship keeps to its own few sections: three along the ship, two deep, on one deck. A pure function, so it is the same ones every time.
+export const beatOf = (sx, sy, sz) => [Math.floor((sx + 1) / 3), sy, sz >= 0 ? 1 : 0, rowOf(sz) >> 1]
+export function walkersAt(bx, sy, side, row) { // kinds, or none
+  if (row < 0 || sy < bilgeTop() || bx === 0 && side && !row && Math.abs(sy - 25) <= 1) return []; const h = hashf(bx, sy, side, row, 251), p = .14 * OPT.walkers; if (h >= p) return []
+  return Array.from({ length: h < p * .16 ? 2 : 1 }, (_, i) => { const k = hashf(bx, sy, side * 8 + row, 252 + i); return k < .56 ? 'lean' : k < .82 ? 'pale' : 'old' })
+}

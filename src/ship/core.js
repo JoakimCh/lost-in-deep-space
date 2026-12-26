@@ -6,7 +6,7 @@ export const VOID_Z = 2, HULL_Z = 6                              // |sector z|: 
 export const HOME = 'erebos'                                     // the usual ship
 export const seedOf = s => { if (s === HOME) return 0x51DE2A7; let h = 0x811C9DC5; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 0x01000193); return h | 0 }
 export let SEED = seedOf(HOME)
-export const OPT = { water: 1, creatures: 1, decay: 1, light: 1, dens: 1, pads: 1, odd: 1 } // how much of each; the test panel turns these. They never move walls
+export const OPT = { water: 1, creatures: 1, decay: 1, light: 1, dens: 1, pads: 1, odd: 1, walkers: 1 } // how much of each; the test panel turns these. They never move walls
 export function configure({ seed, opt }) { SEED = seed; for (const k in OPT) OPT[k] = opt?.[k] ?? 1 } // once, before anything is generated: layouts are cached
 
 export function hash(...a) {

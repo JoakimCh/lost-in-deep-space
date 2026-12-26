@@ -50,7 +50,7 @@ export class Robots {
   update(dt) {
     const P = this.pl.p, A = this.audio, near = (d, p, r) => Math.hypot(p[0] - P[0], p[2] - P[2]) < r && Math.abs(d.org[1] - P[1]) < 4; if (!dt) return
     for (const h of this.homes) {
-      if (h.bot) { h.open = Math.max(0, Math.min(1, h.open + (h.bot.st === 'out' || h.bot.st === 'in' ? dt : -dt) * 1.4)); continue } h.open = Math.max(0, h.open - dt * 1.4); if (!near(h.d, h.p, 26) || (h.t -= dt) > 0 && !h.fresh) continue
+      if (h.bot) { h.open = Math.max(0, Math.min(1, h.open + (h.bot.st === 'out' || h.bot.st === 'in' ? dt : -dt) * 1.4)); continue } h.open = h.peek ? Math.min(.85, h.open + dt * 1.6) : Math.max(0, h.open - dt * 1.4); if (h.peek || !near(h.d, h.p, 26) || (h.t -= dt) > 0 && !h.fresh) continue
       const seen = this.w.visible.has(h.d.id), busy = this.crew.filter(b => b.kind === h.kind).length > 1; if (busy) { h.t = 10; continue } if (h.fresh && seen) { h.fresh = false; continue }
       const b = { kind: h.kind, h, d: h.d, p: [h.p[0] - h.n[0] * .3, h.d.org[1], h.p[2] - h.n[1] * .3], yaw: h.yaw, v: 0, ph: 0, s: 1, id: 0, st: 'out', path: null, gift: h.kind === 'scrub', left: this.jobs(h), t: 0, snd: 0 }; if (!b.left.length) { h.t = 1e9; h.fresh = false; continue }
       if (h.fresh) { b.p = [...b.left[0].p]; b.yaw = Math.random() * TAU; b.st = 'work'; h.fresh = false } else { A.door && this.servo(h.p); } h.bot = b; this.crew.push(b)
