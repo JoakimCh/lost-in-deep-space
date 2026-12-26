@@ -151,7 +151,12 @@ export class World {
     walk(this.cur, [-1, -1, 1, 1], 0, null); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') see(d.id, ALL)
     let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.mesh.visible && draw) this.trim(d.mesh, seen.get(d.id), vp); if (d.mesh === this.warming) { if (d.mesh.visible) d.mesh.geometry.setDrawRange(0, Infinity); else { d.mesh.visible = true; d.mesh.runs = d.mesh.lit = null; continue } } for (const t of d.turns) if (t.mesh.visible = d.mesh.visible) t.mesh.rotation[t.ax] = t.v === 'deck' ? needle(this.deck ?? d.room.cy) : t.v === 'swing' ? Math.sin(this.R.time * 3.1416 + t.p[0] * 3) * .13 : this.R.time * .11 * t.v % 6.2832; if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
-    for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = vis.has(o.ra?.id) || vis.has(o.rb?.id)
+    for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = (vis.has(o.ra?.id) || vis.has(o.rb?.id)) && (!draw || this.glimpsed(o, cam))
+  }
+  glimpsed(o, cam) { // a door leaf in a room in view, but is it in the part of it he sees? A ball round it, with 40 cm to spare for the shadow it throws in the light of his lamp
+    const s = o.mesh.geometry.boundingSphere, c = s.center, p = o.mesh.position, m = cam.matrixWorldInverse.elements, e = cam.projectionMatrix.elements, r = s.radius + .4, q = o.mesh.rotation.y, C = Math.cos(q), S = Math.sin(q), X = p.x + C * c.x + S * c.z, Y = p.y + c.y, Z = p.z - S * c.x + C * c.z
+    if (o.kind === 'fan') return true; const x = m[0] * X + m[4] * Y + m[8] * Z + m[12], y = m[1] * X + m[5] * Y + m[9] * Z + m[13], z = -(m[2] * X + m[6] * Y + m[10] * Z + m[14]); if (z < -r) return false
+    for (let i = 0; i < 2; i++) { const b = this.seen.get(i ? o.rb?.id : o.ra?.id); if (!b) continue; const k0 = b[0] / e[0], k1 = b[2] / e[0], k2 = b[1] / e[5], k3 = b[3] / e[5]; if (k0 * z - x < r * Math.hypot(1, k0) && x - k1 * z < r * Math.hypot(1, k1) && k2 * z - y < r * Math.hypot(1, k2) && y - k3 * z < r * Math.hypot(1, k3)) return true } return false
   }
   // The runs of triangles in a room that can show up inside this part of the screen. Small gaps are drawn along, so there are never many runs.
   trim(m, r, v, key = 'runs') {
