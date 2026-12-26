@@ -66,11 +66,15 @@ fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time:
 
 // How the scene is drawn, all in one pass. First only the depth of everything solid: a room is one mesh in no particular order, and the surface shader
 // is nearly all the work there is, so it must not run for what ends up behind something else. Then everything, plain; then the few rare surfaces once more, in full.
+// Three knows one range of triangles per entry in its list, and every entry costs it a round of bookkeeping. So the first range carries the others along (more),
+// and ranges() draws them right after it: same mesh, same shader, nothing to set up again
+const many = (R, geo, f) => { const d = geo.drawRange; if (R.length > 1 && !d.start && d.count === Infinity) { R[0].more = R; f(R[0]) } else for (const r of R) { r.more = null; f(r) } }
+function ranges(backend) { const draw = backend._draw; backend._draw = function (o, info, data, pipe, binds, bufs, params, pass, ...rest) { draw.call(this, o, info, data, pipe, binds, bufs, params, pass, ...rest); const R = o.group?.more; if (R) for (let i = 1; i < R.length; i++) pass.drawIndexed(R[i].count, params.instanceCount, R[i].start, 0, 0) } }
 class DepthFirst extends THREE.StandardDrawingPipeline {
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
-    if (this.lamp && o.runs && o.lit) { for (const r of o.lit) super.pushRenderItem(list, o, geo, mat, order, z, r, clip); return }
-    if (this.on && mat.full && o.runs) { for (const r of o.runs) { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) } if (o.runs.length) for (const r of geo.rare || []) list.push(o, geo, mat.full, order + 1, z, r, clip); return } // only the parts of a room that can be seen (World.trim)
-    if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); for (const r of geo.rare || []) list.push(o, geo, mat.full, order + 1, z, r, clip) }
+    if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
+    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.runs.length && geo.rare) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
+    if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
     super.pushRenderItem(list, o, geo, mat, order, z, group, clip)
   }
 }
@@ -82,7 +86,7 @@ export class Renderer {
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst()
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend)
     const dev = this.dev = r.backend.device, t = this.t; dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
     const U = GPUTextureUsage
     this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createBuffer({ size: G_SIZE * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
