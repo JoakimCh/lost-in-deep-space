@@ -18,14 +18,15 @@ fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return 
   let org = (vec3f(cell) + .5) * .5; var st = S[idx]; let tg = tag(cell); var prev = dec(st); var cnt = f32(st.b.w); if (st.b.z != tg) { prev = mat3x4f(); cnt = 0.; }
   // probes inside matter stay dark: that darkness is what makes creases read as creases
   if (textureLoad(vox, voxI(org), 0).a > .5) { textureStore(o0, tx, vec4f(0.)); textureStore(o1, tx, vec4f(0.)); textureStore(o2, tx, vec4f(0.)); st = P(); st.b.z = tg; S[idx] = st; return; }
+  let NV = vec3i(192, 48, 192); let w0 = vec3i(round(wmin * 4.)); let ip0 = vec3i(floor(org * 4.)); let v0 = ip0 - w0; let b0 = ((w0 % NV) + NV) % NV; // a ray counts its cells from the corner of the window: no division at every step
   let nl = i32(gl(20).x); let time = gl(0).w; let O = gl(19).xyz; var acc = mat3x4f(); let rays = ${steps.rays}; let rot = f32(U.z % 64u) * .618034 + hash1(vec3f(cell)) ;
   for (var r = 0; r < rays; r++) {
     let u = (f32(r) + fract(f32(U.z) * .7548776)) / f32(rays); let y = 1. - 2. * u; let ph = 6.2831853 * fract(f32(r) * .618034 + rot); let s = sqrt(max(1. - y * y, 0.)); let d = vec3f(cos(ph) * s, y, sin(ph) * s);
-    var ip = vec3i(floor(org * 4.)); let sg = vec3i(sign(d)); let inv = 1. / max(abs(d), vec3f(1e-5)); var tm = (vec3f(select(vec3i(0), vec3i(1), sg > vec3i(0)) + ip) * .25 - org) * vec3f(sg) * inv; let dt = .25 * inv; var t = 0.; var nn = vec3f(0.); var L = vec3f(0.); var hit = false; var v = vec4f(0.); var sky = gl(22).rgb;
+    var rv = v0; let sg = vec3i(sign(d)); let inv = 1. / max(abs(d), vec3f(1e-5)); var tm = (vec3f(select(vec3i(0), vec3i(1), sg > vec3i(0)) + ip0) * .25 - org) * vec3f(sg) * inv; let dt = .25 * inv; var t = 0.; var nn = vec3f(0.); var L = vec3f(0.); var hit = false; var v = vec4f(0.); var sky = gl(22).rgb;
     for (var i = 0; i < ${steps.march}; i++) {
-      if (tm.x < tm.y && tm.x < tm.z) { t = tm.x; tm.x += dt.x; ip.x += sg.x; nn = vec3f(-f32(sg.x), 0., 0.); } else if (tm.y < tm.z) { t = tm.y; tm.y += dt.y; ip.y += sg.y; nn = vec3f(0., -f32(sg.y), 0.); } else { t = tm.z; tm.z += dt.z; ip.z += sg.z; nn = vec3f(0., 0., -f32(sg.z)); }
-      let rel = vec3f(ip) * .25 - wmin; if (any(rel < vec3f(0.)) || any(rel >= WIN)) { break; }
-      v = textureLoad(vox, ((ip % vec3i(192, 48, 192)) + vec3i(192, 48, 192)) % vec3i(192, 48, 192), 0); if (v.a > .5) { hit = true; break; }
+      if (tm.x < tm.y && tm.x < tm.z) { t = tm.x; tm.x += dt.x; rv.x += sg.x; nn = vec3f(-f32(sg.x), 0., 0.); } else if (tm.y < tm.z) { t = tm.y; tm.y += dt.y; rv.y += sg.y; nn = vec3f(0., -f32(sg.y), 0.); } else { t = tm.z; tm.z += dt.z; rv.z += sg.z; nn = vec3f(0., 0., -f32(sg.z)); }
+      if (any(vec3u(rv) >= vec3u(NV))) { break; } // out of the window: below 0 is a very large number here
+      let tc = b0 + rv; v = textureLoad(vox, tc - select(vec3i(0), NV, tc >= NV), 0); if (v.a > .5) { hit = true; break; }
     }
     let p = org + d * t;
     if (hit) {
