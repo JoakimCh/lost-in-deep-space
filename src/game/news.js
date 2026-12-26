@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [214, 'The showers run', 'Every cubicle has its own tap. Rust first, then clear, and hot after some seconds while the ship has heat. It washes him and warms him, but his clothes get wet: there are towels on the changing bench. Look up to drink. Some are dead, and he is not the only one who hears it running'],
   [213, 'Toilets in the cells', 'The steel ones in the brig work too, where the door stands open'],
   [212, 'Watch where you point it', 'The stream wavers like a real one, and the water in the toilet turns yellow until you flush. Robots are electric. So are the wires in a torn wall, where the lights are on'],
   [211, 'The bottle', 'Drink often enough and his body starts to count on it. Then going without is dangerous: shaking hands, things that are not there, fits, fever on the third day. Less each time is the safe way out. Sedatives and vitamins lie in sickbays and washrooms. Never sedatives and alcohol together. To try it: Make me dependent, in the test panel'],
