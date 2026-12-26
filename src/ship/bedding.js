@@ -1,6 +1,6 @@
 // What lies on a bed: a mattress somebody has worn a hollow into, a pillow with a dent in it, and a blanket left the way it was left.
 // Drawn in the bed's own frame: long along x, the wall at the back (small z), the front edge towards the room.
-import { M } from './geo.js'
+import { M, V } from './geo.js'
 const { FABRIC } = M, TAU = Math.PI * 2, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const WOOL = [[.35, .3, .26], [.3, .36, .4], [.5, .25, .18], [.28, .34, .27], [.46, .4, .3]], TICK = [[.75, .7, .62], [.68, .7, .7], [.78, .72, .58]]
 const ripple = r => { const W = Array.from({ length: 5 }, (_, i) => { const a = r.r(0, TAU), f = 4 + i * 4.3; return [Math.cos(a) * f, Math.sin(a) * f, r.r(0, TAU), 1 / (1 + i * .8)] }); return (x, z) => { let s = 0; for (const [a, b, p, v] of W) s += v * (1 - Math.abs(Math.sin(a * x + b * z + p)) * 1.6); return s * .45 } } // creases: sharp on top, round between
@@ -14,7 +14,7 @@ export function mattress(g, r, x0, x1, y, h, z0, z1, wear = .5) {
   const cx = (x0 + x1) / 2 + r.r(-.15, .15), cz = (z0 + z1) / 2, L = (x1 - x0) / 2, D = (z1 - z0) / 2, q = ripple(r), top = (x, z) => y + h - wear * .045 * Math.exp(-(((x - cx) / L) ** 2 * 3 + ((z - cz) / D) ** 2 * 2.5)) + q(x, z) * .004, R = .045
   g.set(FABRIC, r.pick(TICK), { grow: .3 }); const rim = (u, v) => { // from the middle of the top out over a round edge and down to the bed
     const a = u * TAU, c = Math.cos(a), s = Math.sin(a), k = Math.max(Math.abs(c), Math.abs(s)), ex = c / k, ez = s / k, t = Math.min(1, v / .7), e = Math.max(0, (v - .7) / .3), out = e < .5 ? Math.sin(e * Math.PI) * R : R, dn = e < .5 ? (1 - Math.cos(e * Math.PI)) * R : R + (e - .5) * 2 * (h - R), X = (x0 + x1) / 2 + ex * ((L - R) * t + out), Z = cz + ez * ((D - R) * t + out); return [X, Math.max(y, top(X, Z) - dn), Z] }
-  { const n0 = g.n; g.sheet(48, 12, rim).laid(n0) } g.set(FABRIC, [.42, .38, .34], { grow: .3 }); for (const [a, b] of [[[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]]) g.cyl([a[0], y + h - .05, a[1]], [b[0], y + h - .05, b[1]], .006, .006, 5, false); return top
+  { const n0 = g.n; g.sheet(48, 12, rim).laid(n0); const O = g.pt(rim(0, 0)), up = V.sub(g.pt([0, 1, 0]), g.pt([0, 0, 0])); for (let i = n0; i < g.n; i++) if (Math.hypot(g.pos[i * 3] - O[0], g.pos[i * 3 + 2] - O[2]) < .002) for (let j = 0; j < 3; j++) g.nor[i * 4 + j] = up[j] * 127 } /* the middle point belongs to every wedge and has no slope of its own */ g.set(FABRIC, [.42, .38, .34], { grow: .3 }); for (const [a, b] of [[[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]]) g.cyl([a[0], y + h - .05, a[1]], [b[0], y + h - .05, b[1]], .006, .006, 5, false); return top
 }
 // The blanket, over [x0, x1], tucked in at the wall; drop: how far it hangs over the front
 export function blanket(g, r, top, x0, x1, z0, z1, { drop = .22, heap = 0, colour = r.pick(WOOL) } = {}) {

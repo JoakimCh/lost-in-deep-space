@@ -200,6 +200,7 @@ export const LOOKS = {
   typist: ['The sentence stops at the end of a line. The bell has rung, and nobody has pushed the carriage back.', 'You press a key. It still jumps.', 'The ribbon is dry, but the letters show as dents in the paper.'],
   pegs: ['One of the coats still has a button in its pocket, and a length of thread.', 'Six hooks. The board is worn pale under two of them.', 'You move a sleeve aside and let it fall back.'],
   changing: ['Folded, with the shoes set side by side beneath. Somebody meant to be five minutes.', 'The clothes are dry and quite stiff. There is a comb in the pocket.'],
+  ward: ['Temperature, twice a day, in a steady hand. The line climbs, falls, and then runs flat and ordinary to the edge of the sheet. Sent home.', 'Under REMARKS: snores. Under that, in another hand: does not.'],
   folding: ['A row of odd socks, laid out in case the others turn up.', 'The shirt has one sleeve folded in. You fold the other. It seems rude not to.', 'The stacks are sorted by family. There is a small one, and a very small one.'],
   ironing: ['One sleeve done. The iron is quite cold.', 'You straighten the cloth without thinking about it.', 'The shirts on the rail are pressed and ready. They have been ready for a very long time.'],
   linen: ['Folded in four, edges to the front, every one the same. Somebody took pride in this.', 'You press your face into a towel. Dust, and behind the dust, soap.'],

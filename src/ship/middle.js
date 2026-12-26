@@ -8,6 +8,7 @@ import { bedding, folded } from './bedding.js'
 import { slabtable } from './pile.js'
 import { island } from './lab.js'
 import { reading } from './reading.js'
+import { ward } from './sickroom.js'
 import { court } from './gear.js'
 import { M, curve } from './geo.js'
 import { cushion } from './cushion.js'
@@ -100,9 +101,8 @@ export const MIDDLE = {
     k.c.balls.push({ k: 'leather', p: g.pt([r.r(-.5, 1), .05, r.r(-.6, .6)]), s: r.f() * 30 })
   },
   lab(k, A) { const { c, r } = k, a = Math.min(A, 2.6); island(c, a); c.surf([r.r(-.8, .2), .9, .5]); c.surf([r.r(-.8, .2), .9, -.5]); pendant(k, -a * .4, 0, 2.05, [.85, .95, 1], 1.8) },
-  medbay(k, A) { // a bed on wheels, half screened off
-    if (k.r.chance(.45)) return surgery(k); const { c, g, r, H } = k, y = 2.05, a = Math.min(A, 1.9); g.set(STEEL, [1.3, 1.3, 1.3], O).tube(curve([[-a, y, .75], [-a + .1, y, -.6], [a - .1, y, -.6], [a, y, .75]], 16), .014, 6); for (const x of [-a + .2, a - .2]) g.cyl([x, y, -.55], [x, H, -.55], .01, .01, 5, false); g.solid = false; g.set(FABRIC, r.pick([[.62, .8, .72], [.85, .8, .66], [.55, .7, .82]]), { rust: 0, grow: .12 }); { const n0 = g.n; const e = a * r.r(.1, .7), x0 = -a + .15, W = e - x0, ph = r.r(0, 6), n = 5 + W * 6, F = (u, v) => { const q = u * n * 3.7 + ph + Math.sin(u * 5.3 + ph) * 2.1 + Math.sin(u * 13 + ph * 2) * .8 + v * Math.sin(u * 8 + ph) * 1.2, k = (.014 + v * .045) * (.55 + .45 * Math.sin(u * 11 + ph * 3)) + .004 * Math.sin(u * 61 + v * 5), sag = .03 * Math.sin(u * n * 3.14159) ** 2 * (1 - v) ** 3; return [x0 + W * u + Math.cos(q) * k * .5, y - .03 - sag - v * (1.52 + Math.sin(u * 7 + ph) * .02), -.6 + Math.sin(q) * k + Math.sin(u * 5 + ph) * .03 * v] }; for (const s of [1, -1]) g.sheet(Math.min(90, Math.round(n * 9)), 9, (u, v) => { const p = F(s > 0 ? u : 1 - u, v); p[2] += s * .0015; return p }, W); g.weave(n0, 3, 4.6 / W); g.set(STEEL, [1.4, 1.4, 1.4], O); for (let i = 0; i <= n; i++) { const x = x0 + W * i / n; g.tube([[x, y + .012, -.6], [x, y - .035, -.6]], .003, 4) } } g.solid = true
-    g.push().move(0, 0, .05).rotY(r.r(-.12, .12)); g.set(STEEL, [1.2, 1.2, 1.2], O); for (const z of [-.3, .3]) { g.cyl([-.95, .5, z], [.95, .5, z], .02, .02, 8); g.tube([[-.7, .5, z], [.6, .12, z]], .014, 6); g.tube([[.7, .5, z], [-.6, .12, z]], .014, 6) } g.set(RUBBER, [1.4, 1.4, 1.4]); for (const x of [-.65, .65]) for (const z of [-.3, .3]) g.cyl([x, .065, z - .02], [x, .065, z + .02], .065, .065, 12); g.solid = false; g.set(STEEL, [1.2, 1.2, 1.2], O).slab(-.97, .505, -.33, .97, .53, .33, .008); bedding(g, r, -.95, .95, .53, .12, -.32, .32, { drop: .26, colour: r.pick([[.8, .78, .7], [.55, .72, .68], [.62, .68, .76]]) }); g.solid = true; g.hit(0, .32, 0, 1.95, .64, .7); g.pop(); c.surf([.2, .66, 0])
+  medbay(k, A) { // an operating table in some of the smaller ones, a row of beds in the others
+    return A < 2.5 && k.r.chance(.45) ? surgery(k) : ward(k, A)
   },
   hydro(k, A, B) { // the potting bench: three boxes under a lamp, and everything one needs to begin again
     const { c, g, r, H } = k, a = .95; if (A > 3) { farm(k, -A + 2.95, A, B); g.push().move(-A + .95, 0, 0).rotY(Math.PI / 2); this.hydro(k, 0, 0); g.pop(); return } const on = c.lampState(.9); g.set(TIMBER, [1.4, 1.15, .85], { rust: 0, grow: .3 }); for (let i = 0; i < 4; i++) g.slab(-a, .8, -.36 + i * .182, a, .835, -.186 + i * .182, .006); g.slab(-a + .1, .22, -.28, a - .1, .245, .28, .006); legs(g, a - .07, .3, .8, [.85, .95, .85]); g.hit(0, .42, 0, a * 2, .84, .74); g.solid = false

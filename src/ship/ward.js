@@ -3,8 +3,16 @@ import { M, V, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { cushion } from './cushion.js'
 import { pillow, blanket } from './bedding.js'
+import { text } from './signs.js'
 const { STEEL, CERAMIC, RUBBER, PAPER, FABRIC, LAMP } = M, TAU = Math.PI * 2, S = { rust: .25, grow: .08 }, W = { rust: .35, grow: .14, ex: 4 }, WHITE = [.78, .76, .7], CHROME = [1.35, 1.35, 1.3], HEM = [[.8, .78, .7], [.5, .66, .62], [.56, .62, .7]]
 const castor = (g, x, z, a) => { g.push().move(x, 0, z).rotY(a); g.set(RUBBER, [1.2, 1.2, 1.2]).cyl([-.012, .042, -.03], [.012, .042, -.03], .042, .042, 14); g.set(STEEL, CHROME, S).cyl([-.016, .042, -.03], [.016, .042, -.03], .016, .016, 8); for (const s of [-1, 1]) g.quad([s * .019, .03, -.045], [s * .019, .03, -.01], [s * .019, .1, .012], [s * .019, .1, -.03], [s, 0, 0]).quad([s * .019, .1, -.03], [s * .019, .1, .012], [s * .019, .03, -.01], [s * .019, .03, -.045], [-s, 0, 0]); g.cyl([0, .095, 0], [0, .12, 0], .024, .024, 10); g.pop() }
+export function chart(g, r, x, y, z, w, h, name) { // a sheet with a temperature curve, facing +z, (x, y) its middle
+  g.set(PAPER, [1, .97, .88], { rust: 0, grow: .03, ex: 99 }).slab(x - w / 2, y - h / 2, z, x + w / 2, y + h / 2, z + .001, 0); text(g, name, x - w * .22, y + h * .41, z + .0014, h * .1, [1, .97, .88], { ink: 1, pad: 0 })
+  const Z = z + .0018, bar = (a, b, c, d, t) => { g.set(CERAMIC, t, { rust: 0, grow: 0, ex: 2 }).quad([a, c, Z], [b, c, Z], [b, d, Z], [a, d, Z], [0, 0, 1]) }, L = x - w * .42, R = x + w * .42, B = y - h * .12, T = y + h * .32
+  for (let i = 0; i < 6; i++) bar(L, R, B + (T - B) * i / 5, B + (T - B) * i / 5 + h * .003, [.45, .62, .68]); for (let i = 0; i < 9; i++) bar(L + (R - L) * i / 8, L + (R - L) * i / 8 + h * .003, B, T, [.45, .62, .68])
+  const n = 16, top = r.r(3, 7), at = i => B + (T - B) * (.24 + .62 * Math.exp(-(((i - top) / 2.6) ** 2)) + (i & 1 ? .05 : -.03)), P = Array.from({ length: n + 1 }, (_, i) => [L + (R - L) * i / n, at(i)]), k = h * .008; g.set(CERAMIC, [.62, .1, .07], { rust: 0, grow: 0, ex: 2 }); for (let i = 0; i < n; i++) { const [a, b] = P[i], [c, d] = P[i + 1]; g.quad([a, b - k, Z + .0003], [c, d - k, Z + .0003], [c, d + k, Z + .0003], [a, b + k, Z + .0003], [0, 0, 1]) }
+  for (let i = 0; i < 5; i++) bar(L, L + (R - L) * r.r(.45, 1), y - h * (.2 + i * .055), y - h * (.19 + i * .055), [.2, .22, .3]) // and what was written under it
+}
 export function drip(c, r, x, z, to, bag = true) { // five feet, a pole with two hooks, and what is left in the bag
   const { g } = c, h = 1.95; for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + .3, p = [x + Math.cos(a) * .24, z + Math.sin(a) * .24]; g.set(STEEL, CHROME, S).tube([[x, .15, z], [x + Math.cos(a) * .12, .125, z + Math.sin(a) * .12], [p[0], .09, p[1]]], .012, 6); castor(g, p[0], p[1], r.r(0, 6)) }
   g.set(STEEL, CHROME, S).cyl([x, .12, z], [x, 1.1, z], .014, .014, 10).cyl([x, 1.1, z], [x, h, z], .009, .009, 8); g.set(RUBBER, [1.3, 1.3, 1.3]).cyl([x, 1.06, z], [x, 1.13, z], .023, .023, 12); g.set(STEEL, CHROME, S)
@@ -33,7 +41,7 @@ export function couch(c) {
   // rails at the sides, one folded down
   { const down = r.i(0, 2); for (const s of [-1, 1]) { const d = down === (s + 1) / 2, y = d ? -.3 : 0, x = s * .385; g.set(STEEL, CHROME, S); const a = -.12, b = .5, lo = .58 + y, hi = .84 + y, k = .05; g.tube(curve([[x, lo, a], [x, hi - k, a], [x, hi, a + k], [x, hi, (a + b) / 2], [x, hi, b - k], [x, hi - k, b], [x, lo, b]], 22), .011, 7).cyl([x, lo + .11, a], [x, lo + .11, b], .007, .007, 6); for (const z of [a, b]) g.slab(Math.min(x, s * .33), .505, z - .014, Math.max(x, s * .33), .53, z + .014, .003).slab(x - .012, Math.min(.505, lo - .02), z - .016, x + .012, Math.max(.53, lo + .02), z + .016, .004) } }
   // whose bed it was, at the foot
-  g.set(STEEL, CHROME, S).slab(-.12, .3, .93, .12, .61, .937, .003).slab(-.03, .585, .934, .03, .62, .952, .004); g.set(PAPER, [.95, .92, .8], { rust: 0, grow: .1, ex: r.i(0, 1) }).slab(-.105, .315, .9375, .105, .59, .9385, 0)
+  g.set(STEEL, CHROME, S).slab(-.12, .3, .93, .12, .61, .937, .003).slab(-.03, .585, .934, .03, .62, .952, .004); chart(g, r, 0, .4525, .9375, .21, .275, 'CHART')
   drip(c, r, -.72, -.72, [-.2, .66, .1], r.chance(.75)); g.pop()
   // the lamp: a joint in the ceiling, two arms and a bowl that is turned towards the bed
   const J = [.72, c.H - .16, .55], K = [.62, 2.28, .72], P = [.12, 2.12, 1.12], n = V.norm([-.12, -1, .02]); g.set(CERAMIC, WHITE, W).lathe(.72, 0, .55, [[.1, c.H], [.1, c.H - .03], [.045, c.H - .07], [.045, c.H - .16], [0, c.H - .17]].reverse(), 20).cyl(J, K, .026, .022, 12).cyl(K, P, .02, .018, 12); g.set(STEEL, [.55, .55, .55], S); for (const q of [K, P]) g.blob(...q, .036, .036, .036, 12, 0)
