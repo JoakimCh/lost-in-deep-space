@@ -35,6 +35,11 @@ export class Audio {
     } if (this.wetf) this.noise(p, v * this.wetf, .13, 1500 * r, .8, 'bandpass', .6, .02, 700)
   }
   squeak(p) { for (let i = 0; i < 2 + Math.random() * 3; i++) this.tone(p, .05, .06, 3200 + Math.random() * 1500, 4800, 'sine', .4, .01, i * .09) }
+  purr(p, s = 4) { // breath in, breath out: a low rumble chopped 25 times a second
+    if (!this.on || this.held) return; const c = this.c, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), chop = c.createGain(), lfo = c.createOscillator(), depth = c.createGain(), e = c.createGain(); n.buffer = this.nb; n.loop = true; f.type = 'lowpass'; f.frequency.value = 230; lfo.type = 'triangle'; chop.gain.value = .5; depth.gain.value = .5; e.gain.setValueAtTime(0, t)
+    for (let i = 0; i * .75 < s; i++) { const a = t + i * .75, out = i % 2; lfo.frequency.setValueAtTime(out ? 23 : 27, a); e.gain.setValueAtTime(.001, a); e.gain.linearRampToValueAtTime(out ? 1 : .7, a + .2); e.gain.linearRampToValueAtTime(.001, a + .73) }
+    lfo.connect(depth); depth.connect(chop.gain); n.connect(f); f.connect(chop); chop.connect(e); e.connect(this.out(p, .32, .12)); n.start(t); lfo.start(t); n.stop(t + s + .3); lfo.stop(t + s + .3)
+  }
   meow(p) { this.tone(p, .09, .55, 520, 380, 'sawtooth', .7, .12); this.tone(p, .05, .5, 1040, 780, 'sine', .7, .12) }
   door(p) { this.noise(p, .25, .8, 700, .6, 'bandpass', .8, .08, 300); this.tone(p, .2, 1.1, 58, 44, 'sawtooth', .6, .05); setTimeout(() => { this.noise(p, .3, .16, 240, .8, 'lowpass', 1); this.tone(p, .3, .4, 82, 50, 'sine', 1) }, 900) }
   clunk(p) { this.tone(p, .2, .25, 180, 90, 'triangle', .7); this.noise(p, .14, .06, 1600, 1) }

@@ -62,7 +62,7 @@ Bleak, slow and strangely beautiful. There is no quest marker, and danger is loc
 
 - Developed against a software WebGPU adapter. Frame rate on real phones and GPUs still needs measuring, and the tiers will need tuning.
 - The far walls' lit windows are decorative and do not match actual rooms.
-- Cats and rats do not leave the room they spawned in.
+- Rats and stray cats do not leave the room they spawned in. The cat that knows him does.
 - Loot, notes and lore are a first pass.
 
 ## Next

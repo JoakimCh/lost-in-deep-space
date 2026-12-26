@@ -1,4 +1,4 @@
-// Rats (many) and a few cats. One instanced draw each; the skeleton is a few lines in the vertex shader.
+// Rats. The cats are in cats.js, which puts itself in `cats` here so that the rats know. One instanced draw each; the skeleton is a few lines in the vertex shader.
 import * as THREE from 'three/webgpu'
 import { wgslFn, attribute, positionGeometry, normalGeometry, uniform } from 'three/tsl'
 import { Geo, M, curve, V } from '../ship/geo.js'
@@ -29,12 +29,11 @@ export class Herd {
   sync(O) { const L = this.list; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], k); this.ia.array.set([a.ph, Math.min(1, a.v / .5), a.s, a.id], k) } this.ip.needsUpdate = this.ia.needsUpdate = true }
 }
 export class Fauna {
-  constructor(R, world, player, audio, max) { this.R = R; this.w = world; this.pl = player; this.audio = audio; this.rats = new Herd(R, false, max); this.cats = new Herd(R, true, 3); this.t = 0; this.id = 0; world.listeners.push((e, d) => { if (e === 'unload') for (const h of [this.rats, this.cats]) h.list = h.list.filter(a => a.room !== d) }) }
+  constructor(R, world, player, audio, max) { this.R = R; this.w = world; this.pl = player; this.audio = audio; this.rats = new Herd(R, false, max); this.cats = { list: [] }; this.t = 0; this.id = 0; world.listeners.push((e, d) => { if (e === 'unload') this.rats.list = this.rats.list.filter(a => a.room !== d) }) }
   spawn() {
     const P = this.pl.p, w = this.w, seen = d => w.visible.has(d.id), rooms = [...w.rooms.values()].filter(d => Math.abs(d.org[1] - P[1]) < 1 && d.holesW.length && !d.wet && d.room.type !== 'drift'); if (!rooms.length) return
     const d = rooms[Math.random() * rooms.length | 0]; if (d.brood && Math.random() < .7 || d.room.web > .5) return; if (Math.random() > { kept: .12, worn: .7, green: .8, foul: 1 }[d.cond]) return; const h = d.holesW[Math.random() * d.holesW.length | 0], q = Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < 3 || q > 22) return
     if (this.rats.list.length < this.rats.max) for (let i = 1 + (Math.random() * 3 | 0); i-- && this.rats.list.length < this.rats.max;) this.rats.list.push(this.make(d, [h[0], d.org[1], h[2]], .8 + Math.random() * .7))
-    if (this.cats.list.length < 2 && Math.random() < .05 && !seen(d)) { const c = this.make(d, [d.org[0] + d.size[0] / 2, d.org[1], d.org[2] + d.size[2] / 2], .85 + Math.random() * .2); c.cat = 1; if (!w.solid(c.p, .12, c.p[1] + .1, c.p[1] + .4, []).length) this.cats.list.push(c) }
   }
   make(room, p, s) { return { room, p: [...p], home: [...p], yaw: Math.random() * 6.28, ph: Math.random() * 6, v: 0, s, id: this.id++ % 97, st: 'idle', t: Math.random() * 2, tg: null, tries: 0 } }
   step(a, dt, speed, tg) {
@@ -50,7 +49,6 @@ export class Fauna {
       else if (a.st === 'roam') { const q = this.step(a, dt, .55 + a.id % 5 * .12, a.tg); if (q < .15 || a.t < 0) { a.st = 'idle'; a.t = Math.random() * 3.5 } }
       else { const q = this.step(a, dt, 2.7, a.tg); if (q < .3) return d < 2.5 && Math.random() < .3 } return true
     })
-    for (const c of this.cats.list) { const d = Math.hypot(P[0] - c.p[0], P[2] - c.p[2]); c.t -= dt; if (c.st === 'idle') { c.v *= 1 - Math.min(1, dt * 6); if (d < 7) { const y = Math.atan2(P[0] - c.p[0], P[2] - c.p[2]); let e = y - c.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) > .6) c.yaw += e * dt * 1.5 } if (c.t < 0) { c.st = 'roam'; const prey = this.rats.list[Math.random() * this.rats.list.length | 0], o = c.room.org, s = c.room.size; c.tg = prey && prey.room === c.room ? prey.p : [o[0] + .6 + Math.random() * (s[0] - 1.2), 0, o[2] + .6 + Math.random() * (s[2] - 1.2)]; c.t = 8; if (Math.random() < .25 && d < 12) this.audio.meow(c.p) } } else if (this.step(c, dt, d < 1.6 ? 1.3 : .7, c.tg) < .3 || c.t < 0) { c.st = 'idle'; c.t = 4 + Math.random() * 14 } }
-    this.rats.sync(this.R.O); this.cats.sync(this.R.O)
+    this.rats.sync(this.R.O)
   }
 }
