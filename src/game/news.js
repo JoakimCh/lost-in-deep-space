@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [187, 'Changing rooms', 'The bench in the shower rooms has numbered pegs, a shelf with rolled towels, a rack for shoes, and now and then somebody\'s clothes, still folded'],
   [186, 'Washing day', 'The laundries have a real folding table: stacks folded in three, a shirt somebody got halfway with, odd socks waiting for the other one, and a canvas cart. The shirts on the line have proper sleeves'],
   [185, 'Signs you can read', 'The boards hanging in the corridors are no longer hidden behind pipes, and pipes and air ducts keep clear of each other. The baths have real starting blocks'],
   [184, 'The gym', 'Wall bars, exercise bicycles, a rack with hoops, ropes and heavy balls, and worn lines painted on the floor. No more six running machines in a row'],

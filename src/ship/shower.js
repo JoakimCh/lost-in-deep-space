@@ -1,9 +1,14 @@
 // Shower cubicles, and the corner in a galley where two could sit down with what they had cooked.
-import { M } from './geo.js'
+import { M, curve, plank } from './geo.js'
 import { cushion } from './cushion.js'
-import { PROPS, drape } from './props.js'
+import { PROPS, drape, towel as hung } from './props.js'
 import { alone } from './modern.js'
-const { STEEL, CERAMIC, TILE, RUBBER, TIMBER, LAMP, GLOW } = M, TAU = Math.PI * 2, C = { rust: .3, grow: .2, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .25, grow: .05 }, CHROME = [1.45, 1.45, 1.42]
+import { MIDDLE } from './middle.js'
+import { towel } from './lock.js'
+import { shoe } from './home.js'
+import { text } from './signs.js'
+import { Rng, hash } from './core.js'
+const { STEEL, CERAMIC, TILE, RUBBER, TIMBER, LAMP, GLOW, FABRIC } = M, TAU = Math.PI * 2, C = { rust: .3, grow: .2, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .25, grow: .05 }, CHROME = [1.45, 1.45, 1.42]
 Object.assign(PROPS, alone({
   stall(c) { // two cubicles side by side: a tray to stand in, a rose overhead, one on a hose, and a curtain
     const { g, r } = c, t = r.pick([[.8, .86, .84], [.62, .76, .72], [.86, .8, .66], [.66, .74, .82]]), cloth = r.pick([[.8, .82, .74], [.85, .72, .5], [.42, .6, .62], [.8, .5, .42]]); g.solid = false
@@ -32,3 +37,19 @@ Object.assign(PROPS, alone({
     const q = r.chance(.5) ? 1 : -1; c.surf([-.1, .755, .75]); c.use('seat', [q * .68, .62, .55], { what: 'nook', f: [-q, 0, 0] })
   }
 }))
+MIDDLE.shower = (k, A) => { // where one changes: a double bench round a row of numbered pegs, shoes below, dry things on the shelf on top
+  const { c, g } = k, a = Math.min(A, 2.4), r = new Rng(hash(c.seed, 324)), was = [g.solid, g.rng]; g.solid = false; g.rng = r; const W = [1.5, 1.14, .76], O = { rust: .1, grow: .12 }, F = { rust: 0, grow: .06 }, n = a > 1.7 ? 3 : 2, DRY = [[1.5, 1.46, 1.34], [.62, .85, .92], [1.1, .62, .48], [.72, .9, .72], [1.2, .95, .5]], paint = r.pick([[.34, .46, .48], [.72, .7, .62], [.5, .32, .26]])
+  for (let i = 0; i < n; i++) { const x = -a + .18 + i * (a * 2 - .36) / (n - 1); g.set(CERAMIC, paint, { ...C, rust: .5, grow: .12 }).tube(curve([[x, .01, -.33], [x, .3, -.315], [x, .395, -.29], [x, .418, -.22], [x, .42, 0], [x, .418, .22], [x, .395, .29], [x, .3, .315], [x, .01, .33]], 20), .016, 8).cyl([x, .42, 0], [x, 1.79, 0], .016, .016, 10).cyl([x, .15, -.32], [x, .15, .32], .009, .009, 7).cyl([x, 1.78, -.17], [x, 1.78, .17], .011, .011, 7); g.set(RUBBER, [.22, .22, .22], F); for (const z of [-.33, .33]) g.cyl([x, 0, z], [x, .03, z], .023, .021, 10) }
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.set(TIMBER, plank(r, W, .82, 1.1), O).slab(-a, .434, s * (.1 + i * .092) - .042, a, .458, s * (.1 + i * .092) + .042, .006) // the seat
+  g.set(STEEL, CHROME, N); for (const z of [-.29, -.19, -.09, .09, .19, .29]) g.cyl([-a + .1, .165, z], [a - .1, .165, z], .006, .006, 6)
+  for (const z of [-.14, -.05, .05, .14]) g.set(TIMBER, plank(r, W, .82, 1.1), O).slab(-a, 1.79, z - .034, a, 1.808, z + .034, .004)
+  g.set(TIMBER, plank(r, W, .8, .95), O).slab(-a, 1.5, -.013, a, 1.62, .013, .005)
+  const pegs = Math.floor((a * 2 - .3) / .42), at = i => (i - (pegs - 1) / 2) * .42
+  for (const s of [-1, 1]) for (let i = 0; i < pegs; i++) { const x = at(i) * s; g.push().rotY(s > 0 ? 0 : Math.PI); g.set(STEEL, CHROME, N).slab(x - .012, 1.515, .013, x + .012, 1.575, .018, .002).tube(curve([[x, 1.555, .015], [x, 1.55, .06], [x, 1.58, .085], [x, 1.6, .088]], 8), .0055, 6).tube(curve([[x, 1.53, .015], [x, 1.505, .035], [x, 1.51, .055], [x, 1.53, .058]], 7), .005, 6).blob(x, 1.603, .088, .009, .009, .009, 8, 0); text(g, String(i + 1 + (s > 0 ? 0 : pegs)), x + .055, 1.56, .0142, .045, [.88, .86, .78], { ink: 1, pad: .012 }); g.pop()
+    if (r.chance(.32)) hung(g, x * s, 1.55, s * .035, s, new Rng(hash(c.seed, 228, i * 2 + (s > 0 ? 1 : 0))), r.pick([[.85, .8, .68], [.4, .5, .55], [.7, .35, .25]])) }
+  for (let i = r.i(2, 4), x = -a + r.r(.25, .6); i-- && x < a - .3; x += r.r(.35, .95)) { const R = r.r(.05, .062), t = r.pick(DRY), q = r.r(-.1, .1); g.push().move(x, 1.808 + R, q * .3).rotY(Math.PI / 2 + q * 2); const m = g.n; g.set(FABRIC, t, F).sheet(18, 3, (u, v) => { const w = u * TAU; return [-.17 + v * .34, Math.sin(w) * R * (1 + .03 * Math.sin(w * 3)), Math.cos(w) * R] }); g.weave(m, .35 * 3, 1); for (const s of [-1, 1]) { const e = g.n; g.sheet(18, 5, (u, v) => { const w = -s * u * TAU, q = R * (1 - v); return [s * (.17 - .012 * (Math.sin(v * 15.7 + w * .5) * .5 + .5) * (v < .98 ? 1 : 0)), Math.sin(w) * q, Math.cos(w) * q] }); g.weave(e, .8, .3) } g.pop() } // rolled, one end to each side
+  const pile = (x, s) => { const N = r.i(2, 4); g.push().move(x, .458, s * .19).rotY((s > 0 ? 0 : Math.PI) + r.r(-.15, .15)); for (let i = 0; i < N; i++) towel(g, r, 0, i * .06, 0, .27 - i * .012, .22, r.pick([[.42, .5, .68], [.9, .85, .7], [.5, .38, .3], [.6, .3, .26], [.4, .48, .36]])); g.pop(); const t = r.pick([[.24, .2, .17], [.62, .56, .46], [.3, .36, .42]]); for (const q of [-1, 1]) shoe(g, x + q * .065, .172, s * .2, t, (s > 0 ? 0 : Math.PI) + q * r.r(-.05, .12)) } // folded, with the shoes under it
+  const p = r.r(-a + .5, -.3), side = r.chance(.5) ? 1 : -1; pile(p, side); if (r.chance(.6)) pile(r.r(.3, a - .5), -side)
+  { const x = r.r(.1, a - .3), z = side * .17; g.set(CERAMIC, r.pick([[.85, .5, .3], [.4, .62, .6], [.9, .82, .5]]), K).lathe(x, .458, z, [[0, 0], [.028, 0], [.031, .006], [.031, .12], [.024, .138], [.012, .143], [.012, .15]], 16); g.set(CERAMIC, [.92, .92, .88], K).lathe(x, .606, z, [[0, 0], [.015, 0], [.015, .022], [0, .024]], 12).slab(x + .06, .458, z - .035, x + .16, .47, z + .035, .005); g.set(CERAMIC, [1.05, .9, .72], K).blob(x + .11, .478, z, .036, .012, .023, 12, .04) } // shampoo, and soap in its dish
+  ;[g.solid, g.rng] = was; g.hit(0, .235, 0, a * 2, .47, .68); g.hit(0, 1.65, 0, a * 2, .34, .36); c.surf([a * .5, .46, -side * .2]); c.use('look', [p, .55, side * .3], { what: 'changing', label: 'Somebody\'s clothes' })
+}
