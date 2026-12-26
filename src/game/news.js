@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [142, 'Control desks', 'Room for the knees, sliders, dials and labelled plates, in control rooms, server rooms and round the big tanks'],
   [141, 'Ladder wells', 'Handrails to hold on to where a ladder comes up through the floor, rungs in rubber, and framed deck signs that nothing hides'],
   [140, 'The quiet chamber', 'Foam wedges from wall to wall, the way such rooms are really built'],
   [139, 'Left in the corridors', 'Wheelchairs, waiting chairs, boots and shoes that look like the real thing, and a bronze head with a face'],

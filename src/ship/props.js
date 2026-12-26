@@ -1,6 +1,7 @@
 // Furniture and machinery. Each prop is built in a local frame: x along the wall, y up, z into the room, origin on the floor at the wall.
 import { basin, deskchair, schoolchair } from './home.js'
 import { tank } from './tanks.js'
+import { desk } from './desk.js'
 import { treadmill, weights } from './gear.js'
 import { sysOf, picture, alive } from './screens.js'
 import { pile } from './pile.js'
@@ -93,7 +94,8 @@ export function lights(c, x, y, z, nx, ny, dx, dy) { // small indicator lamps
   const { g, r } = c
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const on = r.chance(.35), col = r.pick([[1, .25, .1], [.2, 1, .3], [1, .7, .15], [.8, .9, 1]])
-    g.set(LAMP, on ? col : [.12, .08, .06], { grow: .1, ex: on ? r.pick([1, 1, r.i(2, 250), r.i(2, 250)]) : 0 }).cyl([x + i * dx, y + j * dy, z], [x + i * dx, y + j * dy, z + .008], .009, .006, 7)
+    g.set(LAMP, on ? col : [.12, .08, .06], { grow: .1, ex: on ? r.pick([1, 1, r.i(2, 250), r.i(2, 250)]) : 0 }); const X = x + i * dx, Y = y + j * dy, Z = z + .007, q = .0075
+    if (g.low) { g.rng?.f(); g.quad([X - q, Y - q, Z], [X + q, Y - q, Z], [X + q, Y + q, Z], [X - q, Y + q, Z], [0, 0, 1]) } else g.cyl([X, Y, z], [X, Y, z + .008], .009, .006, 7) // so small a cylinder falls apart on a phone
   }
 }
 export function clutter(c, x, y, z, w, d, n) { // small things on a surface
@@ -167,23 +169,8 @@ export const PROPS = {
     if (down) { c.part([0, .25, 0], 'tip', () => { g.push().move(0, .25, 0).rotX(1.5); foot(); top(); g.pop() }, { ax: [1, 0, 0], to: -1.5, mv: [0, -.25, 0], name: 'chair' }); g.move(0, .25, 0).rotX(1.5) } else { foot(); c.part([0, 0, 0], 'spin', top, { at: [0, .6, .1], name: 'chair' }) }
     g.hit(0, .4, 0, .35, .8, .35); g.pop()
   },
-  console(c) { // sloped control desk with a bank of screens
-    const { g, r } = c, W = 2.9; g.collide = true
-    g.set(PANEL, c.tint2, { rust: .55 }).slab(-W / 2, 0, .02, W / 2, .72, .62, .02); g.collide = false
-    g.push().move(0, .74, .62).rotX(.38); g.slab(-W / 2, 0, -.62, W / 2, .05, .06, .012)
-    for (let i = 0; i < 7; i++) {
-      const x = -W / 2 + .25 + i * .4, k = r.i(0, 4)
-      g.set(STEEL, [1.1, 1.1, 1.1], { rust: .3 }).slab(x - .17, .05, -.5, x + .17, .058, -.05, .003)
-      if (k < 2) for (let j = 0; j < 12; j++) { const bx = x - .12 + (j % 4) * .08, bz = -.42 + (j / 4 | 0) * .13, on = r.chance(.25); g.set(on ? LAMP : CERAMIC, on ? r.pick([[1, .5, .1], [.3, 1, .3], [1, .15, .1]]) : r.pick([[.5, .5, .45], [.45, .12, .1], [.6, .5, .2]]), { rust: 0, ex: on ? r.pick([1, r.i(2, 250)]) : 0 }); g.box(bx, .068, bz, .05, .024, .05, .008) }
-      else if (k === 2) { gaugeFlat(c, x, .058, -.35); gaugeFlat(c, x, .058, -.17) } else if (k === 3) for (let j = 0; j < 4; j++) { g.set(STEEL, DARK).cyl([x - .12 + j * .08, .05, -.25], [x - .12 + j * .08 + .01, .13, -.25 + r.r(-.05, .05)], .007, .007, 6); g.set(CERAMIC, RED, { rust: 0 }).blob(x - .11 + j * .08, .135, -.25, .015, .015, .015, 6, 0) }
-      else keys(c, x, .055, -.28, .3, .3, 5)
-    }
-    g.pop()
-    g.set(PANEL, c.tint2, { rust: .55 }).slab(-W / 2, .9, .02, W / 2, 1.95, .3, .02)
-    for (let i = 0; i < 4; i++) screen(c, -W / 2 + .42 + i * .69, 1.42 + r.r(-.02, .02), .34, .5, .4, r.chance(.4), r.chance(.15) ? r.r(-.1, .2) : 0)
-    lights(c, -1.3, 1.83, .3, 26, 2, .1, .035)
-    if (r.chance(.7)) c.use('terminal', [0, 1.3, .5], { sid: r.i(0, 1e6), ctl: 1, sys: 'ship', hue: 'green' })
-    g.hit(0, .45, .36, W, .9, .72); dangling(c, [r.r(-1, 1), .95, .33], .6, 4); PROPS.chair(c, r.r(-.6, .6), 1.35)
+  console(c) { // control desk with a bank of screens
+    const { r } = c; desk(c, { screen, lights, keys, gaugeFlat, dangling }); if (r.chance(.7)) c.use('terminal', [0, 1.3, .5], { sid: r.i(0, 1e6), ctl: 1, sys: 'ship', hue: 'green' }); PROPS.chair(c, r.r(-.6, .6), 1.35)
   },
   rack(c) { // server / equipment racks
     const { g, r } = c
