@@ -12,7 +12,7 @@ function volume(g, w, h, d, t, { round, mark, top }) {
   const U = [0, 0, d * 5, 0, d * 5, h * 5, 0, h * 5]; g.quad([w, 0, 0], [w, 0, -d], [w, h, -d], [w, h, 0], [1, 0, 0], U); g.quad([0, 0, -d], [0, 0, 0], [0, h, 0], [0, h, -d], [-1, 0, 0], U)
   if (top) { const q = Math.min(.0025, w * .15); g.quad([0, h - .003, 0], [w, h - .003, 0], [w, h - .003, -d], [0, h - .003, -d], [0, 1, 0]); g.set(CERAMIC, CREAM, { ...NO, ex: 4 }).quad([q, h - .0025, -.004], [w - q, h - .0025, -.004], [w - q, h - .0025, -d], [q, h - .0025, -d], [0, 1, 0]) }
   const Z = B + .0006, strip = (y, k, q, e = 0) => g.quad([w * (.5 - q), y - k, Z + e], [w * (.5 + q), y - k, Z + e], [w * (.5 + q), y + k, Z + e], [w * (.5 - q), y + k, Z + e], [0, 0, 1])
-  if (mark === 1 || mark === 3) { g.set(CERAMIC, GOLD, { ...NO, ex: 2 }); strip(h * .72, h * .055, .3); if (!g.low) { strip(h * .9, .0012, .4); strip(h * .12, .0012, .4) } } else if (mark === 2) { g.set(PAPER, CREAM, { ...NO, ex: 2 }); strip(h * .78, h * .07, .4) }
+  if (mark === 1 || mark === 3) { g.set(CERAMIC, GOLD, { ...NO, ex: 2 }); strip(h * .72, h * .055, .3); if (!g.low) { strip(h * .9, .0012, .4); strip(h * .12, .0012, .4) } } else if (mark === 2) { g.set(PAPER, CREAM, { ...NO, ex: 99 }); strip(h * .78, h * .07, .4) }
   if (mark === 3) { g.set(FABRIC, t.map(v => v * .35), NO); strip(h * .72, h * .04, .24, .0012) }
 }
 export function bookcase(c) { // against the wall, 2.6 m wide, two bays of five shelves

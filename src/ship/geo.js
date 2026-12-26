@@ -1,6 +1,7 @@
 // Tiny geometry kit. Everything in the ship is merged into one vertex format so a whole room is one draw call.
 // Vertex: position f32x3 | normal snorm8x4 | uv f32x2 (metres) | color unorm8x4 (tint, ao) | mat uint8x4 (layer, rust, growth, extra)
 import { VOX } from './core.js'
+export const BLANK = 99 // ex for PAPER with nothing printed on it
 export const M = {
   PANEL: 0, STEEL: 1, RUST: 2, TREAD: 3, GRATE: 4, RUBBER: 5, MOSS: 6, FLESH: 7, BARK: 8, FABRIC: 9, TILE: 10, DIRT: 11,
   LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19, SIGN: 20, WATER: 21,
@@ -49,7 +50,7 @@ export class Geo {
   }
   set(layer, tint = [1, 1, 1], o = {}) {
     this.c = [...tint.map(v => Math.min(255, v * 63.75)), (o.ao ?? 1) * 255] // tints are stored /4 so paint can be brighter than its base
-    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? this.kd) * 255 * (this.kg ?? 1)), o.ex ?? 0]; this.tint = tint; this.cp = pack(this.c); this.kp = pack(this.k)
+    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? this.kd) * 255 * (this.kg ?? 1)), o.ex ?? 0]; this.tint = tint; this.cp = pack(this.c); this.kp = pack(this.k); this.plain = layer === 19 && o.ex === BLANK; if (this.plain) { this.k[3] = 0; this.kp = pack(this.k) }
     return this
   }
   place(c) { this.kr = c.rust; this.kg = c.grow; this.dirt = Math.round(Math.min(127, c.grime * 64)) * (c.flesh ? -1 : 1); return this }
@@ -79,6 +80,7 @@ export class Geo {
     w[i * 4] = (m[0] * n[0] + m[3] * n[1] + m[6] * n[2]) * 127
     w[i * 4 + 1] = (m[1] * n[0] + m[4] * n[1] + m[7] * n[2]) * 127
     w[i * 4 + 2] = (m[2] * n[0] + m[5] * n[1] + m[8] * n[2]) * 127; w[i * 4 + 3] = this.dirt
+    if (this.plain) u = v = .02 // the empty corner every sheet has
     this.uv[i * 2] = u; this.uv[i * 2 + 1] = v
     this.col32[i] = this.cp; this.mat32[i] = this.kp
     return i
