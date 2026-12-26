@@ -33,7 +33,7 @@ const POSE = `fn poseicat(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> 
 const NO = { rust: 0, grow: 0 }, soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
 // Coats: colour of the back, of the stripes, of the belly; white bib and paws; eyes
-const COATS = [
+export const COATS = [
   { back: [1.55, 1.3, 1.02], bar: [.42, .34, .27], belly: [2.3, 2, 1.65], white: 0 },      // brown tabby
   { back: [2.5, 1.32, .55], bar: [1.5, .66, .22], belly: [3.2, 2.4, 1.6], white: 1 },      // ginger with a white bib
   { back: [.3, .28, .28], bar: [.2, .19, .19], belly: [.36, .33, .32], white: 1 },         // black with white paws

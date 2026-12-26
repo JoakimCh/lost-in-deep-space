@@ -50,6 +50,7 @@ export class World {
   ahead() { // have the sections around planned before anything asks for them
     const r = this.cur, a = r && Math.floor(this.at[0] / SM), c = r && Math.floor(this.at[2] / SM), k = r && a + ',' + r.cy + ',' + c; if (!r || !this.workers || k === this.planAt) return; this.planAt = k; const L = []
     for (let y = -1; y <= 1; y++) for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) <= (y ? 1 : 2) && !planned([a + x, r.cy + y, c + z].join())) L.push([a + x, r.cy + y, c + z]); if (L.length) this.workers.at(-1).postMessage({ plan: L })
+    this.outer = []; for (let y = -1; y <= 1; y += 2) for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) === 2) this.outer.push([a + x, r.cy + y, c + z]) // the rooms one deck up or down ask who their neighbours are, too
   }
   // At most one heavy thing per frame. Every room is sent to the graphics chip before it can be seen, drawn with nothing in it.
   work() {
@@ -115,7 +116,7 @@ export class World {
     const R = this.R, room = this.roomAtPos(p[0], p[1], p[2]) || this.cur; if (room) this.cur = room
     if (R.O[0] === undefined || Math.abs(p[0] - R.O[0]) > 300 || Math.abs(p[2] - R.O[2]) > 300) this.reorigin(p)
     if (this.first && R.frame > 4) { R.scene.remove(this.first); this.first.geometry.dispose(); this.first = null }
-    this.inline = false; this.at = p; this.ahead(); this.work()
+    this.inline = false; this.at = p; this.ahead(); if (this.outer?.length && this.step % 12 === 0 && !this.workers.at(-1).busy) { const q = this.outer.shift(); if (!planned(q.join())) this.workers.at(-1).postMessage({ plan: [q] }) } this.work()
     const fresh = R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values()); if (fresh) for (const o of this.doors.values()) if (o.leaf && fresh.some(b => [0, 1, 2].every(a => o.p[a] > b[a] * VOX - 3 && o.p[a] < b[a + 3] * VOX + 3))) this.stamp(o)
     for (const o of this.doors.values()) if (o.kind === 'fan') this.spin(o, dt, p)
     for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.kind === 'fan' ? .33 : o.lock ? .4 : o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
