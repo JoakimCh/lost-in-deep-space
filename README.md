@@ -19,7 +19,7 @@ It is a slow first-person game about exploring and staying alive: bleak, quiet a
 
 ## What is special about it
 
-- **Everything is generated.** There is not one image, model or sound file in the game. Every surface, room, plant, creature and noise is made by code when you play. (The pictures on this page are screenshots.)
+- **Everything is generated.** Apart from a few posters on the walls there is not one image, model or sound file in the game. Every surface, room, plant, creature and noise is made by code when you play. (The pictures on this page are screenshots.)
 - **It is enormous.** Sixty decks and over four million rooms, and you walk from one to the next without a loading screen. The same ship name always gives the same ship.
 - **It is planned like a real ship.** Homes near the middle, then farms and laboratories, then freight and engines. Signs and plan boards tell the truth, so you can find your way by reading them.
 - **The light is real.** Light bounces from wall to wall, lamps cast soft shadows, and it all runs live on the graphics chip, also on a phone.

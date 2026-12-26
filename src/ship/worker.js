@@ -2,9 +2,11 @@ import { configure } from './core.js'
 import { buildRoom } from './rooms.js'
 import { roomById, layout, doorsOf } from './layout.js'
 import { doorGeo } from './doors.js'
+import { makeSheet } from './pictures.js'
 import { sphereOf, rareOf, boxesOf } from './geo.js'
 const bufs = g => [g.pos, g.nor, g.uv, g.col, g.mat, g.idx].map(a => a.buffer)
 self.onmessage = e => {
+  if (e.data.sheet) return makeSheet(e.data.sheet).then(o => self.postMessage(o, [o.pix.buffer, ...bufs(o.geo)]), () => self.postMessage({ sheet: e.data.sheet.tag, failed: 1 }))
   if (e.data.key) { const o = e.data, g = doorGeo(o, o.low); g.ball = sphereOf(g.pos); g.rare = rareOf(g); g.door = o.key; g.sig = o.sig; return self.postMessage(g, bufs(g)) }
   if (e.data.plan) { for (const c of e.data.plan) { const L = layout(...c); for (const r of L.rooms) doorsOf(r); self.postMessage({ plan: L }) } return }
   if (!Array.isArray(e.data)) return configure(e.data) // first message: which ship

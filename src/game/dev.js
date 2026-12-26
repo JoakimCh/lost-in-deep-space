@@ -20,7 +20,7 @@ const roll = () => { const p = a => a[Math.random() * a.length | 0]; return p(A)
 const lvl = r => levelAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
 // What can be jumped to: every room type, and the special ones that are not a type of their own.
 const has = t => r => r.type === 'corridor' && buildRoom(r, .3, false).uses.some(u => u.t === t)
-export const SPECIAL = { post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > .8, 1], sealed: ['Sealed room', r => r.sealed] }
+export const SPECIAL = { poster: ['Poster', r => ['corridor', 'lounge', 'laundry', 'office'].includes(r.type) && buildRoom(r, .3, false).prints.length > 0], post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > .8, 1], sealed: ['Sealed room', r => r.sealed] }
 const want = k => SPECIAL[k]?.[1] || (r => r.type === k && !r.den)
 const seen = new Set()
 export async function findRoom(kind, from) { // the nearest one not jumped to before, searching outwards

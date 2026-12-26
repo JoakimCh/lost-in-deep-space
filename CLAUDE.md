@@ -6,7 +6,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - **Never hold back for backwards compatibility.** The game is in development. Change ship layouts, seeds, save formats and systems freely when the game gets better for it. No migrations: bump the save version (`v` in `fresh()` and `loadSave()` in `src/game/game.js`) and let old saves start over.
 - The owner tests only on GitHub Pages, often on a phone. A finished step is committed and pushed to `main`, which deploys. Check that the deploy succeeded and give the build number (shown on the start menu, also in `version.json`).
 - It must run on a phone with WebGPU. Watch vertex counts in big rooms.
-- Everything is generated: no image, model or sound files.
+- Everything is generated: no image, model or sound files. The one exception (owner, 2026-12-26) is the posters in `posters/`, pictures the owner makes.
 
 - **"Do an improvement run"** means the way of working in `docs/IMPROVE.md`: look (`npm run survey`), judge, list, fix in stages, prove, publish.
 
@@ -164,4 +164,6 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - The crowbar is two meshes: hand with bar, and forearm (`held(k, g, 'hand' | 'arm')`), joined at `WRIST` by `Arms.wield`. The elbow stays about where it is.
 - Steel ribs on the walls are drawn last (end of `buildRoom`), and left out wherever a drawn thing, a sign or a board is in their way: `B` against all triangles after the walls (`shell`), not counting leaves and wall pipes. Posters go through `free`. The big frames in main corridors skip deck signs (`signs`), and posters and plan boards keep off them (`nearFrame`). Anything new on a wall needs nothing special.
 - Test pictures: the flashlight follows him with a delay. Let 45 frames run after moving him, or the light is still somewhere else.
-- `npm run shots` takes the README's pictures again (docs/pictures, the only image files in the repo, never used by the game).
+- `npm run shots` takes the README's pictures again (docs/pictures, never used by the game).
+- Posters: the owner's pictures are kept small and clean in `posters/` (512 x 768, made ready with `node tools/posters/prep.mjs picture name [--trim .03]`; .03 for one with a torn edge painted in). `PICTURED` in `src/ship/posters.js` says which printed sheet each replaces. `src/ship/sheets.js` wears each one down by its own seed when its room loads (`WEAR`: kept, worn, foul): edge, corners and tears are cut out of the mesh, the rest goes into its own texture. `src/game/sheets.js` hangs them, drawn with `R.paper`, which takes its picture from `userData.sheet`. Check the text of new pictures: no real dates, places or years on Earth.
+- The worker is packed into the main file, so nothing in it may look up a file by itself (`import.meta.url`, `?url`): that stops all workers, and the game then quietly builds rooms on the main thread. Send it a full address. The bench reports an error when the workers are not running.

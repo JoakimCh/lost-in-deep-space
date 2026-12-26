@@ -1,4 +1,5 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
+import { PICTURED } from './posters.js'
 import { OPT, CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve } from './props.js'
@@ -201,7 +202,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   let built = 0; const late = [] // built: colliders before the first piece of furniture. late: loose bits of the walls, drawn where nothing came to stand in front of them
   const meets = (b, e = .06, from = built, to = g.colliders.length) => { const C = g.colliders; for (let i = from; i < to; i += 6) if (Math.min(C[i + 3], b[3]) - Math.max(C[i], b[0]) > e && Math.min(C[i + 4], b[4]) - Math.max(C[i + 1], b[1]) > e && Math.min(C[i + 5], b[5]) - Math.max(C[i + 2], b[2]) > e) return true; return false }
   const taken = p => { const C = g.colliders; for (let i = built; i < C.length; i += 6) if (p[0] > C[i] - .04 && p[0] < C[i + 3] + .04 && p[2] > C[i + 2] - .04 && p[2] < C[i + 5] + .04 && p[1] > C[i + 1] - .3 && p[1] < C[i + 4] - .06) return true; return false }
-  const posters = [], free = (box, fn, L = late) => { const m = g.m.slice(), [x0, y0, z0, x1, y1, z1] = box; L.push(() => { g.push(); g.m = m; if (!meets(g.aabb((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0), .02)) fn(c.r); g.pop() }) }
+  const prints = [], posters = [], free = (box, fn, L = late) => { const m = g.m.slice(), [x0, y0, z0, x1, y1, z1] = box; L.push(() => { g.push(); g.m = m; if (!meets(g.aabb((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0), .02)) fn(c.r); g.pop() }) }
   const runLate = () => { const was = [c.r, g.rng]; late.forEach((f, i) => { c.r = g.rng = new Rng(hash(room.seed, 232, i)); f() }); posters.forEach(f => f()); [c.r, g.rng] = was }
   // Draws something against a wall. If it ends up in something else it is moved along the wall until it is clear, and taken away again if there is no room for it
   const move3 = (p, x, z) => { p[0] += x; p[2] += z }
@@ -278,7 +279,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
   function hang(x0, x1, z, a, b, side) {
     const pc = POSTERS[room.type]; if (pc && !big && x1 - x0 > .62 && condName !== 'foul' && hashf(room.seed, 97, x0 * 8 | 0, side.charCodeAt(0) * 2 + +side[1]) < pc[0] * (condName === 'green' ? .5 : 1) && !(room.main && Math.abs((a + b) / 2 - (x0 + x1) / 2) < 1.7) && !nearFrame(g.pt([(x0 + x1) / 2, 0, T]), .5)) { // something somebody hung up
-            const s = hash(room.seed, 98, x0 * 8 | 0, side.charCodeAt(1)), q = ((s >> 8) % 100) / 100; free([(x0 + x1) / 2 - .3, 1.4, T, (x0 + x1) / 2 + .3, 2.15, T + .2], () => { hung.push(g.pt([(x0 + x1) / 2, 0, T])); g.solid = false; g.push().move((x0 + x1) / 2 + (q - .5) * .08, 1.78 + ((s >> 4) % 10) * .008, z).rotZ((q - .5) * .07); g.set(PAPER, [1, .97, .88], { ex: pc[1][s % pc[1].length], rust: .5, grow: .5 }).slab(-.24, -.32, 0, .24, .32, .004, .001); g.set(STEEL, [1.6, 1.6, 1.6], { rust: .4 }); for (const [u, v] of [[-.22, .3], [.22, .3], [-.22, -.3]]) g.slab(u - .012, v - .012, .003, u + .012, v + .012, .007, .001); g.pop(); g.solid = true }, posters); for (let i = 0; i < 4; i++) r.f() // unless something came to stand there
+            const s = hash(room.seed, 98, x0 * 8 | 0, side.charCodeAt(1)), q = ((s >> 8) % 100) / 100; free([(x0 + x1) / 2 - .3, 1.4, T, (x0 + x1) / 2 + .3, 2.2, T + .2], () => { hung.push(g.pt([(x0 + x1) / 2, 0, T])); g.solid = false; g.push().move((x0 + x1) / 2 + (q - .5) * .08, 1.78 + ((s >> 4) % 10) * .008, z).rotZ((q - .5) * .07); const ex = pc[1][s % pc[1].length], name = PICTURED[ex], seed = hash(room.seed, 99, s & 255); if (name) prints.push({ name, seed, level: condName === 'kept' ? 'kept' : condName === 'worn' ? 'worn' : 'foul', m: g.m.slice() }); else g.set(PAPER, [1, .97, .88], { ex, rust: .5, grow: .5 }).slab(-.24, -.32, 0, .24, .32, .004, .001); const [pw, ph] = name ? [.205, .325] : [.22, .3]; g.set(STEEL, [1.6, 1.6, 1.6], { rust: .4 }); for (const [u, v] of [[-pw, ph], [pw, ph], [-pw, -ph]]) g.slab(u - .012, v - .012, .003, u + .012, v + .012, .007, .001); g.pop(); g.solid = true }, posters); for (let i = 0; i < 4; i++) r.f() // unless something came to stand there
           }
   }
   function bays(a, b, side) {
@@ -599,6 +600,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    const frag = g.shards(); return { ribs: g.ribs, frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
+    const frag = g.shards(); return { prints, ribs: g.ribs, frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
   }
 }
