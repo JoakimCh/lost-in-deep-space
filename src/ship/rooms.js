@@ -121,7 +121,7 @@ const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]],
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
 const HUNG = new Set(['vests', 'frames', 'mural', 'hobby', 'mirror']) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall']) // one of a kind: where one hangs already, something else is chosen
+const ONCE = new Set(['cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 
@@ -322,7 +322,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     // conduits
     const m = corr ? r.i(1, 4) : lin ? 0 : r.i(0, 2); for (let i = 0; i < m && L > .7; i++) { const y = (big ? 3 : 2.4) + i * .13, R = r.pick([.02, .03, .045]), col = r.pick([[.7, .7, .72], [1.5, .85, .55], [.55, .85, .8]]), m = g.m.slice(); late.push(() => { // it stops at whatever tall thing stands there, as if it went in
       g.push(); g.m = m; let x = a - .02, s = x; const run = e => { const i = g.ni; if (e - s > .3) { pipe(c, [[s, y, T + .1], [e, y, T + .1]], R, col); pipes.push([i, g.ni]) } }; for (; x < b; x += .1) if (meets(g.aabb(x + .05, y, T + .1, .1, .06, .06), .01)) { if (s !== null) run(x + .03); s = null } else if (s === null) s = x - .03; if (s !== null) run(b + .02); g.pop() }) }
-    if (L > 1.5 && r.chance(cond.broken + .25)) for (let i = r.i(0, 2); i--;) { const x = r.r(a + .3, b - .3), e = Math.min(b, x + r.r(.6, 1.8)); const sag = (e - x) * r.r(.12, .45), R = r.r(.008, .02), col = r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7]]); free([x, 2.38 - sag, T, e, 2.43, T + .09], () => { g.set(STEEL, [.8, .8, .8], { rust: .6 }); for (const q of [x, e]) g.slab(q - .02, 2.385, T, q + .02, 2.425, T + .07, .004); cable(c, [x, 2.4, T + .05], [e, 2.4, T + .05], sag, R, col) }) }
+    if (L > 1.5 && r.chance(cond.broken + .25)) for (let i = r.i(0, 2); i--;) { const x = r.r(a + .3, b - .3), e = Math.min(b, x + r.r(.6, 1.8)); const sag = (e - x) * r.r(.12, .45), R = r.r(.008, .02), col = r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7]]), Q = g.aabb((x + e) / 2, 2.39 - sag / 2, T + .05, e - x, sag + .1, .1); if (!signs.some(b => b[0] < Q[3] && b[3] > Q[0] && b[1] < Q[4] && b[4] > Q[1] && b[2] < Q[5] && b[5] > Q[2])) free([x, 2.38 - sag, T, e, 2.43, T + .09], () => { g.set(STEEL, [.8, .8, .8], { rust: .6 }); for (const q of [x, e]) g.slab(q - .02, 2.385, T, q + .02, 2.425, T + .07, .004); cable(c, [x, 2.4, T + .05], [e, 2.4, T + .05], sag, R, col) }) }
     if (r.chance(.35)) holes.push(g.pt([r.r(a, b), 0, T + .1]))
   }
   function nameplate(h, x, z) { // what is behind this door
@@ -564,7 +564,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   { const ok = tears.filter(t => !plates.some(([o, l]) => Math.hypot(o[0] - t.p[0], o[2] - t.p[2]) < l + .1) && !uses.some(u => Math.hypot(u.p[0] - t.p[0], u.p[2] - t.p[2]) < 1.3)); tears.length = 0; tears.push(...ok) } // a welder does not climb about on the signs
   if (!isTram) guides({ c, g, room, T, sides, inWall, wet, cond: condName, live })
   if (!duct && !isTram) airways({ c, g, room, W, D, H, T, big, fitted: lin && !corr && !big, inWall, sides, wet, cond: condName, plates })
-  if (!duct && !isTram && room.type !== 'core') wallscreens({ c, g, room, W, D, T, inWall, wet, cond: condName, tears, uses, hung, plates, slots })
+  if (!duct && !isTram && room.type !== 'core') wallscreens({ c, g, room, W, D, T, inWall, wet, sides, cond: condName, tears, uses, hung, plates, slots })
   { // now the ribs, but never through a sign, a board, a shelf or anything else that came to hang or stand there
     const N = [], skip = new Set([M.LEAF, M.FUR, M.WATER, M.BARK]), P = g.pos, I = g.idx; g.rng = new Rng(hash(room.seed, 245)); g.solid = true
     const B = ribs.map(([m, x]) => { g.push(); g.m = m; const b = g.aabb(x, 1.3, T + .035, .1, 2.1, .07); g.pop(); return b })

@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [138, 'Small things put right', 'Toilet cubicles in proper laminate. No screens hung in front of windows, no cables across the deck signs, one piano to a lounge'],
   [137, 'The arcade and the brig', 'Street lamps and proper benches between the shops. Cells with sliding doors, locks and numbers'],
   [136, 'Telephones and the model', 'The exchange has real telephones, some off the hook. The model of the ship in the model room shows its plates, docks and lit windows'],
   [135, 'The lookouts', 'Real coin viewers, benches with planters, and a board that explains the view over the Hollow. Loose plates no longer hang in front of it'],
