@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [157, 'The great machine works', 'A press you can stand under, gears that really fit each other in front of the stars, and the machine that ate rock, with all its teeth (halls four decks high, by the hull)'],
   [156, 'Airlocks and laundries', 'Suits clamped to the wall on their air hoses, bottles behind a chain, a bench with boots under it; an ironing board, shirts, and clean linen in stacks'],
   [155, 'Showers and galleys', 'Real cubicles with a rose, a hose and a soap shelf; moss that only grips the joints between glazed tiles; and in many galleys a table for two under a lamp'],
   [154, 'Cinema seats', 'Proper tip-up chairs: bowed red backs in plywood shells, cast iron between them and round wooden arms'],
