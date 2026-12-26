@@ -35,6 +35,10 @@ export class Audio {
     } if (this.wetf) this.noise(p, v * this.wetf, .13, 1500 * r, .8, 'bandpass', .6, .02, 700)
   }
   squeak(p) { for (let i = 0; i < 2 + Math.random() * 3; i++) this.tone(p, .05, .06, 3200 + Math.random() * 1500, 4800, 'sine', .4, .01, i * .09) }
+  organ(p) { // a reed organ: bellows, then four slow chords, each reed a little out with its neighbour
+    this.noise(p, .05, 2.2, 240, .8, 'lowpass', .3, .6, 420); const C = [[174.6, 220, 261.6, 349.2], [146.8, 220, 293.7, 349.2], [116.5, 233.1, 293.7, 349.2], [130.8, 196, 261.6, 329.6], [87.3, 174.6, 220, 261.6]]
+    C.forEach((c, i) => { const l = i === 4 ? 4.6 : 2.7; c.forEach((f, k) => { const d = .9 + i * 2.6 + k * .02; this.tone(p, .05, l, f * 1.002, f * 1.002, 'sawtooth', .9, .35, d); this.tone(p, .05, l, f * .996, f * .994, 'triangle', .9, .3, d) }) }); for (let i = 0; i < 9; i++) setTimeout(() => this.noise(p, .05, .28, 170 + (i & 1) * 40, 1, 'lowpass', .2, .08), 300 + i * 1500)
+  }
   purr(p, s = 4) { // breath in, breath out: a low rumble chopped 25 times a second
     if (!this.on || this.held) return; const c = this.c, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), chop = c.createGain(), lfo = c.createOscillator(), depth = c.createGain(), e = c.createGain(); n.buffer = this.nb; n.loop = true; f.type = 'lowpass'; f.frequency.value = 230; lfo.type = 'triangle'; chop.gain.value = .5; depth.gain.value = .5; e.gain.setValueAtTime(0, t)
     for (let i = 0; i * .75 < s; i++) { const a = t + i * .75, out = i % 2; lfo.frequency.setValueAtTime(out ? 23 : 27, a); e.gain.setValueAtTime(.001, a); e.gain.linearRampToValueAtTime(out ? 1 : .7, a + .2); e.gain.linearRampToValueAtTime(.001, a + .73) }
