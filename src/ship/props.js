@@ -6,6 +6,7 @@ import { Rng, hash } from './core.js'
 import { bones } from './lair.js'
 import { suit, body } from './shops.js'
 import { ARM } from './guns.js'
+import { turbine } from './turbine.js'
 import { bedding, pillow, blanket } from './bedding.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER } = M
 const DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], RED = [.9, .25, .18], YEL = [1.2, .85, .25], TEAL = [.55, .85, .8], OLIVE = [.8, .85, .55], COPPER = [1.5, .85, .55]
@@ -365,13 +366,7 @@ export const PROPS = {
     const { g, r } = c; const t = r.pick([[.6, .28, .16], [.32, .4, .36], [.55, .45, .25]]); g.set(FABRIC, t, { grow: .8 }).slab(-1.1, .1, .1, 1.1, .4, .9, .06); for (let i = 0; i < 3; i++) { g.push().move(-.7 + i * .7, .47, .52).rotY(r.r(-.06, .06)).rotX(r.r(-.05, .05)); g.box(0, 0, 0, .68, .18, .72, .06); g.pop() }
     g.slab(-1.1, .4, .08, 1.1, .95, .3, .08); g.slab(-1.25, .1, .08, -1.08, .65, .9, .06); g.slab(1.08, .1, .08, 1.25, .65, .9, .06); g.hit(0, .3, .5, 2.5, .6, .8); c.use('bed', [0, .6, .7]); if (r.chance(.4)) c.surf([.4, .58, .5])
   },
-  engine(c, L = 4, R = 1) { // free-standing turbine along x
-    const { g, r } = c, y = R + .45; g.set(STEEL, DARK, { rust: .8 }); for (let x = -L / 2 + .4; x < L / 2; x += 1.3) g.slab(x, 0, -R * .8, x + .3, y - R * .5, R * .8, .03)
-    const prof = []; for (let i = 0; i < 6; i++) prof.push([-L / 2 + i * L / 6, R * (i % 2 ? 1 : .86), -L / 2 + (i + 1) * L / 6])
-    for (const [a, q, b] of prof) { g.set(PANEL, r.pick([OLIVE, YEL, c.tint2, DARK]), { rust: .85 }).cyl([a, y, 0], [b - .06, y, 0], q, q, 32); g.set(STEEL, [1.1, 1, .95], { rust: .85 }).cyl([b - .08, y, 0], [b, y, 0], R * 1.08, R * 1.08, 32); for (let k = 0; k < 16; k++) { const w = k * .3927; g.cyl([b, y + Math.sin(w) * R, Math.cos(w) * R], [b + .03, y + Math.sin(w) * R, Math.cos(w) * R], .035, .035, 6) } }
-    for (let i = 0; i < 6; i++) { const x = r.r(-L / 2, L / 2), z = r.chance(.5) ? R * 1.1 : -R * 1.1; pipe(c, [[x, y, z * .8], [x, y, z], [x, r.chance(.4) ? .1 : c.H - .2, z], [x + r.r(-1, 1), r.chance(.4) ? .1 : c.H - .2, z * 1.3]], r.r(.04, .1), r.pick([DARK, COPPER, TEAL])) }
-    for (let i = 0; i < 5; i++) dangling(c, [r.r(-L / 2, L / 2), y + R * .3, R * 1.02], 1, 4); valve(c, 0, y, R + .22, .18); gauge(c, .5, y + .1, R + .04); g.hit(0, y, 0, L, y * 2, R * 2); c.use('machine', [0, 1.2, R + .3], { kind: r.pick(['power', 'heat']) }); lights(c, -1, y - .2, R + .01, 6, 2, .06, .06)
-  },
+  engine(c, L = 4, R = 1) { turbine(c, L, R, { pipe, valve, gauge, lights, dangling }) },
   reactor(c, R = 1.7) {
     const { g, r } = c, H = c.H; g.set(STEEL, DARK, { rust: .8 }).lathe(0, 0, 0, [[R * 1.7, 0], [R * 1.7, .25], [R * 1.4, .35], [R * 1.3, .9], [R, 1.1], [R, 2.2], [R * 1.12, 2.25], [R * 1.12, 2.45], [R, 2.5], [R * .8, 2.6]], 40)
     g.set(GLOW, [.02, .16, .2], { ex: 40, grow: .1 }).cyl([0, 2.5, 0], [0, H - 2.3, 0], R * .72, R * .72, 32, false); for (let i = 0; i < 8; i++) { const a = i * .785; g.set(PANEL, OLIVE, { rust: .9 }).push().rotY(a); g.slab(R * .78, 2.4, -.12, R * .98, H - 2.2, .12, .03); g.pop() }
