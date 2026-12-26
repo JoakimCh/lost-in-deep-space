@@ -2,6 +2,7 @@
 import { basin, deskchair, schoolchair } from './home.js'
 import { tank } from './tanks.js'
 import { desk } from './desk.js'
+import { workbench } from './tools.js'
 import { bookcase, pew } from './joiner.js'
 import { treadmill, weights } from './gear.js'
 import { sysOf, picture, alive } from './screens.js'
@@ -305,13 +306,7 @@ export const PROPS = {
     dangling(c, [-.4, 1.4, .98], .8, 4); cable(c, [-1.2, 1.4, .3], [-1.4, c.H - .1, .1], .2, .03); c.use('machine', [-.8, 1.1, 1], { kind })
     if (r.chance(.4)) c.surf([.3, .18, 1.08])
   },
-  workbench(c) {
-    const { g, r } = c; g.collide = true; g.set(M.TIMBER, [1.4, 1.2, 1]).slab(-1.3, .82, .04, 1.3, .9, .78, .008); g.collide = false; g.hit(0, .4, .4, 2.6, .8, .7)
-    for (const x of [-1.22, 1.22]) for (const z of [.1, .7]) g.set(STEEL, DARK, { rust: .8 }).slab(x - .035, 0, z - .035, x + .035, .82, z + .035, .004)
-    g.set(PANEL, OLIVE, { rust: .7 }).slab(-1.2, 1.1, .02, 1.2, 1.9, .05, .006); g.solid = false
-    for (let i = 0; i < 9; i++) { const x = -1.05 + i * .26; g.set(STEEL, [1.3, 1.25, 1.2], { rust: .7 }); if (r.chance(.8)) { const L = r.r(.2, .45); g.slab(x - .012, 1.75 - L, .055, x + .012, 1.75, .075, .004); g.set(CERAMIC, r.pick([RED, YEL, [.2, .2, .2]])).slab(x - .02, 1.62, .05, x + .02, 1.78, .085, .008) } }
-    g.solid = true; g.set(STEEL, [.9, .9, 1], { rust: .7 }).slab(.8, .9, .45, 1.05, 1.05, .75, .02); g.cyl([.92, 1, .7], [.92, 1, .95], .015); clutter(c, -.3, .9, .4, 1.6, .5, 9); c.surf([r.r(-.8, .5), .92, .5]); c.surf([r.r(-.8, .5), .92, .3])
-  },
+  workbench: c => workbench(c, clutter),
   hydro(c) { // grow tray, long since gone wild
     const { g, r } = c
     for (const y of [.55, 1.45]) {
