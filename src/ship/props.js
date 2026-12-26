@@ -149,14 +149,14 @@ const machineBody = {
 }
 // A towel on a hook at (x, y, z): pinched where it hangs, falling open in a few soft folds. s: which way it faces
 export function towel(g, x, y, z, s, q, tint, L = q.r(.62, .86)) {
-  const ph = q.r(0, 6), n = q.r(2.3, 3.3), wide = q.r(.26, .36), lean = q.r(-.03, .03); g.set(FABRIC, tint, { rust: .15, grow: .4 })
+  const ph = q.r(0, 6), n = q.r(2.3, 3.3), wide = q.r(.26, .36), lean = q.r(-.03, .03); g.set(FABRIC, tint, { rust: .15, grow: .22 })
   const F = (u, v) => { const o = v ** .6, a = u * (n + 1.4) * 6.283 + ph, k = .012 + .03 * v ** .5, e = Math.abs(u - .5) * 2; return [x + (u - .5) * (.045 + (wide - .08) * o) + lean * v + Math.cos(a) * k * .5, y - v * L * (1 - .1 * e * e + .03 * Math.sin(a * .5)), z + s * (.02 + .02 * o) + Math.sin(a) * k] }
   g.sheet(36, 9, F, 1).sheet(36, 9, (u, v) => { const p = F(1 - u, v); return [p[0], p[1], p[2] - .002] }, 1)
 }
 // A curtain on a rod from x0 to x1: rings, even pleats at the top that loosen on the way down; 'torn' has lost some of its rings at one end
 export function drape(g, x0, x1, top, low, z, q, tint, torn, n = Math.max(4, Math.round(5 + (x1 - x0) * 5))) {
   const ph = q.r(0, 6), W = x1 - x0, amp = Math.min(.05, .16 / W * .16 + .018), sag = u => torn ? Math.max(0, u - .55) ** 2 * 1.5 : 0
-  g.set(FABRIC, tint, { rust: .25, grow: .35 }); const F = (u, v) => { const a = u * n * 6.283 + ph + Math.sin(u * 5 + ph) * v * 1.3, k = amp * (.55 + v * .75); return [x0 + W * (u + Math.sin(a * .5 + 1) * .01 * v) + Math.cos(a) * k * .35, top - .03 - sag(u) - (top - low - .03) * v * (1 - .012 * Math.sin(a + 1)) + sag(u) * v * .8, z + Math.sin(a) * k + v * v * .02 * Math.sin(u * 7 + ph)] }; const N = Math.min(72, n * 8), n0 = g.n; g.sheet(N, 10, F, W).sheet(N, 10, (u, v) => { const p = F(1 - u, v); return [p[0], p[1], p[2] - .002] }, W).weave(n0, 3, 3 * (top - low) / W) // both sides of it
+  g.set(FABRIC, tint, { rust: .25, grow: .22 }); const F = (u, v) => { const a = u * n * 6.283 + ph + Math.sin(u * 5 + ph) * v * 1.3, k = amp * (.55 + v * .75); return [x0 + W * (u + Math.sin(a * .5 + 1) * .01 * v) + Math.cos(a) * k * .35, top - .03 - sag(u) - (top - low - .03) * v * (1 - .012 * Math.sin(a + 1)) + sag(u) * v * .8, z + Math.sin(a) * k + v * v * .02 * Math.sin(u * 7 + ph)] }; const N = Math.min(72, n * 8), n0 = g.n; g.sheet(N, 10, F, W).sheet(N, 10, (u, v) => { const p = F(1 - u, v); return [p[0], p[1], p[2] - .002] }, W).weave(n0, 3, 3 * (top - low) / W) // both sides of it
   g.set(STEEL, [1.4, 1.4, 1.35], { rust: .3 }); for (let i = 0; i <= n; i++) { const x = x0 + W * i / n; if (torn && i / n > .6 && i < n) continue; g.tube(Array.from({ length: 9 }, (_, k) => [x, top + .006 + Math.cos(k * .7854) * .022, z + Math.sin(k * .7854) * .022]), .0028, 4) }
 }
 export const PROPS = {
@@ -380,10 +380,6 @@ export const PROPS = {
   bookshelf: bookcase,
   weights,
   treadmill(c) { for (const x of [-.7, .7]) { treadmill(c, x, screen); c.use('tread', [x, .81, 1.05], { f: [0, 0, -1] }) } },
-  stall(c) { // shower stalls
-    const { g, r } = c; for (const x of [-.65, .65]) { g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(x - .6, 0, .02, x + .6, .1, 1, .02); g.set(PANEL, [.8, .9, .88], { rust: .5 }); g.slab(x - .64, 0, .02, x - .6, 2, 1, .006); pipe(c, [[x, .9, .08], [x, 2.15, .08], [x, 2.15, .4]], .016, [1.6, 1.6, 1.5]); g.set(STEEL, [1.5, 1.5, 1.4], { rust: .4 }).cyl([x, 2.15, .4], [x, 2.08, .42], .02, .08, 14); valve(c, x, 1.1, .12, .05); if (r.chance(.5)) { g.solid = false; const q = new Rng(hash(c.seed, 226, c.nth || 0, x > 0 ? 1 : 0)); drape(g, x - .57, x - .57 + q.pick([.3, .55, .8, 1.1]), 1.96, .2, .99, q, q.pick([[.8, .82, .74], [.85, .72, .5], [.42, .6, .62], [.8, .5, .42]]), q.chance(.3)); g.solid = true } }
-    g.set(PANEL, [.8, .9, .88], { rust: .5 }).slab(1.21, 0, .02, 1.25, 2, 1, .006); g.set(STEEL, [1.3, 1.3, 1.3]).cyl([-1.25, 1.97, .99], [1.25, 1.97, .99], .012); for (const x of [-1.27, .02, 1.23]) g.hit(x, 1, .5, .06, 2, 1); if (r.chance(.4)) c.use('water', [.65, 1.4, .4])
-  },
   fridge(c) { // tall, white and rounded, humming if there is anything to hum with. Beside it the dry stores
     const { g, r } = c, on = c.lampState(.6), S4 = { rust: .35, grow: .36, ex: 4 }, W1 = [.93, .92, .88], q = new Rng(hash(c.seed, 219)); g.hit(-.5, 1, .34, .84, 2, .66); g.hit(.5, 1.05, .3, .92, 2.1, .56)
     g.set(CERAMIC, W1, S4).slab(-.9, .06, .02, -.1, 1.95, .1, .02).slab(-.9, .06, .04, -.86, 1.95, .6, .012).slab(-.14, .06, .04, -.1, 1.95, .6, .012).slab(-.9, 1.89, .04, -.1, 1.95, .6, .02).slab(-.9, .06, .04, -.1, .14, .6, .015); g.solid = false; g.set(CERAMIC, [.75, .8, .8], { rust: 0, grow: .2, ex: 4 }); for (const y of [.52, .9, 1.28, 1.6]) g.slab(-.86, y, .1, -.14, y + .008, .54, .001); g.set(LAMP, on ? [.85, .95, 1] : [.09, .09, .09], { rust: 0, grow: 0, ex: on ? 1 : 0 }).slab(-.62, 1.872, .3, -.38, 1.888, .36, 0)

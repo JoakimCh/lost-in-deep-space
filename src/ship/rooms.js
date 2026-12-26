@@ -29,6 +29,7 @@ import { homes } from './bots.js'
 import { airways } from './vents.js'
 import './goods.js'
 import './washer.js'
+import './shower.js'
 import { guides } from './modern.js'
 import { litter } from './lair.js'
 import { innards, doorPlate, lightSwitch } from './innards.js'
@@ -51,7 +52,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   corridor: [TREAD, PANEL, ['warm', 'cold', 'sodium', 'warm', 'cold', 'red'], {}, {}],
   quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 3, terminal: 2, shelf: 1, sofa: 1, mural: .5 }, { table: 1 }],
   washroom: [TILE, TILE, ['cold', 'green'], { sink: 1.6, vanity: 1.6, toilet: 3, tub: 1.6, water: .7, pipes: .6 }, {}],
-  galley: [TILE, PANEL, ['warm', 'cold'], { galley: 5, cabinet: 2, fridge: 2.4, water: 2, shelf: 1, printer: 1.6 }, { table: 3 }],
+  galley: [TILE, PANEL, ['warm', 'cold'], { galley: 5, nook: 3.2, cabinet: 2, fridge: 2.4, water: 2, shelf: 1, printer: 1.6 }, { table: 3 }],
   lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, aquawall: .7, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
   closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
   shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], { pipes: 5, breaker: 2, tank: 1 }, {}],
@@ -123,7 +124,7 @@ const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]],
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
 const HUNG = new Set(['vests', 'frames', 'mural', 'hobby', 'mirror']) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
+const ONCE = new Set(['nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 
@@ -249,6 +250,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const duo = !lin && st[1] !== TILE && !['hearth', 'freezer', 'lift', 'den', 'quiet', 'core', 'cryo', 'drift', 'arbor', 'garden'].includes(room.type) && !room.den && !home ? DUO[hash(corr ? hash(sx, room.cy, sz, 42) : room.seed, 117) % DUO.length] : null // gloss paint to the shoulder, cream above it
   const over = duo ? [PANEL, duo[1]] : !lin ? [PANEL, wallTint] : lin.timber && (lin.kind !== 'papered' || lin.flip) ? [M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood] : [PANEL, [1.05, 1, .88]] // above the doors
   const tr = new Rng(hash(room.seed, 119)), TILED = st[0] === TILE ? { floor: tr.pick([[.9, .92, .9], [.9, .92, .9], [.95, .5, .34], [.5, .72, .62], [.52, .64, .78], [.9, .82, .62]]), ex: tr.pick([0, 1, 1, 2, 2, 3]), wall: tr.pick([[1, 1, 1], [1, 1, 1], [.74, .95, .84], [.76, .9, 1], [1.05, .97, .78], [1.05, .82, .78]]) } : null; if (room.type === 'hydro') { TILED.floor = tr.pick([[.62, .3, .2], [.5, .56, .5], [.72, .66, .52], [.4, .44, .46]]); TILED.ex = 0 } // each washroom had its own tiler; grow bays were done in plain quarry tiles
+  const GLAZE = .27 // moss gets no hold on glazed tiles: it stays in the joints and comes in patches
   function wall(side) {
     inWall(side, len => {
       const hs = sides[side].sort((a, b) => a.u - b.u); let u = 0; const segs = []
@@ -374,7 +376,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const laid = corr && !wet && condName !== 'foul' ? underfoot(lin) : null
   // Overgrown, but not a lawn: moss comes in from the walls and lies in patches, some rooms far gone and some hardly touched. The floor is cut into squares of a metre to carry that
   const patchy = (condName === 'green' || condName === 'foul') && !['garden', 'arbor'].includes(room.type), floor0 = g.n, mr = new Rng(hash(room.seed, 233)), lush = mr.f(), ph = [mr.f() * 9, mr.f() * 9, mr.f() * 9]
-  const wallGrow = (lin ? { papered: .5, tiled: .5, moulded: .3 }[lin.kind] ?? .35 : .5) * cond.grow, reach = Math.min(4, Math.min(W, D) * .32), shows = (q, G) => 2 * q * (G + Math.max(q - .52, 0) * 1.5) // as gr in uber()
+  const wallGrow = (lin ? { papered: .5, tiled: .5, moulded: .3 }[lin.kind] ?? .35 : st[1] === TILE ? GLAZE : .5) * cond.grow, reach = Math.min(4, Math.min(W, D) * .32), shows = (q, G) => 2 * q * (G + Math.max(q - .52, 0) * 1.5) // as gr in uber()
   const plate = big && [STEEL, TREAD, GRATE].includes(st[0]) ? .35 : 1 // the open deck of a big hall is bare steel: it rusts, there is little for moss to hold on to
   const mossAt = (x, z) => { // t is how much shows (0 bare, .3 half covered, .7 all green). Beside a wall it is what the foot of that wall has, so the two meet without an edge, and from there it thins out into patches
     const ds = [x, z, W - x, D - z], d = Math.min(...ds), k = ds.indexOf(d), u = Math.max(0, Math.min(1, 1 - (d - T) / reach)), e = u * u * (3 - 2 * u), n = Math.sin(x * .9 + ph[0] + Math.sin(z * .7) * 1.2) * Math.sin(z * 1.1 + ph[1]) + .5 * Math.sin((x + z) * 1.7 + ph[2])
@@ -408,7 +410,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       for (let i = fitted ? r.i(0, 1) : r.i(corr ? 3 : 1, corr ? 6 : 4); i--;) { const R = r.pick([.03, .05, .08, .13]), t = T + .15 + r.f() * (Q - 2 * T - .3); runs.push([t, R]); pipe(c, [P(0, H - .16 - R, t), P(L, H - .16 - R, t)], R, r.pick([[.7, .7, .72], [.7, .7, .72], [1.4, .8, .5], [.9, .5, .35], [.55, .85, .8]]), r.chance(.3) ? PANEL : STEEL) }
       if (room.type !== 'planetarium') for (let i = Math.ceil(W * D / (room.giant ? 26 : 9)); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (!r.chance(cond.broken)) continue; if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
     }
-    for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s); built = g.colliders.length; shell = g.ni; if (big && patchy) for (let i = floor0; i < g.n; i++) { const y = g.pos[i * 3 + 1]; if (y > 1.8 && Math.abs(g.nor[i * 4 + 1]) < 40) g.mat[i * 4 + 2] *= Math.max(.3, 1 - (y - 1.8) * .16) } // the damp stands low: up a tall wall the green gives out
+    if (!lin && st[1] === TILE) g.kd = GLAZE; for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s); built = g.colliders.length; shell = g.ni; if (big && patchy) for (let i = floor0; i < g.n; i++) { const y = g.pos[i * 3 + 1]; if (y > 1.8 && Math.abs(g.nor[i * 4 + 1]) < 40) g.mat[i * 4 + 2] *= Math.max(.3, 1 - (y - 1.8) * .16) } // the damp stands low: up a tall wall the green gives out
     g.kd = .16 // from here on it is things, not walls: metal and paint give moss little to hold on to
     if (isLadder) { if (room.air) for (const s in sides) for (const h of sides[s]) if (h.kind === 'duct') inWall(s, () => { const q = g.solid; g.solid = false; collar(g, h.u, .012, h.w / 2, h.h, TUBE[+!!room.big].R - .005, TUBE[+!!room.big].y); g.solid = q }); buildLadder() } else if (room.type === 'station') buildStation(); else if (isLift) buildLift(); else if (BUILD[room.type]) {
       r.shuffle(slots); const free = side => (u, w, y) => !sides[side].some(h => Math.abs(h.u - u) < h.w / 2 + w && y < h.h + .25)

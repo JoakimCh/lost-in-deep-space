@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [155, 'Showers and galleys', 'Real cubicles with a rose, a hose and a soap shelf; moss that only grips the joints between glazed tiles; and in many galleys a table for two under a lamp'],
   [154, 'Cinema seats', 'Proper tip-up chairs: bowed red backs in plywood shells, cast iron between them and round wooden arms'],
   [153, 'Laboratories', 'Real benches with microscopes, centrifuges and rows of bottles, a fume cupboard, and a warm cupboard where something may still be growing'],
   [152, 'Grow bays', 'Tiled floors with moss creeping in from the walls instead of a lawn, and steam from a burst pipe looks like steam from across the room too'],
