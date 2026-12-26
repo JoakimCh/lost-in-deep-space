@@ -8,14 +8,17 @@ const SOFT = new Set([M.LEAF, M.WATER, M.GLOW, M.FUR]) // nothing to hold on to
 
 // The nearest drawn triangle along a short line, in the room's own coordinates: [distance, normal towards where the line came from, material]
 export function touch(d, o, r, max) {
-  const g = d.mesh?.geometry; if (!g?.index) return null; const P = g.attributes.position.array, I = g.index.array, T = g.attributes.mat, W = T?.itemSize, B = d.mesh.boxes; let best = max, hit = -1
-  const lo = [0, 1, 2].map(k => Math.min(o[k], o[k] + r[k] * max)), hi = [0, 1, 2].map(k => Math.max(o[k], o[k] + r[k] * max)), [ox, oy, oz] = o, [rx, ry, rz] = r
+  const g = d.mesh?.geometry; if (!g?.index) return null; const P = g.attributes.position.array, I = g.index.array, T = g.attributes.mat, W = T?.itemSize, B = d.mesh.boxes, F = d.mesh.fine; let best = max, hit = -1
+  const ox = o[0], oy = o[1], oz = o[2], rx = r[0], ry = r[1], rz = r[2]; let lx, ly, lz, hx, hy, hz; const span = () => { const ex = ox + rx * best, ey = oy + ry * best, ez = oz + rz * best; lx = Math.min(ox, ex); hx = Math.max(ox, ex); ly = Math.min(oy, ey); hy = Math.max(oy, ey); lz = Math.min(oz, ez); hz = Math.max(oz, ez) }; span()
   for (let b = 0; b < B.length; b += 6) {
-    if (B[b] > hi[0] || B[b + 3] < lo[0] || B[b + 1] > hi[1] || B[b + 4] < lo[1] || B[b + 2] > hi[2] || B[b + 5] < lo[2]) continue
-    for (let i = b * 128, e = Math.min(I.length, i + 768); i < e; i += 3) { // Möller and Trumbore
-      const a = I[i] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], q = I[i + 1] * 3, s = I[i + 2] * 3, ux = P[q] - ax, uy = P[q + 1] - ay, uz = P[q + 2] - az, vx = P[s] - ax, vy = P[s + 1] - ay, vz = P[s + 2] - az
-      const hx = ry * vz - rz * vy, hy = rz * vx - rx * vz, hz = rx * vy - ry * vx, det = ux * hx + uy * hy + uz * hz; if (det < 1e-10) continue; /* edge on, or its back, which is never drawn */ const f = 1 / det, sx = ox - ax, sy = oy - ay, sz = oz - az, u = f * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) continue
-      const kx = sy * uz - sz * uy, ky = sz * ux - sx * uz, kz = sx * uy - sy * ux, v = f * (rx * kx + ry * ky + rz * kz); if (v < 0 || u + v > 1) continue; const t = f * (vx * kx + vy * ky + vz * kz); if (t > 1e-5 && t < best && !(T && SOFT.has(Math.round(T.array[I[i] * W])))) { best = t; hit = i }
+    if (B[b] > hx || B[b + 3] < lx || B[b + 1] > hy || B[b + 4] < ly || B[b + 2] > hz || B[b + 5] < lz) continue
+    for (let c = b * 8, z = Math.min(F.length, c + 48); c < z; c += 6) { // eight smaller boxes in each, of 32 triangles
+      if (F[c] > hx || F[c + 3] < lx || F[c + 1] > hy || F[c + 4] < ly || F[c + 2] > hz || F[c + 5] < lz) continue
+      for (let i = c * 16, e = Math.min(I.length, i + 96); i < e; i += 3) { // Möller and Trumbore
+        const a = I[i] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], q = I[i + 1] * 3, s = I[i + 2] * 3, ux = P[q] - ax, uy = P[q + 1] - ay, uz = P[q + 2] - az, vx = P[s] - ax, vy = P[s + 1] - ay, vz = P[s + 2] - az
+        const jx = ry * vz - rz * vy, jy = rz * vx - rx * vz, jz = rx * vy - ry * vx, det = ux * jx + uy * jy + uz * jz; if (det < 1e-10) continue; /* edge on, or its back, which is never drawn */ const f = 1 / det, sx = ox - ax, sy = oy - ay, sz = oz - az, u = f * (sx * jx + sy * jy + sz * jz); if (u < 0 || u > 1) continue
+        const kx = sy * uz - sz * uy, ky = sz * ux - sx * uz, kz = sx * uy - sy * ux, v = f * (rx * kx + ry * ky + rz * kz); if (v < 0 || u + v > 1) continue; const t = f * (vx * kx + vy * ky + vz * kz); if (t > 1e-5 && t < best && !(T && SOFT.has(Math.round(T.array[I[i] * W])))) { best = t; hit = i; span() }
+      }
     }
   }
   if (hit < 0) return null; const p = k => { const j = I[hit + k] * 3; return [P[j], P[j + 1], P[j + 2]] }, a = p(0); let n = unit(cross(add(p(1), a, -1), add(p(2), a, -1))); if (dot(n, r) > 0) n = n.map(v => -v); return [best, n, T ? Math.round(T.array[I[hit] * W]) : 0, hit]

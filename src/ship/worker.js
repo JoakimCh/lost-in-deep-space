@@ -3,7 +3,7 @@ import { buildRoom } from './rooms.js'
 import { roomById, layout, doorsOf } from './layout.js'
 import { doorGeo } from './doors.js'
 import { makeSheet } from './pictures.js'
-import { sphereOf, rareOf, boxesOf } from './geo.js'
+import { sphereOf, rareOf, boxesOf, FINE } from './geo.js'
 const bufs = g => [g.pos, g.nor, g.uv, g.col, g.mat, g.idx].map(a => a.buffer)
 self.onmessage = e => {
   if (e.data.sheet) return makeSheet(e.data.sheet).then(o => self.postMessage(o, [o.pix.buffer, ...bufs(o.geo)]), () => self.postMessage({ sheet: e.data.sheet.tag, failed: 1 }))
@@ -11,6 +11,6 @@ self.onmessage = e => {
   if (e.data.plan) { for (const c of e.data.plan) { const L = layout(...c); for (const r of L.rooms) doorsOf(r); self.postMessage({ plan: L }) } return }
   if (!Array.isArray(e.data)) return configure(e.data) // first message: which ship
   const [id, density, live] = e.data, o = buildRoom(roomById(id), density, live), g = o.geo; delete o.doors
-  g.ball = sphereOf(g.pos); g.rare = rareOf(g); g.boxes = boxesOf(g); if (o.skin) o.skin.ball = sphereOf(o.skin.pos)
-  self.postMessage(o, [...bufs(g), ...(o.skin ? bufs(o.skin) : []), ...o.turns.flatMap(t => bufs(t.geo)), o.vox.buffer, o.colliders.buffer])
+  g.ball = sphereOf(g.pos); g.rare = rareOf(g); g.boxes = boxesOf(g); g.fine = boxesOf(g, FINE); if (o.skin) o.skin.ball = sphereOf(o.skin.pos)
+  self.postMessage(o, [...bufs(g), g.boxes.buffer, g.fine.buffer, ...(o.skin ? bufs(o.skin) : []), ...o.turns.flatMap(t => bufs(t.geo)), o.vox.buffer, o.colliders.buffer])
 }

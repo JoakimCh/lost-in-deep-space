@@ -39,13 +39,15 @@ function edge(sx, sy, sz, axis) {
 }
 
 const cache = new Map()
+let last = null // the same section is asked for again and again: no need to spell out its name each time
 export function layout(sx, sy, sz) {
+  if (last && last.sx === sx && last.sy === sy && last.sz === sz) return last
   const key = sx + ',' + sy + ',' + sz
   let L = cache.get(key)
-  if (L) { cache.delete(key); cache.set(key, L); return L }
+  if (L) { cache.delete(key); cache.set(key, L); return last = L }
   if (cache.size > 400) cache.delete(cache.keys().next().value)
   cache.set(key, L = makeLayout(sx, sy, sz))
-  return L
+  return last = L
 }
 
 // Sections planned ahead in a worker are handed over here, so walking up to one costs nothing.

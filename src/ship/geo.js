@@ -25,9 +25,9 @@ export function rareOf(g) {
 }
 // A room is one mesh, but built thing by thing, so triangles that follow each other lie close together. A box round every BLOCK of them lets World.cull
 // leave out what is behind him or cannot be seen through the doorway: x y z x y z for each block
-export const BLOCK = 256
-export function boxesOf(g) {
-  const { pos: P, idx: I } = g, n = BLOCK * 3, B = new Float32Array(Math.ceil(I.length / n) * 6); for (let b = 0, s = 0; s < I.length; b += 6, s += n) {
+export const BLOCK = 256, FINE = 32 // FINE: smaller ones, for whoever feels for a surface (touch in game/crawl.js)
+export function boxesOf(g, block = BLOCK) {
+  const { pos: P, idx: I } = g, n = block * 3, B = new Float32Array(Math.ceil(I.length / n) * 6); for (let b = 0, s = 0; s < I.length; b += 6, s += n) {
     let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; for (let i = s, e = Math.min(I.length, s + n); i < e; i++) { const v = I[i] * 3, x = P[v], y = P[v + 1], z = P[v + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z }
     B[b] = x0; B[b + 1] = y0; B[b + 2] = z0; B[b + 3] = x1; B[b + 4] = y1; B[b + 5] = z1 } return B
 }

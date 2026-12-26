@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu'
 import { needle } from '../ship/cab.js'
 import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng } from '../ship/core.js'
-import { Geo, M, rareOf, boxesOf, BLOCK } from '../ship/geo.js'
+import { Geo, M, rareOf, boxesOf, BLOCK, FINE } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
@@ -19,7 +19,7 @@ const SPREAD = 4.5 // metres along a room over which a lamp's light fades to a t
 const GLOW = .9, HOLD = 4, SOFT = 7.5 // seconds a small light takes to fade in or out, how long a light keeps its place after its shine has left the picture, and how far a light may reach and still count as one: ceiling lamps reach 8 m and more
 export class World {
   constructor(R, save) {
-    this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
+    this.R = R; this.save = save; this.rooms = new Map(); this.beside = [new Map(), new Map()]; this.close = []; this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
     this.group = new THREE.Group(); R.scene.add(this.group); R.preDraw = () => this.cull(R.camera, true); R.preLamp = cam => { const v = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; for (const d of this.rooms.values()) if (d.mesh.visible && d.mesh.runs) this.trim(d.mesh, [-1, -1, 1, 1], v, 'lit') }; this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
     { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
     { const g = new Geo(new Rng(1)); g.solid = false; g.set(M.SCREEN, [1, 1, 1], { ex: 16 }).box(0, 0, 0, .001, .001, .001, 0); const m = this.first = new THREE.Mesh(toGeometry(g.finish()), R.mat); m.frustumCulled = false; m.position.y = -50; R.scene.add(m) } // drawn behind the title screen only, so that the big shader is ready before he meets his first mirror
@@ -63,7 +63,7 @@ export class World {
   }
   install(d) {
     const old = this.rooms.get(d.id); if (old) { if (!old.stale || (d.live || false) !== this.live(d.id)) return; this.remove(d.id) }
-    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); if (room.type === 'tram') m.userData.rest = [700, 100, 0]; else if (room.type === 'lift') m.userData.rest = [d.org[0], 100, d.org[2]]; else m.userData.fixed = 1; m.boxes = d.geo.boxes || boxesOf(d.geo); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
+    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); if (room.type === 'tram') m.userData.rest = [700, 100, 0]; else if (room.type === 'lift') m.userData.rest = [d.org[0], 100, d.org[2]]; else m.userData.fixed = 1; m.boxes = d.geo.boxes || boxesOf(d.geo); m.fine = d.geo.fine || boxesOf(d.geo, FINE); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
     const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
     d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0 }))
@@ -104,7 +104,10 @@ export class World {
   locked(o) { return o.kind === 'dead' && this.save.doors[o.key] === undefined }
   toggle(o) { if (!o.leaf || o.kind === 'stuck' || this.locked(o)) return false; if (o.dead) return false; o.target = o.target > .5 ? 0 : 1; if (o.kind !== 'fan') this.save.doors[o.key] = o.target; return true }
   roomAtPos(x, y, z) { return roomAt(Math.floor(x / CELL), Math.floor((y + .3) / DECK), Math.floor(z / CELL)) }
-  others(r, see) { // neighbouring rooms: [door|null, room]. see: windows count too
+  others(r, see) { // neighbouring rooms: [door|null, room]. see: windows count too. Never changes, so it is worked out once per room (asked for hundreds of times per picture). Not to be changed by whoever asks
+    const M = this.beside[see ? 1 : 0]; let L = M.get(r); if (!L) { if (M.size > 400) M.clear(); M.set(r, L = this.meet(r, see)) } return L
+  }
+  meet(r, see) {
     const out = []; for (const k of see ? [...doorsOf(r), ...panesOf(r)] : doorsOf(r)) { const a = roomAt(...k.a), b = roomAt(...k.b), o = a?.id === r.id ? b : a; if (o) out.push([k.key, o]) }
     if (r.type === 'ladder') { if (r.up) out.push([null, roomAt(r.cx, r.cy + 1, r.cz)]); if (r.down) out.push([null, roomAt(r.cx, r.cy - 1, r.cz)]) } return out
   }
@@ -134,8 +137,9 @@ export class World {
     const O = this.R.O, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, cp = cam.position
     const project = o => { // screen bounds of a doorway
       const a = o.w / 2 + .05, x0 = o.p[0] - O[0], y0 = o.p[1] - O[1], z0 = o.p[2] - O[2], d = o.ax === 'x' ? Math.abs(cp.x - x0) : Math.abs(cp.z - z0); if (d < .3 && Math.abs(o.ax === 'x' ? cp.z - z0 : cp.x - x0) < a + .1) return [-1, -1, 1, 1] // only when he stands in it: beside it, against the wall, he sees nothing through it
-      const Q = [], b = [9, 9, -9, -9], put = (x, y, w) => { b[0] = Math.min(b[0], x / w); b[1] = Math.min(b[1], y / w); b[2] = Math.max(b[2], x / w); b[3] = Math.max(b[3], y / w) }; for (const u of [-a, a]) for (const y of [-.05, o.h + .05]) for (const t of [-.22, .22]) { const X = x0 + (o.ax === 'x' ? t : u), Y = y0 + y, Z = z0 + (o.ax === 'x' ? u : t); Q.push([vp[0] * X + vp[4] * Y + vp[8] * Z + vp[12], vp[1] * X + vp[5] * Y + vp[9] * Z + vp[13], vp[3] * X + vp[7] * Y + vp[11] * Z + vp[15]]) }
-      const N = .05; if (Q.every(q => q[2] < N)) return null; for (let i = 0; i < 8; i++) { const q = Q[i]; if (q[2] >= N) put(...q); for (const e of [1, 2, 4]) { const r = Q[i ^ e]; if (q[2] >= N && r[2] < N) { const f = (q[2] - N) / (q[2] - r[2]); put(q[0] + (r[0] - q[0]) * f, q[1] + (r[1] - q[1]) * f, N) } } } // edges that run past him are cut where they pass him
+      const Q = this.corn ||= new Float64Array(24), b = [9, 9, -9, -9], put = (x, y, w) => { b[0] = Math.min(b[0], x / w); b[1] = Math.min(b[1], y / w); b[2] = Math.max(b[2], x / w); b[3] = Math.max(b[3], y / w) }, N = .05; let front = false
+      for (let i = 0, k = 0; i < 8; i++) { const u = i & 4 ? a : -a, t = i & 1 ? .22 : -.22, X = x0 + (o.ax === 'x' ? t : u), Y = y0 + (i & 2 ? o.h + .05 : -.05), Z = z0 + (o.ax === 'x' ? u : t); Q[k++] = vp[0] * X + vp[4] * Y + vp[8] * Z + vp[12]; Q[k++] = vp[1] * X + vp[5] * Y + vp[9] * Z + vp[13]; if ((Q[k++] = vp[3] * X + vp[7] * Y + vp[11] * Z + vp[15]) >= N) front = true }
+      if (!front) return null; for (let i = 0; i < 8; i++) { const q = i * 3; if (Q[q + 2] < N) continue; put(Q[q], Q[q + 1], Q[q + 2]); for (let e = 1; e < 8; e *= 2) { const r = (i ^ e) * 3; if (Q[r + 2] < N) { const f = (Q[q + 2] - N) / (Q[q + 2] - Q[r + 2]); put(Q[q] + (Q[r] - Q[q]) * f, Q[q + 1] + (Q[r + 1] - Q[q + 1]) * f, N) } } } // edges that run past him are cut where they pass him
       return b }
     let stops = 0; const stop = (o, n) => { // nothing is loaded past this opening yet: a dark board just inside it, for the haze to lie on
       const c = n.id === o.ra?.id ? o.a : o.b, x = o.ax === 'x', s = Math.sign(x ? (c[0] + .5) * CELL - o.p[0] : (c[2] + .5) * CELL - o.p[2]) * .2, m = this.boards[stops++]; if (!m) return; m.position.set(o.p[0] - O[0] + (x ? s : 0), o.p[1] - O[1] + o.h / 2, o.p[2] - O[2] + (x ? 0 : s)); m.rotation.y = x ? Math.PI / 2 : 0; m.scale.set(o.w + .3, o.h + .3, 1); m.visible = true }
@@ -156,7 +160,7 @@ export class World {
       let on = true; for (let k = 0; k < 20; k += 4) if (Q[k] * B[b + (Q[k] > 0 ? 3 : 0)] + Q[k + 1] * B[b + (Q[k + 1] > 0 ? 4 : 1)] + Q[k + 2] * B[b + (Q[k + 2] > 0 ? 5 : 2)] + Q[k + 3] < 0) { on = false; break }
       if (!on) continue; if (was === i - 1) R[c - 1].count += n; else { const q = R[c] ||= {}; q.start = i * n; q.count = n; c++ } was = i }
     while (c > 8) { let k = 1, b = 1e9; for (let i = 1; i < c; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.push(...R.splice(k, 1)); c-- }
-    const O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) O[i] = { start: R[i].start, count: Math.min(R[i].count, end - R[i].start), materialIndex: 0 }
+    const O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) { const q = O[i] ||= { start: 0, count: 0, materialIndex: 0, more: null }; q.start = R[i].start; q.count = Math.min(R[i].count, end - R[i].start) }
   }
   // Rooms in view that reach past the light grid: how bright they are at the near and the far end of that piece, from their own lamps. What a lamp gives fades along the room, and a little less than a third comes back from the walls each time
   beyond(p) {
@@ -169,10 +173,15 @@ export class World {
   }
   // Does what this lamp lights show up in the part of the picture (rect) where its room is seen? Both the ball it reaches and the box of its room must.
   shows(l, rect) {
-    const c = this.R.camera, m = c.matrixWorldInverse.elements, O = this.R.O, ty = 1 / c.projectionMatrix.elements[5], tx = 1 / c.projectionMatrix.elements[0], P = .04, r = l.r + .15
-    const at = (X, Y, Z) => { X -= O[0]; Z -= O[2]; return [m[0] * X + m[4] * Y + m[8] * Z + m[12], m[1] * X + m[5] * Y + m[9] * Z + m[13], -(m[2] * X + m[6] * Y + m[10] * Z + m[14])] }
-    const S = [[-1, 0, (rect[0] - P) * tx], [1, 0, (rect[2] + P) * tx], [-1, 1, (rect[1] - P) * ty], [1, 1, (rect[3] + P) * ty]], out = (v, [s, a, k]) => s * (v[a] - k * v[2]), v = at(...l.p); if (v[2] < -r) return false; for (const e of S) if (out(v, e) > r * Math.hypot(1, e[2])) return false
-    const lo = l.lo, hi = l.hi, C = []; for (let i = 0; i < 8; i++) C.push(at(...[0, 1, 2].map(a => i >> a & 1 ? Math.min(hi[a], l.p[a] + r) : Math.max(lo[a], l.p[a] - r)))); return C.some(v => v[2] > 0) && !S.some(e => C.every(v => out(v, e) > 0))
+    const c = this.R.camera, m = c.matrixWorldInverse.elements, O = this.R.O, ty = 1 / c.projectionMatrix.elements[5], tx = 1 / c.projectionMatrix.elements[0], P = .04, r = l.r + .15, p = l.p
+    const k0 = (rect[0] - P) * tx, k1 = (rect[2] + P) * tx, k2 = (rect[1] - P) * ty, k3 = (rect[3] + P) * ty // the four sides of rect, as slopes seen from the camera
+    { const X = p[0] - O[0], Y = p[1], Z = p[2] - O[2], x = m[0] * X + m[4] * Y + m[8] * Z + m[12], y = m[1] * X + m[5] * Y + m[9] * Z + m[13], z = -(m[2] * X + m[6] * Y + m[10] * Z + m[14])
+      if (z < -r || k0 * z - x > r * Math.hypot(1, k0) || x - k1 * z > r * Math.hypot(1, k1) || k2 * z - y > r * Math.hypot(1, k2) || y - k3 * z > r * Math.hypot(1, k3)) return false }
+    const lo = l.lo, hi = l.hi; let front = false, all = 15; for (let i = 0; i < 8; i++) {
+      const X = (i & 1 ? Math.min(hi[0], p[0] + r) : Math.max(lo[0], p[0] - r)) - O[0], Y = i & 2 ? Math.min(hi[1], p[1] + r) : Math.max(lo[1], p[1] - r), Z = (i & 4 ? Math.min(hi[2], p[2] + r) : Math.max(lo[2], p[2] - r)) - O[2]
+      const x = m[0] * X + m[4] * Y + m[8] * Z + m[12], y = m[1] * X + m[5] * Y + m[9] * Z + m[13], z = -(m[2] * X + m[6] * Y + m[10] * Z + m[14]); if (z > 0) front = true
+      all &= (k0 * z - x > 0 ? 1 : 0) | (x - k1 * z > 0 ? 2 : 0) | (k2 * z - y > 0 ? 4 : 0) | (y - k3 * z > 0 ? 8 : 0) } // all: sides that every corner so far lies beyond
+    return front && !all
   }
   // Surfaces can only be lit by a few lights at once (R.t.all). Who gets a place: ceiling lamps he can see the light of keep `keep` places, so that doorways stay lit, and the rest go to whatever is nearest, lamp or plant.
   // His own room comes first. A light whose shine has been outside the picture for HOLD seconds gives its place up. A lamp lights nothing outside its own room, so rooms out of sight take none.
@@ -191,16 +200,30 @@ export class World {
     for (const l of B) { if (!l.now) l.f = want.has(l) ? Math.min(1, l.f + dt / GLOW) : Math.max(0, l.f - dt / GLOW); l.w = l.f * l.f * (3 - 2 * l.f) * Math.min(1, Math.max(0, (t.reach - l.k) / 3)) }
     const near = new Set([...A, ...B]); this.R.lamps = [...near, ...L.filter(l => !near.has(l)).sort(k)].slice(0, 24); this.R.lamps.near = near.size; this.budget = { near, want, all: t.all, lamps: t.lamps, keep, reach: t.reach } /* for lightinfo.js */; this.beyond(p)
   }
-  *collidersNear(p, c = this.cur) { const n = c ? [c, ...this.others(c).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
+  collidersNear(p, c = this.cur, out = []) { // the loaded rooms he could touch something in: the one he is in and those beside it
+    out.length = 0; if (!c) return out; let d = this.rooms.get(c.id); if (d) out.push(d); for (const [, r] of this.others(c)) if (r && (d = this.rooms.get(r.id)) && !out.includes(d)) out.push(d); return out
+  }
+  // Called some fifty times per picture, by him and by everything that moves: nothing is made here that is not handed back
   solid(p, rad, y0, y1, out, room) { // gather AABBs overlapping an expanded box
-    out.length = 0; for (const d of this.collidersNear(p, room)) { const c = d.colliders, o = d.org; for (let i = 0; i < c.length; i += 6) { const a = c[i] + o[0], b = c[i + 1] + o[1], e = c[i + 2] + o[2], f = c[i + 3] + o[0], g = c[i + 4] + o[1], h = c[i + 5] + o[2]; if (p[0] + rad > a && p[0] - rad < f && p[2] + rad > e && p[2] - rad < h && y1 > b && y0 < g || d.rounds[i / 6]) { const R = d.rounds[i / 6]; if (!R) out.push([a, b, e, f, g, h]); else if (y1 > b && y0 < g && Math.hypot(p[0] - (a + f) / 2, p[2] - (e + h) / 2) < R + rad) out.push([a, b, e, f, g, h, R]) } } }
-    for (const o of this.doors.values()) if (o.leaf && (o.t < .9 || o.big)) { const b = this.box(o); if (p[0] + rad > b[0] && p[0] - rad < b[3] && p[2] + rad > b[2] && p[2] - rad < b[5] && y1 > b[1] && y0 < b[4]) out.push(b) }
+    out.length = 0; const x0 = p[0] - rad, x1 = p[0] + rad, z0 = p[2] - rad, z1 = p[2] + rad
+    for (const d of this.collidersNear(p, room, this.close)) { const c = d.colliders, U = d.rounds, ox = d.org[0], oy = d.org[1], oz = d.org[2]
+      for (let i = 0, k = 0; i < c.length; i += 6, k++) {
+        const b = c[i + 1] + oy, g = c[i + 4] + oy; if (y1 <= b || y0 >= g) continue; const a = c[i] + ox, f = c[i + 3] + ox, R = U[k]; if (!R && (x1 <= a || x0 >= f)) continue; const e = c[i + 2] + oz, h = c[i + 5] + oz
+        if (R) { if (Math.hypot(p[0] - (a + f) / 2, p[2] - (e + h) / 2) < R + rad) out.push([a, b, e, f, g, h, R]) } else if (z1 > e && z0 < h) out.push([a, b, e, f, g, h]) } }
+    for (const o of this.doors.values()) if (o.leaf && (o.t < .9 || o.big)) { const q = o.p, w = o.w / 2 + .3; if (x1 < q[0] - w || x0 > q[0] + w || z1 < q[2] - w || z0 > q[2] + w || y1 <= q[1] || y0 >= q[1] + o.h) continue; const b = this.box(o); if (x1 > b[0] && x0 < b[3] && z1 > b[2] && z0 < b[5] && y1 > b[1] && y0 < b[4]) out.push(b) }
     return out
   }
   ray(o, d, max) { // nearest collider hit: [t, normal]
-    let best = max, n = null; const test = (lo, hi) => { let t0 = 0, t1 = best, ax = -1; for (let a = 0; a < 3; a++) { const i = 1 / (d[a] || 1e-9); let u = (lo[a] - o[a]) * i, v = (hi[a] - o[a]) * i; if (u > v) [u, v] = [v, u]; if (u > t0) { t0 = u; ax = a } if (v < t1) t1 = v; if (t0 > t1) return } if (ax >= 0 && t0 < best) { best = t0; n = [0, 0, 0]; n[ax] = -Math.sign(d[ax]) } }
-    const drum = (y0, y1, x, z, R) => { const u = o[0] - x, v = o[2] - z, A = d[0] * d[0] + d[2] * d[2], B = u * d[0] + v * d[2], C = u * u + v * v - R * R; if (A > 1e-9 && C > 0) { const q = B * B - A * C; if (q < 0) return; const t = (-B - Math.sqrt(q)) / A, y = o[1] + d[1] * t; if (t > 0 && t < best && y > y0 && y < y1) { best = t; n = [(u + d[0] * t) / R, 0, (v + d[2] * t) / R]; return } } const t = ((d[1] < 0 ? y1 : y0) - o[1]) / (d[1] || 1e-9); if (t > 0 && t < best && Math.hypot(u + d[0] * t, v + d[2] * t) < R) { best = t; n = [0, -Math.sign(d[1]), 0] } }
-    for (const r of this.collidersNear(o)) { const c = r.colliders, g = r.org; for (let i = 0; i < c.length; i += 6) if (r.rounds[i / 6]) drum(c[i + 1] + g[1], c[i + 4] + g[1], (c[i] + c[i + 3]) / 2 + g[0], (c[i + 2] + c[i + 5]) / 2 + g[2], r.rounds[i / 6]); else test([c[i] + g[0], c[i + 1] + g[1], c[i + 2] + g[2]], [c[i + 3] + g[0], c[i + 4] + g[1], c[i + 5] + g[2]]); const H = g[1] + r.size[1]; if (r.room.type !== 'bridge') test([g[0], H, g[2]], [g[0] + r.size[0], H + .3, g[2] + r.size[2]]) }
-    for (const q of this.doors.values()) if (q.leaf && q.t < .9) { const b = this.box(q); test(b.slice(0, 3), b.slice(3)) } return [best, n]
+    let best = max, n = null; const [ox, oy, oz] = o, [dx, dy, dz] = d, ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9)
+    const test = (ax, ay, az, bx, by, bz) => { // one box
+      let t0 = 0, t1 = best, k = -1, u = (ax - ox) * ix, v = (bx - ox) * ix, q; if (u > v) { q = u; u = v; v = q } if (u > t0) { t0 = u; k = 0 } if (v < t1) t1 = v; if (t0 > t1) return
+      u = (ay - oy) * iy; v = (by - oy) * iy; if (u > v) { q = u; u = v; v = q } if (u > t0) { t0 = u; k = 1 } if (v < t1) t1 = v; if (t0 > t1) return
+      u = (az - oz) * iz; v = (bz - oz) * iz; if (u > v) { q = u; u = v; v = q } if (u > t0) { t0 = u; k = 2 } if (v < t1) t1 = v; if (t0 > t1) return
+      if (k >= 0 && t0 < best) { best = t0; n = [0, 0, 0]; n[k] = -Math.sign(d[k]) } }
+    const drum = (y0, y1, x, z, R) => { const u = ox - x, v = oz - z, A = dx * dx + dz * dz, B = u * dx + v * dz, C = u * u + v * v - R * R; if (A > 1e-9 && C > 0) { const q = B * B - A * C; if (q < 0) return; const t = (-B - Math.sqrt(q)) / A, y = oy + dy * t; if (t > 0 && t < best && y > y0 && y < y1) { best = t; n = [(u + dx * t) / R, 0, (v + dz * t) / R]; return } } const t = ((dy < 0 ? y1 : y0) - oy) / (dy || 1e-9); if (t > 0 && t < best && Math.hypot(u + dx * t, v + dz * t) < R) { best = t; n = [0, -Math.sign(dy), 0] } }
+    for (const r of this.collidersNear(o, this.cur, this.close)) { const c = r.colliders, U = r.rounds, gx = r.org[0], gy = r.org[1], gz = r.org[2]
+      for (let i = 0, k = 0; i < c.length; i += 6, k++) if (U[k]) drum(c[i + 1] + gy, c[i + 4] + gy, (c[i] + c[i + 3]) / 2 + gx, (c[i + 2] + c[i + 5]) / 2 + gz, U[k]); else test(c[i] + gx, c[i + 1] + gy, c[i + 2] + gz, c[i + 3] + gx, c[i + 4] + gy, c[i + 5] + gz)
+      const H = gy + r.size[1]; if (r.room.type !== 'bridge') test(gx, H, gz, gx + r.size[0], H + .3, gz + r.size[2]) }
+    for (const q of this.doors.values()) if (q.leaf && q.t < .9) { const w = q.w / 2 + .3, x = q.p[0] - ox, z = q.p[2] - oz; if (dx > 0 ? x + w < 0 || x - w > dx * best : x - w > 0 || x + w < dx * best) continue; if (dz > 0 ? z + w < 0 || z - w > dz * best : z - w > 0 || z + w < dz * best) continue; const b = this.box(q); test(b[0], b[1], b[2], b[3], b[4], b[5]) } return [best, n]
   }
 }
