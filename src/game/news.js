@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [224, 'Standing beside a doorway', 'Close against the wall next to an opening, the rooms behind it no longer count as in view, and their lamps no longer take places'],
   [223, 'Where am I', 'Show lights now prints his exact place, the way he looks and which doors he has changed, so a screenshot says it all. The test panel can also copy it, and go to a copied one. Lights in rooms seen through the edge of an opening are chosen more exactly'],
   [222, 'Plants keep their light', 'A few lights can be lit at once, and lamps far away behind a doorway used to take the places from plants and screens beside him. Now the nearest come first, only lights whose shine he can see count, and doorways still keep theirs'],
   [221, 'Light stays in its room', 'Lamps next door no longer light the edge of the ceiling, the pipes and the corners on this side of the wall. Doorways and windows still let light through'],
