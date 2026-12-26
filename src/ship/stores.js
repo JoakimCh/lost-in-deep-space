@@ -3,6 +3,7 @@
 import { M, curve, V } from './geo.js'
 import { text } from './signs.js'
 import { PROPS } from './props.js'
+import { covered } from './covered.js'
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, TIMBER } = M, WOOD = [1.35, 1, .65], O = { rust: .15, grow: .2 }, NEAT = { rust: .3, grow: .2 }, GAY = [[.85, .25, .15], [1.1, .8, .2], [.25, .5, .6], [.35, .55, .3], [1.15, 1.1, .95]]
 const TAU = 6.28318, ring = (R, n) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * 6.28318) * R, Math.sin(i / n * 6.28318) * R, 0])
 const spread = (half, step, most = 99) => { const n = Math.max(1, Math.min(most, Math.floor(half * 2 / step) + 1)); return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step) } // evenly along a line
@@ -57,7 +58,7 @@ const KIND = {
       for (let i = 0; i < n; i++) { const y = .42 + i * .13; g.set(PANEL, col, NEAT); tray(g, y) } if (r.chance(.6)) { g.set(TIMBER, WOOD, O).cyl([-.3, .55, .05], [.75, 1.25, r.r(-.2, .2)], .016, .016, 7) } g.hit(0, .5, 0, 1.3, 1, .7); if (first) { first = 0; c.use('look', [0, .8, .3], { what: 'barrow', label: 'Wheelbarrows' }) } else if (r.chance(.4)) c.surf([0, .47 + (n - 1) * .13, 0]); g.solid = true; g.pop() } return ['WHEELBARROWS', 'FOR SOIL']
   },
   sheets(k, A, B) {
-    const { c, g, r } = k; g.solid = true; let first = 1; for (const z of spread(B - .6, 1.8, 3)) for (const x of spread(A - .8, 2.1, 5)) { if (!first && r.chance(.15)) continue; const w = r.r(.55, .85), h = r.r(.85, 1.6), d = r.r(.4, .6); g.push().move(x + r.r(-.15, .15), 0, z).rotY(r.r(-.2, .2)); g.set(CERAMIC, [.78, .75, .66], { rust: 0, grow: .3 }); const P = []; const a = r.f() * 6, n = 28; for (let i = 0; i <= 6; i++) { const y = i === 6 ? h : i === 5 ? h * .985 : h * i / 5 * .97, s = i === 6 ? .02 : i === 5 ? .86 : 1.12 - i * .03, R = []; for (let j = 0; j <= n; j++) { const u = j / n * 6.28318, f = 1 + Math.sin(u * 9 + a) * .05 * (1 - i / 6), cx = Math.cos(u), sz = Math.sin(u), e = Math.max(Math.abs(cx), Math.abs(sz)) ** .75; R.push([cx / e * w * s * f, y, sz / e * d * s * f]) } P.push(R) } g.solid = false; skin(g, P.reverse()); g.hit(0, h / 2, 0, w * 2, h, d * 2); if (first) { first = 0; c.use('look', [0, h * .8, d + .1], { what: 'sheet', label: 'Something under a sheet' }) } g.pop() } g.solid = true; return ['HOUSEHOLD', 'KEEP COVERED']
+    const { c, g, r } = k, kinds = r.shuffle([0, 1, 2, 3, 4, 5, 6]); let n = 0; for (const z of spread(B - .7, 1.9, 3)) for (const x of spread(A - 1, 2.4, 4)) { if (n > 1 && r.chance(.2)) continue; g.push().move(x + r.r(-.12, .12), 0, z).rotY((r.chance(.5) ? Math.PI : 0) + r.r(-.25, .25)); const h = covered(c, r, kinds[n % 7]); if (n < 2) c.use('look', [0, h * .7, .4], { what: 'sheet', n, label: 'Something under a sheet' }); n++; g.pop() } g.solid = true; return ['HOUSEHOLD', 'KEEP COVERED']
   },
   rows(k, A, B) { const { c, g, r } = k; for (const z of spread(B - .6, 2.4, 3)) for (const x of spread(A - 1.2, 2.8, 4)) { const s = r.chance(.5); g.push().move(x, 0, z); PROPS[s ? 'shelf' : 'crates'](c); g.rotY(Math.PI); PROPS[s ? 'shelf' : 'crates'](c); g.pop() } return [r.pick(['SEED', 'BOOTS - LEFT', 'LAMP GLASS', 'RIVER STONES', 'WINDOW FRAMES', 'BLANKETS']), 'FOR ARRIVAL'] }
 }
