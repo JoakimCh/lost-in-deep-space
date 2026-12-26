@@ -7,6 +7,9 @@ import { Rng } from '../src/ship/core.js'
 const [mode, type, what] = process.argv.slice(2), NEAR = [[0, 25, 2], [0, 25, 3], [1, 25, 2], [0, 24, 2], [1, 24, 2], [0, 26, 2], [0, 23, 2], [1, 25, 6], [0, 24, 6], [-1, 26, 6], [0, 24, 4], [-1, 25, 6], [4, 38, -7], [-2, 25, 2]]
 const rooms = NEAR.flatMap(q => layout(...q).rooms), sig = d => JSON.stringify([d.items?.map(i => [i.t, i.p]), d.uses.map(u => [u.t, u.what, u.p?.map(v => +v.toFixed(2))]), d.colliders.length])
 if (mode === 'find') { for (const r of rooms) if (r.type === type) { const d = buildRoom(r), u = d.uses.filter(u => u.what === what || u.t === what); if (u.length) console.log(r.id, d.size.join(' x '), u.map(u => u.p.map(v => v.toFixed(1)).join()).join('  ')) } process.exit() }
+{ // and three of every type of room that is not in those sections (stations, docks, great halls ...)
+  const n = {}; for (const r of rooms) n[r.type] = (n[r.type] || 0) + 1; for (let i = 0, t = performance.now(); i < 6000 && performance.now() - t < 25000; i++) { const q = [(i * 7) % 61 - 30, (i * 13) % 60, (i * 5) % 14 - 7]; for (const r of layout(...q).rooms) if ((n[r.type] || 0) < 3) { n[r.type] = (n[r.type] || 0) + 1; rooms.push(r) } }
+}
 Error.stackTraceLimit = 9; let log = null; const f = Rng.prototype.f, apart = Rng.prototype.apart
 Rng.prototype.f = function () { if (log) log.push(new Error().stack.split('\n').slice(2).map(l => (l.match(/(\w+\.js:\d+):\d+/) || [])[1]).filter(l => l && !/^core/.test(l)).slice(0, 4).join(' < ') + '#' + this.s); return f.call(this) }
 Rng.prototype.apart = function (g) { return apart.call(this, () => { const was = log; log = null; g(); log = was }) } // in there they may differ
