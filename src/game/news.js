@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [178, 'Pipes that go somewhere', 'The pipes along the walls bend into the wall beside every door, with a collar round them, and loose cables keep off the posters'],
   [177, 'Mind the gap', 'The boards beside the tram list every stop from bow to stern, with yours marked, and show where in the ship it lies'],
   [176, 'Organs and wishes', 'Chapels have a pedal organ you can play, with the hymn numbers above it, and a branch hung with what people wished for. Sickbays have a dressing trolley and an eye chart'],
   [175, 'A cat that chooses you', 'Real cats in four coats now: they sit, tuck in their paws and curl up. Feed the same one three times (rat, fish or a ration can, some time between the meals) and it goes where you go. Watch what it looks at. To try it at once: Test panel, Help, “A cat that knows me”'],
