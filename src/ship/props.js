@@ -371,7 +371,7 @@ export const PROPS = {
   cell,
   airlock(c) { // inner door of a lock, with its warning lamp
     const { g, r } = c; g.set(STEEL, [.9, .9, .9], { rust: .6 }).cyl([0, 1.2, .02], [0, 1.2, .16], 1.18, 1.12, 40); g.set(PANEL, [1.3, .85, .15], { rust: .6 }).cyl([0, 1.2, .16], [0, 1.2, .24], .95, .92, 40); g.set(GLOW, [.02, .025, .03], { rust: 0 }).cyl([0, 1.45, .24], [0, 1.45, .26], .22, .2, 24); valve(c, 0, .9, .34, .26); for (let i = 0; i < 10; i++) { const a = i * .628; g.set(STEEL, [1.2, 1.2, 1.2]).cyl([Math.cos(a) * 1.04, 1.2 + Math.sin(a) * 1.04, .14], [Math.cos(a) * 1.04, 1.2 + Math.sin(a) * 1.04, .2], .04, .04, 8) }
-    g.set(LAMP, [1, .12, .05], { ex: 90 }).blob(0, 2.55, .15, .06, .06, .06, 10, 0); c.lamp([0, 2.5, .4], [1, .15, .06], 90, 5); g.hit(0, 1.2, .14, 2.4, 2.4, .3); c.use('airlock', [0, 1.2, .5])
+    g.set(LAMP, [1, .12, .05], { ex: 90 }).blob(0, 2.55, .15, .06, .06, .06, 10, 0); c.lamp([0, 2.5, .4], [1, .15, .06], 90, 5); g.hit(0, 1.2, .14, 2.4, 2.4, .3); c.use('airlock', [0, 1.2, .5], c.lock ? { outer: 1 } : {})
   },
   bedroll(c) { // someone sleeps here
     const { g, r } = c; { const top = mattress(g, r, -1, .95, 0, .09, .12, .85, .9); blanket(g, r, top, -.42, .97, .13, .85, { drop: .085, heap: r.r(.5, 1) }); g.set(FABRIC, [.8, .76, .66], { rust: 0 }); pillow(g, r, -.74, .08, .48, 1.5708 + r.r(-.3, .3), .54, .36, .12) } g.set(FABRIC, [.2, .26, .3], { rust: 0 }).blob(1.25, .12, .4, .2, .2, .2, 12, .25, true); g.hit(0, .06, .48, 1.95, .12, .74)

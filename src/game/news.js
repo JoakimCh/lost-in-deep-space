@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [202, 'The outer door', 'Some airlocks lie against the hull, and their round yellow door works. The lever has a cover, and you are asked twice. Do not do it. Airlock to the outside in the test panel'],
   [201, 'The bag opens again', 'It had stopped opening in builds 199 and 200. Seed packets, tapes and the tracker also no longer lie about with a mug on top of them'],
   [201, 'Something on his mind', 'Short aims show in the corner when they come up and when they are done: something to defend yourself with, something to drink, get warm. Afterwards they are listed in the bag'],
   [201, 'Eating what grows', 'Strawberries, beans, radishes and tomatoes grow wild in the grow bays, gardens, the great garden and some corridor planters. What you pick grows back. Crispbread and chocolate turn up in desks, cabins and mess halls'],

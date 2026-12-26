@@ -8,6 +8,7 @@ import { coldRoom, STARTS } from '../ship/plan.js'
 import { saveKey } from './game.js'
 import { burn } from './sketch.js'
 import { touch } from './crawl.js'
+import { Outside } from './outside.js'
 const key = () => saveKey() + '.lives', pick = L => L[Math.random() * L.length | 0]
 export const lives = () => { try { return { n: 0, best: 0, ...JSON.parse(localStorage.getItem(key())) } } catch { return { n: 0, best: 0 } } }
 const keepLives = L => { try { localStorage.setItem(key(), JSON.stringify(L)) } catch {} }
@@ -29,6 +30,7 @@ const END = {
   air: ['You ran out of air. The plant that makes it was asking for a filter.', 'You suffocated, very quietly. Look after the air plant next time.'],
   wounds: ['You died from your wounds. Med kits are the white ones.', 'You died. It was a combination of things.']
 }
+END.airlock = ['You died from opening an airlock. That was stupid.', 'You opened the airlock. It worked perfectly.', 'You died outside. There were suits on the wall. Several.', 'You died from curiosity, and also from there being no air.']
 const SOON = { hunger: 'You have stopped feeling hungry. That is not a good sign. Eat something, now.', thirst: 'Your heart is racing and your mouth is like paper. Drink something, now.', cold: 'You have stopped shivering, and you feel almost warm. Get out of the cold, now.', air: 'Your lips are blue. There is hardly any air left in the air.' }
 
 export class Death {
@@ -60,13 +62,15 @@ export class Death {
   }
   film(dt) { // after the player's own camera has been set
     const o = this.on, g = this.g, cam = g.R.camera, O = g.R.O; o.t += dt
-    if (o.t < 2) { const k = Math.min(1, o.t / .9) ** 2; cam.position.y -= (g.pl.h - .25) * k; cam.rotation.z += k * 1.1; cam.updateMatrixWorld(); return }
+    if (o.why === 'airlock' && !this.out) { this.out = new Outside(g, g.lock); g.fade = 1; g.fadeTo = 0; setTimeout(() => this.show(), 5000) }
+    if (o.t < 2 && !this.out) { const k = Math.min(1, o.t / .9) ** 2; cam.position.y -= (g.pl.h - .25) * k; cam.rotation.z += k * 1.1; cam.updateMatrixWorld(); return }
+    if (this.out) return this.out.film(dt)
     if (!this.m) { this.settle(); g.fadeTo = 0; this.show() }
     this.m.position.set(this.at[0] - O[0], this.at[1] + (this.wet ? Math.sin(g.t * .7) * .025 : 0), this.at[2] - O[2]); if (this.wet) this.m.rotation.y = this.yaw + Math.sin(g.t * .11) * .2
     o.a += dt * .11; if (!((this.n = (this.n || 0) + 1) % 6) || !this.goal) this.goal = this.want(o.a)[0]; const p = this.goal; for (let i = 0; i < 3; i++) this.cam[i] += (p[i] - this.cam[i]) * Math.min(1, dt * .7); cam.position.set(this.cam[0] - O[0], this.cam[1], this.cam[2] - O[2]); cam.lookAt(this.at[0] - O[0], this.at[1] + .12, this.at[2] - O[2]); cam.rotateZ(Math.sin(g.t * .23) * .035); cam.updateMatrixWorld()
   }
   light(fl) { // his lamp has rolled a little way off, and still shines on him
-    if (!this.m) return; const O = this.g.R.O, a = this.yaw + 1.15, r = 1.25, p = [this.at[0] + Math.sin(a) * r, this.at[1] + .3, this.at[2] + Math.cos(a) * r]; const [t, n] = this.g.w.ray([this.at[0], this.at[1] + .3, this.at[2]], [Math.sin(a), 0, Math.cos(a)], r + .15); if (n) { const k = Math.max(.3, t - .15); p[0] = this.at[0] + Math.sin(a) * k; p[2] = this.at[2] + Math.cos(a) * k }
+    if (this.out) return this.out.light(fl); if (!this.m) return; const O = this.g.R.O, a = this.yaw + 1.15, r = 1.25, p = [this.at[0] + Math.sin(a) * r, this.at[1] + .3, this.at[2] + Math.cos(a) * r]; const [t, n] = this.g.w.ray([this.at[0], this.at[1] + .3, this.at[2]], [Math.sin(a), 0, Math.cos(a)], r + .15); if (n) { const k = Math.max(.3, t - .15); p[0] = this.at[0] + Math.sin(a) * k; p[2] = this.at[2] + Math.cos(a) * k }
     fl.pos.set(p[0] - O[0], p[1], p[2] - O[2]); fl.dir.set(this.at[0] - p[0], -.12, this.at[2] - p[2]).normalize(); fl.power = 9; const b = this.g.R.bounce; b.i = .9; b.p.set(this.at[0] - O[0], this.at[1] + .35, this.at[2] - O[2]); b.n.set(0, 1, 0)
   }
   show() { document.exitPointerLock?.(); const o = this.on; this.g.ui.dead({ time: hours(o.time), text: o.text, note: `${o.record ? 'Your longest life so far. ' : o.best ? `Your longest life: ${hours(o.best)}. ` : ''}${o.n === 1 ? 'Your first death.' : `Death number ${o.n}.`}`, again: () => { try { sessionStorage.setItem('erebos.again', '1') } catch {} location.reload() } }) }

@@ -513,7 +513,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
 
   function furnish() {
-    const wallP = st[3], n = Object.keys(wallP).length; if (room.type === 'quarters') r.s = hash(room.seed, 6); r.shuffle(slots); // a cabin keeps its furniture when he moves in
+    const wallP = st[3], n = Object.keys(wallP).length; if (room.type === 'quarters') r.s = hash(room.seed, 6); r.shuffle(slots); if (room.lock) { const i = slots.findIndex(q => q[0] === room.lock); if (i > 0) slots.unshift(...slots.splice(i, 1)); c.lock = i >= 0 } // a cabin keeps its furniture when he moves in
     const mine = room.type === 'quarters' && !room.start && !room.den && !room.nest ? cabinOf(room.seed, new Rng(hash(room.seed, 131))) : null; c.who = [hash(room.seed, 132), hash(room.seed, 133)]
     let k = 0
     let settled = false; const settle = (side, u) => { settled = true; inWall(side, () => { g.push().move(u, 0, T); const was = [c.r, g.rng]; c.r = g.rng = new Rng(hash(room.seed, 89)); homeWall(c, home); [c.r, g.rng] = was; g.pop() }) }, blank = home && new Geo(r) // what stood there is still drawn, into nothing, so the dice fall the same for the rest

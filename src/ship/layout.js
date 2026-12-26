@@ -182,7 +182,12 @@ function makeLayout(sx, sy, sz) {
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (free(x, z)) { let w = 1; while (w < 3 && free(x + w, z)) w++; add(w > 1 ? 'storage' : 'closet', x, z, w, 1) } // what is left along unbuilt streets
   if (nestAt(sx, sy, sz)) { const q = L.rooms.filter(r => !['corridor', 'ladder', 'station', 'overlook', 'observation', 'lift', 'duct', 'fanroom'].includes(r.type) && !r.giant).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (q) { q.nest = 1; L.nest = q.i } }
 
-  if (hullSide >= 0) for (const q of L.rooms) if (q.h === 1 && !q.open && !NOPORT.includes(q.type) && (hullSide ? q.lz + q.d === N : q.lz === 0) && hashf(q.seed, 150) < .6) { q.open = hullSide ? 'z1' : 'z0'; q.space = true; q.port = hashf(q.seed, 152) < .3 ? 2 : 1 }
+  if (hullSide >= 0) { // a lock to the outside: any airlock that lies against the hull, and now and then another small room there turns out to be one
+    const E = L.rooms.filter(q => q.h === 1 && !q.open && !q.nest && (hullSide ? q.lz + q.d === N : q.lz === 0)), S = E.filter(q => q.type === 'suitroom'); let q = S[0]
+    if (!q && !floodAt(sx, sy, sz) && hashf(sx, sy, sz, 346) < .3) { q = E.filter(q => ['storage', 'workshop', 'utility', 'office', 'lab', 'laundry'].includes(q.type) && q.w * q.d >= 4 && q.w * q.d <= 9 && Math.min(q.w, q.d) > 1).sort((a, b) => a.w * a.d - b.w * b.d)[0]; if (q) q.type = 'suitroom' }
+    if (q) q.lock = hullSide ? 'z1' : 'z0'
+  }
+  if (hullSide >= 0) for (const q of L.rooms) if (q.h === 1 && !q.open && !q.lock && !NOPORT.includes(q.type) && (hullSide ? q.lz + q.d === N : q.lz === 0) && hashf(q.seed, 150) < .6) { q.open = hullSide ? 'z1' : 'z0'; q.space = true; q.port = hashf(q.seed, 152) < .3 ? 2 : 1 }
   if (padAt(sx, sy, sz)) { // whatever room was here, they gave it up for this
     const c = L.rooms.filter(r => r.h === 1 && r.w > 1 && r.d > 1 && !['corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'cryo', 'lift', 'duct', 'fanroom'].includes(r.type)).sort((a, b) => Math.abs(a.w * a.d - 6) - Math.abs(b.w * b.d - 6))[0]; if (c) { c.type = 'pad'; L.pad = c.i }
   }
