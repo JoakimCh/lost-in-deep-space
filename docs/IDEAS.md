@@ -28,4 +28,3 @@ Loose suggestions, not plans. Nothing here is decided. Do not build one until th
 
 ## Better left out
 - Crafting trees, experience points, lots more enemies. They would make a quiet game busy.
-- Baked light for small glows (owner asked, 2026-12-26): work out once per room how much plants, small screens and indicator lamps light walls and air, in a coarse grid the fog can read too. Real lamps stay for ceilings, the flashlight and whatever moves, flickers or casts shadows. Not tried: measure the gain first.

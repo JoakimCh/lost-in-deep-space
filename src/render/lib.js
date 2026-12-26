@@ -132,7 +132,7 @@ fn sky9(N3: texture_3d<f32>, Vs: sampler, wp: vec3f) -> vec3f {
 // full: with the effects that look into another space (busy screens, mirrors, domes, aquariums). They are so big that merely having them in the shader
 // makes every pixel on board more than twice as slow, so only the triangles that need them get them: isRare() in ship/geo.js decides which.
 const uber = full => /* wgsl */`
-fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_array<f32>, N3: texture_3d<f32>, Vs: sampler, vox: texture_3d<f32>, shade: texture_3d<f32>, glow: texture_3d<f32>, glowd: texture_3d<f32>,
+fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_array<f32>, N3: texture_3d<f32>, Vs: sampler, vox: texture_3d<f32>, shade: texture_3d<f32>,
   sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, shad: texture_2d<f32>, atlas: texture_2d<f32>, Ats: sampler,
   wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
   let col = vec4f(col0.rgb * 4., col0.a); let g0 = gl(0); let cam = g0.xyz; let time = g0.w; let g6 = gl(6); let q = g6.w; let g7 = gl(7); let power = gl(20).z;
@@ -295,8 +295,6 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
     let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * hi4.w * w * w / (d2 + .12); let sn = vec3f(textureDimensions(shade)) / vec3f(1., 1., ${SLOTS}.); let sq = clamp((wp + N0 * .3 - lo) / (hi - lo) * sn, vec3f(.5), sn - .5); E *= mix(1., textureSampleLevel(shade, Vs, (sq + vec3f(0., 0., lo4.w * sn.z)) / vec3f(textureDimensions(shade)), 0.).r, win); // its shadow, remembered (shade.js). Outside the window the voxels repeat
     Lo += E * (dif * (max(nl, 0.) + tr) + max(nl, 0.) * ggx(N, V, L, al, F0, nv));
   }
-  // small steady lights, all in one look (baked.js)
-  if (gl(19).w > 0. && win > 0.) { let gp = (wp + N0 * gl(19).w) / WIN; let E = textureSampleLevel(glow, Vs, gp, 0.).rgb * win; if (max(E.r, max(E.g, E.b)) > .0008) { let a = textureSampleLevel(glowd, Vs, gp, 0.).xyz; let al1 = length(a); let L = a / max(al1, .001); let nl = max(dot(N, a), 0.) + (1. - al1) * .25; Lo += E * (dif * (nl + trans * max(-dot(N, a), 0.) * .6) + max(dot(N, L), 0.) * al1 * ggx(N, V, L, max(al, (1. - al1) * .5), F0, nv)); } }
   // flashlight: cookie, shadow map, retro-reflective eyes
   let fp = gl(1); if (fp.w > 0.) {
     let fd = gl(2); let d = fp.xyz - wp; let d2 = dot(d, d); let L = d / sqrt(d2); let ca = dot(-L, fd.xyz); if (ca > fd.w) {
