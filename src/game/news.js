@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [193, 'The round fish tank', 'The round tanks in the lounges have a proper wooden lid with a flap for feeding, a stone arch, and water that is lighter towards the top'],
   [192, 'At the baths', 'The pool halls have strings of flags over the water, a board with the records and a pace clock, facing the mosaic'],
   [191, 'Lamps in better places', 'Ordinary rooms have fewer and stronger ceiling lamps, evenly spread, and the light reaches further into the corners'],
   [190, 'Family cabins', 'Bigger cabins look lived in: a table with an unfinished jigsaw, a den made of two chairs and a blanket, washing that hangs like cloth'],
