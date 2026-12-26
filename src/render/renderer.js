@@ -70,6 +70,9 @@ fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time:
 // and ranges() draws them right after it: same mesh, same shader, nothing to set up again
 const many = (R, geo, f) => { const d = geo.drawRange; if (R.length > 1 && !d.start && d.count === Infinity) { R[0].more = R; f(R[0]) } else for (const r of R) { r.more = null; f(r) } }
 function ranges(backend) { const draw = backend._draw; backend._draw = function (o, info, data, pipe, binds, bufs, params, pass, ...rest) { draw.call(this, o, info, data, pipe, binds, bufs, params, pass, ...rest); const R = o.group?.more; if (R) for (let i = 1; i < R.length; i++) pass.drawIndexed(R[i].count, params.instanceCount, R[i].start, 0, 0) } }
+// Three looks through every texture and number of a mesh again, in every pass of every picture, as soon as its material brings its own shader. Ours depend on nothing but the mesh's place
+// (calm), and for that Three has a check of its own: where it is, its triangles, the size of the picture. Only what changed is gone through
+function calmly(nodes, R) { const ask = nodes.needsRefresh; nodes.needsRefresh = function (o) { const c = o.material.calm; if (c) o.getMonitor().hasNode = !R.calm; return ask.call(this, o) } }
 class DepthFirst extends THREE.StandardDrawingPipeline {
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
     if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
@@ -86,7 +89,7 @@ export class Renderer {
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend)
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this)
     const dev = this.dev = r.backend.device, t = this.t; dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
     const U = GPUTextureUsage
     this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createBuffer({ size: G_SIZE * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
@@ -107,10 +110,10 @@ export class Renderer {
     this.makeMaterial = (positionNode, opts = {}) => {
       const inv = context({ invariant: true }), make = frag => { const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode; m.fragmentNode = frag; m.contextNode = inv; return m } // invariant: all of them must land on exactly the same depth
       const args = { state0, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, shade: sm, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: opts.own ? own : at, Ats: sampler(opts.own ? own : at), wp: positionWorld, ap: varying(select(rest.w.greaterThan(.5), positionGeometry.add(rest.xyz), positionWorld.add(state.element(19).xyz))), nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
-      const m = make(plain(args)); m.full = make(full(args)); m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; return m
+      const m = make(plain(args)); m.full = make(full(args)); m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; if (!positionNode && !opts.own) m.calm = m.full.calm = m.depthOnly.calm = true; return m
     }
     this.mat = this.makeMaterial(); this.paper = this.makeMaterial(null, { own: 1 })
-    this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending
+    this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending; this.shadowMat.calm = true
     const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.rt = rt(8, 8, { depthBuffer: true, samples: t.msaa, storeMultisampledColorBuffer: false, storeMultisampledDepthBuffer: false }); /* only the finished pixels are kept: sending all four samples of each to memory is what costs a phone most */ if (!t.msaa) this.rt.depthTexture = new THREE.DepthTexture(8, 8, THREE.FloatType); this.b1 = rt(4, 4); this.b1b = rt(4, 4); this.b2 = rt(2, 2); this.b2b = rt(2, 2)
     const hdrFn = wgsl(HDR), quad = (code, args, inc = []) => { const m = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(code, [hdrFn, ...inc])(args); m.depthTest = m.depthWrite = false; return new THREE.QuadMesh(m) }
     const T = x => texture(x.texture), s0 = T(this.rt), v = (x, y) => new THREE.Vector2(x, y), UV = uv(); const U2 = (x, y) => vec4(x, y, 0, 0).xy
