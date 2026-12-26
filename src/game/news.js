@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [119, 'The jars and the view', 'The specimen jars are lit from below through cloudy water, and the window in the hidden living room has a proper painted landscape'],
   [118, 'Stones and stains', 'The garden paths are real flagstones, the flying hall is padded with cloth, and stains gather in some places instead of covering everything like leopard spots'],
   [117, 'Cold rooms, long chairs', 'Freezers that still run are white with rime, and you can see your breath in them, or anywhere once the heating fails. Long chairs and telescopes in the lookouts at the hull. Chapels keep books instead of boxes'],
   [116, 'Beds somebody slept in', 'Hollowed mattresses, dented pillows, blankets tucked in, thrown back or folded and left at the foot. In cabins, bunk rooms and medbays'],

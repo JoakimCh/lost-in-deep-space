@@ -182,3 +182,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - `g.sheet(nu, nv, f)` faces the way of du x dv. Seen from its back it is nearly black: if new cloth looks dark, turn `u` round.
 - Stains on cloth and china go through `spots` in `uber()`: many in one place, few in the next. Even cover looks like leopard skin. `g.laid(from)` lays a texture straight down over round sheets, whose own runs in rings.
 - The bench differs by up to half a millisecond when a build is compared with itself. Repeat three times before believing less than that.
+- `g.paint(from, (u, v) => colour)` colours a sheet corner by corner: soft gradients without a texture (jars in `specimens`, the painted view `meadow` in odd.js). GLOW squares its colour, so keep it under about .7 or it burns out.
