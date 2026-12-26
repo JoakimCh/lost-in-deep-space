@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [205, 'Look, then do', 'Look at a thing once, and after that he can often do something with it: go through the pockets of a coat, open suitcases, brew coffee, weigh himself, wind a clock, fit a piece in a jigsaw. About seventy kinds of things all over the ship'],
+  [205, 'More to open, more to find', 'Wardrobes, writing desks and bedside tables open. Snacks, ammunition, medicine and spirits lie in drawers and cupboards, between sofa cushions, under mattresses and in the pouches of pressure suits'],
   [204, 'A hundred bobbleheads', 'Small figures with a head on a spring stand on desks and shelves, and lie in drawers and lockers. Twenty trades in five moods. They nod when you walk past, and those you have found stay found, also when he dies'],
   [204, 'Record', 'A new page in the menu: the bobbleheads, things worth having done once, and everything counted, for this life and for all of them'],
   [204, 'Lockers and louvred hatches', 'The locker door shuts behind him when he hides and opens when he comes out, and he looks out through it. Through a louvred hatch the room behind is there before it is opened'],

@@ -1,0 +1,96 @@
+// Look first, then do something about it. The first press on a thing reads it (LOOKS in lore.js); after that some things can be searched, once, and some can be used, as often as he likes.
+// save.looked['room|what|n']: 1 looked at, 2 searched
+import { hash, hashf } from '../ship/core.js'
+const FOOD = { choc: 3, crisp: 3, can: 1 }, POCKET = { choc: 3, crisp: 2, battery: 2, rounds: 2, note: 3, pills: .7, booze: .6 }
+const SEARCH = { // what: [what the button says, what may be in there, how likely, what it is like when there is nothing]
+  pockets: ['Look in the bags', POCKET, .6, ['Shoelaces, a comb, a pencil shorter than its own eraser.', 'Somebody’s teeth. You close the bag very gently.']],
+  coat: ['Go through the pockets', POCKET, .5, ['Lint, and a button that belongs to another coat.', 'A tram ticket, folded into a boat.', 'A shopping list. It says: string, more string.']],
+  robe: ['Feel in the other pocket', { pills: 2, choc: 1, note: 1 }, .45, ['A handkerchief. You wish you had not.', 'Half a biscuit. It has become a stone.']],
+  pegs: ['Go through the coats', POCKET, .6, ['Three pockets, three holes.', 'A whistle with no pea in it. You blow it anyway. Nothing.', 'Sand. Where would anybody get sand?']],
+  changing: ['Look through the clothes', { clothes: 5, choc: 1, battery: 1 }, .75, ['Nothing here would fit you. You try, for longer than was sensible.']],
+  luggage: ['Open the suitcases', { clothes: 5, booze: 1.5, choc: 2, pills: 1, note: 2, tape: .6 }, .85, ['Seventeen socks. Not one pair.', 'It is packed with other, smaller suitcases.']],
+  cubbies: ['Look in the lunch boxes', { choc: 3, crisp: 3, seeds: 1 }, .6, ['A sandwich, in the sense that a fossil is a fish.', 'An apple core and a tooth. Only one of them was planned.']],
+  shoes: ['Shake out the shoes', { rounds: 1, battery: 1, choc: 1 }, .3, ['A pebble. It is the first one you have seen on this ship.', 'Something with legs walks out, takes offence, and leaves.']],
+  household: ['Look through the boxes', { can: 3, booze: 1, clothes: 3, seeds: 1, tape: 1, battery: 2 }, .85, ['Curtains. More curtains. A box marked NOT CURTAINS, with curtains in it.']],
+  linen: ['Feel behind the sheets', { booze: 3, choc: 2, note: 1, clothes: 2 }, .5, ['Behind the sheets there are sheets.']],
+  washing: ['See if anything fits', { clothes: 1 }, .55, ['A vest for somebody with three times your chest, or two friends.']],
+  wheelchair: ['Look in the side bag', { pills: 3, choc: 2, note: 1 }, .6, ['Knitting, a bell with no clapper, and a map to the nearest kitchen.']],
+  barrow: ['Dig in the earth', { seeds: 5, bottle: 1 }, .6, ['Earth, all the way down. You have dirty hands and no regrets.']],
+  bar: ['Take a bottle', { booze: 1 }, 1, []],
+  letters: ['Look in the hole without a name', { note: 3, choc: 2, battery: 1 }, .7, ['Dust, in the shape of a letter.']],
+  pigeonholes: ['Look in the hole without a name', { note: 3, choc: 2, battery: 1 }, .7, ['Dust, in the shape of a letter.']],
+  kit: ['Look behind the balls', { bottle: 2, clothes: 2, choc: 1 }, .5, ['Another ball. It has been hiding from the others.']],
+  gunboard: ['Feel along the top edge', { rounds: 1 }, .6, ['Dust, and a spare label: OUT.']],
+  kiosk: ['Look under the counter', { choc: 3, crisp: 3, bottle: 1, note: 1 }, .9, ['A sign that says BACK SOON.']],
+  tubwet: ['Reach for the spoon', { battery: 1, choc: 1 }, .3, ['It is a spoon. You both already knew that.', 'Your sleeve is wet to the shoulder. The spoon has won.']],
+  knitting: ['Look in the basket', { choc: 2, clothes: 2, pills: 1 }, .6, ['Eleven needles. You found them with your thumb.']],
+  umbrellas: ['Shake them out', { battery: 1, note: 1, choc: 1 }, .35, ['Confetti. Somebody had a better day under here than you.']],
+  picturebooks: ['Shake the books', { note: 3, choc: 1 }, .35, ['A pressed flower falls out. You put it back at the page with the bear.']],
+  bottles: ['Look behind them', { booze: 1, filter: 1, gasket: 1 }, .4, ['A glove, thumb up. Encouraging.']],
+  peeling: ['Look under the peels', { can: 1, choc: 1 }, .4, ['More peels. They knew how to work, these people.']],
+  // things that are only there to be searched
+  sofa: ['Feel between the cushions', { battery: 3, rounds: 2, choc: 2, crisp: 2, note: 1 }, .5, ['A spoon, a tooth, and something soft that you let go of.', 'Your arm is in to the elbow. The sofa seems to like it.', 'Crumbs from before anybody now alive was born.']],
+  basket: ['Dig through the basket', { clothes: 4, choc: 1 }, .5, ['Towels. The one at the bottom has opinions about being disturbed.']],
+  suit: ['Look in the suit’s pouch', { battery: 3, pills: 1, meds: 1, choc: 1 }, .5, ['A checklist. Everything is ticked except the last line.']],
+  bunk: ['Feel under the mattress', { note: 4, booze: 2, rounds: 1, choc: 2, battery: 1 }, .5, ['A slat, a slat, a slat. Your fingers count them for you.', 'A magazine about bridges. Very thoroughly read.']],
+  tarp: ['Look under the cover', { coil: 1, fuse: 1, battery: 1, can: 1, gasket: 1 }, .5, ['Another cover.', 'You lift a corner, look, and put it down again. Whoever covered it was right.']]
+}
+const count = (s, k) => s.felt['do_' + k] = (s.felt['do_' + k] || 0) + 1, turn = (L, n) => L[(n - 1) % L.length], clamp = v => Math.max(0, Math.min(100, v))
+const click = (A, p, f = 1800) => A.noise(p, .16, .04, f, 2, 'bandpass', .3, .002)
+const ACT = { // what: [label, (game, use, save) => text]. Small, and a little true
+  scales: ['Weigh yourself', (g, u, s) => { g.audio.creak(u.w); const kg = 71 + s.food * .07 + s.water * .05 + ((s.poo || 0) + (s.pee || 0)) * .012 + Object.values(s.inv).reduce((a, b) => a + (b || 0), 0) * .35 - (s.dist || 0) / 9000, was = s.felt.kg; s.felt.kg = kg; return `${kg.toFixed(1)} kilos${was === undefined ? ', with your pockets full.' : kg > was + .4 ? `. ${(kg - was).toFixed(1)} up. It must be the boots.` : kg < was - .4 ? `. ${(was - kg).toFixed(1)} less than last time. There is less of you to look after.` : '. The same. You step off, pleased with nobody in particular.'}` }],
+  coffee: ['Brew a cup', (g, u, s) => { const A = g.audio; if (s.ship.power < 4 || !u.room.live && !u.room.lit && s.ship.power < 20) { click(A, u.w, 900); return 'It clicks, thinks, and does nothing. You know the feeling.' } if (g.t < (u.busy || 0)) return 'It is still dripping. You stand there like everybody always stood there.'; u.busy = g.t + 45; A.noise(u.w, .16, 3.5, 700, .7, 'bandpass', .5, .4, 1500); s.rest = clamp(s.rest + 9); s.warmth = clamp(s.warmth + 9); s.water = clamp(s.water + 7); g.tally('coffee'); return turn(['It is black, bitter, and a hundred years old. It is the best thing that has happened to you today.', 'You drink it standing up. Your hands stop shaking, or start.', 'You read the cup. It says WORLD’S BEST UNCLE. You feel seen.'], count(s, 'coffee')) }],
+  cooler: ['Drink a cup', (g, u, s) => { if (g.t < (u.busy || 0)) return 'You wait for it to fill. It will not be hurried.'; const n = u.left = (u.left ?? 3) - 1; if (n < 0) return 'A sigh, and no water.'; u.busy = g.t + 4; g.audio.noise(u.w, .12, .6, 500, 1.5, 'bandpass', .3, .05, 900); s.water = clamp(s.water + 14); g.tally('drunk'); return turn(['Cold. You look round for somebody to say something about the weather to.', 'A bubble goes up, as if it approved.', 'You crush the paper cup. It is a very good feeling.'], count(s, 'cooler')) }],
+  clock: ['Wind it', (g, u, s) => { for (let i = 0; i < 7; i++) setTimeout(() => click(g.audio, u.w, 1400 + i * 90), i * 190); return turn(['Seven turns. It ticks a little louder, out of gratitude or spite.', 'You set it right. By the time you let go it is wrong again.'], count(s, 'clock')) }],
+  eyechart: ['Read it with one eye', (g, u, s) => { const bad = Math.max(0, 40 - s.rest) / 10 + (s.drunk || 0) / 15 + (s.ill ? 1 : 0); return bad > 3 ? 'E. Two Es. They are dancing.' : bad > 1 ? 'You get to the fourth line, and then you begin to invent.' : 'Down to the bottom line, with the left. The right one waits its turn, and does as well.' }],
+  bicycle: ['Ride for a while', (g, u, s) => { if (g.t < (u.busy || 0)) return 'You are still getting your breath back.'; if (s.food < 12) return 'You get one foot on the pedal, and your stomach says no.'; u.busy = g.t + 12; for (let i = 0; i < 16; i++) setTimeout(() => g.audio.noise(u.w, .09, .16, 700 + (i % 2) * 160, 2, 'bandpass', .3, .04), i * 260 * (1 - i * .018)); s.warmth = clamp(s.warmth + 14); s.food = clamp(s.food - 3); s.water = clamp(s.water - 3); s.rest = clamp(s.rest - 2); s.felt.km = (s.felt.km || 0) + 2; return `Two kilometres, and the wall is as near as it was. ${s.felt.km} in all. ${turn(['You are warm.', 'You ring a bell that is not there.', 'You lean into a corner nobody else can see.'], count(s, 'bike'))}` }],
+  wallbars: ['Do pull-ups', (g, u, s) => { const n = Math.max(0, Math.round((s.food + s.rest) / 16 - 2 - (s.drunk || 0) / 12)), best = s.felt.pull || 0; s.felt.pull = Math.max(best, n); s.rest = clamp(s.rest - 2); s.warmth = clamp(s.warmth + 5); g.audio.creak(u.w); return n < 1 ? 'You hang there like washing.' : `${n}. ${n > best && best ? 'One for the book.' : n > 8 ? 'The last one with a sound you have not made before.' : 'You say the last number twice.'}` }],
+  typist: ['Type something', (g, u, s) => { for (let i = 0; i < 14; i++) setTimeout(() => click(g.audio, u.w, 2100 + Math.random() * 700), i * 110 + Math.random() * 60); return turn(['THE QUICK BROWN RAT JUMPS OVER THE LAZY MAN', 'DEAR ALL. I AM STILL HERE. PLEASE ADVISE.', 'ALL WORK AND NO PLAY. No. You pull the paper out before it becomes a habit.', 'TO WHOM IT MAY CONCERN: IT DOES NOT SEEM TO CONCERN ANYBODY.', 'You type your name. You look at it. It is spelt right, you think.'], count(s, 'type')) }],
+  knit: null,
+  horse: ['Climb on', (g, u, s) => { g.audio.creak(u.w); return turn(['Your feet reach the floor on both sides. You go nowhere, at a gallop.', 'Yes, you say, quietly. Yes, we are nearly there.', 'It is the only one aboard who has never let you down.'], count(s, 'horse')) }],
+  cake: ['Try the cake', (g, u, s) => { click(g.audio, u.w, 3000); s.health = clamp(s.health - 1); return turn(['Your tooth finds a cherry. The cherry wins.', 'You lick it. Somewhere, very far in, there is still sugar.', 'You put it back. It makes the sound of a brick being put back.'], count(s, 'cake')) }],
+  jigsaw: ['Try a piece', (g, u, s) => { const k = s.felt.jig = (s.felt.jig || 0) + (Math.random() < .55 ? 1 : 0), was = u.k; u.k = k; click(g.audio, u.w, 1200); return k === was ? pick(['It does not fit. You turn it round. It does not fit the other way either.', 'It nearly fits. You press. You take it out again, ashamed.']) : k < 7 ? `It fits. ${7 - k} to go.` : k === 7 ? 'The last piece. A house on a hill, with weather. There is a light in one window, and you had not seen that before.' : 'It is finished. You stroke it flat with your hand, once.' }],
+  patience: ['Move a card', (g, u, s) => { g.audio.noise(u.w, .1, .12, 2600, .8, 'bandpass', .3, .02); const n = count(s, 'pat'); return n === 4 ? 'It comes out. Four moves, exactly. You look up to tell somebody.' : pick(['The black six on the red seven.', 'You turn one over. It is the card you needed, one move ago.', 'You cheat, a little. Nobody at this table minds.']) }],
+  cards: ['Play the hand by the door', (g, u, s) => { g.audio.noise(u.w, .1, .2, 2400, .8, 'bandpass', .3, .02); return Math.random() < .5 ? 'You win. You look round the table at their faces. They take it well.' : 'You lose, against three chairs. The empty one to the left was bluffing.' }],
+  globe: null,
+  stopclock: ['Give it a knock', (g, u, s) => { g.audio.clunk(u.w); return turn(['The minute hand jumps one minute, and stops. That was all it had.', 'Nothing. It has made up its mind.'], count(s, 'stop')) }],
+  telly: ['Hit it on the side', (g, u, s) => { g.audio.clunk(u.w); g.audio.noise(u.w, .1, .5, 3000, .5, 'highpass', .3, .02); return turn(['A white dot, in the middle. It looks at you, and goes out.', 'Everybody knows this is how it is done. It does not know.', 'For a second there is a voice, saying “... and warmer towards the evening”.'], count(s, 'telly')) }],
+  tellyon: ['Change the channel', (g, u, s) => { click(g.audio, u.w, 900); return turn(['The same line, only more to the left.', 'A test picture. You watch it to the end.', 'Snow. You find it surprisingly gripping.'], count(s, 'tellyon')) }],
+  tickets: ['Press the button', (g, u, s) => { click(g.audio, u.w, 1100); const n = count(s, 'ticket'); setTimeout(() => g.audio.noise(u.w, .1, .5, 1500, 1.2, 'bandpass', .3, .05), 400); return n % 4 === 0 ? 'A ticket. You did not expect that, and neither did the machine. ADULT, SINGLE, it says. You feel that this is a private matter.' : pick(['It hums, and keeps your place in the queue. You are number one.', 'EXACT CHANGE ONLY. You pat your pockets, out of habit.']) }],
+  bust: ['Rub its nose for luck', (g, u, s) => { s.felt.luck = s.hours; return turn(['It is smooth and cold. You feel luckier. That is probably how it works.', 'For luck. You need it more than the nose does.', 'You give it your best side. It has only the one.'], count(s, 'bust')) }],
+  rabbit: ['Hold it for a while', (g, u, s) => { s.rest = clamp(s.rest + (g.t > (u.busy || 0) ? 4 : 0)); u.busy = g.t + 90; return turn(['It smells of dust and of somebody asleep. You stand there longer than you planned.', 'You tell it a few things. It does not pass them on.', 'You put it back where it can see the door.'], count(s, 'rabbit')) }],
+  bowl: ['Tap on the glass', (g, u, s) => { click(g.audio, u.w, 2600); return turn(['They all turn at once. You feel you should have prepared something.', 'One of them comes up, opens its mouth, and closes it. You nod.'], count(s, 'bowl')) }],
+  fishfood: ['Taste it', (g, u, s) => { s.food = clamp(s.food + 1); return turn(['Salty. Not bad. You check that the fish did not see it.', 'You take another pinch. This is how it starts.'], count(s, 'flakes')) }],
+  records: ['Run against the clock', (g, u, s) => { const v = 52 + Math.random() * 30 + (s.rest < 40 ? 14 : 0), b = s.felt.lap; s.rest = clamp(s.rest - 4); s.warmth = clamp(s.warmth + 10); if (!b || v < b) s.felt.lap = v; return `You run on the spot and count out loud. ${v.toFixed(1)} seconds. ${!b ? 'It is a start.' : v < b ? 'Your best yet. You would like it written up there.' : `Your best is still ${b.toFixed(1)}.`}` }],
+  telegraph: ['Move the lever', (g, u, s) => { g.audio.clunk(u.w); setTimeout(() => g.audio.boom(u.w), 900); return turn(['HALF AHEAD. Nothing changes. You wait, and put it back.', 'STOP. You look at the floor. The floor goes on humming. You put it back, quickly.'], count(s, 'tele')) }],
+  switchboard: ['Plug in a cord', (g, u, s) => { g.audio.clunk(u.w); return pick(['It rings, far away, eleven times. You had begun to hope.', 'A kitchen. You can hear a tap drip. You say hello to it.', 'A hum, and under the hum somebody else’s hum. You pull the cord.', 'Engaged.']) }],
+  trike: ['Give it a push', (g, u, s) => { for (let i = 0; i < 5; i++) setTimeout(() => g.audio.tone(u.w, .04, .16, 1250 - i * 40, 1500 - i * 40, 'triangle', .5, .05), i * 380); return turn(['Squeak, squeak, squeak. It stops of its own accord.', 'You think about sitting on it. You are a grown man. You think about it again.'], count(s, 'trike')) }],
+  kites: ['Run with one', (g, u, s) => { s.rest = clamp(s.rest - 2); return turn(['Six steps, and it is up. Then the wall.', 'It follows you like a dog. It would have been a good kite.'], count(s, 'kite')) }],
+  mugs: ['Take one down and polish it', (g, u, s) => { click(g.audio, u.w, 3200); return turn(['You can see yourself in it now. You hang it back facing the wall.', 'The name on it is Bo. Good morning, Bo.'], count(s, 'mug')) }],
+  linemap: ['Press “You are here”', (g, u) => { click(g.audio, u.w, 1500); return 'A small lamp lights beside your stop, and one beside the last. The rest have gone.' }],
+  plates: ['Straighten one', (g, u, s) => { click(g.audio, u.w, 2800); return 'There. Now all the others are crooked.' }],
+  gallery: ['Hang one straight', (g, u, s) => { click(g.audio, u.w, 1600); return turn(['A blue animal with five legs, or four and a tail. You step back. Yes.', 'You find the one you would have been proud of.'], count(s, 'gal')) }],
+  fountain: ['Throw in a button', (g, u, s) => { click(g.audio, u.w, 3400); return turn(['One from your cuff. It clicks among the others. You do not say what you wished.', 'You have fewer buttons now, and the same wish.'], count(s, 'wish')) }],
+  tub: ['Lie down in it', (g, u, s) => { const k = g.t > (u.busy || 0); u.busy = g.t + 200; if (k) s.rest = clamp(s.rest + 5); return turn(['It is cold for a minute, and then it is only you and a tap. You nearly fall asleep.', 'You cross your boots on the rim. The ship hums in the iron, right through your back.'], count(s, 'tub')) }],
+  coreseat: null
+}
+for (const k in ACT) if (!ACT[k]) delete ACT[k]
+function pick(L) { return L[Math.random() * L.length | 0] }
+export class Deeds {
+  constructor(game) { this.g = game }
+  key(u) { return `${u.room.id}|${u.what}|${u.n}` }
+  get L() { return this.g.save.looked ||= {} }
+  seen(u) { if (SEARCH[u.what] || ACT[u.what]) this.L[this.key(u)] ||= 1 } // he has read it
+  offer(u) { // what he can do with it now, or nothing
+    const st = this.L[this.key(u)] || (u.t === 'search' ? 1 : 0); if (!st) return null; const S = SEARCH[u.what], A = ACT[u.what]; if (S && st < 2) return { label: S[0], f: () => this.search(u, S) }
+    return A ? { label: A[0], f: () => { if (this.g.t < (this.next || 0)) return; this.next = this.g.t + .7; const t = A[1](this.g, u, this.g.save); if (t) this.g.ui.say(t, 5 + t.length / 40) } } : null
+  }
+  spent(u) { return u.t === 'search' && this.L[this.key(u)] > 1 }
+  search(u, [, table, luck, none]) {
+    const g = this.g, s = g.save, A = g.audio, seed = hash(u.room.room.seed, 355, u.n); if (g.t < (this.next || 0)) return; this.next = g.t + 1.4; this.L[this.key(u)] = 2; g.tally('searched'); for (let i = 0; i < 4; i++) setTimeout(() => A.noise(u.w, .13, .2, 700 + Math.random() * 900, .7, 'bandpass', .4, .05), i * 240)
+    setTimeout(() => {
+      if (g.dead) return; if (hashf(seed, 1) < luck) { const K = Object.keys(table); let q = hashf(seed, 2) * K.reduce((a, k) => a + table[k], 0), t = K[0]; for (const k of K) if ((q -= table[k]) < 0) { t = k; break } return g.take({ t, s: hash(seed, 3) % 1e6, room: u.room, key: 'in:' + this.key(u) }) }
+      if (hashf(seed, 4) < .12) { g.shake = Math.max(g.shake, .4); A.squeak(u.w); return g.ui.say(pick(['Something runs over your hand and is gone. So are you, nearly.', 'Something in there bites you, not hard, and not twice.']), 5) } g.ui.say(none.length ? none[hash(seed, 5) % none.length] : 'Nothing.', 5)
+    }, 950)
+  }
+}

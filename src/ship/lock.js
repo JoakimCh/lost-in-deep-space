@@ -27,7 +27,7 @@ Object.assign(PROPS, alone({
       const hx = x + .345, col = r.pick([[.16, .32, .55], [.7, .3, .08]]); g.set(STEEL, CHROME, N).cyl([hx, 1.56, .065], [hx, 1.56, .1], .032, .03, 14); gauge(c, hx, 1.74, .066); g.set(RUBBER, col.map(v => v * 1.6), NO)
       if (here) { g.push().move(x, .07, .46).rotY(r.r(-.05, .05)); suit(g, r, t); g.pop(); g.set(RUBBER, col.map(v => v * 1.6), NO).tube(curve([[hx, 1.56, .1], [hx + .01, 1.5, .24], [hx + .045, 1.2, .5], [x + .2, 1.06, .72], [x + .09, 1.2, .675]], 22), .014, 8) }
       else { const P = [[hx, 1.56, .1]]; for (let q = 0; q <= 30; q++) P.push([hx + Math.cos(q * 1.2) * .045 - .01, 1.5 - q * .021, .13 + Math.sin(q * 1.2) * .045]); g.tube(P, .011, 6); if (r.chance(.6)) for (const s of [-1, 1]) shoe(g, x + s * .1, .067, .42, [.8, .78, .72], s * -.1 + r.r(-.1, .1)) } }
-    if (on) c.lamp([0, 1.9, .75], [.5, .56, .62], on, 4); g.solid = true; g.hit(0, 1, .36, 2.82, 2, .68); c.surf([1.25, .07, .85])
+    if (on) c.lamp([0, 1.9, .75], [.5, .56, .62], on, 4); g.solid = true; g.hit(0, 1, .36, 2.82, 2, .68); c.surf([1.25, .07, .85]); c.use('search', [0, 1.15, .7], { what: 'suit' })
   },
   bottles(c) { // air, in a rack, behind a chain
     const { g, r } = c, t = r.pick([[.78, .8, .78], [.2, .42, .5], [.85, .62, .14]]); g.solid = false; g.set(STEEL, DARK, { rust: .55, grow: .1 }).slab(-.88, 0, .02, .88, .06, .4, .006); for (const x of [-.86, .86]) g.slab(x - .02, .06, .02, x + .02, 1.25, .07, .004); for (const y of [.42, 1.02]) g.slab(-.88, y, .02, .88, y + .05, .06, .004)

@@ -53,7 +53,7 @@ Object.assign(PROPS, alone({
     if (r.chance(.55)) { const t = r.pick([[1.4, 1.35, 1.2], [.7, .9, .95], [1.1, .7, .5]]), a = r.r(.34, .5), w = r.r(.2, .28), n = g.n; g.set(FABRIC, t, NO); const F = (u, v) => { const s = (v - .5) * 2, k = Math.abs(s); return [1.06 + Math.sign(s) * (.02 + .006 * Math.sin(u * 8)) * Math.min(1, k * 8), 1.74 - k * .34 * (s > 0 ? 1 : .8) + (k < .06 ? .003 : 0), a + u * w + .006 * Math.sin(k * 7)] }; g.sheet(8, 16, F).sheet(8, 16, (u, v) => { const p = F(1 - u, v); return [p[0] * .9995, p[1] - .002, p[2]] }).weave(n, 1, 2.4) } // a towel over the end
     if (r.chance(.6)) { const t = r.pick([[.2, .15, .1], [.12, .12, .13], [.3, .2, .12]]), z = r.r(1.12, 1.2); shoe(g, .12, 0, z, t, r.r(-.3, .3)); shoe(g, .25, 0, z + r.r(-.03, .03), t, r.r(-.3, .3)) }
     g.solid = true; g.hit(0, .25, .52, 2.16, .5, 1); g.hit(0, 1.55, .52, 2.16, .4, 1)
-    if (usable) c.use('bed', [0, .55, .6]); if (r.chance(.4)) c.surf([.7, .51, .6])
+    if (usable) { c.use('bed', [0, .55, .6]); c.use('search', [.78, .45, .95], { what: 'bunk' }) } if (r.chance(.4)) c.surf([.7, .51, .6])
   },
   pegs(c) { // a board of hooks, a shelf over it and a bench to sit on while tying a lace
     const { g, r } = c, W = .86, wood = r.pick([[1.2, .95, .68], [.95, .7, .48], [1.35, 1.15, .85]]), T = { rust: .1, grow: .08 }; g.solid = false

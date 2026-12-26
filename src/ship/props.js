@@ -329,7 +329,7 @@ export const PROPS = {
     g.set(FABRIC, t, o); lay(0, .3, .17, () => cushion(g, r, 2.24, .52, .17, { R: .06, sag: 0, crown: .01, nu: 20, nv: 8 })); for (const s of [-1, 1]) lay(s * 1.17, .11, .5, () => cushion(g, r, .2, .54, .82, { R: .085, sag: .012, crown: 0, nu: 10, nv: 14 }))
     for (let i = 0; i < 3; i++) { const x = -.7 + i * .7, p = t.map(v => v * .7); g.set(FABRIC, t, o); lay(x, .35, .57, () => { g.rotY(r.r(-.03, .03)); cushion(g, r, .69, .19, .66, { sag: i === best ? .06 : .02, crown: .03, piping: p, split: .1 }) }); g.set(FABRIC, t, o); lay(x, .73 - (i === best ? .02 : 0), .235, () => { g.rotX(1.5708 - .2 + r.r(-.03, .03)).rotY(r.r(-.04, .04)); cushion(g, r, .67, .17, .42, { sag: i === best ? .03 : .005, crown: .045, piping: p }); g.set(FABRIC, t, o).rotX(Math.PI); cushion(g, new Rng(1), .655, .02, .41, { R: .018, sag: 0, crown: .02, nu: 6, nv: 6 }) }) } // closed behind, for a sofa in the middle of a room
     if (r.chance(.4)) { g.set(FABRIC, r.pick([[.8, .5, .16], [.75, .72, .62], [.5, .16, .12]]), o); pillow(g, r, r.r(-.85, .85), .54, .5, r.r(-.6, .6), .4, .36, .14) }
-    g.hit(0, .3, .5, 2.5, .6, .8); c.use('bed', [0, .6, .7]); if (r.chance(.4)) c.surf([.4, .58, .5])
+    g.hit(0, .3, .5, 2.5, .6, .8); c.use('bed', [0, .6, .7]); c.use('search', [.98, .52, .55], { what: 'sofa' }); if (r.chance(.4)) c.surf([.4, .58, .5])
   },
   engine(c, L = 4, R = 1) { turbine(c, L, R, { pipe, valve, gauge, lights, dangling }) },
   reactor(c, R = 1.7) {
