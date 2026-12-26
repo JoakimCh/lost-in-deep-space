@@ -304,4 +304,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Washing machines: `src/game/laundry.js` (use `washer`; `lit` = the lamp on its panel is on, and only those work). What turns behind the glass is a painted disc in front of it, since the glass itself is solid.
 - Small rooms where no wall is long enough for furniture (`slots` empty): `src/ship/corner.js` puts one thing in each corner (`bits` in rooms.js, stream 362). Pieces there are under .95 m wide.
 - Moulded walls have raised plates 1.6 cm thick: anything flat on a wall starts 2 cm out. Posters on tiles lie over the trim (`hang` in rooms.js).
+- Fountains: `src/game/fountain.js` (use `spring`, stream 363 = which hold water; `rim` on a use puts it on the side of a big round thing where he stands). Its drops follow from the clock alone.
 - The survey starts with half-closed eyes and lets them settle: a room that is burnt out in an older survey picture may be fine.

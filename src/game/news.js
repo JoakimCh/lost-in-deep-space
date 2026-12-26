@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [218, 'Fountains', 'Some fountains in the shopping arcades hold water, and run where there is power. You can drink from them'],
   [216, 'No empty little rooms', 'Small rooms with a door in nearly every wall used to stand empty. Now there is something in the corners, and such a washroom has its toilet and basin'],
   [215, 'Laundry', 'The washing machines with a small lamp lit on the panel still work, unless a note says otherwise. They wash and dry what he has on in about 50 seconds, and he has to stand there and wait without it. It is not a quiet machine'],
   [214, 'The showers run', 'Every cubicle has its own tap. Rust first, then clear, and hot after some seconds while the ship has heat. It washes him and warms him, but his clothes get wet: there are towels on the changing bench. Look up to drink. Some are dead, and he is not the only one who hears it running'],
