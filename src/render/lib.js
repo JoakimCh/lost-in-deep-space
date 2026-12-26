@@ -305,7 +305,8 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   }
   Lo += emis;
   let z = dot(wp - cam, normalize(gl(18).xyz)); let fz = log(max(z, .3) / .3) / log(150.); let fg = textureSampleLevel(fog, Fs, vec3f(frag.xy / g7.xy, fz), 0.);
-  let o = min(Lo * fg.a + fg.rgb, vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js
+  let hz = gl(20).w * smoothstep(9., 32., z); // out in the Hollow, what is far off takes no more of the fog than the painted wall behind it does (FINAL in renderer.js), or it stands out like a cut-out
+  let o = min(Lo * mix(fg.a, 1., .35 * hz) + fg.rgb * (1. - .6 * hz), vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js
 }
 `
 export const PLAIN = uber(false), FULL = uber(true)
