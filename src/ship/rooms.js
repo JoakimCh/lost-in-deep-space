@@ -33,6 +33,7 @@ import './shower.js'
 import './lock.js'
 import './berth.js'
 import './office.js'
+import './warden.js'
 import { guides } from './modern.js'
 import { litter } from './lair.js'
 import { innards, doorPlate, lightSwitch } from './innards.js'
@@ -116,7 +117,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   shower: [TILE, TILE, ['cold', 'green'], { stall: 6, sink: 1, lockers: 1 }, {}],
   laundry: [TILE, PANEL, ['cold', 'sodium'], { washers: 6, ironing: 3, linen: 2.4, shelf: .6, sink: 1 }, {}],
   armory: [TREAD, STEEL, ['red', 'cold'], { gunrack: 5, vests: 2.5, ammoshelf: 2.5, lockers: 1 }, { crates: 1 }],
-  brig: [TREAD, STEEL, ['cold', 'red'], { cell: 6, terminal: 1 }, {}],
+  brig: [TREAD, STEEL, ['cold', 'red'], { cell: 5, warden: 3, terminal: .7 }, {}],
   morgue: [TILE, TILE, ['cold'], { drawers: 5, medbed: 1, sink: 1 }, {}],
   suitroom: [TREAD, PANEL, ['cold', 'red'], { suits: 5, bottles: 2.4, lockers: 1, breaker: .5, crates: .5 }, {}],
   cryo: [TILE, PANEL, ['cold', 'cold'], { pod: 8, console: 1, terminal: 1 }, {}]
@@ -125,9 +126,9 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 const POSTERS = { corridor: [.045, [9, 10, 11, 12, 13, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 25]], quarters: [.12, [10, 11, 13, 15, 15, 17, 20, 23]], lounge: [.1, [8, 9, 10, 11, 13, 16, 19, 23, 25]], mess: [.15, [9, 10, 11, 16, 17, 22, 25, 25]], galley: [.08, [11, 14, 25]], kitchen: [.06, [11, 14, 20, 25]], diner: [.13, [10, 11, 9, 25, 25]], school: [.16, [15, 15, 13, 14, 18, 20, 21, 22, 22]], gym: [.08, [11, 14, 17, 17, 18]], laundry: [.1, [9, 9, 11, 14, 24, 16]], office: [.1, [8, 12, 13, 15, 23, 25]], washroom: [.08, [14, 14, 18]], shower: [.08, [14, 18]], station: [.15, [12, 12, 10, 13, 9, 17, 23]], cinema: [.12, [10, 10, 22]], workshop: [.1, [10, 24, 24, 15]], medbay: [.08, [14, 15, 25]], library: [.08, [8, 19, 19, 22]], hydro: [.08, [20, 21]], garden: [.08, [21, 20]], storage: [.03, [24, 17]], armory: [.05, [24, 25]], lab: [.05, [21, 24, 25]] }
 const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55, .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]] // below, above
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
-const HUNG = new Set(['planner', 'pegs', 'vests', 'frames', 'mural', 'hobby', 'mirror']) // these need a whole wall behind them
+const HUNG = new Set(['warden', 'planner', 'pegs', 'vests', 'frames', 'mural', 'hobby', 'mirror']) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['planner', 'pegs', 'bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
+const ONCE = new Set(['warden', 'planner', 'pegs', 'bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 
@@ -164,6 +165,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     use(t, p, data = {}) { const q = { t, p: g.pt(p), n: uses.length, ...data }; if (data.f) { const a = g.pt([0, 0, 0]), b = g.pt(data.f); q.face = Math.atan2(a[0] - b[0], a[2] - b[2]) } uses.push(q) }, // f: which way somebody sitting here looks
     turning(p, f, ax = 'x', v = 1) { const i0 = g.ni, n0 = g.n; f(); if (g.n > n0 && (live || ax === 'y' || v === 'swing')) { const a = g.pt(p), b = g.pt(ax === 'z' ? [p[0], p[1], p[2] + 1] : [p[0] + 1, p[1], p[2]]); turns.push([i0, n0, g.ni, g.n, a, ax === 'y' ? 'y' : Math.abs(b[0] - a[0]) > .5 ? 'x' : 'z', v]) } }, // f draws something that goes round its x axis at p while the power is on, or round y always
     surf(p) { surfs.push(g.pt(p)) },
+    front(x, z, w, d) { front = { b: g.aabb(x, 1, z + d / 2, w, 1.6, d) } }, // keep this much floor free in front of it
     // A piece he can move: f draws it, p is what it turns about. to: how far (ax: the axis, up if left out), mv: where it goes. open: it stands open as drawn. Stays part of the room until it is touched (game/parts.js)
     part(p, kind, f, { ax = [0, 1, 0], mv, at = p, ...o } = {}) { const i0 = g.ni, n0 = g.n; f?.(); if (f && g.n === n0) return -1; const a = g.pt(p), w = v => g.pt(p.map((q, i) => q + v[i])).map((q, i) => q - a[i]); return parts.push({ r: f ? [i0, n0, g.ni, g.n] : null, p: a, kind, ax: w(ax), mv: mv ? w(mv) : null, at: g.pt(at), ...o, ...o.glow && { glow: [g.pt(o.glow[0]), o.glow[1], o.glow[2]] } }) - 1 },
     stash(p, k, sure) { stash.push([g.pt(p), k, sure]) }, // room for a find behind part k
@@ -214,17 +216,22 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
 
   // ---- things that must not stand in each other -------------------------------------------------
   let built = 0; const late = [] // built: colliders before the first piece of furniture. late: loose bits of the walls, drawn where nothing came to stand in front of them
-  const meets = (b, e = .06, from = built, to = g.colliders.length) => { const C = g.colliders; for (let i = from; i < to; i += 6) if (Math.min(C[i + 3], b[3]) - Math.max(C[i], b[0]) > e && Math.min(C[i + 4], b[4]) - Math.max(C[i + 1], b[1]) > e && Math.min(C[i + 5], b[5]) - Math.max(C[i + 2], b[2]) > e) return true; return false }
+  const meets = (b, e = .06, from = built, to = g.colliders.length) => { const C = g.colliders, deep = (i, k) => { const o = Math.min(C[i + k + 3], b[k + 3]) - Math.max(C[i + k], b[k]); return o > e || o > .02 && o > .45 * Math.min(C[i + k + 3] - C[i + k], b[k + 3] - b[k]) }; for (let i = from; i < to; i += 6) if (deep(i, 0) && deep(i, 1) && deep(i, 2)) return true; return false } // how far one is inside the other, seen against the thinner of the two: a cell's wall is only 6 cm
+  const cross = (a, b) => [0, 1, 2].every(k => Math.min(a[k + 3], b[k + 3]) - Math.max(a[k], b[k]) > .05)
   const taken = p => { const C = g.colliders; for (let i = built; i < C.length; i += 6) if (p[0] > C[i] - .04 && p[0] < C[i + 3] + .04 && p[2] > C[i + 2] - .04 && p[2] < C[i + 5] + .04 && p[1] > C[i + 1] - .3 && p[1] < C[i + 4] - .06) return true; return false }
   const prints = [], posters = [], free = (box, fn, L = late) => { const m = g.m.slice(), [x0, y0, z0, x1, y1, z1] = box; L.push(() => { g.push(); g.m = m; if (!meets(g.aabb((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0), .02)) fn(c.r); g.pop() }) }
   const runLate = () => { const was = [c.r, g.rng]; late.forEach((f, i) => { c.r = g.rng = new Rng(hash(room.seed, 232, i)); f() }); if (!corr) pinUp(); [c.r, g.rng] = was }
   const pinUp = () => { const was = [c.r, g.rng]; c.r = g.rng = new Rng(hash(room.seed, 235)); posters.forEach(f => f()); [c.r, g.rng] = was }, along = [] // along: what stands against a corridor's walls. Posters come after it, and never behind it
   // Draws something against a wall. If it ends up in something else it is moved along the wall until it is clear, and taken away again if there is no room for it
   const move3 = (p, x, z) => { p[0] += x; p[2] += z }
+  const fronts = []; let front = null // fronts: floor that has to stay free, because somebody must be able to stand there (c.front)
   function stand(slot, draw, must) {
+    front = null; const ok = place(slot, draw, must); if (ok && front) { const go = slot[1] - front.u, a = frames[slot[0]][2], x = go * Math.cos(a), z = -go * Math.sin(a), b = front.b; fronts.push([b[0] + x, b[1], b[2] + z, b[3] + x, b[4], b[5] + z]) } return ok
+  }
+  function place(slot, draw, must) {
     const [side, u, , [lo, hi]] = slot, C = g.colliders, S = g.solids, D = g.disc, Q = g.sq, L = [uses, surfs, lamps, parts, crates, turns, pots, stash, c.airs, c.balls, C, S, D, Q, g.frag || []], n = L.map(a => a.length), s = [g.n, g.ni, small, glowBudget.n], [ox, oz, a] = frames[side], dx = Math.cos(a), dz = -Math.sin(a), n10 = n[10]
-    draw(u); const e = C.length; let t0 = 1e9, t1 = -1e9; for (let i = n10; i < e; i += 6) for (const [x, z] of [[C[i], C[i + 2]], [C[i + 3], C[i + 5]]]) { const t = (x - ox) * dx + (z - oz) * dz; t0 = Math.min(t0, t); t1 = Math.max(t1, t) }
-    const bad = (q, m) => { for (let i = n10; i < e; i += 6) if (meets([C[i] + dx * q, C[i + 1], C[i + 2] + dz * q, C[i + 3] + dx * q, C[i + 4], C[i + 5] + dz * q], m, built, n10)) return true; return false }
+    draw(u); if (front) front.u = u; const e = C.length; let t0 = 1e9, t1 = -1e9; for (let i = n10; i < e; i += 6) for (const [x, z] of [[C[i], C[i + 2]], [C[i + 3], C[i + 5]]]) { const t = (x - ox) * dx + (z - oz) * dz; t0 = Math.min(t0, t); t1 = Math.max(t1, t) }
+    const bad = (q, m) => { for (let i = n10; i < e; i += 6) { const b = [C[i] + dx * q, C[i + 1], C[i + 2] + dz * q, C[i + 3] + dx * q, C[i + 4], C[i + 5] + dz * q]; if (meets(b, m, built, n10) || fronts.some(f => cross(b, f))) return true } if (!front) return false; const b = front.b; return meets([b[0] + dx * q, b[1], b[2] + dz * q, b[3] + dx * q, b[4], b[5] + dz * q], m, built, n10) }
     if (!bad(0, .06)) return true; let go = null; for (const m of [.06, .13]) for (let k = 1; k < 26 && go === null; k++) { const q = (k >> 1) * .12 * (k & 1 ? 1 : -1); if ((!q || t0 + q > lo - .03 && t1 + q < hi + .03) && !bad(q, m)) go = q }
     if (go === null) { if (must) return true; L.forEach((a, i) => { a.length = n[i] }); [g.n, g.ni, small, glowBudget.n] = s; return false }
     const x = go * dx, z = go * dz; slot[1] += go; for (let i = s[0]; i < g.n; i++) { g.pos[i * 3] += x; g.pos[i * 3 + 2] += z } for (let i = n10; i < e; i += 6) { C[i] += x; C[i + 3] += x; C[i + 2] += z; C[i + 5] += z } for (let i = n[11]; i < S.length; i += 10) { S[i] += x; S[i + 3] += x; S[i + 2] += z; S[i + 5] += z }

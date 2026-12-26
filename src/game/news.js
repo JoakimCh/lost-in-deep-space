@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [161, 'The guard in the brig', 'A board of keys, the book everybody was written into, and pigeonholes with what they had in their pockets'],
   [160, 'Offices', 'Filing cabinets with drawers full of folders, a board with everybody\'s watches, and a typewriter with a sheet still in it'],
   [159, 'Bunk rooms', 'Proper bunks with a ladder, a rail and a curtain, and coats, scarves and shoes by the pegs'],
   [158, 'The flying hall', 'Walls and floor in quilted padding with buttons, right up to the roof'],
