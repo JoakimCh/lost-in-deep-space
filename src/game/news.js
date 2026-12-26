@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [184, 'The gym', 'Wall bars, exercise bicycles, a rack with hoops, ropes and heavy balls, and worn lines painted on the floor. No more six running machines in a row'],
   [183, 'Libraries and the lathe', 'Libraries are full of shelves, with a reading table under green lamps. Some workshops have a real wood lathe, with a table leg still in it'],
   [182, 'Laboratory benches', 'The big bench in the middle of a laboratory has drawers and cupboards to open, a sink, gas taps, and instruments left on both sides'],
   [181, 'Across the Hollow', 'From a footbridge you can see the lookout on the other side, with its lights on. Overgrown air tunnels show their steel again'],
