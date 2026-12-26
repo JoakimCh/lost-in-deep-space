@@ -1,4 +1,4 @@
-import { Renderer, TIERS } from './render/renderer.js'
+import { Renderer, TIERS, LIGHTS } from './render/renderer.js'
 import { UI, fullscreen } from './game/ui.js'
 import { Audio } from './game/audio.js'
 import { Input } from './game/input.js'
@@ -9,6 +9,7 @@ import { HOME } from './ship/core.js'
 
 const cfg = loadConfig()
 const Q = new URLSearchParams(location.search), store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } }
+let picture = null // the renderer, once there is one
 const mobile = matchMedia('(pointer:coarse)').matches, tier = TIERS[Q.get('q')] ? Q.get('q') : TIERS[store.get('erebos.tier')] ? store.get('erebos.tier') : mobile ? 'low' : 'medium'
 const canvas = document.getElementById('c'), ui = new UI(), audio = new Audio(), test = Q.has('test')
 let game, input, running = false, last = 0, slow = 0, fast = 0, drawn = 0, since = 0, lid = 9, lidT = 0, perf = store.get('erebos.perf') === '1'; const times = []
@@ -22,11 +23,11 @@ function frame(t) {
     if (Math.abs(s - R.scale) > .02) { if (s < R.scale) { lid = R.scale * .97; lidT = last + 9e4 } R.scale = s; R.resize(); slow = fast = 0 } }
 }
 async function boot() {
-  audio.vol = +(store.get('erebos.vol') ?? 1); audio.phone = mobile; audio.simple = (store.get('erebos.sound') ?? (mobile ? 'simple' : 'full')) === 'simple'; ui.opts = { tier, sound: audio.simple ? 'simple' : 'full', onSound: v => { store.set('erebos.sound', v); location.reload() }, onTier: t => { store.set('erebos.tier', t); Q.has('q') ? location.search = '' : location.reload() }, get sens() { return +(store.get('erebos.sens') ?? 1) }, set sens(v) { store.set('erebos.sens', v); if (input) input.sens = v }, get vol() { return audio.vol }, set vol(v) { store.set('erebos.vol', v); audio.volume(v) }, get perf() { return perf }, set perf(v) { perf = v; store.set('erebos.perf', v ? '1' : '0'); if (!v) ui.perf() }, dev: () => game && ui.tt.classList.contains('hide') ? game.dev() : devPanel(ui, null) }
+  audio.vol = +(store.get('erebos.vol') ?? 1); audio.phone = mobile; audio.simple = (store.get('erebos.sound') ?? (mobile ? 'simple' : 'full')) === 'simple'; ui.opts = { tier, sound: audio.simple ? 'simple' : 'full', onSound: v => { store.set('erebos.sound', v); location.reload() }, onTier: t => { store.set('erebos.tier', t); Q.has('q') ? location.search = '' : location.reload() }, get lights() { const v = Q.get('lights') || store.get('erebos.lights'); return LIGHTS[v] ? v : 'normal' }, set lights(v) { store.set('erebos.lights', v); picture?.lights(v) }, get sens() { return +(store.get('erebos.sens') ?? 1) }, set sens(v) { store.set('erebos.sens', v); if (input) input.sens = v }, get vol() { return audio.vol }, set vol(v) { store.set('erebos.vol', v); audio.volume(v) }, get perf() { return perf }, set perf(v) { perf = v; store.set('erebos.perf', v ? '1' : '0'); if (!v) ui.perf() }, dev: () => game && ui.tt.classList.contains('hide') ? game.dev() : devPanel(ui, null) }
   ui.title({ ship: cfg.seed === HOME ? '' : cfg.seed, has: !!loadSave(), onStart: isNew => { audio.start(); if (isNew) { game.pl.p = [0, 0, 0]; try { localStorage.removeItem(saveKey()); burn() } catch {} location.reload(); return } ui.play(); game.paused = false; game.fadeTo = 0; input.enabled = true; if (!ui.touch) input.lock(canvas) } })
   if (!navigator.gpu) return ui.fail('This game needs WebGPU. Use a recent Chrome, Edge or Safari (iOS 26 or Android 12 and later).')
   try {
-    const Cls = document.documentElement.dataset.renderer === 'v2' ? (await import('./v2/renderer.js')).Renderer2 : Renderer, R = new Cls(canvas, tier) // the page says which: /v2renderer/ is the experiment
+    const Cls = document.documentElement.dataset.renderer === 'v2' ? (await import('./v2/renderer.js')).Renderer2 : Renderer, R = picture = new Cls(canvas, tier); R.lights(ui.opts.lights) // the page says which: /v2renderer/ is the experiment
     ; await R.init((s, p) => ui.progress('Growing surfaces', p * .7)); R.onLost = m => { running = false; ui.tt.classList.remove('hide'); ui.fail('The graphics device was lost. Reload to continue from your last save. ' + m) }
     game = window.erebos = new Game(R, ui, audio, false); input = new Input(ui, canvas, game.pl); game.input = input; input.armed = () => game.save.gun; game.arms.hud(); input.ev = { use: () => game.use(), jump: () => { if (!game.paused && !game.sit) game.pl.jump() }, gun: () => game.arms.cycle(), reload: () => game.arms.reload(), aim: () => game.arms.aim(), track: () => game.tracker.toggle(), fire: v => { game.arms.held = v }, lamp: () => game.toggleLamp(), bag: () => game.bag(), map: () => game.openMap(), full: () => fullscreen.ok && fullscreen.toggle(), esc: () => { ui.crtClose?.(); ui.close() } }; input.sens = +(store.get('erebos.sens') ?? 1)
     addEventListener('resize', () => R.resize()); addEventListener('visibilitychange', () => { if (document.hidden && input.enabled) game.store(); audio.away(document.hidden); last = performance.now() }); R.env.fade = 1

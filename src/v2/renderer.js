@@ -14,7 +14,7 @@ const halton = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)
 export const JITTER = Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5])
 
 export class Renderer2 extends Renderer {
-  constructor(canvas, tier) { super(canvas, tier); const t = TIERS[tier]; this.t = { ...t, msaa: 0, out: t.scale, scale: t.scale * K }; this.scale = this.t.scale; this.v2 = true }
+  constructor(canvas, tier) { super(canvas, tier); const t = TIERS[tier]; this.t = { ...t, msaa: 0, out: t.scale, scale: t.scale * K }; this.lights(this.lit); this.scale = this.t.scale; this.v2 = true }
   surface(code) { return code.replace('let ux = dpdx(uv); let uy = dpdy(uv);', 'let lb = gl(4).w; let ux = dpdx(uv) * lb; let uy = dpdy(uv) * lb;') } // as crisp as the finished size, not the drawn one
   async init(progress) {
     await super.init(progress); this.scene.matrixWorldAutoUpdate = false; this.movers = new Movers()
@@ -40,7 +40,7 @@ export class Renderer2 extends Renderer {
   render(dt) {
     this.preDraw?.(); this.scene.updateMatrixWorld(); this.camera.updateMatrixWorld(); const movers = this.movers.find(this.scene, this.camera, this.O) // before anything is sent off, or the graphics chip would stand waiting for it
     const r = this.r, cam = this.camera, c = cam.position, g = this.gData, enc = this.dev.createCommandEncoder(), put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }; this.time += dt; this.frame++
-    this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.t.lamps), this.O, this.frame); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
+    this.far.update(enc, [c.x + this.O[0], c.y + this.O[1], c.z + this.O[2]], dt); this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.lamps.near ?? this.t.lamps), this.O, this.frame); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
     g[4 * 4 + 3] = this.size[0] / this.out2[0] * .7; r.setClearColor(0x000000, 0)
     if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); this.preLamp?.(this.shadowCam); this.pipe.lamp = true; r.render(this.scene, this.shadowCam); this.pipe.lamp = false; this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
     // the scene, moved by part of a pixel: j is where it moved to, in drawn pixels, right and down

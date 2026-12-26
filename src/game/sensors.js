@@ -14,7 +14,7 @@ export class Sensors {
   }
   put(d, o, on) { if (o.lit === on) return; o.lit = on; this.g.parts.glass(d, o.x, on) }
   update(dt) {
-    this.t += dt; const g = this.g, A = g.audio, s = g.save, P = g.pl.p, cap = Math.max(3, g.R.t.lamps - 2); for (const [id, h] of this.on) {
+    this.t += dt; const g = this.g, A = g.audio, s = g.save, P = g.pl.p, cap = Math.max(2, g.R.t.lamps - 1); for (const [id, h] of this.on) {
       const { d, L } = h; if (s.dark?.[id] !== undefined) { h.off = 1; continue } if (h.off) { h.off = 0; for (const o of L) { o.lit = true; if (o.kind === 'dead') this.put(d, o, false); else o.seen = this.t } } // the switch lights them all, and then they mind themselves again
       const who = []; if (g.w.cur?.id === id && (g.pl.moving > .4 || h.fresh)) who.push(P); for (const a of g.walkers.list) if (a.st !== 'dead' && a.room.id === id && a.v > .15) who.push(a.p)
       const free = L.filter(o => o.kind !== 'keep' && o.kind !== 'dead'), held = new Map(); who.forEach((q, i) => { const far = o => Math.hypot(q[0] - o.x.l.p[0], q[2] - o.x.l.p[2]) - (o.lit || o.blink ? 1 : 0); for (const o of free.filter(o => far(o) < REACH).sort((a, b) => far(a) - far(b)).slice(0, i ? 1 : Math.max(1, cap - who.length))) held.set(o, q) }) // each holds the nearest few, so that lamps never take turns putting each other out

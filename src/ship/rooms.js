@@ -619,7 +619,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   { const ok = tears.filter(t => !plates.some(([o, l]) => Math.hypot(o[0] - t.p[0], o[2] - t.p[2]) < l + .1) && !uses.some(u => Math.hypot(u.p[0] - t.p[0], u.p[2] - t.p[2]) < 1.3)); tears.length = 0; tears.push(...ok) } // a welder does not climb about on the signs
   if (!isTram) guides({ c, g, room, T, sides, inWall, wet, cond: condName, live })
   if (!duct && !isTram) airways({ c, g, room, W, D, H, T, big, fitted: lin && !corr && !big, inWall, sides, wet, cond: condName, plates })
-  if (!duct && !isTram && room.type !== 'core' && room.type !== 'quiet') wallscreens({ c, g, room, W, D, T, inWall, wet, sides, cond: condName, tears, uses, hung, plates, slots })
+  if (!duct && !isTram && room.type !== 'core' && room.type !== 'quiet') wallscreens({ nearFrame, c, g, room, W, D, T, inWall, wet, sides, cond: condName, tears, uses, hung, plates, slots })
   { // now the ribs, but never through a sign, a board, a shelf or anything else that came to hang or stand there
     const N = [], skip = new Set([M.LEAF, M.FUR, M.WATER, M.BARK]), P = g.pos, I = g.idx; g.rng = new Rng(hash(room.seed, 245)); g.solid = true
     const B = ribs.map(([m, x]) => { g.push(); g.m = m; const b = g.aabb(x, 1.3, T + .035, .1, 2.1, .07); g.pop(); return b })
@@ -631,7 +631,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   if (['workshop', 'storage', 'lab', 'server', 'medbay', 'laundry', 'hold', 'armory', 'suitroom'].includes(room.type) && room.h === 1 && Math.max(W, D) >= 8 && Math.min(W, D) >= 4 && !wet && !room.nest && !room.pump && condName !== 'foul') { const q = new Rng(hash(room.seed, 217)); if (q.chance(condName === 'kept' ? .5 : .28)) track = rail({ g, H, T, W, D, r: q, runs, alongX: room.along ? room.along === 'x' : W >= D }) }
   { const k = { school: .75, quarters: .07, lounge: .06, mall: .8, library: .06, laundry: .08, washroom: .02 }[room.type], q = new Rng(hash(room.seed, 229)); if (k && !wet && !room.nest && q.chance(k)) { const kind = q.chance(.55) ? 'tin' : 'duck'; c.balls.push({ k: kind, ps: Array.from({ length: 14 }, () => [T + .4 + q.f() * (W - 2 * T - .8), T + .4 + q.f() * (D - 2 * T - .8)]), s: q.f() * 30 }) } } // a wind-up toy left on the floor
   if (corr && !duct && Math.max(W, D) >= 16 && !wet && !room.nest) { const q = new Rng(hash(room.seed, 221)); if (q.chance(.16)) c.balls.push({ k: 'red', p: [T + .5 + q.f() * (W - 2 * T - 1), 0, T + .5 + q.f() * (D - 2 * T - 1)], s: q.f() * 30 }) }
-  const hatches = duct || isTram || room.type === 'quiet' ? [] : homes({ c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears, uses })
+  const hatches = duct || isTram || room.type === 'quiet' ? [] : homes({ nearFrame, c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears, uses })
   if (!duct && !isTram) leaks({ c, g, room, W, D, H, T, corr, wet, cond: condName, meets, crossing, floors, uvo, grow: patchy && mossAt })
 
   // ---- loot & hints --------------------------------------------------------------------------

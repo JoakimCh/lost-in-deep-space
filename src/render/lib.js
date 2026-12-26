@@ -1,6 +1,6 @@
 // WGSL shared by the material shader and the compute passes. All per-frame state lives in one list of 256 vec4, a uniform buffer: gl(i) reads it.
 // It used to be a float texture, and reading that cost every pixel more than any single light. GL_DRAW is for Three materials (see `state` in renderer.js), GL_COMPUTE for our own passes.
-export const G_SIZE = 256, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 12
+export const G_SIZE = 256, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 20
 export const GL_DRAW = 'fn gl(i: i32) -> vec4f { return GB.value[i]; }', GL_COMPUTE = `@group(0) @binding(0) var<uniform> GB: array<vec4f, ${G_SIZE}>; fn gl(i: i32) -> vec4f { return GB[i]; }\n`
 export const LIB = /* wgsl */`
 const WIN = vec3f(48.0, 12.0, 48.0);
@@ -287,10 +287,10 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   // lamps
   let nd = i32(gl(20).y); let jit = ign(frag.xy + 5.588238 * g7.z);
   for (var i = 0; i < nd; i++) {
-    let k = ${LAMP0} + i * 4; let lo4 = gl(k + 2); let lo = lo4.xyz; let hi = gl(k + 3).xyz; if (any(wp < lo) || any(wp > hi)) { continue; }
+    let k = ${LAMP0} + i * 4; let lo4 = gl(k + 2); let lo = lo4.xyz; let hi4 = gl(k + 3); let hi = hi4.xyz; if (hi4.w <= 0. || any(wp < lo) || any(wp > hi)) { continue; }
     let l0 = gl(k); let l1 = gl(k + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r = l1.w; if (d2 > r * r) { continue; }
     let L = d * inverseSqrt(d2); let nl = dot(N, L); let tr = trans * max(-nl, 0.) * .6; if (nl <= 0. && tr <= 0.) { continue; }
-    let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * w * w / (d2 + .12); let sn = vec3f(textureDimensions(shade)) / vec3f(1., 1., ${SLOTS}.); let sq = clamp((wp + N0 * .3 - lo) / (hi - lo) * sn, vec3f(.5), sn - .5); E *= mix(1., textureSampleLevel(shade, Vs, (sq + vec3f(0., 0., lo4.w * sn.z)) / vec3f(textureDimensions(shade)), 0.).r, win); // its shadow, remembered (shade.js). Outside the window the voxels repeat
+    let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * hi4.w * w * w / (d2 + .12); let sn = vec3f(textureDimensions(shade)) / vec3f(1., 1., ${SLOTS}.); let sq = clamp((wp + N0 * .3 - lo) / (hi - lo) * sn, vec3f(.5), sn - .5); E *= mix(1., textureSampleLevel(shade, Vs, (sq + vec3f(0., 0., lo4.w * sn.z)) / vec3f(textureDimensions(shade)), 0.).r, win); // its shadow, remembered (shade.js). Outside the window the voxels repeat
     Lo += E * (dif * (max(nl, 0.) + tr) + max(nl, 0.) * ggx(N, V, L, al, F0, nv));
   }
   // flashlight: cookie, shadow map, retro-reflective eyes

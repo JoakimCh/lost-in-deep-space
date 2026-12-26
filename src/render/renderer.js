@@ -9,6 +9,10 @@ import { wrap } from './gpu.js'
 import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
 import { drawAtlas } from './atlas.js'
 
+// How many lights the surfaces see at once, for phone, laptop, desktop: all of them, and how many of those are kept for small glows. reach: from how many metres a glow counts.
+// Set by the player. Each light that is really in view costs up to half a millisecond on the Intel chip
+const MX = new THREE.Matrix4()
+export const LIGHTS = { few: { all: [3, 4, 6], glows: [1, 1, 2], reach: 9 }, normal: { all: [5, 7, 10], glows: [1, 2, 3], reach: 16 }, many: { all: [10, 14, 20], glows: [4, 6, 9], reach: 28 } }
 export const TIERS = {
   low: { q: 0, density: .45, tex: 512, far: 1024, tpf: 1, rays: 8, slices: 16, warm: 3, fog: [48, 27, 24], shadow: 512, msaa: 4, scale: .62, lamps: 4 },
   medium: { q: 1, density: .8, tex: 1024, far: 1536, tpf: 2, rays: 12, slices: 16, warm: 6, fog: [80, 45, 32], shadow: 1024, msaa: 4, scale: .8, lamps: 6 },
@@ -72,7 +76,8 @@ class DepthFirst extends THREE.StandardDrawingPipeline {
 }
 const half = (d, i) => { if (!(d instanceof Uint16Array)) return d[i]; return THREE.DataUtils.fromHalfFloat(d[i]) }
 export class Renderer {
-  constructor(canvas, tier) { this.canvas = canvas; this.t = TIERS[tier]; this.tier = tier; this.scale = this.t.scale; this.lamps = []; this.O = [0, 0, 0] }
+  lights(k) { this.lit = LIGHTS[k] ? k : 'normal'; const { all, glows, reach } = LIGHTS[this.lit], q = this.t.q; Object.assign(this.t, { all: all[q], glows: glows[q], lamps: all[q] - glows[q], reach }) }
+  constructor(canvas, tier) { this.canvas = canvas; this.t = { ...TIERS[tier] }; this.tier = tier; this.lights('normal'); this.scale = this.t.scale; this.lamps = []; this.O = [0, 0, 0] }
   surface(code) { return code } // src/v2 makes a small change here
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false })
@@ -117,6 +122,11 @@ export class Renderer {
     const rw = Math.max(64, Math.round(w * d * this.scale)), rh = Math.max(64, Math.round(h * d * this.scale)); this.rt.setSize(rw, rh); for (const x of [this.b1, this.b1b]) x.setSize(rw >> 2, rh >> 2); for (const x of [this.b2, this.b2b]) x.setSize(rw >> 4, rh >> 4); this.size = [rw, rh]
     const a = w / h; this.camera.aspect = a; this.camera.fov = a > 1 ? 70 : 84; this.camera.updateProjectionMatrix()
   }
+  inView() { // a small glow whose whole reach is outside the picture lights nothing he can see, so it is not drawn. It keeps its place, or the others would change as he turns his head
+    const L = this.lamps, n = L.near; if (n === undefined) return; const c = this.camera, F = this.sight ||= new THREE.Frustum(), B = this.ball ||= new THREE.Sphere(); c.updateMatrixWorld(); F.setFromProjectionMatrix(MX.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), c.coordinateSystem)
+    const on = [], off = []; for (let i = 0; i < n; i++) { const l = L[i]; let ok = l.r > 5; if (!ok) { B.center.set(l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2]); B.radius = l.r + .1; ok = F.intersectsSphere(B) } (ok ? on : off).push(l) }
+    const M = [...on, ...off, ...L.slice(n)]; M.near = on.length; this.lamps = M
+  }
   writeG() {
     const g = this.gData, c = this.camera, f = this.flash, b = this.bounce, e = this.env, set = (i, ...v) => { for (let k = 0; k < v.length; k++) g[i * 4 + k] = v[k] }; c.updateMatrixWorld(); const m = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360), tw = th * c.aspect
     set(0, c.position.x, c.position.y, c.position.z, this.time % 3600); set(1, f.pos.x, f.pos.y, f.pos.z, f.power); set(2, f.dir.x, f.dir.y, f.dir.z, Math.cos(.6)); set(3, b.p.x, b.p.y, b.p.z, f.power > 0 ? b.i : 0); set(4, b.n.x, b.n.y, b.n.z, 0)
@@ -126,8 +136,8 @@ export class Renderer {
     // f0 is always texture 0: swap origins/blend instead of rebinding
     const A = F.front === 0 ? a : o2, B = F.front === 0 ? o2 : a; set(12, ...rel(A), F.front); if (F.win?.c) set(23, ...F.win.c, F.win.k, F.win.w); else set(23, 0, 0, 1, 0); set(13, ...rel(B), F.front === 0 ? F.blend : 1 - F.blend); if (F.blend >= 1) g[13 * 4 + 3] = F.front === 0 ? 1 : 0; set(14, F.active ? 1 : 0, F.ready ? 1 : 0, F.hemi, F.mode); set(15, ...e.walker)
     set(16, m[0] * tw, m[1] * tw, m[2] * tw, 0); set(17, m[4] * th, m[5] * th, m[6] * th, 0); set(18, -m[8], -m[9], -m[10], 0); set(19, ...this.O, 0)
-    const L = this.lamps, n = Math.min(MAX_LAMPS, L.length), nd = Math.min(n, this.t.lamps); set(20, n, nd, e.power, e.open || 0); set(120, ...(e.ghost || [0, 0, 0, 0])); { const j = e.plume; if (j) { const l = Math.hypot(...j.n); set(125, j.p[0] - this.O[0], j.p[1] - this.O[1], j.p[2] - this.O[2], j.k); set(126, j.n[0] / l, j.n[1] / l, j.n[2] / l, 0) } else set(125, 0, 0, 0, 0) } const dm = e.dome; if (dm) { set(121, ...dm.a); set(122, ...dm.b); set(123, ...dm.c); set(124, ...dm.d); if (this.sky9 !== dm.data) { this.sky9 = dm.data; g.set(dm.data, 130 * 4) } } else set(124, 0, 0, 0, 0); set(21, e.desat, e.fade, 0, 0); set(22, ...e.sky, e.wade || 0)
-    for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); const [lo, hi] = reach(l); set(k + 2, lo[0] - this.O[0], lo[1], lo[2] - this.O[2], l.slot || 0); set(k + 3, hi[0] - this.O[0], hi[1], hi[2] - this.O[2], 0) }
+    const L = this.lamps, n = Math.min(MAX_LAMPS, L.length), nd = Math.min(n, L.near ?? this.t.lamps); set(20, n, nd, e.power, e.open || 0); set(120, ...(e.ghost || [0, 0, 0, 0])); { const j = e.plume; if (j) { const l = Math.hypot(...j.n); set(125, j.p[0] - this.O[0], j.p[1] - this.O[1], j.p[2] - this.O[2], j.k); set(126, j.n[0] / l, j.n[1] / l, j.n[2] / l, 0) } else set(125, 0, 0, 0, 0) } const dm = e.dome; if (dm) { set(121, ...dm.a); set(122, ...dm.b); set(123, ...dm.c); set(124, ...dm.d); if (this.sky9 !== dm.data) { this.sky9 = dm.data; g.set(dm.data, 130 * 4) } } else set(124, 0, 0, 0, 0); set(21, e.desat, e.fade, 0, 0); set(22, ...e.sky, e.wade || 0)
+    for (let i = 0; i < n; i++) { const l = L[i], k = LAMP0 + i * 4; set(k, l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2], l.i); set(k + 1, l.c[0], l.c[1], l.c[2], l.r); const [lo, hi] = reach(l); set(k + 2, lo[0] - this.O[0], lo[1], lo[2] - this.O[2], l.slot || 0); set(k + 3, hi[0] - this.O[0], hi[1], hi[2] - this.O[2], l.wait ? 0 : l.w ?? 1) }
     this.dev.queue.writeBuffer(this.gGPU, 0, g)
   }
   async photo(W, H) { // the picture just drawn, small, cut to W x H: four bytes a pixel. Read back from its own target, since a canvas cannot be read everywhere
@@ -136,8 +146,8 @@ export class Renderer {
   }
   meter() { this.r.readRenderTargetPixelsAsync(this.lumRT, 0, 0, 16, 8).then(d => { let a = 0, w = 0; const st = d.length >> 3; for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) { const v = half(d, y * st + x * 4), k = 1 - Math.hypot((x - 7.5) / 9, (y - 3.5) / 5) * .6; if (isFinite(v)) { a += v * k; w += k } } if (w) this.lum = 2 ** (a / w) }).catch(() => {}).finally(() => { this.metering = false }) }
   render(dt) {
-    this.preDraw?.(); const r = this.r, enc = this.dev.createCommandEncoder(); this.time += dt; this.frame++; const c = this.camera.position
-    const Q = this.ride || [0, 0, 0], n = this.far.tpf; if (this.ride) this.far.tpf = n * 2; this.far.update(enc, [c.x + this.O[0] + Q[0], c.y + this.O[1] + Q[1], c.z + this.O[2] + Q[2]], dt); this.far.tpf = n; this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.t.lamps), this.O, this.frame); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
+    this.preDraw?.(); this.inView(); const r = this.r, enc = this.dev.createCommandEncoder(); this.time += dt; this.frame++; const c = this.camera.position
+    const Q = this.ride || [0, 0, 0], n = this.far.tpf; if (this.ride) this.far.tpf = n * 2; this.far.update(enc, [c.x + this.O[0] + Q[0], c.y + this.O[1] + Q[1], c.z + this.O[2] + Q[2]], dt); this.far.tpf = n; this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.lamps.near ?? this.t.lamps), this.O, this.frame); this.writeG(); this.light.update(enc); this.dev.queue.submit([enc.finish()])
     const put = (rt, q) => { r.setRenderTarget(rt); q.render(r) }
     r.setClearColor(0x000000, 0)
     if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); this.preLamp?.(this.shadowCam); this.pipe.lamp = true; r.render(this.scene, this.shadowCam); this.pipe.lamp = false; this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }

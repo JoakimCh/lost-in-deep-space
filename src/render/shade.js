@@ -24,12 +24,12 @@ export class Shade {
   changed(b) { for (const s of this.slots) if (s.at >= 0 && [0, 1, 2].every(a => s.b0[a] - .3 < b[a + 3] && s.b1[a] + .3 > b[a])) s.dirty = true } // something solid came or went inside it
   update(enc, lamps, n, O, frame) {
     const todo = []; for (let i = 0; i < n; i++) {
-      const l = lamps[i]; let s = this.slots.find(s => s.lamp === l); if (!s) { s = this.slots.reduce((a, b) => b.used < a.used ? b : a); s.lamp = l; s.at = -1 } s.used = frame; l.slot = this.slots.indexOf(s)
+      const l = lamps[i]; let s = this.slots.find(s => s.lamp === l); if (!s) { s = this.slots.reduce((a, b) => b.used < a.used ? b : a); s.lamp = l; s.at = -1 } s.used = frame; l.wait = false; l.slot = this.slots.indexOf(s)
       if (s.at < 0 || s.dirty || s.lo !== l.lo || l.p.some((v, a) => Math.abs(v - s.p[a]) > .01)) todo.push(s)
     }
     todo.sort((a, b) => a.at - b.at); this.done = 0
     for (const s of todo) { // a lamp that is new gets its shadows at once, the others take turns: about a millisecond each on a small graphics chip
-      if (s.at >= 0 && this.done >= 2) break
+      if (s.at >= 0 && this.done >= 2) break; if (s.at < 0 && s.lamp.r <= 5 && this.done >= 1) { s.lamp.wait = true; continue } // small glows come one at a time, dark until then
       const l = s.lamp, r = v => [v[0] - O[0], v[1] - O[1], v[2] - O[2]]; [s.b0, s.b1] = reach(l); s.p = [...l.p]; s.lo = l.lo; s.dirty = false; s.at = frame; this.done++
       this.device.queue.writeBuffer(s.buffer, 0, new Float32Array([...r(s.b0), l.slot, ...r(s.b1), 0, ...r(l.p), 0])); this.pass.go(enc, s.bg, this.n[0] / 4, this.n[1] / 4, this.n[2] / 4)
     }

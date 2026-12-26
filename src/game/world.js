@@ -151,9 +151,11 @@ export class World {
     while (c > 8) { let k = 1, b = 1e9; for (let i = 1; i < c; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.push(...R.splice(k, 1)); c-- }
     const O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) O[i] = { start: R[i].start, count: Math.min(R[i].count, end - R[i].start), materialIndex: 0 }
   }
-  collectLamps(p) {
-    const L = []; for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id); for (const l of d.lampsW) { const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30 || l.sense && !l.s) continue; l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4 - (l.sense && c ? 40 : 0); l.i = flick(l.s, this.R.time % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
-    L.sort((a, b) => a.k - b.k); this.R.lamps = L.slice(0, 24)
+  collectLamps(p) { // surfaces can only be lit by a few. A lamp lights nothing outside its own room, so rooms out of sight take no places
+    const L = []; for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id); for (const l of d.lampsW) { const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30 || l.sense && !l.s) continue; l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4 - (l.sense && c ? 40 : 0); l.v = v; l.i = flick(l.s, this.R.time % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
+    const t = this.R.t, k = (a, b) => a.k - b.k, big = L.filter(l => l.v && l.r > 5).sort(k), small = L.filter(l => l.v && l.r <= 5 && l.k < t.reach).sort(k), A = big.slice(0, t.lamps), n = t.all - A.length, B = small.slice(0, n), edge = Math.min(t.reach, small[n]?.k ?? 99) // some places are kept for small glows, so lamps never put out a plant. What the lamps do not need, the glows get
+    for (const l of A) l.w = 1; for (const l of B) l.w = Math.min(1, (edge - l.k) / 3) // a glow eases in far away, where nobody sees it happen
+    const near = new Set([...A, ...B]); this.R.lamps = [...near, ...L.filter(l => !near.has(l)).sort(k)].slice(0, 24); this.R.lamps.near = near.size
   }
   *collidersNear(p, c = this.cur) { const n = c ? [c, ...this.others(c).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
   solid(p, rad, y0, y1, out, room) { // gather AABBs overlapping an expanded box
