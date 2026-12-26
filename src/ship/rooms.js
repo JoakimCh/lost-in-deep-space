@@ -30,6 +30,7 @@ import { airways } from './vents.js'
 import './goods.js'
 import './washer.js'
 import './shower.js'
+import './lock.js'
 import { guides } from './modern.js'
 import { litter } from './lair.js'
 import { innards, doorPlate, lightSwitch } from './innards.js'
@@ -111,11 +112,11 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bookshelf: 8, sofa: .6, eggs: .8, terminal: 1 }, { table: 2, sofa: 1 }],
   gym: [TREAD, PANEL, ['cold', 'warm'], { weights: 3, treadmill: 3, lockers: 1 }, {}],
   shower: [TILE, TILE, ['cold', 'green'], { stall: 6, sink: 1, lockers: 1 }, {}],
-  laundry: [TILE, PANEL, ['cold', 'sodium'], { washers: 6, shelf: 1, sink: 1 }, {}],
+  laundry: [TILE, PANEL, ['cold', 'sodium'], { washers: 6, ironing: 3, linen: 2.4, shelf: .6, sink: 1 }, {}],
   armory: [TREAD, STEEL, ['red', 'cold'], { gunrack: 5, vests: 2.5, ammoshelf: 2.5, lockers: 1 }, { crates: 1 }],
   brig: [TREAD, STEEL, ['cold', 'red'], { cell: 6, terminal: 1 }, {}],
   morgue: [TILE, TILE, ['cold'], { drawers: 5, medbed: 1, sink: 1 }, {}],
-  suitroom: [TREAD, PANEL, ['cold', 'red'], { suits: 4, lockers: 1, breaker: .5, crates: 1 }, {}],
+  suitroom: [TREAD, PANEL, ['cold', 'red'], { suits: 5, bottles: 2.4, lockers: 1, breaker: .5, crates: .5 }, {}],
   cryo: [TILE, PANEL, ['cold', 'cold'], { pod: 8, console: 1, terminal: 1 }, {}]
 }
 // how often a wall panel has something on it, and what (the numbers are in posters.js)
@@ -124,7 +125,7 @@ const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]],
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
 const HUNG = new Set(['vests', 'frames', 'mural', 'hobby', 'mirror']) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
+const ONCE = new Set(['bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 

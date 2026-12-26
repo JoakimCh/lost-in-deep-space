@@ -159,5 +159,4 @@ export const MIDDLE = {
   morgue(k) { // the table, tilted a little towards the drain
     const { c, g, r, H } = k; slabtable(c); g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(-.35, 0, -.25, .35, .84, .25, .02); g.hit(0, .46, 0, 2.1, .92, .84); if (r.chance(.5)) { g.set(FABRIC, [.8, .8, .74], { rust: 0, grow: .1 }); folded(g, r, -.15, .87, 0, .5, .4, [.8, .8, .74]) } c.surf([-.4, .9, .1]); pendant(k, 0, 0, 1.95, [.8, .95, 1], 2)
   },
-  suitroom(k, A) { const { c, g, r } = k; MIDDLE.shower(k, A); g.solid = false; for (let i = 0; i < 3; i++) { const x = r.r(-A + .4, A - .4); if (Math.abs(x) > 2.4) continue; g.push().move(x, .48, r.r(-.08, .08)).rotY(r.r(0, 6)); g.move(0, -1.5, 0); helmet(g); g.pop() } g.solid = true }
 }
