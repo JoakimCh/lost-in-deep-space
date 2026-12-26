@@ -8,15 +8,16 @@ import { coldRoom, STARTS } from '../ship/plan.js'
 import { saveKey } from './game.js'
 import { burn } from './sketch.js'
 import { touch } from './crawl.js'
+import { closing } from './record.js'
 import { Outside } from './outside.js'
 const key = () => saveKey() + '.lives', pick = L => L[Math.random() * L.length | 0]
 export const lives = () => { try { return { n: 0, best: 0, ...JSON.parse(localStorage.getItem(key())) } } catch { return { n: 0, best: 0 } } }
-const keepLives = L => { try { localStorage.setItem(key(), JSON.stringify(L)) } catch {} }
+export const keepLives = L => { try { localStorage.setItem(key(), JSON.stringify(L)) } catch {} }
 export const nextStart = () => { const { last } = lives(), L = STARTS.map((_, i) => i).filter(i => i !== last); return last === undefined ? 0 : pick(L) } // the very first life begins where it always has
-export const leaveLife = s => keepLives({ ...lives(), last: s.start || 0 }) // begun again without dying
+export const leaveLife = s => keepLives({ ...lives(), ...closing(s), last: s.start || 0 }) // begun again without dying
 export const hours = t => (Math.floor(t / 360) / 10).toFixed(1) + 'h' // of play, with one decimal
 
-const END = {
+export const END = {
   walker: ['You died. The monster got you! Next time: hide?', 'You died. It was faster than you. Lockers have doors for a reason.', 'You died. It heard you long before you saw it. Try crouching.'],
   mother: ['You were mauled to death by the thing that laid the eggs. Try arming yourself next time.', 'You died. She was only looking after her children.'],
   brood: ['You were bitten to death by something the size of a cat. Try arming yourself next time.', 'You died in a nest. The eggs were a hint.'],
@@ -46,7 +47,7 @@ export class Death {
   cause() { const g = this.g; if (this.hit && g.t - this.hit.t < 12) return this.hit.who; const D = this.D || {}, w = Object.keys(D).reduce((a, b) => D[b] > (D[a] || 0) ? b : a, null); return w && D[w] ? w : this.hit ? this.hit.who === 'weaver' ? 'weaver' : 'wounds' : 'wounds' }
   go(why = this.cause()) {
     if (this.on) return; const g = this.g, s = g.save, L = lives(), t = s.played || 0, best = L.best; g.hideouts.out(); if (g.sit) { if (g.sit.back) g.pl.p = [...g.sit.back]; g.unscope?.(); g.sit = null }
-    keepLives({ n: L.n + 1, best: Math.max(best, t), last: s.start || 0 }); burn(); try { localStorage.removeItem(saveKey()) } catch {}
+    keepLives({ ...L, ...closing(s), n: L.n + 1, best: Math.max(best, t), last: s.start || 0, ways: { ...L.ways, [why]: (L.ways?.[why] || 0) + 1 } }); burn(); try { localStorage.removeItem(saveKey()) } catch {}
     this.on = { why, t: 0, a: 0, text: pick(END[why] || END.wounds), time: t, record: t > best && L.n > 0, best, n: L.n + 1 }; g.dead = this; g.ui.crtClose?.(); g.ui.nav = null; g.ui.close(); g.paused = true; g.still = false; s.gun = null; g.arms.held = false; g.lampOn = false; if (g.input) g.input.enabled = false; g.audio.hold(false); document.body.classList.add('dying'); g.fadeTo = 1; g.audio.thud(null)
   }
   // ---- after

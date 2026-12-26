@@ -54,7 +54,7 @@ export class Brood {
   hear(p, range) { this.game.walkers?.hear(p, range); this.noiseAt = { p: [...p], range, t: this.R.time }; for (const a of this.live) if (Math.hypot(a.p[0] - p[0], a.p[2] - p[2]) < range && Math.abs(a.p[1] - p[1]) < 2) { a.aware = Math.max(a.aware, 1.2); a.last = [...p] } }
   hurt(a, dmg, from) {
     a.hp -= dmg; a.aware = 2; a.last = [...from]; a.flinch = a.big ? .12 : .3; const d = Math.hypot(a.p[0] - from[0], a.p[2] - from[2]) || 1; if (!a.big) { const q = [a.p[0] + (a.p[0] - from[0]) / d * dmg * .006, a.p[1], a.p[2] + (a.p[2] - from[2]) / d * dmg * .006]; if (!this.w.solid(q, .2, q[1] + .16, q[1] + .5, this.buf, this.room(a.p)).length) a.p = q }
-    if (a.hp > 0) return this.audio.screech(a.p, a.big); a.st = 'dead'; a.t = 0; this.audio.screech(a.p, a.big, true); if (a.key) this.game.save.taken[a.key] = 1; if (a.big) this.game.ui.say('It folds up like a chair. The eggs around it go on breathing.', 7); this.check(a.home)
+    if (a.hp > 0) return this.audio.screech(a.p, a.big); a.st = 'dead'; a.t = 0; this.audio.screech(a.p, a.big, true); if (a.key) this.game.save.taken[a.key] = 1; if (a.big) this.game.tally('nests'); if (a.big) this.game.ui.say('It folds up like a chair. The eggs around it go on breathing.', 7); this.check(a.home)
   }
   pop(e) { this.eggs.list = this.eggs.list.filter(x => x !== e); if (e.key) this.game.save.taken[e.key] = 1; this.audio.squelch(e.p); this.leave(e); this.check(e.home) }
   leave(e) { if (this.shells.list.length >= this.shells.max) this.shells.list.shift(); this.shells.list.push({ ...e, s: e.s0, home: e.home }) }

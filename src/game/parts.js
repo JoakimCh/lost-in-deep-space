@@ -36,7 +36,7 @@ export class Parts {
   }
   zero(ix, a, b) { ix.array.fill(0, a, b); ix.needsUpdate = true }
   place(a) {
-    const { d, q, m } = a, O = this.R.O, mv = q.mv, k = a.k, turn = q.kind === 'spin' || q.kind === 'swing' ? a.a : q.kind === 'slide' ? 0 : (q.to || 0) * k; m.visible = d.mesh.visible; if (!m.visible && a.shown !== undefined) return; a.shown = 1
+    const { d, q, m } = a, O = this.R.O, mv = q.mv, k = a.k, turn = q.kind === 'spin' || q.kind === 'swing' ? a.a : q.kind === 'slide' ? 0 : (q.to || 0) * k; m.visible = d.mesh.visible && !a.hid; if (!m.visible && a.shown !== undefined) return; a.shown = 1
     m.position.set(d.org[0] + q.p[0] - O[0], d.org[1] + q.p[1], d.org[2] + q.p[2] - O[2]); if (mv) m.position.add(new THREE.Vector3(...mv).multiplyScalar(k)); m.quaternion.setFromAxisAngle(a.ax, turn)
     if (a.L) { const r = a.l0.map((v, i) => v - d.org[i] - q.p[i]), v = new THREE.Vector3(...r).applyQuaternion(m.quaternion); a.L.p = [d.org[0] + q.p[0] + v.x, d.org[1] + q.p[1] + v.y, d.org[2] + q.p[2] + v.z] }
   }

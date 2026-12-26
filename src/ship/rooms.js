@@ -166,6 +166,7 @@ export function lampGrid(L, Q, H, share = 1) {
   const want = share * L * Q / (24 * Math.max(.9, Math.min(1.6, H / 3.4))); let best = [1, 1], d = 1e9
   for (let n = 1; n < 9; n++) for (let m = 1; m <= n; m++) { const e = Math.abs(Math.log(n * m / Math.max(1, want))) + (share < 1 ? .2 : .5) * Math.abs(Math.log(L / n / (Q / m))); if (e < d - 1e-6) { d = e; best = [n, m] } } return best
 }
+const NODDERS = ['office', 'quarters', 'lounge', 'lab', 'library', 'control', 'galley', 'server', 'clockroom', 'phones', 'diner', 'mall', 'modelroom']
 export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
   const raw = live, home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
   const isLift = room.type === 'lift', isTram = room.type === 'tram'; if (isLift || isTram) live = true // a cab looks the same on every deck
@@ -652,6 +653,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   stash.forEach(([p, k, sure], i) => { const f = new Rng(hash(room.seed, 210, i)); if (k >= 0 && f.chance(sure ? 1 : .3)) items.push({ t: f.weighted(sure ? { rounds: 3, meds: 2, battery: 3, fuse: 2, can: 1, choc: 1 } : table), p, n: 200 + i, s: f.i(0, 1e6), shut: k }) })
   const first = startAt(sx - 1, room.cy, sz) && room.i === layout(sx, room.cy, sz).rooms.toSorted((a, b) => (b.type === 'closet') - (a.type === 'closet')).find(q => ['closet', 'storage', 'utility'].includes(q.type))?.i; if (first || ['closet', 'storage', 'utility', 'workshop', 'works', 'shaftroom'].includes(room.type) && !wet && hashf(room.seed, 211) < .09) items.push({ t: 'crowbar', p: surfs[1] || g.pt([crossing[0][0], .02, crossing[0][1]]), n: 97, s: hash(room.seed, 212) % 1e6 })
   if (surfs.length && (room.type === 'armory' && (startAt(sx - 1, room.cy, sz) || hashf(room.seed, 243) < .5) || ['control', 'medbay', 'workshop', 'server'].includes(room.type) && hashf(room.seed, 243) < .05)) { const p = surfs[surfs.length - 1]; items.push({ t: 'tracker', p: [p[0] - .3, p[1], p[2]], n: 98, s: 1 }) }
+  if (surfs.length && hashf(room.seed, 351) < (NODDERS.includes(room.type) ? .075 : .02)) { const k = stash.findIndex(q => q[1] >= 0), p = k >= 0 && hashf(room.seed, 353) < .4 ? stash[k][0] : null, q = surfs[Math.min(5, surfs.length - 1)]; items.push({ t: 'bobble', p: p || [q[0] - .13, q[1], q[2] - .04], n: 97, s: hash(room.seed, 352) % 1e6, ...(p ? { shut: stash[k][1] } : {}) }) } // a figure with a nodding head (game/record.js)
   if (room.lair) for (const [i, t] of ['rounds', 'meds', 'battery'].entries()) items.push({ t, p: g.pt([6.2 + i * .75, .02, D / 2 + (i & 1 ? .12 : -.1)]), n: 90 + i, s: hash(room.seed, 204, i) % 1e6 }) // its last visitor carried a bag
   if (surfs.length > 1 && hashf(room.seed, 99) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 

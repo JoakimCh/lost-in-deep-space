@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [204, 'A hundred bobbleheads', 'Small figures with a head on a spring stand on desks and shelves, and lie in drawers and lockers. Twenty trades in five moods. They nod when you walk past, and those you have found stay found, also when he dies'],
+  [204, 'Record', 'A new page in the menu: the bobbleheads, things worth having done once, and everything counted, for this life and for all of them'],
+  [204, 'Lockers and louvred hatches', 'The locker door shuts behind him when he hides and opens when he comes out, and he looks out through it. Through a louvred hatch the room behind is there before it is opened'],
   [203, 'Nature calls', 'He needs to pee now and then, and more seldom to poop. A warning comes first, then a bar: find a toilet, or crouch somewhere quiet. If he does not make it in time he needs clean clothes. What he leaves behind goes away by itself. Do look at it'],
   [203, 'Getting ill, and getting well', 'Raw rat, toilet water, dirty trousers and a mouthful of green pool water can make him ill, and a big spider can leave venom in the bite. Antibiotics lie in sickbays and washrooms, the antivenom is in the med kit. Without them it ends badly'],
   [203, 'Spirits, and no sleep', 'There are bottles in diners, lounges and desks. They warm him, and then the deck begins to sway. If he goes too long without sleep he is warned, and then he falls where he stands'],
