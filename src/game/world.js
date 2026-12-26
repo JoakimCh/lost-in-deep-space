@@ -203,10 +203,14 @@ export class World {
   collidersNear(p, c = this.cur, out = []) { // the loaded rooms he could touch something in: the one he is in and those beside it
     out.length = 0; if (!c) return out; let d = this.rooms.get(c.id); if (d) out.push(d); for (const [, r] of this.others(c)) if (r && (d = this.rooms.get(r.id)) && !out.includes(d)) out.push(d); return out
   }
+  bounds(d) { // the box round everything solid in a room, and at least the room itself: what a crane carries about stays in there
+    const c = d.colliders; if (d.around?.of === c) return d.around; const b = [d.org[0], d.org[1], d.org[2], d.org[0] + d.size[0], d.org[1] + d.size[1], d.org[2] + d.size[2]]; for (let i = 0; i < c.length; i += 6) for (let k = 0; k < 3; k++) { if (c[i + k] + d.org[k] < b[k]) b[k] = c[i + k] + d.org[k]; if (c[i + k + 3] + d.org[k] > b[k + 3]) b[k + 3] = c[i + k + 3] + d.org[k] }
+    b.of = c; return d.around = b
+  }
   // Called some fifty times per picture, by him and by everything that moves: nothing is made here that is not handed back
   solid(p, rad, y0, y1, out, room) { // gather AABBs overlapping an expanded box
     out.length = 0; const x0 = p[0] - rad, x1 = p[0] + rad, z0 = p[2] - rad, z1 = p[2] + rad
-    for (const d of this.collidersNear(p, room, this.close)) { const c = d.colliders, U = d.rounds, ox = d.org[0], oy = d.org[1], oz = d.org[2]
+    for (const d of this.collidersNear(p, room, this.close)) { const B = this.bounds(d); if (x1 <= B[0] || x0 >= B[3] || z1 <= B[2] || z0 >= B[5] || y1 <= B[1] || y0 >= B[4]) continue; const c = d.colliders, U = d.rounds, ox = d.org[0], oy = d.org[1], oz = d.org[2]
       for (let i = 0, k = 0; i < c.length; i += 6, k++) {
         const b = c[i + 1] + oy, g = c[i + 4] + oy; if (y1 <= b || y0 >= g) continue; const a = c[i] + ox, f = c[i + 3] + ox, R = U[k]; if (!R && (x1 <= a || x0 >= f)) continue; const e = c[i + 2] + oz, h = c[i + 5] + oz
         if (R) { if (Math.hypot(p[0] - (a + f) / 2, p[2] - (e + h) / 2) < R + rad) out.push([a, b, e, f, g, h, R]) } else if (z1 > e && z0 < h) out.push([a, b, e, f, g, h]) } }
@@ -220,9 +224,10 @@ export class World {
       u = (ay - oy) * iy; v = (by - oy) * iy; if (u > v) { q = u; u = v; v = q } if (u > t0) { t0 = u; k = 1 } if (v < t1) t1 = v; if (t0 > t1) return
       u = (az - oz) * iz; v = (bz - oz) * iz; if (u > v) { q = u; u = v; v = q } if (u > t0) { t0 = u; k = 2 } if (v < t1) t1 = v; if (t0 > t1) return
       if (k >= 0 && t0 < best) { best = t0; n = [0, 0, 0]; n[k] = -Math.sign(d[k]) } }
+    const cross = b => { let t0 = 0, t1 = best, u = (b[0] - ox) * ix, v = (b[3] - ox) * ix; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); u = (b[1] - oy) * iy; v = (b[4] - oy) * iy; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); u = (b[2] - oz) * iz; v = (b[5] - oz) * iz; return Math.max(t0, Math.min(u, v)) <= Math.min(t1, Math.max(u, v)) } // does it touch this room at all
     const drum = (y0, y1, x, z, R) => { const u = ox - x, v = oz - z, A = dx * dx + dz * dz, B = u * dx + v * dz, C = u * u + v * v - R * R; if (A > 1e-9 && C > 0) { const q = B * B - A * C; if (q < 0) return; const t = (-B - Math.sqrt(q)) / A, y = oy + dy * t; if (t > 0 && t < best && y > y0 && y < y1) { best = t; n = [(u + dx * t) / R, 0, (v + dz * t) / R]; return } } const t = ((dy < 0 ? y1 : y0) - oy) / (dy || 1e-9); if (t > 0 && t < best && Math.hypot(u + dx * t, v + dz * t) < R) { best = t; n = [0, -Math.sign(dy), 0] } }
     for (const r of this.collidersNear(o, this.cur, this.close)) { const c = r.colliders, U = r.rounds, gx = r.org[0], gy = r.org[1], gz = r.org[2]
-      for (let i = 0, k = 0; i < c.length; i += 6, k++) if (U[k]) drum(c[i + 1] + gy, c[i + 4] + gy, (c[i] + c[i + 3]) / 2 + gx, (c[i + 2] + c[i + 5]) / 2 + gz, U[k]); else test(c[i] + gx, c[i + 1] + gy, c[i + 2] + gz, c[i + 3] + gx, c[i + 4] + gy, c[i + 5] + gz)
+      if (cross(this.bounds(r))) for (let i = 0, k = 0; i < c.length; i += 6, k++) if (U[k]) drum(c[i + 1] + gy, c[i + 4] + gy, (c[i] + c[i + 3]) / 2 + gx, (c[i + 2] + c[i + 5]) / 2 + gz, U[k]); else test(c[i] + gx, c[i + 1] + gy, c[i + 2] + gz, c[i + 3] + gx, c[i + 4] + gy, c[i + 5] + gz)
       const H = gy + r.size[1]; if (r.room.type !== 'bridge') test(gx, H, gz, gx + r.size[0], H + .3, gz + r.size[2]) }
     for (const q of this.doors.values()) if (q.leaf && q.t < .9) { const w = q.w / 2 + .3, x = q.p[0] - ox, z = q.p[2] - oz; if (dx > 0 ? x + w < 0 || x - w > dx * best : x - w > 0 || x + w < dx * best) continue; if (dz > 0 ? z + w < 0 || z - w > dz * best : z - w > 0 || z + w < dz * best) continue; const b = this.box(q); test(b[0], b[1], b[2], b[3], b[4], b[5]) } return [best, n]
   }
