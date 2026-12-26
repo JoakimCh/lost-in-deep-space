@@ -1,7 +1,15 @@
 // Test panel, Show lights: an outline round every light with why it is on or off, the light budget, and the latest changes with their reasons.
 // It only reads what World.collectLamps, Renderer.inView and Shade decided for the picture just drawn. Nothing here changes a light.
 import * as THREE from 'three'
+import { shipName } from './dev.js'
 const COL = { on: '#7dff8a', in: '#ffe14d', out: '#ff9d3c', wait: '#ff5a5a', far: '#6cb6ff', off: '#9a9a9a', hid: '#c88cff' }, V = new THREE.Vector3(), H = 60, pct = v => Math.round(v * 100) + '%'
+// Exactly where he is and looks, and which doors near him are not as the ship had them: enough to stand in the same picture again. Two lines on screen, one when copied
+export const spotOf = g => { const P = g.pl.p, n = v => v.toFixed(2), D = [...g.w.doors.values()].filter(o => o.leaf && Math.round(o.t) !== Math.round(o.std) && Math.hypot(o.p[0] - P[0], o.p[2] - P[2]) < 25).map(o => `${o.key}=${o.t > .5 ? 1 : 0}`); return [`HERE ${n(P[0])} ${n(P[1])} ${n(P[2])} look ${n(g.pl.yaw % 6.28319)} ${n(g.pl.pitch)} room ${g.w.cur?.id}`, `ship ${shipName()} ${g.R.tier}${D.length ? ` doors ${D.join(' ')}` : ''}`] }
+export function toSpot(g, s) { // true if s was such a line
+  const m = /HERE (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) look (-?[\d.]+) (-?[\d.]+)/.exec(s); if (!m) return false; const [x, y, z, yaw, pitch] = m.slice(1).map(Number), r = g.w.roomAtPos(x, y, z); if (!r) return false
+  for (const d of (/doors (.*)$/.exec(s)?.[1] || '').split(' ')) { const q = /^(.+)=([01])$/.exec(d); if (q) { g.save.doors[q[1]] = +q[2]; const o = g.w.doors.get(q[1]); if (o) o.target = +q[2] } }
+  Promise.resolve(g.goto(r, { p: [x, y, z], yaw })).then(() => { g.pl.pitch = pitch }); return true
+}
 export class LightInfo {
   constructor(game) { this.g = game; this.was = new Map(); this.log = []; this.t = 0; this.on = false; try { this.on = localStorage.getItem('erebos.lightinfo') === '1' } catch {} }
   set(v) { this.on = v; try { localStorage.setItem('erebos.lightinfo', v ? '1' : '0') } catch {} if (!v) { this.el?.remove(); this.el = null; this.was.clear(); this.log.length = 0 } }
@@ -32,13 +40,13 @@ export class LightInfo {
       const h = Math.max(6, Math.min(130, (l.r > 7.5 ? .32 : .18) * cam.projectionMatrix.elements[5] * T / 2 / z)); L.push({ l, st, why, X, Y, h })
     }
     this.was = now; if (this.log.length > 7) this.log.length = 7
-    const P = [`LIGHT BUDGET  ${near.size} of ${b.all} places used${n.out ? `, ${n.out} fading out` : ''}`, `ceiling ${n.big} (${b.keep} kept for them, at most ${b.lamps}), small ${n.small}, no place for ${n.waiting}`, `worked out in this picture: ${drawn.size}`, `small lights count up to about ${b.reach} m, setting: ${R.lit}`, `lights in rooms in view ${n.seen}, loaded ${n.all}`, `power ${pct(R.env.power)}`, ...this.log.map(e => `${(this.t - e.t).toFixed(0).padStart(3)} s ago ${e.s}`)]
+    const P = [`LIGHT BUDGET  ${near.size} of ${b.all} places used${n.out ? `, ${n.out} fading out` : ''}`, `ceiling ${n.big} (${b.keep} kept for them, at most ${b.lamps}), small ${n.small}, no place for ${n.waiting}`, `worked out in this picture: ${drawn.size}`, `small lights count up to about ${b.reach} m, setting: ${R.lit}`, `lights in rooms in view ${n.seen}, loaded ${n.all}`, `power ${pct(R.env.power)}`, ...spotOf(g), ...this.log.map(e => `${(this.t - e.t).toFixed(0).padStart(3)} s ago ${e.s}`)]
     const phone = W < 700, x0 = 10, pw = Math.min(W - 20, Math.max(...P.map(s => x.measureText(s).width)) + 16), ph = P.length * 14 + 10, y0 = phone ? Math.max(H + 110, T * .24) : T - ph - 90, used = [[x0, y0, x0 + pw, y0 + ph], [W - 215, 0, W, 255]] /* the small map */
     L.sort((a, c) => a.l.q - c.l.q); for (const { l, st, why, X, Y, h } of L) {
       x.strokeStyle = x.fillStyle = COL[st]; x.lineWidth = st === 'on' || st === 'in' ? 2 : 1; x.setLineDash(st === 'hid' ? [2, 4] : st === 'on' || st === 'in' || st === 'out' ? [] : [5, 4]); x.strokeRect(X - h, Y - h, h * 2, h * 2); if (st === 'hid' && l.q > 6) continue
       const a = `${st === 'on' || st === 'in' ? 'ON' : st === 'out' ? 'GOING' : 'OFF'} ${near.has(l) && l.s ? pct(l.w ?? 1) + ' ' : ''}${l.r > 7.5 ? 'ceiling' : 'small'} ${l.q.toFixed(1)} m, reach ${l.r.toFixed(1)}`, tw = Math.max(x.measureText(a).width, x.measureText(why).width) + 6, bx = Math.max(2, Math.min(W - tw - 2, X - h)), by = [Y + h + 2, Y - h - 30].find(v => v > 2 && v + 28 < T && !used.some(u => bx < u[2] && bx + tw > u[0] && v < u[3] && v + 28 > u[1])); if (by === undefined) continue // no room for the words: the colour says most of it
       used.push([bx, by, bx + tw, by + 28]); x.fillStyle = 'rgba(6,7,6,.7)'; x.fillRect(bx, by, tw, 28); x.fillStyle = COL[st]; x.fillText(a, bx + 3, by + 2); x.fillText(why, bx + 3, by + 15)
     }
-    x.setLineDash([]); x.fillStyle = 'rgba(6,7,6,.78)'; x.fillRect(x0, y0, pw, ph); P.forEach((s, i) => { x.fillStyle = i < 1 ? '#fff' : i < 6 ? '#d9d6c8' : COL[this.log[i - 6].st]; x.fillText(s, x0 + 8, y0 + 6 + i * 14, pw - 12) })
+    x.setLineDash([]); x.fillStyle = 'rgba(6,7,6,.78)'; x.fillRect(x0, y0, pw, ph); P.forEach((s, i) => { x.fillStyle = i < 1 ? '#fff' : i < 6 ? '#d9d6c8' : i < 8 ? '#fff' : COL[this.log[i - 8].st]; x.fillText(s, x0 + 8, y0 + 6 + i * 14, pw - 12) })
   }
 }

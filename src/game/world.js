@@ -83,7 +83,7 @@ export class World {
     const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck' || k.kind === 'vent' || k.kind === 'dead' || k.kind === 'fan', t: 1, target: 1 }
     if (o.kind === 'fan') o.ang = k.dead ? (k.a[0] & 3) * .11 : 0
     if (o.leaf) {
-      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.t = o.target = k.kind === 'fan' ? +!!k.dead : k.kind === 'stuck' ? .52 : s !== undefined ? s : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 || k.tram ? 1 : 0; o.seed = hs
+      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.std = k.kind === 'fan' ? +!!k.dead : k.kind === 'stuck' ? .52 : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 || k.tram ? 1 : 0; o.t = o.target = k.kind === 'fan' || k.kind === 'stuck' || s === undefined ? o.std : s; o.seed = hs // std: how it stood before anybody touched it
       if (o.lock) { o.sides = [k.a, k.b].sort((p, q) => p[0] - q[0] || p[2] - q[2]).map(c => [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)].join()); o.sig = this.sig(o) }
       if (this.workers) this.workers[0].postMessage({ key: o.key, kind: o.kind, tram: o.tram, lock: o.lock, seed: hs, w, h, a: k.a, b: k.b, sig: o.sig, low: !this.R.t.q }); else this.todo.push(o)
     }
@@ -134,8 +134,9 @@ export class World {
     const O = this.R.O, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, cp = cam.position
     const project = o => { // screen bounds of a doorway
       const a = o.w / 2 + .05, x0 = o.p[0] - O[0], y0 = o.p[1] - O[1], z0 = o.p[2] - O[2], d = o.ax === 'x' ? Math.abs(cp.x - x0) : Math.abs(cp.z - z0); if (d < .9 && Math.abs(o.ax === 'x' ? cp.z - z0 : cp.x - x0) < a + .9) return [-1, -1, 1, 1]
-      let b = [9, 9, -9, -9], behind = 0; for (const u of [-a, a]) for (const y of [-.05, o.h + .05]) for (const t of [-.6, .6]) { const X = x0 + (o.ax === 'x' ? t : u), Y = y0 + y, Z = z0 + (o.ax === 'x' ? u : t), w = vp[3] * X + vp[7] * Y + vp[11] * Z + vp[15]; if (w < .05) { behind++; continue } const sx = (vp[0] * X + vp[4] * Y + vp[8] * Z + vp[12]) / w, sy = (vp[1] * X + vp[5] * Y + vp[9] * Z + vp[13]) / w; b = [Math.min(b[0], sx), Math.min(b[1], sy), Math.max(b[2], sx), Math.max(b[3], sy)] }
-      return behind === 8 ? null : behind ? [-1, -1, 1, 1] : b }
+      const Q = [], b = [9, 9, -9, -9], put = (x, y, w) => { b[0] = Math.min(b[0], x / w); b[1] = Math.min(b[1], y / w); b[2] = Math.max(b[2], x / w); b[3] = Math.max(b[3], y / w) }; for (const u of [-a, a]) for (const y of [-.05, o.h + .05]) for (const t of [-.6, .6]) { const X = x0 + (o.ax === 'x' ? t : u), Y = y0 + y, Z = z0 + (o.ax === 'x' ? u : t); Q.push([vp[0] * X + vp[4] * Y + vp[8] * Z + vp[12], vp[1] * X + vp[5] * Y + vp[9] * Z + vp[13], vp[3] * X + vp[7] * Y + vp[11] * Z + vp[15]]) }
+      const N = .05; if (Q.every(q => q[2] < N)) return null; for (let i = 0; i < 8; i++) { const q = Q[i]; if (q[2] >= N) put(...q); for (const e of [1, 2, 4]) { const r = Q[i ^ e]; if (q[2] >= N && r[2] < N) { const f = (q[2] - N) / (q[2] - r[2]); put(q[0] + (r[0] - q[0]) * f, q[1] + (r[1] - q[1]) * f, N) } } } // edges that run past him are cut where they pass him
+      return b }
     let stops = 0; const stop = (o, n) => { // nothing is loaded past this opening yet: a dark board just inside it, for the haze to lie on
       const c = n.id === o.ra?.id ? o.a : o.b, x = o.ax === 'x', s = Math.sign(x ? (c[0] + .5) * CELL - o.p[0] : (c[2] + .5) * CELL - o.p[2]) * .2, m = this.boards[stops++]; if (!m) return; m.position.set(o.p[0] - O[0] + (x ? s : 0), o.p[1] - O[1] + o.h / 2, o.p[2] - O[2] + (x ? 0 : s)); m.rotation.y = x ? Math.PI / 2 : 0; m.scale.set(o.w + .3, o.h + .3, 1); m.visible = true }
     const walk = (r, rect, dep, from) => {
@@ -168,7 +169,7 @@ export class World {
   }
   // Does what this lamp lights show up in the part of the picture (rect) where its room is seen? Both the ball it reaches and the box of its room must.
   shows(l, rect) {
-    const c = this.R.camera, m = c.matrixWorldInverse.elements, O = this.R.O, ty = 1 / c.projectionMatrix.elements[5], tx = 1 / c.projectionMatrix.elements[0], P = .12, r = l.r + .3
+    const c = this.R.camera, m = c.matrixWorldInverse.elements, O = this.R.O, ty = 1 / c.projectionMatrix.elements[5], tx = 1 / c.projectionMatrix.elements[0], P = .04, r = l.r + .15
     const at = (X, Y, Z) => { X -= O[0]; Z -= O[2]; return [m[0] * X + m[4] * Y + m[8] * Z + m[12], m[1] * X + m[5] * Y + m[9] * Z + m[13], -(m[2] * X + m[6] * Y + m[10] * Z + m[14])] }
     const S = [[-1, 0, (rect[0] - P) * tx], [1, 0, (rect[2] + P) * tx], [-1, 1, (rect[1] - P) * ty], [1, 1, (rect[3] + P) * ty]], out = (v, [s, a, k]) => s * (v[a] - k * v[2]), v = at(...l.p); if (v[2] < -r) return false; for (const e of S) if (out(v, e) > r * Math.hypot(1, e[2])) return false
     const lo = l.lo, hi = l.hi, C = []; for (let i = 0; i < 8; i++) C.push(at(...[0, 1, 2].map(a => i >> a & 1 ? Math.min(hi[a], l.p[a] + r) : Math.max(lo[a], l.p[a] - r)))); return C.some(v => v[2] > 0) && !S.some(e => C.every(v => out(v, e) > 0))
@@ -181,8 +182,8 @@ export class World {
       if (fresh || !v) l.f = 0; const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30 || l.sense && !l.s) { l.f = 0; l.show = false; continue }
       const was = l.show; l.show = v && this.shows(l, rect); if (l.show) l.last = T; l.now = fresh || l.show && !was && !l.f; const away = !l.show && T - (l.last ?? -99) > HOLD
       l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4 - (l.sense && c ? 40 : 0); l.v = v; l.away = away; l.i = flick(l.s, T % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
-    const k = (a, b) => a.k - b.k, stay = l => l.k - (l.f ? l.r > SOFT ? 2.5 : 1.5 : 0) + (l.away ? 8 : 0), near1 = (a, b) => stay(a) - stay(b), lit = L.filter(l => l.v && l.s)
-    const big = lit.filter(l => l.r > SOFT && !l.away).sort(near1).slice(0, t.lamps), small = lit.filter(l => l.r <= SOFT && l.k < t.reach).sort(near1), keep = Math.min(big.length, Math.ceil(t.all * .4)), pick = new Set([...big.slice(0, keep), ...[...big.slice(keep), ...small].sort(near1).slice(0, t.all - keep)])
+    const k = (a, b) => a.k - b.k, stay = l => l.k - (l.f ? l.r > SOFT ? 2.5 : 1.5 : 0), near1 = (a, b) => stay(a) - stay(b), lit = L.filter(l => l.v && l.s)
+    const big = lit.filter(l => l.r > SOFT && !l.away).sort(near1).slice(0, t.lamps), small = lit.filter(l => l.r <= SOFT && !l.away && l.k < t.reach).sort(near1), keep = Math.min(big.length, Math.ceil(t.all * .4)), pick = new Set([...big.slice(0, keep), ...[...big.slice(keep), ...small].sort(near1).slice(0, t.all - keep)])
     const A = big.filter(l => pick.has(l)), want = new Set(small.filter(l => pick.has(l))), n = want.size; for (const l of L) if (l.r > SOFT) l.f = 0; for (const l of A) l.f = l.w = 1 // ceiling lamps are on or off
     // Smaller ones fade in and out (GLOW seconds) and wait until a place is free. One whose shine only now comes into the picture is lit already, and may overlap with up to two that are on their way out
     for (const l of L) if (l.r <= SOFT && !l.show && !want.has(l)) l.f = 0 // nobody sees this one go
