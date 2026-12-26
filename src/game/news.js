@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [182, 'Laboratory benches', 'The big bench in the middle of a laboratory has drawers and cupboards to open, a sink, gas taps, and instruments left on both sides'],
   [181, 'Across the Hollow', 'From a footbridge you can see the lookout on the other side, with its lights on. Overgrown air tunnels show their steel again'],
   [180, 'Drip', 'Where you hear dripping there is a drip now: a drop that gathers under a pipe, falls, and lands in a puddle or in the pail somebody put there'],
   [179, 'The cold wall', 'Morgues have a real cold cabinet: thick doors with latches that open, trays on rollers, cards that can be read, and some that are not empty'],
