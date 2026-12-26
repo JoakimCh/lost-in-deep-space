@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [226, 'The clockmaker\'s table', 'The clock room has a table where somebody mended them: a clock in pieces, a lamp, a chair pushed back. He can put it together, a wheel at a time'],
+  [226, 'Planetarium', 'Two real star charts on the walls, the sky they left and the way with a mark for every fifty years, and proper reclining chairs'],
+  [226, 'Show lights', 'A lamp without a free place is now called soft light only instead of OFF: it still lights the air and the walls around it'],
   [225, 'Bedside lamps', 'The lamp beside the bed in cabins is softer and no longer burns the wall white'],
   [225, 'Televisions and screens', 'A television gives one light instead of two, a lit screen no longer mirrors its own light as a white dot, and amber and white screens light the room in their own colour'],
   [224, 'Standing beside a doorway', 'Close against the wall next to an opening, the rooms behind it no longer count as in view, and their lamps no longer take places'],

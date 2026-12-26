@@ -1,6 +1,6 @@
 // Public seating: the moulded shells of the platforms and the reclining chairs of the planetarium. And suitcases, which stand next to both.
 import { M, curve } from './geo.js'
-import { cushion } from './cushion.js'
+import { pad } from './theatre.js'
 const { STEEL, RUBBER, FABRIC, CERAMIC, PAPER } = M, NEAT = { rust: .15, grow: .14 }
 const PATH = curve([[.235, -.055, 0], [.225, -.005, 0], [.12, .012, 0], [-.06, -.012, 0], [-.18, .03, 0], [-.235, .16, 0], [-.285, .37, 0], [-.303, .435, 0], [-.322, .452, 0], [-.342, .444, 0]], 28) // front lip, seat, bend, back, rolled edge: [z, y]
 export function shell(g, t, { rust = .04 } = {}) { // one piece of pressed plastic, .54 wide, the seat at y = 0, looking along +z
@@ -8,13 +8,13 @@ export function shell(g, t, { rust = .04 } = {}) { // one piece of pressed plast
   g.set(CERAMIC, t, { rust, grow: .12, ex: 4 }).sheet(8, 20, (u, v) => at(u, v, 0), .8).sheet(8, 20, (u, v) => at(1 - u, v, -.009), .8)
   g.set(CERAMIC, [.04, .04, .04], { rust: 0, grow: 0 }); for (const x of [-.12, .12]) g.cyl([x, .0, .02], [x, .006, .02], .012, .012, 8); g.set(STEEL, [.7, .7, .72], NEAT).slab(-.16, -.05, -.12, .16, -.022, .12, .004)
 }
-export function recliner(g, r, t, back) { // planetarium: seat at .4, the sitter looks along -z, leaning `back` from upright
-  const W = { rust: .25, grow: .14, ex: 4 }, white = [.88, .87, .83], soft = { nu: 9, nv: 8, split: .02 }
-  g.set(STEEL, [.5, .5, .52], NEAT).lathe(0, 0, .02, [[.2, 0], [.2, .015], [.07, .04], [.05, .08], [.05, .27], [0, .27]], 20); g.set(CERAMIC, white, W).slab(-.27, .265, -.29, .27, .305, .24, .018)
-  g.push().move(0, .3, -.05); g.set(FABRIC, t, NEAT); cushion(g, r, .5, .115, .52, { ...soft, crown: .02, sag: .025 }); g.pop(); g.push().move(0, .36, .2).rotX(back)
-  const P = (u, v, o) => { const X = u * 2 - 1, w = .275 * (1 - .3 * Math.max(0, v * 3 - 2) ** 2); return [X * w, -.05 + v * 1.02, .02 + o + .045 * Math.sqrt(Math.max(0, 1 - X * X * .92)) * Math.min(1, (1 - v) * 8 + .2)] }; g.set(CERAMIC, white, W).sheet(10, 10, (u, v) => P(u, v, 0)).sheet(6, 6, (u, v) => P(1 - u, v, -.008))
-  g.push().move(0, .33, .03).rotX(-Math.PI / 2); g.set(FABRIC, t, NEAT); cushion(g, r, .48, .1, .64, { ...soft, crown: .02, sag: .015 }); g.pop(); g.push().move(0, .8, .03).rotX(-Math.PI / 2); g.set(FABRIC, t, NEAT); cushion(g, r, .32, .11, .2, { ...soft, split: 0, sag: .02 }); g.pop(); g.pop()
-  for (const s of [-1, 1]) { g.set(CERAMIC, white, W).slab(s * .3 - .018, .27, -.26, s * .3 + .018, .54, .22, .016); g.set(CERAMIC, [.12, .11, .1], W).tube([[s * .3, .53, -.27], [s * .3, .555, -.24], [s * .3, .56, 0], [s * .3, .555, .2], [s * .3, .53, .23]], .03, 9) }
+export function recliner(g, r, t, back) { // planetarium: seat at .4, the sitter looks along -z, leaning `back` from upright. A stuffed seat and back in moulded shells, on one foot
+  const white = [CERAMIC, [.88, .87, .83], { rust: .2, grow: .12, ex: 4 }], iron = [STEEL, [.5, .5, .52], NEAT]
+  g.set(...iron).lathe(0, 0, .02, [[.2, 0], [.2, .015], [.07, .04], [.05, .08], [.05, .3], [0, .3]], 20); g.push().rotY(Math.PI)
+  g.push().move(0, .335, .3).rotX(-Math.PI / 2 + .07); pad(g, t, .54, .56, { top: .05, foot: .11, soft: .085, shell: .04, wrap: .015, sag: .25, back: white }); g.pop()
+  g.push().move(0, .33, -.2).rotX(-back); pad(g, t, .54, 1.02, { top: .17, foot: .05, soft: .07, shell: .045, wrap: .012, sag: .2, nv: 14, back: white }); g.push().move(0, .71, .045); pad(g, t.map(v => v * 1.5 + .05), .34, .2, { top: .06, foot: .06, soft: .07, shell: .02, wrap: .004, sag: .12, nu: 9, nv: 10, back: [FABRIC, t, NEAT] }); g.pop(); g.pop()
+  for (const s of [-1, 1]) { g.set(...iron).tube(curve([[s * .16, .305, 0], [s * .29, .31, 0], [s * .325, .4, .01], [s * .325, .53, .03]], 9), .015, 7); g.set(CERAMIC, [.12, .11, .1], { rust: 0, grow: .1, ex: 4 }).tube(curve([[s * .325, .52, .25], [s * .325, .55, .2], [s * .325, .56, 0], [s * .325, .55, -.17], [s * .325, .52, -.22]], 9), .028, 9) }
+  g.pop()
 }
 export function suitcase(g, r, w, h, d, t) { // standing or lying: the handle side is up, the lid towards +z
   const O = { rust: 0, grow: .16 }, dark = t.map(v => v * .42); g.set(FABRIC, t, O).box(0, h / 2, 0, w, h, d, Math.min(.04, d * .2)); const e = .004, z = d * .22

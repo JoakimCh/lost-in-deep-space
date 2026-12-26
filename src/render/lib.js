@@ -219,7 +219,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
     pud = smoothstep(.50, .60, wet * .5 + n1.x * .55 + (n2.w - .5) * .16 - h * .16 - .04) * smoothstep(.9, .99, N0.y) * (1. - gm * .7);
     pud = max(pud, smoothstep(.18, .42, soak - h * .16 + (n1.x - .5) * .5)); // a puddle of its own (leak.js)
     let weep = wet * side * smoothstep(.45, .62, str.z) * .8; let w = max(pud, weep);
-    rough = mix(rough, .05, w); alb *= 1. - .5 * max(w, wet * .4) - .22 * soak * pud; nt *= 1. - pud * .93; metal *= 1. - pud;
+    rough = mix(rough, select(.05, .62, id == 24), w); alb *= 1. - .5 * max(w, wet * .4) - .22 * soak * pud; nt *= 1. - pud * .93; metal *= 1. - pud;
   }
   let nl = length(nt); if (nl > .95) { nt *= .95 / nl; }
   var N = normalize(T * nt.x + Bt * nt.y + N0 * sqrt(max(1. - dot(nt, nt), .05)));

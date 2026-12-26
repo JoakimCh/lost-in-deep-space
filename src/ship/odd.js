@@ -7,6 +7,7 @@ import { PROPS, pipe, valve, gauge, cable, rose } from './props.js'
 import { switchboard } from './wait.js'
 import { front } from './mainframe.js'
 import { wallOf, tall } from './clocks.js'
+import { clocktable } from './clockmaker.js'
 import { upside } from './over.js'
 import { maker, slab as examine } from './maker.js'
 import { text } from './signs.js'
@@ -69,7 +70,7 @@ export const ODD = {
   clockroom(k) { // every clock that was ever taken off a wall; all but one agree
     const { c, g, r, W, D, H, room } = k, h = r.i(0, 11), m = r.i(0, 59); let first = 1
     let n = 0; k.each(() => { if (n === 1) { g.push().move(0, 0, .02); tall(c, h, m); g.pop() } const odd = n === 1 ? null : wallOf(c, 1.4, H, h, m, first, n); n++; if (odd) { first = 0; c.use('look', [odd[0], odd[1], .15], { what: 'clock', label: 'The clock that is wrong' }) } c.use('look', [r.r(-.5, .5), 1.4, .15], { what: 'clocks', label: 'Clocks' }) })
-    spotlight(k, W / 2, H - .4, D / 2, [1, .78, .5], 10)
+    clocktable(c, W / 2, D / 2, D > W ? Math.PI / 2 : 0, h, m); spotlight(k, W / 2, H - .4, D / 2, [1, .78, .5], 10)
   },
   core(k) { // white, silent, and swept. The robots keep it, and the only way in is through the air
     const { c, g, W, D, H, T } = k, x = W / 2, z = D / 2, S2 = { rust: .2, grow: .2, ex: 4 }, WHITE = [.95, .95, .93], GOLD = [.95, .72, .36], TAU = Math.PI * 2; g.solid = false
