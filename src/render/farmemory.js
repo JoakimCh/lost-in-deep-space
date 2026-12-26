@@ -148,6 +148,7 @@ export class FarMemory {
     const back = 1 - this.front, cur = this.org[this.front]
     const still = cur && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < .6 // standing still, the picture is painted again and again from the same spot, a hair to the side each time: the longer he looks, the clearer it gets
     if (this.busy && this.k && !still) this.busy = false
+    if (this.rest && cur && !(this.busy && !this.k) && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < 6) { this.busy = false; return } // nobody sees it: old, but near enough
     if (!this.busy) { if (still && this.looks >= LOOKS) return; this.busy = true; this.next = 0; this.k = still ? this.looks : 0; this.org[back] = still ? [...cur] : this.ahead(p); const q = this.k; this.j = q ? [(q * .754878) % 1 - .5, (q * .56984) % 1 - .5] : [0, 0] }
     const o = this.org[back]
     for (let i = 0; i < Math.min(16, this.tpf) && this.next < this.order.length; i++) { const k = this.order[this.next++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...o, this.hemi, (k % this.nt) * 128, (k / this.nt | 0) * 128, this.size, 0, this.mode, this.k, ...this.j])); this.pass.go(enc, this.bg[back][i], 16, 16) }
