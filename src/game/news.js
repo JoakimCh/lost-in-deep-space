@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [229, 'Suspension pods', 'The open lids are clear glass now, instead of solid black'],
+  [229, 'Gyms and chapels', 'The treadmills have a slim panel instead of a television, and no chapel has two organs any more'],
   [228, 'The lit column', 'In rooms with a tall tank of blue water one can see into it now: weed, stones, and something pale that goes slowly round'],
   [228, 'Outside the viewports', 'The parts of the ship that stick out past the windows have plates, seams, rust and a few lit panes'],
   [228, 'The telephone exchange', 'The switchboard has a proper back, with one panel off and the relays showing'],

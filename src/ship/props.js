@@ -356,7 +356,7 @@ export const PROPS = {
   },
   bookshelf: bookcase,
   weights,
-  treadmill(c) { for (const x of [-.7, .7]) { treadmill(c, x, screen); c.use('tread', [x, .81, 1.05], { f: [0, 0, -1] }) } },
+  treadmill(c) { for (const x of [-.7, .7]) { treadmill(c, x); c.use('tread', [x, .81, 1.05], { f: [0, 0, -1] }) } },
   fridge(c) { // tall, white and rounded, humming if there is anything to hum with. Beside it the dry stores
     const { g, r } = c, on = c.lampState(.6), S4 = { rust: .35, grow: .36, ex: 4 }, W1 = [.93, .92, .88], q = new Rng(hash(c.seed, 219)); g.hit(-.5, 1, .34, .84, 2, .66); g.hit(.5, 1.05, .3, .92, 2.1, .56)
     g.set(CERAMIC, W1, S4).slab(-.9, .06, .02, -.1, 1.95, .1, .02).slab(-.9, .06, .04, -.86, 1.95, .6, .012).slab(-.14, .06, .04, -.1, 1.95, .6, .012).slab(-.9, 1.89, .04, -.1, 1.95, .6, .02).slab(-.9, .06, .04, -.1, .14, .6, .015); g.solid = false; g.set(CERAMIC, [.75, .8, .8], { rust: 0, grow: .2, ex: 4 }); for (const y of [.52, .9, 1.28, 1.6]) g.slab(-.86, y, .1, -.14, y + .008, .54, .001); g.set(LAMP, on ? [.85, .95, 1] : [.09, .09, .09], { rust: 0, grow: 0, ex: on ? 1 : 0 }).slab(-.62, 1.872, .3, -.38, 1.888, .36, 0)
