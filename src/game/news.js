@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [244, 'On a phone', 'Much smoother or sharper: the surfaces take about a third less time to draw, most of all in long corridors'],
   [242, 'Everywhere', 'Big rooms further on are made ready a little at a time, so the picture no longer catches when one is loaded while you walk'],
   [241, 'Sound', 'If a phone call cuts the sound off, it comes back by itself, without everything you missed going off at once'],
   [240, 'Everywhere', 'Rooms you have left no longer stay in memory. Before, long walks used more and more of it, until a phone could give up'],

@@ -4,17 +4,18 @@
 //   npm run phone -- shot [file.png]           picture of the screen
 //   npm run phone -- eval file.js              runs a snippet in the tab as it is (window.erebos is the game)
 //   npm run phone -- passes corridor,kitchen   graphics time per pass at full size, and the scene at half size
+//   npm run phone -- pics pool,kitchen        a picture of each room, .bench/pic_<room>_<build>.png
 //   npm run phone -- walk                      walks the length of a corridor: pictures a second
 //   npm run phone -- shader corridor           versions of the surface shader (edits.js) by turns with today's, in the same view
 //   npm run phone -- compile --set half     only tries whether those versions compile
 //   npm run phone -- look corridor --set half   the same view with each version, twice with today's (a and b differ by film grain alone)
 //   npm run phone -- back                      back to the ordinary game
-// Options: --dark (flashlight off), --set parts|fine|half|both (which versions, edits.js), --only "no fog,no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
+// Options: --dark (flashlight off), --set parts|fine|half|both|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 let args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1] }, flag = k => { const i = args.indexOf('--' + k); return i >= 0 && !!args.splice(i, 1) }
-const only = (opt('only', '') || '').split(',').map(x => x.trim()).filter(Boolean), rounds = +opt('rounds', 3), set = opt('set', 'parts'), tier = opt('tier', 'low'), U = opt('url', 'https://joakimch.github.io/lost-in-deep-space/'), serial = opt('serial', ''), lamp = !flag('dark'); let [cmd = 'info', what] = args
-const PORT = 9333, here = f => readFileSync(new URL(f, import.meta.url), 'utf8'), wait = ms => new Promise(r => setTimeout(r, ms))
+const only = (opt('only', '') || '').split(";").map(x => x.trim()).filter(Boolean), rounds = +opt('rounds', 3), set = opt('set', 'parts'), tier = opt('tier', 'low'), U = opt('url', 'https://joakimch.github.io/lost-in-deep-space/'), serial = opt('serial', ''), lamp = !flag('dark'); let [cmd = 'info', what] = args
+const PORT = 9444, /* never 9333: that is the computer's test browser, which once took over a tab on the phone through this link */ here = f => readFileSync(new URL(f, import.meta.url), 'utf8'), wait = ms => new Promise(r => setTimeout(r, ms))
 const adb = (...a) => execFileSync('adb', [...(serial ? ['-s', serial] : []), ...a], { maxBuffer: 5e7 }), sh = s => adb('shell', s).toString().trim()
 const tabs = async () => { try { return (await (await fetch(`http://127.0.0.1:${PORT}/json`, { signal: AbortSignal.timeout(4000) })).json()).filter(x => x.type === 'page' && x.url.startsWith(U)) } catch { return [] } }
 const state = () => sh('echo "heat $(dumpsys battery | grep "^  temperature" | tr -dc 0-9), battery $(dumpsys battery | grep "^  level" | tr -dc 0-9)%, power saving $(settings get global low_power)"')
@@ -30,8 +31,10 @@ async function connect(open) {
 // the test page, with a stopwatch round every pass and the surface shader's pipelines remembered
 async function test() {
   await connect(true); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: here('../bench/inject.js') + '\n;' + here('./swap.js') }); await send('Page.navigate', { url: `${U}?test&q=${tier}` })
-  for (let i = 0; i < 100; i++) { await wait(300); if (await ev('return !!window.G').catch(() => 0)) break } await ev(here('./page.js'))
+  for (let i = 0; i < 200; i++) { await wait(300); if (await ev('return !!window.G').catch(() => 0)) break } await ev(here('./page.js'))
 }
+// src/render/lib.js as it is in this folder, put into the published page's shader
+const mine = async () => { const L = await import('../../src/render/lib.js'); return { small: [L.SMALL(0, 0), L.SMALL(1, 0), L.SMALL(1, 1)], plain: L.PLAIN, wet: L.uber(false, true), full: L.FULL } }
 const go = k => ev(`return await goto('${k}', ${lamp})`)
 try {
   if (cmd === 'info') { console.log(sh('echo "$(getprop ro.product.model), Android $(getprop ro.build.version.release), $(getprop ro.board.platform) $(getprop ro.hardware.egl)"')); console.log(state()); if (await connect(false).then(() => 1, () => 0)) console.log(JSON.stringify(await ev('const a=await navigator.gpu?.requestAdapter(), g=window.erebos; return {features:[...a?.features||[]].filter(x=>/f16|time|subgroups$/.test(x)),view:[innerWidth,innerHeight,devicePixelRatio],tier:g?.R.tier,size:g?.R.size}'))) }
@@ -40,9 +43,10 @@ try {
   else if (cmd === 'eval') { await connect(false); console.log(JSON.stringify(await ev(readFileSync(what, 'utf8')), null, 1)) }
   else if (cmd === 'back') { await connect(false); await ev(`location.href='${U}'`); console.log('back') }
   else if (cmd === 'passes') { await test(); for (const k of (what || 'corridor').split(',')) { console.log(k, JSON.stringify(await go(k))); console.log(JSON.stringify(await ev('const f=await meas(10); size(full*.5); await run(3); const h=await meas(6); size(full); await run(2); return {full:f,halfSize:{gpu:h.gpu,by:h.by.slice(0,2)}}'))) } }
+  else if (cmd === 'pics') { await test(); const n = new URL(U).pathname.split('/').filter(Boolean).pop(); for (const k of what.split(',')) { if (await go(k) === 'none') { console.log('no', k); continue } await ev('await run(45); await idle(); return 1'); await wait(200); writeFileSync(`.bench/pic_${k}_${n}.png`, adb('exec-out', 'screencap', '-p')) } }
   else if (cmd === 'walk') { await test(); console.log(JSON.stringify(await go('corridor'))); console.log(JSON.stringify(await ev(`return await walk(${lamp})`))) }
   else if (['shader', 'compile', 'look'].includes(cmd)) {
-    await test(); if (cmd !== 'compile') console.log(JSON.stringify(await go(what || 'corridor'))); const m = await ev(`const SET='${set}';` + here('./edits.js') + `; __P.check=${cmd === 'compile'}; const only=${JSON.stringify(only)}; for(const k in E) if(!only.length||only.includes(k)) await __P.make(G.R.dev,k,E[k]); return __P.err`); for (const e of m) console.log('NOT TRIED', e)
+    await test(); if (cmd !== 'compile') console.log(JSON.stringify(await go(what || 'corridor'))); const m = await ev(`const SET='${set}', MINE=${JSON.stringify(set === 'mine' ? await mine() : null)};` + here('./edits.js') + `; __P.check=${cmd === 'compile'}; const only=${JSON.stringify(only)}; for(const k in E) if(!only.length||only.includes(k)) await __P.make(G.R.dev,k,E[k]); return __P.err`); for (const e of m) console.log('NOT TRIED', e)
     if (cmd === 'compile') { console.log('compiled:', await ev('return Object.keys(__P.made).join(", ")')); cmd = 'done' }
     else if (cmd === 'look') { const K = await ev('return Object.keys(__P.made)'), snap = async (v, f) => { await ev(`__P.v=${JSON.stringify(v)}; await run(8); await idle(); return 1`); await wait(250); writeFileSync(f, adb('exec-out', 'screencap', '-p')); console.log(f, v || 'today') }; await ev('await run(40)'); await snap(null, '.bench/look_a.png'); await snap(null, '.bench/look_b.png'); for (const [i, k] of K.entries()) await snap(k, `.bench/look_${i}.png`) }
     else {

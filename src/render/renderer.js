@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying, context, buffer, renderGroup, uniform, select, positionGeometry } from 'three/tsl'
-import { LIB, BRDF, PLAIN, FULL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
+import { LIB, BRDF, PLAIN, FULL, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
 import { Shade, reach } from './shade.js'
@@ -122,7 +122,9 @@ export class Renderer {
     this.shadowCam = new THREE.PerspectiveCamera(74, 1, .12, 30)
     const lib = wgsl(LIB), brdf = wgsl(BRDF), tex = { A: wrap(A, { repeat: true, mips: true, aniso: t.q > 0 ? 8 : 4 }), B: wrap(B, { repeat: true, mips: true, aniso: t.q > 1 ? 8 : 2 }) }
     tex.A = texture(tex.A); tex.B = texture(tex.B); const n3 = texture3D(wrap(this.noise, { repeat: true })), vx = texture3D(wrap(this.light.vox, { repeat: true })), sm = texture3D(wrap(this.shade.tex, { repeat: true })), sh = this.light.sh.map(s => texture3D(wrap(s, { half: true, repeat: true }))), fog = texture3D(wrap(this.light.fog, { half: true })), at = texture(atlas), sd = texture(this.shadowRT.texture)
-    const plain = wgslFn(this.surface(PLAIN), [gl, lib, brdf]), full = wgslFn(this.surface(FULL), [gl, lib, wgsl(SIGHTS), brdf])
+    const half = this.half = this.halves && dev.features.has('shader-f16'), small = wgsl(SMALL(half, half)) // 16-bit numbers in the surface shader. On a phone (Mali) it saves a third of the picture's time, on the Intel chip it costs some: so main.js turns it on for phones only, or by ?half=1 / ?half=0
+    if (half) { const g = small.generate; small.generate = function (b, ...a) { b.enableShaderF16(); return g.call(this, b, ...a) } }
+    const plain = wgslFn(this.surface(PLAIN), [gl, lib, small, brdf]), full = wgslFn(this.surface(FULL), [gl, lib, small, wgsl(SIGHTS), brdf])
     // Dirt, rust and moss come from a pattern that fills the whole ship. What stands still looks it up where it is; anything that can move keeps to the spot it had
     // when it was first seen (or userData.rest), or the stains would drift over it like the shadows of clouds. userData.fixed: never moves (rooms, water)
     const rest = uniform(new THREE.Vector4()).onObjectUpdate(({ object: o }, self) => { const u = o.userData, e = o.matrixWorld.elements; if (u.fixed) return self.value.set(0, 0, 0, 0); const p = u.rest ||= [e[12] + this.O[0], e[13] + this.O[1], e[14] + this.O[2]]; return self.value.set(p[0], p[1], p[2], 1) })
