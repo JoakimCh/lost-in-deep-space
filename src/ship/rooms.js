@@ -24,6 +24,7 @@ import './craft.js'
 import './mess.js'
 import { homes } from './bots.js'
 import { airways } from './vents.js'
+import './goods.js'
 import { guides } from './modern.js'
 import { litter } from './lair.js'
 import { innards, doorPlate, lightSwitch } from './innards.js'
@@ -50,7 +51,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, aquawall: .7, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
   closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
   shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], { pipes: 5, breaker: 2, tank: 1 }, {}],
-  storage: [TREAD, STEEL, ['sodium', 'cold'], { crates: 5, shelf: 4, lockers: 1 }, { crates: 3 }],
+  storage: [TREAD, STEEL, ['sodium', 'cold'], { crates: 3, shelf: 3, lockers: 1, sacks: 2, rolls: 1.5, tins: 2, tarp: 2 }, { crates: 3 }],
   duct: [GRATE, STEEL, ['cold'], {}, {}],
   fanroom: [GRATE, PANEL, ['cold', 'sodium'], { airbox: 3, breaker: 2, pipes: 2, terminal: 1.2, shelf: 1, lockers: .6 }, {}],
   utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], { machine: 5, pipes: 4, tank: 3, breaker: 2, water: 1, airbox: 3 }, { engine: 1, handler: 1.6 }],

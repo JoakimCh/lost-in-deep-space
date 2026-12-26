@@ -187,3 +187,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Turbine: `src/ship/turbine.js`. Aquariums without light are dry (`dry` in aqua.js), and their glass is left out: only what sticks to it is drawn. In big halls moss thins out above 1.8 m and on bare steel decks (`plate` in rooms.js).
 - Upholstery: `cushion` in `src/ship/cushion.js` (ridges, piping, hollow, tears), set the material first: FABRIC for cloth, CERAMIC `ex: 4` for vinyl. Turn the frame for a back. Never use slabs for anything stuffed.
 - Fan rooms: `src/ship/blower.js` (blower, motor, filters from white to black by `paint`), called from MIDDLE.
+- Store goods: `src/ship/goods.js` (sacks, rolls, tins, tarp), wall pieces for `storage`. Positions in `sides[s]` (doors) are measured along the wall inside `inWall(s)`, never in room coordinates: compare `u` with `h.u` of the same side.
+- A smooth cloth's `uv` runs 0-1 over the whole sheet: multiply it (about 3 per metre), or the weave is as coarse as a net.

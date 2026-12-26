@@ -4,7 +4,7 @@ import { M, curve, V } from './geo.js'
 import { text } from './signs.js'
 import { PROPS } from './props.js'
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, TIMBER } = M, WOOD = [1.35, 1, .65], O = { rust: .15, grow: .2 }, NEAT = { rust: .3, grow: .2 }, GAY = [[.85, .25, .15], [1.1, .8, .2], [.25, .5, .6], [.35, .55, .3], [1.15, 1.1, .95]]
-const ring = (R, n) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * 6.28318) * R, Math.sin(i / n * 6.28318) * R, 0])
+const TAU = 6.28318, ring = (R, n) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * 6.28318) * R, Math.sin(i / n * 6.28318) * R, 0])
 const spread = (half, step, most = 99) => { const n = Math.max(1, Math.min(most, Math.floor(half * 2 / step) + 1)); return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step) } // evenly along a line
 export function skin(g, P) { // a curved sheet through rows of points, seen from both sides
   const m = P[0].length, dir = (a, b) => { const n = V.cross(a, b), l = V.len(n); return l > 1e-9 ? V.mul(n, 1 / l) : 0 }, all = dir(V.sub(P.at(-1).at(-1), P[0].at(-1)), V.sub(P[0].at(-1), P[0][0])) || [0, 1, 0]; for (const s of [1, -1]) { const base = g.n
@@ -18,6 +18,10 @@ function boat(k, col) { // a rowing boat three metres long, keel at y = 0
 }
 const oar = (g, a, b) => { const d = V.norm(V.sub(b, a)), e = V.sub(b, V.mul(d, .5)); g.set(TIMBER, WOOD, O).cyl(a, b, .017, .017, 7).push().move(...V.mul(V.add(b, e), .5)).basis(...(f => [f[0], f[1], f[2]])(g.frame(d))).slab(-.065, -.008, -.25, .065, .008, .25, .004).pop() }
 const trestle = (g, x, w, h) => { g.set(TIMBER, WOOD, O).slab(x - .04, h - .08, -w, x + .04, h, w, .005); for (const s of [-1, 1]) for (const q of [-1, 1]) g.cyl([x + q * .2, 0, s * (w - .06)], [x, h - .04, s * (w - .1)], .022, .022, 6) }
+function tray(g, y) { // a pan pressed from one sheet: round corners, steeper at the back, a rolled edge
+  const at = (a, v, out) => { const t = Math.max(0, (v - .4) / .6), k = Math.min(1, v / .4), co = Math.cos(a), si = Math.sin(a), e = (Math.abs(co) ** 5 + Math.abs(si) ** 5) ** -.2, b = t ** .8; return [.03 + co * e * ((co < 0 ? .27 + .26 * b : .3 + .15 * b) * k + out), y + .02 + .29 * t ** 1.25 + (co < 0 ? .04 * t * co * co : 0) - out, si * e * ((.18 + .15 * b) * k + out)] }
+  g.sheet(28, 8, (u, v) => at(-u * TAU, v, 0)); g.sheet(28, 8, (u, v) => at(u * TAU, v, .004)); g.tube(Array.from({ length: 29 }, (_, i) => at(i / 28 * TAU, 1, .004)), .009, 5)
+}
 const KIND = {
   boats(k, A, B) {
     const { c, g, r } = k; let first = 1; for (const z of spread(B - .5, 1.75, 3)) for (const x of spread(A - 1.1, 3.5, 4)) { const col = r.pick(GAY), up = r.chance(.65); g.push().move(x + r.r(-.1, .1), 0, z)
@@ -50,7 +54,7 @@ const KIND = {
   },
   barrows(k, A, B) {
     const { c, g, r } = k; let first = 1; for (const z of spread(B - .5, 1.7, 3)) for (const x of spread(A - .5, 1.6, 6)) { const col = r.pick([[.35, .55, .3], [.85, .25, .15], [.7, .72, .7]]); g.push().move(x, 0, z).rotY(r.r(-.2, .2)); g.solid = false; const n = r.i(1, 3); g.set(TIMBER, WOOD, O); for (const s of [-1, 1]) g.cyl([-.62, .2, s * .1], [.85, .58, s * .3], .02, .02, 7); g.set(STEEL, [.7, .7, .7], NEAT); for (const s of [-1, 1]) g.tube([[.15, .4, s * .2], [.3, 0, s * .26], [.45, .47, s * .24]], .014, 6); g.push().move(-.6, .2, 0); g.set(RUBBER, [1, 1, 1], O).tube(ring(.17, 16), .035, 8); g.set(STEEL, [1, .4, .2], NEAT).cyl([0, 0, -.03], [0, 0, .03], .13, .13, 14); g.pop()
-      for (let i = 0; i < n; i++) { const y = .42 + i * .13, P = [[-.48, .34, .3], [-.32, .03, .2], [.3, .03, .2], [.52, .34, .34]]; g.set(PANEL, col, NEAT); skin(g, P.map(([a, b, w]) => [-1, -.5, 0, .5, 1].map(u => [a, y + (Math.abs(u) === 1 ? Math.max(b, .3) : b), u * w]))) } if (r.chance(.6)) { g.set(TIMBER, WOOD, O).cyl([-.3, .55, .05], [.75, 1.25, r.r(-.2, .2)], .016, .016, 7) } g.hit(0, .5, 0, 1.3, 1, .7); if (first) { first = 0; c.use('look', [0, .8, .3], { what: 'barrow', label: 'Wheelbarrows' }) } else if (r.chance(.4)) c.surf([0, .47 + (n - 1) * .13, 0]); g.solid = true; g.pop() } return ['WHEELBARROWS', 'FOR SOIL']
+      for (let i = 0; i < n; i++) { const y = .42 + i * .13; g.set(PANEL, col, NEAT); tray(g, y) } if (r.chance(.6)) { g.set(TIMBER, WOOD, O).cyl([-.3, .55, .05], [.75, 1.25, r.r(-.2, .2)], .016, .016, 7) } g.hit(0, .5, 0, 1.3, 1, .7); if (first) { first = 0; c.use('look', [0, .8, .3], { what: 'barrow', label: 'Wheelbarrows' }) } else if (r.chance(.4)) c.surf([0, .47 + (n - 1) * .13, 0]); g.solid = true; g.pop() } return ['WHEELBARROWS', 'FOR SOIL']
   },
   sheets(k, A, B) {
     const { c, g, r } = k; g.solid = true; let first = 1; for (const z of spread(B - .6, 1.8, 3)) for (const x of spread(A - .8, 2.1, 5)) { if (!first && r.chance(.15)) continue; const w = r.r(.55, .85), h = r.r(.85, 1.6), d = r.r(.4, .6); g.push().move(x + r.r(-.15, .15), 0, z).rotY(r.r(-.2, .2)); g.set(CERAMIC, [.78, .75, .66], { rust: 0, grow: .3 }); const P = []; const a = r.f() * 6, n = 28; for (let i = 0; i <= 6; i++) { const y = i === 6 ? h : i === 5 ? h * .985 : h * i / 5 * .97, s = i === 6 ? .02 : i === 5 ? .86 : 1.12 - i * .03, R = []; for (let j = 0; j <= n; j++) { const u = j / n * 6.28318, f = 1 + Math.sin(u * 9 + a) * .05 * (1 - i / 6), cx = Math.cos(u), sz = Math.sin(u), e = Math.max(Math.abs(cx), Math.abs(sz)) ** .75; R.push([cx / e * w * s * f, y, sz / e * d * s * f]) } P.push(R) } g.solid = false; skin(g, P.reverse()); g.hit(0, h / 2, 0, w * 2, h, d * 2); if (first) { first = 0; c.use('look', [0, h * .8, d + .1], { what: 'sheet', label: 'Something under a sheet' }) } g.pop() } g.solid = true; return ['HOUSEHOLD', 'KEEP COVERED']
