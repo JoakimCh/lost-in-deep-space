@@ -3,6 +3,7 @@ import { book } from './sketch.js'
 import { SIGNS } from './chalk.js'
 import { NEWS } from './news.js'
 import { TAPES } from './tapes.js'
+import { hours } from './death.js'
 const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
 export const ICON = {
   hand: I('<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2 6.500-5.500 6.500S7 18.500 5.300 15l-1.500-3a1.400 1.400 0 0 1 2.400-1.400L8 13"/>'),
@@ -23,6 +24,7 @@ const CSS = `
 #title .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}.btn{border:1px solid #6a6a5e;padding:11px 20px;min-height:44px;background:rgba(10,12,10,.55)}@media (hover:hover){.btn:hover{background:#d9d6c8;color:#111}}.btn.pri{background:#d9d6c8;color:#0b0c0a;border-color:#d9d6c8}.btn[disabled]{opacity:.4}
 #bar{height:2px;width:min(340px,70vw);background:#2a2c28}#bar i{display:block;height:100%;width:0;background:var(--ink)}#status{color:var(--dim)}select{font:inherit;background:#111310;color:var(--ink);border:1px solid #6a6a5e;padding:9px;min-height:44px}
 #dead{display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:max(5vh,env(safe-area-inset-top)) var(--pad) max(6vh,env(safe-area-inset-bottom));z-index:8;opacity:0;transition:opacity 1.6s;background:linear-gradient(rgba(3,4,3,.55),transparent 22%,transparent 62%,rgba(3,4,3,.8));text-shadow:0 1px 8px #000,0 0 2px #000}#dead.on{opacity:1}#dead b{display:block;font-size:40px;font-weight:600;line-height:1.1}#dead p{font-size:21px;line-height:1.35;max-width:34ch;margin:0 auto 8px;text-wrap:balance}#dead small{display:block;color:#c9c6b8}#dead .btn{margin-top:18px;text-shadow:none}.dying #hud{opacity:0;transition:opacity .4s;visibility:hidden}
+#goals{position:absolute;left:var(--pad);top:max(14px,env(safe-area-inset-top));display:grid;gap:8px;max-width:min(60vw,320px);text-shadow:0 1px 6px #000,0 0 2px #000}#goals div{display:flex;gap:10px;align-items:center;opacity:0;transform:translateX(-10px);transition:opacity .8s,transform .8s}#goals .on{opacity:1;transform:none}#goals i{flex:none;width:12px;height:12px;border:1.5px solid #d9d6c8;border-radius:2px;position:relative}#goals .done i::after{content:'';position:absolute;left:2px;top:-4px;width:5px;height:11px;border:solid var(--grn);border-width:0 2px 2px 0;transform:rotate(40deg)}#goals .done span{color:#b7b5a7;text-decoration:line-through;text-decoration-thickness:1px}
 #hud{pointer-events:none;z-index:3}#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;opacity:.35}#dot.on{opacity:.95;transform:scale(1.6)}
 #prompt{position:absolute;left:0;right:0;top:calc(50% + 26px);text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000}#prompt b{font-weight:600}#prompt small{display:block;color:#b7b5a7}
 #msg{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);width:min(90vw,54ch);text-align:center;font-size:17px;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;transition:opacity .8s;text-wrap:balance}#msg.on{opacity:1}
@@ -55,8 +57,9 @@ const $ = (t, a = {}, ...k) => { const e = document.createElement(t); for (const
 export const ITEMS = {
   tracker: ['Motion tracker', '', 0],
   tape: ['Tape', 'Somebody recorded this', 0], seeds: ['Packet of seeds', '', 0],
-  soup: ['Soup', 'Hot, and made by you', 'Eat'], tomato: ['Tomato', 'You grew this', 'Eat'], strawberry: ['Strawberry', 'You grew this. Smell it first', 'Eat'], bean: ['Beans', 'You grew this. Good raw', 'Eat'], radish: ['Radish', 'You grew this. It bites back', 'Eat'],
+  soup: ['Soup', 'Hot, and made by you', 'Eat'], tomato: ['Tomato', 'Red all the way round', 'Eat'], strawberry: ['Strawberry', 'Smell it first', 'Eat'], bean: ['Beans', 'Good raw', 'Eat'], radish: ['Radish', 'It bites back', 'Eat'],
   fuse: ['Fuse', 'Restores a power machine', 0], filter: ['Air filter', 'Restores an air scrubber', 0], gasket: ['Gasket', 'Restores a water pump', 0], coil: ['Heater coil', 'Restores a heat exchanger', 0],
+  crisp: ['Crispbread', 'Packed dry, stayed dry', 'Eat'], choc: ['Chocolate', 'White with age. Still chocolate', 'Eat'],
   can: ['Ration can', 'Decades old. Still sealed', 'Eat'], bottle: ['Water bottle', 'Clean enough', 'Drink'], meds: ['Med kit', 'Closes wounds, quiets the stomach', 'Use'], battery: ['Battery cell', 'Fills the lamp, or a tracker', 'Load the lamp'], rounds: ['Rounds', 'They fit every gun you have found, somehow', 0], pistol: ['Pistol', 'Slow and accurate', 0], smg: ['Submachine gun', 'Fast, loud and hungry', 0], crowbar: ['Crowbar', 'Opens what is stuck. Also breaks things', 0], fish: ['Blind carp', 'Raw. A hot plate would help', 'Eat raw'], grilled: ['Grilled carp', 'Better than you remember food', 'Eat'], rat: ['Rat', 'Raw. A hot plate would help', 'Eat raw'], cooked: ['Roast rat', 'Better than it should be', 'Eat'], algae: ['Algae', 'Green, wet and filling', 'Eat']
 }
 export class UI {
@@ -81,6 +84,9 @@ export class UI {
   target(t) { const k = t ? t.label + '|' + (t.sub || '') : ''; if (k === this.pk) return; this.pk = k; document.body.classList.toggle('aim', !!t); this.dot.classList.toggle('on', !!t); this.prompt.replaceChildren(...(t ? [$('b', {}, (this.touch ? '' : 'E  ') + t.label), ...(t.sub ? [$('small', {}, t.sub)] : [])] : [])) }
   dead({ time, text, note, again }) { // over the picture, never hiding it
     const b = $('button', { className: 'btn pri', onclick: () => { b.disabled = true; b.textContent = 'Waking'; again() } }, 'Wake up again'), d = $('div', { id: 'dead', className: 'full', role: 'dialog', ariaLabel: 'You died' }, $('div', {}, $('b', {}, time), $('small', {}, 'survived')), $('div', {}, $('p', {}, text), $('small', {}, note), b)); document.body.append(d); setTimeout(() => { d.classList.add('on'); b.focus() }, 900)
+  }
+  goal(text, done) { // a line in the corner that goes away by itself. Several wait in line under each other
+    const b = this.gl ||= (() => { const e = $('div', { id: 'goals', ariaLive: 'polite' }); this.hud.append(e); return e })(), e = $('div', { className: done ? 'done' : '' }, $('i'), $('span', {}, text)); b.append(e); setTimeout(() => e.classList.add('on'), 40); setTimeout(() => e.classList.remove('on'), done ? 5200 : 7500); setTimeout(() => e.remove(), done ? 6200 : 8500)
   }
   vitals(v) { // out of sight until one of them matters, or something you did just changed it
     const now = performance.now(); for (const k in this.bars) { const B = this.bars[k], [d, u] = B, x = Math.round(v[k] ?? 100); if (B.x === undefined) B.x = x; if (Math.abs(x - B.x) > 2) B.t = now + 5000; if (B.x !== x) { B.x = x; u.style.width = x + '%'; d.classList.toggle('low', x < 25) } else if (!u.style.width) u.style.width = x + '%'; const on = x < 45 || now < (B.t || 0) && x < 99; if (B.on !== on) { B.on = on; d.classList.toggle('off', !on) } } }
@@ -109,6 +115,7 @@ export class UI {
     if (s.tapes?.length) { l.append($('h3', {}, 'Tapes')); const bs = []; for (const i of s.tapes) { const on = () => g.tape && !g.tape.dead && g.tape.i === i, B = $('button', { className: 'btn', onclick: () => { g.playTape(i); for (const f of bs) f() } }); bs.push(() => { B.textContent = on() ? 'Stop' : 'Play' }); bs.at(-1)(); l.append($('div', { className: 'it' }, $('span', {}, TAPES[i].name), $('small', {}, TAPES[i].by), B)) } }
     const sd = Object.entries(s.seeds || {}).filter(e => e[1] > 0); if (sd.length) l.append($('h3', {}, 'Seeds'), ...sd.map(([k, n]) => $('div', { className: 'it' }, $('span', {}, `${SEEDS[k].name}  × ${n}`), $('small', {}, 'For a box of earth and a little water'))))
     const bars = (list, v) => list.map(([k, n]) => $('div', { className: 'sys' }, n, $('i', {}, $('u', { style: `width:${v[k]}%` + (v[k] < 25 ? ';background:var(--rust)' : '') })), Math.round(v[k]) + '%'))
+    { const O = g.goals.open; if (O.length) r.append($('h3', {}, 'On your mind'), ...O.map(t => $('div', { className: 'it' }, $('span', {}, t)))) }
     r.append($('h3', {}, 'You'), ...bars([['health', 'Health'], ['food', 'Food'], ['water', 'Water'], ['warmth', 'Warmth'], ['rest', 'Rest'], ['lamp', 'Lamp']], s), $('h3', {}, 'The ship, as far as you can tell'), ...bars([['power', 'Power'], ['air', 'Air'], ['water', 'Water'], ['heat', 'Heat']], s.ship), $('p', { style: 'color:#a3a295' }, `Alive for ${hours(s.played)}. Day ${1 + Math.floor(s.hours / 24)}. ${s.seen} rooms seen, ${(s.dist / 1000).toFixed(1)} km walked.`)); this.panel('Your bag', b, done)
   }
   page(img, at) { this.pg?.remove(); const p = this.pg = $('img', { id: 'page', src: img, alt: /^Four/.test(at) ? at : 'Pencil drawing. ' + at }); this.hud.append(p); setTimeout(() => p.classList.add('on'), 60); setTimeout(() => p.classList.remove('on'), 5200); setTimeout(() => p.remove(), 6400) }

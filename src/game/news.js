@@ -1,5 +1,10 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [201, 'The bag opens again', 'It had stopped opening in builds 199 and 200. Seed packets, tapes and the tracker also no longer lie about with a mug on top of them'],
+  [201, 'Something on his mind', 'Short aims show in the corner when they come up and when they are done: something to defend yourself with, something to drink, get warm. Afterwards they are listed in the bag'],
+  [201, 'Eating what grows', 'Strawberries, beans, radishes and tomatoes grow wild in the grow bays, gardens, the great garden and some corridor planters. What you pick grows back. Crispbread and chocolate turn up in desks, cabins and mess halls'],
+  [201, 'Drinking what there is', 'One water dispenser in three is dead. Taps work, and so do toilets, if you are thirsty enough'],
+  [201, 'Getting warm', 'Black water leaves his clothes wet, and he stays cold until they dry. A hot plate that is switched on, or a fire, is by far the quickest. Cabins, lounges and galleys warm him slowly'],
   [200, 'Swimming, and drowning', 'Some of the lowest bilges are flooded to over his head. He swims where he looks, crouch takes him down, jump takes him up, and to get to the next room he has to dive under the door. Half a minute of breath. It works in the baths too: crouch. Deep water in the test panel'],
   [199, 'Death is real', 'When he dies, that life is over. You see where he lies, what killed him and how long he lasted, and then he wakes again: the same ship, untouched, but in another suspension bay. There are eight, far apart. Hunger, thirst, cold water, freezers, bad air and everything with teeth can do it'],
   [198, 'Small glows keep their light', 'Glowing plants and screens no longer lose their light to the ceiling lamps, or snap on as you come near. How many lights there are is yours to choose: Settings, Lights'],

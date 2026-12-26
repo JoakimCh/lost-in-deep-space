@@ -37,9 +37,9 @@ function stack(k, z) { // two bookshelves back to back
 }
 
 // A seed box with room for one plant; what grows in it is drawn by game/grow.js. y: what it stands on
-export function seedbox(c, x, y, z) {
+export function seedbox(c, x, y, z, wild) {
   const { g } = c, o = { rust: 0, grow: 0 }; g.set(TIMBER, [1.2, 1, .75], o).slab(-.18 + x, y, -.12 + z, .18 + x, y + .115, -.105 + z, .003).slab(-.18 + x, y, .105 + z, .18 + x, y + .115, .12 + z, .003).slab(-.18 + x, y, -.105 + z, -.165 + x, y + .115, .105 + z, .003).slab(.165 + x, y, -.105 + z, .18 + x, y + .115, .105 + z, .003)
-  g.set(M.DIRT, [.6, .5, .42], o).slab(-.166 + x, y + .005, -.106 + z, .166 + x, y + .09, .106 + z, .004); c.use('plot', [x, y + .09, z], { f: [0, 0, -1] })
+  g.set(M.DIRT, [.6, .5, .42], o).slab(-.166 + x, y + .005, -.106 + z, .166 + x, y + .09, .106 + z, .004); c.use('plot', [x, y + .09, z], { f: [0, 0, -1], ...wild && { wild } })
 }
 
 // The cabin he has made his own: h = [tapes, diaries finished, loose notes, nights slept here]. It fills up as the game goes on.
@@ -106,7 +106,7 @@ export const MIDDLE = {
   },
   hydro(k, A, B) { // the potting bench: three boxes under a lamp, and everything one needs to begin again
     const { c, g, r, H } = k, a = .95; if (A > 3) { farm(k, -A + 2.95, A, B); g.push().move(-A + .95, 0, 0).rotY(Math.PI / 2); this.hydro(k, 0, 0); g.pop(); return } const on = c.lampState(.9); g.set(TIMBER, [1.4, 1.15, .85], { rust: 0, grow: .3 }); for (let i = 0; i < 4; i++) g.slab(-a, .8, -.36 + i * .182, a, .835, -.186 + i * .182, .006); g.slab(-a + .1, .22, -.28, a - .1, .245, .28, .006); legs(g, a - .07, .3, .8, [.85, .95, .85]); g.hit(0, .42, 0, a * 2, .84, .74); g.solid = false
-    for (const x of [-.6, -.12, .36]) seedbox(c, x, .835, -.05)
+    for (const x of [-.6, -.12, .36]) seedbox(c, x, .835, -.05, x > 0 && ['strawberry', 'tomato', 'bean', 'strawberry'][hash(c.seed, 342) % 4]) // the last one has something in it already
     g.set(STEEL, DARK, O); for (const x of [-.85, .62]) g.cyl([x, .83, -.3], [x, 1.62, -.3], .012, .012, 7).cyl([x, 1.62, -.3], [x, 1.62, .0], .012, .012, 7); g.set(PANEL, [.9, .92, .85], { rust: .2 }).slab(-.92, 1.6, -.1, .69, 1.66, .06, .012); g.set(LAMP, on ? [1, .8, .62] : [.08, .075, .07], { ex: on }).cyl([-.86, 1.592, -.02], [.63, 1.592, -.02], .014, .014, 8); g.set(RUBBER, [1, 1, 1]).cyl([-.1, 1.66, -.02], [-.1, H, -.02], .006, .006, 5, false); if (on) c.lamp([-.12, 1.52, .12], [1.5, 1.2, .85], on, 5)
     const pot = (x, y, z, q) => g.set(CERAMIC, [.8, .38, .24], { rust: 0, grow: .2 }).lathe(x, y, z, [[0, 0], [q * .7, 0], [q, q * 1.5], [q * 1.06, q * 1.5], [q * 1.06, q * 1.75], [q * .9, q * 1.75], [q * .85, q * 1.4], [0, q * 1.3]], 16); for (let i = 0; i < 3; i++) pot(-.6 + i * .22 + r.r(-.02, .02), .245, r.r(-.08, .08), .075); g.set(M.DIRT, [.8, .7, .6], { rust: 0 }).blob(.45, .33, 0, .2, .11, .16, 12, .12)
     g.push().move(.76, .835, .12).rotY(-.5); g.set(STEEL, [1.2, 1.35, 1.25], { rust: .35, grow: 0 }).lathe(0, 0, 0, [[0, 0], [.075, 0], [.075, .15], [.05, .17], [.05, .165], [.07, .145], [.07, .01], [0, .01]], 18).tube(curve([[.07, .03, 0], [.13, .08, 0], [.17, .19, 0]], 8), .011, 7).tube(curve([[-.05, .165, 0], [-.05, .25, 0], [-.13, .2, 0], [-.074, .05, 0]], 12), .007, 6).lathe(.17, .185, 0, [[.01, 0], [.026, .02], [0, .022]], 10); g.pop(); g.solid = true; c.surf([.7, .84, .28]); c.surf([-.8, .84, .27])
