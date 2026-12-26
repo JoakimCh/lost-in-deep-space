@@ -1,5 +1,6 @@
 // Places for waiting: the tram platform and the telephone exchange. Own random stream, given in as r.
 import { M, curve } from './geo.js'
+import { Rng, hash } from './core.js'
 import { PROPS, cable } from './props.js'
 import { shell, suitcase } from './seats.js'
 import { text } from './signs.js'
@@ -35,6 +36,20 @@ export function platform({ c, g, r, H, on, lines, col, clean }, W, z0) { // z0: 
   }
 }
 
+// The side the operator never saw: a frame with panels in it, and one of them off for whoever mended it last. Seen from the back, z outwards from it
+function behind(c, g, r) {
+  const wood = [1.2, .75, .48], WIRE = [[.7, .12, .08], [.12, .35, .2], [.75, .55, .15], [.7, .68, .6], [.12, .2, .5]], off = r.i(0, 2), X = i => -1.09 + i * .7267
+  for (const [y0, y1] of [[.8, 1.7], [.03, .73]]) { g.set(TIMBER, wood, NEAT); for (const y of [y0, y1 - .07]) g.slab(-1.13, y, 0, 1.13, y + .07, .022, .004); for (let i = 0; i <= 3; i++) g.slab(X(i) - .035, y0 + .07, 0, X(i) + .035, y1 - .07, .022, .004)
+    for (let i = 0; i < 3; i++) { const a = X(i) + .035, b = X(i + 1) - .035, top = y0 > .5; if (top && i === off) continue; g.set(TIMBER, wood.map(v => v * .82), NEAT).slab(a + .02, y0 + .09, 0, b - .02, y1 - .09, .012, .006)
+      if (top) { g.set(CERAMIC, [.02, .02, .02], { rust: 0, grow: 0, ex: 2 }); for (let j = 0; j < 7; j++) g.slab(a + .12, y1 - .2 - j * .035, .012, b - .12, y1 - .188 - j * .035, .0135, 0) } // slots for the warm air
+      g.set(CERAMIC, [.66, .5, .24], { rust: .1, ex: 4 }); for (const x of [a + .045, b - .045]) for (const y of [y0 + .115, y1 - .115]) g.cyl([x, y, .012], [x, y, .016], .008, .008, 8) } }
+  const a = X(off) + .035, b = X(off + 1) - .035, w = b - a; g.set(CERAMIC, [.05, .045, .04], { rust: 0, ex: 4 }).slab(a, .87, .001, b, 1.63, .004, 0) // what it hid: rows of relays, and a wire from every one of them
+  for (let j = 0; j < 4; j++) { const y = 1.52 - j * .13; g.set(STEEL, [1.2, 1.2, 1.2], NEAT).slab(a + .01, y - .045, .004, b - .01, y - .038, .02, 0); for (let i = 0; i < 9; i++) { const x = a + .05 + i * (w - .1) / 8; if (r.f() < .06) continue; g.set(CERAMIC, r.f() < .12 ? [.6, .3, .1] : [.62, .6, .52], { rust: .15, ex: 4 }).slab(x - .021, y - .036, .004, x + .021, y + .036, .034, .003); g.set(CERAMIC, [.62, .32, .12], { rust: 0, ex: 4 }).cyl([x, y - .012, .034], [x, y + .022, .034], .009, .009, 8) } }
+  for (let i = 0; i < 12; i++) { const x = a + .04 + i * (w - .08) / 11, m = (a + b) / 2 + (i - 5.5) * .009; g.set(RUBBER, WIRE[i % 5].map(v => v * 3), { rust: 0, grow: .1 }).tube(curve([[x, 1.09, .012], [x + (m - x) * .3, 1.0, .03], [m, .93, .034], [m, .87, .02]], 7), .0045, 5) }
+  g.set(CERAMIC, [.1, .1, .1], { rust: 0, ex: 4 }).slab((a + b) / 2 - .075, .925, .012, (a + b) / 2 + .075, .945, .044, .003) // and the strap that keeps them together
+  const side = off === 0 ? 1 : -1, px = off === 1 ? X(1) - .36 : (a + b) / 2 + side * .5; g.push().move(px, .02, .2).rotX(-.2).set(TIMBER, wood.map(v => v * .82), NEAT).slab(-.31, 0, -.012, .31, .74, .004, .006).pop() // the panel itself, against the desk
+  g.set(CERAMIC, [.13, .13, .13], { rust: .3, ex: 4 }).cyl([1.0, .02, .05], [1.0, .74, .05], .024, .024, 12).cyl([1.0, .02, .05], [1.0, .035, .05], .05, .05, 14) // the trunk that comes up through the deck
+}
 export function switchboard({ c, g, r }, W, D) { // one operator's place, cords still in their sockets
   g.push().move(W / 2, 0, D / 2).rotY(W >= D ? 0 : Math.PI / 2); g.set(TIMBER, [1.35, .85, .55], NEAT).slab(-1.15, 0, -.5, 1.15, .74, -.06, .02).slab(-1.2, .74, -.52, 1.2, .78, .42, .012).slab(-1.15, .78, -.5, 1.15, 1.72, -.2, .02); for (const x of [-1.12, 1.06]) g.slab(x, 0, -.1, x + .06, .74, .38, .008); g.set(PANEL, [.13, .13, .14], NEAT).slab(-1.05, .86, -.2, 1.05, 1.64, -.185, .004); g.hit(0, .87, -.35, 2.35, 1.74, .32); g.hit(0, .4, -.04, 2.4, .8, .92)
   g.solid = false; const P = (i, j) => [-.95 + i * .126, 1.56 - j * .105, -.182]; for (let j = 0; j < 6; j++) for (let i = 0; i < 16; i++) { const p = P(i, j); g.set(STEEL, [1.7, 1.35, .75], NEAT).cyl(p, [p[0], p[1], p[2] + .006], .017, .015, 8, true); g.set(CERAMIC, [.03, .03, .03], NEAT).cyl([p[0], p[1], p[2] + .006], [p[0], p[1], p[2] + .0065], .008, .008, 6) }
@@ -42,5 +57,6 @@ export function switchboard({ c, g, r }, W, D) { // one operator's place, cords 
   for (let i = 0; i < 16; i++) { const lit = i === 5 || r.chance(.08); g.set(GLOW, lit ? [1.2, .55, .1] : [.07, .06, .05], { ex: 1, rust: 0 }).cyl([P(i, 0)[0], .92, -.183], [P(i, 0)[0], .92, -.174], .011, .011, 7) }
   g.set(STEEL, [1.4, 1.4, 1.4], NEAT).tube(curve([[.55, .83, .2], [.56, .93, .18], [.64, .99, .17], [.72, .93, .18], [.73, .83, .2]], 11), .008, 6); g.set(RUBBER, [1.5, 1.5, 1.5], { rust: 0 }).cyl([.54, .82, .2], [.565, .82, .2], .038, .038, 14).cyl([.715, .82, .2], [.74, .82, .2], .038, .038, 14); g.set(PAPER, [1, .95, .78], { rust: 0 }).push().move(-.5, .783, .24).rotY(.12).box(0, 0, 0, .4, .012, .27, .003).pop()
   g.set(CERAMIC, [1.2, 1.1, .9], NEAT).lathe(-.92, .78, .28, [[0, 0], [.036, 0], [.04, .085], [.035, .085], [.031, .01], [0, .01]], 14); g.set(STEEL, [.5, .42, .3], NEAT).cyl([.98, .78, .05], [.98, 1.12, .05], .012, .012, 8).cyl([.98, .78, .05], [.98, .795, .05], .07, .07, 16); g.set(PANEL, [.15, .4, .28], NEAT).lathe(.98, 1.1, .05, [[.11, 0], [.07, .09], [0, .1]], 18); g.set(LAMP, [1, .8, .5], { ex: 1 }).blob(.98, 1.11, .05, .035, .03, .035, 10, 0); c.lamp([.7, 1.25, .5], [1.3, .9, .5], 1, 5); g.solid = true
+  { const q = new Rng(hash(c.seed, 367)), was = [c.r, g.rng, g.solid]; c.r = g.rng = q; g.solid = false; g.push().move(0, 0, -.5).rotY(Math.PI); behind(c, g, q); g.pop(); [c.r, g.rng, g.solid] = was }
   PROPS.chair({ ...c, g, r }, 0, .95); c.surf([.2, .785, .3]); c.use('look', [0, 1.2, -.1], { what: 'switchboard', label: 'The switchboard' }); g.pop()
 }

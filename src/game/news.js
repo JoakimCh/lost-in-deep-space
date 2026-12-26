@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [228, 'The lit column', 'In rooms with a tall tank of blue water one can see into it now: weed, stones, and something pale that goes slowly round'],
+  [228, 'Outside the viewports', 'The parts of the ship that stick out past the windows have plates, seams, rust and a few lit panes'],
+  [228, 'The telephone exchange', 'The switchboard has a proper back, with one panel off and the relays showing'],
   [227, 'Behind torn walls', 'What shows behind a missing panel suits the room now: insulation in cabins, water pipes in kitchens and washrooms, bare ribs in stores. The racks of modules are left to rooms full of machines, with a few in corridors'],
   [227, 'New robots', 'The floor scrubber is low and flat, and the watering robot has lost its straw hat: clean white machines with sensors. The tall one pulls its neck and arm in to get through its hatch, and stretches up again when it is out'],
   [226, 'The clockmaker\'s table', 'The clock room has a table where somebody mended them: a clock in pieces, a lamp, a chair pushed back. He can put it together, a wheel at a time'],
