@@ -52,8 +52,12 @@ export class Parts {
   }
   gulp(p, n, L) { const g = this.game, s = g.save; s.water = Math.min(100, s.water + n); g.tally('drunk'); g.audio.noise(p, .12, .5, 900, 1.2, 'bandpass', .2, .06, 500); g.ui.say(L[g.save.tally.drunk % L.length], 4) }
   bowl(q, p) { // the water in the bowl is there whether the pumps run or not, for two good mouthfuls until it is flushed
-    const g = this.game, s = g.save, left = q.left ?? 2, go = !q.used && g.body.toilet(q, p); if (go) return go; if (s.water > 60 || !left) return { label: 'Flush', f: () => { this.use(...this.partOf(q)); if (s.ship.water >= 4) { q.left = 2; q.used = 0 } } }
+    const g = this.game, s = g.save, left = q.left ?? 2, go = (!q.used || s.pee > 30) && g.body.toilet(q, p); if (go) return go; if (s.water > 60 || !left) return { label: 'Flush', f: () => { this.use(...this.partOf(q)); if (s.ship.water >= 4) { q.left = 2; q.used = 0 } } }
     return { label: 'Drink from the toilet', sub: left > 1 ? 'It is water. More or less' : 'There is a little left', f: () => { q.left = left - 1; const n = g.tally('toilet'); g.body.ate('toilet'); this.gulp(p, 34, [n === 1 ? 'You look at it for a long time. Then you kneel.' : 'You no longer look at it first.', 'Cool, clear, and never to be spoken of.', 'You have had worse. You cannot think of when.', 'The lid falls on your head. Fair enough.']) } }
+  }
+  lid(q, p) { // up it goes, before he aims. Returns what there is to hit (stream.js)
+    const [d, i] = this.partOf(q), j = d.parts.findIndex((o, k) => o.name === 'lid' && k > i && Math.hypot(o.p[0] - q.p[0], o.p[2] - q.p[2]) < .3); if (j >= 0 && !this.open(d, j)) { const a = this.lift(d, j); a.s = a.s ? 0 : 1; this.st.set(d.id + ':' + j, a.s); setTimeout(() => this.game.audio.clunk(p), 350) }
+    return { k: 'bowl', q, r: .165, at: [p[0] + q.mv[0], d.org[1] + q.p[1] - .2, p[2] + q.mv[2]] }
   }
   partOf(q) { for (const d of this.w.rooms.values()) { const i = d.parts.indexOf(q); if (i >= 0) return [d, i] } return [this.w.rooms.get(this.w.cur.id), 0] }
   surprise(d, i, q, p) { // once in a while something was living in there
