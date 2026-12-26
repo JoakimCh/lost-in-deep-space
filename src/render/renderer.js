@@ -5,6 +5,7 @@ import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
 import { Shade, reach } from './shade.js'
 import { FarMemory } from './farmemory.js'
+import { Glow } from './glow.js'
 import { wrap } from './gpu.js'
 import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
 import { drawAtlas } from './atlas.js'
@@ -119,7 +120,7 @@ export class Renderer {
     const T = x => texture(x.texture), s0 = T(this.rt), v = (x, y) => new THREE.Vector2(x, y), UV = uv(); const U2 = (x, y) => vec4(x, y, 0, 0).xy
     this.qDown1 = quad(DOWN, { t: s0, s: sampler(s0), uv: UV, k: float(1) }); const b1 = T(this.b1), b1b = T(this.b1b), b2 = T(this.b2), b2b = T(this.b2b)
     this.qH1 = quad(BLUR, { t: b1, s: sampler(b1), uv: UV, d: U2(1, 0) }); this.qV1 = quad(BLUR, { t: b1b, s: sampler(b1b), uv: UV, d: U2(0, 1) }); this.qDown2 = quad(DOWN, { t: b1, s: sampler(b1), uv: UV, k: float(0) }); this.qH2 = quad(BLUR, { t: b2, s: sampler(b2), uv: UV, d: U2(1, 0) }); this.qV2 = quad(BLUR, { t: b2b, s: sampler(b2b), uv: UV, d: U2(0, 1) })
-    this.lumRT = rt(16, 8); this.qLum = quad(METER, { t: s0, s: sampler(s0), uv: UV })
+    this.glow = new Glow(r, this.dev, { HDR, DOWN, BLUR }); this.lumRT = rt(16, 8); this.qLum = quad(METER, { t: s0, s: sampler(s0), uv: UV })
     const F = this.far.tex.map(x => texture(wrap(x, { half: true }))); this.qFin = quad(FINAL, { t: s0, s: sampler(s0), b1, b2, state0, f0: F[0], f1: F[1], fog, fs: sampler(fog), uv0: UV }, [gl, lib, wgsl(RECALL)]); this.kit = { quad, b1, b2, state0, F, fog, inc: [gl, lib, wgsl(RECALL)] }
     this.flash = { on: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), power: 0 }; this.bounce = { p: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0), i: 0 }
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(72, 1, .04, 260); this.env = { fog: .028, amb: .0015, exposure: 1.5, sky: [0, 0, 0], power: 1, desat: 0, fade: 0, walker: [0, 0, 0, 0] }; this.time = 0; this.frame = 0; this.resize()
@@ -159,6 +160,7 @@ export class Renderer {
     r.setClearColor(0x000000, 0)
     if (this.flash.power > 0) { this.scene.overrideMaterial = this.shadowMat; r.setClearColor(0xffffff, 1); r.setRenderTarget(this.shadowRT); this.preShadow?.(); this.preLamp?.(this.shadowCam); this.pipe.lamp = true; r.render(this.scene, this.shadowCam); this.pipe.lamp = false; this.postShadow?.(); this.scene.overrideMaterial = null; r.setClearColor(0x000000, 0) }
     r.setRenderTarget(this.rt); this.pipe.on = true; r.render(this.scene, this.camera); this.pipe.on = false
-    put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2); if (this.frame % 20 === 0 && !this.metering) { put(this.lumRT, this.qLum); this.metering = true; this.meter() } put(this.out || null, this.qFin)
+    if (this.glow) this.glow.run(this.rt, this.b1, this.b1b, this.b2, this.b2b); else { put(this.b1, this.qDown1); put(this.b1b, this.qH1); put(this.b1, this.qV1); put(this.b2, this.qDown2); put(this.b2b, this.qH2); put(this.b2, this.qV2) }
+    if (this.frame % 20 === 0 && !this.metering) { put(this.lumRT, this.qLum); this.metering = true; this.meter() } put(this.out || null, this.qFin)
   }
 }
