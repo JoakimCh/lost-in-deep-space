@@ -3,6 +3,7 @@ import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
 import { mosaic } from './mosaic.js'
+import { flags, records, pace } from './swim.js'
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER, TILE, WATER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .24 }, CHROME = [1.6, 1.65, 1.7]
 export const EDGE = 1.14, FULL = .98 // height of the poolside, and of the water
 export const BATH = {
@@ -34,6 +35,8 @@ export const BATH = {
     // white ribs across, long lamps between them
     g.solid = false; const m = Math.max(3, Math.round(L * 2 / 3)), top = H - .1, wall = (long ? Z : X) - T; { // the picture, between the cabins and the ribs
       const s = new Rng(hash(room.seed, 313)).chance(.5) ? 1 : -1, y = 2.8, len = Math.min(9.4, (long ? W : D) - T * 2 - 1.4), h = Math.min(3.1, top - 2.75 - y); if (h > 1.6) { g.push().move(...P(0, y, s * (wall - .02))).rotY(long ? (s > 0 ? Math.PI : 0) : -s * Math.PI / 2); mosaic(g, room.seed, len, h); g.hit(0, h / 2, .08, len + .2, h + .2, .16); c.keep = [g.aabb(0, h / 2, .03, len + .2, h + .2, .1)]; c.use('look', [0, -1.2, .1], { what: 'mosaic', label: 'The picture on the wall', f: [0, 0, 1], hw: 2 }); g.pop() }
+      if (len > 5.4 && top - y > 2.9) { g.push().move(...P(0, y + 1.25, -s * (wall - .02))).rotY(long ? (s > 0 ? 0 : Math.PI) : s * Math.PI / 2); g.push().move(-.65, 0, 0); records(g, room.seed); g.pop(); g.push().move(1.95, .35, 0); pace(g, room.seed); g.pop(); (c.keep ||= []).push(g.aabb(-.02, 0, .03, 5.1, 2.3, .1)); c.use('look', [-.65, -2.6, .1], { what: 'records', label: 'The records', f: [0, 0, 1], hw: 1.6 }); g.pop() } // facing the picture
+      if (L > 2.4) for (const q of [-1, 1]) flags(g, room.seed, P, q * (L - 1.2), S + e - .1, EDGE, EDGE + 1.85)
     } for (let j = 0; j < m; j++) { const l = (j - (m - 1) / 2) * ((L + e) * 2 / m), hw = S + e + .9; g.set(CERAMIC, [.95, .95, .92], { ...O, ex: 4 }); g.tube(curve([P(l, top - 2.4, -wall), P(l, top - 1.1, -wall + .35), P(l, top - .25, -hw * .55), P(l, top, 0), P(l, top - .25, hw * .55), P(l, top - 1.1, wall - .35), P(l, top - 2.4, wall)], 26), .1, 8); for (const q of [-1, 1]) { const a = P(l - .17, top - 2.62, q * (wall - .03)), b = P(l + .17, top - 2.2, q * (wall + .02)); g.slab(Math.min(a[0], b[0]), a[1], Math.min(a[2], b[2]), Math.max(a[0], b[0]), b[1], Math.max(a[2], b[2]), .008) } const s = c.lampState(st === 1 ? .45 : .75); for (const q of [-1, 1]) { g.set(LAMP, s ? [1, .93, .78] : [.09, .09, .09], { ex: s, rust: 0, grow: 0 }); g.tube([P(l + .7, top - .75, q * hw * .4 - .8), P(l + .7, top - .75, q * hw * .4 + .8)], .055, 10); g.set(STEEL, [.6, .6, .6], NEAT); for (const z of [-.6, .6]) g.cyl(P(l + .7, top - .7, q * hw * .4 + z), P(l + .7, H, q * hw * .4 + z), .006, .006, 5, false) } if (s) c.lamp(P(l + .7, top - 1.1, 0), [2.1, 1.9, 1.5], s, 13) } g.solid = true
   }
 }

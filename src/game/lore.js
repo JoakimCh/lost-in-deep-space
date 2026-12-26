@@ -199,6 +199,7 @@ export const LOOKS = {
   planner: ['One card for every person, a colour for every trade. The last week is filled in as neatly as the others.', 'Someone has swapped two cards so that they share a watch.', 'You look for your own name. You do not know which colour you would be.'],
   typist: ['The sentence stops at the end of a line. The bell has rung, and nobody has pushed the carriage back.', 'You press a key. It still jumps.', 'The ribbon is dry, but the letters show as dents in the paper.'],
   pegs: ['One of the coats still has a button in its pocket, and a length of thread.', 'Six hooks. The board is worn pale under two of them.', 'You move a sleeve aside and let it fall back.'],
+  records: ['The four hundred has been painted over three times. Always by the same hand, always a little faster.', 'The bottom row is in a different paint, and lower than a grown-up would hang it.'],
   jigsaw: ['A house on a hill, with weather. Nobody aboard had seen either. Seven pieces short of finished.', 'They did the edges first. Everybody does the edges first.'],
   den: ['Two chairs and the good blanket. There is room inside for one and a half people.', 'No grown-ups, by the look of the entrance.'],
   changing: ['Folded, with the shoes set side by side beneath. Somebody meant to be five minutes.', 'The clothes are dry and quite stiff. There is a comb in the pocket.'],
