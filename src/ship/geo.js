@@ -146,7 +146,7 @@ export class Geo {
   paint(from, f) { for (let i = from; i < this.n; i++) { const t = f(this.uv[i * 2], this.uv[i * 2 + 1]); for (let q = 0; q < 3; q++) this.col[i * 4 + q] = Math.max(0, Math.min(255, t[q] * 63.75)) } return this } // a colour for every corner of a sheet, from its own u and v
   laid(from, k = 1) { for (let i = from; i < this.n; i++) { this.uv[i * 2] = this.pos[i * 3] * k; this.uv[i * 2 + 1] = this.pos[i * 3 + 2] * k } return this } // the pattern straight down from above: for round and lying sheets, whose own runs in rings
   frame(d) { d = V.norm(d); const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], x = V.norm(V.cross(a, d)); return [x, V.cross(d, x), d] }
-  few(seg, r) { return this.low ? Math.min(seg, r < .006 ? 3 : r < .013 ? 4 : r < .03 ? 5 : r < .08 ? 8 : r < .2 ? 12 : 99) : seg }
+  few(seg, r) { return this.low ? Math.min(seg, r < .006 ? 3 : r < .013 ? 4 : r < .03 ? 5 : r < .05 ? 8 : r < .08 ? 11 : r < .2 ? 14 : 99) : seg }
   cyl(p, q, r0, r1 = r0, seg = 14, caps = true) {
     seg = this.few(seg, Math.max(r0, r1)); if (this.low && r0 < .012 && r1 < .012) caps = false
     const [X, Y, Z] = this.frame(V.sub(q, p)), L = V.len(V.sub(q, p)), o = this.rng ? this.rng.f() * 5 : 0, base = this.n

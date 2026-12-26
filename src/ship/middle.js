@@ -1,5 +1,6 @@
 // What stands in the middle of ordinary rooms. Origin at the centre of the floor, x along the longer side. A: half the usable length, B: half the usable
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
+import { globe } from './home.js'
 import { helmet } from './shops.js'
 import { bedding, folded } from './bedding.js'
 import { slabtable } from './pile.js'
@@ -82,7 +83,7 @@ export const MIDDLE = {
     const { c, g, r } = k, side = Math.abs(Math.sin(k.front)) > .5, U = side ? B : A, V = side ? A : B; g.push().rotY(k.front); const nx = Math.max(1, Math.floor((U * 2 + 1.5) / 2.8)), nz = Math.max(1, Math.floor((V * 2 - .4) / 1.6)); g.solid = true
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if (r.chance(.07)) continue; g.push().move((i - (nx - 1) / 2) * 2.8, 0, -V + 1.75 + j * 1.6).rotY(r.r(-.05, .05) * (r.chance(.15) ? 7 : 1)); PROPS.schooldesk(c); g.pop() }
     const x = r.pick([-1, 1]) * Math.min(1.1, U * .5); g.push().move(x, 0, -V + .1); g.set(TIMBER, [1.25, 1, .72], { rust: .3, grow: .14 }).slab(-.75, .72, -.36, .75, .76, .36, .012).slab(-.72, .2, .3, .72, .72, .33, .008); for (const q of [-.72, .68]) g.slab(q, 0, -.33, q + .04, .72, .33, .008); g.hit(0, .38, 0, 1.5, .76, .72)
-    g.solid = false; g.set(STEEL, [1.6, 1.2, .7], O).cyl([-.48, .76, 0], [-.48, .775, 0], .1, .09, 18).cyl([-.48, .775, 0], [-.48, .84, 0], .012, .012, 8).tube([0, 1, 2, 3, 4, 5, 6].map(q => [-.48 + Math.cos(-1.4 + q * .47) * .178, .985 + Math.sin(-1.4 + q * .47) * .178, 0]), .007, 6); c.part([-.48, .985, 0], 'spin', () => { g.set(CERAMIC, [.1, .27, .42], { rust: 0, grow: 0, ex: 2 }).blob(-.48, .985, 0, .15, .15, .15, 22, 0); g.set(CERAMIC, [.5, .45, .2], { rust: 0, grow: 0, ex: 2 }); for (let q = 0; q < 9; q++) { const a = r.r(0, 6.28), b = r.r(-.9, 1), l = Math.cos(b); g.blob(-.48 + Math.cos(a) * l * .128, .985 + Math.sin(b) * .128, Math.sin(a) * l * .128, .05, .042, .05, 12, .25) } }, { name: 'globe', quiet: 1 }); // the Earth, for those who never saw it
+    g.solid = false; g.set(STEEL, [1.6, 1.2, .7], O).cyl([-.48, .76, 0], [-.48, .775, 0], .1, .09, 18).cyl([-.48, .775, 0], [-.48, .84, 0], .012, .012, 8).tube([0, 1, 2, 3, 4, 5, 6].map(q => [-.48 + Math.cos(-1.4 + q * .47) * .178, .985 + Math.sin(-1.4 + q * .47) * .178, 0]), .007, 6); c.part([-.48, .985, 0], 'spin', () => { globe(g, -.48, .985, 0, .155) }, { name: 'globe', quiet: 1 }); // the Earth, for those who never saw it
     for (let q = 0; q < 5; q++) g.set(PAPER, [1, .95, .8], { rust: 0, ex: q % 3 }).push().move(.32 + r.r(-.02, .02), .766 + q * .004, r.r(-.02, .02)).rotY(r.r(-.2, .2)).box(0, 0, 0, .21, .003, .29, 0).pop(); g.set(CERAMIC, [.75, .14, .1], { rust: 0, grow: 0 }).blob(.58, .8, -.2, .038, .036, .038, 14, 0); g.solid = true; c.use('look', [-.48, .98, 0], { what: 'globe', label: 'A globe', f: [0, 0, -1] }); c.surf([.02, .765, .1]); g.pop(); g.push().move(x, 0, -V - .42).rotY(Math.PI); PROPS.chair(c, 0, 0); g.pop(); g.pop()
   },
   gym(k, A) { // mats, a heavy bag, and a ball nobody put away

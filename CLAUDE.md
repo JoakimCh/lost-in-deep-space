@@ -199,3 +199,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Gym gear, hanging meat and frozen goods: `src/ship/gear.js` (`frozen` returns how high the thing came, for the frost on top).
 - Pressure tanks: `src/ship/tanks.js` (own dice by place, stream 257). Cupboard doors: `front` in props.js. Laminate is CERAMIC `ex: 4`; PANEL is for painted steel only, its paint chips look wrong on furniture.
 - Diner counter, coffee machine and pie: `src/ship/diner.js` (streams 260, 261). A loose helmet is `helmet` in shops.js, the same one the suits wear.
+- Clothes, shoes, basins, desk and school chairs, globe: `src/ship/home.js` (streams 262, 263). A chair's back is at its own +z: the desk or table is on its -z side.
+- In test snippets `D.uses` and `D.parts` positions are relative to the room: add `D.org`.

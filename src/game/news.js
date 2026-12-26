@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [133, 'Things people lived with', 'Clothes on hangers and shoes in the wardrobes, wash basins with a bowl, new desk and school chairs, and a globe with the real continents on it'],
   [132, 'The diner', 'Go behind the counter: cupboards, drawers, plates and a proper coffee machine. Somebody has had a slice of the pie'],
   [131, 'Kitchens, laboratories and pump rooms', 'Pressure tanks with manholes, level glasses and a name for what is in them; cupboards with framed doors and proper handles'],
   [130, 'Gyms and freezers', 'Iron plates, a rack of dumbbells and proper running machines; sides of meat in cloth, and labelled boxes, tubs and parcels on the freezer shelves'],
