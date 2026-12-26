@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [232, 'Docks and cargo bays', 'A ship without its plates shows what its legs hang from, and nothing sticks out through the wall of the container somebody lived in'],
   [231, 'Start menu', 'The room he is in shows behind the menu again, instead of black'],
   [230, 'Stainless steel', 'Sinks, ovens, taps, rails and shelves look like brushed steel now and no longer nearly black. Best seen in a kitchen'],
   [230, 'Washing and curtains', 'Light comes through thin cloth that hangs in front of a lamp'],
