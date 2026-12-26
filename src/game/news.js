@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [196, 'A fire to sit by', 'The living room behind the machine rooms has a fireplace, or something like one, an armchair, knitting, a painting and drawers that open. Find it through the hatches in plant rooms'],
   [195, 'A table in the galley', 'The shared galleys have a table with an oilcloth: laid for a meal, halfway through the potatoes, or with the chairs up for mopping'],
   [195, 'Lamps by floor area', 'Big rooms can have more ceiling lamps than before, but far from all do: some have half, some a single one. Light no longer jumps when you walk through them'],
   [194, 'Simple or advanced sound', 'Settings has a choice for the sound. Phones start on Simple, which is half the work and should crackle less. Advanced has the full echo'],

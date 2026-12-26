@@ -10,6 +10,7 @@ import { wallOf, tall } from './clocks.js'
 import { upside } from './over.js'
 import { maker, slab as examine } from './maker.js'
 import { text } from './signs.js'
+import { fireplace, dresser, fireside } from './ingle.js'
 import { SX, DECKS, HULL_Z, hashf } from './core.js'
 const { PANEL, STEEL, GRATE, RUBBER, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW, PAPER, SCREEN } = M, NEAT = { rust: .1, grow: .05 }, LIT = { rust: 0, grow: 0, ex: 1 }
 
@@ -36,20 +37,17 @@ function meadow(g, r, w, y0, y1) {
 }
 export const ODD = {
   hearth(k) { // somebody's idea of a living room, with a window onto a place none of them had seen
-    const { c, g, r, W, D, H, T, each } = k, warm = [1, .66, .34], x = W / 2, z = D / 2; g.solid = false
-    g.set(FABRIC, [.5, .12, .08], NEAT).slab(x - 1.35, 0, z - .95, x + 1.35, .014, z + .95, .004); g.set(FABRIC, [.75, .5, .2], NEAT).slab(x - 1.18, .012, z - .78, x + 1.18, .017, z + .78, .002); g.set(FABRIC, [.45, .1, .08], NEAT).slab(x - 1.02, .015, z - .62, x + 1.02, .02, z + .62, .002); g.solid = true
-    g.push().move(x + .75, 0, z - .2); g.set(STEEL, [.9, .7, .4], NEAT).cyl([0, 0, 0], [0, .03, 0], .17, .15, 20).cyl([0, 0, 0], [0, 1.5, 0], .014, .014, 8); g.set(LAMP, [1, .72, .4], { ex: 1 }).lathe(0, 1.42, 0, [[.23, 0], [.15, .28]], 24); c.lamp([0, 1.45, 0], warm, 1, 8); g.hit(0, .85, 0, .16, 1.7, .16); g.pop()
-    g.push().move(x - .35, 0, z - 1.75); PROPS.sofa(c); g.pop(); g.set(TIMBER, [1.6, 1.05, .7], NEAT).slab(x - .85, .36, z - .3, x + .25, .41, z + .3, .015); for (const a of [-.78, .18]) for (const b of [-.24, .24]) g.cyl([x + a, 0, z + b], [x + a, .36, z + b], .02, .025, 8); g.hit(x - .3, .2, z, 1.1, .4, .6); g.set(CERAMIC, [1.3, .5, .3], NEAT).lathe(x - .5, .41, z + .05, [[0, .004], [.034, .003], [.04, .09], [.037, .092], [.034, .014], [0, .012]], 14); c.surf([x - .1, .42, z])
-    let n = 0; each((u, i) => {
+    const { c, g, r, W, D, T, each } = k; let fire = null
+    each((u, i, side) => {
       if (i === 0) { // the window
         g.solid = false; const w = .95, y0 = 1, y1 = 2.2; meadow(g, r, w, y0, y1)
         g.set(TIMBER, [1.7, 1.2, .8], NEAT); for (const [a, b, e, f] of [[-w - .07, y0 - .07, w + .07, y0], [-w - .07, y1, w + .07, y1 + .07], [-w - .07, y0, -w, y1], [w, y0, w + .07, y1], [-.02, y0, .02, y1], [-w, 1.58, w, 1.62]]) g.slab(a, b, 0, e, f, .08, .008); g.slab(-w - .14, y0 - .11, 0, w + .14, y0 - .06, .2, .01)
         g.set(FABRIC, [.55, .4, .25], NEAT); for (const s of [-1, 1]) for (let q = 0; q < 6; q++) g.cyl([s * (w + .02 + q * .06), .75, .12 + (q & 1) * .03], [s * (w + .02 + q * .06), y1 + .16, .1], .045, .035, 8); g.set(STEEL, [.9, .7, .4], NEAT).cyl([-w - .45, y1 + .17, .1], [w + .45, y1 + .17, .1], .014, .014, 8); g.solid = true
         c.lamp([0, 1.6, .4], [1, .6, .3], 1, 6); c.use('look', [0, 1.6, .2], { what: 'meadow', label: 'Look out' }); c.surf([.6, .95, .12])
-      } else if (i === 1) PROPS.bookshelf(c); else if (i === 2) { // a radio on a chest
-        g.set(TIMBER, [1.5, 1, .7], NEAT).slab(-.55, 0, .04, .55, .72, .5, .015); g.set(TIMBER, [2, 1.2, .7], NEAT).slab(-.3, .72, .1, .3, 1.08, .36, .04); g.set(FABRIC, [.8, .7, .5], NEAT).cyl([-.12, .9, .355], [-.12, .9, .365], .11, .11, 20); g.set(GLOW, [1, .6, .2], LIT).slab(.05, .94, .358, .25, .99, .364, .002); for (const q of [.09, .21]) g.set(CERAMIC, [.3, .2, .15], NEAT).cyl([q, .83, .36], [q, .83, .39], .025, .022, 12); g.hit(0, .5, .27, 1.1, 1, .5); c.use('radio', [0, .9, .4]); c.surf([.42, .73, .3])
-      } else if (n++ < 3) (n & 1 ? PROPS.bookshelf : PROPS.shelf)(c)
+      } else if (i === 1) { fire = [side, u]; fireplace(c) } else if (i === 2) dresser(c); else if (i < 6) PROPS.bookshelf(c)
     })
+    // the seats are drawn up to the fire, wherever that came to stand
+    const [q, u] = fire || ['z1', W / 2], X = q[0] === 'x', P = Math.max(2.3, Math.min((X ? D : W) - 2.3, X ? q[1] === '0' ? D - u : u : q[1] === '0' ? u : W - u)), A = Math.min(2.85, (X ? W : D) / 2); g.push().move(X ? q[1] === '0' ? A : W - A : P, 0, X ? P : q[1] === '0' ? A : D - A).rotY({ x0: -1, x1: 1, z0: 2, z1: 0 }[q] * Math.PI / 2); fireside(c, () => PROPS.sofa(c)); g.pop()
   },
   modelroom(k) { // the ship on a table, true to scale and lying the way the ship lies, with a red light where it stands
     const { c, g, r, W, D, H, room } = k, S = 3.3 / 8000, x = W / 2, z = D / 2, Y = 1.06, hz = 336 * S * 1.5, dy = 1.7; g.push().move(x, 0, z)
