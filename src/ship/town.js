@@ -1,4 +1,5 @@
 // The town: where people went when they were not at work. Same kit as odd.js.
+import { coffee, counter, pie } from './diner.js'
 import { M } from './geo.js'
 import { PROPS, cable, drape } from './props.js'
 import { text } from './signs.js'
@@ -24,10 +25,10 @@ export const TOWN = {
   diner(k) { // booths, a counter, and a coffee machine that has outlived its customers
     const { c, g, r, W, D, H, T } = k, col = r.pick([[.75, .12, .08], [.1, .45, .42], [.75, .45, .1], [.22, .3, .55]]), X = W >= D, L = X ? W : D, Q = X ? D : W, warm = [1, .74, .45], n = Math.max(2, Math.floor((L - 4.5) / .8)); g.push(); if (!X) g.move(W, 0, 0).rotY(-Math.PI / 2)
     const z = Q / 2 + .1, a = L / 2 - n * .4, b = L / 2 + n * .4 // the counter stands free, stools on one side, the machine on the other
-    g.set(PANEL, col, NEAT).slab(a, 0, z - .3, b, 1, z + .3, .03); g.set(STEEL, [1.5, 1.5, 1.45], { rust: .15, grow: .1 }).slab(a - .1, 1, z - .42, b + .1, 1.05, z + .38, .02); for (const y of [.25, .5, .75]) g.slab(a, y, z - .315, b, y + .02, z - .3, .003); g.hit(L / 2, .52, z, b - a + .2, 1.05, .76); g.tube([[a + .1, .2, z - .3], [a + .1, .2, z - .47], [b - .1, .2, z - .47], [b - .1, .2, z - .3]], .02, 9)
+    counter(c, col, a, b, z)
     for (let i = 0; i < n; i++) { const x = a + .4 + i * .8; if (r.chance(.12)) continue; g.set(STEEL, [1.4, 1.4, 1.4], NEAT).cyl([x, 0, z - .85], [x, .03, z - .85], .2, .18, 20).cyl([x, 0, z - .85], [x, .66, z - .85], .035, .035, 10).cyl([x, .64, z - .85], [x, .68, z - .85], .19, .19, 20); g.set(CERAMIC, col.map(v => v * 1.3), VINYL).lathe(x, .675, z - .85, [[.185, 0], [.2, .02], [.2, .045], [.18, .075], [.12, .087], [0, .08 - r.r(0, .02)]], 22); g.hit(x, .38, z - .85, .32, .76, .32) }
-    g.set(STEEL, [1.4, 1.4, 1.35], NEAT).slab(a + .2, 1.05, z - .1, a + 1, 1.62, z + .3, .04); g.set(CERAMIC, [.12, .06, .03], { rust: 0 }).cyl([a + .42, 1.09, z - .22], [a + .42, 1.25, z - .22], .07, .08, 16).cyl([a + .78, 1.09, z - .22], [a + .78, 1.25, z - .22], .07, .08, 16); c.use('look', [a + .6, 1.4, z - .3], { what: 'coffee', label: 'The coffee machine' })
-    g.set(CERAMIC, [1.4, 1.35, 1.2], NEAT).lathe(b - .7, 1.05, z - .05, [[.12, 0], [.16, .02], [.02, .04], [.02, .1], [.17, .12], [.17, .14], [0, .14]], 20); g.set(TIMBER, [1.8, 1.2, .7], NEAT).cyl([b - .7, 1.19, z - .05], [b - .7, 1.25, z - .05], .14, .13, 16); for (let i = 0; i < n; i += 2) { g.set(CERAMIC, r.pick([[1.4, 1.35, 1.2], [.5, .12, .08]]), NEAT).lathe(a + 1.5 + i * .5, 1.05, z - .2 + r.r(0, .1), [[0, .004], [.034, .003], [.04, .09], [.037, .092], [.034, .014], [0, .012]], 12) } c.surf([L / 2, 1.06, z]); c.surf([b - 1.2, 1.06, z + .1])
+    coffee(c, a + .65, 1.043, z + .08, r.pick(['MAMA ODE', 'STRONG', 'FRESH TODAY'])); g.set(CERAMIC, [.12, .06, .03], { rust: 0 }).cyl([a + .42, 1.09, z - .22], [a + .42, 1.25, z - .22], .07, .08, 16).cyl([a + .78, 1.09, z - .22], [a + .78, 1.25, z - .22], .07, .08, 16); c.use('look', [a + .6, 1.4, z - .3], { what: 'coffee', label: 'The coffee machine' })
+    pie(g, b - .7, 1.043, z - .05, r); for (let i = 0; i < n; i += 2) { g.set(CERAMIC, r.pick([[1.4, 1.35, 1.2], [.5, .12, .08]]), NEAT).lathe(a + 1.5 + i * .5, 1.05, z - .2 + r.r(0, .1), [[0, .004], [.034, .003], [.04, .09], [.037, .092], [.034, .014], [0, .012]], 12) } c.surf([L / 2, 1.06, z]); c.surf([b - 1.2, 1.06, z + .1])
     for (let x = a + .6; x < b; x += 1.7) pendant(k, x, 2.1, z - .1, warm); g.pop(); let i = 0
     k.each(u => { const t = i++
       if (t === 0) { const s = c.lampState(.95); neon(k, r.pick(['THE LONG NIGHT', 'STARLIGHT', 'AFTER WATCH', 'EGGS ALL DAY', 'MAMA ODE']), 0, 2.35, .03, .36, r.pick(NEON), s) }

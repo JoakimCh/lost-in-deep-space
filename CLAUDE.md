@@ -198,3 +198,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Public seats and suitcases: `src/ship/seats.js` (`shell` = pressed plastic, `recliner`, `suitcase`). Plastic takes `rust` under .05, or it rusts like steel.
 - Gym gear, hanging meat and frozen goods: `src/ship/gear.js` (`frozen` returns how high the thing came, for the frost on top).
 - Pressure tanks: `src/ship/tanks.js` (own dice by place, stream 257). Cupboard doors: `front` in props.js. Laminate is CERAMIC `ex: 4`; PANEL is for painted steel only, its paint chips look wrong on furniture.
+- Diner counter, coffee machine and pie: `src/ship/diner.js` (streams 260, 261). A loose helmet is `helmet` in shops.js, the same one the suits wear.
