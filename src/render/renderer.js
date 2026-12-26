@@ -6,6 +6,7 @@ import { LightField } from './lightfield.js'
 import { Shade, reach } from './shade.js'
 import { FarMemory } from './farmemory.js'
 import { Glow } from './glow.js'
+import { Sender } from './send.js'
 import { wrap } from './gpu.js'
 import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
 import { drawAtlas } from './atlas.js'
@@ -109,7 +110,7 @@ export class Renderer {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this); this.sure = true; settled(r, this); forget(r)
-    const dev = this.dev = r.backend.device, t = this.t; dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
+    const dev = this.dev = r.backend.device, t = this.t; this.send = new Sender(r, dev); dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
     const U = GPUTextureUsage
     this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createBuffer({ size: G_SIZE * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
     const state = buffer(this.gData, 'vec4', G_SIZE).setName('GB').setGroup(renderGroup), state0 = state.element(0), gl = wgsl(GL_DRAW) // Three sends it once per pass; naming state0 is what brings it into a shader

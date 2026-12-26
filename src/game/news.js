@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [242, 'Everywhere', 'Big rooms further on are made ready a little at a time, so the picture no longer catches when one is loaded while you walk'],
   [241, 'Sound', 'If a phone call cuts the sound off, it comes back by itself, without everything you missed going off at once'],
   [240, 'Everywhere', 'Rooms you have left no longer stay in memory. Before, long walks used more and more of it, until a phone could give up'],
   [239, 'Everywhere', 'A little less work for the phone: what is outside the picture is cut away more closely, and animals behind walls take it easier. It should look exactly as before'],
