@@ -30,6 +30,7 @@ const END = {
   air: ['You ran out of air. The plant that makes it was asking for a filter.', 'You suffocated, very quietly. Look after the air plant next time.'],
   wounds: ['You died from your wounds. Med kits are the white ones.', 'You died. It was a combination of things.']
 }
+Object.assign(END, { gut: ['You died from food poisoning. Raw rat is a gamble.', 'You died from something you ate. It got its revenge.'], dirty: ['You died from an infection. Clean trousers save lives.', 'You died in dirty clothes. Your mother warned you about that.'], amoeba: ['You died from a brain eating amoeba.', 'You died. The green water was warm for a reason, and the reason moved in.'], venom: ['The venom from that spider bite finally got to you.', 'You died from a spider bite. The med kit had the antidote in the lid.'] })
 END.airlock = ['You died from opening an airlock. That was stupid.', 'You opened the airlock. It worked perfectly.', 'You died outside. There were suits on the wall. Several.', 'You died from curiosity, and also from there being no air.']
 const SOON = { hunger: 'You have stopped feeling hungry. That is not a good sign. Eat something, now.', thirst: 'Your heart is racing and your mouth is like paper. Drink something, now.', cold: 'You have stopped shivering, and you feel almost warm. Get out of the cold, now.', air: 'Your lips are blue. There is hardly any air left in the air.' }
 

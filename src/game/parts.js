@@ -52,8 +52,8 @@ export class Parts {
   }
   gulp(p, n, L) { const g = this.game, s = g.save; s.water = Math.min(100, s.water + n); g.tally('drunk'); g.audio.noise(p, .12, .5, 900, 1.2, 'bandpass', .2, .06, 500); g.ui.say(L[g.save.tally.drunk % L.length], 4) }
   bowl(q, p) { // the water in the bowl is there whether the pumps run or not, for two good mouthfuls until it is flushed
-    const g = this.game, s = g.save, left = q.left ?? 2; if (s.water > 60 || !left) return { label: 'Flush', f: () => { this.use(...this.partOf(q)); if (s.ship.water >= 4) q.left = 2 } }
-    return { label: 'Drink from the toilet', sub: left > 1 ? 'It is water. More or less' : 'There is a little left', f: () => { q.left = left - 1; const n = g.tally('toilet'); this.gulp(p, 34, [n === 1 ? 'You look at it for a long time. Then you kneel.' : 'You no longer look at it first.', 'Cool, clear, and never to be spoken of.', 'You have had worse. You cannot think of when.', 'The lid falls on your head. Fair enough.']) } }
+    const g = this.game, s = g.save, left = q.left ?? 2, go = !q.used && g.body.toilet(q, p); if (go) return go; if (s.water > 60 || !left) return { label: 'Flush', f: () => { this.use(...this.partOf(q)); if (s.ship.water >= 4) { q.left = 2; q.used = 0 } } }
+    return { label: 'Drink from the toilet', sub: left > 1 ? 'It is water. More or less' : 'There is a little left', f: () => { q.left = left - 1; const n = g.tally('toilet'); g.body.ate('toilet'); this.gulp(p, 34, [n === 1 ? 'You look at it for a long time. Then you kneel.' : 'You no longer look at it first.', 'Cool, clear, and never to be spoken of.', 'You have had worse. You cannot think of when.', 'The lid falls on your head. Fair enough.']) } }
   }
   partOf(q) { for (const d of this.w.rooms.values()) { const i = d.parts.indexOf(q); if (i >= 0) return [d, i] } return [this.w.rooms.get(this.w.cur.id), 0] }
   surprise(d, i, q, p) { // once in a while something was living in there

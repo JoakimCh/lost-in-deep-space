@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [203, 'Nature calls', 'He needs to pee now and then, and more seldom to poop. A warning comes first, then a bar: find a toilet, or crouch somewhere quiet. If he does not make it in time he needs clean clothes. What he leaves behind goes away by itself. Do look at it'],
+  [203, 'Getting ill, and getting well', 'Raw rat, toilet water, dirty trousers and a mouthful of green pool water can make him ill, and a big spider can leave venom in the bite. Antibiotics lie in sickbays and washrooms, the antivenom is in the med kit. Without them it ends badly'],
+  [203, 'Spirits, and no sleep', 'There are bottles in diners, lounges and desks. They warm him, and then the deck begins to sway. If he goes too long without sleep he is warned, and then he falls where he stands'],
   [202, 'The outer door', 'Some airlocks lie against the hull, and their round yellow door works. The lever has a cover, and you are asked twice. Do not do it. Airlock to the outside in the test panel'],
   [201, 'The bag opens again', 'It had stopped opening in builds 199 and 200. Seed packets, tapes and the tracker also no longer lie about with a mug on top of them'],
   [201, 'Something on his mind', 'Short aims show in the corner when they come up and when they are done: something to defend yourself with, something to drink, get warm. Afterwards they are listed in the bag'],

@@ -18,7 +18,7 @@ export function touch(d, o, r, max) {
       const kx = sy * uz - sz * uy, ky = sz * ux - sx * uz, kz = sx * uy - sy * ux, v = f * (rx * kx + ry * ky + rz * kz); if (v < 0 || u + v > 1) continue; const t = f * (vx * kx + vy * ky + vz * kz); if (t > 1e-5 && t < best && !(T && SOFT.has(Math.round(T.array[I[i] * W])))) { best = t; hit = i }
     }
   }
-  if (hit < 0) return null; const p = k => { const j = I[hit + k] * 3; return [P[j], P[j + 1], P[j + 2]] }, a = p(0); let n = unit(cross(add(p(1), a, -1), add(p(2), a, -1))); if (dot(n, r) > 0) n = n.map(v => -v); return [best, n, T ? Math.round(T.array[I[hit] * W]) : 0]
+  if (hit < 0) return null; const p = k => { const j = I[hit + k] * 3; return [P[j], P[j + 1], P[j + 2]] }, a = p(0); let n = unit(cross(add(p(1), a, -1), add(p(2), a, -1))); if (dot(n, r) > 0) n = n.map(v => -v); return [best, n, T ? Math.round(T.array[I[hit] * W]) : 0, hit]
 }
 // The next foothold, L metres on: up what stands in the way, on along the surface, or round the edge of it.
 export function step(d, p, n, h, L) {
