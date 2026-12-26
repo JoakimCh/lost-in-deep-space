@@ -1,5 +1,6 @@
 // What stands in the middle of ordinary rooms. Origin at the centre of the floor, x along the longer side. A: half the usable length, B: half the usable
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
+import { bench, board, planter, viewer } from './lookout.js'
 import { globe } from './home.js'
 import { helmet } from './shops.js'
 import { bedding, folded } from './bedding.js'
@@ -47,7 +48,7 @@ export function homeWall(c, h) {
   g.set(CERAMIC, [.85, .9, .95], o).lathe(.42, .776, .3, [[0, 0], [.036, 0], [.04, .09], [.036, .09], [.032, .01], [0, .01]], 14); g.set(STEEL, [1.6, 1.2, .7], o).cyl([.82, .776, .24], [.82, .79, .24], .08, .075, 18).cyl([.82, .79, .24], [.82, 1.02, .24], .01, .01, 8); g.set(LAMP, [1, .66, .34], { ex: 1 }).lathe(.82, .99, .24, [[.13, 0], [.08, .17], [.078, .17], [.128, 0]], 20); seedbox(c, .13, .776, .37); g.solid = true; c.lamp([.82, 1.2, .5], [1.5, .9, .42], 1, 7); c.surf([.62, .778, .32])
 }
 const scopes = (k, A, B, at = [-A * .8, -A * .34, A * .34, A * .8]) => { const { c, g, r, out, bridge } = k
-  for (const x of at) { if (r.chance(.2) || bridge && x * out > 0) continue; g.push().move(x, 0, out * (B + 1.05)).rotY((out > 0 ? 0 : Math.PI) + r.r(-.5, .5)); g.set(STEEL, DARK, O).cyl([0, 0, 0], [0, .03, 0], .2, .19, 18).cyl([0, 0, 0], [0, 1.12, 0], .045, .04, 12); g.push().move(0, 1.24, 0).rotX(r.r(-.12, .25)); g.set(PANEL, [.38, .5, .46], O).blob(0, 0, 0, .13, .14, .19, 16, 0); g.set(STEEL, [1.6, 1.2, .7], O); for (const q of [-.06, .06]) { g.cyl([q, .02, .1], [q, .02, .3], .042, .05, 14).cyl([q, .02, -.24], [q, .02, -.1], .024, .03, 12); g.set(CERAMIC, [.03, .04, .05], { rust: 0 }).cyl([q, .02, .3], [q, .02, .302], .044, .044, 14); g.set(STEEL, [1.6, 1.2, .7], O) } g.pop(); g.hit(0, .7, 0, .3, 1.4, .4); c.use('scope', [0, 1.24, 0], { f: [0, 0, 1] }); g.pop() }
+  for (const x of at) { if (r.chance(.2) || bridge && x < 0) continue; g.push().move(x, 0, out * (B + 1.05)).rotY((out > 0 ? 0 : Math.PI) + r.r(-.5, .5)); viewer(c, r.r(-.12, .25)); c.use('scope', [0, 1.24, 0], { f: [0, 0, 1] }); g.pop() }
 }
 // Long chairs in front of the dark: moulded shells from the ship, cushions somebody chose, a small table between two
 function lounger(k, x, z, tint) {
@@ -66,8 +67,9 @@ export const MIDDLE = {
   },
   utility, server, armory: (k, A) => armory({ ...k, pendant }, A),
   overlook(k, A, B) { // benches for the view, and scopes on posts that once took a token
-    const { c, g, r, out, bridge } = k; for (const x of bridge ? [-out * 1.9, -out * 4.7] : [-A * .62, A * .62]) { // by a bridge door half the view is wall
-      g.push().move(x, 0, out * .9).rotY(out > 0 ? 0 : Math.PI); g.set(TIMBER, [1.5, 1.2, .9], O); for (let i = 0; i < 4; i++) g.slab(-1.2, .43, -.28 + i * .15, 1.2, .47, -.16 + i * .15, .01); for (let i = 0; i < 2; i++) g.slab(-1.2, .62 + i * .17, -.36, 1.2, .75 + i * .17, -.33, .01); g.set(STEEL, DARK, O); for (const q of [-.95, .95]) g.slab(q - .03, 0, -.26, q + .03, .43, .28, .01).slab(q - .025, .4, -.4, q + .025, .94, -.36, .008); g.hit(0, .24, 0, 2.4, .47, .62); g.hit(0, .7, -.36, 2.4, .5, .08); c.surf([r.r(-.9, .9), .48, .05]); c.use('seat', [0, .6, 0], { what: 'view', f: [0, 0, 1] }); g.pop() }
+    const { c, g, r, out, bridge } = k, turn = out > 0 ? 0 : Math.PI; for (const x of bridge ? [1.75, 4.75] : [-A * .62, A * .62]) { // by a bridge door half the view is wall
+      const L = bridge ? 2.5 : 3; g.push().move(x, 0, out * .9).rotY(turn); bench(c, L); c.surf([r.r(-.9, .9), .47, .05]); g.move(0, 0, -.72); planter(c, L); g.pop() }
+    g.push().move(bridge ? 3.25 : 0, 0, out * (B + 1.5)).rotY(turn); board(c); g.pop()
     scopes(k, A, B)
   },
   storage,

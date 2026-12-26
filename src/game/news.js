@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [135, 'The lookouts', 'Real coin viewers, benches with planters, and a board that explains the view over the Hollow. Loose plates no longer hang in front of it'],
   [134, 'The kitchens', 'A range with burners, grates and knobs, pans and ladles on the rail, a kettle that tips with a wheel, deep steel sinks'],
   [133, 'Things people lived with', 'Clothes on hangers and shoes in the wardrobes, wash basins with a bowl, new desk and school chairs, and a globe with the real continents on it'],
   [132, 'The diner', 'Go behind the counter: cupboards, drawers, plates and a proper coffee machine. Somebody has had a slice of the pie'],

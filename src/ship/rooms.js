@@ -66,7 +66,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   server: [GRATE, STEEL, ['cold', 'green', 'red'], { airbox: 1.2, rack: 7, console: 1, breaker: 1 }, { rack: 3 }],
   hydro: [GRATE, PANEL, ['cold', 'green', 'warm'], { hydro: 7, tank: 1, water: 1, pipes: 1 }, { hydro2: 3 }],
   ladder: [GRATE, STEEL, ['red', 'sodium', 'green'], {}, {}],
-  overlook: [TREAD, PANEL, ['sodium', 'warm'], { console: 1, crates: 1, sofa: 1 }, {}],
+  overlook: [TREAD, PANEL, ['sodium', 'warm'], { sofa: 2, eggs: 2, mural: 1, crates: .5, console: .3 }, {}],
   observation: [PANEL, PANEL, ['sodium', 'green'], { sofa: 2, eggs: 2, console: 1, bookshelf: .5 }, {}],
   bridge: [GRATE, STEEL, ['sodium', 'warm'], {}, {}],
   reactor: [GRATE, STEEL, ['green', 'red'], { machine: 3, pipes: 4, console: 2, tank: 2 }, { reactor: 1 }],
@@ -359,8 +359,9 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       if (room.bridge) { g.hit((a + bx - 1.3) / 2, .8, -Z + .05, bx - 1.3 - a, 1.6, .12); g.hit((b + bx + 1.3) / 2, .8, -Z + .05, b - bx - 1.3, 1.6, .12) } else g.hit(h.u, .8, -Z + .05, h.w + .4, 1.6, .12)
       for (const x of [a, b]) { g.set(PANEL, [1.2, .85, .25], { rust: .95 }); for (const y of [.62, 1.05]) g.cyl([x, y, -Z + .06], [x, y, 0], .03, .03, 8); g.hit(x, .8, -Z / 2, .12, 1.6, Z); g.set(STEEL, [.7, .7, .7], { rust: 1 }); for (const q of [x]) { g.push().move(q, -.3, 0); g.tube([[0, -2.2, .1], [0, -.05, -Z + .3]], .09, 8); g.pop() } }
       // near facade above and below, so the far-memory only ever has to show what is far away
-      for (let i = 0; i < 26; i++) { const x = r.r(-7, W + 7), y = r.r(-7, 9), w = r.r(1, 3.4), hh = r.r(.6, 2.6); if (x + w > a - .3 && x < b + .3 && y + hh > -.35 && y < top + .4) continue; g.set(r.chance(.6) ? PANEL : STEEL, r.pick(TINTS), { rust: .95, grow: .9 }).slab(x, y, 0, x + w, y + hh, .1, .03) }
-      for (let i = 0; i < 9; i++) { const x = r.r(-6, W + 6); if (x > a - .3 && x < b + .3) continue; pipe(c, [[x, -8, -.2], [x, 9, -.2]], r.r(.05, .16), r.pick([[.7, .7, .7], [1.2, .7, .5]])) }
+      const views = [], cz = room.cz + (room.open === 'z0' ? 0 : room.d - 1), flip = room.open === 'z1'; for (const k of [-1, 0, 1]) for (let i = -2; i < room.w + 2; i++) { const q = roomAt(room.cx + i, room.cy + k, cz); if (q && q.id !== room.id && (q.type === 'overlook' || q.type === 'station') && !views.some(v => v.q === q)) { const x = (q.cx - room.cx) * CELL, X = x + q.w * CELL; views.push({ q, x: flip ? W - X : x, X: flip ? W - x : X, y: k * DECK - .4, Y: k * DECK + H + .4 }) } } // other people's views, a deck up or down: their opening stays free too
+      for (let i = 0; i < 26; i++) { const x = r.r(-7, W + 7), y = r.r(-5.2, 6.4), w = r.r(1, 3.4), hh = r.r(.6, 2.6); if (x + w > a - .3 && x < b + .3 && y + hh > -.35 && y < top + .4 || views.some(v => x + w > v.x && x < v.X && y + hh > v.y && y < v.Y)) continue; g.set(r.chance(.6) ? PANEL : STEEL, r.pick(TINTS), { rust: .95, grow: .9 }).slab(x, y, 0, x + w, y + hh, .1, .03) }
+      for (let i = 0; i < 9; i++) { const x = r.r(-6, W + 6); if (x > a - .3 && x < b + .3 || views.some(v => x > v.x && x < v.X)) continue; pipe(c, [[x, -8, -.2], [x, 9, -.2]], r.r(.05, .16), r.pick([[.7, .7, .7], [1.2, .7, .5]])) }
       for (let i = 0; i < 22; i++) { const x = r.r(a, b); vine([x, top + r.r(-.05, .3), -r.r(.05, .3)], r.r(.4, 1.9)); vine([x, -.25, -Z + r.r(-.05, .1)], r.r(.8, 3)) }
       for (let i = 0; i < 9; i++) plant([r.r(a + .2, b - .2), 0, r.r(-Z + .25, -.2)], r.r(.25, .7))
     }
