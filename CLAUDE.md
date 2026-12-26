@@ -180,3 +180,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Beds: `src/ship/bedding.js` (`bedding` = all of it; `mattress`, `pillow`, `blanket`, `folded`). Anything with a mattress or a cloth laid over it uses these, never slabs. `blanket` returns its surface, so patches can be sewn on.
 - Cold: `frost` in rooms.js whitens the finished mesh of a running freezer, vertex by vertex (cheap, no shader). His breath is the steam jet in the fog (`breath` in steam.js), very thin: `BREATH` over .05 is a white blob in the lamp. Lookouts at the hull: `observation` and `lounger` in middle.js; telescopes stand between the chairs.
 - `g.sheet(nu, nv, f)` faces the way of du x dv. Seen from its back it is nearly black: if new cloth looks dark, turn `u` round.
+- Stains on cloth and china go through `spots` in `uber()`: many in one place, few in the next. Even cover looks like leopard skin. `g.laid(from)` lays a texture straight down over round sheets, whose own runs in rings.
+- The bench differs by up to half a millisecond when a build is compared with itself. Repeat three times before believing less than that.

@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [118, 'Stones and stains', 'The garden paths are real flagstones, the flying hall is padded with cloth, and stains gather in some places instead of covering everything like leopard spots'],
   [117, 'Cold rooms, long chairs', 'Freezers that still run are white with rime, and you can see your breath in them, or anywhere once the heating fails. Long chairs and telescopes in the lookouts at the hull. Chapels keep books instead of boxes'],
   [116, 'Beds somebody slept in', 'Hollowed mattresses, dented pillows, blankets tucked in, thrown back or folded and left at the foot. In cabins, bunk rooms and medbays'],
   [115, 'Rooms you can hear', 'A cabin sounds short and dry, a corridor rings, a hall answers late. Steps differ on wood, tile, carpet, steel and grating. What is behind a wall or a closed door comes through dull'],
