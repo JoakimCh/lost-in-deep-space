@@ -5,6 +5,7 @@ import { PROPS, clutter } from './props.js'
 import { MIDDLE } from './middle.js'
 import { horse, post } from './carve.js'
 import { turner } from './turner.js'
+import { folding, cart } from './folding.js'
 import { Rng, hash } from './core.js'
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, GLOW } = M, NO = { rust: 0, grow: 0 }, C2 = { rust: 0, grow: 0, ex: 4 }, O = { rust: .35, grow: .2 }, DARK = [.5, .5, .52], WOOD = [1.35, 1.05, .72], BRASS = [2.1, 1.55, .7]
 const CLOTH = [[.95, .92, .84], [.62, .74, .8], [.85, .5, .36], [.4, .5, .42], [.92, .8, .5], [.72, .62, .72]]
@@ -44,15 +45,15 @@ Object.assign(PROPS, {
     g.solid = true; g.set(TIMBER, [.8, .52, .36], O).slab(-1.2, .86, 0, 1.2, .9, .16, .008); if (r.chance(.6)) { g.set(CERAMIC, [.5, .62, .6], NO).lathe(.6, .9, .09, [[0, 0], [.035, 0], [.045, .06], [.028, .11], [.034, .13], [0, .125]], 14); for (let i = 0; i < 4; i++) g.set(TIMBER, [.9, .75, .45], NO).cyl([.6, 1, .09], [.6 + r.r(-.07, .07), 1.22, .09 + r.r(-.03, .06)], .0025, .0015, 4) } c.use('look', [0, 1.6, .1], { what: 'plates', label: 'Names', f: [0, 0, -1] })
   }
 })
-const plain = { laundry: MIDDLE.laundry, workshop: MIDDLE.workshop }
+const plain = { workshop: MIDDLE.workshop }
 Object.assign(MIDDLE, {
   laundry(k, A, B) { // two lines over the folding table, and what was on them
-    plain.laundry(k, A, B); const { c, g, r, H } = k, a = Math.min(A + .5, 2.1), y = Math.min(2.28, H - .5); g.solid = false
+    const { c, g, r, H } = k; folding(c, Math.min(A, 1.5)); { const q = new Rng(hash(c.seed, 323)), was = [g.solid, g.rng]; g.rng = q; g.solid = false; g.push(); A > 2.5 ? g.move((q.chance(.5) ? 1 : -1) * (A - .4), 0, q.r(-.2, .2)).rotY(q.r(-.5, .5)) : g.move(q.r(-.6, .6), 0, q.chance(.5) ? 1.02 : -1.02).rotY(q.r(-.2, .2)); cart(c, q); g.pop(); [g.solid, g.rng] = was } const a = Math.min(A + .5, 2.1), y = Math.min(2.28, H - .5); g.solid = false
     for (const z of [-.32, .3]) { const at = x => y - .1 * (1 - (x / a) ** 2); g.set(FABRIC, [1, .98, .9], NO).tube(Array.from({ length: 13 }, (_, i) => { const x = -a + i / 6 * a; return [x, at(x), z] }), .005, 4); g.set(STEEL, [1.2, 1.2, 1.2], O); for (const s of [-a, a]) g.cyl([s, y, z], [s, H, z], .006, .006, 5)
       let x = -a + .15; while (x < a - .3) { const what = r.f(), t = r.pick(CLOTH), ph = r.r(0, 6), gap = r.r(.03, .22); let w = .2; g.set(FABRIC, t.map(v => v * r.r(.85, 1.05)), NO)
         if (what < .34) { w = r.r(.55, .8); if (x + w > a - .1) break; hang(g, x, x + w, at(x + w / 2), r.r(.62, .95), z, ph, .03) } // a towel, a pillowcase
         else if (what < .66) { // a shirt, by its hem
-          w = .5; if (x + w > a - .1) break; const Y = at(x + w / 2), L = .62; hang(g, x + .03, x + w - .03, Y, L, z, ph, .022); for (const s of [0, 1]) { const u = s ? x + w - .05 : x + .05, q = s ? 1 : -1; drape(g, 4, 2, (p, m) => [u + q * (.02 + p * .06) + q * m * .05 + (p - .5) * .1, Y - L * .8 - m * .34, z + Math.sin(p * 5 + ph) * .014 * (1 + m)]) } }
+          w = .5; if (x + w > a - .1) break; const Y = at(x + w / 2), L = .62; drape(g, g.low ? 8 : 14, 5, (s, t) => { const q = Math.abs(s - .5) * 2; return [x + .03 + (w - .06) * s, Y - (L - (q < .32 ? .05 * (1 - (q / .32) ** 2) : .07 * (q - .32))) * t - Math.sin(s * 3.14159) * .012, z + Math.sin(s * 9 + ph) * .022 * (.25 + t) + Math.sin(t * 3 + ph) * .012] }); for (const s of [0, 1]) { const u = s ? x + w - .05 : x + .05, q = s ? 1 : -1; drape(g, 4, 2, (p, m) => [u - q * .045 + q * m * .1 + (p - .5) * (.15 - .05 * m), Y - L * .74 - m * .44, z + Math.sin(p * 5 + ph) * .014 * (1 + m)]) } }
         else if (what < .86) { w = .13; const Y = at(x + .06); hang(g, x, x + .11, Y, .26, z, ph, .01); g.blob(x + .075, Y - .27, z + .01, .075, .04, .045, 9, .05) } // one sock. Never two
         g.set(TIMBER, [1.6, 1.25, .85], NO); for (const s of [.03, w - .03]) g.slab(x + s - .006, at(x + s) - .035, z - .012, x + s + .006, at(x + s) + .03, z + .012, .002); x += w + gap } }
     g.solid = true; c.use('look', [0, 1.7, 0], { what: 'washing', label: 'The washing', f: [0, 0, -1] })
