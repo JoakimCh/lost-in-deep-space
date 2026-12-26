@@ -56,8 +56,9 @@ import { Boots } from './boot.js'
 export const saveKey = () => 'erebos.save.1' + (SEED === seedOf(HOME) ? '' : '.' + (SEED >>> 0).toString(36)) // one save per ship
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v))
 const NEED = { power: 'fuse', air: 'filter', water: 'gasket', heat: 'coil' }, MACH = { power: 'Power regulator', air: 'Air scrubber', water: 'Water pump', heat: 'Heat exchanger' }
-const fresh = () => ({ v: 8, asleep: 1, pads: {}, padT: 0, safe: 0, lit: {}, felt: {}, plans: {}, cleared: {}, crates: {}, tide: {}, dens: {}, mag: {}, gun: null, p: null, yaw: 0, food: 68, water: 60, warmth: 72, rest: 80, health: 100, lamp: 100, ship: { power: 58, air: 66, water: 52, heat: 49 }, inv: { battery: 1, can: 1 }, notes: [], doors: {}, taken: {}, hours: 7, seen: 0, dist: 0, bed: null, hints: 0, sent: 0 })
-export const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(saveKey())); return s?.v === 7 ? s : null } catch { return null } } // the game is in development: an older save starts over
+const SAVE = 9 // goes up when an old save no longer fits
+const fresh = () => ({ v: SAVE, asleep: 1, pads: {}, padT: 0, safe: 0, lit: {}, felt: {}, plans: {}, cleared: {}, crates: {}, tide: {}, dens: {}, mag: {}, gun: null, p: null, yaw: 0, food: 68, water: 60, warmth: 72, rest: 80, health: 100, lamp: 100, ship: { power: 58, air: 66, water: 52, heat: 49 }, inv: { battery: 1, can: 1 }, notes: [], doors: {}, taken: {}, hours: 7, seen: 0, dist: 0, bed: null, hints: 0, sent: 0 })
+export const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(saveKey())); return s?.v === SAVE ? s : null } catch { return null } } // the game is in development: an older save starts over
 
 export class Game {
   constructor(R, ui, audio, isNew) {
