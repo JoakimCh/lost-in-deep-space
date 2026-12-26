@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [222, 'Plants keep their light', 'A few lights can be lit at once, and lamps far away behind a doorway used to take the places from plants and screens beside him. Now the nearest come first, only lights whose shine he can see count, and doorways still keep theirs'],
   [221, 'Light stays in its room', 'Lamps next door no longer light the edge of the ceiling, the pipes and the corners on this side of the wall. Doorways and windows still let light through'],
   [220, 'Show lights', 'The test panel, under Help, has a box that outlines every light and says why it is on or off, with the light budget and the latest changes. Green is lit, yellow fades in, orange fades out, red has no free place, blue is too far away, purple is in a room that does not count as in view, grey is off'],
   [219, 'Small lights fade', 'Plants, screens and other small lights fade in and out as he walks, instead of jumping. The baked lights are gone again: they were slow'],

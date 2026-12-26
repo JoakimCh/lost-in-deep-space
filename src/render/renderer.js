@@ -124,7 +124,7 @@ export class Renderer {
   }
   inView() { // a small glow whose whole reach is outside the picture lights nothing he can see, so it is not drawn. It keeps its place, or the others would change as he turns his head
     const L = this.lamps, n = L.near; if (n === undefined) return; const c = this.camera, F = this.sight ||= new THREE.Frustum(), B = this.ball ||= new THREE.Sphere(); c.updateMatrixWorld(); F.setFromProjectionMatrix(MX.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), c.coordinateSystem)
-    const on = [], off = []; for (let i = 0; i < n; i++) { const l = L[i]; let ok = l.r > 5; if (!ok) { B.center.set(l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2]); B.radius = l.r + .1; ok = F.intersectsSphere(B) } (ok ? on : off).push(l) }
+    const on = [], off = []; for (let i = 0; i < n; i++) { const l = L[i]; let ok = l.show !== false; /* set by collectLamps, which also knows doorways */ if (ok && l.r <= 5) { B.center.set(l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2]); B.radius = l.r + .1; ok = F.intersectsSphere(B) } (ok ? on : off).push(l) }
     const M = [...on, ...off, ...L.slice(n)]; M.near = on.length; this.lamps = M
   }
   writeG() {

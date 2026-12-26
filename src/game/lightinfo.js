@@ -7,18 +7,18 @@ export class LightInfo {
   set(v) { this.on = v; try { localStorage.setItem('erebos.lightinfo', v ? '1' : '0') } catch {} if (!v) { this.el?.remove(); this.el = null; this.was.clear(); this.log.length = 0 } }
   // [state, reason] of one light
   state(l, d, near, drawn) {
-    const g = this.g, b = g.w.budget, small = l.r <= 5, q = Math.hypot(l.p[0] - g.pl.p[0], l.p[1] - g.pl.p[1] - 1, l.p[2] - g.pl.p[2]); l.q = q
+    const g = this.g, b = g.w.budget, small = l.r <= 7.5, q = Math.hypot(l.p[0] - g.pl.p[0], l.p[1] - g.pl.p[1] - 1, l.p[2] - g.pl.p[2]); l.q = q
     if (l.sense && !l.s) return ['off', 'its sensor sees nobody, or it is dead']
-    if (!l.s) return ['off', g.save.dark?.[d.id] !== undefined ? 'switched off at the door' : 'dead or broken' + (near.has(l) ? ', but takes a place' : '')]
+    if (!l.s) return ['off', g.save.dark?.[d.id] !== undefined ? 'switched off at the door' : 'dead or broken' ]
     if (!g.w.visible.has(d.id)) return ['hid', 'its room does not count as in view']
     if (q > 30) return ['far', 'over 30 m away']
     if (near.has(l)) {
-      const skip = !drawn.has(l) ? ', skipped: its reach is outside the picture' : l.wait ? ', dark until its shadow is ready' : ''
+      const skip = !drawn.has(l) ? ', but none of its light is in the picture' : l.wait ? ', dark until its shadow is ready' : ''
       if (l.r > 7.5 || b.want.has(l)) return l.f < 1 && l.r <= 7.5 ? ['in', 'fading in' + skip] : ['on', (l.w < .99 ? 'dimmed by distance' : l.s >= 1.5 ? 'failing lamp, flickers' : 'lit') + skip]
-      return ['out', small && l.k >= b.reach ? 'fading out: too far' : 'fading out: nearer lights took its place']
+      return ['out', small && l.k >= b.reach ? 'fading out: too far' : l.away ? 'fading out: its light left the picture' : 'fading out: others count more']
     }
     if (small && l.k >= b.reach) return ['far', `too far, counts from ${(q - l.k + b.reach).toFixed(0)} m`]
-    return ['wait', b.want.has(l) ? 'chosen, waits for one to fade out' : 'no free place, others are nearer']
+    return ['wait', b.want.has(l) ? 'chosen, waits for one to fade out' : l.away ? 'none of its light is in the picture' : 'no free place, others count more']
   }
   draw(dt) {
     if (!this.on) return; const g = this.g, w = g.w, R = g.R, b = w.budget; if (!b) return; this.t += dt
@@ -32,8 +32,8 @@ export class LightInfo {
       const h = Math.max(6, Math.min(130, (l.r > 7.5 ? .32 : .18) * cam.projectionMatrix.elements[5] * T / 2 / z)); L.push({ l, st, why, X, Y, h })
     }
     this.was = now; if (this.log.length > 7) this.log.length = 7
-    const P = [`LIGHT BUDGET  ${near.size} of ${b.all} places used${n.out ? `, ${n.out} fading out` : ''}`, `ceiling ${n.big} (at most ${b.lamps}), small ${n.small}, no place for ${n.waiting}`, `worked out in this picture: ${drawn.size}`, `small lights count up to about ${b.reach} m, setting: ${R.lit}`, `lights in rooms in view ${n.seen}, loaded ${n.all}`, `power ${pct(R.env.power)}`, ...this.log.map(e => `${(this.t - e.t).toFixed(0).padStart(3)} s ago ${e.s}`)]
-    const phone = W < 700, x0 = 10, pw = Math.min(W - 20, Math.max(...P.map(s => x.measureText(s).width)) + 16), ph = P.length * 14 + 10, y0 = phone ? Math.max(H + 110, T * .24) : T - ph - 90, used = [[x0, y0, x0 + pw, y0 + ph]]
+    const P = [`LIGHT BUDGET  ${near.size} of ${b.all} places used${n.out ? `, ${n.out} fading out` : ''}`, `ceiling ${n.big} (${b.keep} kept for them, at most ${b.lamps}), small ${n.small}, no place for ${n.waiting}`, `worked out in this picture: ${drawn.size}`, `small lights count up to about ${b.reach} m, setting: ${R.lit}`, `lights in rooms in view ${n.seen}, loaded ${n.all}`, `power ${pct(R.env.power)}`, ...this.log.map(e => `${(this.t - e.t).toFixed(0).padStart(3)} s ago ${e.s}`)]
+    const phone = W < 700, x0 = 10, pw = Math.min(W - 20, Math.max(...P.map(s => x.measureText(s).width)) + 16), ph = P.length * 14 + 10, y0 = phone ? Math.max(H + 110, T * .24) : T - ph - 90, used = [[x0, y0, x0 + pw, y0 + ph], [W - 215, 0, W, 255]] /* the small map */
     L.sort((a, c) => a.l.q - c.l.q); for (const { l, st, why, X, Y, h } of L) {
       x.strokeStyle = x.fillStyle = COL[st]; x.lineWidth = st === 'on' || st === 'in' ? 2 : 1; x.setLineDash(st === 'hid' ? [2, 4] : st === 'on' || st === 'in' || st === 'out' ? [] : [5, 4]); x.strokeRect(X - h, Y - h, h * 2, h * 2); if (st === 'hid' && l.q > 6) continue
       const a = `${st === 'on' || st === 'in' ? 'ON' : st === 'out' ? 'GOING' : 'OFF'} ${near.has(l) && l.s ? pct(l.w ?? 1) + ' ' : ''}${l.r > 7.5 ? 'ceiling' : 'small'} ${l.q.toFixed(1)} m, reach ${l.r.toFixed(1)}`, tw = Math.max(x.measureText(a).width, x.measureText(why).width) + 6, bx = Math.max(2, Math.min(W - tw - 2, X - h)), by = [Y + h + 2, Y - h - 30].find(v => v > 2 && v + 28 < T && !used.some(u => bx < u[2] && bx + tw > u[0] && v < u[3] && v + 28 > u[1])); if (by === undefined) continue // no room for the words: the colour says most of it

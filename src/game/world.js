@@ -16,7 +16,7 @@ export function toGeometry(g) {
 }
 export const secOf = id => id.split(',').slice(0, 3).join()
 const SPREAD = 4.5 // metres along a room over which a lamp's light fades to a third
-const GLOW = .9, SOFT = 7.5 // seconds a small light takes to fade in or out, and how far a light may reach and still count as one: ceiling lamps reach 8 m and more
+const GLOW = .9, HOLD = 4, SOFT = 7.5 // seconds a small light takes to fade in or out, how long a light keeps its place after its shine has left the picture, and how far a light may reach and still count as one: ceiling lamps reach 8 m and more
 export class World {
   constructor(R, save) {
     this.R = R; this.save = save; this.rooms = new Map(); this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
@@ -166,16 +166,29 @@ export class World {
       if (Math.max(d.hi[2 - ax] - p[2 - ax], p[2 - ax] - d.lo[2 - ax]) > E) add(-1e9, 1e9); else { add(-1e9, p[ax] - E); add(p[ax] + E, 1e9) } }
     this.R.beyond = L.sort((a, b) => a.q - b.q).slice(0, 8)
   }
-  collectLamps(p) { // surfaces can only be lit by a few. A lamp lights nothing outside its own room, so rooms out of sight take no places
-    const L = [], T = this.R.time, dt = Math.min(.1, Math.max(0, T - (this.lampT ?? T))), turn = this.lampN = (this.lampN || 0) + 1; this.lampT = T
-    for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id), fresh = v && d.inSight !== turn - 1; if (v) d.inSight = turn; for (const l of d.lampsW) { if (fresh || !v) l.f = 0; l.now = fresh; const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30 || l.sense && !l.s) { l.f = 0; continue } l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4 - (l.sense && c ? 40 : 0); l.v = v; l.i = flick(l.s, T % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
-    const t = this.R.t, k = (a, b) => a.k - b.k, stay = l => l.k - (l.f ? 1.5 : 0), big = L.filter(l => l.v && l.r > 5).sort((a, b) => stay(a) - stay(b)).slice(0, t.lamps), n = t.all - big.length, A = big.filter(l => l.r > SOFT), mid = big.filter(l => l.r <= SOFT) // some places are kept for small glows, so lamps never put out a plant. What the lamps do not need, the glows get
-    for (const l of L) if (l.r > SOFT) l.f = 0; for (const l of A) l.f = l.w = 1 // ceiling lamps are on or off
-    // Everything smaller fades in and out (GLOW seconds). One that is lit keeps its place until another is clearly nearer, and a new one waits until a place is free, so there are never more than before
-    const small = L.filter(l => l.v && l.s && l.r <= 5 && l.k < t.reach).sort((a, b) => stay(a) - stay(b)), want = new Set([...mid, ...small.slice(0, n)]), B = L.filter(l => l.f && l.r <= SOFT && l.v && l.s).slice(0, 20 - A.length)
-    for (const l of want) if (!l.f && l.s && B.length < n + mid.length) { l.f = l.now ? 1 : 1e-3; B.push(l) } // a room that comes into view has its glows lit already
-    for (const l of B) { if (!l.now) l.f = want.has(l) ? Math.min(1, l.f + dt / GLOW) : Math.max(0, l.f - dt / GLOW); l.w = l.f * l.f * (3 - 2 * l.f) * (l.r > 5 ? 1 : Math.min(1, Math.max(0, (t.reach - l.k) / 3))) }
-    const near = new Set([...A, ...B]); this.R.lamps = [...near, ...L.filter(l => !near.has(l)).sort(k)].slice(0, 24); this.R.lamps.near = near.size; this.budget = { near, want, all: t.all, lamps: t.lamps, reach: t.reach } /* for lightinfo.js */; this.beyond(p)
+  // Does what this lamp lights show up in the part of the picture (rect) where its room is seen? Both the ball it reaches and the box of its room must.
+  shows(l, rect) {
+    const c = this.R.camera, m = c.matrixWorldInverse.elements, O = this.R.O, ty = 1 / c.projectionMatrix.elements[5], tx = 1 / c.projectionMatrix.elements[0], P = .12, r = l.r + .3
+    const at = (X, Y, Z) => { X -= O[0]; Z -= O[2]; return [m[0] * X + m[4] * Y + m[8] * Z + m[12], m[1] * X + m[5] * Y + m[9] * Z + m[13], -(m[2] * X + m[6] * Y + m[10] * Z + m[14])] }
+    const S = [[-1, 0, (rect[0] - P) * tx], [1, 0, (rect[2] + P) * tx], [-1, 1, (rect[1] - P) * ty], [1, 1, (rect[3] + P) * ty]], out = (v, [s, a, k]) => s * (v[a] - k * v[2]), v = at(...l.p); if (v[2] < -r) return false; for (const e of S) if (out(v, e) > r * Math.hypot(1, e[2])) return false
+    const lo = l.lo, hi = l.hi, C = []; for (let i = 0; i < 8; i++) C.push(at(...[0, 1, 2].map(a => i >> a & 1 ? Math.min(hi[a], l.p[a] + r) : Math.max(lo[a], l.p[a] - r)))); return C.some(v => v[2] > 0) && !S.some(e => C.every(v => out(v, e) > 0))
+  }
+  // Surfaces can only be lit by a few lights at once (R.t.all). Who gets a place: ceiling lamps he can see the light of keep `keep` places, so that doorways stay lit, and the rest go to whatever is nearest, lamp or plant.
+  // His own room comes first. A light whose shine has been outside the picture for HOLD seconds gives its place up. A lamp lights nothing outside its own room, so rooms out of sight take none.
+  collectLamps(p) {
+    const L = [], T = this.R.time, dt = Math.min(.1, Math.max(0, T - (this.lampT ?? T))), turn = this.lampN = (this.lampN || 0) + 1, t = this.R.t; this.lampT = T
+    for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id), fresh = v && d.inSight !== turn - 1, rect = this.seen?.get(d.id) || [-1, -1, 1, 1]; if (v) d.inSight = turn; for (const l of d.lampsW) {
+      if (fresh || !v) l.f = 0; const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30 || l.sense && !l.s) { l.f = 0; l.show = false; continue }
+      const was = l.show; l.show = v && this.shows(l, rect); if (l.show) l.last = T; l.now = fresh || l.show && !was && !l.f; const away = !l.show && T - (l.last ?? -99) > HOLD
+      l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4 - (l.sense && c ? 40 : 0); l.v = v; l.away = away; l.i = flick(l.s, T % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
+    const k = (a, b) => a.k - b.k, stay = l => l.k - (l.f ? l.r > SOFT ? 2.5 : 1.5 : 0) + (l.away ? 8 : 0), near1 = (a, b) => stay(a) - stay(b), lit = L.filter(l => l.v && l.s)
+    const big = lit.filter(l => l.r > SOFT && !l.away).sort(near1).slice(0, t.lamps), small = lit.filter(l => l.r <= SOFT && l.k < t.reach).sort(near1), keep = Math.min(big.length, Math.ceil(t.all * .4)), pick = new Set([...big.slice(0, keep), ...[...big.slice(keep), ...small].sort(near1).slice(0, t.all - keep)])
+    const A = big.filter(l => pick.has(l)), want = new Set(small.filter(l => pick.has(l))), n = want.size; for (const l of L) if (l.r > SOFT) l.f = 0; for (const l of A) l.f = l.w = 1 // ceiling lamps are on or off
+    // Smaller ones fade in and out (GLOW seconds) and wait until a place is free. One whose shine only now comes into the picture is lit already, and may overlap with up to two that are on their way out
+    for (const l of L) if (l.r <= SOFT && !l.show && !want.has(l)) l.f = 0 // nobody sees this one go
+    const B = L.filter(l => l.f && l.r <= SOFT && l.v && l.s).slice(0, 20 - A.length); for (const l of want) if (!l.f && A.length + B.length < t.all + (l.now ? 2 : 0) && A.length + B.length < 20) { l.f = l.now ? 1 : 1e-3; B.push(l) }
+    for (const l of B) { if (!l.now) l.f = want.has(l) ? Math.min(1, l.f + dt / GLOW) : Math.max(0, l.f - dt / GLOW); l.w = l.f * l.f * (3 - 2 * l.f) * Math.min(1, Math.max(0, (t.reach - l.k) / 3)) }
+    const near = new Set([...A, ...B]); this.R.lamps = [...near, ...L.filter(l => !near.has(l)).sort(k)].slice(0, 24); this.R.lamps.near = near.size; this.budget = { near, want, all: t.all, lamps: t.lamps, keep, reach: t.reach } /* for lightinfo.js */; this.beyond(p)
   }
   *collidersNear(p, c = this.cur) { const n = c ? [c, ...this.others(c).map(o => o[1])] : []; for (const r of n) { const d = r && this.rooms.get(r.id); if (d) yield d } }
   solid(p, rad, y0, y1, out, room) { // gather AABBs overlapping an expanded box
