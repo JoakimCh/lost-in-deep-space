@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [131, 'Kitchens, laboratories and pump rooms', 'Pressure tanks with manholes, level glasses and a name for what is in them; cupboards with framed doors and proper handles'],
   [130, 'Gyms and freezers', 'Iron plates, a rack of dumbbells and proper running machines; sides of meat in cloth, and labelled boxes, tubs and parcels on the freezer shelves'],
   [129, 'Tram stations and the planetarium', 'Moulded seats, suitcases with straps and labels, and stuffed chairs that lean back under the dome'],
   [128, 'The docks on the hull', 'The small ships are plated, have a cockpit, black bellies and proper wings and legs. Look for one that was being taken apart'],
