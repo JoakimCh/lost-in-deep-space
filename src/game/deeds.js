@@ -5,7 +5,7 @@ const FOOD = { choc: 3, crisp: 3, can: 1 }, POCKET = { choc: 3, crisp: 2, batter
 const SEARCH = { // what: [what the button says, what may be in there, how likely, what it is like when there is nothing]
   pockets: ['Look in the bags', POCKET, .6, ['Shoelaces, a comb, a pencil shorter than its own eraser.', 'Somebody’s teeth. You close the bag very gently.']],
   coat: ['Go through the pockets', POCKET, .5, ['Lint, and a button that belongs to another coat.', 'A tram ticket, folded into a boat.', 'A shopping list. It says: string, more string.']],
-  robe: ['Feel in the other pocket', { pills: 2, choc: 1, note: 1 }, .45, ['A handkerchief. You wish you had not.', 'Half a biscuit. It has become a stone.']],
+  robe: ['Feel in the other pocket', { pills: 2, seds: 1, choc: 1, note: 1 }, .45, ['A handkerchief. You wish you had not.', 'Half a biscuit. It has become a stone.']],
   pegs: ['Go through the coats', POCKET, .6, ['Three pockets, three holes.', 'A whistle with no pea in it. You blow it anyway. Nothing.', 'Sand. Where would anybody get sand?']],
   changing: ['Look through the clothes', { clothes: 5, choc: 1, battery: 1 }, .75, ['Nothing here would fit you. You try, for longer than was sensible.']],
   luggage: ['Open the suitcases', { clothes: 5, booze: 1.5, choc: 2, pills: 1, note: 2, tape: .6 }, .85, ['Seventeen socks. Not one pair.', 'It is packed with other, smaller suitcases.']],
@@ -14,7 +14,7 @@ const SEARCH = { // what: [what the button says, what may be in there, how likel
   household: ['Look through the boxes', { can: 3, booze: 1, clothes: 3, seeds: 1, tape: 1, battery: 2 }, .85, ['Curtains. More curtains. A box marked NOT CURTAINS, with curtains in it.']],
   linen: ['Feel behind the sheets', { booze: 3, choc: 2, note: 1, clothes: 2 }, .5, ['Behind the sheets there are sheets.']],
   washing: ['See if anything fits', { clothes: 1 }, .55, ['A vest for somebody with three times your chest, or two friends.']],
-  wheelchair: ['Look in the side bag', { pills: 3, choc: 2, note: 1 }, .6, ['Knitting, a bell with no clapper, and a map to the nearest kitchen.']],
+  wheelchair: ['Look in the side bag', { pills: 3, vits: 1.5, seds: 1, choc: 2, note: 1 }, .6, ['Knitting, a bell with no clapper, and a map to the nearest kitchen.']],
   barrow: ['Dig in the earth', { seeds: 5, bottle: 1 }, .6, ['Earth, all the way down. You have dirty hands and no regrets.']],
   bar: ['Take a bottle', { booze: 1 }, 1, []],
   letters: ['Look in the hole without a name', { note: 3, choc: 2, battery: 1 }, .7, ['Dust, in the shape of a letter.']],

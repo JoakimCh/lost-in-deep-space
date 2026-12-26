@@ -32,17 +32,18 @@ export const END = {
   wounds: ['You died from your wounds. Med kits are the white ones.', 'You died. It was a combination of things.']
 }
 Object.assign(END, { gut: ['You died from food poisoning. Raw rat is a gamble.', 'You died from something you ate. It got its revenge.'], dirty: ['You died from an infection. Clean trousers save lives.', 'You died in dirty clothes. Your mother warned you about that.'], amoeba: ['You died from a brain eating amoeba.', 'You died. The green water was warm for a reason, and the reason moved in.'], venom: ['The venom from that spider bite finally got to you.', 'You died from a spider bite. The med kit had the antidote in the lid.'] })
+Object.assign(END, { booze: ['You drank yourself to death. The bottle did say something about that.', 'You died from alcohol poisoning. You lay down for a moment.'], mix: ['You died from sedatives and alcohol. Together they stop the breathing.', 'You fell asleep, and forgot to breathe. Never those two together.'], fit: ['You died from a seizure. Stopping all at once is dangerous. Less each time is safer.', 'You died from a seizure. Your body had come to count on the bottle.'], dts: ['You died from delirium tremens, on the third day without a drink. Sedatives, water and warmth would have carried you through.', 'You died from stopping too suddenly. Next time, a little less each day.'] })
 END.airlock = ['You died from opening an airlock. That was stupid.', 'You opened the airlock. It worked perfectly.', 'You died outside. There were suits on the wall. Several.', 'You died from curiosity, and also from there being no air.']
-const SOON = { hunger: 'You have stopped feeling hungry. That is not a good sign. Eat something, now.', thirst: 'Your heart is racing and your mouth is like paper. Drink something, now.', cold: 'You have stopped shivering, and you feel almost warm. Get out of the cold, now.', air: 'Your lips are blue. There is hardly any air left in the air.' }
+const SOON = { dts: 'Your heart is running away from you. Sedatives or a drink, now. Then water, and lie down.', hunger: 'You have stopped feeling hungry. That is not a good sign. Eat something, now.', thirst: 'Your heart is racing and your mouth is like paper. Drink something, now.', cold: 'You have stopped shivering, and you feel almost warm. Get out of the cold, now.', air: 'Your lips are blue. There is hardly any air left in the air.' }
 
 export class Death {
   constructor(game) { this.g = game; this.hit = null; this.on = null; this.said = {} }
   struck(who) { this.hit = { who, t: this.g.t } }
   // what the body is losing by itself, health per ship hour. In a freezer or black water it goes fast once he is cold through
   drain(deep, cur) {
-    const s = this.g.save, icy = cur && coldRoom(cur) ? 'freezer' : deep > .05 ? 'water' : 'cold', D = this.D = { hunger: s.food < 1 ? 9 : 0, thirst: s.water < 1 ? 14 : 0, [icy]: s.warmth < 5 ? icy === 'cold' ? 9 : 60 : 0, air: s.ship.air < 3 ? 6 : 0, drown: this.g.dive.choking ? 1900 : 0 }
+    const s = this.g.save, icy = cur && coldRoom(cur) ? 'freezer' : deep > .05 ? 'water' : 'cold', D = this.D = { hunger: s.food < 1 ? 9 : 0, thirst: s.water < 1 ? 14 : 0, [icy]: s.warmth < 5 ? icy === 'cold' ? 9 : 60 : 0, air: s.ship.air < 3 ? 6 : 0, drown: this.g.dive.choking ? 1900 : 0, dts: this.g.booze.drain }
     const worst = Object.keys(D).reduce((a, b) => D[b] > D[a] ? b : a), k = worst === 'freezer' || worst === 'water' ? 'cold' : worst; if (D[worst] && worst !== 'drown' && s.health < 40 && !this.said[k]) { this.said[k] = 1; this.g.ui.say(SOON[k], 8) } if (s.health > 60) this.said = {}
-    return D.hunger + D.thirst + D[icy] + D.air + D.drown
+    return D.hunger + D.thirst + D[icy] + D.air + D.drown + D.dts
   }
   cause() { const g = this.g; if (this.hit && g.t - this.hit.t < 12) return this.hit.who; const D = this.D || {}, w = Object.keys(D).reduce((a, b) => D[b] > (D[a] || 0) ? b : a, null); return w && D[w] ? w : this.hit ? this.hit.who === 'weaver' ? 'weaver' : 'wounds' : 'wounds' }
   go(why = this.cause()) {

@@ -11,6 +11,7 @@ export const GOALS = {
   sleep: { say: 'Find a bed', when: low('rest', 32), done: full('rest', 70), again: 1 },
   heal: { say: 'Find a med kit', when: low('health', 40), done: full('health', 62), again: 1 },
   toilet: { say: 'Find a toilet', when: s => Math.max(s.pee || 0, s.poo || 0) > 84, done: s => Math.max(s.pee || 0, s.poo || 0) < 60, again: 1 }, clothes: { say: 'Find clean clothes', when: s => s.soil, done: s => !s.soil, again: 1 },
+  shakes: { say: 'Find sedatives, drink water, stay warm', when: (s, g) => s.dr?.bad > 0 && s.dr.t > 7, done: s => !(s.dr?.bad > 0), again: 1 },
   pills: { say: 'Find antibiotics', when: s => s.ill && s.ill.k !== 'venom' && s.ill.v > 24 && !s.ill.back, done: s => !s.ill || s.ill.cure || s.ill.k === 'venom', again: 1 }, venom: { say: 'Find a med kit, for the venom', when: s => s.ill?.k === 'venom' && s.ill.v > 6, done: s => s.ill?.k !== 'venom' || s.ill.cure, again: 1 },
   air: { say: 'Fit a filter in an air scrubber', ...ship('air') }, power: { say: 'Fit a fuse in a power regulator', ...ship('power') }, heat: { say: 'Fit a coil in a heat exchanger', ...ship('heat') }, pipes: { say: 'Fit a gasket in a water pump', ...ship('water') }
 }
