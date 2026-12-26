@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [237, 'Everywhere', 'Smoother: the game works out walls, sight, light and small animals with a good deal less effort. It should look exactly as before'],
   [236, 'Ladder wells', 'A rescue line hangs on one wall, and the big deck sign only faces the door'],
   [236, 'Labels', 'Food and loose papers no longer say SEAL IN, and the paint on freight containers peels less'],
   [235, 'Air tunnels', 'Bolted rings, joints, screwed-on plates, a cable pipe along the wall and dust along the bottom'],
