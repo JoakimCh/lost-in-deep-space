@@ -8,8 +8,8 @@ export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:\'?!+ ←→↑�
 const AT_W = 1024, AT_H = 2560, GW = 64, GH = 128, GY = 2048
 const cell = ch => { let i = GLYPHS.indexOf(ch); if (i < 0) i = GLYPHS.indexOf(' '); return [(i % 16) * GW, GY + (i >> 4) * GH] }
 // Text on a coloured plate, centred on (x, y), facing +z. ink: 0 light, 1 dark, 2 lit from inside.
-export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0 } = {}) {
-  const was = g.solid; g.solid = false; g.set(M.SIGN, bg, { ex: ink, rust: 0, grow: .35 }); const w = h * .52, W = Math.max(width, str.length * w + h * pad * 2), x0 = x - str.length * w / 2, y0 = y - h / 2, y1 = y + h / 2
+export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0, grow = .35 } = {}) {
+  const was = g.solid; g.solid = false; g.set(M.SIGN, bg, { ex: ink, rust: 0, grow }); const w = h * .52, W = Math.max(width, str.length * w + h * pad * 2), x0 = x - str.length * w / 2, y0 = y - h / 2, y1 = y + h / 2
   const quad = (a, b, c, d, ch) => { const [u, v] = cell(ch); g.quad([a, b, z], [c, b, z], [c, d, z], [a, d, z], [0, 0, 1], [(u + 3) / AT_W, (v + GH - 3) / AT_H, (u + GW - 3) / AT_W, (v + GH - 3) / AT_H, (u + GW - 3) / AT_W, (v + 3) / AT_H, (u + 3) / AT_W, (v + 3) / AT_H]) }
   quad(x - W / 2, y0, x0, y1, ' '); quad(x0 + str.length * w, y0, x + W / 2, y1, ' ')
   for (let i = 0; i < str.length; i++) quad(x0 + i * w, y0, x0 + (i + 1) * w, y1, str[i])

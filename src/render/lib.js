@@ -267,7 +267,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
     }
   }
   if (id == 20) { // signs: enamel, printed letters, some lit from inside
-    let ink = textureSampleGrad(atlas, Ats, uv, ux, uy).r; let dark = ex > .5 && ex < 1.5; let wear = smoothstep(.5, .72, n2.x * .7 + n3.y * .4) * min(filth, 1.2);
+    let ink = textureSampleGrad(atlas, Ats, uv, ux, uy).r; let dark = ex > .5 && ex < 1.5; let wear = smoothstep(.4, .86, n2.x * .7 + n3.y * .4) * min(filth, 1.2) * (.3 + .7 * spots);
     let c = select(vec3f(.62, .6, .52), vec3f(.02), dark); alb = mix(col.rgb, c, ink * (1. - wear * .5)) * (1. - wear * .6); rough = .5; metal = 0.; N = N0;
     emis = select(vec3f(.5, .5, .4) * .022, vec3f(1., .93, .75) * .55 * power, ex > 1.5) * ink * (1. - wear * .5); if (ex > 1.5) { emis += col.rgb * .12 * power; } if (dark) { emis = vec3f(0.); }
   }
