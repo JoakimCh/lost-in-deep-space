@@ -1,10 +1,10 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
 import { PICTURED } from './posters.js'
-import { OPT, CELL, DECK, VOX, Rng, hash, hashf, field } from './core.js'
+import { OPT, CELL, DECK, VOX, Rng, hash, hashf, noise3, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve } from './props.js'
 import { doorsOf, roomAt, layout, panesOf } from './layout.js'
-import { address, COAMING, bilgeTop, levelAt, wetRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
+import { address, COAMING, bilgeTop, levelAt, wetRoom, coldRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
 import { text, hangSigns } from './signs.js'
 import { ODD } from './odd.js'
 import { FOOD } from './food.js'
@@ -64,7 +64,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   hydro: [GRATE, PANEL, ['cold', 'green', 'warm'], { hydro: 7, tank: 1, water: 1, pipes: 1 }, { hydro2: 3 }],
   ladder: [GRATE, STEEL, ['red', 'sodium', 'green'], {}, {}],
   overlook: [TREAD, PANEL, ['sodium', 'warm'], { console: 1, crates: 1, sofa: 1 }, {}],
-  observation: [PANEL, PANEL, ['sodium', 'green'], { sofa: 2, eggs: 2, console: 2 }, { holo: 1 }],
+  observation: [PANEL, PANEL, ['sodium', 'green'], { sofa: 2, eggs: 2, console: 1, bookshelf: .5 }, {}],
   bridge: [GRATE, STEEL, ['sodium', 'warm'], {}, {}],
   reactor: [GRATE, STEEL, ['green', 'red'], { machine: 3, pipes: 4, console: 2, tank: 2 }, { reactor: 1 }],
   machinehall: [GRATE, STEEL, ['sodium', 'warm'], { machine: 4, pipes: 3, tank: 3, breaker: 1 }, { engine: 1 }],
@@ -84,7 +84,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   phones: [PANEL, PANEL, ['warm'], {}, {}],
   tank: [TREAD, STEEL, ['cold'], {}, {}],
   kitchen: [TILE, TILE, ['cold'], {}, {}],
-  freezer: [TREAD, PANEL, ['cold'], {}, {}],
+  freezer: [PANEL, PANEL, ['cold'], {}, {}],
   dock: [TREAD, STEEL, ['cold'], {}, {}],
   arbor: [DIRT, PANEL, ['warm'], {}, {}],
   cargobay: [TREAD, STEEL, ['sodium'], {}, {}],
@@ -98,7 +98,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   drift: [PANEL, PANEL, ['warm'], {}, {}],
   lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
   pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
-  chapel: [PANEL, PANEL, ['warm', 'sodium'], { plates: 1, shelf: .6, sofa: .5 }, { pew: 1 }],
+  chapel: [PANEL, PANEL, ['warm', 'sodium'], { plates: 1, bookshelf: .5, piano: .5, sofa: .4 }, { pew: 1 }],
   mess: [TILE, PANEL, ['warm', 'cold'], { water: .7, printer: 1, fridge: 1, frames: 1, trolley: .8, cabinet: .5, mural: .3 }, {}],
   den: [TREAD, STEEL, ['warm'], { shelf: 2, crates: 1 }, {}],
   school: [PANEL, PANEL, ['warm', 'cold'], { cubbies: 1, nature: 1, gallery: 1.4, bookshelf: .7, shelf: .4 }, { schooldesk: 1 }],
@@ -129,6 +129,11 @@ function waterGeo(d, low) {
     if (k < 2) g.set(M.PAPER, [.9, .85, .7], { ex: r.i(0, 2), rust: 0 }).box(0, .002, 0, .21, .003, .29, .001); else if (k === 2) g.set(M.STEEL, [1.3, 1.1, .9], { rust: .8 }).cyl([-.055, .008, 0], [.055, .008, 0], .036, .036, 12); else if (k === 3) g.set(M.BARK, [1.6, 1.4, 1.1], { rust: 0 }).box(0, .006, 0, r.r(.3, .8), .035, .09, .006); else if (k === 4) g.set(M.CERAMIC, [.5, .8, .6], { rust: 0 }).cyl([-.09, .01, 0], [.06, .01, 0], .034, .034, 12).cyl([.06, .01, 0], [.12, .012, 0], .014, .012, 8); else for (let q = r.i(3, 7); q--;) { const a = r.r(0, 6.3), s = r.r(.03, .09); g.set(M.LEAF, [.4, .6, .2], { rust: r.f() }).leaf([r.r(-.2, .2), .004, r.r(-.2, .2)], [Math.cos(a), .02, Math.sin(a)], s * 2, s, 0, 2, 0) } g.pop() }
   return g.finish()
 }
+// A freezer that still runs: everything in it is furred over with rime, most of all under the ceiling, along the foot of the walls and on whatever faces up.
+const frost = (g, H, W, D, T) => { for (let i = 0; i < g.n; i++) {
+  const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], id = g.mat[i * 4]; if (id === M.LAMP || id === M.GLOW || id === M.SCREEN || id === M.EYE || id === M.CERAMIC || id === M.SIGN) continue; const edge = Math.min(x - T, W - T - x, z - T, D - T - z), n = noise3(x / .8, y / .8, z / .8, 5) * .6 + noise3(x / .27, y / .27, z / .27, 6) * .4, up = g.nor[i * 4 + 1] / 127
+  const k = Math.max(0, Math.min(.92, .12 + (n - .5) * 1.7 + Math.max(0, y / H - .6) * .9 + Math.max(0, .5 - y) * .5 * (edge < .5 ? 1.6 : .35) + Math.max(0, up) * (y > .1 ? .45 : .22 + (n - .5) * 1.5))); for (let q = 0; q < 3; q++) g.col[i * 4 + q] += ([150, 163, 172][q] - g.col[i * 4 + q]) * k; g.mat[i * 4 + 1] *= 1 - k; g.mat[i * 4 + 2] = 0
+} }
 export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
   const raw = live, home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
   const isLift = room.type === 'lift', isTram = room.type === 'tram'; if (isLift || isTram) live = true // a cab looks the same on every deck
@@ -587,6 +592,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   if (room.lair) for (const [i, t] of ['rounds', 'meds', 'battery'].entries()) items.push({ t, p: g.pt([6.2 + i * .75, .02, D / 2 + (i & 1 ? .12 : -.1)]), n: 90 + i, s: hash(room.seed, 204, i) % 1e6 }) // its last visitor carried a bag
   if (surfs.length > 1 && hashf(room.seed, 99) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 
+  if (coldRoom(room)) frost(g, H, W, D, T)
   return finish()
 
   function finish() {
