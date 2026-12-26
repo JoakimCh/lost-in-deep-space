@@ -324,7 +324,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     for (let q = 0; q < 5; q++) { const y = r.r(y0 + .05, y1 - .05); if (q < 3) cable(c, [x0 + .02, y, T - .07], [x1 - .02, r.r(y0, y1), T - .07], r.r(-.05, .15), r.r(.008, .022), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [4, 3.2, .7]])); else pipe(c, [[x0, y, T - .08], [x1, y, T - .08]], r.r(.015, .035), [1, .8, .6]) }
     if (r.chance(.6)) free([x0, y0 + .1, T, x1, y1, T + .25], r => dangling(c, [x0 + w * r.r(.2, .8), y0 + (y1 - y0) * .8, T - .02], (y1 - y0) * .9, r.i(2, 5)))
     if (r.chance(.4) && w > .7) free([x0, 0, T, x1, .4, T + .85], r => g.push().move(x0 + w / 2, .02, T + .4).rotY(r.r(0, 3)).rotX(-1.5 + r.r(0, .1)).set(PANEL, wallTint, { rust: .9 }).slab(-w * .45, -.4, 0, w * .45, .4, .02, .008).pop())
-    holes.push(g.pt([x0 + w / 2, 0, T + .1])); if (w > .5 && y1 - y0 > .6) innards(c, new Rng(hash(room.seed, 207, holes.length)), x0, x1, Math.max(y0, lin ? .5 : y0), Math.min(y1, 2.4), T, live, condName, free)
+    holes.push(g.pt([x0 + w / 2, 0, T + .1])); if (w > .5 && y1 - y0 > .6) innards(c, new Rng(hash(room.seed, 207, holes.length)), x0, x1, Math.max(y0, lin ? .5 : y0), Math.min(y1, 2.4), T, live, condName, free, Math.min(y1, 4.2), y0)
   }
   function hang(x0, x1, z, a, b, side) {
     const pc = POSTERS[room.type]; if (pc && !big && x1 - x0 > .62 && condName !== 'foul' && hashf(room.seed, 97, x0 * 8 | 0, side.charCodeAt(0) * 2 + +side[1]) < pc[0] * (condName === 'green' ? .5 : 1) && !(room.main && Math.abs((a + b) / 2 - (x0 + x1) / 2) < 1.7) && !nearFrame(g.pt([(x0 + x1) / 2, 0, T]), .5)) { // something somebody hung up

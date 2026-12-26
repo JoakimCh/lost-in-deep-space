@@ -7,8 +7,9 @@ import { Welders } from './welders.js'
 import { scrubber, gardener, HOLE } from '../ship/bots.js'
 const TAU = Math.PI * 2, C = .25, turn = (a, y, k) => { let e = y - a.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); a.yaw += e * Math.min(1, k); return Math.abs(e) }
 // rig.x: rides on the telescope, rig.y: nods with the spout. ia.x: how far tipped, ia.w: metres of telescope
-const GPOSE = `fn poseg(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { let t = a.x * .62; let c = cos(t); let s = sin(t); let o = vec3f(0., .92, .16) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y - s * q.z, s * q.y + c * q.z); q += o; } q.y += r.x * a.w * (1. - isN); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
+const GPOSE = `fn poseg(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { q.z = select(.16 + (q.z - .16) * (1. + min(a.w, 0.) * 1.65), q.z, isN > .5); let t = a.x * .62; let c = cos(t); let s = sin(t); let o = vec3f(0., .92, .16) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y - s * q.z, s * q.y + c * q.z); q += o; } q.y += r.x * a.w * (1. - isN); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
 const FPOSE = `fn posef(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y = ${HOLE.h} - (${HOLE.h} - q.y) * (1. - a.x * .94); } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
+const TUCK = -.4 // a gardener on its way through the hatch: neck down, spout pushed in. Its head is 1.05 m up otherwise, and the hole is .74
 export class Robots {
   constructor(R, w, pl, audio) {
     Object.assign(this, { R, w, pl, audio, homes: [], crew: [], t: 0 }); const low = R.t.q === 0
@@ -51,8 +52,8 @@ export class Robots {
     for (const h of this.homes) {
       if (h.bot) { h.open = Math.max(0, Math.min(1, h.open + (h.bot.st === 'out' || h.bot.st === 'in' ? dt : -dt) * 1.4)); continue } h.open = h.peek ? Math.min(.85, h.open + dt * 1.6) : Math.max(0, h.open - dt * 1.4); if (h.peek || !near(h.d, h.p, 26) || (h.t -= dt) > 0 && !h.fresh) continue
       const seen = this.w.visible.has(h.d.id), busy = this.crew.filter(b => b.kind === h.kind).length > 1; if (busy) { h.t = 10; continue } if (h.fresh && seen) { h.fresh = false; continue }
-      const b = { kind: h.kind, h, d: h.d, p: [h.p[0] - h.n[0] * .3, h.d.org[1], h.p[2] - h.n[1] * .3], yaw: h.yaw, v: 0, ph: 0, s: 1, id: 0, st: 'out', path: null, gift: h.kind === 'scrub', left: this.jobs(h), t: 0, snd: 0 }; if (!b.left.length) { h.t = 1e9; h.fresh = false; continue }
-      if (h.fresh) { b.p = [...b.left[0].p]; b.yaw = Math.random() * TAU; b.st = 'work'; h.fresh = false } else { A.door && this.servo(h.p); } h.bot = b; this.crew.push(b)
+      const b = { kind: h.kind, h, d: h.d, p: [h.p[0] - h.n[0] * .3, h.d.org[1], h.p[2] - h.n[1] * .3], yaw: h.yaw, v: 0, ph: 0, s: 1, id: h.kind === 'water' ? TUCK : 0, st: 'out', path: null, gift: h.kind === 'scrub', left: this.jobs(h), t: 0, snd: 0 }; if (!b.left.length) { h.t = 1e9; h.fresh = false; continue }
+      if (h.fresh) { b.p = [...b.left[0].p]; b.yaw = Math.random() * TAU; b.st = 'work'; b.id = 0; h.fresh = false } else { A.door && this.servo(h.p); } h.bot = b; this.crew.push(b)
     }
     this.crew = this.crew.filter(b => { const go = this.drive(b, dt, P); if (!go) { b.h.bot = null; b.h.t = 35 + Math.random() * 80 } return go }); this.weld.update(dt, P)
     const fly = (H, dt, g, floor) => { H.list = H.list.filter(a => { a.w[1] -= g * dt; for (let i = 0; i < 3; i++) a.p[i] += a.w[i] * dt; if (a.p[1] < a.y0) { if (!floor || a.hop++) return false; a.p[1] = a.y0; a.w[1] *= -.35; a.w[0] *= .6; a.w[2] *= .6 } a.life -= dt; a.s = Math.min(1, a.life * 4); return a.life > 0 }) }; fly(this.spark, dt, 7, 1); fly(this.drop, dt, 6, 0)
@@ -65,12 +66,13 @@ export class Robots {
     const A = this.audio, h = b.h, dp = Math.hypot(P[0] - b.p[0], P[2] - b.p[2]); if (dp > 40 || Math.abs(P[1] - b.p[1]) > 6) return false; this.say(b, dp)
     const go = (q, sp) => { const dx = q[0] - b.p[0], dz = q[2] - b.p[2], l = Math.hypot(dx, dz); if (l < .05) return true; const y = Math.atan2(dx, dz), e = turn(b, y, dt * 5), ahead = b.st !== 'in' && dp < 1.05 && (P[0] - b.p[0]) * dx + (P[2] - b.p[2]) * dz > 0; b.v += ((ahead || e > .5 ? 0 : sp) - b.v) * Math.min(1, dt * 7); const m = Math.min(l, b.v * dt); b.p[0] += dx / l * m; b.p[2] += dz / l * m; if ((b.snd -= dt) < 0 && b.v > .1 && dp < 14) { b.snd = .5; A.noise(b.p, b.kind === 'scrub' ? .05 : .022, .55, b.kind === 'scrub' ? 1900 : 700, .9, 'bandpass', .4, .2) } return false }
     if (b.st === 'out') { if (h.open < .95) return true; if (go(this.front(h), .35)) { b.st = 'work'; this.servo(h.p) } return true }
-    if (b.st === 'in') { if (h.open < .95) { b.v = 0; turn(b, h.yaw + Math.PI, dt * 4); return true } return !go([h.p[0] - h.n[0] * .32, 0, h.p[2] - h.n[1] * .32], .35) }
+    if (b.st === 'in') { if (b.kind === 'water') b.id = Math.max(TUCK, b.id - dt * .45); if (h.open < .95 || b.kind === 'water' && b.id > TUCK + .01) { b.v = 0; turn(b, h.yaw + Math.PI, dt * 4); return true } return !go([h.p[0] - h.n[0] * .32, 0, h.p[2] - h.n[1] * .32], .35) }
     if (b.st === 'pour') { // nod, pour, and a little pause to look at it
       const q = b.pot; b.v = 0; turn(b, Math.atan2(q[0] - b.p[0], q[2] - b.p[2]), dt * 4); b.t += dt; const up = Math.max(0, Math.min(.62, q[1] - b.p[1] - .52)), k = b.t < 1 ? b.t : b.t < 4.2 ? 1 : Math.max(0, 5 - b.t); b.id += Math.max(-dt * .5, Math.min(dt * .5, (b.t < 5 ? up : 0) - b.id)); b.ph = k * k * (3 - 2 * k)
       if (b.t > 1 && b.t < 4.2) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), f = .56, y = b.p[1] + .79 + b.id; for (let i = 0; i < 2; i++) if (this.drop.list.length < 40 && Math.random() < dt * 34) { const x = Math.random() * .05 - .025; this.drop.list.push({ p: [b.p[0] + s * f + c * x, y, b.p[2] + c * f - s * x], w: [s * .16, -.2, c * .16], y0: Math.max(b.p[1], q[1]), life: 1, s: 1, yaw: 0, ph: 0, v: 0, id: 0, hop: 0 }) } if ((b.snd -= dt) < 0 && dp < 9) { b.snd = .4; A.noise(q, .035, .5, 2600, 1.2, 'bandpass', .3, .1) } }
       if (b.t > 6) { b.st = 'work'; b.pot = null; b.path = null } return true
     }
+    if (b.id < 0) { b.id = Math.min(0, b.id + dt * .45); b.v = 0; b.ph = 0; return true } // up with the head first, then a look at where to go
     b.id = Math.max(0, b.id - dt * .5); b.ph = 0; if (!b.path) { const n = b.left[0], to = n ? n.p : this.front(h); b.path = this.way(b.d, b.p, to); if (!b.path) { if (!n) return this.w.visible.has(b.d.id); b.left.shift(); return true } }
     if (go(b.path[0], b.kind === 'scrub' ? .45 : .5)) { b.path.shift(); if (!b.path.length) { b.path = null; const n = b.left.shift(); if (!n) { b.st = 'in'; this.servo(h.p) } else if (n.pot) { b.st = 'pour'; b.pot = n.pot; b.t = 0 } } } return true
   }

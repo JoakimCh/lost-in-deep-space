@@ -50,7 +50,7 @@ export class Stream {
     g.parts.burst('spark', d, p, [0, 1, 0], 16, 1); g.shake = Math.max(g.shake, 1.2); if (who === 'wire' && n > 99) g.tally('wired'); g.hurt(n, [p[0], P[1], p[2]], who); if (g.save.health > .5) g.ui.say(say, 7); return true
   }
   bots(q, to) { // the ship's robots mind it, and so does he, a moment later
-    const R = this.g.robots; for (const [L, y, h, r] of [[R.crew, 0, .62, .27], [R.weld.seen, -.15, .3, .24]]) for (const a of L) { const p = a.C ? a.C.map((v, i) => v + a.d.org[i]) : a.p; if (p && Math.hypot(p[0] - to[0], p[2] - to[2]) < r && to[1] > p[1] + y && to[1] < p[1] + (a.kind === 'water' ? 1.1 : h)) return p }
+    const R = this.g.robots; for (const [L, y, h, r] of [[R.crew, 0, .36, .27], [R.weld.seen, -.15, .3, .24]]) for (const a of L) { const p = a.C ? a.C.map((v, i) => v + a.d.org[i]) : a.p; if (p && Math.hypot(p[0] - to[0], p[2] - to[2]) < r && to[1] > p[1] + y && to[1] < p[1] + (a.kind === 'water' ? 1.1 : h)) return p }
   }
   wet(p, m, d) { // it spreads where it lands
     const B = this.g.body; let best = null, l = .22; for (const q of B.list) if (q.vol !== undefined && q.d === d) { const r = Math.hypot(q.w[0] - p[0], q.w[2] - p[2]) - .1 * Math.sqrt(Math.min(1, q.vol / 20)); if (r < l) { l = r; best = q } } best ||= B.drop('puddle', p, .3, d); if (best) { best.vol = (best.vol || 0) + m; best.t = Math.min(best.t, 5) }

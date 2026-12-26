@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [227, 'Behind torn walls', 'What shows behind a missing panel suits the room now: insulation in cabins, water pipes in kitchens and washrooms, bare ribs in stores. The racks of modules are left to rooms full of machines, with a few in corridors'],
+  [227, 'New robots', 'The floor scrubber is low and flat, and the watering robot has lost its straw hat: clean white machines with sensors. The tall one pulls its neck and arm in to get through its hatch, and stretches up again when it is out'],
   [226, 'The clockmaker\'s table', 'The clock room has a table where somebody mended them: a clock in pieces, a lamp, a chair pushed back. He can put it together, a wheel at a time'],
   [226, 'Planetarium', 'Two real star charts on the walls, the sky they left and the way with a mark for every fifty years, and proper reclining chairs'],
   [226, 'Show lights', 'A lamp without a free place is now called soft light only instead of OFF: it still lights the air and the walls around it'],
