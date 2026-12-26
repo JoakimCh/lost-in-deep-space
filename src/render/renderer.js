@@ -83,6 +83,15 @@ function settled(r, R) {
     if (ask.call(this, o)) { o.sure = false; return true } o.sure = true; o.sureV = m.version; o.sureG = o.geometryVersion; o.sureS = m.side; o.sureT = m.transparent; return false
   }
 }
+// Three keeps a record of every mesh it ever drew, with all its triangles, until the mesh itself is disposed of. Here only shapes are, so every room he left stayed in memory for good: some
+// 150 MB for every eight places visited. Now the records go together with the shape, or when the mesh is taken out of
+// the scene (small things share their shapes). One that comes back, or gets a new shape, is simply written down again
+function forget(r) {
+  const make = r._objects.createRenderObject; r._objects.createRenderObject = function (...a) {
+    const o = make.apply(this, a), was = o.onGeometryDispose; o.geometry.removeEventListener('dispose', was); o.onGeometryDispose = () => { was(); o.dispose() }; o.geometry.addEventListener('dispose', o.onGeometryDispose)
+    const m = o.object, end = o.onDispose, gone = () => o.dispose(); o.onDispose = () => { m.removeEventListener('removed', gone); end() }; m.addEventListener('removed', gone); return o
+  }
+}
 class DepthFirst extends THREE.StandardDrawingPipeline {
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
     if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
@@ -99,7 +108,7 @@ export class Renderer {
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this); this.sure = true; settled(r, this)
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this); this.sure = true; settled(r, this); forget(r)
     const dev = this.dev = r.backend.device, t = this.t; dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
     const U = GPUTextureUsage
     this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createBuffer({ size: G_SIZE * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
