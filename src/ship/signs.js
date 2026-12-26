@@ -31,7 +31,7 @@ export function routes(room, doors) {
   return [...best].map(([name, v]) => ({ name, ...v, rank: v.far ? 3.5 : RANK.indexOf(v.t) < 0 ? 40 : RANK.indexOf(v.t) + v.n * .8 })).sort((a, b) => a.rank - b.rank)
 }
 // Hanging boards along a corridor, a different list on each face.
-export function hangSigns(g, room, doors, W, D, H, cond, lit, r) {
+export function hangSigns(g, room, doors, W, D, H, cond, lit, r, runs = []) {
   const X = room.along === 'x', L = X ? W : D, n = L >= 20 ? 2 : L >= 10 ? 1 : 0; if (!n) return
   const R = routes(room, doors), sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), col = DISTRICTS[districtOf(sx, room.cy, sz)].col, off = X ? room.cx * CELL : room.cz * CELL, side = X ? 2 : 0, mid = (X ? room.cz : room.cx) + .5
   for (let k = 0; k < n; k++) {
@@ -43,7 +43,7 @@ export function hangSigns(g, room, doors, W, D, H, cond, lit, r) {
         rows.push([a, t.name])
       }
       if (!rows.length) continue
-      g.push(); X ? g.move(s, 0, D / 2).rotY(-face * Math.PI / 2) : g.move(W / 2, 0, s).rotY(face > 0 ? Math.PI : 0); g.rotZ(tilt); const h = .2, w = Math.max(...rows.map(q => q[1].length + 2)) * h * .52 + .16, top = Math.min(H - .15, 2.82)
+      g.push(); X ? g.move(s, 0, D / 2).rotY(-face * Math.PI / 2) : g.move(W / 2, 0, s).rotY(face > 0 ? Math.PI : 0); g.rotZ(tilt); const h = .2, w = Math.max(...rows.map(q => q[1].length + 2)) * h * .52 + .16, under = runs.reduce((y, [t, R]) => Math.abs(t - (X ? D : W) / 2) < w / 2 + R + .03 ? Math.min(y, H - .2 - R * 2.3) : y, H), top = Math.min(H - .15, 2.82, Math.max(under, 2 + rows.length * h)) // below the pipes it would otherwise be cut by, but never where one walks into it
       const was = g.solid; g.solid = false; g.set(M.STEEL, [.9, .9, .9], { rust: .6 }).slab(-w / 2 - .02, top - rows.length * h - .03, 0, w / 2 + .02, top + .03, .025, .006); for (const q of [-w * .36, w * .36]) g.cyl([q, top, .01], [q, H + .02, .01], .008, .008, 5, false); g.solid = was
       rows.forEach((q, i) => { const y = top - h * (i + .5); text(g, q[0] + ' ' + q[1].padEnd(Math.round((w - .16) / h / .52) - 2), 0, y, .028, h, i === 0 ? col : col.map(v => v * .75), { ink: lit ? 2 : 0, width: w }) }); g.pop()
     }

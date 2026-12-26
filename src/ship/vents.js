@@ -25,12 +25,18 @@ Object.assign(PROPS, alone({
 }))
 
 // k: as for homes() in bots.js. Ducts and outlets, after everything else, above everybody's head
+// Where the long duct under the ceiling goes, if this room has one: { s, lo, hi } across the room. Asked before the pipes are laid, which keep clear of it.
+export function ductLane({ room, W, D, H, T, big, fitted }, r = new Rng(hash(room.seed, 142))) {
+  if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'core', 'upside', 'drift', 'bridge', 'station', 'duct', 'tram'].includes(room.type)) return null
+  const corr = room.type === 'corridor', X = room.along ? room.along === 'x' : W >= D, Q = X ? D : W, w = corr ? .36 : .46; if (r.f() >= (corr ? .42 : fitted || big ? 0 : .5)) return { r }
+  const s = r.f() < .5 ? 1 : 0, a = s ? Q - T - .5 - w : T + .5, lo = X ? a : Q - a - w; return { r, s, w, lo, hi: lo + w }
+}
 export function airways(k) {
-  const { c, g, room, W, D, H, T, big, fitted, inWall, sides, cond } = k; if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'core', 'upside', 'drift', 'bridge', 'station'].includes(room.type)) return
-  const corr = room.type === 'corridor', r = new Rng(hash(room.seed, 142)), was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false; const X = room.along ? room.along === 'x' : W >= D, L = X ? W : D, Q = X ? D : W, seen = r.f() < (corr ? .42 : fitted || big ? 0 : .5)
+  const { c, g, room, W, D, H, T, inWall, sides, cond } = k, lane = ductLane(k); if (!lane) return
+  const corr = room.type === 'corridor', r = lane.r, was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false; const X = room.along ? room.along === 'x' : W >= D, L = X ? W : D, Q = X ? D : W, { s, w, lo } = lane, seen = lo !== undefined
   const ribbon = (p, n) => { if (r.f() < .75) c.airs.push({ t: 'ribbon', p: g.pt(p), n: g.pt(n).map((v, i) => v - g.pt(p)[i]), c: r.i(0, 3), on: 1 }) }
   if (seen) { // one long duct, made of two metre lengths
-    g.push(); if (!X) g.move(W, 0, 0).rotY(-Math.PI / 2); const s = r.f() < .5 ? 1 : 0, w = corr ? .36 : .46, h = corr ? .27 : .36, t0 = s ? Q - T - .5 - w : T + .5, t1 = t0 + w, y1 = H - .03, y0 = y1 - h, a = T, b = L - T, n = Math.max(1, Math.round((b - a) / 2)), l = (b - a) / n, rusty = { kept: 0, worn: .25, green: .35, foul: .8 }[cond], gone = cond === 'foul' || cond === 'worn' ? r.i(0, n * 2) : -1
+    g.push(); if (!X) g.move(W, 0, 0).rotY(-Math.PI / 2); const h = corr ? .27 : .36, t0 = s ? Q - T - .5 - w : T + .5, t1 = t0 + w, y1 = H - .03, y0 = y1 - h, a = T, b = L - T, n = Math.max(1, Math.round((b - a) / 2)), l = (b - a) / n, rusty = { kept: 0, worn: .25, green: .35, foul: .8 }[cond], gone = cond === 'foul' || cond === 'worn' ? r.i(0, n * 2) : -1
     for (let i = 0; i < n; i++) { const x = a + i * l; if (i === gone) { g.set(RUBBER, [.12, .12, .12], O).slab(x - .004, y0 + .015, t0 + .015, x + .004, y1, t1 - .015, 0).slab(x + l - .004, y0 + .015, t0 + .015, x + l + .004, y1, t1 - .015, 0); continue } (rusty < .3 ? g.set(CERAMIC, [.78, .81, .82], { rust: rusty, grow: rusty, ex: 4 }) : g.set(STEEL, ZINC, { rust: rusty, grow: rusty })).slab(x + .004, y0, t0, x + l - .004, y1, t1, .006); g.set(STEEL, [1.1, 1.12, 1.14], { rust: rusty, grow: rusty }).slab(x - .018, y0 - .018, t0 - .018, x + .018, y1, t1 + .018, .003)
       if (i % 2 === 1 - (n & 1) || n === 1) { const m = x + l / 2, z = s ? t0 : t1, d = s ? -1 : 1; g.set(CERAMIC, SHELL, S2).slab(m - .27, y0 + .04, Math.min(z, z + d * .025), m + .27, y1 - .05, Math.max(z, z + d * .025), .004); g.set(RUBBER, [.15, .15, .16], O); for (let q = 0; q < 4; q++) g.slab(m - .24, y0 + .06 + q * (h - .14) / 4, Math.min(z + d * .024, z + d * .028), m + .24, y0 + .06 + q * (h - .14) / 4 + .022, Math.max(z + d * .024, z + d * .028), 0); ribbon([m, y0 + .05, z + d * .035], [m, y0 + .05, z + d * 1.035]) } }
     g.pop()

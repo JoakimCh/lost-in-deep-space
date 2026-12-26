@@ -26,7 +26,7 @@ import './closet.js'
 import './craft.js'
 import './mess.js'
 import { homes } from './bots.js'
-import { airways } from './vents.js'
+import { airways, ductLane } from './vents.js'
 import './goods.js'
 import './washer.js'
 import './shower.js'
@@ -428,7 +428,11 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
       if (!fitted) for (let x = 2; x < W; x += big ? 2 : 2) if (room.along !== 'z') g.set(STEEL, [.8, .78, .75], { rust: .85 }).slab(x - .06, H - (big ? .35 : .14), T, x + .06, H, D - T, .015)
       if (!fitted && room.along === 'z') for (let z = 2; z < D; z += 2) g.set(STEEL, [.8, .78, .75], { rust: .85 }).slab(T, H - .14, z - .06, W - T, H, z + .06, .015)
       const alongX = room.along ? room.along === 'x' : W >= D, L = alongX ? W : D, Q = alongX ? D : W, P = (s, y, t) => alongX ? [s, y, t] : [t, y, s]
-      for (let i = fitted ? r.i(0, 1) : r.i(corr ? 3 : 1, corr ? 6 : 4); i--;) { const R = r.pick([.03, .05, .08, .13]), t = T + .15 + r.f() * (Q - 2 * T - .3); runs.push([t, R]); pipe(c, [P(0, H - .16 - R, t), P(L, H - .16 - R, t)], R, r.pick([[.7, .7, .72], [.7, .7, .72], [1.4, .8, .5], [.9, .5, .35], [.55, .85, .8]]), r.chance(.3) ? PANEL : STEEL) }
+      const lane = ductLane({ room, W, D, H, T, big, fitted: lin && !corr && !big })
+      for (let i = fitted ? r.i(0, 1) : r.i(corr ? 3 : 1, corr ? 6 : 4); i--;) { let R = r.pick([.03, .05, .08, .13]), t = T + .15 + r.f() * (Q - 2 * T - .3); const lo = T + .15, span = Q - 2 * T - .3, held = t => runs.some(([a, b]) => Math.abs(a - t) < b + R + .03) || lane?.hi && t + R > lane.lo - .03 && t - R < lane.hi + .03
+        if (corr && !room.main && R > .1) { const a = lo + .02, b = Q - lo - .02, p = t < Q / 2 ? [a, b] : [b, a]; t = p.find(q => !held(q)) ?? t; if (held(t)) R = .05 } // a low corridor: the thick ones keep to the sides, clear of the hanging boards
+        for (let k = 0; k < 24 && held(t); k++) t = lo + (t - lo + .13) % span // never one inside another
+        runs.push([t, R]); pipe(c, [P(0, H - .16 - R, t), P(L, H - .16 - R, t)], R, r.pick([[.7, .7, .72], [.7, .7, .72], [1.4, .8, .5], [.9, .5, .35], [.55, .85, .8]]), r.chance(.3) ? PANEL : STEEL) }
       if (room.type !== 'planetarium') for (let i = Math.ceil(W * D / (room.giant ? 26 : 9)); i--;) { const x = r.r(T + .3, W - T - .3), z = r.r(T + .3, D - T - .3); if (!r.chance(cond.broken)) continue; if (r.chance(.5)) dangling(c, [x, H, z], r.r(.3, big ? 3 : 1.1), r.i(2, 6)); if (r.chance(.55)) cable(c, [x, H - .02, z], [Math.min(W - T, Math.max(T, x + r.r(-2, 2))), H - .02, Math.min(D - T, Math.max(T, z + r.r(-2, 2)))], r.r(.1, big ? 1.6 : .55), r.r(.008, .025), r.pick([[1, 1, 1], [1, 1, 1], [5, 1, .7], [1, 2, 4]]), 11) }
     }
     if (!lin && st[1] === TILE) g.kd = GLAZE; for (const s of ['z0', 'z1', 'x0', 'x1']) wall(s); built = g.colliders.length; shell = g.ni; if (big && patchy) for (let i = floor0; i < g.n; i++) { const y = g.pos[i * 3 + 1]; if (y > 1.8 && Math.abs(g.nor[i * 4 + 1]) < 40) g.mat[i * 4 + 2] *= Math.max(.3, 1 - (y - 1.8) * .16) } // the damp stands low: up a tall wall the green gives out
@@ -440,7 +444,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     } else furnish(); runLate()
     if (room.type === 'fanroom') for (const s in sides) for (const h of sides[s]) if (h.kind === 'fan') inWall(s, len => { fanFrame(c, h.u, T, h.w / 2, h.h); const e = h.w / 2 + .4, w = (h.w + .3) / 9; fanSwitch(c, h.u + (h.u + e + .25 < len ? e : -e), T, h.dead); const was = g.solid; g.solid = false; for (let i = 0; i < 9; i++) g.set(PANEL, i & 1 ? [.1, .1, .1] : [1.3, .9, .18], { rust: .4 }).slab(h.u - w * 4.5 + i * w, .002, T + .5, h.u - w * 3.5 + i * w, .008, T + .66, 0)
       if (room.web) { const q = g.rng, lr = g.rng = new Rng(hash(room.seed, 203)); for (let i = Math.ceil(room.web * 3); i--;) { g.push().move(h.u + lr.r(-1, 1) * (h.w / 2 + .3), .01, T + lr.r(.35, 1)).rotY(lr.r(0, 6.3)); litter(g, lr); g.pop() } g.rng = q } g.solid = was }) // somebody has been eating
-    if (corr) hangSigns(g, room, doors, W, D, H, condName, live || condName === 'kept', r)
+    if (corr) hangSigns(g, room, doors, W, D, H, condName, live || condName === 'kept', r, runs)
   }
 
   function buildLadder() {
