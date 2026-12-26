@@ -1,17 +1,17 @@
 // Places for waiting: the tram platform and the telephone exchange. Own random stream, given in as r.
 import { M, curve } from './geo.js'
 import { PROPS, cable } from './props.js'
+import { shell, suitcase } from './seats.js'
 import { text } from './signs.js'
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .22 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
 
-function suitcase(g, r, w, h, d, t) { g.set(FABRIC, t, { rust: 0, grow: .3 }).box(0, h / 2, 0, w, h, d, .03); g.set(STEEL, [1.5, 1.25, .8], NEAT); for (const x of [-w * .3, w * .3]) g.box(x, h / 2, d / 2 + .003, .035, h * .98, .006, .002); g.tube(curve([[-.07, h, 0], [-.06, h + .045, 0], [.06, h + .045, 0], [.07, h, 0]], 7), .009, 6) }
 const CASES = [[.42, .24, .13], [.2, .28, .24], [.5, .42, .24], [.16, .18, .3], [.45, .14, .12]]
 
 export function platform({ c, g, r, H, on, lines, col, clean }, W, z0) { // z0: the platform edge. A clear lane is left along the wall, along the edge and in front of the tram
   const z = z0 * .55, mid = W / 2; g.solid = true
   for (const x of [mid - 4.6]) { // seats back to back
     g.set(STEEL, DARK, O).slab(x - 1.35, .3, z - .04, x + 1.35, .36, z + .04, .01); for (const q of [-1, 0, 1]) g.slab(x + q * 1.1 - .035, 0, z - .035, x + q * 1.1 + .035, .32, z + .035, .008).slab(x + q * 1.1 - .04, 0, z - .3, x + q * 1.1 + .04, .035, z + .3, .008)
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { if (r.chance(.08)) continue; g.push().move(x - 1.02 + i * .68, .4, z + s * .29).rotY(s > 0 ? 0 : Math.PI); g.set(PANEL, i === 2 && s > 0 ? [.55, .2, .1] : [1.1, .55, .16], NEAT).box(0, .02, 0, .54, .035, .44, .016).push().move(0, .3, -.22).rotX(-.2).box(0, 0, 0, .54, .46, .035, .016).pop(); g.pop() }
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { if (r.chance(.08)) continue; g.push().move(x - 1.02 + i * .68, .4, z + s * .29).rotY(s > 0 ? 0 : Math.PI); g.solid = false; shell(g, i === 2 && s > 0 ? [.55, .2, .1] : [.9, .46, .14]); g.solid = true; g.pop() }
     g.hit(x, .22, z, 2.8, .44, 1.05); g.hit(x, .65, z, 2.8, .5, .3); c.surf([x - .34, .445, z + .3]); c.use('seat', [x + .34, .6, z + .3], { what: 'platform', f: [0, 0, 1] })
   }
   { // departures, hung where the whole platform can read them

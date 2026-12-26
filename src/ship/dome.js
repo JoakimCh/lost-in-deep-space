@@ -1,6 +1,7 @@
 // The planetarium: a white dome hung in a two-deck hall, rings of seats that lean back, and the star machine in the middle. The sky itself is drawn in dome() in
 // render/lib.js and run by src/game/sky.js. Same kit as town.js.
 import { M, curve } from './geo.js'
+import { recliner } from './seats.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, GLOW, PAPER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .22 }, WHITE = [.93, .92, .88], SHIP = { rust: .3, grow: .3, ex: 4 }
@@ -17,7 +18,7 @@ export const DOME = {
     const red = r.pick([[.12, .2, .42], [.12, .2, .42], [.46, .1, .07], [.1, .3, .2]]); let nth = 0
     for (let rad = 2.35; rad < R - 1; rad += 1.2) { const n = Math.floor(rad * 6.2832 / .78); for (let i = 0; i < n; i++) {
       const t = (i + .5) / n * 6.2832, e = Math.min(Math.abs(Math.sin(t)), Math.abs(Math.cos(t))) * rad; if (e < .62 || r.chance(.06)) continue; const back = r.chance(.12) ? .15 : .62; g.push().move(Math.cos(t) * rad, 0, Math.sin(t) * rad).rotY(-t - Math.PI / 2); g.solid = false // the sitter looks along -z, at the middle
-      g.set(PANEL, [.16, .16, .17], NEAT).slab(-.05, 0, -.1, .05, .3, .1, .01).slab(-.17, 0, -.2, .17, .025, .2, .008); g.set(FABRIC, red, NEAT).slab(-.25, .3, -.32, .25, .41, .2, .045); g.push().move(0, .38, .17).rotX(back); g.slab(-.25, 0, -.05, .25, .72, .06, .045); g.slab(-.15, .7, -.045, .15, .9, .05, .04); g.pop(); for (const s of [-1, 1]) g.set(CERAMIC, WHITE, SHIP).slab(s * .29 - .03, .3, -.26, s * .29 + .03, .56, .24, .018); g.solid = true; g.hit(0, .28, 0, .56, .56, .6); g.hit(0, .7, .34, .5, .4, .3)
+      recliner(g, r, red, back); g.solid = true; g.hit(0, .28, 0, .56, .56, .6); g.hit(0, .7, .34, .5, .4, .3)
       if (nth++ % 2 === 0) c.use('seat', [0, .6, 0], { what: 'domeseat', f: [0, 0, -1] }); g.pop() } }
     // the machine: two balls full of holes on one tilted axle, and a small desk to run it from
     g.set(CERAMIC, WHITE, SHIP).lathe(0, 0, 0, [[.72, 0], [.72, .12], [.62, .17], [.55, .55], [.5, .6], [0, .6]], 40); g.hit(0, .35, 0, 1.3, .7, 1.3); g.hit(0, 1.2, 0, .8, 1.3, .8); g.solid = false; g.set(STEEL, [1.35, 1.35, 1.35], NEAT); ring(.56, .585, .012, 40)
