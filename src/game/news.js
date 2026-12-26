@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [154, 'Cinema seats', 'Proper tip-up chairs: bowed red backs in plywood shells, cast iron between them and round wooden arms'],
   [153, 'Laboratories', 'Real benches with microscopes, centrifuges and rows of bottles, a fume cupboard, and a warm cupboard where something may still be growing'],
   [152, 'Grow bays', 'Tiled floors with moss creeping in from the walls instead of a lawn, and steam from a burst pipe looks like steam from across the room too'],
   [151, 'Tram stops', 'The stations have tiled floors, columns, a clock, light along the edge, ticket machines and a map of the line with the real names of the stops'],
