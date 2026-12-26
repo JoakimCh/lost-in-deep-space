@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "leak": "node tools/bench/leak.mjs",
+    "phone": "node tools/phone/phone.mjs",
     "bench": "node tools/bench/bench.mjs",
     "survey": "node tools/bench/survey.mjs",
     "shots": "node tools/bench/shots.mjs"
