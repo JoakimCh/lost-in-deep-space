@@ -23,7 +23,7 @@ function scarf(g, r, t) { // thrown over the hook, one end longer than the other
   const A = r.r(.5, .7), B = r.r(.35, .5), ph = r.r(0, 6), n = g.n, u2 = r.pick([[1.2, 1.1, .9], [.3, .3, .32]]), F = (u, v) => { const k = (v - .5) * 2, a = Math.abs(k), side = Math.sign(k) || 1, w = .035 + .045 * Math.min(1, a * 3), L = side > 0 ? A : B; return [side * (.012 + .03 * a) + (.5 - u) * 2 * w, .02 - a * L, .03 + side * .012 + .014 * Math.sin(u * 9 + ph) * Math.min(1, a * 3)] }
   g.set(FABRIC, t, NO).sheet(10, 24, F); g.paint(n, (u, v) => { const a = Math.abs(v - .5) * 2; return a > .72 && Math.floor(a * 40) % 3 === 0 ? u2 : t }); g.weave(n, .6, 5)
 }
-function satchel(g, r) { // canvas, on its strap
+export function satchel(g, r) { // canvas, on its strap
   const t = r.pick([[.42, .4, .26], [.5, .36, .22], [.3, .36, .4]]), h = r.r(.5, .62); g.set(FABRIC, t.map(v => v * .7), NO); for (const s of [-1, 1]) g.tube(curve([[0, .01, .03], [s * .03, -.03, .03], [s * .13, -h + .02, .05]], 10), .009, 6)
   g.push().move(0, -h - .13, .065); g.set(FABRIC, t, NO); body(g, 0, -.13, 0, [[0, 0, 0, 0], [0, .15, .035, 0], [.03, .165, .05, .004], [.18, .155, .042, 0], [.26, .14, .02, 0]], 26); g.set(FABRIC, t.map(v => v * 1.15), NO).sheet(12, 8, (u, v) => { const x = (.5 - u) * .31, e = (u - .5) * 2; return [x, .135 - v * .17 - (1 - e ** 6) * .0, .012 + Math.sin(Math.min(1, v * 3) * 1.57) * .042 * (1 - e ** 8 * .5) + .006] }); g.set(STEEL, [1.4, 1.1, .6], N); for (const x of [-.08, .08]) g.slab(x - .012, -.05, .055, x + .012, -.02, .064, .003); g.pop()
 }

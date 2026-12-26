@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [171, 'Behind the small doors', 'Three more things people kept in closets: a darkroom, the lost property and the boxes for arrival day. Every office has a desk now, and many a water cooler'],
   [170, 'A washroom for everybody', 'Every washroom has a toilet and a basin now, and most have towels, a bathrobe, a basket and scales to step on'],
   [169, 'More in store', 'Store rooms hold drums, window panes, light tubes and ropes too, and the furniture under the sheets has a shape: an armchair, a piano, a clock'],
   [168, 'The next ship', 'Whoever built the model of the ship was working on another one, and there is a table to work at among the jars. Both are rooms that do not belong'],

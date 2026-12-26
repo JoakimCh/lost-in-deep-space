@@ -3,11 +3,12 @@
 import { M, curve } from './geo.js'
 import { PROPS, clutter } from './props.js'
 import { hash } from './core.js'
+import { CUPBOARD } from './cupboard.js'
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, LEAF, GLOW, DIRT } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, WOOD = [1.2, .9, .6], DARK = [.7, .7, .72], TIN = [1.2, 1.2, 1.2], COPPER = [1.9, .95, .5]
 const LINEN = [[1, .97, .88], [.8, .86, .86], [.92, .82, .62], [.62, .72, .68], [.85, .7, .66]]
 const rack = (g, ys, d = .45, a = 1.05) => { g.set(TIMBER, WOOD, O); for (const y of ys) { g.slab(-a, y, .03, a, y + .025, d, .004); g.hit(0, y, d / 2, a * 2, .05, d) } for (const x of [-a, a]) g.slab(x - .02, 0, .03, x + .02, ys.at(-1) + .35, d, .004) }
 
-const SECRET = {
+const SECRET = { ...CUPBOARD,
   mops(c) { // the tools of a war that was lost by inches
     const { g, r } = c; g.set(TIMBER, WOOD, O).slab(-1.05, 1.62, .01, 1.05, 1.72, .035, .006); g.solid = false; for (let i = 0; i < 6; i++) { const x = -.9 + i * .36, k = r.i(0, 3), a = r.r(-.05, .05), b = r.r(.12, .24); if (r.f() < .14) continue; g.set(TIMBER, [1.5, 1.15, .75], NO).cyl([x, 1.68, .06], [x + a, .28, b], .013, .013, 7); if (k === 0) { g.set(FABRIC, [.8, .78, .7], NO); for (let j = 0; j < 11; j++) { const t = j * .571; g.tube(curve([[x + a, .3, b], [x + a + Math.cos(t) * .07, .2, b + Math.sin(t) * .06], [x + a + Math.cos(t) * .1, .02, b + Math.sin(t) * .09]], 5), .013, 4) } } else if (k < 3) { g.set(TIMBER, WOOD, NO).slab(x + a - .15, .22, b - .03, x + a + .15, .27, b + .03, .006); g.set(FABRIC, r.pick([[.75, .55, .25], [.2, .3, .25], [.7, .2, .15]]), NO); for (let j = 0; j < 9; j++) g.slab(x + a - .145 + j * .032, .05, b - .025, x + a - .12 + j * .032, .22, b + .025, .004) } else { g.set(STEEL, TIN, O).slab(x + a - .12, .02, b - .05, x + a + .12, .3, b + .01, .008) } }
     g.solid = true; for (const [x, z, t] of [[-.5, .62, [.7, .85, .95]], [.55, .55, [.95, .8, .3]]]) { g.set(PANEL, t, O).lathe(x, 0, z, [[0, .01], [.13, 0], [.17, .27], [.18, .27], [.165, .275], [.125, .02], [0, .02]], 20); g.set(STEEL, TIN, NO).tube(curve([[x - .17, .27, z], [x - .1, .4, z + .08], [x + .1, .4, z + .08], [x + .17, .27, z]], 10), .005, 5); g.hit(x, .14, z, .32, .28, .32) } c.surf([.05, .02, .7]); return ['mops', 'Mops and brooms', [0, 1.2, .2]]
@@ -34,7 +35,7 @@ const SECRET = {
     const { g, r } = c; rack(g, [.35, .95, 1.55], .5); g.solid = false; for (const y of [.375, .975, 1.575]) for (let i = 0; i < 2; i++) { const x = -.52 + i * 1.04, w = .44; g.set(TIMBER, [.75, .55, .38], O).slab(x - w, y, .08, x + w, y + .13, .46, .008); g.set(DIRT, [.6, .5, .42], { rust: 0, grow: .3 }).slab(x - w + .02, y + .03, .1, x + w - .02, y + .125, .44, .01); for (let j = 0; j < 3; j++) c.plant([x - .28 + j * .28, y + .12, .27 + r.r(-.06, .06)], r.r(.2, .32), 'shroom') } c.lamp([0, 1.3, .8], [.3, .75, .6], 1, 3.4); g.solid = true; c.use('algae', [0, 1.05, .45]); return ['mushrooms', 'Trays of mushrooms', [0, 1.5, .4]]
   }
 }
-const ODDS = ['mops', 'mops', 'mops', 'linen', 'linen', 'tins', 'tins', 'mops', 'mushrooms', 'fort', 'still', 'cranes', 'mushrooms', 'linen', 'fort']
+const ODDS = ['mops', 'darkroom', 'mops', 'linen', 'lost', 'tins', 'arrival', 'mops', 'mushrooms', 'fort', 'still', 'cranes', 'darkroom', 'linen', 'fort', 'tins', 'lost', 'mushrooms', 'arrival']
 Object.assign(PROPS, {
   secret(c) { const [what, label, p] = SECRET[ODDS[c.who[0] % ODDS.length]](c); c.use('look', p, { what, label, f: [0, 0, -1] }) },
   tub(c) { // a long bath with feet

@@ -6,7 +6,7 @@ import { cushion } from './cushion.js'
 import { text } from './signs.js'
 const { STEEL, TIMBER, CERAMIC, FABRIC } = M, TAU = Math.PI * 2, WOOD = [1.25, .98, .66], N = { rust: 0, grow: .07 }, S = { rust: .2, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, GAY = [[.75, .2, .13], [.16, .4, .52], [.85, .6, .14], [.25, .45, .22], [.55, .25, .45], [.85, .42, .18]], CREAM = [.98, .95, .84]
 const NAMES = ['ANNA', 'IVO', 'MILA', 'TOMAS', 'JUN', 'ELSE', 'OSKAR', 'NADIA', 'PIA', 'LEV', 'RUTH', 'SAMI']
-function rabbit(g, r, t) { // sits, its back at z = 0; darned more than once
+export function rabbit(g, r, t) { // sits, its back at z = 0; darned more than once
   const o = { rust: 0, grow: .1 }; g.set(FABRIC, t, o).blob(0, .1, .09, .075, .1, .065, 14, .03).blob(0, .245, .1, .06, .058, .055, 14, .02); for (const s of [-1, 1]) { g.tube(curve([[s * .03, .28, .095], [s * .045, .37, .08], [s * (s > 0 ? .1 : .05), s > 0 ? .4 : .45, .085]], 8), .017, 8); g.blob(s * .06, .03, .17, .03, .028, .065, 10, .02); g.tube(curve([[s * .06, .16, .1], [s * .1, .11, .13], [s * .085, .06, .15]], 7), .019, 8) } g.set(CERAMIC, [.03, .03, .03], C2); g.blob(-.022, .258, .152, .007, .007, .004, 8, 0); g.set(STEEL, [1.4, 1.2, .8], { rust: 0, grow: 0 }).blob(.022, .258, .152, .008, .008, .004, 8, 0); g.set(FABRIC, t.map((v, i) => v * [1.5, .8, .5][i]), o).quad([-.03, .07, .1565], [.02, .062, .1565], [.024, .112, .158], [-.026, .118, .158], [0, 0, 1], [0, 0, .2, 0, .2, .2, 0, .2]) // one eye is a button
 }
 function picturebook(g, r, x, y, z) { // leaning back with its cover to the room, foot at (x, y, z)
