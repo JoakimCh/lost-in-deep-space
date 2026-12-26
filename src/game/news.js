@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [141, 'Ladder wells', 'Handrails to hold on to where a ladder comes up through the floor, rungs in rubber, and framed deck signs that nothing hides'],
   [140, 'The quiet chamber', 'Foam wedges from wall to wall, the way such rooms are really built'],
   [139, 'Left in the corridors', 'Wheelchairs, waiting chairs, boots and shoes that look like the real thing, and a bronze head with a face'],
   [138, 'Small things put right', 'Toilet cubicles in proper laminate. No screens hung in front of windows, no cables across the deck signs, one piano to a lounge'],

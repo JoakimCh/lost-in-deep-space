@@ -209,3 +209,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Survey pictures are small: look close up before deciding that something is wrong (the cubicles had doors all along). `ONCE` in rooms.js lists wall pieces that come one to a room.
 - Finer things for `LEFT` (street.js) are in `src/ship/left.js`: `boot`, `wheelchair`, `bust`, `chairs`. To see one kind up close, let `street` pick only that kind for a moment, and put it back.
 - Quiet chamber: `wedges` in odd.js (plain quads, stream 280). Things that hang themselves on walls everywhere (wall screens, robot hatches, ducts) must be told which rooms to leave alone.
+- Ladder wells (`buildLadder` in rooms.js): nothing may run along the walls there, the deck signs need them. The survey's "middle" camera stands inside the ladder.
