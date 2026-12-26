@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [236, 'Ladder wells', 'A rescue line hangs on one wall, and the big deck sign only faces the door'],
+  [236, 'Labels', 'Food and loose papers no longer say SEAL IN, and the paint on freight containers peels less'],
   [235, 'Air tunnels', 'Bolted rings, joints, screwed-on plates, a cable pipe along the wall and dust along the bottom'],
   [235, 'Chapels', 'No pipe runs across the round window any more'],
   [234, 'The great garden', 'Trees have bark, with moss climbing from the foot on one side, and the tall window bars rust'],

@@ -59,6 +59,6 @@ MIDDLE.suitroom = (k, A) => { // a bench to pull boots on from, and helmets on t
   g.set(STEEL, CHROME, N); for (const z of [-.1, 0, .1]) g.cyl([-a + .2, .16, z], [a - .2, .16, z], .008, .008, 7)
   for (let i = 0; i < 4; i++) if (r.chance(.7)) { const x = -a + .45 + i * (a * 2 - .9) / 3; if (Math.abs(x) < .16) continue; for (const s of [-1, 1]) shoe(g, x + s * .07, .168, r.r(-.02, .02), r.pick([[.22, .2, .18], [.8, .78, .72]]), r.r(-.12, .12)) }
   for (let i = 0; i < 2; i++) { const x = (i ? 1 : -1) * r.r(.5, a - .4), z = r.r(-.05, .05); g.set(STEEL, CHROME, N).lathe(x, .485, z, [[.15, 0], [.155, .01], [.145, .025], [.12, .025], [.12, 0]], 24); g.push().move(x, .505 - 1.5, z).rotY(r.r(-.7, .7) + (i ? 0 : Math.PI)); helmet(g); g.pop() }
-  { const x = r.r(-.25, .25); g.push().move(x, .49, 0).rotY(r.r(-.5, .5)); g.set(TIMBER, [.75, .5, .3], NO).slab(-.11, 0, -.15, .11, .006, .15, .002); g.set(PAPER, [1, .97, .88], { rust: 0, grow: 0, ex: r.i(0, 7) }).slab(-.095, .006, -.125, .095, .0072, .13, 0); g.set(STEEL, CHROME, N).slab(-.04, .006, -.147, .04, .014, -.12, .002); g.pop() }
+  { const x = r.r(-.25, .25); g.push().move(x, .49, 0).rotY(r.r(-.5, .5)); g.set(TIMBER, [.75, .5, .3], NO).slab(-.11, 0, -.15, .11, .006, .15, .002); g.set(PAPER, [1, .97, .88], { rust: 0, grow: 0, ex: r.i(0, 7) % 3 }).slab(-.095, .006, -.125, .095, .0072, .13, 0); g.set(STEEL, CHROME, N).slab(-.04, .006, -.147, .04, .014, -.12, .002); g.pop() }
   ;[g.solid, g.rng] = was; g.hit(0, .25, 0, a * 2, .5, .46); c.surf([a * .2, .5, .05])
 }

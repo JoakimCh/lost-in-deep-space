@@ -1,4 +1,5 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
+import { rescue } from './rescue.js'
 import { LAB } from './lab.js'
 import { recycler } from './still.js'
 import { stop, backwall, lineboard } from './stop.js'
@@ -469,7 +470,9 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     g.set(PANEL, YEL, P); for (let y = room.down ? -.05 : .28; y < (room.up || !room.down ? y1 : .3); y += .3) { g.cyl([W / 2 - .24, y, Z], [W / 2 + .24, y, Z], .014, .014, 8, false); g.set(RUBBER, [.5, .5, .5], { rust: 0, grow: .1 }).cyl([W / 2 - .17, y, Z], [W / 2 + .17, y, Z], .0165, .0165, 8, false).set(PANEL, YEL, P) } // rungs in rubber sleeves
     g.solid = true; if (!room.down) g.set(STEEL).slab(hole[0], 0, hole[1] - .06, hole[2], .02, hole[1] + .3, .005)
     c.use('ladder', [W / 2, 1.2, z + .1], { up: !!room.up, down: !!room.down }); for (let i = 0; i < 3; i++) { const s = slots.length && r.chance(.6) ? 1 : 0; if (s) { const q = r.r(-1, 1), x = q < 0 ? .7 - q * .28 : W - .7 - q * .28; if (!sides.z0.some(h => Math.abs(h.u - x) < h.w / 2 + .25)) pipe(c, [[x, 0, .62 + r.f() * .1], [x, H, .62 + r.f() * .1]], r.r(.03, .09)) } }
-    for (const s of ['z0', 'z1', 'x0', 'x1']) if (!sides[s].length) inWall(s, len => { // big enough to read from the crossroads
+    const FACE = { z0: 'z1', z1: 'z0', x0: 'x1', x1: 'x0' }, bareW = ['z0', 'z1', 'x0', 'x1'].filter(s => !sides[s].length), told = bareW.filter(s => sides[FACE[s]].length); if (!told.length && bareW.length) told.push(bareW[0]) // one sign opposite each way in; a rescue line on a wall that has none
+    { const s = bareW.find(s => !told.includes(s)); if (s) inWall(s, len => { g.push().move(len / 2, 0, 0); rescue(g, room.seed, T); g.pop() }) }
+    for (const s of told) inWall(s, len => { // big enough to read from the crossroads
       const u = len / 2, low = room.down && room.up ? 1.64 : 1.88; g.solid = false; g.set(STEEL, [.32, .33, .34], { rust: .4, grow: .2 }).slab(u - 1.05, low, T + .085, u + 1.05, 2.56, T + .114, .006); for (const q of [-.7, .7]) for (const y of [low + .1, 2.44]) g.slab(u + q - .03, y - .03, T, u + q + .03, y + .03, T + .09, .003); g.solid = true; text(g, 'DECK ' + room.cy, u, 2.35, T + .12, .34, [.03, .035, .03], { width: 2 })
       if (room.up) text(g, `↑ ${room.cy + 1} ${districtOf(sx, room.cy + 1, sz).toUpperCase()}`, u, 2.02, T + .12, .2, DISTRICTS[districtOf(sx, room.cy + 1, sz)].col, { width: 2 }); if (room.down) text(g, `↓ ${room.cy - 1} ${districtOf(sx, room.cy - 1, sz).toUpperCase()}`, u, room.up ? 1.78 : 2.02, T + .12, .2, DISTRICTS[districtOf(sx, room.cy - 1, sz)].col, { width: 2 })
     })

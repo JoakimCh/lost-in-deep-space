@@ -29,7 +29,7 @@ export function desk(c, { screen, lights, keys, gaugeFlat, dangling }) {
   // the screens, set into the face
   g.push().move(0, 1.32, .345).rotX(-.079); for (let i = 0; i < 4; i++) { const x = -h + .42 + i * .69; g.set(CERAMIC, [.1, .1, .1], P).slab(x - .315, -.29, -.03, x + .315, .285, .004, .003); screen(c, x, .005, .012, .5, .4, r.chance(.4), 0); text(g, String(i + 1), x - .28, .325, .004, .04, [.05, .055, .06]) } for (let i = 0; i < 7; i++) text(g, o.pick(SAY) + ' ' + o.i(1, 9), -h + .25 + i * .4, -.343, .004, .03, [.05, .055, .06], { width: .3 }); g.pop() // what each plate is for
   g.push().move(0, 1.86, .432).rotX(-.07); lights(c, -1.3, -.03, .001, 26, 2, .104, .05); g.pop()
-  if (o.chance(.55)) { const x = o.r(-1.2, 1.1); g.push().move(x, 1.7, .33).rotX(-.079).rotZ(o.r(-.12, .12)); g.set(PAPER, [1, .9, .5], { rust: 0, grow: .1, ex: o.i(0, 7) }).quad([-.045, -.05, .001], [.045, -.05, .012], [.045, .05, .001], [-.045, .05, .001], null); g.pop() } // somebody's note
+  if (o.chance(.55)) { const x = o.r(-1.2, 1.1); g.push().move(x, 1.7, .33).rotX(-.079).rotZ(o.r(-.12, .12)); g.set(PAPER, [1, .9, .5], { rust: 0, grow: .1, ex: o.i(0, 7) % 2 }).quad([-.045, -.05, .001], [.045, -.05, .012], [.045, .05, .001], [-.045, .05, .001], null); g.pop() } // somebody's note
   dangling(c, [o.pick([-.7, .7]), .69, .3], .5, 3); [g.solid, g.rng] = was
   g.hit(0, .45, .36, W, .9, .72); g.hit(0, 1.45, .22, W, 1.1, .44)
 }

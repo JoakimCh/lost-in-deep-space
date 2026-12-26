@@ -2,7 +2,7 @@
 import { M } from './geo.js'
 import { Rng } from './core.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, CERAMIC } = M, P = { rust: .7, grow: .14 }, O = { rust: .55, grow: .1 }, DEEP = .036
+const { PANEL, STEEL, RUBBER, CERAMIC } = M, P = { rust: .34, grow: .14 }, O = { rust: .55, grow: .1 }, DEEP = .036
 // A folded wall from (x0, z0) to (x1, z1), its outer face there; it faces the right hand of somebody walking from the first point to the second... seen from above with z towards you
 export function folds(g, x0, z0, x1, z1, y0, y1, pitch = .28) {
   const len = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / len, dz = (z1 - z0) / len, nx = dz, nz = -dx, n = Math.max(1, Math.round(len / (g.low ? pitch * 1.5 : pitch))), w = len / n, at = (u, q, y) => [x0 + dx * u - nx * q, y, z0 + dz * u - nz * q], face = (a, qa, b, qb) => { const s = b - a, t = qb - qa, l = Math.hypot(s, t), N = [(nx * s + dx * t) / l, 0, (nz * s + dz * t) / l]; g.quad(at(b, qb, y0), at(a, qa, y0), at(a, qa, y1), at(b, qb, y1), N, [b, y0, a, y0, a, y1, b, y1]) }
