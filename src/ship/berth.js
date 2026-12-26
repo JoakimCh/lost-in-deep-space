@@ -9,7 +9,7 @@ import { body } from './shops.js'
 const { STEEL, CERAMIC, FABRIC, TIMBER, RUBBER, PAPER, LAMP } = M, C = { rust: .3, grow: .12, ex: 4 }, N = { rust: .3, grow: .03 }, NO = { rust: 0, grow: .05 }, TAU = Math.PI * 2, CHROME = [1.45, 1.45, 1.42]
 const ENAMEL = [[.62, .68, .62], [.74, .7, .58], [.46, .54, .58], [.58, .36, .28], [.8, .79, .73]], WOOL = [[.35, .3, .26], [.3, .36, .4], [.5, .25, .18], [.28, .34, .27]], COAT = [[.5, .3, .2], [.3, .38, .46], [.62, .5, .26], [.26, .29, .26], [.5, .2, .18], [.7, .66, .56]]
 // What hangs on a hook, seen from the front. (0, 0) is the hook, the wall is behind it at -z
-function coat(g, r, t, len) { // hung by the loop in its collar, so the shoulders have slid down
+export function coat(g, r, t, len) { // hung by the loop in its collar, so the shoulders have slid down
   const ph = r.r(0, 6), lean = r.r(-.02, .02), S = [[0, .035, .03], [.05, .07, .042], [.12, .125, .05], [.2, .158, .052], [.5, .172, .056], [1, .2, .062]], at = (v, k) => { let i = 1; while (i < S.length - 1 && S[i][0] < v) i++; const a = S[i - 1], b = S[i], u = Math.min(1, (v - a[0]) / (b[0] - a[0])); return a[k] + (b[k] - a[k]) * u }
   const F = (u, v) => { const a = (.25 - u) * TAU, co = Math.cos(a), si = Math.sin(a), w = at(v, 1), d = at(v, 2), f = 1 + (.05 + .1 * v) * Math.sin(co * 9 + ph + v * 1.5) * Math.max(0, Math.abs(si)); return [co * w + lean * v, -.02 - v * len + .012 * v * Math.sin(co * 7 + ph), .02 + si * d * f] }
   const n = g.n; g.set(FABRIC, t, NO).sheet(40, 16, (u, v) => F(1 - u, v)).weave(n, 2.4, len * 3)

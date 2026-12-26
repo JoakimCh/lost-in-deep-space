@@ -12,7 +12,7 @@ import { Rng, hash } from './core.js'
 const { STEEL, CERAMIC, RUBBER, FABRIC, LAMP, GRATE, PAPER, TIMBER } = M, TAU = Math.PI * 2, C = { rust: .35, grow: .16, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .3, grow: .05 }, NO = { rust: 0, grow: .06 }, CHROME = [1.35, 1.35, 1.32], DARK = [.3, .31, .33]
 const LINEN = [[1.5, 1.46, 1.34], [1.5, 1.46, 1.34], [.8, 1, 1.12], [1.15, .72, .58], [.78, .98, .78]]
 // folded in three with the round edge to the front, .06 high
-function towel(g, r, x, y, z, w, d, t) {
+export function towel(g, r, x, y, z, w, d, t) {
   const n = g.n, a = r.r(-.03, .03), h = .06, x0 = x - w / 2 + r.r(-.008, .008), k = r.r(-.012, .012), zf = z + d / 2 + k, zb = z - d / 2; g.set(FABRIC, t.map(v => v * r.r(.92, 1.06)), NO)
   const P = v => v < .12 ? [0, zb + (d - .02) * v / .12] : v > .88 ? [h, zb + (d - .02) * (1 - v) / .12] : (q => [h * q, zf - .02 + .02 * Math.abs(Math.sin(q * 9.4248)) ** .6 * (1 - .25 * Math.abs(q * 2 - 1))])((v - .12) / .76)
   g.sheet(3, 20, (u, v) => { const [b, c] = P(v); return [x0 + w * u, y + b + .004 * Math.sin(u * 3 + a * 90) * (b > .03 ? 1 : 0), c + a * (u - .5)] }); for (let i = n; i < g.n; i++) { const [b, c] = P(g.uv[i * 2 + 1]); g.uv[i * 2] *= w * 3; g.uv[i * 2 + 1] = (b + c) * 3 }

@@ -179,6 +179,8 @@ export const LOOKS = {
   panes: ['Windows for houses. Two panes, a frame, a place for a latch. There is nothing on board they would fit.', 'You see your lamp in the glass, and behind the lamp somebody holding it.'],
   tubes: ['Light, in lengths. Most of the holes are empty.', 'You could mend a corridor with these, if you had a hundred years. They did.'],
   coils: ['Every one is made up the same way, with the end tucked through. A child could find the end in the dark, and that was probably the point.', 'You run your thumb along it. Good rope, never used, a little stiff.'],
+  scales: ['You step on it. The needle swings, thinks, and settles on a number. You have nothing to compare it with.', 'You step on. It says less than you expected, and you step off again quickly, as if somebody had seen.', 'The rubber is worn through in the shape of two feet, smaller than yours.'],
+  robe: ['A bathrobe, stiff with age, still tied. There is a comb in the pocket.', 'You put your hand in the sleeve for a moment, only to feel something soft.'],
   evening: ['The urn is cold. Somebody rinsed the cups and set them upside down to dry, the way you do when you mean to come back.', 'The blankets are here because of the glass. You can feel it from a metre away.', 'One cup stands the right way up. It has dried to a brown ring.'],
   smallstep: ['Just high enough for a child to get its chin over the sill.', 'The paint is worn off in two places, side by side. They always stood in the same spot.', 'You try it. From up here there is no floor in the picture at all, only out.'],
   talk: ['Chalk. It would come off on a sleeve, and nobody has let it.', 'You wonder how many came.', 'There is always somebody who knows more about it than the one giving the talk.'],
