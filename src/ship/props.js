@@ -369,10 +369,6 @@ export const PROPS = {
   },
   gunrack: c => ARM.rack(c, text), vests: c => ARM.vests(c, text, body), ammoshelf: c => ARM.rounds(c, text),
   cell,
-  drawers(c) { // morgue wall
-    const { g, r } = c; for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const x = -1.05 + i * .7, y = .12 + j * .68, out = r.chance(.12) ? r.r(.5, 1.3) : 0; g.set(STEEL, [1.5, 1.55, 1.55], { rust: .3 }).slab(x - .33, y, .04 + out, x + .33, y + .63, .1 + out, .012); g.set(STEEL, DARK).slab(x - .1, y + .34, .1 + out, x + .1, y + .37, .15 + out, .006); g.set(PAPER, [1, .95, .8], { ex: 99, rust: 0 }).slab(x - .08, y + .45, .1 + out, x + .08, y + .54, .104 + out, .001); if (out) { g.set(STEEL, [1.2, 1.2, 1.2]).slab(x - .28, y + .1, .1, x + .28, y + .14, out + .04, .005); g.set(FABRIC, [.8, .8, .76], { rust: 0 }).blob(x, y + .16, out / 2 + .05, .22, .12, out / 2, 12, .08, true); g.hit(x, y + .3, out / 2, .6, .6, out) } }
-    g.hit(0, 1.1, .05, 2.8, 2.1, .12); if (r.chance(.4)) c.use('pod', [0, 1.3, .3])
-  },
   airlock(c) { // inner door of a lock, with its warning lamp
     const { g, r } = c; g.set(STEEL, [.9, .9, .9], { rust: .6 }).cyl([0, 1.2, .02], [0, 1.2, .16], 1.18, 1.12, 40); g.set(PANEL, [1.3, .85, .15], { rust: .6 }).cyl([0, 1.2, .16], [0, 1.2, .24], .95, .92, 40); g.set(GLOW, [.02, .025, .03], { rust: 0 }).cyl([0, 1.45, .24], [0, 1.45, .26], .22, .2, 24); valve(c, 0, .9, .34, .26); for (let i = 0; i < 10; i++) { const a = i * .628; g.set(STEEL, [1.2, 1.2, 1.2]).cyl([Math.cos(a) * 1.04, 1.2 + Math.sin(a) * 1.04, .14], [Math.cos(a) * 1.04, 1.2 + Math.sin(a) * 1.04, .2], .04, .04, 8) }
     g.set(LAMP, [1, .12, .05], { ex: 90 }).blob(0, 2.55, .15, .06, .06, .06, 10, 0); c.lamp([0, 2.5, .4], [1, .15, .06], 90, 5); g.hit(0, 1.2, .14, 2.4, 2.4, .3); c.use('airlock', [0, 1.2, .5])
