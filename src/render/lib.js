@@ -212,11 +212,12 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   }
   if (id == 6 || id == 7) { trans = .3; }
   // water: pooled on floors, weeping down walls
-  let wet = f.wet; var pud = 0.;
+  let wet = f.wet; var pud = 0.; let soak = saturate(1. - col.a * 2.86); // nothing is shaded below .4: what is less stands in water
   if (bk) {
     pud = smoothstep(.50, .60, wet * .5 + n1.x * .55 + (n2.w - .5) * .16 - h * .16 - .04) * smoothstep(.9, .99, N0.y) * (1. - gm * .7);
+    pud = max(pud, smoothstep(.18, .42, soak - h * .16 + (n1.x - .5) * .5)); // a puddle of its own (leak.js)
     let weep = wet * side * smoothstep(.45, .62, str.z) * .8; let w = max(pud, weep);
-    rough = mix(rough, .05, w); alb *= 1. - .5 * max(w, wet * .4); nt *= 1. - pud * .93; metal *= 1. - pud;
+    rough = mix(rough, .05, w); alb *= 1. - .5 * max(w, wet * .4) - .22 * soak * pud; nt *= 1. - pud * .93; metal *= 1. - pud;
   }
   let nl = length(nt); if (nl > .95) { nt *= .95 / nl; }
   var N = normalize(T * nt.x + Bt * nt.y + N0 * sqrt(max(1. - dot(nt, nt), .05)));
@@ -275,7 +276,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   // ---- lighting
   let nv = max(dot(N, V), .02); let al = max(rough * rough, .006); let F0 = mix(vec3f(select(.04, select(.17, .03, skinpool > .5), id == 21)), alb, metal); let dif = alb * (1. - metal); var Lo = vec3f(0.);
   let inW = gl(5).xyz; let we = smoothstep(vec3f(0.), vec3f(1.5), wp - inW) * smoothstep(vec3f(0.), vec3f(1.5), inW + WIN - wp); let win = we.x * we.y * we.z;
-  var occ = col.a * mix(.45, 1., smoothstep(0., .5, h)); occ *= 1. - .55 * win * textureSampleLevel(vox, Vs, (wp + N0 * .42) / WIN, 0.).a;
+  var occ = select(col.a, 1., col.a < .35) * mix(.45, 1., smoothstep(0., .5, h)); occ *= 1. - .55 * win * textureSampleLevel(vox, Vs, (wp + N0 * .42) / WIN, 0.).a;
   let sp = (wp + N0 * .34) / WIN; let c0 = textureSampleLevel(sh0, Vs, sp, 0.); let c1 = textureSampleLevel(sh1, Vs, sp, 0.); let c2 = textureSampleLevel(sh2, Vs, sp, 0.); let sky = gl(22).rgb;
   let irr = mix(sky * (.6 + .4 * N.y), shEval(c0, c1, c2, N, 2.), win) + g6.y * (.55 + .45 * N.y + .25 * N.x) * vec3f(.72, .95, 1.1);
   Lo += dif * irr * occ; if (trans > 0.) { Lo += dif * trans * .7 * mix(sky, shEval(c0, c1, c2, -N, 2.), win); }

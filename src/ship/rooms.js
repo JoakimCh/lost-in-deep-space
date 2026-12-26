@@ -38,6 +38,7 @@ import './bathroom.js'
 import './fuse.js'
 import './coldwall.js'
 import './lockers.js'
+import { leaks } from './leak.js'
 import './spares.js'
 import './shared.js'
 import './playroom.js'
@@ -168,7 +169,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = lin ? (r.f(), r.f(), lin.tint) : room.type === 'hearth' ? [.78, .46, .28] : room.type === 'freezer' ? [1.05, 1.15, 1.22] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
-    g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start, live, airs: [], balls: [], type: room.type, seed: room.seed,
+    g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start, live, airs: [], drips: [], balls: [], type: room.type, seed: room.seed,
     lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit * OPT.light / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { const q = { t, p: g.pt(p), n: uses.length, ...data }; if (data.f) { const a = g.pt([0, 0, 0]), b = g.pt(data.f); q.face = Math.atan2(a[0] - b[0], a[2] - b[2]) } uses.push(q) }, // f: which way somebody sitting here looks
@@ -402,7 +403,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     const G = F(x, 0, z).growth, foot = Math.min(1.15, .77 * shows(Math.min(1, wallGrow), F(k === 0 ? T : k === 2 ? W - T : x, .5, k === 1 ? T : k === 3 ? D - T : z).growth)), open = (.08 + lush * .2 + G * .16) * plate, t = open + (Math.max(foot, open) - open) * e + n * (.2 - e * .08) * plate
     let q = .04; while (q < .8 && 1.15 * shows(q, G) < t) q += .02; return q }
   const pieces = (p, uv) => { const len = (a, b) => patchy ? Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[2] - b[2]))) : 1, nu = len(p[0], p[1]), nv = len(p[0], p[3]), at = (a, u, v) => a[0].map((_, i) => (a[0][i] * (1 - u) + a[1][i] * u) * (1 - v) + (a[3][i] * (1 - u) + a[2][i] * u) * v), uvs = [0, 2, 4, 6].map(i => [uv[i], uv[i + 1]]); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [a / nu, b / nv]); g.quad(...c.map(q => at(p, ...q)), [0, 1, 0], c.flatMap(q => at(uvs, ...q))) } }
-  const uvo = [org[0] % 64, org[2] % 64], flat = (y, up, x0, z0, x1, z1, lay, tint, o) => { g.set(lay, tint, o); const uv = up ? [x0 + uvo[0], z1 + uvo[1], x1 + uvo[0], z1 + uvo[1], x1 + uvo[0], z0 + uvo[1], x0 + uvo[0], z0 + uvo[1]] : [x0, z0, x1, z0, x1, z1, x0, z1]; up ? pieces([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], uv) : g.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], uv) }
+  const uvo = [org[0] % 64, org[2] % 64], floors = [], flat = (y, up, x0, z0, x1, z1, lay, tint, o) => { g.set(lay, tint, o); if (up && !y) floors.push({ b: [x0, z0, x1, z1], k: g.k.slice(), tint }); const uv = up ? [x0 + uvo[0], z1 + uvo[1], x1 + uvo[0], z1 + uvo[1], x1 + uvo[0], z0 + uvo[1], x0 + uvo[0], z0 + uvo[1]] : [x0, z0, x1, z0, x1, z1, x0, z1]; up ? pieces([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], uv) : g.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], uv) }
   const isLadder = room.type === 'ladder', hole = [W / 2 - .55, D / 2 - .55, W / 2 + .55, D / 2 + .55]
   if (room.type === 'bridge') buildBridge()
   else if (isTram) { const q = g.kd; g.kd = .05; g.push(); if (room.open === 'z1') g.move(W, 0, D).rotY(Math.PI); car(c, g, r); g.pop(); g.kd = q }
@@ -607,6 +608,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   { const k = { school: .75, quarters: .07, lounge: .06, mall: .8, library: .06, laundry: .08, washroom: .02 }[room.type], q = new Rng(hash(room.seed, 229)); if (k && !wet && !room.nest && q.chance(k)) { const kind = q.chance(.55) ? 'tin' : 'duck'; c.balls.push({ k: kind, ps: Array.from({ length: 14 }, () => [T + .4 + q.f() * (W - 2 * T - .8), T + .4 + q.f() * (D - 2 * T - .8)]), s: q.f() * 30 }) } } // a wind-up toy left on the floor
   if (corr && !duct && Math.max(W, D) >= 16 && !wet && !room.nest) { const q = new Rng(hash(room.seed, 221)); if (q.chance(.16)) c.balls.push({ k: 'red', p: [T + .5 + q.f() * (W - 2 * T - 1), 0, T + .5 + q.f() * (D - 2 * T - 1)], s: q.f() * 30 }) }
   const hatches = duct || isTram || room.type === 'quiet' ? [] : homes({ c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears, uses })
+  if (!duct && !isTram) leaks({ c, g, room, W, D, H, T, corr, wet, cond: condName, meets, crossing, floors, uvo, grow: patchy && mossAt })
 
   // ---- loot & hints --------------------------------------------------------------------------
   const lr = new Rng(hash(room.seed, 71)) // own stream: loot must not depend on graphics quality
@@ -645,6 +647,6 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    const frag = g.shards(); return { prints, ribs: g.ribs, frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
+    const frag = g.shards(); return { prints, ribs: g.ribs, frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, drips: c.drips, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
   }
 }

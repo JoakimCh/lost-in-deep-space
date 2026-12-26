@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [180, 'Drip', 'Where you hear dripping there is a drip now: a drop that gathers under a pipe, falls, and lands in a puddle or in the pail somebody put there'],
   [179, 'The cold wall', 'Morgues have a real cold cabinet: thick doors with latches that open, trays on rollers, cards that can be read, and some that are not empty'],
   [178, 'Pipes that go somewhere', 'The pipes along the walls bend into the wall beside every door, with a collar round them, and loose cables keep off the posters'],
   [177, 'Mind the gap', 'The boards beside the tram list every stop from bow to stern, with yours marked, and show where in the ship it lies'],
