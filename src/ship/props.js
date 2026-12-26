@@ -67,7 +67,12 @@ export function valve(c, x, y, z, R = .11) {
 }
 export function gauge(c, x, y, z) {
   const { g } = c; g.set(STEEL, [1.3, 1.2, 1], { rust: .4 }).cyl([x, y, z - .05], [x, y, z], .07, .075, 18)
-  g.set(PAPER, [1, 1, .95], { rust: .1, grow: .2, ex: 3 }).cyl([x, y, z], [x, y, z + .003], .06, .06, 18)
+  g.push().move(x, y, z); dialOf(g); g.pop()
+}
+function dialOf(g) { // a white dial, looking along +z: marks round three quarters of it, the last stretch red, a needle
+  const N = { rust: 0, grow: .05, ex: 2 }, at = i => (-135 + i * 27) * Math.PI / 180, q = g.pt([0, 0, 0]), Q = (a, r0, r1, w0, w1, z) => { const s = Math.sin(a), k = Math.cos(a), P = (r, w) => [s * r + k * w, k * r - s * w, z]; g.quad(P(r0, -w0), P(r0, w0), P(r1, w1), P(r1, -w1), [0, 0, 1]) }
+  g.set(CERAMIC, [.95, .93, .85], N).cyl([0, 0, 0], [0, 0, .003], .06, .06, 18); g.set(CERAMIC, [.04, .04, .04], N); for (let i = 0; i < 11; i++) Q(at(i), i % 5 ? .044 : .038, .052, .0014, .0014, .0035)
+  Q(at((Math.abs(Math.sin(q[0] * 12.99 + q[1] * 78.2 + q[2] * 37.7)) * 97 % 1) ** 2 * 9), -.012, .044, .0026, .0006, .0048); g.set(CERAMIC, [.6, .06, .03], N); for (const i of [8.5, 9.5]) Q(at(i), .0535, .0575, .0125, .0132, .0035)
 }
 export function screen(c, x, y, z, w, h, on, tilt = 0, mode) { // mode: picture() of its system, 0 a still, or left to chance
   const { g, r } = c, n0 = c.nth = (c.nth || 0) + 1; let ex = on ? r.i(1, 15) : 0; if (on) ex = mode ?? (alive(c.seed, n0) || ex)
@@ -454,7 +459,7 @@ export function eggshell(g, r, x, y, z, s, open = true) {
   g.set(CERAMIC, hue, { rust: 0, grow: .1 }).lathe(0, 0, 0, prof, 16); if (open) { const top = prof[8]; for (let i = 0; i < 9; i++) { const a = i * .698; g.set(CERAMIC, hue, { rust: 0, grow: .1 }).leaf([Math.cos(a) * top[0] * .97, top[1] - .02, Math.sin(a) * top[0] * .97], [Math.cos(a) * .35, 1, Math.sin(a) * .35], s * r.r(.15, .5), s * .42, -.4, 2, 0) } g.set(M.FLESH, [.9, .6, .4], { rust: 0, grow: 0 }).blob(0, .02, 0, s * .5, s * .16, s * .5, 10, .2, true) }
   g.pop(); if (open) for (let i = r.i(2, 5); i--;) { const a = r.r(0, 6.3), d = s * r.r(.7, 1.8); g.set(CERAMIC, hue, { rust: 0, grow: .1 }).push().move(x + Math.cos(a) * d, y + .008, z + Math.sin(a) * d).rotY(a); g.box(0, 0, 0, s * .3, .01, s * .22, .003); g.pop() } g.solid = was
 }
-function gaugeFlat(c, x, y, z) { const { g } = c; g.set(STEEL, [1.2, 1.2, 1.1], { rust: .3 }).cyl([x, y, z], [x, y + .015, z], .07, .065, 18); g.set(PAPER, [1, 1, .9], { ex: 3 }).cyl([x, y + .015, z], [x, y + .017, z], .055, .055, 18) }
+function gaugeFlat(c, x, y, z) { const { g } = c; g.set(STEEL, [1.2, 1.2, 1.1], { rust: .3 }).cyl([x, y, z], [x, y + .015, z], .07, .065, 18); g.push().move(x, y + .014, z).rotX(-Math.PI / 2); dialOf(g); g.pop() }
 function crate(c, x, y, z, w, h, d) { // small ones for shelves: a carton or a tin. Big ones: a steel locker, a slatted wooden crate, or a ribbed case
   let kindOf = ''; const { g, r } = c, was = g.solid; g.solid = false; g.push().move(x, y, z); const W = w / 2, D = d / 2, B = (a, b, e, f, p, q, o) => g.slab(a, b, e, f, p, q, o)
   if (w <= .4 || h < .34) {

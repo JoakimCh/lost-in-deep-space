@@ -2,7 +2,8 @@
 // Each builder gets the kit of buildRoom: { c, g, r, W, D, H, T, room, each, use, spot }. each(fn) runs once per free stretch of wall.
 import { phone } from './phone.js'
 import { M, curve } from './geo.js'
-import { PROPS, pipe, valve, cable, rose } from './props.js'
+import { manifold, vessel, column } from './manifold.js'
+import { PROPS, pipe, valve, gauge, cable, rose } from './props.js'
 import { switchboard } from './wait.js'
 import { front } from './mainframe.js'
 import { wallOf, tall } from './clocks.js'
@@ -115,15 +116,11 @@ export const ODD = {
     }); spotlight(k, W / 2, H - .4, D / 2, [1, .75, .45], 9); if (W >= 7 && D >= 7) switchboard({ c, g, r }, W, D)
   },
   tank(k) { // a column of lit water, and what has grown round it
-    const { c, g, r, W, D, H } = k, x = W / 2, z = D / 2, col = [.08, .42, .75]; g.set(STEEL, [.4, .42, .42], { rust: .4 }).cyl([x, 0, z], [x, .4, z], 1.25, 1.18, 44).cyl([x, H - .35, z], [x, H, z], 1.18, 1.3, 44); g.hit(x, H / 2, z, 2.1, H, 2.1); g.solid = false; g.set(GLOW, col.map(v => v * .55), LIT).cyl([x, .4, z], [x, H - .35, z], .62, .62, 40, false)
-    for (let i = 0; i < 12; i++) { const a = i * .5236; g.set(STEEL, [.7, .7, .68], { rust: .4 }).cyl([x + Math.cos(a) * 1.08, .4, z + Math.sin(a) * 1.08], [x + Math.cos(a) * 1.08, H - .35, z + Math.sin(a) * 1.08], .02, .02, 7, false) } g.set(STEEL, [.7, .7, .68]); for (const y of [.42, H / 2, H - .37]) { const p = []; for (let i = 0; i <= 36; i++) p.push([x + Math.cos(i * .1745) * 1.08, y, z + Math.sin(i * .1745) * 1.08]); g.tube(p, .022, 6) }
-    for (let i = 0; i < 13; i++) { const a = r.r(0, 6.28), t = r.r(.5, 1.6), P = []; for (let j = 0; j <= 22; j++) { const f = j / 22, q = a + f * t * 2, R = .74 + .18 * Math.sin(f * 7 + i); P.push([x + Math.cos(q) * R, .45 + f * (H - .9) * r.r(.96, 1), z + Math.sin(q) * R]) } g.set(FLESH, [.35, .4, .5], { rust: 0, grow: 0 }).tube(P, f => .012 + .035 * Math.sin(f * 3.1) * ((i % 3) + 1) / 3, 7) } for (let i = 0; i < 5; i++) { const a = i * 1.257 + .4; g.set(FLESH, [.5, .5, .55], { rust: 0, grow: 0 }).blob(x + Math.cos(a) * .8, 1.1 + i * .3, z + Math.sin(a) * .8, .13, .17, .13, 12, .12) } g.solid = true
-    for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785; c.lamp([x + Math.cos(a) * 1.5, H / 2, z + Math.sin(a) * 1.5], col, 1, 7) } for (const a of [0, 1.5708, 3.1416, 4.7124]) c.use('look', [x + Math.cos(a) * 1.05, 1.4, z + Math.sin(a) * 1.05], { what: 'tank', label: 'Look closer' }); let n = 0; k.each(() => { n++ < 2 ? PROPS.console(c) : pipe(c, [[0, 0, .15], [0, H, .15]], .09) })
+    const { c, H } = k; column(k); let n = 0; k.each(() => { n++ < 2 ? PROPS.console(c) : pipe(c, [[0, 0, .15], [0, H, .15]], .09) })
   },
-  valves(k) { // plant room: far too many pipes, and a hatch behind them
-    const { c, g, r, W, D, H } = k, cols = [[.9, .3, .15], [.35, .6, .75], [.85, .7, .2], [.45, .6, .4], [.75, .75, .72]]; let n = 0
-    k.each(() => { for (let i = 0; i < 7; i++) { const x = -1.35 + i * .45, R = r.pick([.05, .07, .1]), z = .14 + (i & 1) * .14, q = r.pick(cols); if (r.chance(.75)) pipe(c, [[x, 0, z], [x, H, z]], R, q); else { const y = r.r(.8, 2.2); pipe(c, [[x, 0, z], [x, y, z], [x, y, -.06]], Math.min(R, .07), q); rose(g, x, y, .01, Math.min(R, .07) * 1.7) } if (r.chance(.6)) valve(c, x, r.r(.7, 1.8), z + R + .06, r.pick([.1, .13, .18])) } g.hit(0, 1.2, .2, 2.9, 2.4, .42); if (n++ < 3) c.use('look', [0, 1.3, .5], { what: 'valve', n, label: 'Turn a valve' }) })
-    if (W >= 8 && D >= 8) { g.push().move(W / 2, 0, D / 2); g.set(STEEL, [.7, .4, .2], { rust: .8 }).lathe(0, 0, 0, [[.55, 0], [.6, .08], [.6, 1.5], [.5, 1.75], [.2, 1.9], [0, 1.92]], 28); g.set(STEEL, [.6, .6, .6]).cyl([0, 1.9, 0], [0, H, 0], .12, .12, 14); valve(c, 0, 1.1, .68, .2); g.hit(0, .95, 0, 1.15, 1.9, 1.15); g.pop() }
+  valves(k) { // plant room: where the pipes of a section meet, and a hatch behind them
+    const { c, g, r, W, D, H } = k, kit = { pipe, valve, gauge }; let n = 0; k.each(() => { manifold(c, H, n, kit); if (n++ < 3) c.use('look', [0, 1.3, .5], { what: 'valve', n, label: 'Turn a valve' }) })
+    if (W >= 8 && D >= 8) { g.push().move(W / 2, 0, D / 2); vessel(c, H, kit); g.pop() }
     spotlight(k, Math.min(W / 2 + 1.2, W - .8), H - .4, D / 2, r.pick([[1, .5, .2], [1, .75, .4], [.6, 1, .7]]), 9)
   },
   datahall(k) { // two decks of memory: aisles of cabinets, reels that stopped in the middle of something
