@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [165, 'The smallest at school', 'A reading corner with a rabbit, the alphabet on the wall and a board where everybody was measured. Long walls all over the ship are less often bare'],
   [164, 'Open on arrival', 'In every cargo hold one container stands open, with a family\'s belongings strapped down inside. Look for it between the stacks'],
   [163, 'Evenings by the stars', 'The long halls with windows have round sofas, a tea trolley with blankets, a step for the children and a board about the talk tonight. By the hull, find Viewport in the test panel'],
   [162, 'Clear doorways', 'Furniture no longer stands in the way of a door, a vent or an open cell, and nothing worth having lies behind a locked one'],
