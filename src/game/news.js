@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [207, 'Water recovery', 'Some laboratories have a white machine with a funnel. Pee in it, watch the glass fill, wait about forty seconds, and drink. The test panel can jump to one: Water recycler'],
   [205, 'Look, then do', 'Look at a thing once, and after that he can often do something with it: go through the pockets of a coat, open suitcases, brew coffee, weigh himself, wind a clock, fit a piece in a jigsaw. About seventy kinds of things all over the ship'],
   [205, 'More to open, more to find', 'Wardrobes, writing desks and bedside tables open. Snacks, ammunition, medicine and spirits lie in drawers and cupboards, between sofa cushions, under mattresses and in the pouches of pressure suits'],
   [204, 'A hundred bobbleheads', 'Small figures with a head on a spring stand on desks and shelves, and lie in drawers and lockers. Twenty trades in five moods. They nod when you walk past, and those you have found stay found, also when he dies'],

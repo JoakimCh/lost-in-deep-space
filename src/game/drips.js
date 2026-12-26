@@ -7,7 +7,7 @@ import { start } from './insects.js'
 import { touch } from './crawl.js'
 const POSE = 'fn posedrop(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { return mix(p * a.xyx + ip.xyz, p, isN); }' // a: width, height
 const inst = g => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4), 4)); return I }
-class Bits extends Herd {
+export class Bits extends Herd {
   constructor(R, max, draw) { const g = start(318); draw(g); super(R, 'd', max, inst(g), POSE) }
   sync(O) { const L = this.list; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; L.forEach((a, i) => { this.ip.array.set([a[0] - O[0], a[1], a[2] - O[2], 0], i * 4); this.ia.array.set([a[3], a[4], 0, 0], i * 4) }); if (L.length) this.ip.needsUpdate = this.ia.needsUpdate = true }
 }
