@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [235, 'Air tunnels', 'Bolted rings, joints, screwed-on plates, a cable pipe along the wall and dust along the bottom'],
+  [235, 'Chapels', 'No pipe runs across the round window any more'],
   [234, 'The great garden', 'Trees have bark, with moss climbing from the foot on one side, and the tall window bars rust'],
   [234, 'Bridges over the Hollow', 'The plates and pipes around the lookouts are lit like the wall they hang on'],
   [233, 'Metal doors', 'A narrow window of wired glass instead of a blank plate'],
