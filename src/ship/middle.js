@@ -2,6 +2,7 @@
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
 import { bench, board, planter, viewer } from './lookout.js'
 import { globe } from './home.js'
+import { evening } from './evening.js'
 import { helmet } from './shops.js'
 import { bedding, folded } from './bedding.js'
 import { slabtable } from './pile.js'
@@ -63,6 +64,7 @@ export const MIDDLE = {
   observation(k, A, B) { // nobody walks this far to stand
     const { c, g, r, out } = k, n = Math.max(1, Math.round(A * 2 / 4.4)), tint = r.pick(CLOTH).map(v => v * 1.5), z0 = Math.min(B * .5, .7); g.push(); if (out < 0) g.rotY(Math.PI); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 4.4; if (n > 2 && r.chance(.14)) continue; lounger(k, x - .72, z0 + r.r(-.12, .12), tint); if (r.chance(.85)) lounger(k, x + .72, z0 + r.r(-.12, .12), tint)
       g.push().move(x, 0, z0 - .1); g.set(CERAMIC, [.93, .93, .9], { rust: .4, grow: .22, ex: 4 }).lathe(0, 0, 0, [[.16, 0], [.16, .015], [.035, .05], [.03, .4], [.2, .42], [.205, .435], [0, .44]], 24); g.hit(0, .22, 0, .3, .44, .3); c.surf([0, .445, 0]); if (r.chance(.4)) c.surf([.1, .445, .08]); g.pop() }
+    { const X = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * 4.4); evening(k, A, B, X.slice(1).map(x => x - 2.2), X, z0, tint) }
     g.pop(); scopes({ ...k, bridge: 0 }, A, B - .25, Array.from({ length: n + 1 }, (_, i) => (i - n / 2) * 4.4).filter(x => Math.abs(x) < A + .8)) // between the chairs, not in front of them
   },
   utility, server, armory: (k, A) => armory({ ...k, pendant }, A),
