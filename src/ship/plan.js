@@ -101,11 +101,12 @@ export function sectorCondition(sx, sy, sz) {
 export const nestAt = (sx, sy, sz) => !nearStart(sx, sy, sz, 2, 1, 1) && !floodAt(sx, sy, sz) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6 * OPT.creatures
 // Water has run down for a century and gathers in the bilges, the lowest decks. Every section there is walled off from the next by
 // watertight doors that shut by themselves when the water came, so each holds its own level. The rows along the Hollow stay dry.
+export const DEEP = 2.3 // over his head, and nearly up to the tops of the doors: he has to dive to get from room to room
 export const FLOOD = .28, COAMING = .34
 export const bilgeTop = () => OPT.water ? Math.max(1, Math.round(2 * OPT.water)) : 0 // decks below this one can hold water
 export const floodAt = (sx, sy, sz) => sy < bilgeTop() && sy >= 0 && rowOf(sz) > 0 && !(sz >= -VOID_Z && sz < VOID_Z) && sz >= -HULL_Z - 1 && sz <= HULL_Z && Math.abs(sx) <= SX
 export function levelAt(sx, sy, sz) { // metres of water when he first comes there
-  if (!floodAt(sx, sy, sz)) return 0; const h = hashf(sx, sy, sz, 97); return sy ? h < .45 ? 0 : FLOOD : h < .2 ? 0 : h < .42 ? FLOOD : h < .7 ? .55 : .95
+  if (!floodAt(sx, sy, sz)) return 0; const h = hashf(sx, sy, sz, 97); return sy ? h < .45 ? 0 : FLOOD : h < .2 ? 0 : h < .42 ? FLOOD : h < .66 ? .55 : h < .84 ? .95 : DEEP
 }
 const DRY = ['ladder', 'bridge', 'station', 'tram', 'overlook', 'lift'] // above the lowest deck a sill keeps water out of the ladder shafts
 export const wetRoom = r => !!r && !r.den && (!DRY.includes(r.type) || r.type === 'ladder' && r.cy === 0) && floodAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))

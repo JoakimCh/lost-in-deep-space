@@ -28,12 +28,12 @@ export class Renderer2 extends Renderer {
     if (this.out2?.join() !== out.join()) {
       this.out2 = out; this.r.setPixelRatio(1); this.r.setSize(...z(Math.min(1, this.t.out * 1.15)), false); for (const x of [this.b1, this.b1b]) x.setSize(out[0] >> 2, out[1] >> 2); for (const x of [this.b2, this.b2b]) x.setSize(out[0] >> 4, out[1] >> 4)
       const { quad, b1, b2, state0, F, fog, inc } = this.kit; this.sets?.forEach(s => Object.values(s).forEach(q => q.material.dispose()))
-      this.sets = this.resolve.size(...out).map(g => { const t = texture(wrap(g, { half: true })), s = sampler(t), UV = uv(); return { down: quad(DOWN, { t, s, uv: UV, k: float(1) }), lum: quad(METER, { t, s, uv: UV }), fin: quad(SHARP, { t, s, b1, b2, state0, f0: F[0], f1: F[1], fog, fs: sampler(fog), uv: UV }, inc) } }); this.qFin = this.sets[0].fin; this.cut = true
+      this.sets = this.resolve.size(...out).map(g => { const t = texture(wrap(g, { half: true })), s = sampler(t), UV = uv(); return { down: quad(DOWN, { t, s, uv: UV, k: float(1) }), lum: quad(METER, { t, s, uv: UV }), fin: quad(SHARP, { t, s, b1, b2, state0, f0: F[0], f1: F[1], fog, fs: sampler(fog), uv0: UV }, inc) } }); this.qFin = this.sets[0].fin; this.cut = true
     }
     const a = w / h; this.camera.aspect = a; this.camera.fov = a > 1 ? 70 : 84; this.camera.updateProjectionMatrix()
   }
   jolt() { // did the light jump, by a shot, a switch, or a lamp that flickers? Then the history has to be made brighter or darker, for this picture and the next
-    const was = this.lit, now = this.lit = new Map(); let j = was && !!this.flashOn !== this.flash.power > 0; this.flashOn = this.flash.power > 0
+    const was = this.seenLit, now = this.seenLit = new Map(); let j = was && !!this.flashOn !== this.flash.power > 0; this.flashOn = this.flash.power > 0
     for (const l of this.lamps.slice(0, this.t.lamps)) { const v = l.i * Math.max(...l.c); now.set(l.k === 99 ? 'shot' : l, v); if (l.k === 99 && !was?.has('shot')) j = true; const o = was?.get(l); if (o !== undefined && Math.abs(v - o) > .6 * Math.max(v, o) && Math.max(v, o) > .05) j = true }
     if (was?.has('shot') && !now.has('shot')) j = true; return j
   }

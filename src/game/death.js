@@ -22,6 +22,7 @@ const END = {
   weaver: ['You died. The venom from that spider finally got to you.', 'You died in a web. The sticky floor was the first clue.'],
   hunger: ['You died from hunger. Try eating more.', 'You starved. There were rats, you know.', 'You died from hunger, surrounded by kitchens.'],
   thirst: ['You died from thirst. Try drinking something now and then.', 'You died from thirst, on a ship that leaks everywhere.'],
+  drown: ['You drowned. The air was up there.', 'You drowned. Holding your breath has a time limit. It turns out to be about half a minute.', 'You drowned, in a spaceship. That takes some doing.'],
   freezer: ['You froze to death in the freezer. Why did you stay that long?', 'You froze to death. The door was right there.'],
   water: ['You died from hypothermia. Don’t spend that much time in the water without warming up again.', 'You died from the cold. The water had been waiting for a hundred years. It could have waited a little longer.'],
   cold: ['You died from the cold. Find somewhere warm next time, and stay a while.'],
@@ -35,9 +36,9 @@ export class Death {
   struck(who) { this.hit = { who, t: this.g.t } }
   // what the body is losing by itself, health per ship hour. In a freezer or black water it goes fast once he is cold through
   drain(deep, cur) {
-    const s = this.g.save, icy = cur && coldRoom(cur) ? 'freezer' : deep > .05 ? 'water' : 'cold', D = this.D = { hunger: s.food < 1 ? 9 : 0, thirst: s.water < 1 ? 14 : 0, [icy]: s.warmth < 5 ? icy === 'cold' ? 9 : 60 : 0, air: s.ship.air < 3 ? 6 : 0 }
-    const worst = Object.keys(D).reduce((a, b) => D[b] > D[a] ? b : a), k = worst === 'freezer' || worst === 'water' ? 'cold' : worst; if (D[worst] && s.health < 40 && !this.said[k]) { this.said[k] = 1; this.g.ui.say(SOON[k], 8) } if (s.health > 60) this.said = {}
-    return D.hunger + D.thirst + D[icy] + D.air
+    const s = this.g.save, icy = cur && coldRoom(cur) ? 'freezer' : deep > .05 ? 'water' : 'cold', D = this.D = { hunger: s.food < 1 ? 9 : 0, thirst: s.water < 1 ? 14 : 0, [icy]: s.warmth < 5 ? icy === 'cold' ? 9 : 60 : 0, air: s.ship.air < 3 ? 6 : 0, drown: this.g.dive.choking ? 1900 : 0 }
+    const worst = Object.keys(D).reduce((a, b) => D[b] > D[a] ? b : a), k = worst === 'freezer' || worst === 'water' ? 'cold' : worst; if (D[worst] && worst !== 'drown' && s.health < 40 && !this.said[k]) { this.said[k] = 1; this.g.ui.say(SOON[k], 8) } if (s.health > 60) this.said = {}
+    return D.hunger + D.thirst + D[icy] + D.air + D.drown
   }
   cause() { const g = this.g; if (this.hit && g.t - this.hit.t < 12) return this.hit.who; const D = this.D || {}, w = Object.keys(D).reduce((a, b) => D[b] > (D[a] || 0) ? b : a, null); return w && D[w] ? w : this.hit ? this.hit.who === 'weaver' ? 'weaver' : 'wounds' : 'wounds' }
   go(why = this.cause()) {

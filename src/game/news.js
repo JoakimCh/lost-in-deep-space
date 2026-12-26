@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [200, 'Swimming, and drowning', 'Some of the lowest bilges are flooded to over his head. He swims where he looks, crouch takes him down, jump takes him up, and to get to the next room he has to dive under the door. Half a minute of breath. It works in the baths too: crouch. Deep water in the test panel'],
   [199, 'Death is real', 'When he dies, that life is over. You see where he lies, what killed him and how long he lasted, and then he wakes again: the same ship, untouched, but in another suspension bay. There are eight, far apart. Hunger, thirst, cold water, freezers, bad air and everything with teeth can do it'],
   [198, 'Small glows keep their light', 'Glowing plants and screens no longer lose their light to the ceiling lamps, or snap on as you come near. How many lights there are is yours to choose: Settings, Lights'],
   [197, 'Lamps that notice', 'In halls with many ceiling lamps they come on when somebody moves near them, and go out again after a while. One is always on. Try a big mess hall or laboratory, or Lamps with sensors in the test panel'],
