@@ -202,6 +202,7 @@ export const LOOKS = {
   ironing: ['One sleeve done. The iron is quite cold.', 'You straighten the cloth without thinking about it.', 'The shirts on the rail are pressed and ready. They have been ready for a very long time.'],
   linen: ['Folded in four, edges to the front, every one the same. Somebody took pride in this.', 'You press your face into a towel. Dust, and behind the dust, soap.'],
   nook: ['You sit down. Two cups, and whatever was in them has long since gone up into the air of the ship.', 'The cushions are worn on both sides of the table.', 'It is a good corner. You can see the door, and nobody has to pass behind you.'],
+  reading: ['Page 212. Whoever it was meant to come back to it.', 'The lamps have worn two pale rings into the wood.', 'A list of titles in pencil. All but one are crossed out.'],
   labbench: ['The notes stop in the middle of a table. The next column is headed, and empty.', 'You bend to the eyepiece out of habit. Somebody has left it in focus, on nothing.', 'Every bottle is labelled in the same small hand. It got smaller as the shelf filled up.'],
   fumehood: ['You put a hand under the glass. The air in there still goes somewhere, very slowly.', 'The stains on the bench have been cleaned around for years, like islands.'],
   incubator: ['A line of small glass dishes, each with its own weather.', 'Somebody has written on the inside of the door, in pencil: do not turn down, they are nearly there.'],

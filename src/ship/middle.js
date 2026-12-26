@@ -7,6 +7,7 @@ import { helmet } from './shops.js'
 import { bedding, folded } from './bedding.js'
 import { slabtable } from './pile.js'
 import { island } from './lab.js'
+import { reading } from './reading.js'
 import { M, curve } from './geo.js'
 import { cushion } from './cushion.js'
 import { Rng, hash } from './core.js'
@@ -77,9 +78,9 @@ export const MIDDLE = {
   },
   storage,
   library(k, A, B) { // shelves across the room like a proper library, and one table to read at
-    const { c, g, r } = k, n = Math.max(1, Math.floor((A * 2 + .9) / 2.1)), at = r.i(0, n - 1); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.1; g.push().move(x, 0, 0)
-      if (n > 1 ? i === at : r.chance(.5)) { rug(k, 0, 0, 1.9, Math.min(3, B * 2)); g.push().rotY(Math.PI / 2); g.set(TIMBER, WOOD, O).slab(-1, .71, -.42, 1, .76, .42, .02); legs(g, .9, .34, .71, [.5, .4, .3]); g.hit(0, .38, 0, 2, .76, .84); for (let j = 0; j < 4; j++) { const x = r.r(-.8, .8), h = r.i(1, 5); for (let q = 0; q < h; q++) g.set(FABRIC, r.pick(CLOTH), { rust: 0 }).push().move(x, .78 + q * .035, r.r(-.2, .2) * .3 + (j % 2 ? .18 : -.18)).rotY(r.r(-.4, .4)).box(0, 0, 0, .17, .032, .24, .003).pop() } c.surf([r.r(-.5, .5), .77, 0]); g.pop(); g.push().move(.75, 0, 0).rotY(Math.PI / 2); PROPS.chair(c, 0, 0); g.pop(); pendant(k, 0, 0, 1.75, [1, .78, .45]) }
-      else { g.rotY(Math.PI / 2); for (let q = -Math.floor((B - 1.3) / 2.6); q <= Math.floor((B - 1.3) / 2.6); q++) { g.push().move(q * 2.62, 0, 0); stack(k, 0); g.pop() } } g.pop() }
+    const { c, g, r } = k, n = Math.max(1, Math.floor((A * 2 + .9) / 2.1)), at = r.i(0, n - 1), m = Math.max(1, Math.floor(B * 2 / 2.62)); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.1; g.push().move(x, 0, 0).rotY(Math.PI / 2)
+      if (n > 1 ? i === at : r.chance(.5)) { rug(k, 0, 0, Math.min(3, B * 2), 1.9); reading(c) }
+      else for (let q = 0; q < m; q++) { g.push().move((q - (m - 1) / 2) * 2.62, 0, 0); stack(k, 0); g.pop() } g.pop() }
   },
   chapel(k, A, B) { // pews in rows, with a way down the middle when there is width for it
     const { g, c, r } = k, wide = B > 3, n = Math.floor(A * 2 / 1.05) + 1; rug(k, 0, 0, A * 2 + .6, .9, [.5, .12, .1]); for (let i = 0; i < n; i++) for (const z of wide ? [-2, 2] : [0]) { if (r.chance(.1)) continue; g.push().move((i - (n - 1) / 2) * 1.05, 0, z).rotY(k.face + r.r(-.03, .03) * (r.chance(.15) ? 8 : 1)); PROPS.pew(c); g.pop() }

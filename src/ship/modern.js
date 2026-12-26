@@ -52,7 +52,7 @@ Object.assign(PROPS, alone({
   }
 }))
 
-for (const t of ['lounge', 'library', 'lab', 'overlook']) { const was = MIDDLE[t]; MIDDLE[t] = (k, A, B) => k.r.f() > .24 ? was(k, A, B) : (PROPS.holo(k.c), A > 2.6 && t !== 'lab' && [-1, 1].forEach(s => { k.g.push().move(s * 2.5, 0, 0).rotY(-s * Math.PI / 2); k.g.move(0, 0, -.6); PROPS.eggs(k.c); k.g.pop() })) }
+for (const t of ['lounge', 'lab', 'overlook']) { const was = MIDDLE[t]; MIDDLE[t] = (k, A, B) => k.r.f() > .24 ? was(k, A, B) : (PROPS.holo(k.c), A > 2.6 && t !== 'lab' && [-1, 1].forEach(s => { k.g.push().move(s * 2.5, 0, 0).rotY(-s * Math.PI / 2); k.g.move(0, 0, -.6); PROPS.eggs(k.c); k.g.pop() })) }
 // k: as for homes(). Thin lines of light where the floor meets the wall: the ship showing you the way, with gaps
 export function guides(k) {
   const { c, g, room, T, sides, inWall, cond, wet } = k; if (room.type !== 'corridor' || wet || cond === 'foul' || room.nest) return; const r = new Rng(hash(room.seed, 144)); if (r.f() > (cond === 'kept' ? .75 : .42)) return

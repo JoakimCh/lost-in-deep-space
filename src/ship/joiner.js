@@ -5,7 +5,7 @@ import { text } from './signs.js'
 const { TIMBER, FABRIC, CERAMIC, PAPER, STEEL } = M, NO = { rust: 0, grow: .08 }
 const CLOTH = [[.3, .06, .05], [.07, .11, .2], [.07, .16, .1], [.42, .3, .1], [.2, .11, .06], [.24, .25, .25], [.5, .46, .36], [.05, .05, .055], [.12, .24, .26], [.36, .15, .08], [.26, .1, .2]], GOLD = [.62, .46, .16], CREAM = [.74, .68, .52]
 // one volume standing on its lower edge: x from 0 to w, its back towards +z
-function volume(g, w, h, d, t, { round, mark, top }) {
+export function volume(g, w, h, d, t, { round, mark, top }) {
   const B = round && !g.low ? w * .24 : 0, n = g.low || !round ? 1 : 4, id = []; g.set(FABRIC, t, NO)
   for (let i = 0; i <= n; i++) { const u = i / n, k = u * 2 - 1, a = round ? k * .8 : 0; for (const y of [0, h]) id.push(g.v([u * w, y, B * (1 - k * k)], [Math.sin(a), 0, Math.cos(a)], u * w * 5, y * 5)) }
   for (let i = 0; i < n; i++) { const a = id[i * 2], b = id[i * 2 + 2]; g.tri(a, b, b + 1); g.tri(a, b + 1, a + 1) }

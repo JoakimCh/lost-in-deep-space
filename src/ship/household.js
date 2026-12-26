@@ -13,7 +13,7 @@ function chest(g, r, t, w, h, d) { // four drawers, wrapped round the middle so 
   g.set(TIMBER, t, N).slab(-w / 2, .06, 0, w / 2, h, d, .004).slab(-w / 2 - .015, h, -.005, w / 2 + .015, h + .022, d + .02, .005); for (const x of [-w / 2 + .03, w / 2 - .03]) for (const z of [.03, d - .03]) g.slab(x - .022, 0, z - .022, x + .022, .06, z + .022, .003)
   const n = 4, q = (h - .1) / n; for (let i = 0; i < n; i++) { const y = .08 + i * q; g.set(TIMBER, plank(r, t, .9, 1.12), N).slab(-w / 2 + .02, y + .008, d, w / 2 - .02, y + q - .008, d + .014, .004); g.set(STEEL, BRASS, S); for (const x of [-w * .28, w * .28]) g.push().move(x, y + q / 2, d + .014).rotX(Math.PI / 2).lathe(0, 0, 0, [[.007, 0], [.007, .012], [.017, .02], [.014, .03], [0, .032]], 12).pop() }
 }
-function chair(g, r, t) { // plain and well made
+export function chair(g, r, t) { // plain and well made
   g.set(TIMBER, t, N); for (const s of [-1, 1]) { g.cyl([s * .17, 0, .17], [s * .155, .43, .15], .014, .018, 8); g.tube([[s * .17, 0, -.2], [s * .155, .43, -.16], [s * .15, .66, -.18], [s * .14, .88, -.225]], .016, 8); g.cyl([s * .164, .2, .16], [s * .163, .2, -.18], .009, .009, 6) } g.cyl([-.163, .25, -.01], [.163, .25, -.01], .009, .009, 6)
   g.sheet(12, 10, (u, v) => { const x = (u - .5) * 2, z = (v - .5) * 2, e = 1 - .1 * z ** 2; return [x * .195 * e, .455 - .014 * Math.exp(-(x * x + z * z) * 2.2), z * .185] }, .5); g.slab(-.18, .428, -.175, .18, .443, .175, .003); for (const y of [.62, .72, .82]) g.sheet(8, 2, (u, v) => [(u - .5) * .29, y + v * .05, -.172 - (y - .6) * .2 - .022 * Math.sin(u * Math.PI)], .3).sheet(8, 2, (u, v) => [(.5 - u) * .29, y + v * .05, -.182 - (y - .6) * .2 - .022 * Math.sin(u * Math.PI)], .3)
 }
