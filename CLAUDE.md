@@ -202,3 +202,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Clothes, shoes, basins, desk and school chairs, globe: `src/ship/home.js` (streams 262, 263). A chair's back is at its own +z: the desk or table is on its -z side.
 - In test snippets `D.uses` and `D.parts` positions are relative to the room: add `D.org`.
 - Slow frames in the bench's walk: drawing one shape more or fewer shifts the dice, so the test ship's starting room can come out furnished differently and cost up to 3 ms more or less. Look at both starting rooms before blaming a change. The welders feel for the wall (`touch`) only every .05 s on the way and every .5 s standing: doing it every picture cost milliseconds.
+- Kitchen: `src/ship/cook.js` (streams 264 to 269, own dice by place): `burners`, `flue`, `hang` (one thing on the rail), `kettle`, `controls`, `trough`. The kitchen is over budget on the Intel chip (about 19 ms): take triangles away before adding more.
