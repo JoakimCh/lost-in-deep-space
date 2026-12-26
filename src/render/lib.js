@@ -153,6 +153,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   var a = textureSampleGrad(A, As, suv, layer, gx, gy); var b = textureSampleGrad(B, As, suv, layer, gx, gy);
   var alb = a.rgb * col.rgb * 1.0; var nt = b.xy * 2. - 1.; var rough = b.z; var metal = b.w; var h = a.a; var emis = vec3f(0.); var trans = 0.;
   let filth = abs(dirt) * 1.984; let clean = saturate(1. - filth * 1.6); // condition of this place: 0 spotless, 1 neglected, 1.7 foul
+  if (id == 1) { let st = smoothstep(.85, 1.15, min(col.r, col.b)) * (1. - .45 * min(filth, 1.)); alb = mix(alb, col.rgb * (.2 + a.r * .85), st); nt *= 1. - st * .7; h = mix(h, .8, st); metal = mix(metal, .72, st); } // tint about 1 and up, not copper or brass: stainless, brushed and wiped down
   if (id == 0) { let bare = smoothstep(.75, .64, h) * smoothstep(filth - .09, filth + .09, textureSampleLevel(N3, Vs, ap * .13, 0.).z); h = mix(h, .8, bare); nt *= 1. - bare * .75; alb = mix(alb, vec3f(.40, .41, .38) * col.rgb, bare); metal *= 1. - bare; rough = mix(rough, .42, bare); let even = smoothstep(.3, .75, clean); nt *= 1. - even * .88; h = mix(h, .8, even); } // where someone still paints over the chips
   if (q > .5 && dist < 5. && bk) { // micro detail so nothing turns to mush at arm's length
     let m = textureSampleGrad(B, As, suv * 5.3, layer, gx * 5.3, gy * 5.3); nt += (m.xy * 2. - 1.) * .45 * (1. - dist / 5.); rough = clamp(rough + (m.z - .5) * .15, .03, 1.);
@@ -212,7 +213,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
       alb *= 1. - .45 * smoothstep(-.12, .04, ga) * (1. - gm);
     }
   }
-  if (id == 6 || id == 7) { trans = .3; }
+  if (id == 6 || id == 7) { trans = .3; } if (id == 9 && abs(ex - 3.) < .5) { trans = .6; } // one layer of cloth on a line: light comes through
   // water: pooled on floors, weeping down walls
   let wet = f.wet; var pud = 0.; let soak = saturate(1. - col.a * 2.86); // nothing is shaded below .4: what is less stands in water
   if (bk) {
