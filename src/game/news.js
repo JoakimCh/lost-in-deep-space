@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [189, 'Back at the office', 'Bigger offices have proper desks in pairs, with drawers that open, name plates, notes pinned to the screen between them, and one or two that somebody packed up'],
   [188, 'The ward', 'Bigger sickbays have a row of beds with curtains on rails, a cabinet beside each and a chart at the foot. One of the beds is good enough to sleep in'],
   [187, 'Changing rooms', 'The bench in the shower rooms has numbered pegs, a shelf with rolled towels, a rack for shoes, and now and then somebody\'s clothes, still folded'],
   [186, 'Washing day', 'The laundries have a real folding table: stacks folded in three, a shirt somebody got halfway with, odd socks waiting for the other one, and a canvas cart. The shirts on the line have proper sleeves'],

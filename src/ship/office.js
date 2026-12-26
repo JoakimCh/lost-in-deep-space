@@ -3,6 +3,10 @@ import { M, BLANK, curve } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { text } from './signs.js'
+import { MIDDLE } from './middle.js'
+import { screen, keys } from './props.js'
+import { carton } from './carton.js'
+import { Rng, hash } from './core.js'
 const { STEEL, CERAMIC, TIMBER, RUBBER, PAPER, LAMP, FABRIC } = M, C = { rust: .28, grow: .12, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .25, grow: .03 }, NO = { rust: 0, grow: .04 }, SHEET = { rust: 0, grow: .03, ex: BLANK }, TAU = Math.PI * 2, CHROME = [1.45, 1.45, 1.42], BRASS = [1.4, 1.05, .5]
 const PAINT = [[.4, .46, .4], [.62, .6, .5], [.36, .42, .47], [.5, .46, .38]], CARD = [[.86, .72, .42], [.78, .5, .36], [.5, .66, .56], [.55, .62, .74], [.88, .84, .7]], put = (g, x, y, z, yaw, f) => { g.push().move(x, y, z).rotY(yaw); f(); g.pop() }
 function folder(g, r, w, h, d, t) { // lying down, papers looking out on one side
@@ -65,3 +69,30 @@ Object.assign(PROPS, alone({
     g.solid = true; g.hit(0, .735, .03 + D / 2, W * 2, .05, D); g.hit(p0 + .2, .36, .37, .4, .72, .64); g.hit(-s * .76, .36, .37, .04, .72, .64); c.surf([s * .15, .755, .62]); c.use('look', [-s * .18, .95, .5], { what: 'typist', label: 'The typewriter' }); PROPS.chair(c, -s * .18 + r.r(-.1, .1), 1.12)
   }
 }))
+const NAMES = ['M. ODA', 'R. VANCE', 'I. SOLBERG', 'T. ABARA', 'L. QUINN', 'J. MORENO', 'K. LIND', 'S. HADDAD', 'P. NOVAK', 'E. TANAKA']
+function tray(g, r) { for (const y of [.012, .1]) { g.set(STEEL, [.5, .5, .5], N).slab(-.125, y, -.17, .125, y + .004, .17, 0).slab(-.125, y, -.17, -.121, y + .035, .17, 0).slab(.121, y, -.17, .125, y + .035, .17, 0).slab(-.125, y, -.17, .125, y + .035, -.166, 0); g.set(PAPER, [1, .96, .85], SHEET).slab(-.105, y + .004, -.15, .105, y + .008 + r.r(.002, .02), .15, 0) } g.set(STEEL, [.5, .5, .5], N); for (const x of [-.123, .123]) for (const z of [-.168, .168]) g.cyl([x, 0, z], [x, .1, z], .003, .003, 5, false) }
+function pens(g, r) { g.set(CERAMIC, r.pick([[.8, .78, .7], [.3, .42, .5], [.62, .3, .2]]), K).lathe(0, 0, 0, [[.03, 0], [.034, .006], [.034, .09], [.031, .09], [.03, .012], [0, .01]], 18); for (let i = 0; i < 4; i++) { const a = r.r(0, TAU); g.set(CERAMIC, r.pick([[.8, .6, .12], [.75, .14, .08], [.12, .16, .4], [.1, .1, .1]]), K).cyl([Math.cos(a) * .006, .014, Math.sin(a) * .006], [Math.cos(a) * .03, r.r(.125, .165), Math.sin(a) * .03], .0034, .0034, 6) } }
+function desk(c, r, kind, top, paint, name) { // whoever worked here sat at +z; the back edge is at z = .05
+  const { g } = c, s = r.chance(.5) ? 1 : -1, W = .8, D = .8, Y = .74, p0 = s > 0 ? .34 : -.76, on = kind < 1 ? c.lampState(.4) : 0; g.solid = false
+  g.set(CERAMIC, top, C).slab(-W, Y - .03, .05, W, Y, D, .008); g.set(CERAMIC, [.2, .2, .19], C).slab(-W - .002, Y - .024, D - .003, W + .002, Y - .006, D + .003, .002); g.set(CERAMIC, paint, C).slab(-W + .03, .3, .08, W - .03, Y - .03, .095, .003) // the top with its dark edge, and the sheet that hides one's knees
+  g.set(STEEL, [.62, .62, .62], N).slab(-s * .74 - .02, .02, .1, -s * .74 + .02, Y - .03, .14, .004).slab(-s * .74 - .02, .02, D - .1, -s * .74 + .02, Y - .03, D - .06, .004).slab(-s * .74 - .018, .06, .12, -s * .74 + .018, .1, D - .08, .003)
+  g.set(CERAMIC, paint, C).slab(p0, .05, .08, p0 + .014, Y - .03, D - .05, .002).slab(p0 + .406, .05, .08, p0 + .42, Y - .03, D - .05, .002).slab(p0, .05, .08, p0 + .42, .065, D - .05, .002).slab(p0, .05, .08, p0 + .42, Y - .03, .095, .002); g.set(CERAMIC, paint.map(v => v * .4), C).slab(p0 + .02, 0, .12, p0 + .4, .05, D - .09, 0)
+  for (let i = 0; i < 3; i++) { const y = .07 + [0, .26, .45][i], h = [.255, .185, .185][i], x = p0 + .21, o = r.chance(.12) ? r.r(.05, .16) : 0, z = D - .05 + o, id = c.part([x, y + h / 2, z], 'slide', () => { g.push().move(x, y, z); g.set(CERAMIC, paint, C).slab(-.204, .003, -.004, .204, h - .003, .014, .004); g.set(CERAMIC, paint.map(v => v * .7), C).slab(-.185, .012, -.55, .185, .018, 0, 0).slab(-.185, .012, -.55, -.179, h - .05, 0, 0).slab(.179, .012, -.55, .185, h - .05, 0, 0).slab(-.185, .012, -.55, .185, h - .05, -.544, 0); if (i) g.set(PAPER, [1, .96, .86], SHEET).slab(-.13, .018, -.4, .1, .03, -.06, 0); else for (let j = 0; j < 5; j++) g.set(CERAMIC, r.pick(CARD), { ...K, ex: 4 }).slab(-.16, .018, -.1 - j * .07, .16, .2, -.096 - j * .07, 0); g.set(STEEL, CHROME, N).slab(-.06, h - .055, .014, .06, h - .043, .034, .003); g.pop() }, { mv: [0, 0, .36 - o], at: [x, y + h / 2, z + .03], name: 'drawer' }); if (i !== 2) c.stash([x, y + .05, .42 + o], id) }
+  const X = -s * .2; g.set(RUBBER, r.pick([[.16, .26, .2], [.3, .16, .12], [.18, .18, .2]]), NO).slab(X - .29, Y, .36, X + .29, Y + .003, .76, .001)
+  if (kind === 0) { screen(c, X, Y + .24, .43, .36, .27, r.chance(.35), -.06); keys(c, X, Y + .003, .66, .4, .14) }
+  else if (kind === 1) put(g, X, Y + .003, .5, r.r(-.05, .05), () => typewriter(g, r))
+  else if (kind === 2) { put(g, X + r.r(-.03, .03), Y + .004, .56, r.r(-.15, .15), () => { folder(g, r, .24, .012, .32, r.pick(CARD)); g.set(PAPER, [1, .97, .88], { rust: 0, grow: .02, ex: r.pick([0, 1, 5]) }).slab(-.1, .0125, -.14, .1, .0135, .14, 0) }); put(g, X - s * .16, Y + .004, .6, -.5, () => g.set(CERAMIC, [.12, .16, .4], K).cyl([-.07, .004, 0], [.07, .004, 0], .004, .004, 7)) }
+  else { put(g, X, Y + .003, .46, r.r(-.3, .3), () => { carton(g, r, .42, .27, .32, '', true); g.set(CERAMIC, r.pick([[.8, .45, .3], [.4, .6, .62]]), K).lathe(.12, .2, .04, [[0, 0], [.036, 0], [.038, .1], [.034, .1], [0, .09]], 16); for (let i = 0; i < 3; i++) g.set(CERAMIC, r.pick(CARD).map(v => v * .6), C).slab(-.17 + i * .045, .1, -.1, -.132 + i * .045, .33 + r.r(-.02, .02), .1, .003); g.set(TIMBER, [.9, .62, .4], NO).slab(-.02, .14, -.11, .17, .36, -.095, .003); g.set(PAPER, [.75, .8, .8], SHEET).slab(0, .16, -.095, .15, .34, -.094, 0) }) } // everything that was his, in one box
+  if (kind < 3) { put(g, s * .6, Y, .28, s > 0 ? .1 : -.1, () => tray(g, r)); put(g, s * .36, Y, .2, 0, () => pens(g, r)); if (r.chance(.6)) put(g, -s * .66, Y, .3, s * .5, () => lamp(g, on)); if (r.chance(.6)) put(g, s * .5, Y, .62, r.r(-.2, .2), () => pile(g, r, r.i(1, 4))) }
+  put(g, s * .05, Y, .12, 0, () => { g.set(TIMBER, [.8, .52, .32], NO).slab(-.12, 0, -.02, .12, .05, .02, .006); for (const q of [0, Math.PI]) { g.push().rotY(q); text(g, name, 0, .025, .0206, .028, [.9, .82, .55], { ink: 1, pad: .004 }); g.pop() } })
+  g.hit(0, Y - .02, .425, W * 2, .05, D - .05); g.hit(p0 + .21, .35, .42, .42, .7, .66); g.hit(0, .5, .09, W * 2, .4, .03); c.surf([s * .1, Y + .005, .62])
+}
+MIDDLE.office = (k, A) => { // desks in pairs, face to face, with a low screen of cloth between them
+  const { c, g } = k, r = new Rng(hash(c.seed, 326)), was = [g.solid, g.rng, c.r], n = A > 2.5 ? 2 : 1, top = r.pick([[.8, .74, .6], [.62, .66, .64], [.72, .54, .38]]), paint = r.pick(PAINT), cloth = r.pick([[.5, .28, .22], [.3, .42, .42], [.55, .48, .32], [.32, .36, .46]]), who = r.shuffle([...NAMES]); g.solid = false; g.rng = c.r = r
+  for (let i = 0; i < n; i++) { g.push().move(n > 1 ? (i ? 1 : -1) * 1.3 : 0, 0, 0)
+    g.set(STEEL, [.7, .7, .7], N); for (const x of [-.86, .86]) g.slab(x - .018, .02, -.022, x + .018, 1.22, .022, .004).slab(x - .022, 0, -.2, x + .022, .025, .2, .006); g.slab(-.86, 1.2, -.02, .86, 1.225, .02, .004).slab(-.86, .5, -.02, .86, .52, .02, .004); { const m = g.n; g.set(FABRIC, cloth, NO).slab(-.845, .52, -.016, .845, 1.2, .016, .003) }
+    for (const s of [-1, 1]) for (let j = r.i(3, 6); j--;) { const w = r.r(.09, .16), h = r.r(.1, .2), x = -.62 + j * .24, y = r.r(.88, 1.02); g.push().rotY(s > 0 ? 0 : Math.PI).move(x, y, .0165).rotZ(r.r(-.07, .07)); g.set(PAPER, r.pick([[1, .96, .84], [1, .96, .84], [.95, .85, .45], [.7, .85, .9]]), r.chance(.3) ? { rust: 0, grow: .02, ex: r.i(0, 1) } : SHEET).slab(-w / 2, -h / 2, 0, w / 2, h / 2, .0008, 0); g.set(CERAMIC, r.pick([[.8, .14, .08], [.1, .3, .6], [.85, .65, .1]]), K).cyl([0, h / 2 - .012, 0], [0, h / 2 - .012, .008], .005, .004, 8); g.pop() }
+    g.hit(0, .62, 0, 1.76, 1.22, .05)
+    for (const s of [0, 1]) { g.push().rotY(s * Math.PI); desk(c, r, r.weighted({ 0: 3, 1: 1, 2: 2, 3: .7 }) | 0, top, paint, who.pop()); g.solid = true; PROPS.chair(c, r.r(-.35, .25), 1.12 + r.r(-.05, .12)); g.solid = false; g.pop() } g.pop() }
+  ;[g.solid, g.rng, c.r] = was
+}
