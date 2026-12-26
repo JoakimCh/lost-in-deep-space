@@ -6,7 +6,7 @@ const TAU = Math.PI * 2, LIFT = .012, BUDGET = [5, 10, 14], dot = (a, b) => a[0]
 const unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], along = (h, n) => unit(add(h, n, -dot(h, n)))
 const SOFT = new Set([M.LEAF, M.WATER, M.GLOW, M.FUR]) // nothing to hold on to
 
-// The nearest drawn triangle along a short line, in the room's own coordinates: [distance, normal towards where the line came from]
+// The nearest drawn triangle along a short line, in the room's own coordinates: [distance, normal towards where the line came from, material]
 export function touch(d, o, r, max) {
   const g = d.mesh?.geometry; if (!g?.index) return null; const P = g.attributes.position.array, I = g.index.array, T = g.attributes.mat, W = T?.itemSize, B = d.mesh.boxes; let best = max, hit = -1
   const lo = [0, 1, 2].map(k => Math.min(o[k], o[k] + r[k] * max)), hi = [0, 1, 2].map(k => Math.max(o[k], o[k] + r[k] * max)), [ox, oy, oz] = o, [rx, ry, rz] = r
@@ -18,7 +18,7 @@ export function touch(d, o, r, max) {
       const kx = sy * uz - sz * uy, ky = sz * ux - sx * uz, kz = sx * uy - sy * ux, v = f * (rx * kx + ry * ky + rz * kz); if (v < 0 || u + v > 1) continue; const t = f * (vx * kx + vy * ky + vz * kz); if (t > 1e-5 && t < best && !(T && SOFT.has(Math.round(T.array[I[i] * W])))) { best = t; hit = i }
     }
   }
-  if (hit < 0) return null; const p = k => { const j = I[hit + k] * 3; return [P[j], P[j + 1], P[j + 2]] }, a = p(0); let n = unit(cross(add(p(1), a, -1), add(p(2), a, -1))); if (dot(n, r) > 0) n = n.map(v => -v); return [best, n]
+  if (hit < 0) return null; const p = k => { const j = I[hit + k] * 3; return [P[j], P[j + 1], P[j + 2]] }, a = p(0); let n = unit(cross(add(p(1), a, -1), add(p(2), a, -1))); if (dot(n, r) > 0) n = n.map(v => -v); return [best, n, T ? Math.round(T.array[I[hit] * W]) : 0]
 }
 // The next foothold, L metres on: up what stands in the way, on along the surface, or round the edge of it.
 export function step(d, p, n, h, L) {

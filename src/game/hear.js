@@ -28,14 +28,14 @@ export class Ears {
       const R = w.rooms.get(id); if (R) for (const u of R.uses) { const q = kind(u); if (!q) continue; const d = n.d + Math.hypot(u.w[0] - n.p[0], u.w[1] - n.p[1], u.w[2] - n.p[2]); if (d < FAR) out.push({ key: id + ':' + u.n, q, d, v: n.v, u, via: n.via }) }
       for (const [to, o] of E.get(id) || []) { if (done.has(to)) continue; const p = [o.p[0], o.p[1] + 1.2, o.p[2]], d = n.d + Math.hypot(p[0] - n.p[0], p[1] - n.p[1], p[2] - n.p[2]), was = at.get(to); if (d < FAR && (!was || d < was.d)) { at.set(to, { d, v: n.v * (o.leaf && o.t < .4 ? .5 : .92), p, via: n.via || p }); open.push(to) } }
     }
-    const best = new Map(); for (const e of out.sort((a, b) => a.d - b.d)) if (!best.has(e.q)) best.set(e.q, e); return [...best.values()].slice(0, 5) // the nearest of each kind
+    this.reach = at; const best = new Map(); for (const e of out.sort((a, b) => a.d - b.d)) if (!best.has(e.q)) best.set(e.q, e); return [...best.values()].slice(0, 5) // the nearest of each kind
   }
   update(dt, quiet) {
     const g = this.g, A = g.audio; if (!A.on || quiet) return; this.t += dt; if (this.t - (this.at ?? -9) > .7) { this.at = this.t; this.list = this.spread() }
     for (const e of this.list) {
       const V = VOICE[e.q], due = this.due.get(e.key); if (due === undefined || due < this.t - 3) { this.due.set(e.key, this.t + Math.random() * V.every); continue } if (due > this.t) continue; this.due.set(e.key, this.t + V.every * (.88 + Math.random() * .24))
       const P = g.pl.p, to = e.via || e.u.w, dx = to[0] - P[0], dy = to[1] - P[1], dz = to[2] - P[2], l = Math.hypot(dx, dy, dz) || 1, k = e.via ? Math.max(e.d, 1) / l : 1, fade = Math.min(1, (FAR - e.d) / 10), sick = e.u.t === 'machine' && g.save.ship[{ pump: 'water' }[e.q] || e.q] < 15 ? .45 : 1
-      V.f(A, [P[0] + dx * k, P[1] + dy * k, P[2] + dz * k], e.v * fade * sick * (e.d < 4 ? .55 : 1)); break // one at a time
+      V.f(A, [P[0] + dx * k, P[1] + dy * k, P[2] + dz * k, 1], e.v * fade * sick * (e.d < 4 ? .55 : 1)); break // one at a time
     }
     if (this.due.size > 200) this.due.clear()
   }
