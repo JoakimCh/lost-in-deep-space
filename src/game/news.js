@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [136, 'Telephones and the model', 'The exchange has real telephones, some off the hook. The model of the ship in the model room shows its plates, docks and lit windows'],
   [135, 'The lookouts', 'Real coin viewers, benches with planters, and a board that explains the view over the Hollow. Loose plates no longer hang in front of it'],
   [134, 'The kitchens', 'A range with burners, grates and knobs, pans and ladles on the rail, a kettle that tips with a wheel, deep steel sinks'],
   [133, 'Things people lived with', 'Clothes on hangers and shoes in the wardrobes, wash basins with a bowl, new desk and school chairs, and a globe with the real continents on it'],
