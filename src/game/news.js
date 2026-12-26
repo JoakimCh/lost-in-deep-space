@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [174, 'Lockers', 'Steel doors with louvres and numbers, and behind them clothes on a rail, boots, kit bags and what people taped to the inside'],
   [173, 'A whale on the wall', 'The baths have a picture in tiles above the cabins, thousands of them, and some have come down'],
   [172, 'The section board', 'The cabinet where a fuse lights a whole section has meters, a main switch, breakers and four fuse holders. One is empty until you fill it'],
   [171, 'Behind the small doors', 'Three more things people kept in closets: a darkroom, the lost property and the boxes for arrival day. Every office has a desk now, and many a water cooler'],

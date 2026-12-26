@@ -225,19 +225,6 @@ export const PROPS = {
       if (r.chance(.5)) c.surf([x + w / 2, y + .02, .1 + d / 2]); x += w + r.r(.05, .4)
     }
   },
-  lockers(c) {
-    const { g, r } = c
-    for (let i = 0; i < 6; i++) {
-      const x = -1.35 + i * .45, open = r.chance(.3); g.set(STEEL, DARK, { ao: .35, rust: .8 }).slab(x, 0, .04, x + .44, 2, .1, .004)
-      g.set(PANEL, c.tint2, { rust: .8 }).slab(x, 0, .04, x + .02, 2, .5, .004).slab(x + .42, 0, .04, x + .44, 2, .5, .004).slab(x, 1.98, .04, x + .44, 2, .5, .004).slab(x, 0, .04, x + .44, .08, .5, .004)
-      const a = open ? r.r(.5, 2) : 0, q = new Rng(hash(c.seed, 208, ...g.pt([x, 0, 0]).map(v => Math.round(v * 20)))), jam = !open && q.chance(.12), id = c.part([x + .02, .08, .5], 'door', () => { g.push().move(x + .02, .08, .5); if (open) g.rotY(-a); g.slab(0, 0, 0, .4, 1.9, .02, .005)
-      g.set(STEEL, DARK, { ao: .3 }); for (let k = 0; k < 5; k++) g.slab(.1, 1.5 + k * .045, .018, .3, 1.515 + k * .045, .026, .002)
-      g.set(STEEL).slab(.33, .9, .02, .36, 1.05, .05, .006); if (jam) g.set(STEEL, [.7, .5, .35], { rust: 1 }).slab(.335, 1.07, .018, .385, 1.11, .034, .003); g.pop() }, { to: open ? a : -1.75, open, jam, at: [x + .24, 1.05, .52], name: 'locker' })
-      if (!open) { const k = q.f(), was = [g.solid, g.rng]; g.solid = false; g.rng = q; g.set(PANEL, c.tint2, { rust: .7 }).slab(x + .02, 1.62, .1, x + .42, 1.635, .46, .002); if (k < .5) g.set(FABRIC, q.pick([[.5, .3, .2], [.35, .45, .5], [.6, .5, .3], [.24, .28, .26]]), { rust: 0 }).box(x + .22, 1.08, .22, .3, .92, .1, .05); if (k > .3 && k < .8) g.set(RUBBER, [1.5, 1.2, .9], { rust: 0 }).slab(x + .07, .08, .16, x + .19, .3, .4, .03).slab(x + .24, .08, .18, x + .36, .3, .42, .03); if (k > .6) g.set(M.PAPER, [1, .92, .78], { rust: 0, ex: q.i(8, 15) }).slab(x + .1, .95, .101, x + .34, 1.27, .104, 0); if (k > .9) bones(g.push().move(x + .22, 1.637, .28), q, false), g.pop(); [g.solid, g.rng] = was; c.stash([x + .22, .32, .3], id, jam) }
-      if (open) { g.set(FABRIC, r.pick([[.5, .3, .2], [.35, .45, .5], [.6, .5, .3]])).box(x + .22, 1.1, .2, .3, .9, .1, .05); if (r.chance(.6)) c.surf([x + .22, .12, .3]) }
-    }
-    g.hit(0, 1, .25, 2.7, 2, .5)
-  },
   medbed(c) {
     const { r } = c; couch(c)
     screen(c, -1.1, 1.5, .4, .34, .26, r.chance(.5)); if (r.chance(.6)) c.surf([-.1, .73, 1.4])
