@@ -1,0 +1,16 @@
+// Everything that is stuffed: seats, backs and arms with round edges, crowned where nobody sat and hollow where they did.
+// Lies in the current frame: w along x, d along z, its underside at y = 0 and h thick. Turn the frame for a back. It has no underside.
+import { M } from './geo.js'
+const ease = t => t * t * (3 - 2 * t)
+// ridges: how many stuffed channels, repeating along `across`. sag: how deep the hollow is. nu, nv: how finely it is cut. Set the material first. Returns the surface, for stitching things on
+export function cushion(g, r, w, h, d, { R = Math.min(.05, h * .45), ridges = 0, across = 'x', deep = .034, sag = .02, crown = .02, nu = 14, nv = 12, piping = null, split = 0 } = {}) {
+  const a = r.r(-.2, .2), b = r.r(-.2, .2), ph = [r.r(0, 6), r.r(0, 6)], tear = r.f() < split, tx = r.r(-.4, .4), tz = r.r(-.4, .4), ta = r.r(0, 3.14), tl = r.r(.05, .11), K = .74
+  const side = (t, L) => { const q = Math.abs(t), s = Math.sign(t); if (q <= K) return [s * q / K * (L - R), 0]; const e = (q - K) / (1 - K); return e < .62 ? [s * (L - R + Math.sin(e / .62 * 1.5708) * R), (1 - Math.cos(e / .62 * 1.5708)) * R] : [s * L, R + (e - .62) / .38 * (h - R)] }
+  const at = (X, Z) => { const [x, dx] = side(X, w / 2), [z, dz] = side(Z, d / 2), p = x / w * 2, q = z / d * 2, in1 = Math.max(0, 1 - p ** 4) * Math.max(0, 1 - q ** 4); let y = h + crown * in1 - (sag + crown) * Math.exp(-((p - a) ** 2 + (q - b) ** 2) * 2.6) * in1 + .004 * Math.sin(x * 23 + ph[0]) * Math.sin(z * 19 + ph[1]) * in1
+    if (ridges) { const t = (across === 'x' ? x / w : z / d) + .5; y -= deep * (1 - Math.abs(Math.sin(t * ridges * Math.PI)) ** .6) * Math.min(1, in1 * 4 + .25) } return [x, Math.max(0, y - Math.min(h, dx + dz)), z] }
+  const fine = n => Math.max(n, 12), NU = ridges && across === 'x' ? fine(ridges * 6) : nu, NV = ridges && across === 'z' ? fine(ridges * 6) : nv, n0 = g.n
+  g.sheet(NU, NV, (u, v) => at(1 - 2 * u, 2 * v - 1)); for (let i = n0; i < g.n; i++) { g.uv[i * 2] *= (w + h * 2) * 1.4; g.uv[i * 2 + 1] *= (d + h * 2) * 1.4 }
+  if (piping) { const L = w / 2 - R * .25, D = d / 2 - R * .25, y = h - R * .32, P = []; for (const [cx, cz, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 3; i++) { const t = (a0 + i / 3) * 1.5708; P.push([cx * (L - R) + Math.cos(t) * R, y, cz * (D - R) + Math.sin(t) * R]) } P.push(P[0]); g.set(M.CERAMIC, piping, { rust: 0, grow: .1, ex: 4 }).tube(P, .006, 5); }
+  if (tear) { const c = Math.cos(ta), s = Math.sin(ta), on = (l, m) => { const p = at(Math.max(-.9, Math.min(.9, tx + (c * l - s * m) / w * 2 * K)), Math.max(-.9, Math.min(.9, tz + (s * l + c * m) / d * 2 * K))); return p }; for (const [k, col, up] of [[1.35, [.1, .07, .05], .002], [1, [1.5, 1.15, .55], .004]]) g.set(M.FABRIC, col, { rust: 0, grow: 0 }).sheet(10, 2, (u, v) => { const l = (1 - 2 * u) * tl * (k > 1 ? 1.08 : 1), W = .016 * k * ease(1 - Math.abs(1 - 2 * u)) * (1 + .3 * Math.sin(u * 23 + ph[0])), p = on(l, (v * 2 - 1) * W); return [p[0], p[1] + up, p[2]] }) } // where the stuffing looks out
+  return at
+}

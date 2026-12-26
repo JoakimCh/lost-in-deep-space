@@ -2,6 +2,7 @@
 // z out into the room. Middle pieces: origin at the centre of the floor.
 import { blanket } from './bedding.js'
 import { M, curve } from './geo.js'
+import { cushion } from './cushion.js'
 import { PROPS, screen, clutter } from './props.js'
 import { text } from './signs.js'
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, DIRT, LEAF, GLOW, FLESH } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, WALNUT = [.62, .36, .2], BRASS = [2, 1.5, .62]
@@ -12,7 +13,7 @@ const PIECES = {
     g.set(TIMBER, w.map(v => v * .7), o).slab(-.68, .16, .42, .68, .56, .428, .003).slab(-.6, .8, .42, -.06, 1.18, .428, .004).slab(.06, .8, .42, .6, 1.18, .428, .004).slab(-.7, .7, .42, .7, .78, .5, .006); g.push().move(0, .84, .44).rotX(-.22).slab(-.3, 0, 0, .3, .02, .05, .003).slab(-.3, 0, 0, .3, .24, .008, .002); g.set(PAPER, [1, .96, .84], { ...NO, ex: 1 }); for (const x of [-.12, .1]) g.slab(x - .1, .02, .01, x + .1, .3, .012, 0); g.pop()
     const low = r.i(3, 30); g.set(CERAMIC, [1.05, 1, .86], { ...NO, ex: 2 }); for (let i = 0; i < 36; i++) { const d = i === low ? .012 : 0; g.slab(-.665 + i * .037, .7 - d, .52, -.63 + i * .037, .724 - d, .74, .002) } g.set(CERAMIC, [.05, .05, .05], NO); for (let i = 0; i < 35; i++) if (![2, 6].includes(i % 7)) g.slab(-.64 + i * .037, .72, .52, -.62 + i * .037, .738, .65, .002)
     g.set(STEEL, BRASS, NO); for (const x of [-.07, .03]) g.slab(x, .05, .4, x + .04, .064, .54, .004); for (const s of [-.62, .62]) { g.cyl([s, 1, .42], [s, 1, .5], .009, .009, 7).lathe(s, .995, .5, [[0, 0], [.035, .005], [.036, .012], [.013, .014], [.013, .04], [0, .04]], 12); g.set(CERAMIC, [1.1, 1.02, .82], NO).cyl([s, 1.03, .5], [s, 1.03 + r.r(.02, .1), .5], .009, .009, 8); g.set(STEEL, BRASS, NO) }
-    g.solid = true; g.push().move(r.r(-.12, .12), 0, 1.18).rotY(r.r(-.25, .25)); g.set(TIMBER, w, o).slab(-.32, .42, -.17, .32, .46, .17, .008); for (const x of [-.28, .28]) for (const z of [-.13, .13]) g.slab(x - .018, 0, z - .018, x + .018, .42, z + .018, .004); g.set(FABRIC, [.45, .16, .12], O).slab(-.31, .46, -.16, .31, .52, .16, .025); g.hit(0, .26, 0, .62, .52, .34); g.pop(); c.surf([.5, 1.315, .25]); c.use('piano', [0, .85, .72], { f: [0, 0, -1] })
+    g.solid = true; g.push().move(r.r(-.12, .12), 0, 1.18).rotY(r.r(-.25, .25)); g.set(TIMBER, w, o).slab(-.32, .42, -.17, .32, .46, .17, .008); for (const x of [-.28, .28]) for (const z of [-.13, .13]) g.slab(x - .018, 0, z - .018, x + .018, .42, z + .018, .004); g.set(FABRIC, [.45, .16, .12], O).push().move(0, .455, 0); cushion(g, r, .63, .07, .33, { sag: .022, crown: .012, piping: [.6, .45, .2] }); g.pop(); g.hit(0, .26, 0, .62, .52, .34); g.pop(); c.surf([.5, 1.315, .25]); c.use('piano', [0, .85, .72], { f: [0, 0, -1] })
   },
   bar(c) { // a cocktail cabinet, doors open, somebody's collection
     const { g, r } = c, a = .75, s = c.lampState(.8); g.set(TIMBER, WALNUT, O).slab(-a, .12, .03, a, .86, .48, .01).slab(-a - .02, .86, .02, a + .02, .9, .52, .01).slab(-a, .9, .03, -a + .025, 1.62, .42, .004).slab(a - .025, .9, .03, a, 1.62, .42, .004).slab(-a, 1.6, .03, a, 1.64, .44, .008); for (const x of [-.68, .68]) for (const z of [.08, .42]) g.cyl([x, 0, z], [x, .13, z], .014, .024, 8); g.hit(0, .8, .25, 1.55, 1.6, .5); g.solid = false

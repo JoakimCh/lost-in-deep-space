@@ -7,8 +7,9 @@ import { bones } from './lair.js'
 import { suit, body } from './shops.js'
 import { ARM } from './guns.js'
 import { turbine } from './turbine.js'
-import { bedding, pillow, blanket } from './bedding.js'
-const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER } = M
+import { cushion } from './cushion.js'
+import { bedding, pillow, blanket, mattress, folded } from './bedding.js'
+const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER, TIMBER } = M
 const DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], RED = [.9, .25, .18], YEL = [1.2, .85, .25], TEAL = [.55, .85, .8], OLIVE = [.8, .85, .55], COPPER = [1.5, .85, .55]
 
 export function cable(c, a, b, sag, r = .012, tint = [1, 1, 1], n = 9) {
@@ -237,7 +238,7 @@ export const PROPS = {
   },
   medbed(c) {
     const { g, r } = c; g.push().move(0, 0, 1.1)
-    g.set(PANEL, BONE, { rust: .35 }).slab(-.35, 0, -.5, .35, .5, .5, .05); g.slab(-.42, .5, -.95, .42, .62, .95, .05); g.set(FABRIC, [.55, .75, .7]).slab(-.36, .62, -.9, .36, .7, .9, .04)
+    g.set(PANEL, BONE, { rust: .35 }).slab(-.35, 0, -.5, .35, .5, .5, .05); g.slab(-.42, .5, -.95, .42, .62, .95, .05); g.set(CERAMIC, [.62, .82, .76], { rust: 0, grow: .12, ex: 4 }).push().move(0, .615, 0); cushion(g, r, .74, .09, 1.82, { sag: .02, crown: .008, nu: 12, nv: 16, split: .2 }); g.pop()
     g.push().move(0, .7, -.65).rotX(-.5); g.box(0, .05, 0, .7, .1, .5, .04); g.solid = false; g.set(FABRIC, [1, .97, .9], { grow: .25 }); pillow(g, r, 0, .095, 0, r.r(-.2, .2), .5, .34, .1); g.pop(); g.push().move(0, 0, 0).rotY(-Math.PI / 2); blanket(g, r, () => .7, r.r(-.3, .1), .88, -.37, .37, { drop: .24, heap: r.chance(.4) ? .8 : 0, colour: r.pick([[.8, .78, .7], [.55, .72, .68], [.62, .68, .76]]) }); g.pop(); g.solid = true; g.hit(0, .4, 0, .85, .8, 1.9)
     g.set(STEEL, [1.2, 1.2, 1.2], { rust: .4 }).cyl([-.7, 0, -.7], [-.7, 1.9, -.7], .015, .015, 8); g.set(GLOW, [.16, .1, .03]).blob(-.7, 1.65, -.64, .07, .13, .03, 8, .05); cable(c, [-.7, 1.5, -.64], [-.3, .75, -.2], .25, .004, [9, 8, 6])
     g.pop()
@@ -362,9 +363,13 @@ export const PROPS = {
     const { g, r } = c; g.set(c.timber ? M.TIMBER : PANEL, c.timber || c.tint2, { rust: .5 }).slab(-.9, .72, -.45, .9, .77, .45, .02); g.set(STEEL, DARK).cyl([0, 0, 0], [0, .72, 0], .06); g.cyl([0, 0, 0], [0, .03, 0], .35, .33, 20); g.hit(0, .4, 0, 1.7, .8, .85)
     clutter(c, 0, .77, 0, 1.5, .7, 8); c.surf([r.r(-.6, .6), .78, r.r(-.3, .3)]); PROPS.chair(c, r.r(-.5, .5), .9); g.push().rotY(3.14); PROPS.chair(c, r.r(-.5, .5), .9); g.pop()
   },
-  sofa(c) {
-    const { g, r } = c; const t = r.pick([[.6, .28, .16], [.32, .4, .36], [.55, .45, .25]]); g.set(FABRIC, t, { grow: .8 }).slab(-1.1, .1, .1, 1.1, .4, .9, .06); for (let i = 0; i < 3; i++) { g.push().move(-.7 + i * .7, .47, .52).rotY(r.r(-.06, .06)).rotX(r.r(-.05, .05)); g.box(0, 0, 0, .68, .18, .72, .06); g.pop() }
-    g.slab(-1.1, .4, .08, 1.1, .95, .3, .08); g.slab(-1.25, .1, .08, -1.08, .65, .9, .06); g.slab(1.08, .1, .08, 1.25, .65, .9, .06); g.hit(0, .3, .5, 2.5, .6, .8); c.use('bed', [0, .6, .7]); if (r.chance(.4)) c.surf([.4, .58, .5])
+  sofa(c) { // a frame on legs, three seats with a favourite among them, three backs that have sunk a little
+    const { g, r } = c, t = r.pick([[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46]]), o = { grow: .2 }, best = r.i(0, 2), lay = (x, y, z, f) => { g.push().move(x, y, z); f(); g.pop() }
+    g.set(TIMBER, [1.2, .75, .45], { rust: 0, grow: .05 }); for (const x of [-1.08, 1.08]) for (const z of [.18, .82]) g.cyl([x, 0, z], [x, .12, z], .018, .028, 9); g.set(FABRIC, t.map(v => v * .85), o).slab(-1.12, .11, .12, 1.12, .36, .88, .03)
+    g.set(FABRIC, t, o); lay(0, .3, .17, () => cushion(g, r, 2.24, .52, .17, { R: .06, sag: 0, crown: .01, nu: 20, nv: 8 })); for (const s of [-1, 1]) lay(s * 1.17, .11, .5, () => cushion(g, r, .2, .54, .82, { R: .085, sag: .012, crown: 0, nu: 10, nv: 14 }))
+    for (let i = 0; i < 3; i++) { const x = -.7 + i * .7, p = t.map(v => v * .7); g.set(FABRIC, t, o); lay(x, .35, .57, () => { g.rotY(r.r(-.03, .03)); cushion(g, r, .69, .19, .66, { sag: i === best ? .06 : .02, crown: .03, piping: p, split: .1 }) }); g.set(FABRIC, t, o); lay(x, .73 - (i === best ? .02 : 0), .235, () => { g.rotX(1.5708 - .2 + r.r(-.03, .03)).rotY(r.r(-.04, .04)); cushion(g, r, .67, .17, .42, { sag: i === best ? .03 : .005, crown: .045, piping: p }) }) }
+    if (r.chance(.4)) { g.set(FABRIC, r.pick([[.8, .5, .16], [.75, .72, .62], [.5, .16, .12]]), o); pillow(g, r, r.r(-.85, .85), .54, .5, r.r(-.6, .6), .4, .36, .14) }
+    g.hit(0, .3, .5, 2.5, .6, .8); c.use('bed', [0, .6, .7]); if (r.chance(.4)) c.surf([.4, .58, .5])
   },
   engine(c, L = 4, R = 1) { turbine(c, L, R, { pipe, valve, gauge, lights, dangling }) },
   reactor(c, R = 1.7) {
@@ -397,7 +402,7 @@ export const PROPS = {
     g.hit(0, 1.1, .19, 2.6, 2.2, .36); c.use('book', [0, 1.35, .3]); if (r.chance(.4)) c.surf([r.r(-1, 1), .51, .33])
   },
   weights(c) { // bench and bar
-    const { g, r } = c; g.set(FABRIC, [.35, .1, .08], { rust: 0 }).slab(-.6, .4, .55, .6, .5, .85, .04); g.set(STEEL, DARK, { rust: .6 }); for (const x of [-.5, .5]) g.slab(x - .03, 0, .6, x + .03, .4, .8, .01); for (const z of [.35, 1.05]) g.cyl([-.55, 0, z], [-.55, 1.05, z], .025); g.set(STEEL, [1.6, 1.6, 1.6], { rust: .4 }).cyl([-.55, 1.07, -.05], [-.55, 1.07, 1.45], .014)
+    const { g, r } = c; g.set(CERAMIC, [.5, .1, .08], { rust: 0, grow: .1, ex: 4 }).push().move(0, .4, .7); cushion(g, r, 1.2, .1, .3, { sag: .015, crown: .012, nu: 18, nv: 9, split: .6, piping: [.12, .1, .1] }); g.pop(); g.set(STEEL, DARK, { rust: .6 }); for (const x of [-.5, .5]) g.slab(x - .03, 0, .6, x + .03, .4, .8, .01); for (const z of [.35, 1.05]) g.cyl([-.55, 0, z], [-.55, 1.05, z], .025); g.set(STEEL, [1.6, 1.6, 1.6], { rust: .4 }).cyl([-.55, 1.07, -.05], [-.55, 1.07, 1.45], .014)
     for (const z of [.05, .11, 1.29, 1.35]) g.set(RUBBER, [2, 2, 2]).cyl([-.55, 1.07, z], [-.55, 1.07, z + .045], .2, .2, 20); g.hit(0, .5, .7, 1.3, 1, 1.5); for (let i = 0; i < 5; i++) { const x = 1 + (i % 2) * .3, z = .2 + i * .2; g.set(RUBBER, [2, 2, 2]).cyl([x, .07, z], [x, .07, z + .06], .07, .07, 12).cyl([x + .18, .07, z], [x + .18, .07, z + .06], .07, .07, 12) }
   },
   treadmill(c) {
@@ -420,7 +425,7 @@ export const PROPS = {
   gunrack: c => ARM.rack(c, text), vests: c => ARM.vests(c, text, body), ammoshelf: c => ARM.rounds(c, text),
   cell(c) { // bars, a bench, somebody's count of days
     const { g, r } = c, open = r.chance(.6); g.set(STEEL, [1, .95, .9], { rust: .8 }); for (let x = -1.4; x < 1.45; x += .14) if (!(open && x > .3 && x < 1.1)) g.cyl([x, 0, 1.75], [x, c.H - .1, 1.75], .014, .014, 7, false); for (const y of [.12, 1.2, 2.2]) g.slab(-1.42, y, 1.73, open ? .3 : 1.42, y + .05, 1.77, .006); g.slab(-1.45, 0, .04, -1.41, c.H - .1, 1.77, .01).slab(1.41, 0, .04, 1.45, c.H - .1, 1.77, .01)
-    g.set(PANEL, c.tint2, { rust: .7 }).slab(-1.35, .38, .05, .1, .45, .75, .02); g.set(FABRIC, [.45, .42, .36]).slab(-1.32, .45, .08, .05, .55, .72, .04); g.hit(-.62, .25, .4, 1.45, .5, .7); g.hit(open ? -.57 : 0, 1.1, 1.75, open ? 1.75 : 2.85, 2.2, .08); if (open) g.hit(1.28, 1.1, 1.75, .3, 2.2, .08); for (const x of [-1.43, 1.43]) g.hit(x, 1.1, .9, .06, 2.2, 1.7); if (r.chance(.5)) { g.push().move(.2, .1, .03).pop(); c.use('tally', [.6, 1.4, .1]) } if (r.chance(.4)) c.surf([-.6, .57, .4])
+    g.set(PANEL, c.tint2, { rust: .7 }).slab(-1.35, .38, .05, .1, .45, .75, .02); mattress(g, r, -1.32, .06, .45, .1, .08, .72, .95); g.set(FABRIC, [.62, .58, .5], { rust: 0, grow: .3 }); pillow(g, r, -1.08, .53, .4, 1.5708 + r.r(-.3, .3), .5, .34, .09); if (r.chance(.6)) folded(g, r, -.18, .54, .4, .36, .44); g.hit(-.62, .25, .4, 1.45, .5, .7); g.hit(open ? -.57 : 0, 1.1, 1.75, open ? 1.75 : 2.85, 2.2, .08); if (open) g.hit(1.28, 1.1, 1.75, .3, 2.2, .08); for (const x of [-1.43, 1.43]) g.hit(x, 1.1, .9, .06, 2.2, 1.7); if (r.chance(.5)) { g.push().move(.2, .1, .03).pop(); c.use('tally', [.6, 1.4, .1]) } if (r.chance(.4)) c.surf([-.6, .57, .4])
   },
   drawers(c) { // morgue wall
     const { g, r } = c; for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const x = -1.05 + i * .7, y = .12 + j * .68, out = r.chance(.12) ? r.r(.5, 1.3) : 0; g.set(STEEL, [1.5, 1.55, 1.55], { rust: .3 }).slab(x - .33, y, .04 + out, x + .33, y + .63, .1 + out, .012); g.set(STEEL, DARK).slab(x - .1, y + .34, .1 + out, x + .1, y + .37, .15 + out, .006); g.set(PAPER, [1, .95, .8], { ex: 2, rust: 0 }).slab(x - .08, y + .45, .1 + out, x + .08, y + .54, .104 + out, .001); if (out) { g.set(STEEL, [1.2, 1.2, 1.2]).slab(x - .28, y + .1, .1, x + .28, y + .14, out + .04, .005); g.set(FABRIC, [.8, .8, .76], { rust: 0 }).blob(x, y + .16, out / 2 + .05, .22, .12, out / 2, 12, .08, true); g.hit(x, y + .3, out / 2, .6, .6, out) } }
@@ -445,7 +450,7 @@ export const PROPS = {
     if (r.chance(.4)) c.surf([1.8, .01, .3])
   },
   bedroll(c) { // someone sleeps here
-    const { g, r } = c; g.set(FABRIC, [.5, .42, .3], { rust: 0 }).slab(-1, .0, .12, .95, .09, .85, .04); g.set(FABRIC, [.34, .16, .12], { rust: 0 }).blob(.25, .08, .5, .72, .11, .4, 16, .16, true); g.set(FABRIC, [.8, .76, .66], { rust: 0 }).blob(-.75, .13, .48, .2, .08, .27, 12, .08); g.set(FABRIC, [.2, .26, .3], { rust: 0 }).blob(1.25, .12, .4, .2, .2, .2, 12, .25, true); g.hit(0, .06, .48, 1.95, .12, .74)
+    const { g, r } = c; { const top = mattress(g, r, -1, .95, 0, .09, .12, .85, .9); blanket(g, r, top, -.42, .97, .13, .85, { drop: .085, heap: r.r(.5, 1) }); g.set(FABRIC, [.8, .76, .66], { rust: 0 }); pillow(g, r, -.74, .08, .48, 1.5708 + r.r(-.3, .3), .54, .36, .12) } g.set(FABRIC, [.2, .26, .3], { rust: 0 }).blob(1.25, .12, .4, .2, .2, .2, 12, .25, true); g.hit(0, .06, .48, 1.95, .12, .74)
     for (let i = 0; i < 3; i++) { g.set(PAPER, [.9, .85, .7], { ex: i }).push().move(-.6 + i * .24, .1 + i * .003, .95 + i * .03).rotY(r.r(-.6, .6)); g.box(0, 0, 0, .15, .012, .21, .002); g.pop() } c.use('bed', [0, .4, .5])
   },
   camp(c) { // a crate, a candle, supper for one

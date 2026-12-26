@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [121, 'Something soft to sit on', 'Sofas, diner booths, cinema seats, gym mats and the beds in cells and infirmaries are stuffed and sewn, with a hollow where people sat and now and then a tear'],
   [120, 'Turbines and a dry tank', 'The big engines are real turbines now, with an air intake, burners and an exhaust. Some aquariums have dried out. The green thins out up tall walls and on open steel decks'],
   [119, 'The jars and the view', 'The specimen jars are lit from below through cloudy water, and the window in the hidden living room has a proper painted landscape'],
   [118, 'Stones and stains', 'The garden paths are real flagstones, the flying hall is padded with cloth, and stains gather in some places instead of covering everything like leopard spots'],

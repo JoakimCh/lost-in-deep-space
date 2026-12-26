@@ -1,5 +1,6 @@
 // Aquariums. The glass is four quads of WATER; everything behind it (fish, weed, sand, light) is drawn in the shader, see id 21 in render/lib.js.
 import { M, curve } from './geo.js'
+import { cushion } from './cushion.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
 const { CERAMIC, STEEL, LAMP, WATER, GLOW, FABRIC, TIMBER, RUBBER } = M, SHELL = [.95, .95, .92], NEAT = { rust: .1, grow: .1 }, O = { rust: .3, grow: .35 }
@@ -37,7 +38,7 @@ export const AQUA = {
     g.solid = false; g.set(STEEL, [.5, .52, .52], NEAT); for (const a of [-1, 1]) for (const b of [-1, 1]) g.slab(a * hx - .014, Y0, b * hz - .014, a * hx + .014, Y1, b * hz + .014, .003)
     g.set(LAMP, on ? [.5, .95, 1] : [.08, .09, .09], { rust: 0, grow: 0, ex: on }); for (const s of [-1, 1]) g.slab(-hx, Y1 + .02, s * (hz + .108), hx, Y1 + .035, s * (hz + .115), 0); if (on) { const n = hx > 1.8 ? 2 : 1; for (const s of [-1, 1]) for (let i = 0; i < n; i++) c.lamp([(i - (n - 1) / 2) * hx, 1.5, s * (hz + .45)], [.28, 1.05, 1.2], 1, 7) }
     const N = ['CARP', 'TETRA', 'BLEAK', 'LOACH', 'MINNOW'], a = r.i(0, 4); for (const s of [-1, 1]) { g.push().rotY(s > 0 ? 0 : Math.PI); for (const u of [-1, 1]) { const x = u * hx * .55; g.set(STEEL, [1.5, 1.3, .8], NEAT).slab(x - .2, Y0 - .2, hz + .05, x + .2, Y0 - .09, hz + .058, .002); text(g, N[(a + (s + u + 2) / 2 + (u > 0 ? 2 : 0)) % 5], x, Y0 - .145, hz + .06, .055, [.12, .1, .06], { ink: 1 }) } g.pop() }
-    for (const s of [-1, 1]) { c.use('look', [0, 1.45, s * hz], { what: on ? 'aquarium' : 'aquadead', label: 'The fish' }); const z = s * (hz + 1.15); g.solid = true; g.set(CERAMIC, SHELL, E).slab(-.75, 0, z - .17, .75, .34, z + .17, .07); g.set(FABRIC, r.pick([[.12, .28, .34], [.35, .14, .1], [.5, .4, .22]]), O).slab(-.8, .34, z - .23, .8, .43, z + .23, .04); g.hit(0, .21, z, 1.6, .42, .46); g.solid = false; if (on) c.use('seat', [0, 1.03, z], { what: 'aquaseat', f: [0, 0, -s] }) }
+    for (const s of [-1, 1]) { c.use('look', [0, 1.45, s * hz], { what: on ? 'aquarium' : 'aquadead', label: 'The fish' }); const z = s * (hz + 1.15); g.solid = true; g.set(CERAMIC, SHELL, E).slab(-.75, 0, z - .17, .75, .34, z + .17, .07); g.set(FABRIC, r.pick([[.12, .28, .34], [.35, .14, .1], [.5, .4, .22]]), O).push().move(0, .335, z); cushion(g, r, 1.6, .1, .46, { sag: .03, crown: .015, nu: 20, nv: 10 }); g.pop(); g.hit(0, .21, z, 1.6, .42, .46); g.solid = false; if (on) c.use('seat', [0, 1.03, z], { what: 'aquaseat', f: [0, 0, -s] }) }
     g.pop(); g.solid = true; let i = 0; k.each(() => { const q = i++ % 3; if (q === 1) { g.set(CERAMIC, SHELL, E).lathe(0, 0, .34, [[0, 0], [.2, 0], [.27, .1], [.3, .5], [.27, .56], [.24, .5], [0, .5]], 26); for (let j = 0; j < 3; j++) c.plant([r.r(-.1, .1), .5, .34 + r.r(-.1, .1)], r.r(.5, .95)); g.hit(0, .3, .34, .55, .6, .55) } else if (q === 0) { const s = c.lampState(.75); g.solid = false; g.set(CERAMIC, SHELL, E).slab(-.32, 1.9, 0, .32, 1.96, .12, .02); g.set(LAMP, s ? [1, .75, .45] : [.09, .09, .09], { rust: 0, grow: 0, ex: s }).slab(-.29, 1.885, .03, .29, 1.9, .1, 0); if (s) c.lamp([0, 1.8, .25], [.9, .6, .34], s, 5); g.solid = true } })
   }
 }

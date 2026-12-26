@@ -2,6 +2,7 @@
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
 import { bedding } from './bedding.js'
 import { M, curve } from './geo.js'
+import { cushion } from './cushion.js'
 import { Rng, hash } from './core.js'
 import { storage, skin } from './stores.js'
 import { utility, server, armory } from './industry.js'
@@ -81,7 +82,7 @@ export const MIDDLE = {
     for (let q = 0; q < 5; q++) g.set(PAPER, [1, .95, .8], { rust: 0, ex: q % 3 }).push().move(.32 + r.r(-.02, .02), .766 + q * .004, r.r(-.02, .02)).rotY(r.r(-.2, .2)).box(0, 0, 0, .21, .003, .29, 0).pop(); g.set(CERAMIC, [.75, .14, .1], { rust: 0, grow: 0 }).blob(.58, .8, -.2, .038, .036, .038, 14, 0); g.solid = true; c.use('look', [-.48, .98, 0], { what: 'globe', label: 'A globe', f: [0, 0, -1] }); c.surf([.02, .765, .1]); g.pop(); g.push().move(x, 0, -V - .42).rotY(Math.PI); PROPS.chair(c, 0, 0); g.pop(); g.pop()
   },
   gym(k, A) { // mats, a heavy bag, and a ball nobody put away
-    const { g, r, H } = k; g.solid = false; for (let i = 0, n = Math.floor(A * 2 / 1.3); i < n; i++) { g.push().move((i - (n - 1) / 2) * 1.3, 0, r.r(-.05, .05)).rotY(r.r(-.04, .04)); g.set(FABRIC, i % 2 ? [.2, .3, .48] : [.55, .16, .12], { rust: 0, grow: .5 }).slab(-.62, 0, -.95, .62, .05, .95, .02); g.pop() } g.solid = true
+    const { g, r, H } = k; g.solid = false; for (let i = 0, n = Math.floor(A * 2 / 1.3); i < n; i++) { g.push().move((i - (n - 1) / 2) * 1.3, 0, r.r(-.05, .05)).rotY(r.r(-.04, .04)); g.set(CERAMIC, i % 2 ? [.22, .34, .55] : [.6, .18, .14], { rust: 0, grow: .3, ex: 4 }); cushion(g, r, 1.25, .055, 1.9, { R: .02, sag: .012, crown: .004, split: .12 }); g.pop() } g.solid = true
     const x = -A + r.r(.6, 1.2), sway = r.r(-.05, .05); g.set(STEEL, DARK, O).slab(x - .3, H - .12, -.05, x + .3, H, .05, .01); g.push().move(x, H - .1, 0).rotX(sway); k.c.part([0, 0, 0], 'swing', () => { g.set(STEEL, [1.2, 1.2, 1.2], O); for (const [a, b] of [[-.12, 0], [.12, 0], [0, .12], [0, -.12]]) g.cyl([0, 0, 0], [a, -H + 2.15, b], .008, .008, 5, false); g.set(FABRIC, [.42, .15, .08], { rust: 0 }).lathe(0, .1 - H + .75, 0, [[0, 0], [.13, .01], [.17, .06], [.175, .6], [.17, 1.24], [.13, 1.29], [0, 1.3]], 20); g.set(RUBBER, [1.6, 1.6, 1.6]); for (const y of [.3, .95]) g.cyl([0, .1 - H + .75 + y, 0], [0, .1 - H + .85 + y, 0], .178, .178, 20) }, { ax: [1, 0, 0], at: [0, -H + 1.55, 0], name: 'bag' }); g.pop(); g.hit(x, 1.4, 0, .34, 1.35, .34)
     if (A > 2.5) { const u = A - 1; g.set(TIMBER, [1.7, 1.3, .9], O); for (const z of [-.28, .28]) g.cyl([u - 1.1, 1.25, z], [u + .8, 1.25, z], .024, .024, 10); g.set(STEEL, DARK, O); for (const q of [-.9, .6]) for (const z of [-.28, .28]) { g.cyl([u + q, 0, z], [u + q, 1.25, z], .022, .022, 8); g.slab(u + q - .05, 0, z - .22, u + q + .05, .04, z + .22, .01) } g.hit(u - .15, .7, 0, 1.9, 1.3, .62) }
     k.c.balls.push({ k: 'leather', p: g.pt([r.r(-.5, 1), .05, r.r(-.6, .6)]), s: r.f() * 30 })
