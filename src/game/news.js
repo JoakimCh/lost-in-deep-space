@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [231, 'Start menu', 'The room he is in shows behind the menu again, instead of black'],
   [230, 'Stainless steel', 'Sinks, ovens, taps, rails and shelves look like brushed steel now and no longer nearly black. Best seen in a kitchen'],
   [230, 'Washing and curtains', 'Light comes through thin cloth that hangs in front of a lamp'],
   [229, 'Suspension pods', 'The open lids are clear glass now, instead of solid black'],
