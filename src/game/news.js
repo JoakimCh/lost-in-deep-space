@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [209, 'Baked small lights, to try', 'Settings, Small lights. Baked lets every plant, screen and dial light up what is around it, not only the nearest few, and is lighter work. It changes at once, so stand somewhere with plants or screens and compare'],
   [208, 'Long corridors', 'The far end of a corridor now has its own light. It used to glow blue-green from a distance and turn dark when he got there. Corridors are also drawn further ahead'],
   [207, 'Water recovery', 'Some laboratories have a white machine with a funnel. Pee in it, watch the glass fill, wait about forty seconds, and drink. The test panel can jump to one: Water recycler'],
   [205, 'Look, then do', 'Look at a thing once, and after that he can often do something with it: go through the pockets of a coat, open suitcases, brew coffee, weigh himself, wind a clock, fit a piece in a jigsaw. About seventy kinds of things all over the ship'],

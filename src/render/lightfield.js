@@ -9,7 +9,7 @@ const GI = steps => GL_COMPUTE + LIB + /* wgsl */`
 struct P { a: vec4u, b: vec4u };  // 3x4 half floats, tag, count
 @group(0) @binding(1) var vox: texture_3d<f32>; @group(0) @binding(2) var<storage, read_write> S: array<P>;
 @group(0) @binding(3) var o0: texture_storage_3d<rgba16float, write>; @group(0) @binding(4) var o1: texture_storage_3d<rgba16float, write>; @group(0) @binding(5) var o2: texture_storage_3d<rgba16float, write>;
-@group(0) @binding(6) var<uniform> U: vec4u;
+@group(0) @binding(6) var<uniform> U: vec4u; @group(0) @binding(7) var glow: texture_3d<f32>;
 fn pi(c: vec3i) -> i32 { let n = vec3i(96, 24, 96); let w = ((c % n) + n) % n; return (w.z * 24 + w.y) * 96 + w.x; }
 fn dec(p: P) -> mat3x4f { return mat3x4f(vec4f(unpack2x16float(p.a.x), unpack2x16float(p.a.y)), vec4f(unpack2x16float(p.a.z), unpack2x16float(p.a.w)), vec4f(unpack2x16float(p.b.x), unpack2x16float(p.b.y))); }
 fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return ((bitcast<u32>(a.x) * 73856093u) ^ (bitcast<u32>(a.y) * 19349663u) ^ (bitcast<u32>(a.z) * 83492791u)) | 1u; }
@@ -32,6 +32,7 @@ fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return 
       let ps = p + nn * .3; let q = dec(S[pi(vec3i(floor(ps * 2.)))]); var E = max(vec3f(dot(q[0], vec4f(1., nn * 2.)), dot(q[1], vec4f(1., nn * 2.)), dot(q[2], vec4f(1., nn * 2.))), vec3f(0.));
       for (var i = 0; i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
       let fp = gl(1); if (fp.w > 0.) { let fd = gl(2); let dl = fp.xyz - p; let d2 = dot(dl, dl); let l = dl * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { E += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 2.2 + .4 * (1. - x)) * max(dot(nn, l), 0.) / (d2 + .35) * .5; } }
+      if (gl(19).w > 0.) { let gn = vec3i(textureDimensions(glow)); let gc = vec3i(floor((p + nn * gl(19).w) / WIN * vec3f(gn))); E += textureLoad(glow, ((gc % gn) + gn) % gn, 0).rgb * .5; }
       L = min(v.rgb, vec3f(.85)) * E;
     } else { ${BEYOND('p')} L = sky * (.55 + .6 * d.y); }
     L = min(L, vec3f(6.)); acc[0] += L.r * vec4f(1., d); acc[1] += L.g * vec4f(1., d); acc[2] += L.b * vec4f(1., d);
@@ -43,7 +44,7 @@ fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return 
 
 // The depth each cell looks at must stay the same from picture to picture: with a new one every time the whole fog flickered
 const FOG = (w, h, d) => GL_COMPUTE + LIB + /* wgsl */`
-@group(0) @binding(1) var vox: texture_3d<f32>; @group(0) @binding(2) var S: sampler; @group(0) @binding(3) var s0: texture_3d<f32>; @group(0) @binding(4) var s1: texture_3d<f32>; @group(0) @binding(5) var s2: texture_3d<f32>; @group(0) @binding(6) var N3: texture_3d<f32>; @group(0) @binding(7) var o: texture_storage_3d<rgba16float, write>;
+@group(0) @binding(1) var vox: texture_3d<f32>; @group(0) @binding(2) var S: sampler; @group(0) @binding(3) var s0: texture_3d<f32>; @group(0) @binding(4) var s1: texture_3d<f32>; @group(0) @binding(5) var s2: texture_3d<f32>; @group(0) @binding(6) var N3: texture_3d<f32>; @group(0) @binding(7) var o: texture_storage_3d<rgba16float, write>; @group(0) @binding(8) var glow: texture_3d<f32>;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let uv = (vec2f(id.xy) + .5) / vec2f(${w}., ${h}.); let e = uv * 2. - 1.; let cam = gl(0).xyz; let time = gl(0).w; let dir = gl(18).xyz + gl(16).xyz * e.x - gl(17).xyz * e.y; let dl = length(dir); let V = dir / dl; let wmin = gl(5).xyz; let O = gl(19).xyz;
   let dens = gl(6).x; let nl = i32(gl(20).y); let fp = gl(1); let fd = gl(2); let jet = gl(125); let jn = gl(126).xyz; var T = 1.; var L = vec3f(0.); var z0 = 0.; let j = ign(vec2f(id.xy));
@@ -51,7 +52,7 @@ const FOG = (w, h, d) => GL_COMPUTE + LIB + /* wgsl */`
     let z1 = .3 * pow(150., (f32(k) + .5) / ${d}.); let zm = mix(z0, z1, .5); let p = cam + dir * zm; let ds = (z1 - z0) * dl; z0 = z1; let ap = p + O;
     let n = textureSampleLevel(N3, S, (ap + vec3f(time * .11, -time * .05, time * .07)) * .021, 0.).x * .65 + textureSampleLevel(N3, S, (ap - vec3f(time * .1, time * .06, 0.)) * .08, 0.).y * .35; let hy = fract(ap.y / 4.5) * 4.5; var steam = 0.; if (jet.w > 0.) { let rm = p - jet.xyz; let al = dot(V, jn); let r = rm + V * clamp((al * dot(rm, jn) - dot(rm, V)) / (1.04 - al * al), -ds * .5, ds * .5); let r2 = dot(r, r); if (r2 < 16.) { let t = max(dot(r, jn), 0.); let q0 = r - jn * t - vec3f(0., .3 * t * t, 0.); let q = q0 - V * clamp(dot(q0, V), -ds * .5 - dot(r - rm, V), ds * .5 - dot(r - rm, V)); let w = .03 + .27 * t; let b = textureSampleLevel(N3, S, (ap - jn * time * 1.5 - vec3f(0., time * .35, 0.)) * .42, 0.); let b2 = textureSampleLevel(N3, S, (ap - jn * time * 1.9) * .6, 0.); steam = jet.w * (min(16., 1.1 / w) * min(1., 1.8 * w / ds) * mix(.6, .3, smoothstep(1.5, 7., zm)) * exp(-dot(q, q) / (w * w) * 1.6) * smoothstep(2.3, .5, t) * mix(.55 + smoothstep(.3, .85, b.x * .55 + b2.y * .5) * 1.1, .8, smoothstep(1.2, 7., zm) * .75) + .07 * exp(-r2 * .3)); } } let D = dens * (.25 + 1.5 * smoothstep(.35, .7, n)) * (1. + 1.6 * exp(-hy * 1.6)) + steam;
     let w = p - wmin; var c = vec3f(0.);
-    if (all(w > vec3f(.3)) && all(w < WIN - .3)) { let q = p / WIN; c = vec3f(textureSampleLevel(s0, S, q, 0.).x, textureSampleLevel(s1, S, q, 0.).x, textureSampleLevel(s2, S, q, 0.).x);
+    if (all(w > vec3f(.3)) && all(w < WIN - .3)) { let q = p / WIN; c = vec3f(textureSampleLevel(s0, S, q, 0.).x, textureSampleLevel(s1, S, q, 0.).x, textureSampleLevel(s2, S, q, 0.).x); if (gl(19).w > 0.) { c += min(textureSampleLevel(glow, S, q, 0.).rgb, vec3f(3.)) * .16; }
       for (var i = 0; i < nl; i++) { let b = ${LAMP0} + i * 4; if (any(p < gl(b + 2).xyz) || any(p > gl(b + 3).xyz)) { continue; } let l0 = gl(b); let l1 = gl(b + 1); let d = l0.xyz - p; let d2 = dot(d, d); let rr = l1.w * l1.w; if (d2 < rr) { let a = 1. - d2 / rr; c += l1.rgb * l0.w * a * a * .16 / (d2 + .35); } } } else { var sky = gl(22).rgb; ${BEYOND('p')} c = sky * .8; }
     if (fp.w > 0.) { let d = fp.xyz - p; let d2 = dot(d, d); let l = d * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { let g = .35; let hg = (1. - g * g) / pow(1. + g * g - 2. * g * dot(l, V), 1.5); c += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 1.6 + .3 * (1. - x)) * .13 * hg / (d2 + 2.) * voxShadow(vox, S, p, fp.xyz, 5., j); } }
     c *= 1. + 1.6 * steam / max(D, 1e-5); let tr = exp(-D * ds); L += T * (1. - tr) * c; T *= tr; textureStore(o, vec3u(id.xy, u32(k)), vec4f(L, T));
@@ -70,8 +71,9 @@ export class LightField {
     this.ubs = Array.from({ length: 8 }, () => device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
     this.gi = computePass(device, GI({ rays: q.rays, march: 72 }), 'gi'); this.fogp = computePass(device, FOG(...fs), 'fog')
     const S = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear' })
-    this.gb = this.ubs.map(b => this.gi.bind([{ buffer: gBuf }, this.vox.createView(), { buffer: this.state }, ...this.sh.map(t => t.createView()), { buffer: b }]))
-    this.fb = this.fogp.bind([{ buffer: gBuf }, this.vox.createView(), S, ...this.sh.map(t => t.createView()), noiseTex.createView(), this.fog.createView()])
+    this.binds = glow => { this.gb = this.ubs.map(b => this.gi.bind([{ buffer: gBuf }, this.vox.createView(), { buffer: this.state }, ...this.sh.map(t => t.createView()), { buffer: b }, glow.createView()]))
+    this.fb = this.fogp.bind([{ buffer: gBuf }, this.vox.createView(), S, ...this.sh.map(t => t.createView()), noiseTex.createView(), this.fog.createView(), glow.createView()])
+    }
     this.min = null; this.frame = 0; this.slice = 0; this.warm = 0
   }
   // ---- voxel window, in absolute voxel units
