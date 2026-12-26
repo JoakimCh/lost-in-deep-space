@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [151, 'Tram stops', 'The stations have tiled floors, columns, a clock, light along the edge, ticket machines and a map of the line with the real names of the stops'],
   [150, 'Valves and the lit column', 'Plant rooms behind the hatches have real manifolds, a pressure vessel and gauges you can read. In the room with the column of blue water, look closely at what has taken hold of the cage'],
   [149, 'Two strange rooms', 'The upside-down room is upside down all the way, wallpaper, floorboards and tea for two. The clock room has every sort of clock, and the pendulums swing'],
   [148, 'Server rooms', 'The row in the middle has the same machines as the data halls, no two alike, and the tape there turns with the power on too'],

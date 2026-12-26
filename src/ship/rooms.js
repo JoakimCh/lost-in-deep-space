@@ -1,4 +1,5 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
+import { stop, backwall } from './stop.js'
 import { PICTURED } from './posters.js'
 import { OPT, CELL, DECK, VOX, Rng, hash, hashf, noise3, field } from './core.js'
 import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
@@ -391,7 +392,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
         const X = room.along === 'x', q = room.main ? .75 : .62, m = (X ? D : W) / 2, L = X ? W : D, strip = (a, b, y, lay, t, o) => { g.set(lay, t, { rust: .2, grow: .5, ...o }); const P = X ? [[0, b], [L, b], [L, a], [0, a]] : [[a, L], [b, L], [b, 0], [a, 0]]; pieces(P.map(([x, z]) => [x, y, z]), P.flatMap(([x, z]) => X ? [z + uvo[1], x + uvo[0]] : [x + uvo[0], z + uvo[1]])) }
         if (lin.kind === 'boards') boards(g, new Rng(hash(room.seed, 114)), W, D, laid[1], X, pieces); else strip(0, 2 * m, 0, ...laid)
         const col = district.col.map(v => .06 + v * .9); if (lin.kind === 'papered' || lin.kind === 'boards') { strip(m - q, m + q, .006, M.CARPET, col); for (const s of [-1, 1]) strip(m + s * (q - .09) - .025, m + s * (q - .09) + .025, .009, M.CARPET, [.75, .62, .38]) } else for (const s of [-1, 1]) strip(m + s * q - .04, m + s * q + .04, .004, lin.kind === 'moulded' || lin.kind === 'tiled' ? PANEL : M.CARPET, col.map(v => v * 1.6), { rust: .5 })
-      } else if (corr) { const X = room.along === 'x'; if (X) { flat(0, 1, 0, 0, W, D / 2 - .45, TREAD, tint); flat(0, 1, 0, D / 2 - .45, W, D / 2 + .45, GRATE, tint); flat(0, 1, 0, D / 2 + .45, W, D, TREAD, tint) } else { flat(0, 1, 0, 0, W / 2 - .45, D, TREAD, tint); flat(0, 1, W / 2 - .45, 0, W / 2 + .45, D, GRATE, tint); flat(0, 1, W / 2 + .45, 0, W, D, TREAD, tint) } } else if (lin?.floor && !wet && (st[0] === PANEL || st[0] === TREAD) && !big) lin.floor[0] === M.TIMBER ? boards(g, ln, W, D, lin.floor[1], W >= D, pieces) : flat(0, 1, 0, 0, W, D, ...lin.floor, { grow: lin.flip ? .1 : .5, ex: lin.flip ? 11 : 0 }); else flat(0, 1, 0, 0, W, D, st[0], tint, { ex: TILED ? TILED.ex : 0, grow: room.type === 'garden' || room.type === 'arbor' ? 1 : .5 })
+      } else if (corr) { const X = room.along === 'x'; if (X) { flat(0, 1, 0, 0, W, D / 2 - .45, TREAD, tint); flat(0, 1, 0, D / 2 - .45, W, D / 2 + .45, GRATE, tint); flat(0, 1, 0, D / 2 + .45, W, D, TREAD, tint) } else { flat(0, 1, 0, 0, W / 2 - .45, D, TREAD, tint); flat(0, 1, W / 2 - .45, 0, W / 2 + .45, D, GRATE, tint); flat(0, 1, W / 2 + .45, 0, W, D, TREAD, tint) } } else if (lin?.floor && !wet && (st[0] === PANEL || st[0] === TREAD) && !big) lin.floor[0] === M.TIMBER ? boards(g, ln, W, D, lin.floor[1], W >= D, pieces) : flat(0, 1, 0, 0, W, D, ...lin.floor, { grow: lin.flip ? .1 : .5, ex: lin.ex }); else flat(0, 1, 0, 0, W, D, st[0], tint, { ex: TILED ? TILED.ex : 0, grow: room.type === 'garden' || room.type === 'arbor' ? 1 : .5 })
       g.hit(W / 2, -.15, D / 2, W, .3, D)
     }
     if (patchy) for (let i = floor0; i < g.n; i++) if (g.nor[i * 4 + 1] > 100) g.mat[i * 4 + 2] = (room.type === 'bridge' ? 150 : 255) * mossAt(g.pos[i * 3], g.pos[i * 3 + 2])
@@ -440,14 +441,17 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
   function buildStation() { // the car hangs outside, behind the sliding door in the long wall towards the Hollow
     g.push(); if (sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1)) g.move(W, 0, D).rotY(Math.PI); const on = condName === 'kept' || live || r.chance(.75), tr = district.col.map(v => .1 + v * 2), body = [.95, .9, .78] // now the car is at z = D
-    g.solid = false; g.set(PANEL, [1.3, .95, .2], { rust: .5 }).slab(T, 0, D - T - .85, W - T, .008, D - T - .7, .002); g.set(STEEL, [1.1, 1.05, .95], { rust: .4 }); for (let i = 0; i < 9; i++) g.slab(W / 2 - .9, .002, D - T - .62 + i * .065, W / 2 + .9, .012, D - T - .59 + i * .065, .002)
+    g.solid = false; g.set(CERAMIC, [.85, .83, .74], { rust: .2, grow: .1, ex: 4 }).slab(T, 0, D - T - .87, W - T, .008, D - T - .72, .002); g.set(STEEL, [1.1, 1.05, .95], { rust: .4 }); for (let i = 0; i < 9; i++) g.slab(W / 2 - .9, .002, D - T - .62 + i * .065, W / 2 + .9, .012, D - T - .59 + i * .065, .002)
     g.push().move(W / 2, 0, D - T).rotY(Math.PI); g.set(CERAMIC, [.92, .91, .86], { rust: .15, grow: .2, ex: 4 }); for (const s of [-1, 1]) g.slab(Math.min(s * 1.12, s * 1.6), 0, .0, Math.max(s * 1.12, s * 1.6), 2.75, .16, .04); g.slab(-1.6, 2.52, 0, 1.6, 2.98, .2, .04); g.set(GLOW, on ? [.15, .95, .42] : [.03, .05, .04], { ex: 1, rust: 0, grow: 0 }).cyl([1.36, 1.5, .16], [1.36, 1.5, .175], .05, .046, 16)
-    text(g, 'TRAMS', 0, 2.75, .204, .24, tr, { ink: on ? 2 : 0, width: 1.6 }); for (const s of [-1, 1]) { text(g, sectionName(sx, room.cy, sz), s * 4.4, 2.3, .03, .34, district.col, { ink: on ? 2 : 0, width: 3 }) }
+    text(g, 'TRAMS', 0, 2.75, .204, .24, tr, { ink: on ? 2 : 0, width: 1.6 }); for (const s of [-1, 1]) { text(g, sectionName(sx, room.cy, sz), s * 4.4, 2.3, .03, .34, district.col, { ink: on ? 2 : 0, width: 3 }); g.hit(s * 4.4, 2.3, .03, 3, .36, .05); g.hit(s * 7.4, 1.45, .03, 1.5, 1, .06) }
     const map = [-7.4, 7.4]; for (const x of map) { g.set(PANEL, tr, { rust: .3 }).slab(x - .75, .95, 0, x + .75, 1.95, .05, .012); g.set(PAPER, [1, .96, .86], { rust: 0, ex: 99 }).slab(x - .7, 1, .05, x + .7, 1.9, .053, 0); text(g, 'EREBOS TRANSIT', x, 1.8, .054, .075, [1, .96, .86], { ink: 1, pad: 0 }); g.set(CERAMIC, [.62, .17, .1], { rust: 0, grow: 0, ex: 2 }).slab(x - .6, 1.44, .053, x + .6, 1.455, .056, 0); for (let i = 0; i < 9; i++) g.cyl([x - .58 + i * .145, 1.4475, .053], [x - .58 + i * .145, 1.4475, .062], i === 4 ? .034 : .02, i === 4 ? .034 : .02, 14); text(g, 'YOU ARE HERE', x, 1.3, .054, .045, [1, .96, .86], { ink: 1, pad: 0 }) } g.pop()
     if (on) c.lamp([W / 2, 2.35, D - T - .7], LAMPCOL.warm, 1, 7); g.set(LAMP, on ? LAMPCOL.warm : [.09, .085, .08], { ex: on ? 1 : 0 }).slab(W / 2 - .7, 2.49, D - T - .19, W / 2 + .7, 2.52, D - T - .03, .006); g.solid = true
-    for (const x of [4, W / 2, W - 4]) ceilingLamp(x, 2.4, .9)
+    for (const x of [4, W - 4]) ceilingLamp(x, 2.4, .9)
     { const q = new Rng(hash(room.seed, 101)), was = [g.rng, c.r], L = []; for (let i = 1; L.length < 4 && i < 60; i++) for (const s of [1, -1]) if (L.length < 4 && isStation(sx + i * s, room.cy, sz)) L.push([sectionName(sx + i * s, room.cy, sz), q.pick(['HELD', 'DELAYED', 'BOARDING', 'BOARDING', 'NO CREW', 'BOARDING'])]); g.rng = c.r = q; platform({ c, g, r: q, H, on, lines: L, col: district.col }, W, 6.9); [g.rng, c.r] = was }
-    g.pop(); debris(); grow(.7)
+    stop({ c, seed: room.seed, H: lin ? H - .1 : H, on, tint: tr, tile: lin?.tile || [.95, .97, .95] }, W, D, T, 6.9 * .55); g.pop()
+    { const back = sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1) ? 'z1' : 'z0', way = back === 'z1' ? -1 : 1, names = []; let here = 0; for (let i = -4; i <= 4; i++) { const q = sx + i * 4 * way; if (isStation(q, room.cy, sz)) { if (!i) here = names.length; names.push(sectionName(q, room.cy, sz)) } }
+      if (names.length > 1) inWall(back, () => backwall({ c, seed: room.seed, on, tint: tr, names, here, free: (u, w, y) => !sides[back].some(h => Math.abs(h.u - u) < h.w / 2 + w) }, W, T)) }
+    debris(); grow(.7)
   }
   function buildBridge() {
     g.kd = .2

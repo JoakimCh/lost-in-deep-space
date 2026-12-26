@@ -1,5 +1,6 @@
 // What people put over the bare metal in three hundred years. One lining to a room; a corridor keeps the same one through its whole section, so a district
 // has a face. The colour of the district stays in it as a rail or a line of light. Own random stream; missing pieces are left to rooms.js (torn).
+import { TILES } from './stop.js'
 import { M, plank } from './geo.js'
 import { Rng, hash } from './core.js'
 const { PANEL, STEEL, TILE, LAMP, CERAMIC, TIMBER, WALLPAPER, CARPET } = M, CLEAN = { rust: .1, grow: .35 }
@@ -8,7 +9,7 @@ const ROLL = [[[.62, .6, .45], 0], [[.35, .5, .42], 0], [[.62, .36, .24], 4], [[
 const BY = { // chances by kind of room; metal: as the yard left it
   quarters: { papered: 3, boards: 3, moulded: 1.4, metal: 2 }, lounge: { papered: 4, slats: 2, panelled: 1, moulded: 1, metal: 1 }, library: { panelled: 4, papered: 2 }, office: { papered: 2, slats: 2, moulded: 2.5, metal: 1.5 }, chapel: { slats: 3, panelled: 3, metal: 1 },
   aquarium: { moulded: 3, slats: 2 }, hearth: { papered: 1 }, clockroom: { papered: 2, panelled: 2 }, modelroom: { panelled: 2, slats: 2 }, phones: { panelled: 1 }, school: { boards: 3, papered: 1, metal: 1 }, diner: { tiled: 3, boards: 1 }, planetarium: { slats: 3, panelled: 1 }, cinema: { slats: 2, papered: 2 }, mess: { boards: 2, tiled: 2, metal: 2 },
-  galley: { tiled: 4, boards: 1, metal: 1 }, lab: { moulded: 4, metal: 1 }, control: { moulded: 3, slats: 2, metal: 2 }, observation: { slats: 2, panelled: 1, metal: 1 }, station: { tiled: 3, metal: 1 }, laundry: { tiled: 2, boards: 1, metal: 1 }, gym: { boards: 4, metal: 1 }, overlook: { slats: 3, panelled: 2 },
+  galley: { tiled: 4, boards: 1, metal: 1 }, lab: { moulded: 4, metal: 1 }, control: { moulded: 3, slats: 2, metal: 2 }, observation: { slats: 2, panelled: 1, metal: 1 }, station: { tiled: 3, moulded: 1 }, laundry: { tiled: 2, boards: 1, metal: 1 }, gym: { boards: 4, metal: 1 }, overlook: { slats: 3, panelled: 2 },
   pad: { moulded: 1 }, upside: { papered: 1 }, mall: { tiled: 2, slats: 1, metal: 1 }, workshop: { boards: 1, metal: 4 }
 }, STREET = { habitat: { papered: 2, boards: 2, moulded: 1.4, metal: 2.4 }, command: { moulded: 3, slats: 2, metal: 2 }, science: { moulded: 4, metal: 2 }, medical: { moulded: 4, tiled: 1, metal: 1 }, farm: { boards: 4, metal: 3 } }
 
@@ -17,9 +18,9 @@ export function liningOf(room, sx, sz, district, col) { // null: bare metal
   const r = new Rng(hash(corr ? hash(sx, room.cy, sz, 41) : room.seed, 111)), kind = r.weighted(W); if (kind === 'metal') return null
   const [paper, pat] = r.pick(ROLL), wood = r.pick(OAK), wash = r.pick(WASH), tile = r.pick([[.4, .62, .58], [1.05, .95, .7], [.75, .35, .24], [.45, .55, .7], [.95, .97, .95]]), line = corr ? col.map(v => .15 + v * 1.9) : null
   const tint = { papered: paper, boards: wash.map((v, i) => v * [.47, .34, .25][i]), panelled: wood.map((v, i) => v * [.47, .34, .25][i]), slats: wood.map((v, i) => v * [.42, .3, .22][i]), moulded: [1.15, 1.15, 1.1], tiled: [1, .97, .85] }[kind]
-  const floor = kind === 'papered' ? r.pick([[CARPET, r.pick([[.8, .3, .22], [.42, .52, .4], [.8, .62, .36], [.4, .44, .6]])], [TIMBER, wood]]) : kind === 'panelled' || kind === 'slats' ? r.pick([[TIMBER, wood], [CARPET, [.5, .42, .36]]]) : kind === 'boards' ? [TIMBER, OAK[0]] : null
+  const floor = kind === 'papered' ? r.pick([[CARPET, r.pick([[.8, .3, .22], [.42, .52, .4], [.8, .62, .36], [.4, .44, .6]])], [TIMBER, wood]]) : kind === 'panelled' || kind === 'slats' ? r.pick([[TIMBER, wood], [CARPET, [.5, .42, .36]]]) : kind === 'boards' ? [TIMBER, OAK[0]] : room.type === 'station' ? [TILE, TILES[room.seed % 4][0]] : null
   const flip = room.type === 'upside' // the whole room is the other way up: what was laid on the floor is on the ceiling
-  return { flip, laid: floor, kind, paper, pat, wood, wash, tile, line, tint, floor: flip ? [WALLPAPER, [.86, .82, .7]] : floor, timber: kind === 'moulded' || kind === 'tiled' ? null : wood, off: r.r(0, 9) }
+  return { flip, laid: floor, kind, paper, pat, wood, wash, tile, line, tint, ex: flip ? 11 : room.type === 'station' ? TILES[room.seed % 4][1] : 0, floor: flip ? [WALLPAPER, [.86, .82, .7]] : floor, timber: kind === 'moulded' || kind === 'tiled' ? null : wood, off: r.r(0, 9) }
 }
 // One bay from x0 to x1, wall face at z = T, up to the height H.
 export function bay(g, r, l, x0, x1, T, H, i) {
