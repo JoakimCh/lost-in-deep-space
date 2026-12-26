@@ -89,7 +89,7 @@ function settled(r, R) {
 function forget(r) {
   const make = r._objects.createRenderObject; r._objects.createRenderObject = function (...a) {
     const o = make.apply(this, a), was = o.onGeometryDispose; o.geometry.removeEventListener('dispose', was); o.onGeometryDispose = () => { was(); o.dispose() }; o.geometry.addEventListener('dispose', o.onGeometryDispose)
-    const m = o.object, end = o.onDispose, gone = () => o.dispose(); o.onDispose = () => { m.removeEventListener('removed', gone); end() }; m.addEventListener('removed', gone); return o
+    const up = [], end = o.onDispose, gone = () => o.dispose(); for (let m = o.object; m.parent; m = m.parent) up.push(m); /* a group may be taken out whole */ for (const m of up) m.addEventListener('removed', gone); o.onDispose = () => { for (const m of up) m.removeEventListener('removed', gone); end() }; return o
   }
 }
 class DepthFirst extends THREE.StandardDrawingPipeline {

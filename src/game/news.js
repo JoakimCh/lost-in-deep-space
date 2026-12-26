@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [240, 'Everywhere', 'Rooms you have left no longer stay in memory. Before, long walks used more and more of it, until a phone could give up'],
   [239, 'Everywhere', 'A little less work for the phone: what is outside the picture is cut away more closely, and animals behind walls take it easier. It should look exactly as before'],
   [238, 'Everywhere', 'Fewer hitches: the first cat, and rooms far ahead, no longer stop the picture for a moment'],
   [237, 'Everywhere', 'Smoother: the game works out walls, sight, light and small animals with a good deal less effort. It should look exactly as before'],
