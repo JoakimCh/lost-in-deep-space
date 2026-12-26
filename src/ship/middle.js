@@ -7,6 +7,7 @@ import { Rng, hash } from './core.js'
 import { storage, skin } from './stores.js'
 import { utility, server, armory } from './industry.js'
 import { farm } from './farm.js'
+import { fanroom } from './blower.js'
 import { surgery, billiards, cards } from './parlour.js'
 import { PROPS, cable, pipe, clutter, screen, keys, lights, towel } from './props.js'
 import { sysOf, picture } from './screens.js'
@@ -54,6 +55,7 @@ function lounger(k, x, z, tint) {
   g.solid = true; g.hit(0, .2, .1, .7, .4, 1.1); g.hit(0, .55, -.45, .7, .6, .4); c.use('seat', [0, .52, -.1], { what: 'stars', f: [0, 0, 1] }); g.pop()
 }
 export const MIDDLE = {
+  fanroom(k, A) { fanroom(k, k.H, A) },
   observation(k, A, B) { // nobody walks this far to stand
     const { c, g, r, out } = k, n = Math.max(1, Math.round(A * 2 / 4.4)), tint = r.pick(CLOTH).map(v => v * 1.5), z0 = Math.min(B * .5, .7); g.push(); if (out < 0) g.rotY(Math.PI); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 4.4; if (n > 2 && r.chance(.14)) continue; lounger(k, x - .72, z0 + r.r(-.12, .12), tint); if (r.chance(.85)) lounger(k, x + .72, z0 + r.r(-.12, .12), tint)
       g.push().move(x, 0, z0 - .1); g.set(CERAMIC, [.93, .93, .9], { rust: .4, grow: .22, ex: 4 }).lathe(0, 0, 0, [[.16, 0], [.16, .015], [.035, .05], [.03, .4], [.2, .42], [.205, .435], [0, .44]], 24); g.hit(0, .22, 0, .3, .44, .3); c.surf([0, .445, 0]); if (r.chance(.4)) c.surf([.1, .445, .08]); g.pop() }
