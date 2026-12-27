@@ -37,3 +37,10 @@ export function bedding(g, r, x0, x1, y, h, z0, z1, { state = r.weighted({ made:
   g.set(FABRIC, white, { grow: .25 }); pillow(g, r, x0 + .27, on(x0 + .27, cz) - .012, cz, Math.PI / 2 + (state === 'made' ? r.r(-.06, .06) : r.r(-.5, .5)), Math.min(.58, z1 - z0 - .1))
   if (state === 'made') blanket(g, r, top, x0 + .52, x1 + .005, z0, z1, { drop, colour }); else { const a = r.r(.35, .8); blanket(g, r, top, x0 + .5 + a, x1 - .02, z0 + .02, z1, { drop: drop * r.r(.7, 1.5), heap: r.r(.6, 1), colour }) }
 }
+// One towel or sheet folded in three, all in one surface, the round edge to the front, .06 high
+export function towel(g, r, x, y, z, w, d, t) {
+  const n = g.n, a = r.r(-.03, .03), h = .06, x0 = x - w / 2 + r.r(-.008, .008), k = r.r(-.012, .012), zf = z + d / 2 + k, zb = z - d / 2; g.set(FABRIC, t.map(v => v * r.r(.92, 1.06)), { rust: 0, grow: 0 })
+  const P = v => v < .12 ? [0, zb + (d - .02) * v / .12] : v > .88 ? [h, zb + (d - .02) * (1 - v) / .12] : (q => [h * q, zf - .02 + .02 * Math.abs(Math.sin(q * 9.4248)) ** .6 * (1 - .25 * Math.abs(q * 2 - 1))])((v - .12) / .76)
+  g.sheet(3, 20, (u, v) => { const [b, c] = P(v); return [x0 + w * u, y + b + .004 * Math.sin(u * 3 + a * 90) * (b > .03 ? 1 : 0), c + a * (u - .5)] }); for (let i = n; i < g.n; i++) { const [b, c] = P(g.uv[i * 2 + 1]); g.uv[i * 2] *= w * 3; g.uv[i * 2 + 1] = (b + c) * 3 }
+  for (const e of [0, 1]) { const X = x0 + w * e, q = [[X, y, zb], [X, y, zf - .012], [X, y + h, zf - .012], [X, y + h, zb]]; if (!e) q.reverse(); g.quad(...(e ? [q[1], q[0], q[3], q[2]] : [q[3], q[2], q[1], q[0]]), [e ? 1 : -1, 0, 0]) }
+}

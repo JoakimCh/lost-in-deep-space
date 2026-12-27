@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [258, 'Small things', 'The linen in the closets lies folded like cloth, the crate in the hideouts is made of boards, and tally marks in corridors keep off the coloured stripe, signs and frames'],
   [257, 'Things on the walls', 'Charts, mirrors and the like no longer hang over a torn piece of wall, and no poster hides behind the coat rack in the schools'],
   [257, 'Small things', 'Open pod lids no longer swing through the desk beside them, the names on the ships in the docks are painted on instead of taped on, and the towel in the gym hangs like cloth'],
   [256, 'Tiled walls', 'Washrooms, sickbays, kitchens, showers and the morgue: the tiles now follow one straight grid along the whole wall, instead of starting over at every panel'],

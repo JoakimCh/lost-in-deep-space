@@ -3,6 +3,7 @@
 import { M, curve } from './geo.js'
 import { PROPS, clutter } from './props.js'
 import { hash } from './core.js'
+import { towel } from './bedding.js'
 import { CUPBOARD } from './cupboard.js'
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, LEAF, GLOW, DIRT } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, WOOD = [1.2, .9, .6], DARK = [.7, .7, .72], TIN = [1.2, 1.2, 1.2], COPPER = [1.9, .95, .5]
 const LINEN = [[1, .97, .88], [.8, .86, .86], [.92, .82, .62], [.62, .72, .68], [.85, .7, .66]]
@@ -14,7 +15,7 @@ const SECRET = { ...CUPBOARD,
     g.solid = true; for (const [x, z, t] of [[-.5, .62, [.7, .85, .95]], [.55, .55, [.95, .8, .3]]]) { g.set(PANEL, t, O).lathe(x, 0, z, [[0, .01], [.13, 0], [.17, .27], [.18, .27], [.165, .275], [.125, .02], [0, .02]], 20); g.set(STEEL, TIN, NO).tube(curve([[x - .17, .27, z], [x - .1, .4, z + .08], [x + .1, .4, z + .08], [x + .17, .27, z]], 10), .005, 5); g.hit(x, .14, z, .32, .28, .32) } c.surf([.05, .02, .7]); return ['mops', 'Mops and brooms', [0, 1.2, .2]]
   },
   linen(c) { // still folded
-    const { g, r } = c; rack(g, [.3, .78, 1.26, 1.74]); g.solid = false; for (const y of [.325, .805, 1.285, 1.765]) for (let i = 0; i < 4; i++) { const x = -.78 + i * .52, n = r.i(0, 6), t = r.pick(LINEN); for (let j = 0; j < n; j++) { g.push().move(x + r.r(-.015, .015), y + j * .055, .24).rotY(r.r(-.04, .04)); g.set(FABRIC, t.map(v => v * r.r(.92, 1.05)), NO).slab(-.21, 0, -.17, .21, .053, .17, .02); g.pop() } } g.solid = true; c.surf([.52, .33, .3]); return ['linen', 'Folded linen', [0, 1.2, .3]]
+    const { g, r } = c; rack(g, [.3, .78, 1.26, 1.74]); g.solid = false; for (const y of [.325, .805, 1.285, 1.765]) for (let i = 0; i < 4; i++) { const x = -.78 + i * .52, n = r.i(0, 6), t = r.pick(LINEN); for (let j = 0; j < n; j++) { g.push().move(x + r.r(-.015, .015), y + j * .057, .24).rotY(r.r(-.04, .04)); towel(g, r, 0, 0, 0, .42, .34, t); g.pop() } } g.solid = true; c.surf([.52, .33, .3]); return ['linen', 'Folded linen', [0, 1.2, .3]]
   },
   tins(c) { // paint, one of every colour the ship was ever meant to be
     const { g, r } = c; rack(g, [.3, .75, 1.2, 1.65]); g.solid = false; const P = [[.85, .3, .15], [.2, .42, .4], [.95, .8, .35], [.9, .86, .74], [.3, .4, .55], [.45, .5, .3], [.7, .35, .4]]; for (const y of [.325, .775, 1.225, 1.675]) for (let i = 0; i < 7; i++) { if (r.f() < .24) continue; const x = -.88 + i * .29, t = r.pick(P), z = .24 + r.r(-.05, .05); g.set(STEEL, TIN, O).cyl([x, y, z], [x, y + .2, z], .095, .095, 18); g.set(CERAMIC, [1, .97, .88], { ...NO, ex: 2 }).cyl([x, y + .04, z], [x, y + .16, z], .0965, .0965, 18, false); g.set(CERAMIC, t, NO).cyl([x, y + .2, z], [x, y + .206, z], .08, .08, 18).slab(x - .035, y + .07, z + .094, x + .035, y + .13, z + .099, .001) } g.solid = true; c.surf([0, .02, .7]); return ['tins', 'Tins of paint', [0, 1.1, .3]]

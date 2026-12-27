@@ -399,3 +399,4 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - `lathe` in TIMBER gives its flat parts straight grain by itself.
 - Torn spots (build 257): what is in `HUNG` also keeps off them when `place` slides it along the wall. `tears` is cut down for the welder at the end of `buildRoom`; `gone` is the full list, and wall screens and hatches use that one. A new wall piece with a chart or picture of its own belongs in `HUNG`.
 - An open pod lid keeps its floor free with `c.front`, not with a collider: a collider as big as the lid shut off doors. The left pod of a pair opens straight out (`edge`), so the rule costs 8% of the pods, not 12.
+- `c.whole(p)` (rooms.js) says whether something can be written or scratched on the wall at `p`: no frame, torn spot or deck sign there. In corridors (`c.street`) marks stay above the stripe, 1.24 to 1.36 m. `towel` (folded linen) is in bedding.js, `crate(..., 'wood')` in props.js gives a certain kind.
