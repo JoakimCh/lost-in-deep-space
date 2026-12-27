@@ -2,13 +2,14 @@
 // for the light): from cell to cell along a wall, and where wall and ceiling meet over onto the next. Openings are gone round. Then every foot feels for the triangles
 // that are really there (touch in crawl.js), three legs at a time, reaching ahead of the body. The body hangs between its feet, so it tips over
 // a corner by itself, bit by bit, as one pair of legs after the other takes hold on the other side.
+import { pose } from '../render/poses.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { M, curve } from '../ship/geo.js'
 import { hashf, VOX } from '../ship/core.js'
 import { welder } from '../ship/bots.js'
 import { touch, facing, FACE } from './crawl.js'
-const POSE = `fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.z += r.x * (a.y - 1.); } let c = cos(ip.w); let s = sin(ip.w); ${FACE} return q; }` // rig.x: how far along the leg, which can be pushed out like a telescope (a.y)
+const POSE = pose(`fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.z += r.x * (a.y - 1.); } let c = cos(ip.w); let s = sin(ip.w); ${FACE} return q; }`) // rig.x: how far along the leg, which can be pushed out like a telescope (a.y)
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], mean = L => L.reduce((a, b) => add(a, b), [0, 0, 0]).map(v => v / L.length)
 const N = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]], FEMUR = .155, TIBIA = .2, WIDE = .25, LEGS = [-1, 1].flatMap(s => [.17, 0, -.17].map((z, i) => ({ s, z, group: (i + (s > 0 ? 1 : 0)) % 2 }))), turnTo = (h, to, n, k) => { const c = Math.max(-1, Math.min(1, dot(h, to))), e = Math.acos(c) * (dot(cross(h, to), n) < 0 ? -1 : 1), a = Math.abs(e) > 3.1 ? k : Math.max(-k, Math.min(k, e)); return [unit(add(h.map(v => v * Math.cos(a)), cross(n, h), Math.sin(a))), Math.abs(e)] }
 export class Welders {

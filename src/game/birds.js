@@ -1,16 +1,17 @@
 // Finches and canaries that got loose in the great gardens and stayed. They sit in the old trees, come down to the path to feed, leave when he comes too
 // close or makes a noise, and if he sits still on the bench long enough one of them comes to have a look at him. Never saved.
+import { pose } from '../render/poses.js'
 import { M } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
 // rig: 1 wing vertex, shoulder x, shoulder z, 2 = leg. a: wing beat, flying (0 sits with folded wings, 1 flies), size, how far it bends down to peck
-const POSE = `fn poseb(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
+const POSE = pose(`fn poseb(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
   var q = p; let f = a.y; let P = 1. - isN;
   if (r.x > .5 && r.x < 1.5) { let s = sign(r.y); let o = vec3f(r.y, .046, r.z) * P; let l = q - o; let t = sin(a.x) * .95 + .12; let d = l.x * s;
     let fly = vec3f(s * (d * cos(t) - l.y * sin(t)), d * sin(t) + l.y * cos(t), l.z); let fold = vec3f(s * (l.y + (.0085 - d * .1) * P), l.z * .5 + .006 * P - d * .1, -d * .8 + l.z * .15); q = o + mix(fold, fly, f); }
   else if (r.x > 1.5) { q = mix(q, vec3f(q.x, .024 + (q.y - .024) * .3, q.z - .03), f * P); }
   else { let e = a.w * .9 * (1. - f); let y = q.y - .03 * P; q = vec3f(q.x, y * cos(e) - q.z * sin(e) + .03 * P, y * sin(e) + q.z * cos(e)); }
-  let c = cos(ip.w); let s = sin(ip.w); q = vec3f(q.x * c + q.z * s, q.y, q.z * c - q.x * s); return q * mix(a.z, 1., isN) + ip.xyz * P; }`
+  let c = cos(ip.w); let s = sin(ip.w); q = vec3f(q.x * c + q.z * s, q.y, q.z * c - q.x * s); return q * mix(a.z, 1., isN) + ip.xyz * P; }`)
 function bird(back, belly, wing, beak) {
   const g = start(383), rig = [], o = { rust: 0, grow: 0 }
   g.set(M.FUR, back, o).blob(0, .046, -.004, .021, .021, .036, 12, 0).blob(0, .072, .027, .0155, .0155, .0165, 11, 0); g.set(M.FUR, belly, o).blob(0, .04, .003, .0195, .0185, .031, 11, 0).blob(0, .067, .031, .0135, .012, .0145, 9, 0)

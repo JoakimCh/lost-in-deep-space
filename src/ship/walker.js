@@ -1,5 +1,6 @@
 // The walkers: what goes about the ship on two feet. Too tall, too thin, arms that reach the knees. What they are is never said.
 // Built standing straight up; the bending is done by POSE from a few numbers. Measures are in metres before the size of its kind.
+import { pose } from '../render/poses.js'
 import { M, curve } from './geo.js'
 import { body } from './shops.js'
 import { inst, start } from '../game/insects.js'
@@ -57,4 +58,5 @@ export function walkerGeo(kind, low) {
   }
   for (let i = 0; i < g.n * 3; i++) g.pos[i] *= K.s; return inst(g, rig)
 }
-export const poseFor = kind => { const s = KINDS[kind].s; return s === 1 ? POSE : POSE.replace(/\((\d?\.?\d+)\) \* k/g, (_, v) => `(${(+v * s).toFixed(4)}) * k`) } // joints grow with the body
+const grown = kind => { const s = KINDS[kind].s; return s === 1 ? POSE : POSE.replace(/\((\d?\.?\d+)\) \* k/g, (_, v) => `(${(+v * s).toFixed(4)}) * k`) } // joints grow with the body
+const OF = Object.fromEntries(Object.keys(KINDS).map(k => [k, pose(grown(k))])); export const poseFor = kind => OF[kind]

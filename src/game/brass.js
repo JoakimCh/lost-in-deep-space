@@ -1,11 +1,12 @@
 // What a gun leaves on the floor: the empty cases it throws out, and the magazine he lets fall. They bounce, roll over and lie there until newer ones need the room.
+import { pose } from '../render/poses.js'
 import * as THREE from 'three/webgpu'
 import { M } from '../ship/geo.js'
 import { Herd } from './fauna.js'
 import { toGeometry } from './world.js'
 import { start } from './insects.js'
 // ia is a quaternion here, and ip.w the size
-const TURN = 'fn poseiq(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let q = p * mix(ip.w, 1., isN); let t = 2. * cross(a.xyz, q); return q + a.w * t + cross(a.xyz, t) + ip.xyz * (1. - isN); }'
+const TURN = pose('fn poseiq(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let q = p * mix(ip.w, 1., isN); let t = 2. * cross(a.xyz, q); return q + a.w * t + cross(a.xyz, t) + ip.xyz * (1. - isN); }')
 const instanced = g => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4), 4)); return I }
 class Cases extends Herd {
   constructor(R, max) {

@@ -1,14 +1,15 @@
 // Wind-up toys: a tin man and a duck. He turns the key and off they go, ticking, until the spring is done. One that he has wound and walked away from
 // is found walking again, once in the whole game, and it comes to him. Never explained.
+import { pose } from '../render/poses.js'
 import { M } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
 // rig.x: 1 left leg, 2 right leg, 3 the key, 0 the rest. a: step phase, how wound (0-1), size, -
-const POSE = `fn posew(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
+const POSE = pose(`fn posew(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
   var q = p; let on = a.y; let sw = sin(a.x) * on; let pv = select(0., 1., isN < .5);
   if (r.x > 2.5) { let k = a.x * .35; let o = vec2f(q.x, q.y - r.y * pv); q = vec3f(o.x * cos(k) - o.y * sin(k), o.x * sin(k) + o.y * cos(k) + r.y * pv, q.z); }
   else if (r.x > .5) { let t = sw * select(.5, -.5, r.x > 1.5); let y = q.y - r.y * pv; q = vec3f(q.x, y * cos(t) - q.z * sin(t) + r.y * pv, y * sin(t) + q.z * cos(t)); q.y += max(sw * select(-1., 1., r.x > 1.5), 0.) * .006 * pv; }
-  let e = sw * .09; q = vec3f(q.x * cos(e) - q.y * sin(e), q.x * sin(e) + q.y * cos(e), q.z); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(q.x * c + q.z * s, q.y, -q.x * s + q.z * c) * mix(a.z, 1., isN); return select(q + ip.xyz, q, isN > .5); }`
+  let e = sw * .09; q = vec3f(q.x * cos(e) - q.y * sin(e), q.x * sin(e) + q.y * cos(e), q.z); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(q.x * c + q.z * s, q.y, -q.x * s + q.z * c) * mix(a.z, 1., isN); return select(q + ip.xyz, q, isN > .5); }`)
 const N = { rust: 0, grow: .06, ex: 2 }, TIN = { rust: .25, grow: .05 }
 const rigged = (g, f) => { const rig = [], part = (id, y, d) => { const n = g.n; d(); for (let i = n; i < g.n; i++) { rig[i * 4] = id; rig[i * 4 + 1] = y } }; f(part); return inst(g, rig) }
 const key = (g, y, z) => { g.set(M.STEEL, [1.7, 1.45, .8], TIN).cyl([0, y, z], [0, y, z - .018], .003, .003, 8); for (const s of [-1, 1]) g.tube(Array.from({ length: 11 }, (_, i) => [s * (.0095 + Math.cos(i * .628) * .0085), y + Math.sin(i * .628) * .0085, z - .02]), .0022, 5) }

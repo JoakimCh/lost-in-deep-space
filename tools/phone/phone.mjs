@@ -7,6 +7,7 @@
 //   npm run phone -- pics pool,kitchen        a picture of each room, .bench/pic_<room>_<build>.png
 //   npm run phone -- walk                      walks the length of a corridor: pictures a second
 //   npm run phone -- shader corridor           versions of the surface shader (edits.js) by turns with today's, in the same view
+//   npm run phone -- hitches                   30 s of walking in the real game (press start first): the late pictures and what took the time
 //   npm run phone -- compile --set special   only tries whether those versions compile
 //   npm run phone -- look corridor --set special the same view with each version, twice with today's (a and b differ by film grain alone)
 //   npm run phone -- back                      back to the ordinary game
@@ -46,6 +47,7 @@ try {
   else if (cmd === 'open') { await connect(true); console.log('open'); }
   else if (cmd === 'shot') { const f = what || '.bench/phone.png'; writeFileSync(f, adb('exec-out', 'screencap', '-p')); console.log(f) }
   else if (cmd === 'eval') { await connect(false); console.log(JSON.stringify(await ev(readFileSync(what, 'utf8')), null, 1)) }
+  else if (cmd === 'hitches') { await connect(false); console.log([await ev(here('./hitches.js'))].flat().join('\n')) }
   else if (cmd === 'back') { await connect(false); await ev(`location.href='${U}'`); console.log('back') }
   else if (cmd === 'passes') { await test(); for (const k of (what || 'corridor').split(',')) { console.log(k, JSON.stringify(await go(k))); console.log(JSON.stringify(await ev('const f=await meas(10); size(full*.5); await run(3); const h=await meas(6); size(full); await run(2); return {full:f,halfSize:{gpu:h.gpu,by:h.by.slice(0,2)}}'))) } }
   else if (cmd === 'pics') { await test(); const n = new URL(U).pathname.split('/').filter(Boolean).pop(); for (const k of what.split(',')) { if (await go(k) === 'none') { console.log('no', k); continue } await ev('await run(45); await idle(); return 1'); await wait(200); writeFileSync(`.bench/pic_${k}_${n}.png`, adb('exec-out', 'screencap', '-p')) } }

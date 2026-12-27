@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying, context, buffer, renderGroup, uniform, select, positionGeometry } from 'three/tsl'
+import { Pick } from './pick.js'
 import { LIB, FIELD, BRDF, PLAIN, FULL, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
@@ -104,11 +105,22 @@ function softly(r, R) {
     const L = [], m = of(o.material), t = !m.whole ? m : m.full === o.material && m.full !== m ? null : o.geometry // who has to wait for it
     if (t) t.making = (t.making || 0) + 1; make.call(this, o, L); const p = Promise.all(L).then(() => { if (t && !--t.making && t === m) m.whole = true; R.wait.delete(p) }); R.wait.add(p)
   }
-  B.draw = function (o, info) { const m = of(o.material); if (!m.whole && m.making || o.geometry.making || !this.get(o.pipeline).pipeline) return; return draw.call(this, o, info) }
+  B.draw = function (o, info) { if (o.group === NONE) return; const m = of(o.material); if (!m.whole && m.making || o.geometry.making || !this.get(o.pipeline).pipeline) return; return draw.call(this, o, info) }
 }
+// The first time a thing is drawn Three writes down a lot about it, close to a millisecond for each on a phone. Round a corner into a new corridor that came to thirty doors, drawers and papers in
+// one picture: the longest stops there were, 50 to 65 ms. So the nearest few that have never been drawn go through it beforehand, while they are out of sight, with nothing to draw
+const NONE = { start: 0, count: 0 }
 class DepthFirst extends THREE.StandardDrawingPipeline {
+  project(o, camera, order, list, clip) {
+    super.project(o, camera, order, list, clip); if (!o.isScene || !this.ahead || !(this.on || this.lamp)) return
+    const bit = this.lamp ? 2 : 1, e = camera.matrixWorld.elements, best = [], far = []; const look = q => { for (const m of q.children) { if (m.isGroup) { look(m); continue }
+      if (!m.isMesh || (m.primed & bit) || !m.material.full || m.material.full === m.material || m.boxes && !m.shown || !m.layers.test(camera.layers)) continue // rooms are sent by themselves (World.work), animals have warmup.js
+      const p = m.matrixWorld.elements, d = (p[12] - e[12]) ** 2 + (p[13] - e[13]) ** 2 * 4 + (p[14] - e[14]) ** 2; let i = best.length; while (i && far[i - 1] > d) i--; if (i < this.ahead) { best.splice(i, 0, m); far.splice(i, 0, d); best.length = far.length = Math.min(best.length, this.ahead) } } }; look(o)
+    for (const m of best) { m.primed |= bit; const g = m.geometry, a = m.material; this.rareOf(g, a); if (this.on) { list.push(m, g, a.depthOnly, order - 1, 0, NONE, clip); if (g.rare) list.push(m, g, a.full, order + 1, 0, NONE, clip) } list.push(m, g, a, order, 0, NONE, clip) }
+  }
+  rareOf(geo, mat) { if (geo.rare === undefined && mat.full && mat.full !== mat) geo.rare = geo.attributes.mat && geo.index ? rareOf({ mat: geo.attributes.mat.array, idx: geo.index.array }) : null } // shapes put together by hand (the tram) need not say it themselves
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
-    if (geo.rare === undefined && mat.full && mat.full !== mat) geo.rare = geo.attributes.mat && geo.index ? rareOf({ mat: geo.attributes.mat.array, idx: geo.index.array }) : null // shapes put together by hand (instanced animals, the tram) need not say it themselves
+    this.rareOf(geo, mat); o.primed |= this.lamp ? 2 : 1
     if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
     if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length && mat.full !== mat) many(o.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
     if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare && mat.full !== mat) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
@@ -123,8 +135,8 @@ export class Renderer {
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this); this.sure = true; settled(r, this); forget(r); softly(r, this)
-    const dev = this.dev = r.backend.device, t = this.t; this.send = new Sender(r, dev); dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); this.pipe.ahead = 2; /* things made ready in every picture; 0 = none */ ranges(r.backend); this.calm = true; calmly(r._nodes, this); this.sure = true; settled(r, this); forget(r); softly(r, this)
+    const dev = this.dev = r.backend.device, t = this.t; if (this.picks) this.pick = new Pick(this, this.picks); this.send = new Sender(r, dev); dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
     const U = GPUTextureUsage
     this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createBuffer({ size: G_SIZE * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
     const state = buffer(this.gData, 'vec4', G_SIZE).setName('GB').setGroup(renderGroup), state0 = state.element(0), gl = wgsl(GL_DRAW) // Three sends it once per pass; naming state0 is what brings it into a shader

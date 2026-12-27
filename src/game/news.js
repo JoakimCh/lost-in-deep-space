@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [247, 'Starting', 'On a phone the second start after a new build no longer takes twenty seconds or more'],
+  [247, 'Everywhere', 'Fewer catches when you turn a corner: doors, papers and drawers further on are made ready a few at a time, before you see them'],
+  [247, 'Everywhere', 'The game times two kinds of shaders on your device, behind the start menu or while the bag or map is open, and uses the faster one from the next start. Settings, Test panel, Show frame times says what it found'],
   [246, 'On a phone', 'Smoother once more, most of all where it is rusty and overgrown. White panels and machines now rust and grow moss by the same rules as the walls'],
   [245, 'On a phone', 'Smoother again: long corridors draw about a quarter more pictures a second. Moss, rust and stains look a little different here and there'],
   [245, 'Starting', 'The first start after a new build no longer freezes a phone for some twenty seconds. It takes a moment longer on the loading screen instead'],

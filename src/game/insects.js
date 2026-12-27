@@ -1,5 +1,6 @@
 // Small harmless life: moths at the lamps, beetles and roaches that cannot stand light, spiders that can, butterflies in lit rooms and fireflies in dark ones
 // where the gardens got loose, and crickets that fall silent when something is wrong. Decoration only: never saved.
+import { pose } from '../render/poses.js'
 import * as THREE from 'three/webgpu'
 import { Geo, M } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
@@ -10,7 +11,7 @@ import { Crawlers, FACE, KIND } from './crawl.js'
 const TAU = Math.PI * 2, o = { rust: 0, grow: 0 }
 // ia.w: 0 on the floor, 1-4 on a wall facing +x -x +z -z, where the yaw becomes the heading on that wall.
 // a.y below 0: dead, legs folded in under it. rig.x: leg swing, rig.y: wing beat, both in metres at that vertex; rig.z: phase
-const POSE = `fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y += r.y * sin(a.x) * a.y; q.x -= sign(p.x) * r.y * .35 * (1. - cos(a.x)) * a.y; q.z += r.x * sin(a.x + r.z) * a.y; if (a.y < 0.) { let k = smoothstep(0., .008, r.x); q = vec3f(p.x * (1. - .72 * k), p.y - .3 * k * length(p.xz), p.z * (1. - .72 * k)); } q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); ${FACE} if (a.w > .5) { var n = vec3f(1., 0., 0.); if (a.w > 3.5) { n = vec3f(0., 0., -1.); } else if (a.w > 2.5) { n = vec3f(0., 0., 1.); } else if (a.w > 1.5) { n = vec3f(-1., 0., 0.); } let f = vec3f(n.z * c, s, -n.x * c); return cross(n, f) * q.x + n * q.y + f * q.z + ip.xyz * (1. - isN); } q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
+const POSE = pose(`fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y += r.y * sin(a.x) * a.y; q.x -= sign(p.x) * r.y * .35 * (1. - cos(a.x)) * a.y; q.z += r.x * sin(a.x + r.z) * a.y; if (a.y < 0.) { let k = smoothstep(0., .008, r.x); q = vec3f(p.x * (1. - .72 * k), p.y - .3 * k * length(p.xz), p.z * (1. - .72 * k)); } q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); ${FACE} if (a.w > .5) { var n = vec3f(1., 0., 0.); if (a.w > 3.5) { n = vec3f(0., 0., -1.); } else if (a.w > 2.5) { n = vec3f(0., 0., 1.); } else if (a.w > 1.5) { n = vec3f(-1., 0., 0.); } let f = vec3f(n.z * c, s, -n.x * c); return cross(n, f) * q.x + n * q.y + f * q.z + ip.xyz * (1. - isN); } q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
 export const inst = (g, rig) => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; I.rare = geo.rare; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4).map((_, i) => rig[i] || 0), 4)); return I }
 export const start = seed => { const g = new Geo(new Rng(seed)); g.solid = false; g.dirt = 20; return g }
 function winged(body, wing, size) {

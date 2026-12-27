@@ -1,9 +1,10 @@
 // Wet footprints. His own, for a while after he has been in water. And once in the whole game, by a lit pool, somebody else's: bare, smaller, and still wet.
+import { pose } from '../render/poses.js'
 import { M } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
 const LAST = 34 // steps before his boots are dry
-const POSE = `fn poset(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.x *= a.z * select(1., -1., a.w > .5); q.z *= mix(1., a.z, .4); } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); return select(q + ip.xyz, q, isN > .5); }`
+const POSE = pose(`fn poset(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.x *= a.z * select(1., -1., a.w > .5); q.z *= mix(1., a.z, .4); } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); return select(q + ip.xyz, q, isN > .5); }`)
 const O = { rust: 0, grow: 0, ex: 0 }, flat = (g, x, z, a, b, n = 12) => { for (let i = 0; i < n; i++) { const t = i / n * 6.2832, u = (i + 1) / n * 6.2832, w = v => 1 + .1 * Math.sin(v * 3 + x * 90); g.quad([x, .004, z], [x + Math.sin(t) * a * w(t), .004, z + Math.cos(t) * b * w(t)], [x + Math.sin(u) * a * w(u), .004, z + Math.cos(u) * b * w(u)], [x, .004, z], [0, 1, 0]) } }
 function boot() { const g = start(361); g.set(M.SCREEN, [1, 1, 1], O); for (let i = 0; i < 6; i++) flat(g, (i & 1 ? .006 : -.004), .115 - i * .03, .047 - Math.abs(i - 1.6) * .005, .0115); flat(g, 0, -.105, .034, .014); flat(g, .002, -.135, .03, .01); for (let i = 0; i < 4; i++) flat(g, -.05 + i * .037, .16 + (i % 2) * .03, .005, .006, 7); return inst(g, []) }
 function bare() { const g = start(362); g.set(M.SCREEN, [1, 1, 1], O); flat(g, 0, .045, .036, .034, 16); flat(g, .012, -.005, .017, .04, 14); flat(g, 0, -.075, .025, .03, 16); for (let i = 0; i < 5; i++) flat(g, -.026 + i * .0145, .1 - i * i * .0022, i ? .0065 : .0105, i ? .008 : .012, 9); return inst(g, []) }

@@ -1,5 +1,6 @@
 // The robots that still keep the place: scrubbers in the corridors, gardeners with a can, welders on the torn walls. Peaceful, busy, and not much company.
 // They look after the ship but never visibly change it. Nothing here is saved.
+import { pose } from '../render/poses.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { M } from '../ship/geo.js'
@@ -7,8 +8,8 @@ import { Welders } from './welders.js'
 import { scrubber, gardener, HOLE } from '../ship/bots.js'
 const TAU = Math.PI * 2, C = .25, turn = (a, y, k) => { let e = y - a.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); a.yaw += e * Math.min(1, k); return Math.abs(e) }
 // rig.x: rides on the telescope, rig.y: nods with the spout. ia.x: how far tipped, ia.w: metres of telescope
-const GPOSE = `fn poseg(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { q.z = select(.16 + (q.z - .16) * (1. + min(a.w, 0.) * 1.65), q.z, isN > .5); let t = a.x * .62; let c = cos(t); let s = sin(t); let o = vec3f(0., .92, .16) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y - s * q.z, s * q.y + c * q.z); q += o; } q.y += r.x * a.w * (1. - isN); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
-const FPOSE = `fn posef(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y = ${HOLE.h} - (${HOLE.h} - q.y) * (1. - a.x * .94); } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`
+const GPOSE = pose(`fn poseg(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { q.z = select(.16 + (q.z - .16) * (1. + min(a.w, 0.) * 1.65), q.z, isN > .5); let t = a.x * .62; let c = cos(t); let s = sin(t); let o = vec3f(0., .92, .16) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y - s * q.z, s * q.y + c * q.z); q += o; } q.y += r.x * a.w * (1. - isN); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
+const FPOSE = pose(`fn posef(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y = ${HOLE.h} - (${HOLE.h} - q.y) * (1. - a.x * .94); } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
 const TUCK = -.4 // a gardener on its way through the hatch: neck down, spout pushed in. Its head is 1.05 m up otherwise, and the hole is .74
 export class Robots {
   constructor(R, w, pl, audio) {

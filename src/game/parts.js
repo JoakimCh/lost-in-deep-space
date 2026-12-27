@@ -1,5 +1,6 @@
 // Things that move when he touches them and things that break when he hits them. A room is one mesh; what can move (c.part in rooms.js) or break (Geo.fragile) is only a note
 // of where in that mesh it lies, so none of it costs anything until it is used. A moved piece is then lifted out into a mesh of its own; a broken one is blanked in place.
+import { pose } from '../render/poses.js'
 import * as THREE from 'three/webgpu'
 import { M } from '../ship/geo.js'
 import { hash, hashf } from '../ship/core.js'
@@ -7,7 +8,7 @@ import { toGeometry } from './world.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 const W = 11 // numbers to a fragile thing: layer, i0, i1, n0, n1, lo, hi
-const POSE = `fn posep(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let c = cos(a.x); let s = sin(a.x); var q = vec3f(p.x, c * p.y - s * p.z, s * p.y + c * p.z); let d = cos(ip.w); let e = sin(ip.w); q = vec3f(d * q.x + e * q.z, q.y, d * q.z - e * q.x); return select(q * a.z + ip.xyz, q, isN > .5); }`
+const POSE = pose(`fn posep(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let c = cos(a.x); let s = sin(a.x); var q = vec3f(p.x, c * p.y - s * p.z, s * p.y + c * p.z); let d = cos(ip.w); let e = sin(ip.w); q = vec3f(d * q.x + e * q.z, q.y, d * q.z - e * q.x); return select(q * a.z + ip.xyz, q, isN > .5); }`)
 const chip = (seed, layer, tint, x, y, z, ex = 2) => { const g = start(seed); g.set(layer, tint, { rust: 0, grow: 0, ex }).slab(-x, -y, -z, x, y, z * .4, 0); g.push().rotY(.7).slab(-x * .6, -y * .9, -z * .3, x * .8, y * .9, z, 0).pop(); return inst(g, []) }
 const LOUD = { iron: 16, glass: 11, wood: 10, stone: 11, soft: 4 }
 const kindOf = l => l <= M.GRATE || l === M.SIGN ? 'iron' : l === M.TILE || l === M.CERAMIC || l === M.EYE ? 'stone' : l === M.LAMP || l === M.GLOW || l === M.SCREEN ? 'glass' : l === M.TIMBER || l === M.BARK || l === M.WALLPAPER ? 'wood' : 'soft'

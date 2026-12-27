@@ -2,6 +2,7 @@
 // third meal it goes where he goes. It walks in his own footsteps (`trail`), so it never needs to find a way. It cannot climb ladders and will not get wet: it stays
 // behind, and some time later it comes round the corner after all, by ways of its own. It looks at what moves behind the walls before he can hear it, and runs from it.
 // It cannot be hurt and never starves. What is saved is only { c: coat, n: meals, h: when it last ate }, never where it is.
+import { pose } from '../render/poses.js'
 import { M } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
@@ -9,7 +10,7 @@ import { hashf, OPT } from '../ship/core.js'
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
 // rig: which part (0 trunk, 1 front leg, 2 back leg, 3 tail, 4 head, 5 eye), how far along it, step offset. a: step phase, walking 0-1, pose (0 up, 1 sitting, 2 loaf, 3 curled up), where the head looks.
 // Named posei...: the test renderer (v2) leaves such meshes alone.
-const POSE = `fn poseicat(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
+const POSE = pose(`fn poseicat(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
   let P = 1. - isN; let part = i32(r.x + .5); let sit = max(0., 1. - abs(a.z - 1.)); let down = clamp(a.z - 1., 0., 1.); let curl = clamp(a.z - 2., 0., 1.); let u = r.y; let still = 1. - a.y; let sd = sign(p.x);
   let th = .8 * sit; let ct = cos(th); let st = sin(th); var q = p; let hip = vec2f(.2, -.13); let to = vec2f(.2 - .095 * sit - .15 * down, -.13 + .03 * sit);
   if (part == 0) {
@@ -28,7 +29,7 @@ const POSE = `fn poseicat(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> 
     let b = N.yz - hip; q = h + P * vec3f(0., to.x + b.x * ct + b.y * st + .012 * sit - .06 * curl + sin(a.x * 2.) * .003 * a.y, to.y + b.y * ct - b.x * st + .01 * sit);
   }
   if (curl > .001) { let k = curl / .105; let f = select(q.z, clamp(p.z, -.2, .24), isN > .5 && part != 3) * k; let c = cos(f); let s = sin(f); if (isN < .5) { q = vec3f((1. - c) / k + q.x * c - curl * .105, q.y, s / k - q.x * s); } else { q = vec3f(q.x * c + q.z * s, q.y, q.z * c - q.x * s); } }
-  let c = cos(ip.w); let s = sin(ip.w); return vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x) + ip.xyz * P; }`
+  let c = cos(ip.w); let s = sin(ip.w); return vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x) + ip.xyz * P; }`)
 
 const NO = { rust: 0, grow: 0 }, soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)

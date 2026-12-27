@@ -1,5 +1,6 @@
 // The stream, when he pees. Every bit of it is thrown with a speed, falls, and lands on whatever is really drawn there: in the bowl, in the funnel of the recycler, on the rim, on the wall, on his boots.
 // He aims with his eyes: it is thrown so that it comes down where he looks, as far as the pressure goes. The pressure falls towards the end. Sober his aim sways a little, drunk a lot.
+import { pose } from '../render/poses.js'
 import * as THREE from 'three/webgpu'
 import { M } from '../ship/geo.js'
 import { Herd } from './fauna.js'
@@ -8,7 +9,7 @@ import { toGeometry } from './world.js'
 import { start } from './insects.js'
 import { touch } from './crawl.js'
 const TINT = [.95, .66, .08], C = { rust: 0, grow: 0, ex: 2 }, EVERY = 1 / 45, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), pick = a => a[Math.random() * a.length | 0]
-const POSE = `fn posestream(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let L = max(length(a.xyz), .0001); let y = a.xyz / L; let u = select(vec3f(0., 0., 1.), vec3f(1., 0., 0.), abs(y.z) > .8); let x = normalize(cross(y, u)); let z = cross(x, y); return mix(ip.xyz + (x * p.x + z * p.z) * ip.w + y * p.y * L, x * p.x + y * p.y + z * p.z, isN); }` // ip: from where, how thick. a: to where
+const POSE = pose(`fn posestream(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let L = max(length(a.xyz), .0001); let y = a.xyz / L; let u = select(vec3f(0., 0., 1.), vec3f(1., 0., 0.), abs(y.z) > .8); let x = normalize(cross(y, u)); let z = cross(x, y); return mix(ip.xyz + (x * p.x + z * p.z) * ip.w + y * p.y * L, x * p.x + y * p.y + z * p.z, isN); }`) // ip: from where, how thick. a: to where
 const inst = g => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4), 4)); return I }
 const HERE = ['Ah.', 'The deck slopes a little here. You learn that now.', 'You write half your name.', 'You write your whole name. Somebody will want to know who that was.'], BOWL = [[.97, ['Every drop. Nobody saw it. That is how it always goes.', 'Not a drop beside it. Your mother would be proud.']], [.75, ['Nearly all of it. The rest is between you and the floor.', 'Good enough for a ship with no inspections.']], [.35, ['About half. You look for something to wipe with, and then you stop looking.', 'The toilet got some of it. The room got the rest.']], [.03, ['Some of it went in. You will take that.', 'You blame the ship for moving.']], [-1, ['Not a drop went in. The toilet is now the cleanest thing in here.', 'You missed a toilet. It was standing still.']]]
 export class Stream {
