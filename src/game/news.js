@@ -1,5 +1,9 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [255, 'Carpets', 'No more dark squares in rows. Libraries and lined corridors show it best'],
+  [255, 'Robot hatches', 'The floor in front of them is worn and darkened by their wheels, instead of a row of black dashes'],
+  [255, 'Sofas', 'The cloth on their sides is no longer pulled out into streaks'],
+  [255, 'Old phone or tablet', 'Cleaner picture: round things are round (washing machines), slatted walls stand straight, signs are easier to read from afar, no bright specks on boarded walls'],
   [253, 'Rats', 'They no longer walk through walls and furniture. They go round things, and come and go through holes at the foot of the wall, where you can see them'],
   [253, 'Flashlight', 'Its shadows look the same and take less work: only what the light really reaches through a doorway is counted'],
   [251, 'Old phones and tablets run better', 'Surfaces has a new choice, Simple: a little less fine dirt and shine, and about a fifth less work for the graphics chip. It is on in the preset Old phone or tablet'],

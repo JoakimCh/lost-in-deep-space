@@ -156,3 +156,16 @@ Thought through, **not measured**. The model page is the place to try them, with
 | **Round shape cut out of a square in the shader** | flat discs, holes, grilles, leaves | throwing dots away stops the chip from skipping what is hidden, and the shape must be cut in the depth pass and in shadows too. It saves triangles and costs dots, the wrong way round for this tablet |
 | **True round bodies worked out in the shader** | many balls or pipes | the same, and each dot must also write its own depth |
 | **One triangle in place of a square** | voxel worlds with millions of small squares | half of the triangle lies outside and must be cut or covered. Here most time goes to dots |
+
+## Making the lowest settings look better for nothing (build 255)
+
+Looking at the same rooms at the lowest and the ordinary preset, one under the other, shows what the low one does badly. At 320 dots across, nearly all of it was the same fault: **details thinner than a dot**. They do not fade, they break up into specks, dotted lines and stairs, and that catches the eye far more than a missing detail does.
+
+- Gaps of a few millimetres between boards: closed.
+- Piping on cushions, hair-thin runs on glass: left out, or twice as thick where the line matters (white on red).
+- Slats two or three dots wide: half as many, twice as wide. The wavy bands were gone, and so was half their geometry.
+- Rings and discs keep at least 14 corners. Fewer read as "octagon" at once; clothes and other uneven shapes may go lower.
+- Letters may read a sharper copy of their texture than the chip would choose.
+
+Triangles went down a little (4.13 to 4.11 million in five sections). Tablet, ten walks in the order A B B A: 25.1 ms with it and 24.3 without, by luck alone in 38% of cases, so no difference one can be sure of. That was measured with 1.5% more triangles than the finished version has.
+

@@ -55,7 +55,7 @@ const PASS1 = NOISE + /* wgsl */`
     let q3 = fract(uv * 5.) - .5; let e = max(abs(q3.x), abs(q3.y)); let rd = length(max(abs(q3) - .18, vec2f(0.))) + min(max(abs(q3.x), abs(q3.y)) - .18, 0.); let rr = ss(.0, .012, .27 - rd - .02) * ss(.0, .012, rd - .16) * .6 + ss(.0, .012, .10 - rd) * ss(.0, .012, rd + .03) + ss(.0, .01, -.10 - rd) * .8;
     alb = clamp(vec3f(max(st, lf), band + thin + dot2, rr), vec3f(0.), vec3f(1.)) * (.92 + .08 * fine); h = .7 + fine * .1 + mid * .08; r = .8 + fine * .1;
   } else if (L == 14) { // carpet, looped pile trodden flat along the usual ways
-    let w = wor(uv, vec2f(120.), 4.); let lp = 1. - ss(0., .8, w.x); let tr = ss(.45, .65, big); alb = vec3f(.30, .29, .27) * (.45 + .6 * lp) * (.8 + .3 * w.z) * (1. - tr * .25) * (.85 + .3 * mid); h = .3 + lp * .5 * (1. - tr * .5) + mid * .1; r = .95;
+    let w = wor(uv, vec2f(120.), 4.); let lp = 1. - ss(0., .8, w.x); let tr = ss(.45, .65, big); alb = vec3f(.30, .29, .27) * (.45 + .6 * lp) * (.8 + .3 * w.z) * (1. - tr * .05) * (.96 + .08 * mid); h = .3 + lp * .5 * (1. - tr * .5) + mid * .1; r = .95;
   } else { let w = wor(uv, vec2f(26.), 2.); let peb = ss(.42, .2, w.x) * step(.6, w.z); alb = mix(vec3f(.045, .032, .02), vec3f(.13, .095, .06), mid) * (.7 + .6 * fine); alb = mix(alb, vec3f(.17, .16, .14) * (.6 + w.z * .6), peb); h = big * .35 + mid * .3 + peb * .3 + fine * .12; r = .95 - peb * .2; }
   textureStore(oA, id.xy, vec4f(alb, clamp(h, 0., 1.))); textureStore(oH, id.xy, vec4f(h, r, m, 0.));
 }`

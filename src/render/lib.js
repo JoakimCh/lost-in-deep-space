@@ -272,7 +272,7 @@ ${water ? `  if (id == 21) { // standing water: black, with a skin of dust, ring
     alb = h3(albW); rough = hf(roughW); emis = h3(emisW);
   }` : ''}
 ${full ? `  if (id == 20) { // signs: enamel, printed letters, some lit from inside
-    let ink = hf(textureSampleGrad(atlas, Ats, uv, ux, uy).r); let dark = ex > .5 && ex < 1.5; let wear = smoothstep(.4, .86, n2.x * .7 + n3.y * .4) * min(filth, 1.2) * (.3 + .7 * spots);
+    let ink = hf(textureSampleGrad(atlas, Ats, uv, ux${bare ? ' * .5' : ''}, uy${bare ? ' * .5' : ''}).r); let dark = ex > .5 && ex < 1.5; let wear = smoothstep(.4, .86, n2.x * .7 + n3.y * .4) * min(filth, 1.2) * (.3 + .7 * spots);
     let c = select(h3(.62, .6, .52), h3(.02), dark); alb = mix(ch.rgb, c, ink * (1. - wear * .5)) * (1. - wear * .6); rough = .5; metal = 0.; N = N0;
     emis = select(h3(.5, .5, .4) * .022, h3(1., .93, .75) * .55 * hf(power), ex > 1.5) * ink * (1. - wear * .5); if (ex > 1.5) { emis += ch.rgb * .12 * hf(power); } if (dark) { emis = h3(0.); }
   }` : ''}

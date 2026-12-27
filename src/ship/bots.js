@@ -35,6 +35,15 @@ export function welder(g, leg = () => {}, on = 1) { // flat on a wall: y points 
 export const HOLE = { w: .66, h: .74 } // of a hatch; the shutter itself is drawn by game/robots.js
 
 const WANTS = { corridor: .55, garden: .8, hydro: .8, lounge: .6, quarters: .32, mess: .5, medbay: .6, library: .5, school: .5, chapel: .4, kitchen: .5, galley: .35, laundry: .5, workshop: .4, station: .7, mall: .7, diner: .5, gym: .3, server: .4, datahall: .5, engine: .3, utility: .4, cryo: .4 }
+// Where its wheels go in and out every day the floor is darker: a patch of that same floor, blackened along two lines and fading out on all sides
+function tracks({ g, floors, uvo, grow }, u, T, r) {
+  const at = g.pt([0, 0, .7]), f = floors.find(q => q.k[0] !== M.GRATE && at[0] > q.b[0] && at[0] < q.b[2] && at[2] > q.b[1] && at[2] < q.b[3]); if (!f) return
+  for (const s of [-.17, .17]) {
+    const n = g.n, L = r.r(.75, 1.3), dark = r.r(.45, .62), bend = r.r(-.09, .09); g.set(f.k[0], f.tint).sheet(4, 8, (a, b) => [s + (a - .5) * .13 + bend * b * b, .004, .3 + (1 - b) * L])
+    g.paint(n, (a, b) => { const w = Math.sin(a * Math.PI) * Math.min(1, b * 1.6) ** 1.3 * Math.min(1, (1 - b) * 8 + .4); return f.tint.map(v => v * (1 - dark * w)) })
+    for (let i = n; i < g.n; i++) { const X = g.pos[i * 3], Z = g.pos[i * 3 + 2]; g.uv[i * 2] = X + uvo[0]; g.uv[i * 2 + 1] = Z + uvo[1]; g.nor[i * 4] = g.nor[i * 4 + 2] = 0; g.nor[i * 4 + 1] = 127; for (let q = 1; q < 4; q++) g.mat[i * 4 + q] = f.k[q]; if (grow) g.mat[i * 4 + 2] = 255 * grow(X, Z) }
+  }
+}
 // k: { c, g, room, W, D, T, sides, crossing, inWall, wet, cond, live, tears }. Runs after the furniture, takes only what floor is left. Returns the hatches.
 export function homes(k) {
   const { c, g, room, W, D, T, sides, crossing, inWall, cond } = k, out = [], r = new Rng(hash(room.seed, 135)), was = [g.rng, g.solid, c.r]; if (k.wet || room.nest || room.den || room.sealed || room.space || T < .15) return out
@@ -45,7 +54,7 @@ export function homes(k) {
     const p = g.pt([u, 0, T]), e = g.pt([u, 0, T + 1]); if (k.nearFrame(p, .7) || k.uses.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < .7 && o.p[1] < 1) || out.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < 8)) return
     if (k.tears.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < o.w / 2 + .4)) return; const a = HOLE.w / 2, h = HOLE.h; g.push().move(u, 0, T); g.solid = false
     g.set(CERAMIC, [.012, .012, .014], S2).slab(-a, .01, .0, a, h, .075, 0); g.set(CERAMIC, SHELL, S2).slab(-a - .075, 0, 0, -a, h + .13, .13, .018).slab(a, 0, 0, a + .075, h + .13, .13, .018).slab(-a, h, 0, a, h + .13, .15, .018); g.set(RUBBER, [.4, .4, .4], O).slab(-a, h - .012, .07, a, h, .13, 0); g.set(CERAMIC, [.9, .5, .08], S2); for (const s of [-1, 1]) g.slab(s * (a + .038) - .012, .1, .125, s * (a + .038) + .012, .42, .132, .001)
-    g.set(STEEL, GREY, O).slab(-a - .02, 0, .02, a + .02, .008, .34, .002); g.set(RUBBER, [.7, .7, .7], O); for (const s of [-.17, .17]) for (let z = .3; z < 1.1; z += .16) if (r.f() < .8) g.slab(s - .024, .001, z, s + .024, .0022, z + .1, 0) // two worn tracks lead up to it
+    g.set(STEEL, GREY, O).slab(-a - .02, 0, .02, a + .02, .008, .34, .002); tracks(k, u, T, r)
     const tag = 'M' + (10 + hash(room.seed, 136, q) % 89); text(g, tag, -a + .1, h + .068, .1505, .055, SHELL, { ink: 1, pad: 0 }); g.set(k.live ? LAMP : GLOW, k.live ? [.45, 1, .5] : [.05, .09, .06], { ex: k.live ? 1 : 0 }).slab(a - .14, h + .055, .149, a - .04, h + .078, .153, .001); g.pop(); g.solid = true; g.hit(u, h / 2, T + .06, HOLE.w + .15, h, .12)
     c.use('look', [0, 0, 0], { what: 'hatch' }); const me = k.uses[k.uses.length - 1]; me.p = [p[0] + (e[0] - p[0]) * .16, .45, p[2] + (e[2] - p[2]) * .16]; me.label = 'A small hatch'; out.push({ p, tag, n: [Math.round(e[0] - p[0]), Math.round(e[2] - p[2])] }); q++
   })

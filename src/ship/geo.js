@@ -153,7 +153,7 @@ export class Geo {
   slab(x0, y0, z0, x1, y1, z1, b) { return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, b) }
   // A smooth cloth: f(u, v) gives the point, u and v from 0 to 1. Seen from the side where u runs right and v runs up
   sheet(nu, nv, f, k = 1) {
-    if (this.low) { const q = this.low > 1 && nu * nv > 40 ? .45 : .6; nu = Math.max(3, Math.ceil(nu * q)); nv = Math.max(2, Math.ceil(nv * q)) } const e = .004, id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v), a = V.sub(f(Math.min(1, u + e), v), f(Math.max(0, u - e), v)), b = V.sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))), n = V.cross(a, b); id.push(this.v(p, V.len(n) > 1e-12 ? V.norm(n) : [0, 0, 1], u * k, v * k)) }
+    if (this.low) { const q = this.low > 1 && nu * nv > 40 ? .45 : .6; nu = Math.max(3, Math.ceil(nu * q), nu > 17 && nv < 7 ? 14 : 0); nv = Math.max(2, Math.ceil(nv * q)) } const e = .004, id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v), a = V.sub(f(Math.min(1, u + e), v), f(Math.max(0, u - e), v)), b = V.sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))), n = V.cross(a, b); id.push(this.v(p, V.len(n) > 1e-12 ? V.norm(n) : [0, 0, 1], u * k, v * k)) }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = j * (nu + 1) + i; this.tri(id[q], id[q + 1], id[q + nu + 2]); this.tri(id[q], id[q + nu + 2], id[q + nu + 1]) } return this
   }
   weave(from, a, b = a) { for (let i = from; i < this.n; i++) { this.uv[i * 2] *= a; this.uv[i * 2 + 1] *= b } return this } // hanging cloth: its size in metres times about 3

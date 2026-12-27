@@ -6,6 +6,7 @@
 //   npm run phone -- passes corridor,kitchen   graphics time per pass at full size, and the scene at half size
 //   npm run phone -- shapes corridor,kitchen   what the 3D models cost: the same view drawn smaller and smaller
 //   npm run phone -- pics pool,kitchen        a picture of each room, .bench/pic_<room>_<build>.png
+//   npm run phone -- tour cryo,kitchen       three views of each room for judging the looks, .bench/tour/<room>_<n>.png (--views 5)
 //   npm run phone -- walk                      walks the length of a corridor: pictures a second
 //   npm run phone -- shader corridor           versions of the surface shader (edits.js) by turns with today's, in the same view
 //   npm run phone -- route                     the fixed walk (tools/bench/route.mjs): the same rooms, animals and pictures every time. Compare settings with --gfx old,sharp:50. --live: without waiting for the workers, as in the real game
@@ -17,7 +18,7 @@
 //   npm run phone -- look corridor --set special the same view with each version, twice with today's (a and b differ by film grain alone)
 //   npm run phone -- back                      back to the ordinary game
 // Options: --dark (flashlight off), --set parts|noise|special|dirt|small|relief|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { route } from '../bench/route.mjs'
 let args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1] }, flag = k => { const i = args.indexOf('--' + k); return i >= 0 && !!args.splice(i, 1) }
@@ -64,6 +65,8 @@ try {
   else if (cmd === 'shapes') { // what the 3D models cost: the same view drawn smaller and smaller. What is left at a handful of dots is the triangles, whatever they look like
     await test(); for (const k of (what || 'corridor,kitchen').split(',')) { console.log(k, JSON.stringify(await go(k))); console.log(JSON.stringify(await ev(`const O=[]; for(const s of [full,full/2,full/4,full/12,full]){ size(s); await run(4); const m=await meas(9); O.push(G.R.size.join('x')+': '+m.by.slice(0,4).join(', ')+' | all '+m.gpu+', processor '+m.cpu) } return O`), null, 1)) } }
   else if (cmd === 'pics') { await test(); const n = new URL(U).pathname.split('/').filter(Boolean).pop(); for (const k of what.split(',')) { if (await go(k) === 'none') { console.log('no', k); continue } await ev('await run(45); await idle(); return 1'); await wait(200); writeFileSync(`.bench/pic_${k}_${n}.png`, adb('exec-out', 'screencap', '-p')) } }
+  else if (cmd === 'tour') { // to judge how it looks: each room from where one comes in, and turned round twice
+    await test(); mkdirSync('.bench/tour', { recursive: true }); for (const k of what.split(',')) { const r = await go(k).catch(e => 'none ' + e.message.slice(0, 80)); if (typeof r === 'string' && r.startsWith('none')) { console.log('no', k, r); continue } console.log(k, JSON.stringify(r)); for (let i = 0; i < +opt('views', 3); i++) { await ev(`${i ? 'G.pl.yaw+=2.1;' : ''} G.pl.pitch=${i === 1 ? -.35 : -.08}; await run(${i ? 40 : 50}); await idle(); return 1`); await wait(150); writeFileSync(`.bench/tour/${k}_${i}.png`, adb('exec-out', 'screencap', '-p')) } } }
   else if (cmd === 'walk') { await test(); console.log(JSON.stringify(await go('corridor'))); console.log(JSON.stringify(await ev(`return await walk(${lamp})`))) }
   else if (cmd === 'profile') { // where the processor's time goes during the walk, by function
     await test(); await ev(here('../bench/walk.js')); await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 1000 }); await send('Profiler.start'); const r = await ev(`return await __walk(${JSON.stringify(route())}, ${lamp})`), { profile: P } = (await send('Profiler.stop')).result
