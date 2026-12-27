@@ -34,7 +34,7 @@ export function bookcase(c) { // against the wall, 2.6 m wide, two bays of five 
     if (last && r.chance(.75)) for (let j = r.i(1, 2), a = r.r(.12, .3); j--; a += .03) { const h = Math.min(last, r.r(.18, .3)); if (!put(r.r(.015, .035) * thick, h, h * .66, r.pick(CLOTH), { round: 1, mark: 1, z: .32 }, a)) break } // the last ones lean on the rest
     else if (last && x < b - .1 && !(keep && x + .1 > keep[0] && x < keep[1])) g.set(STEEL, [.5, .5, .5], { rust: .3, grow: .05 }).slab(x, y, .14, x + .002, y + .15, .27, 0).slab(x, y, .14, x + .09, y + .002, .27, 0)
   }
-  ;[g.solid, g.rng] = was; g.hit(0, 1.1, .19, 2.6, 2.2, .36); c.use('book', [0, 1.35, .3]); if (spot !== null) c.surf([spot, .51, .25])
+  ;[g.solid, g.rng] = was; g.hit(0, 1.1, .19, 2.6, 2.2, .36); c.hold?.('books', 0, 1.1, .19, 2.56, 2.1, .34); c.use('book', [0, 1.35, .3]); if (spot !== null) c.surf([spot, .51, .25])
 }
 export function pew(c) { // free-standing, facing -z: a hollowed seat, a leaning back, ends sawn to a curve, and a ledge for the books of the row behind
   const { g } = c, r = new Rng(hash(c.seed, 283, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], t = [1.05, .84, .64], W = { rust: .35, grow: .12 }, D = { rust: .35, grow: .06 }

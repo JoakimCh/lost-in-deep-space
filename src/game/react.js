@@ -1,0 +1,96 @@
+// What a hit sets off besides a mark. A room notes where something is kept (`c.hold` in rooms.js: water, grain, gas, books, spores), and what happens follows from that:
+// a drum runs until the level is down at the hole, a sack trickles, a bottle of gas empties itself. How low things stand is kept in save.low, so what has run out has run out.
+// Also: feathers, pages and leaves, things that make a sound of their own when struck, and what a bullet can go through.
+import { M } from '../ship/geo.js'
+import { hashf } from '../ship/core.js'
+const POWER = { mp7: 1.5, colt: 1.05, beretta: .9, mac: .55 }, IRON = 0, STONE = 1, WOOD = 2, SOFT = 3, SOIL = 4, NO = 9
+const at = (p, v, t) => p.map((q, i) => q + v[i] * t), pick = a => a[Math.random() * a.length | 0], r = () => Math.random() * 2 - 1
+const g0 = (ix, a, b) => { ix.array.fill(0, a, b); ix.needsUpdate = true }
+const STEEL = { mp7: .62, colt: .52, beretta: .46, mac: .32 } // how often a square hit goes into a gas bottle
+export class React {
+  constructor(game) { Object.assign(this, { g: game, w: game.w, runs: [], jets: [], lamps: [], lit: [], knocks: [], snd: 0, tick: 0 }); game.w.listeners.push((e, d) => e === 'load' && this.load(d)) }
+  // ---- through and through
+  // What it costs a bullet to go through this much of something, where 1 is all a big pistol round has. NO: it stays in there
+  cost(h, x) {
+    const t = x.thick, D = h.on && [...this.w.doors.values()].find(o => o.mesh === h.on); if (D ? D.lock || D.big || D.kind === 'fan' || t > .13 : this.w.roomAtPos(...h.p) !== this.w.roomAtPos(...x.p)) return NO // watertight doors, and the ship's own walls and decks
+    if (h.k === WOOD) return t > .55 ? NO : 5 * Math.min(t, .09) + (t > .1 ? .25 : 0); if (h.k === SOFT || h.sheet) return .04 + Math.min(t, .8) * .8; if (h.k === SOIL) return .1 + t * 3
+    if (h.k === IRON) return h.l === M.STEEL ? t < .016 ? .4 : t < .05 ? 1.2 : NO : t < .08 ? .45 : t < .7 ? .8 : NO // a sheet, or a cupboard made of sheets. Solid iron stops it
+    return h.k !== STONE || h.l === M.TILE || h.l === M.WALLPAPER && t > .1 || t > .7 ? NO : t < .07 ? .4 : .75
+  }
+  // A bullet has just arrived at h. If it comes out on the other side it flies on, a little slower and a little off. Hands back { e, d, power } or null
+  through(h, d, gun, power = POWER[gun]) {
+    if (!h || h.solid || h.k > SOIL) return null; const x = this.g.impacts.exit(h, d); if (!x) return null; const left = power - this.cost(h, x); if (left < .05) return null
+    this.g.impacts.leave(h, x, d); const s = .05 * (1 - left / POWER[gun]), q = d.map(v => v + r() * s), l = Math.hypot(...q); return { e: at(x.p, d, .015), d: q.map(v => v / l), power: left, k: Math.max(.35, left / POWER[gun]) }
+  }
+  // ---- what is kept in things
+  kept(d, p) { const q = p.map((v, i) => v - d.org[i]); return (d.holds || []).findIndex(o => q.every((v, i) => v > o.a[i] - .035 && v < o.b[i] + .035)) }
+  low(d, i, v) { const L = this.g.save.low ||= {}, m = L[d.id] ||= {}; if (v !== undefined) m[i] = +v.toFixed(3); return m[i] }
+  hit(h, v, bar) { // h: from Impacts.find
+    const { d, p, n, l, k } = h; if (!d) return; const g = this.g, A = g.audio, i = this.kept(d, p), o = d.holds?.[i], big = bar ? .6 : 1
+    if (o) { const y = p[1] - d.org[1]
+      if (o.k === 'books') this.shed('page', d, p, n, bar ? 3 : 6); else if (o.k === 'spores') { g.impacts.puff(p, n, [.55, .5, .36], 5, 1); this.shed('page', d, p, n, 0) }
+      else if (!bar) { h.solid = o.k !== 'grain'; const full = hashf(d.room.seed, 393, i), top = this.low(d, i) ?? (o.k === 'gas' ? full < .45 ? 0 : 1 : o.a[1] + (o.b[1] - o.a[1]) * (o.k === 'grain' ? .95 : o.full ? 1 : .25 + full * .7))
+        if (o.k === 'gas') { this.bottle(d, i, o, p, n, top, full, h.tank) }
+        else if (top > y + .01) { this.runs.push({ d, i, o, p: at(p, n, .006), n, y, top, t: 0, c: 0 }); if (this.runs.length > 6) this.runs.shift(); if (o.k === 'water') this.once('leak', 'It will run until it is down to the hole.') } else if (o.k === 'water') A.clang(p, .5, .1) } }
+    if (l === M.LEAF) this.shed('leaf', d, p, n, bar ? 3 : 5)
+    const u = this.near(d, p); if (!u) return
+    if (u.t === 'bed' && k === SOFT) { this.shed('feather', d, p, n, 10 * big | 0); g.impacts.puff(p, n, [.7, .68, .64], 2, .7) }
+    else if (u.t === 'piano') { for (let q = 0; q < (bar ? 5 : 7); q++) { const f = 55 * 2 ** ((Math.random() * 40 | 0) / 12); for (const [m, a] of [[1, .13], [2.01, .06], [3.02, .03]]) A.tone(p, a * big, 3.2 / m, f * m, f * m * .994, 'triangle', 1.2, .002, Math.random() * .05) } this.once('piano', 'Every string in it answers.') }
+    else if (u.t === 'organ') for (const f of [98, 104, 147]) A.tone(p, .07, 1.1, f, f * .82, 'sawtooth', .8, .06)
+    else if (u.t === 'radio' && bar && !(g.t < g.radioT)) { g.radioT = g.t + 21; setTimeout(() => A.radio(u.w), 350); this.once('thump', 'That is how you mend a radio.') }
+    else if (u.t === 'water' && bar && g.deadTap(u)) { const T = g.save.thump ||= {}, key = d.id + ':' + u.n; T[key] = (T[key] || 0) + 1; if (g.deadTap(u)) A.noise(p, .1, .5, 300, 1); else { A.pump?.(p); g.ui.say('Something in it lets go, and the little light comes on.', 5) } }
+  }
+  // A bottle of gas is thick steel and round. Whether a bullet goes in depends on the gun and on how squarely it lands: along the sides it glances off and leaves a dent.
+  // Asked before the hole is drawn. null: not a bottle
+  bottled(h, v, gun) { const i = h.d && !h.on ? this.kept(h.d, h.p) : -1, o = h.d?.holds?.[i]; if (o?.k !== 'gas') return null; const c = Math.abs(h.n[0] * v[0] + h.n[1] * v[1] + h.n[2] * v[2]); return { i, c, in: c > .71 && Math.random() < STEEL[gun] /* never when it lands at more than 45 degrees */ } }
+  // Every hole lets out a jet of its own, burning or not, and all of them empty the same bottle. Only a hit right beside a hole, while there is still pressure behind it, tears it open
+  bottle(d, i, o, p, n, top, full, tank = { in: 1, c: 1 }) {
+    const g = this.g; let q = this.jets.find(q => q.d === d && q.i === i); if (q && tank.in && q.line.left > q.line.all * .2 && q.holes.some(k => Math.hypot(...k.p.map((x, a) => x - p[a])) < .06)) return this.burst(q); if (!tank.in || !q && top <= 0) return
+    const T = 14 + full * 14; if (!q) { q = { d, i, o, n, line: { left: T, all: T }, holes: [] }; this.jets.push(q); this.low(d, i, 0) } if (q.holes.length > 5) return
+    const lit = o.fuel && (q.holes.some(k => k.lit) || Math.random() < .55) ? 1 : 0, k = { p: at(p, n, .02), n, lit, c: 0 }; if (lit) for (const x of q.holes) x.lit = 1; q.holes.push(k); k.h = g.steam.vent(d, p, n, q.line, lit); g.shake = Math.max(g.shake, .12)
+    if (lit) { g.audio.noise(k.p, .8, .5, 500, .5, 'lowpass', .8, .01, 1600); this.once('fire', 'It burns like a torch. It would not take much more.') } else this.once('gas', 'It empties itself in one long breath. Cold comes off it.')
+  }
+  burst(q) { // with fire if there was fuel in it; otherwise only the steel and the cold
+    const g = this.g, { d, i, o } = q, I = g.impacts, P = g.pl, hot = o.fuel, c = [0, 1, 2].map(k => (o.a[k] + o.b[k]) / 2 + d.org[k]); this.jets = this.jets.filter(x => x !== q); if (q.line) q.line.left = 0; this.low(d, i, -1); this.gone(d, o); g.audio.blast(c); g.tally('blasts'); const big = hot ? 1 : .5
+    if (hot) { for (let k = 0; k < 18; k++) { const v = [r(), r() * .7 + .35, r()], l = Math.hypot(...v), s = 1 + Math.random() * 3.5; I.flame(at(c, v, .15), v.map(x => x / l * s), .2 + Math.random() * .3, .2 + Math.random() * .35) } this.lamps.push({ p: at(c, [0, .5, 0], 1), t: 0 }) } I.sparks(c, [0, .5, 0], (g.R.t.low ? 14 : 34) * big | 0, 1.8); for (let k = 0; k < (hot ? 3 : 6); k++) I.puff(at(c, [r(), r(), r()], .3), [r() * .5, .8, r() * .5], hot ? [.07, .065, .06] : [.62, .65, .68], 4, 2.4)
+    if (hot) for (const v of [[0, -1, 0], q.n.map(x => -x), [q.n[2], 0, -q.n[0]], [-q.n[2], 0, q.n[0]]]) I.soot(I.find(at(c, [0, v[1] ? .2 : 0, 0], 1), v, 1.8), v[1] ? .9 : .7); g.parts.burst('dark', d, c, [0, 1, 0], 14, .3)
+    const see = (p, up) => { const e = [p[0], p[1] + up, p[2]], v = e.map((x, k) => x - c[k]), l = Math.hypot(...v) || 1; return l < 6 ? (this.w.ray(at(c, v, .3 / l), v.map(x => x / l), l)[0] < l - .5 ? .25 : 1) * (1 - l / 6) ** 1.2 * big : 0 }, f = see(P.p, P.h * .7); if (f) g.hurt(110 * f, c, 'blast')
+    const D = Math.hypot(...c.map((v, k) => v - P.p[k])); g.shake = Math.max(g.shake, Math.min(1.6, 9 * big / (D + 2))); for (const h of [g.walkers, g.brood, g.weavers]) { for (const a of [...(h.list || [])]) if (a.p) { const k = see(a.p, .5); if (k > .02) h.hurt(a, 190 * k, c) } } for (const h of [g.brood, g.weavers]) h.hear(c, 60); g.uproar = 1
+    // glass and china round about, windows, and the next bottle
+    const F = d.frag, L = []; for (let k = 0; k < F.length; k += 11) if (!d.gone.has(k)) { const m = [0, 1, 2].map(a => (F[k + 5 + a] + F[k + 8 + a]) / 2 + d.org[a]), l = Math.hypot(...m.map((v, a) => v - c[a])); if (l < 3.6 * big) L.push([l, m]) } L.sort((a, b) => a[0] - b[0]); for (const [l, m] of L.slice(0, 14)) g.parts.hit(c, m.map((v, a) => (v - c[a]) / l), l + .1, .04)
+    for (const w of this.w.doors.values()) if (w.kind === 'pane' && Math.hypot(...w.p.map((v, a) => v - c[a] + (a === 1 ? 1.4 : 0))) < 5) for (const h of [0, 1]) if (g.panes.of(w, h)[0] < 2) g.panes.shatter(w, h, w.ax === 'x' ? [Math.sign(w.p[0] - c[0]) || 1, 0, 0] : [0, 0, Math.sign(w.p[2] - c[2]) || 1])
+    if (hot) d.holds.forEach((b, k) => { if (k === i || b.k !== 'gas' || !b.fuel || (this.low(d, k) ?? (hashf(d.room.seed, 393, k) < .45 ? 0 : 1)) <= 0) return; const m = [0, 1, 2].map(a => (b.a[a] + b.b[a]) / 2 + d.org[a]); if (Math.hypot(...m.map((v, a) => v - c[a])) < 1.6) setTimeout(() => { if (this.w.rooms.get(d.id) !== d || g.dead) return; this.low(d, k, 0); this.burst({ d, i: k, o: b, n: q.n }) }, 140 + Math.random() * 160) }); if (!g.save.felt.blast) { g.save.felt.blast = 1; setTimeout(() => { if (!g.dead) g.ui.say('Your ears ring. Everything on this deck heard that.', 6) }, 900) }
+  }
+  gone(d, o) { if (o.r) g0(d.mesh.geometry.index, ...o.r) }
+  load(d) { const L = this.g.save.low?.[d.id]; if (L) for (const i in L) if (L[i] === -1 && d.holds?.[i]) this.gone(d, d.holds[i]) }
+  burn(dt) { // jets that burn, and the light of a blast. Lamps are put in every picture, like the muzzle flash
+    const g = this.g, R = g.R, B = 1e5, light = (p, c, i, r) => this.lit.push({ p, c, i, r, k: 99, lo: [-B, -B, -B], hi: [B, B, B] }); this.lit = []
+    this.jets = this.jets.filter(q => this.w.rooms.get(q.d.id) === q.d && q.line.left > 0); for (const q of this.jets) { const f = Math.min(1, 1.25 * q.line.left / q.line.all) ** .7; let first = true; for (const k of q.holes) { const n = k.n
+      if (!k.lit) { if ((k.c -= dt) < 0 && k.h !== g.steam.at) { k.c = .07; g.impacts.puff(at(k.p, n, .08), n, [.5, .52, .54], 1, .8 * f) } continue }
+      k.h.thin = .2; if ((k.c -= dt) < 0) { k.c = (R.t.low ? .035 : .018) * Math.min(3, q.holes.length); const v = 4.2 * f; g.impacts.flame(k.p, [n[0] * v + r() * .35, n[1] * v + .5 + r() * .3, n[2] * v + r() * .35], .06 + .03 * Math.random(), (.2 + Math.random() * .16) * (.4 + .6 * f)); if (Math.random() < .12) g.impacts.puff(at(k.p, n, .9 * f), [0, 1, 0], [.09, .085, .08], 1, .8) } if (first && (q.s = (q.s || 0) - dt) < 0) { q.s = .4; g.audio.noise(k.p, .3 * f, .8, 420, .5, 'lowpass', .5, .1, 300) }
+      if (first) light(at(k.p, n, .55 * f), [1, .52, .16], (2.6 + Math.sin(R.time * 31) * .4 + Math.sin(R.time * 47) * .3) * f, 9); first = false; const P = g.pl.p, v = [P[0] - k.p[0], P[1] + g.pl.h * .7 - k.p[1], P[2] - k.p[2]], a = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; if (a > 0 && a < 1.5 * f && Math.hypot(...v.map((x, i) => x - n[i] * a)) < .45 && (q.b = (q.b || 0) - dt) < 0) { q.b = .4; g.hurt(7, k.p, 'blast') } } }
+    this.lamps = this.lamps.filter(q => (q.t += dt) < 1.1); for (const q of this.lamps) light(q.p, [1, .6, .26], 38 * Math.max(0, 1 - q.t / 1.1) ** 4, 18)
+  }
+  light() { if (this.lit.length) { this.g.R.lamps.unshift(...this.lit); if (!this.jets.length && !this.lamps.length) this.lit = [] } } // called by arms.js, once the lamps of this picture are known
+  once(k, s) { const f = this.g.save.felt; if (!f['hit_' + k]) { f['hit_' + k] = 1; this.g.ui.say(s, 5) } }
+  near(d, p) { let b = null, l = 1.15; for (const u of d.uses) if (u.t === 'bed' || u.t === 'piano' || u.t === 'organ' || u.t === 'radio' || u.t === 'water') { const w = u.w || at(u.p, d.org, 1), q = Math.hypot(w[0] - p[0], (w[1] - p[1]) * .8, w[2] - p[2]); if (q < l) { l = q; b = u } } return b }
+  // Light things that come down slowly
+  shed(kind, d, p, n, c) { const h = this.g.parts.h[kind], floor = this.under(p, d); for (let i = 0; i < c; i++) { if (h.list.length >= h.max) h.list.shift(); h.list.push({ d, p: p.map(q => q + r() * .05), u: [n[0] * (.6 + Math.random()) + r() * .8, (kind === 'feather' ? 1.4 : .3) + Math.random() * 1.5, n[2] * (.6 + Math.random()) + r() * .8], yaw: r() * 3, ph: r() * 3, w: r() * 6, v: 0, id: 0, s: .7 + Math.random() * .7, t: 90, floor: floor + .002, slow: kind === 'feather' ? .32 : kind === 'leaf' ? .75 : 1, o: Math.random() * 9 }) } }
+  under(p, d) { const [t] = this.w.ray([p[0], p[1] + .02, p[2]], [0, -1, 0], 6); return t < 5.9 ? p[1] + .02 - t : d.org[1] }
+  // ---- knocking on a pipe. Once in the whole game, long after, somebody or something knocks back. Never explained
+  knock(d, o, p) {
+    const s = this.g.save, t = this.g.t; this.knocks = this.knocks.filter(q => t - q < 5); this.knocks.push(t); if (this.knocks.length < 3 || s.felt.knock || s.hours < 4) return; s.felt.knock = 1; this.knocks = []; s.hints = (s.hints || 0) + 1
+    const v = o.b.map((q, i) => q - o.a[i]), l = Math.hypot(...v) || 1, e = Math.random() < .5 ? -1 : 1, q = [...at(p, v, 16 * e / l), 1500]; [3600, 4150, 4700].forEach(ms => setTimeout(() => { if (!this.g.dead) this.g.audio.clang(q, .8, .45) }, ms))
+  }
+  update(dt) {
+    if (this.jets.length || this.lamps.length) this.burn(dt); const g = this.g, P = g.pl.p; if (!this.runs.length) return; this.runs = this.runs.filter(q => this.w.rooms.get(q.d.id) === q.d && q.top > q.y + .004); this.tick -= dt; const now = this.tick < 0; if (now) this.tick = .02
+    for (const q of this.runs) {
+      const wet = q.o.k === 'water', head = q.top - q.y, sp = wet ? Math.sqrt(19.6 * head) * .75 : .35; q.top -= dt * (wet ? .012 + .03 * Math.sqrt(head) : .02); if ((q.t -= dt) < 0) { q.t = 1; this.low(q.d, q.i, q.top) }
+      if (!now || Math.hypot(P[0] - q.p[0], P[2] - q.p[2]) > 16) continue; const h = g.parts.h[wet ? 'drop' : 'grain']; q.floor ??= this.under(at(q.p, q.n, .12), q.d)
+      const fall = Math.sqrt(Math.max(.02, q.p[1] - q.floor) / 4.9); g.impacts.run([...q.p], [q.n[0] * sp + r() * .02, .03, q.n[2] * sp + r() * .02], fall, wet ? [.62, .72, .76] : [1.05, .8, .42], (wet ? .009 : .008) * (.6 + Math.min(.6, head * 2)), wet ? .62 : .9)
+      if (q.c % 2 === 0) for (let i = 0; i < 1; i++) { if (h.list.length >= h.max) h.list.shift(); h.list.push({ d: q.d, p: at(q.p, q.n, i * .012), u: [q.n[0] * sp + r() * .05, .05 + r() * .04, q.n[2] * sp + r() * .05], yaw: r() * 3, ph: 0, w: r() * 4, v: 0, id: 0, s: wet ? .8 + Math.random() * .8 : .8 + Math.random() * .5, t: wet ? .1 + Math.sqrt(Math.max(.02, q.p[1] - q.floor) / 4.9) : 60, floor: q.floor }) }
+      if (++q.c % 14 === 0) g.audio.noise([q.p[0], q.floor, q.p[2]], wet ? .05 : .025, .32, wet ? 1900 : 4200, .7, 'bandpass', .3, .08)
+      if (wet && q.c % 12 === 0) { const t = Math.sqrt(Math.max(.02, q.p[1] - q.floor) / 4.9), f = [q.p[0] + q.n[0] * sp * t, q.floor, q.p[2] + q.n[2] * sp * t]; q.pool ??= g.body.drop('puddle', f, .42, q.d, [.95, .97, 1]) || 0; if (q.pool) { q.pool.vol = Math.min(26, (q.pool.vol || 0) + 1.2); q.pool.t = Math.min(q.pool.t, 5) } }
+    }
+  }
+}

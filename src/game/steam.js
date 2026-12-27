@@ -4,6 +4,7 @@ import { coldRoom } from '../ship/plan.js'
 import { hashf } from '../ship/core.js'
 const DAMP = { utility: .6, engine: .6, engineroom: .6, laundry: .6, shower: .5, washroom: .4, shaftroom: .5, kitchen: .4, hydro: .4, corridor: .3, workshop: .3 }, PIERCE = { mp7: .6, colt: .42, beretta: .32, mac: .24 } // how many lines still have steam in them; how often a bullet that hits squarely goes in
 const BREATH = .035
+const at = (p, v, t) => p.map((q, i) => q + v[i] * t)
 export class Steam {
   constructor(game) { Object.assign(this, { g: game, k: 0, at: null, snd: 0, holes: [] }) }
   // The pipe a bullet has hit, if it was one: p in the ship, d the room
@@ -18,15 +19,16 @@ export class Steam {
     const V = Math.min(34, 7 + o.r * 190) * (.7 + hashf(d.room.seed, 392, o.i) * .6), L = line || { left: V, all: V }; if (!line) S.push(o.i); if (L.left <= 0) return true
     const h = { d, o, line: L, w: p.map((q, i) => q + n[i] * .012), n: [n[0], n[1] + .08, n[2]], k: .01 }; this.holes.push(h); this.at = h; this.k = 1; this.snd = 0; const A = this.g.audio; A.noise(h.w, .5, .5, 2600, .5, 'bandpass', .5, .002, 4200); if (!s.felt.pierced) { s.felt.pierced = 1; this.g.ui.say('Steam. There was still pressure in that one.', 5) } return true
   }
+  vent(d, p, n, L, fire) { const h = { d, o: {}, line: L, w: at(p, n, .012), n: [...n], k: .01, gas: 1, thin: fire ? .25 : 1 }; this.holes.push(h); this.at = h; this.k = 1; this.snd = 0; this.g.audio.noise(h.w, .7, .6, 3600, .5, 'bandpass', .6, .002, 5200); return h } // a bottle of gas
   update(dt) {
     const g = this.g, w = g.w, P = g.pl.p, s = g.save, R = g.R; let best = null, bd = 15
-    if (this.holes.length) { this.holes = this.holes.filter(h => w.rooms.get(h.d.id) === h.d && h.line.left > 0); if (!g.paused) for (const h of this.holes) { h.line.left -= dt; const f = Math.max(0, h.line.left / h.line.all); h.k = .62 * Math.min(1, f * 1.25) ** .8 * (f < .25 ? .75 + .25 * Math.sin(R.time * 23) * Math.sin(R.time * 9.1) : 1); const q = Math.hypot(h.w[0] - P[0], (h.w[1] - P[1] - 1) * 2, h.w[2] - P[2]) - (h.d.id === w.cur?.id ? 4 : 0); if (q < bd && (w.visible.has(h.d.id) || h.d.id === w.cur?.id)) { bd = q; best = h } } else if (this.at?.line) best = this.at } // the pressure falls, and near the end it coughs
+    if (this.holes.length) { this.holes = this.holes.filter(h => w.rooms.get(h.d.id) === h.d && h.line.left > 0); if (!g.paused) for (const h of this.holes) { h.line.left -= dt; const f = Math.max(0, h.line.left / h.line.all); h.k = .62 * (h.thin || 1) * Math.min(1, f * 1.25) ** .8 * (f < .25 ? .75 + .25 * Math.sin(R.time * 23) * Math.sin(R.time * 9.1) : 1); const q = Math.hypot(h.w[0] - P[0], (h.w[1] - P[1] - 1) * 2, h.w[2] - P[2]) - (h.d.id === w.cur?.id ? 4 : 0); if (q < bd && (w.visible.has(h.d.id) || h.d.id === w.cur?.id)) { bd = q; best = h } } else if (this.at?.line) best = this.at } // the pressure falls, and near the end it coughs
     for (const d of w.rooms.values()) for (const a of d.airs) if (a.t === 'steam') { a.w ||= a.p.map((v, i) => v + d.org[i]); a.k ??= s.steam?.[d.id] ? 0 : 1; const live = g.parts.live.get(d.id + ':' + a.part), to = s.steam?.[d.id] ? live ? 1 - live.k : 0 : live ? 1 - live.k : 1; a.k += (to - a.k) * Math.min(1, dt * 5); const q = Math.hypot(a.w[0] - P[0], (a.w[1] - P[1] - 1) * 2, a.w[2] - P[2]) - (d.id === w.cur?.id ? 4 : 0); if (q < bd && a.k > .01 && (w.visible.has(d.id) || d.id === w.cur?.id)) { bd = q; best = a } }
     if (best !== this.at) { this.k -= dt * 3; if (this.k <= 0 || !this.at) { this.at = best; this.k = 0 } } else this.k = Math.min(1, this.k + dt * 3)
     const a = this.at, e = R.env; if (!a || this.k <= 0) { e.plume = g.showers.plume || this.breath(dt); return }
     e.plume = { p: a.w, n: a.n, k: a.k * this.k * (.88 + .12 * Math.sin(R.time * 7.3) * Math.sin(R.time * 3.1)) }; const far = Math.hypot(...a.w.map((v, i) => v - P[i] - (i === 1 ? 1.3 : 0)))
     if ((this.snd -= dt) < 0 && !g.paused) { this.snd = .75; g.audio.noise(a.w, .13 * a.k, 1.5, 3400 + 1200 * a.k, .45, 'bandpass', .25, .6); g.audio.noise(a.w, .06 * a.k, 1.5, 700, .6, 'bandpass', .25, .6) }
-    if (far < 2.2 && a.k > .3) { s.warmth = Math.min(100, s.warmth + dt * .9); if (!s.felt.steam) { s.felt.steam = 1; g.ui.say('Wet heat, coming out of the wall. So this is where the damp is from.', 6) } }
+    if (far < 2.2 && a.k > .3 && !a.gas) { s.warmth = Math.min(100, s.warmth + dt * .9); if (!s.felt.steam) { s.felt.steam = 1; g.ui.say('Wet heat, coming out of the wall. So this is where the damp is from.', 6) } }
   }
   // In a freezer, or anywhere once the ship itself has gone cold, he can see his own breath. Out through the mouth and left hanging where it was let go.
   breath(dt) {

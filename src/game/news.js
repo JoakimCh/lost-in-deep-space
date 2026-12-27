@@ -1,5 +1,9 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [274, 'A magazine for each gun', 'Every gun has its own rounds now. When one is empty he hears it click before he does anything about it, then loads it or takes the next one that has something left. He cocks a gun the first time he takes it out and when it has gone dead, and never reaches for an empty one'],
+  [274, 'Gas bottles', 'They stand along some corridors and by the airlocks. A hole lets the gas out, and the red ones may burn. Bullets glance off the sides. Two holes close together are a very bad idea to stand next to'],
+  [274, 'Through and through', 'Doors, crates and cupboards do not stop every bullet, and the hole on the far side is bigger. Whoever stands behind it is not safe'],
+  [274, 'Things answer', 'Shoot or hit drums, sacks, the water cooler, beds, bookcases, plants, a piano. A dead radio or dispenser may only need a knock'],
   [273, 'New weapons in the hand', 'All of them redrawn with worn edges, screws and grips. The service pistol has its barrel where it belongs, and the crowbar is a real six-sided bar with chipped paint'],
   [273, 'Out of ammo', 'Two or three dead clicks, then he takes the next gun that has bullets, and in the end the crowbar. Hold aim with empty hands and he draws the best one with at least ten bullets'],
   [273, 'Reloading', 'The left hand does the work now. Sometimes it goes smoothly, sometimes he fumbles, more often when he is cold, hurt or drunk. Guns are cocked when they were empty'],

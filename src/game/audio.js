@@ -85,7 +85,7 @@ export class Audio {
   shatter(p) { this.noise(p, .75, .1, 3600, .5, 'highpass', .8, .001); this.tone(p, .3, .12, 190, 90, 'triangle', .5, .001); for (let i = 0; i < 20; i++) { const f = 1900 + Math.random() * 4600; this.tone(p, .075, .08 + Math.random() * .3, f, f * .99, 'sine', .8, .001, .05 + Math.random() ** 1.6 * .95) } this.noise(p, .45, .5, 5200, .6, 'highpass', .8, .02); setTimeout(() => this.noise(p, .4, .35, 4200, .6, 'highpass', .7, .004), 330) }
   pop(p) { this.noise(p, .55, .05, 1500, .6, 'bandpass', .7, .001); this.smash(p, true); this.tone(p, .12, .3, 120, 60, 'sawtooth', .4, .001) }
   crack(p) { this.noise(p, .6, .07, 900, .8, 'bandpass', .5, .001, 400); this.tone(p, .35, .1, 210, 90, 'triangle', .4, .001); for (let i = 0; i < 4; i++) setTimeout(() => this.noise(p, .22, .03, 1100 + Math.random() * 900, 2, 'bandpass', .4, .001), 40 + i * 45 + Math.random() * 30) }
-  dry() { const r = .93 + Math.random() * .14; this.noise(null, .2, .03, 3200 * r, 3, 'bandpass', .3, .001); this.tone(null, .07, .035, 1150 * r, 1100 * r, 'triangle', .3, .001) }
+  dry() { const r = .93 + Math.random() * .14; this.noise(null, .5, .028, 3000 * r, 2.2, 'bandpass', .35, .001); this.noise(null, .3, .05, 1050 * r, 3, 'bandpass', .3, .001); this.tone(null, .13, .04, 1150 * r, 1000 * r, 'triangle', .3, .001) } // the hammer falls on nothing
   ping(p) { this.tone(p, .3, .4, 1900 + Math.random() * 1600, 1300, 'triangle', 1, .001); this.noise(p, .35, .07, 3200, 1) } thud(p) { this.noise(p, .6, .13, 320, .8, 'lowpass', .4) }
   screech(p, big, die) { const f = big ? 210 : 640, L = die ? 1.1 : .55; for (const [m, v] of [[1, .4], [1.52, .25], [2.71, .16]]) this.tone(p, v, L, f * m * (1 + Math.random() * .1), f * m * (die ? .35 : 1.5), 'sawtooth', 1.1, .03); this.noise(p, .3, L, f * 4, 1.4, 'bandpass', 1, .04, f * (die ? 1.2 : 6)) }
   // the walkers: a heavy bare foot, breath, a rattle in the throat, and the sound it makes when it is sure
@@ -99,6 +99,7 @@ export class Audio {
   click(p, big) { for (let i = 0; i < 5; i++) setTimeout(() => this.noise(p, .4, .025, big ? 700 : 1900, 5, 'bandpass', 1.4), i * (big ? 130 : 65)) } scratch(p) { for (let i = 0; i < 3; i++) setTimeout(() => this.noise(p, .7, .22, 2600, 2.5, 'bandpass', .8, .03, 1300), i * 210) }
   squelch(p, v = 1) { this.noise(p, .6 * v, .35, 500, 1.2, 'lowpass', .5, .01, 150); this.tone(p, .25 * v, .2, 190, 70, 'sine', .4) }
   creak(p) { const f = 60 + Math.random() * 120; for (let i = 0; i < 3; i++) this.tone(p, .22, 1.2 + Math.random() * 2, f * (1 + i * 1.51), f * (.8 + i * 1.4), i ? 'sine' : 'sawtooth', 1.6, .4, i * .13) }
+  blast(p) { this.noise(p, 1.6, .5, 900, .4, 'lowpass', 2.2, .001, 90); this.noise(p, .9, .09, 2600, .4, 'bandpass', 1.4, .001); this.tone(p, 1.3, 1.3, 92, 24, 'sine', 2, .002); this.noise(p, .5, 3.2, 240, .5, 'lowpass', 2, .06, 60); for (let i = 0; i < 6; i++) setTimeout(() => this.noise(p, .12, .1, 2400 + Math.random() * 3000, 2, 'bandpass', .8, .001, 900), 450 + Math.random() * 1300) }
   boom(p) { this.tone(p, 1, 3.5, 48, 26, 'sine', 2, .02); this.noise(p, .4, 1.8, 180, .6, 'lowpass', 2, .01) }
   update(dt, s) { // s: {p, yaw, hum, hollow, wet, power}
     if (!this.on) return; this.pos = s.p; this.yaw = s.yaw

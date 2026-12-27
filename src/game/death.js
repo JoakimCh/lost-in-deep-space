@@ -24,6 +24,7 @@ export const END = {
   weaver: ['You died. The venom from that spider finally got to you.', 'You died in a web. The sticky floor was the first clue.'],
   hunger: ['You died from hunger. Try eating more.', 'You starved. There were rats, you know.', 'You died from hunger, surrounded by kitchens.'],
   thirst: ['You died from thirst. Try drinking something now and then.', 'You died from thirst, on a ship that leaks everywhere.'],
+  blast: ['You died. The red bottles are red for a reason.', 'You were blown to pieces. Next time, stand further away and then shoot it.'],
   drown: ['You drowned. The air was up there.', 'You drowned. Holding your breath has a time limit. It turns out to be about half a minute.', 'You drowned, in a spaceship. That takes some doing.'],
   freezer: ['You froze to death in the freezer. Why did you stay that long?', 'You froze to death. The door was right there.'],
   water: ['You died from hypothermia. Don’t spend that much time in the water without warming up again.', 'You died from the cold. The water had been waiting for a hundred years. It could have waited a little longer.'],
