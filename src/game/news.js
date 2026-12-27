@@ -1,12 +1,13 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [269, 'A lighter menu', 'Brighter pages and clearer small text'],
+  [267, 'Menu in four parts', 'Map, Bag, Journal and Settings. The Journal holds today, notes, sketches and your record; Settings holds sound, graphics, controls and the test page'],
+  [267, 'A bag in order', 'Food, medicine, supplies and machine parts each have their own place, with how you are on top'],
+  [267, 'Ladders', 'Climbing down while looking up no longer takes you through the floor at the bottom of the well'],
   [266, 'Glass in the windows', 'Windows between corridors and rooms have real glass, dirtiest along the edges. In worn and foul places some of it is cracked or already gone'],
   [266, 'Breaking glass', 'One blow with the crowbar cracks a pane, the next takes it out, and a shot goes straight through. It is loud. Then you can climb through: knock the last teeth out of the frame first, or you cut yourself'],
   [266, 'Wipe the glass', 'Go close to a dirty window and use it, and your sleeve clears a patch to look through'],
   [266, 'The menu', 'Tidied up: rounder and calmer, nothing covers the last tab on a phone, the controls are a list, and the build number stands at the foot of every page'],
-  [267, 'Menu in four parts', 'Map, Bag, Journal and Settings. The Journal holds today, notes, sketches and your record; Settings holds sound, graphics, controls and the test page'],
-  [267, 'A bag in order', 'Food, medicine, supplies and machine parts each have their own place, with how you are on top'],
-  [267, 'Ladders', 'Climbing down while looking up no longer takes you through the floor at the bottom of the well'],
   [266, 'Ladder wells', 'You can see four decks up or down a long ladder, and the well no longer ends in a black square'],
   [266, 'The great hall from far off', 'The last black doorway at the end of a long corridor is gone: a lookout too far away to be loaded shows the light of the hall'],
   [265, 'Welding robots', 'They climb over pipes, frames and lamps on the walls, foot by foot, and go round what is too high for them'],
