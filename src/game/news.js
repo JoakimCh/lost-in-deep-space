@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [265, 'Welding robots', 'They climb over pipes, frames and lamps on the walls, foot by foot, and go round what is too high for them'],
   [264, 'The tram', 'New inside and narrower, with thirty seats: smooth white walls, two bands of light along the ceiling, dark glass with the line drawn in light, and a desk with live screens at both ends'],
   [264, 'Candles', 'A candle lights its corner, not the whole room, and its light breathes instead of jumping. It burns without power too'],
   [264, 'The great hall', 'Pipes and vines out in the Hollow no longer show twice for a moment while you move'],
