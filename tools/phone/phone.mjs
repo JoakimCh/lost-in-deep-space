@@ -7,10 +7,10 @@
 //   npm run phone -- pics pool,kitchen        a picture of each room, .bench/pic_<room>_<build>.png
 //   npm run phone -- walk                      walks the length of a corridor: pictures a second
 //   npm run phone -- shader corridor           versions of the surface shader (edits.js) by turns with today's, in the same view
-//   npm run phone -- compile --set half     only tries whether those versions compile
-//   npm run phone -- look corridor --set half   the same view with each version, twice with today's (a and b differ by film grain alone)
+//   npm run phone -- compile --set special   only tries whether those versions compile
+//   npm run phone -- look corridor --set special the same view with each version, twice with today's (a and b differ by film grain alone)
 //   npm run phone -- back                      back to the ordinary game
-// Options: --dark (flashlight off), --set parts|fine|half|both|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
+// Options: --dark (flashlight off), --set parts|noise|special|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 let args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1] }, flag = k => { const i = args.indexOf('--' + k); return i >= 0 && !!args.splice(i, 1) }
@@ -19,6 +19,7 @@ const PORT = 9444, /* never 9333: that is the computer's test browser, which onc
 const adb = (...a) => execFileSync('adb', [...(serial ? ['-s', serial] : []), ...a], { maxBuffer: 5e7 }), sh = s => adb('shell', s).toString().trim()
 const tabs = async () => { try { return (await (await fetch(`http://127.0.0.1:${PORT}/json`, { signal: AbortSignal.timeout(4000) })).json()).filter(x => x.type === 'page' && x.url.startsWith(U)) } catch { return [] } }
 const state = () => sh('echo "heat $(dumpsys battery | grep "^  temperature" | tr -dc 0-9), battery $(dumpsys battery | grep "^  level" | tr -dc 0-9)%, power saving $(settings get global low_power)"')
+const saving = () => sh('settings get global low_power'), began = saving()
 let ws, id = 0; const W = new Map()
 const send = (method, params = {}) => new Promise(r => { W.set(++id, r); ws.send(JSON.stringify({ id, method, params })) })
 const ev = async s => { const r = await send('Runtime.evaluate', { expression: `(async()=>{${s}})()`, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails).slice(0, 600)); return r.result?.result?.value }
@@ -52,5 +53,5 @@ try {
     else {
     const r = await ev(`return await turns(${rounds})`); if (r.err) throw new Error('nothing below can be trusted: ' + r.err.slice(0, 2).join(' ')); console.log('as it is (ms, lowest, highest)', ...r.base); for (const [k, d, all] of r.O) console.log(String(d).padStart(7), k, JSON.stringify(all)) } }
   else console.log(here('./phone.mjs').split('\n').filter(l => l.startsWith('//')).join('\n'))
-  if (!['info', 'shot'].includes(cmd)) console.log(state())
+  if (!['info', 'shot'].includes(cmd)) console.log(state()); if (saving() !== began) console.log('POWER SAVING CHANGED DURING THIS RUN: do it again')
 } catch (e) { console.log('FAIL', e.message); process.exitCode = 1 } finally { try { adb('forward', '--remove', `tcp:${PORT}`) } catch {} process.exit() }

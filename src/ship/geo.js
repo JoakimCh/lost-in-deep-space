@@ -17,14 +17,16 @@ export { V }
 const u8 = v => Math.trunc(v) & 255, pack = c => (u8(c[0]) | u8(c[1]) << 8 | u8(c[2]) << 16 | u8(c[3]) << 24) >>> 0 // four bytes written at once
 
 // Which triangles need the big shader: busy screens, mirrors, planetarium domes and aquariums (see FULL in render/lib.js). Runs of the index,
-// joined over small gaps so there are never many: the big shader can draw anything, so a run may hold ordinary triangles too.
-export const isRare = (id, ex) => id === M.SCREEN ? ex % 32 > 15 : id === M.CERAMIC ? ex > 5 : id === M.FUR ? ex > 1 : id === M.WATER
+// joined over small gaps, 64 at the most: the big shader can draw anything, so a run may hold ordinary triangles too.
+const RARE = new Set([M.SCREEN, M.LAMP, M.FUR, M.GLOW, M.EYE, M.PAPER, M.SIGN, M.WATER])
+export const isRare = (id, ex) => RARE.has(id) || id === M.CERAMIC && ex > 5
 export function rareOf(g) {
   const { mat, idx } = g, R = []; for (let i = 0; i < idx.length; i += 3) { const v = idx[i] * 4; if (!isRare(mat[v], mat[v + 3])) continue; const l = R.at(-1); if (l && i - l.start - l.count < 60) l.count = i + 3 - l.start; else R.push({ start: i, count: 3 }) }
-  while (R.length > 10) { let k = 1, b = 1e9; for (let i = 1; i < R.length; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.splice(k, 1) } return R
+  while (R.length > 64) { let k = 1, b = 1e9; for (let i = 1; i < R.length; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.splice(k, 1) } return R
 }
 // A room is one mesh, but built thing by thing, so triangles that follow each other lie close together. A box round every BLOCK of them lets World.cull
 // leave out what is behind him or cannot be seen through the doorway: x y z x y z for each block
+export const FAR = 5 // metres: no wide surface has longer edges
 export const BLOCK = 256, FINE = 32 // FINE: smaller ones, for whoever feels for a surface (touch in game/crawl.js)
 export function boxesOf(g, block = BLOCK) {
   const { pos: P, idx: I } = g, n = block * 3, B = new Float32Array(Math.ceil(I.length / n) * 6); for (let b = 0, s = 0; s < I.length; b += 6, s += n) {
@@ -89,11 +91,20 @@ export class Geo {
     if (this.ni + 3 > this.icap) { this.icap *= 2; const t = new Uint32Array(this.icap); t.set(this.idx); this.idx = t }
     this.idx[this.ni++] = a; this.idx[this.ni++] = b; this.idx[this.ni++] = c
   }
+  // Splits what was drawn since i0 until no wide surface has an edge over FAR: where moss, rust and water are is only read in the corners (FIELD in render/lib.js). Neighbours split alike, so no gaps
+  long(i0) {
+    const mid = new Map(), P = (i, k) => this.pos[i * 3 + k], len = (a, b) => Math.hypot(P(a, 0) - P(b, 0), P(a, 1) - P(b, 1), P(a, 2) - P(b, 2)), key = (a, b) => a < b ? a * 1e7 + b : b * 1e7 + a
+    for (let pass = 0; pass < 6; pass++) {
+      const T = this.idx.slice(i0, this.ni), cut = new Set(); for (let t = 0; t < T.length; t += 3) { const [a, b, c] = [T[t], T[t + 1], T[t + 2]], x = len(a, b), y = len(b, c), z = len(c, a), s = (x + y + z) / 2, L = Math.max(x, y, z); if (L <= FAR || 2 * Math.sqrt(Math.max(0, s * (s - x) * (s - y) * (s - z))) / L < .4) continue; if (x === L) cut.add(key(a, b)); else if (y === L) cut.add(key(b, c)); else cut.add(key(c, a)) }
+      if (!cut.size) return this; this.ni = i0; for (let t = 0; t < T.length; t += 3) { const todo = [[T[t], T[t + 1], T[t + 2]]]; while (todo.length) { const [a, b, c] = todo.pop(), e = [[a, b, c], [b, c, a], [c, a, b]].find(q => cut.has(key(q[0], q[1]))); if (!e) { this.tri(a, b, c); continue } const [p, q, r] = e, k = key(p, q); let m = mid.get(k); if (m === undefined) mid.set(k, m = this.half(p, q)); todo.push([m, q, r], [p, m, r]) } }
+    } return this
+  }
+  half(a, b) { if (this.n >= this.cap) this.grow(); const i = this.n++; for (const [A, k] of [[this.pos, 3], [this.uv, 2], [this.nor, 4], [this.col, 4], [this.mat, 4]]) for (let j = 0; j < k; j++) A[i * k + j] = (A[a * k + j] + A[b * k + j]) / 2; return i }
   quad(a, b, c, d, n, uvs) { // counter-clockwise
     n = n || V.norm(V.cross(V.sub(b, a), V.sub(d, a)))
     const U = V.len(V.sub(b, a)), W = V.len(V.sub(d, a)); uvs = uvs || [0, 0, U, 0, U, W, 0, W]
     const i = this.v(a, n, uvs[0], uvs[1]); this.v(b, n, uvs[2], uvs[3]); this.v(c, n, uvs[4], uvs[5]); this.v(d, n, uvs[6], uvs[7])
-    this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3); return this
+    const i0 = this.ni; this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3); return Math.max(U, W) > FAR && Math.min(U, W) > .4 && this.k[0] !== M.WATER && this.k[0] !== M.SIGN && this.k[0] !== M.PAPER ? this.long(i0) : this
   }
   aabb(x, y, z, sx, sy, sz) { // transformed bounds of a centred box
     const c = this.pt([x, y, z]), m = this.m, e = [0, 1, 2].map(i => (Math.abs(m[i]) * sx + Math.abs(m[3 + i]) * sy + Math.abs(m[6 + i]) * sz) / 2)
@@ -116,7 +127,7 @@ export class Geo {
   box(x, y, z, sx, sy, sz, b = .012) {
     this.mark(x, y, z, sx, sy, sz); if (sx > .25 && sz > .25) { const c = this.pt([x, y, z]); this.sq.push(c[0], c[2], Math.min(sx, sz) / 2, c[1] - sy / 2, c[1] + sy / 2) }
     const h = [sx / 2, sy / 2, sz / 2]; b = Math.min(b, h[0] * .5, h[1] * .5, h[2] * .5)
-    const o = this.rng ? this.rng.f() * 7 : 0, flat = !b || this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
+    const i0 = this.ni, o = this.rng ? this.rng.f() * 7 : 0, flat = !b || this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
     for (let ax = 0; ax < 3; ax++) for (const s of [1, -1]) {
       const u = (ax + 1) % 3, w = (ax + 2) % 3, id = [], c0 = [x, y, z]
       // UV orientation: keep v vertical on side faces
@@ -137,7 +148,7 @@ export class Geo {
       q(id[0], id[1], id[2], id[3])
       if (!flat) for (let k = 0; k < 4; k++) q(id[4 + k], id[4 + (k + 1) % 4], id[(k + 1) % 4], id[k])
     }
-    return this
+    const big = [sx, sy, sz].sort((a, b) => b - a); return big[0] > FAR && big[1] > .4 ? this.long(i0) : this
   }
   slab(x0, y0, z0, x1, y1, z1, b) { return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, b) }
   // A smooth cloth: f(u, v) gives the point, u and v from 0 to 1. Seen from the side where u runs right and v runs up

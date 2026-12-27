@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [245, 'On a phone', 'Smoother again: long corridors draw about a quarter more pictures a second. Moss, rust and stains look a little different here and there'],
+  [245, 'Starting', 'The first start after a new build no longer freezes a phone for some twenty seconds. It takes a moment longer on the loading screen instead'],
   [244, 'On a phone', 'Much smoother or sharper: the surfaces take about a third less time to draw, most of all in long corridors'],
   [242, 'Everywhere', 'Big rooms further on are made ready a little at a time, so the picture no longer catches when one is loaded while you walk'],
   [241, 'Sound', 'If a phone call cuts the sound off, it comes back by itself, without everything you missed going off at once'],

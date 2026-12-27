@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying, context, buffer, renderGroup, uniform, select, positionGeometry } from 'three/tsl'
-import { LIB, BRDF, PLAIN, FULL, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
+import { LIB, FIELD, BRDF, PLAIN, FULL, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
 import { Shade, reach } from './shade.js'
@@ -8,6 +8,7 @@ import { FarMemory } from './farmemory.js'
 import { Glow } from './glow.js'
 import { Sender } from './send.js'
 import { wrap } from './gpu.js'
+import { rareOf } from '../ship/geo.js'
 import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
 import { drawAtlas } from './atlas.js'
 
@@ -93,11 +94,24 @@ function forget(r) {
     const up = [], end = o.onDispose, gone = () => o.dispose(); for (let m = o.object; m.parent; m = m.parent) up.push(m); /* a group may be taken out whole */ for (const m of up) m.addEventListener('removed', gone); o.onDispose = () => { for (const m of up) m.removeEventListener('removed', gone); end() }; return o
   }
 }
+// Shaders are made ready in the background. Three makes them while the picture waits, and the first start after every new build stood still for 20 seconds on a phone (after that the browser
+// remembers them). Until all versions of a new material are there (depth, plain, full) nothing of it is drawn, or its depth alone would leave a black shape. Once they are, a shape that needs
+// yet another version (put together in another way) only holds itself back. Passes over the whole picture (`now`) never wait: a photo is painted once. `wait` is what is still being made
+function softly(r, R) {
+  const B = r.backend, make = B.createRenderPipeline, draw = B.draw, of = m => m.of || m; R.wait = new Set(); R.soft = true
+  B.createRenderPipeline = function (o, promises) {
+    if (promises || !R.soft || o.material.now) { of(o.material).whole = true; return make.call(this, o, promises) }
+    const L = [], m = of(o.material), t = !m.whole ? m : m.full === o.material && m.full !== m ? null : o.geometry // who has to wait for it
+    if (t) t.making = (t.making || 0) + 1; make.call(this, o, L); const p = Promise.all(L).then(() => { if (t && !--t.making && t === m) m.whole = true; R.wait.delete(p) }); R.wait.add(p)
+  }
+  B.draw = function (o, info) { const m = of(o.material); if (!m.whole && m.making || o.geometry.making || !this.get(o.pipeline).pipeline) return; return draw.call(this, o, info) }
+}
 class DepthFirst extends THREE.StandardDrawingPipeline {
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
+    if (geo.rare === undefined && mat.full && mat.full !== mat) geo.rare = geo.attributes.mat && geo.index ? rareOf({ mat: geo.attributes.mat.array, idx: geo.index.array }) : null // shapes put together by hand (instanced animals, the tram) need not say it themselves
     if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
-    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length) many(o.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
-    if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
+    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length && mat.full !== mat) many(o.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
+    if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare && mat.full !== mat) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
     super.pushRenderItem(list, o, geo, mat, order, z, group, clip)
   }
 }
@@ -109,7 +123,7 @@ export class Renderer {
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
     await r.init(); if (!r.backend.isWebGPUBackend) throw new Error('WebGPU is not available in this browser')
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this); this.sure = true; settled(r, this); forget(r)
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.pipe = r.drawingPipeline = new DepthFirst(); ranges(r.backend); this.calm = true; calmly(r._nodes, this); this.sure = true; settled(r, this); forget(r); softly(r, this)
     const dev = this.dev = r.backend.device, t = this.t; this.send = new Sender(r, dev); dev.lost?.then(i => { if (i.reason !== 'destroyed') this.onLost?.(i.message) })
     const U = GPUTextureUsage
     this.gData = new Float32Array(G_SIZE * 4); this.gGPU = dev.createBuffer({ size: G_SIZE * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
@@ -125,19 +139,20 @@ export class Renderer {
     const half = this.half = this.halves && dev.features.has('shader-f16'), small = wgsl(SMALL(half, half)) // 16-bit numbers in the surface shader. On a phone (Mali) it saves a third of the picture's time, on the Intel chip it costs some: so main.js turns it on for phones only, or by ?half=1 / ?half=0
     if (half) { const g = small.generate; small.generate = function (b, ...a) { b.enableShaderF16(); return g.call(this, b, ...a) } }
     const plain = wgslFn(this.surface(PLAIN), [gl, lib, small, brdf]), full = wgslFn(this.surface(FULL), [gl, lib, small, wgsl(SIGHTS), brdf])
+    const field = wgslFn(FIELD)
     // Dirt, rust and moss come from a pattern that fills the whole ship. What stands still looks it up where it is; anything that can move keeps to the spot it had
     // when it was first seen (or userData.rest), or the stains would drift over it like the shadows of clouds. userData.fixed: never moves (rooms, water)
     const rest = uniform(new THREE.Vector4()).onObjectUpdate(({ object: o }, self) => { const u = o.userData, e = o.matrixWorld.elements; if (u.fixed) return self.value.set(0, 0, 0, 0); const p = u.rest ||= [e[12] + this.O[0], e[13] + this.O[1], e[14] + this.O[2]]; return self.value.set(p[0], p[1], p[2], 1) })
     const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.magFilter = THREE.LinearFilter; blank.minFilter = THREE.LinearMipmapLinearFilter; blank.needsUpdate = true; const own = texture(blank).onObjectUpdate(({ object: o }, self) => o.userData.sheet || self.value) // a poster brings its own picture (game/sheets.js)
     this.makeMaterial = (positionNode, opts = {}) => {
-      const inv = context({ invariant: true }), make = frag => { const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode; m.fragmentNode = frag; m.contextNode = inv; return m } // invariant: all of them must land on exactly the same depth
-      const args = { state0, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, shade: sm, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: opts.own ? own : at, Ats: sampler(opts.own ? own : at), wp: positionWorld, ap: varying(select(rest.w.greaterThan(.5), positionGeometry.add(rest.xyz), positionWorld.add(state.element(19).xyz))), nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
-      const m = make(plain(args)); m.full = make(full(args)); m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; if (!positionNode && !opts.own) m.calm = m.full.calm = m.depthOnly.calm = true; return m
+      const ap = select(rest.w.greaterThan(.5), positionGeometry.add(rest.xyz), positionWorld.add(state.element(19).xyz)); const inv = context({ invariant: true }), make = frag => { const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode; m.fragmentNode = frag; m.contextNode = inv; return m } // invariant: all of them must land on exactly the same depth
+      const args = { state0, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, shade: sm, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: opts.own ? own : at, Ats: sampler(opts.own ? own : at), wp: positionWorld, ap: varying(ap), fld: varying(field({ N: n3, S: sampler(n3), p: ap })), nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
+      const m = make((positionNode ? full : plain)(args)); m.full = positionNode ? m : make(full(args)); /* what moves by a shader of its own is small: all of it takes the big one, or each kind of animal would need two to be made ready */ m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; m.full.of = m.depthOnly.of = m; if (!positionNode && !opts.own) m.calm = m.full.calm = m.depthOnly.calm = true; return m
     }
     this.mat = this.makeMaterial(); this.paper = this.makeMaterial(null, { own: 1 })
     this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending; this.shadowMat.calm = true
     const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.rt = rt(8, 8, { depthBuffer: true, samples: t.msaa, storeMultisampledColorBuffer: false, storeMultisampledDepthBuffer: false }); /* only the finished pixels are kept: sending all four samples of each to memory is what costs a phone most */ if (!t.msaa) this.rt.depthTexture = new THREE.DepthTexture(8, 8, THREE.FloatType); this.b1 = rt(4, 4); this.b1b = rt(4, 4); this.b2 = rt(2, 2); this.b2b = rt(2, 2)
-    const hdrFn = wgsl(HDR), quad = (code, args, inc = []) => { const m = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(code, [hdrFn, ...inc])(args); m.depthTest = m.depthWrite = false; return new THREE.QuadMesh(m) }
+    const hdrFn = wgsl(HDR), quad = (code, args, inc = []) => { const m = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(code, [hdrFn, ...inc])(args); m.depthTest = m.depthWrite = false; m.now = true; return new THREE.QuadMesh(m) }
     const T = x => texture(x.texture), s0 = T(this.rt), v = (x, y) => new THREE.Vector2(x, y), UV = uv(); const U2 = (x, y) => vec4(x, y, 0, 0).xy
     this.qDown1 = quad(DOWN, { t: s0, s: sampler(s0), uv: UV, k: float(1) }); const b1 = T(this.b1), b1b = T(this.b1b), b2 = T(this.b2), b2b = T(this.b2b)
     this.qH1 = quad(BLUR, { t: b1, s: sampler(b1), uv: UV, d: U2(1, 0) }); this.qV1 = quad(BLUR, { t: b1b, s: sampler(b1b), uv: UV, d: U2(0, 1) }); this.qDown2 = quad(DOWN, { t: b1, s: sampler(b1), uv: UV, k: float(0) }); this.qH2 = quad(BLUR, { t: b2, s: sampler(b2), uv: UV, d: U2(1, 0) }); this.qV2 = quad(BLUR, { t: b2b, s: sampler(b2b), uv: UV, d: U2(0, 1) })

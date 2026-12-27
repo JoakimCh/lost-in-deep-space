@@ -3,7 +3,7 @@ const g = G.game; G.ui.tt.classList.add('hide'); g.paused = false; g.save.safe =
 const med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(1), busy = () => G.w.pending.size || G.w.finished.length || G.w.todo.length || G.w.cold.length || G.w.going
 window.idle = () => __T.dev.queue.onSubmittedWorkDone(); window.size = s => { G.R.scale = s; G.R.resize() }; window.full = G.R.scale
 window.run = async n => { for (let i = 0; i < n; i++) { g.fade = g.fadeTo = 0; G.frame(.016); if (i % 2) await idle(); await new Promise(r => setTimeout(r)) } }
-await run(20); const home = [G.w.cur.cx, G.w.cur.cy, G.w.cur.cz].map((v, i) => i === 1 ? v : Math.floor(v / 12))
+await run(20); const home = [0, 25, 2] // always the same part of the ship, wherever the saved game is
 // in the room, or for a corridor at one end of the longest one near, looking along it. Always the same place in the same ship
 window.at = s => { const d = window.LONG, a = window.AX, p = [d.org[0] + d.size[0] / 2, d.org[1], d.org[2] + d.size[2] / 2]; p[a] = d.org[a] + s; G.pl.p = p; G.pl.v = [0, 0, 0]; G.pl.yaw = a ? Math.PI : -Math.PI / 2; G.pl.pitch = 0 }
 window.goto = async (k, lamp) => { const r = await G.find(k, home); if (!r) return 'none'; size(full * .4); g.goto(r); g.paused = false; for (let i = 0; i < 70 && (G.w.cur?.id !== r.id || busy() || i < 12); i++) await run(3)
