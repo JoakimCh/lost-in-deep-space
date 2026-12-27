@@ -134,6 +134,15 @@ So about .7 ms is thinking, and a worker would keep part of that for messages. L
 **Drawing them was the cost.** A kind was drawn whole as soon as one of it might be in view. Now each animal is tested by itself (`World.inSight`): on the walk 27,200 -> 7,700 triangles of animals a picture on the old preset, 74,000 -> 15,000 on Laptop, no dot different.
 On the tablet's walk: 26.1 -> 24.5 ms a picture, but luck alone does that in 17% of cases, so it is likely and not proven. On the computer no difference in time.
 
+**The flashlight's shadow** drew everything in its cone in every room in view, also what the walls round a doorway hide. It now follows the doorways (`World.through`): 30 to 50% fewer triangles in that pass, same shadows.
+
+| Tablet, old preset, five walks each | ms a picture | luck alone |
+|---|---|---|
+| Soft shadows (512): doorways followed, against everything drawn | 26.6 against 27.6 | 17%, likely but not proven |
+| Soft shadows on, against none | 27.0 against 24.3 | 2%, real |
+
+So they still cost about 2.6 ms there (37 instead of 41 pictures a second, and 13 instead of 8 late pictures a walk): the old preset stays without them. On the computer the change gained 0 to .4 ms.
+
 **WASM (Indy) against JavaScript**, in Node on the computer, `tools/indy/bench.mjs`: the function that feels for surfaces (`touch`) takes .60 to .63 of the time, with identical answers, both fully optimized, order swapped every round, six fresh starts. SIMD for the box tests added nothing. But that function is .3 ms of a picture on the tablet, so it would save .1. Building rooms (19 ms each, in workers) is spread thinly: no function over 10%, all shape helpers together a third. WASM pays for something new and heavy that stays inside one function, not here.
 
 ## Tricks for 3D models, not tried yet
