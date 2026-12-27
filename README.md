@@ -30,11 +30,24 @@ The engine is our own, on top of Three.js, and most of the work goes into one qu
 
 - **Light comes from lamps.** Every bright spot has a lamp, a candle or a screen behind it. The light bounces off walls and floors and takes their colour with it, hangs in the haze, and spills through a door when you open it. Your eyes need a moment to get used to the dark.
 - **You hear the room you are in.** On entering, the game feels out how big the room is and what it is made of. Tiles ring, carpets and beds swallow the sound, and a shut door dulls what is behind it. Your steps sound like the floor you walk on.
-- **Decay has a cause.** Moss grows where the water is: under a leak, along a flood line, up from a damp floor. Rust runs down below a dripping pipe, wood rots where it is wet, and dry rooms stay dry. Walls, floors and furniture in one place tell the same story.
+- **Decay has a cause.** Moss, rust and rot follow the water. [How that works](#moss-rust-and-rot).
 - **Water finds its level.** Open a watertight door and two flooded sections even out. Swim and dive, come out wet, and you freeze until you are dry.
 - **Things can be used, moved and broken.** Drawers slide, taps run, lamps smash, and window panes crack before they shatter. What you broke is still broken when you come back.
 - **Animals walk on what is there.** Cockroaches, spiders and welding robots feel for the surface under each foot, over pipes and round corners. Rats run for their holes.
 - **You have a body.** Hunger, thirst, cold, sleep, illness and drink follow from what you did, and death is final.
+
+### Moss, rust and rot
+
+The ship has been left alone for more than a century, and it looks different everywhere because of what happened there, not because of a texture somebody picked. Every damp, overgrown room gets its own map of where the water is, and everything in it ages by that one map:
+
+- **Water comes from somewhere.** It rises from the floor, seeps from the ceiling, creeps along the walls or spreads from one spot. Leaks and burst pipes add their own.
+- **Moss** is thickest at the source and thins out from there. It carries on from floor to wall to ceiling without a seam. Close to a jet of hot steam it gives up.
+- **Rust** takes the steel under a leak and runs down the wall below it. Dry corners keep more of their paint.
+- **Rot** takes the wood that stays wet. Paper turns yellow and spotted with mould.
+- **Floods leave a line.** Deep water has turned everything green. In shallow water the growth thins out as it climbs the wall. Where the flood is recent there is only a thin band, with rust above it.
+- **Things age with their room.** A desk, a lamp or an air duct in an overgrown room does not stay spotless, but each material ages in its own way: moss finds little hold on glazed tiles, and bare steel rusts instead of growing over.
+
+It is worked out when a room is built, so it costs next to nothing while you walk around, even on a phone.
 
 ## Controls
 
