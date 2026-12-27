@@ -173,3 +173,10 @@ Triangles went down a little (4.13 to 4.11 million in five sections). Tablet, te
 - A gap or an unlit edge thinner than a dot does not get fainter with distance, as a line in a texture does: it breaks up into black dashes. Give joints a soft, sloping edge (3 cm at 320 dots across) whose colour is darkened in the corners of the mesh. No cost that could be measured on the old tablet (five walks each, .9 ms apart, luck alone does that in 40% of cases).
 - Finding them: turn by a third of a dot at a time and look for dots that go dark, light and dark again (`npm run phone -- shimmer`).
 - Two builds with the same shader and .05% more triangles came out 1.6 ms apart, with "1% by luck": small differences between builds are furniture on the way, not speed. Repeat with another pair before believing them.
+
+## Moss, rust and rot by place (build 259)
+How damp each spot is, is worked out once per room in the worker and painted into the corners of the finished mesh; the surface shader has nothing more to do. Old tablet, preset Old, build 258 against 259:
+
+- Building the 40 rooms of a damp section, one at a time, two runs each: 69 and 80 ms a room before, 63 and 63 now. Runs of one build differ more than that, so: no difference. On the computer it is 13% more (55 -> 62 ms).
+- A walk through a damp corridor with rooms loading on the way as in the real game (`duel ... --live --sec 3,22,2 --steps 1100`, five walks each): 25.9 -> 25.5 ms a picture (luck alone: 64%), 9.8 -> 11.6 pictures over 50 ms a walk out of 1100 (68%). The longest picture of a walk was 61 to 88 ms before, 58 to 104 now: too few to say anything.
+- About 30 rooms arrive during such a walk, half of them within .12 to .16 s of being asked for, the slowest after .4 to .5 s, in both builds. The nearest one was still 2.8 m away when it stood there.
