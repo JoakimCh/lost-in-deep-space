@@ -3,7 +3,7 @@
 import { pose } from '../render/poses.js'
 import * as THREE from 'three/webgpu'
 import { M } from '../ship/geo.js'
-import { hash, hashf } from '../ship/core.js'
+import { hash, hashf, FLAME } from '../ship/core.js'
 import { toGeometry } from './world.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
@@ -75,7 +75,7 @@ export class Parts {
   leaf(d, i, q) { const v = new THREE.Vector3(...q.at.map((x, k) => x - q.p[k])), a = q.open ? 0 : q.to; v.applyAxisAngle(new THREE.Vector3(...q.ax).normalize(), a); if (q.open && q.at) v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -q.to); return [d.org[0] + q.p[0] + v.x, d.org[1] + q.p[1] + v.y, d.org[2] + q.p[2] + v.z] }
   // The big lamps of a room and the glass that belongs to each. Small lights on machines stay as they are
   fittings(d) {
-    return d.fix ||= d.lampsW.filter(l => l.r >= 4 && l.s && !l.own).map(l => { const F = d.frag, fr = []; for (let k = 0; k < F.length; k += W) if (F[k] === M.LAMP && Math.max(F[k + 8] - F[k + 5], F[k + 9] - F[k + 6], F[k + 10] - F[k + 7]) > .07 && Math.hypot(...[0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2 + d.org[i] - l.p[i])) < .85) fr.push(k); return { l, s: l.s, fr, keep: null } })
+    return d.fix ||= d.lampsW.filter(l => l.s !== FLAME && l.r >= 4 && l.s && !l.own).map(l => { const F = d.frag, fr = []; for (let k = 0; k < F.length; k += W) if (F[k] === M.LAMP && Math.max(F[k + 8] - F[k + 5], F[k + 9] - F[k + 6], F[k + 10] - F[k + 7]) > .07 && Math.hypot(...[0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2 + d.org[i] - l.p[i])) < .85) fr.push(k); return { l, s: l.s, fr, keep: null } })
   }
   light(d, on) {
     const X = this.fittings(d), D = this.game.save.dark ||= {}; if (on) delete D[d.id]; else D[d.id] ??= this.game.save.hours; for (const x of X) this.glass(d, x, on)

@@ -71,9 +71,11 @@ export function field(x, y, z) {
 }
 export const growthAt = (x, y, z) => sstep(.40, .68, noise3(x / 22, y / 9, z / 22, 0) * .62 + noise3(x / 6, y / 5, z / 6, 0) * .38) // the first of them alone, for whoever asks thousands of times
 export const rustAt = (x, y, z) => sstep(.25, .75, noise3(x / 22, y / 9, z / 22, 1) * .62 + noise3(x / 6, y / 5, z / 6, 1) * .38)
-// Lamp flicker, mirrored in WGSL. seed 0: dead, 1: steady, >1: flickering.
+// Lamp flicker, mirrored in WGSL (all but the flame). seed 0: dead, 1: steady, >1: flickering.
+export const FLAME = 60 // a candle or a fire: it breathes a little, needs no power, and no switch turns it off
 export function flick(s, t) {
   if (s < .5) return 0
   if (s < 1.5) return 1
+  if (s === FLAME) return .92 + .05 * Math.sin(t * 5.3) * Math.sin(t * 3.1 + 1) + .03 * Math.sin(t * 9.7 + 2) * Math.sin(t * 1.3)
   return .06 + .94 * sstep(-.2, .1, Math.sin(t * 7.3 + s) * Math.sin(t * 3.1 + s * 1.7) + .55 * Math.sin(t * .47 + s * 2.3) + .3)
 }

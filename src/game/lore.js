@@ -68,8 +68,8 @@ export const DRAWINGS = [
 // Things to look at in the rooms that do not belong. Read in order, then around again.
 export const LOOKS = {
   gunboard: ['An outline is painted for every gun, so that anyone could see at a glance which were out. Nearly all of them are out.', 'The ones that still hang here have no firing pin. The red tags say WAITING FOR PARTS.', 'Somebody has dusted the board, but not the guns.'],
-  tramdrive: ['A lever with a wooden knob, worn to the shape of one hand. It moves a little by itself when the car does.', 'Two dials. One is for speed. Nobody has labelled the other.', 'There is a hook here for a coat, and a paler patch on the wall where a coat has hung.'],
-  tramseat: ['Slatted wood, polished by a very great many people looking the same way.', 'You sit down. From here you see what the bench was put here for.'],
+  tramdrive: ['No lever, no wheel. A pane of dark glass that wakes when you lean over it, and shows you a line with a dot on it.', 'It has never needed anybody. There is a shallow dent in the edge of the desk all the same, where people have leaned to look out.', 'Somebody has written “good girl” on the glass with a finger. It only shows from the side.'],
+  tramseat: ['The shell is one piece, wall and seat together. The cloth is worn pale in the shape of a very great many people looking the same way.', 'You sit down. From here you see what the seat was put here for.'],
   globe: ['The paint has been rubbed off one small patch of coast by many fingers. Everybody pointed at the same place.', 'You give it a push. It still turns, and it takes its time stopping.', 'On the foot, in a child’s hand: WE ARE NOT ON THIS ONE.'],
   boat: ['A boat, with a name painted on it: SOMEDAY. The oars have never been wet.', 'You knock on the hull. It gives back a wide, patient sound.', 'Somebody comes and oils the rowlocks. The oil is not old.'],
   skis: ['Forty pairs, waxed every winter, by a calendar that has never had a winter in it.', 'There is a manual. Page one: SNOW IS WATER THAT HAS DECIDED TO WAIT.', 'One pair is worn along the edges. There is nowhere on board to have done that.'],

@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [264, 'The tram', 'New inside and narrower, with thirty seats: smooth white walls, two bands of light along the ceiling, dark glass with the line drawn in light, and a desk with live screens at both ends'],
+  [264, 'Candles', 'A candle lights its corner, not the whole room, and its light breathes instead of jumping. It burns without power too'],
+  [264, 'The great hall', 'Pipes and vines out in the Hollow no longer show twice for a moment while you move'],
   [263, 'Seen from afar', 'A lookout at the end of a long corridor shows the light of the great hall, no longer a black hole. Air ducts rust where the room round them does'],
   [263, 'Glass and rats', 'The lids of the suspension pods have real glass, with dust on it and lamps mirrored in it. Rats find their way into their holes, also in corners'],
   [263, 'Nothing stays new in a damp room', 'Desks, cups and papers in overgrown rooms take moss, rot and mould like the walls round them, and the wide plank above wooden doors is now weathered boards'],

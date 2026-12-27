@@ -2,7 +2,7 @@
 import { glassMat } from '../render/glass.js'
 import * as THREE from 'three/webgpu'
 import { needle } from '../ship/cab.js'
-import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng } from '../ship/core.js'
+import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng, FLAME } from '../ship/core.js'
 import { Geo, M, rareOf, boxesOf, BLOCK, FINE } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
@@ -185,7 +185,7 @@ export class World {
   beyond(p) {
     const L = [], near = new Set(this.R.lamps.slice(0, this.R.lamps.near)), E = 21, P = this.R.env.power, T = this.R.time % 3600
     for (const id of this.visible) { const d = this.rooms.get(id); if (!d || Math.max(d.hi[0] - p[0], p[0] - d.lo[0], d.hi[2] - p[2], p[2] - d.lo[2]) < E) continue
-      const [W, H, D] = d.size, ax = D > W ? 2 : 0, girth = 2 * ((ax ? W : D) + H), sky = d.room.type === 'overlook' || d.room.type === 'station' ? .4 : 0, at = v => { const c = this.R.env.sky.map(q => q * sky); for (const l of d.lampsW) { if (l.sense && !l.s || l.idle) continue; const k = flick(l.s, T) * (l.c[1] > l.c[0] * 2 ? 1 : P) * (l.r > 5 ? 3.2 : 1.1) * 12.57 / girth * Math.exp(-Math.abs(l.p[ax] - v) / SPREAD) / SPREAD / 2 * (near.has(l) ? .3 : .9); for (let j = 0; j < 3; j++) c[j] += l.c[j] * k } return c }
+      const [W, H, D] = d.size, ax = D > W ? 2 : 0, girth = 2 * ((ax ? W : D) + H), sky = d.room.type === 'overlook' || d.room.type === 'station' ? .4 : 0, at = v => { const c = this.R.env.sky.map(q => q * sky); for (const l of d.lampsW) { if (l.sense && !l.s || l.idle) continue; const k = flick(l.s, T) * (l.c[1] > l.c[0] * 2 || l.s === FLAME ? 1 : P) * (l.r > 5 ? 3.2 : 1.1) * 12.57 / girth * Math.exp(-Math.abs(l.p[ax] - v) / SPREAD) / SPREAD / 2 * (near.has(l) ? .3 : .9); for (let j = 0; j < 3; j++) c[j] += l.c[j] * k } return c }
       const add = (a, b) => { const lo = [...d.lo], hi = [...d.hi]; lo[ax] = Math.max(lo[ax], a); hi[ax] = Math.min(hi[ax], b); if (hi[ax] > lo[ax]) L.push({ lo, hi, ax, c0: at(lo[ax]), c1: at(hi[ax]), q: Math.min(Math.abs(lo[ax] - p[ax]), Math.abs(hi[ax] - p[ax])) }) }
       if (Math.max(d.hi[2 - ax] - p[2 - ax], p[2 - ax] - d.lo[2 - ax]) > E) add(-1e9, 1e9); else { add(-1e9, p[ax] - E); add(p[ax] + E, 1e9) } }
     this.R.beyond = L.sort((a, b) => a.q - b.q).slice(0, 8)
@@ -207,8 +207,8 @@ export class World {
   // Does more light than `least` from the other lamps of the room arrive at l? The same falloff as in uber(), and nothing standing in between
   reaches(d, l, least) {
     let sum = 0; for (const o of d.lampsW) {
-      if (o === l || o.strip || o.moving || !o.s || o.s >= 1.5) continue; const v = [0, 1, 2].map(i => o.p[i] - l.p[i]), d2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], w = 1 - d2 * d2 / o.r ** 4; if (w <= 0) continue
-      const e = (o.c[0] * .3 + o.c[1] * .6 + o.c[2] * .1) * (o.c[1] > o.c[0] * 2 ? 1 : this.R.env.power) * (o.r > 5 ? 3.2 : 1.1) * w * w / (d2 + .12); if (e < .01) continue
+      if (o === l || o.strip || o.moving || !o.s || o.s >= 1.5 && o.s !== FLAME) continue; const v = [0, 1, 2].map(i => o.p[i] - l.p[i]), d2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], w = 1 - d2 * d2 / o.r ** 4; if (w <= 0) continue
+      const e = (o.c[0] * .3 + o.c[1] * .6 + o.c[2] * .1) * (o.c[1] > o.c[0] * 2 || o.s === FLAME ? 1 : this.R.env.power) * (o.r > 5 ? 3.2 : 1.1) * w * w / (d2 + .12); if (e < .01) continue
       const n = Math.sqrt(d2); if (n > .5 && this.ray(l.p, v.map(q => q / n), n - .35)[1]) continue; if ((sum += e) > least) return true
     } return false
   }
@@ -218,7 +218,7 @@ export class World {
       if (fresh || !v) l.f = 0; const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30 || l.sense && !l.s) { l.f = 0; l.show = false; continue }
       if (l.strip) { if (fresh || !(l.next > T && l.next < T + 1)) { l.next = T + .4 + Math.random() * .2; l.idle = this.reaches(d, l, l.idle ? .1 : .15) } if (l.idle && (!l.f || !v)) { l.f = 0; l.show = false; continue } } // a line of light in a wall is only worth a lamp where little other light reaches it. Asked twice a second
       const was = l.show; l.show = v && this.shows(l, rect); if (l.show) l.last = T; l.now = fresh || l.show && !was && !l.f; const away = l.idle || !l.show && T - (l.last ?? -99) > HOLD
-      l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4 - (l.sense && c ? 40 : 0); l.v = v; l.away = away; l.i = flick(l.s, T % 3600) * (l.c[1] > l.c[0] * 2 ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
+      l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4 - (l.sense && c ? 40 : 0); l.v = v; l.away = away; l.i = flick(l.s, T % 3600) * (l.c[1] > l.c[0] * 2 || l.s === FLAME ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
     const k = (a, b) => a.k - b.k, stay = l => l.k - (l.f ? l.r > SOFT ? 2.5 : 1.5 : 0), near1 = (a, b) => stay(a) - stay(b), lit = L.filter(l => l.v && l.s)
     const big = lit.filter(l => l.r > SOFT && !l.away).sort(near1).slice(0, t.lamps), small = lit.filter(l => l.r <= SOFT && !l.away && l.k < t.reach).sort(near1), keep = Math.min(big.length, Math.ceil(t.all * .4)), pick = new Set([...big.slice(0, keep), ...[...big.slice(keep), ...small].sort(near1).slice(0, t.all - keep)])
     const A = big.filter(l => pick.has(l)), want = new Set(small.filter(l => pick.has(l))), n = want.size; for (const l of L) if (l.r > SOFT) l.f = 0; for (const l of A) l.f = l.w = 1 // ceiling lamps are on or off

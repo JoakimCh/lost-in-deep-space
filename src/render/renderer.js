@@ -31,7 +31,7 @@ export const FINAL = `fn fin(t: texture_2d<f32>, s: sampler, b1: texture_2d<f32>
     let lo = min(a.rgb, min(min(n1, n2), min(n3, n4))); let hi = max(a.rgb, max(max(n1, n2), max(n3, n4))); c = hdr(clamp(c + (a.rgb - (n1 + n2 + n3 + n4) * .25) * .9, lo, hi)); /*soft*/ }
   let g12 = gl(12); let g13 = gl(13); let g14 = gl(14); let time = gl(0).w;
   let mist = gl(18).w; if (a.a < .999 && (g14.x > .5 || mist > 0.)) { let e = uv * 2. - 1.; let d = normalize(gl(18).xyz + gl(16).xyz * e.x - gl(17).xyz * e.y); let cam = gl(0).xyz;
-    var far = vec3f(0.); if (g14.x > .5 && g14.y > .5 && mist < 1.) { far = recall(f0, s, cam - g12.xyz, d, g14.z, time, g14.w); if (g13.w < 1.) { far = mix(recall(f1, s, cam - g13.xyz, d, g14.z, time, g14.w), far, g13.w); }
+    var far = vec3f(0.); if (g14.x > .5 && g14.y > .5 && mist < 1.) { let fa = recall(f0, s, cam - g12.xyz, d, g14.z, time, g14.w); far = fa.rgb; if (g13.w < 1.) { let fb = recall(f1, s, cam - g13.xyz, d, g14.z, time, g14.w); let same = smoothstep(.3, .1, abs(log((fa.a + .1) / (fb.a + .1)))); far = mix(fb.rgb, fa.rgb, mix(step(.5, g13.w), g13.w, same)); } // from one painting to the next: softly where both show the same thing, in one step where one has a near edge and the other what is behind it, or he sees it twice
       let g23 = gl(23); if (g23.w > 0.) { var q: vec4f; if (g12.w > .5) { q = narrow(f0, s, d, g14.z, time, g14.w, g23); } else { q = narrow(f1, s, d, g14.z, time, g14.w, g23); } far = mix(far, q.rgb, q.a); } }
     far = mix(far, vec3f(${HOLLOW}), mist); let g15 = gl(15); if (g15.w > 0.) { let L = g15.xyz - cam; let ld = length(L); let x = dot(d, L / ld); far += vec3f(1., .85, .6) * g15.w * (smoothstep(.0000022, 0., 1. - x) * 9. + exp(-(1. - x) * 90000.) * .8); } // a light. moving.
     let fg = textureSampleLevel(fog, fs, vec3f(uv, .97), 0.); c = mix(far * mix(fg.a, 1., .35) + fg.rgb * .4, c, a.a); }
@@ -52,20 +52,22 @@ fn soft(f: texture_2d<f32>, s: sampler, e: vec2f, n: vec2f) -> vec3f { // cubic 
   return (textureSampleLevel(f, s, a, 0.).rgb * g0.x + textureSampleLevel(f, s, vec2f(b.x, a.y), 0.).rgb * g1.x) * g0.y + (textureSampleLevel(f, s, vec2f(a.x, b.y), 0.).rgb * g0.x + textureSampleLevel(f, s, b, 0.).rgb * g1.x) * g1.y; }
 fn narrow(f: texture_2d<f32>, s: sampler, d: vec3f, hemi: f32, time: f32, mode: f32, w: vec4f) -> vec4f { // the small piece a telescope is pointed at, and how much of it to believe. It was painted from right here
   let n = vec2f(textureDimensions(f)); let e = (octE(d, hemi) - w.xy) * w.z + .5; let q = abs(e - .5); var c = soft(f, s, e, n); if (mode > .5) { c += (stars(d) + nearStars(d, time)) * step(5e4, textureLoad(f, vec2i(clamp(e, vec2f(0.), vec2f(.999)) * n), 0).a); } return vec4f(c, smoothstep(.5, .4, max(q.x, q.y)) * w.w); }
-fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time: f32, mode: f32) -> vec3f {
+fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time: f32, mode: f32) -> vec4f { // and how far away that is
   // The picture was painted from a spot "off" away from here. Follow the line of sight outwards through its stored distances, in even steps across the picture, to the first
   // thing it really meets. Where it only slips behind the edge of something near, go on: that is a place the painter could not see, filled with what lies furthest back.
-  if (hemi != 0. && d.z * hemi < .0) { return vec3f(0.); } let n = vec2f(textureDimensions(f)); var v = d; let l = length(off);
+  if (hemi != 0. && d.z * hemi < .0) { return vec4f(0.); } let n = vec2f(textureDimensions(f)); var v = d; let l = length(off);
   if (l > .04) { // octE does not mind how long its vector is, so nothing is normalized on the way
-    let top = vec2i(n) - 1; let N = i32(clamp(l * 9., 4., 9.)); let dv = 1. / (6. * f32(N)); var iv = 1. / 6.; var deep = 0.; var q = d;
+    let top = vec2i(n) - 1; let N = i32(clamp(l * 9., 4., 9.)); let dv = 1. / (6. * f32(N)); var iv = 1. / 6.; var deep = 0.; var far = 0.; var q = d; var edge = d; var hid = false; var cut = false;
     for (var i = 0; i < N; i++) { iv = max(iv - dv, 2e-5); q = off * iv + d; let w = textureLoad(f, min(vec2i(octE(q, hemi) * n), top), 0).a; deep = max(deep, w); let g = w * iv;
-      if (dot(q, q) > g * g) { var a = iv + dv; var b = iv; for (var k = 0; k < 3; k++) { let m = (a + b) * .5; q = off * m + d; let e = textureLoad(f, min(vec2i(octE(q, hemi) * n), top), 0).a * m; if (dot(q, q) > e * e) { b = m; } else { a = m; } }
-        q = off * b + d; let r = textureLoad(f, min(vec2i(octE(q, hemi) * n), top), 0).a; if (length(q) / b - r < .4 + r * .12) { deep = -1.; break; } } }
-    if (deep >= 0.) { q = off / min(deep, 5e4) + d; }
-    let e = octE(q, hemi); let c = soft(f, s, e, n); if (mode > .5) { return c + (stars(d) + nearStars(d, time)) * step(5e4, textureLoad(f, min(vec2i(e * n), top), 0).a); } return c;
+      let on = dot(q, q) > g * g; if (on) { var a = iv + dv; var b = iv; for (var k = 0; k < 3; k++) { let m = (a + b) * .5; q = off * m + d; let e = textureLoad(f, min(vec2i(octE(q, hemi) * n), top), 0).a * m; if (dot(q, q) > e * e) { b = m; } else { a = m; } }
+        q = off * b + d; let r = textureLoad(f, min(vec2i(octE(q, hemi) * n), top), 0).a; if (length(q) / b - r < .4 + r * .12) { deep = -1.; far = 1. / b; break; } if (!hid) { edge = off * a + d; cut = true; } } hid = on; }
+    if (deep >= 0.) { far = min(deep, 5e4); q = off / far + d;
+      // what lies there is hidden from the painter by the near thing itself, and looking it up would draw that thing a second time beside the real one: take what is seen just outside its edge, as in a mirror
+      if (cut && textureLoad(f, min(vec2i(octE(q, hemi) * n), top), 0).a < far * .5) { q = edge * 2. - q; if (textureLoad(f, clamp(vec2i(octE(q, hemi) * n), vec2i(0), top), 0).a < far * .5) { q = edge; } } }
+    let e = octE(q, hemi); let c = soft(f, s, e, n); if (mode > .5) { return vec4f(c + (stars(d) + nearStars(d, time)) * step(5e4, textureLoad(f, min(vec2i(e * n), top), 0).a), far); } return vec4f(c, far);
   }
   var t = textureLoad(f, vec2i(octE(v, hemi) * n), 0).a; for (var i = 0; i < 3; i++) { v = normalize(off + d * min(t, 5e4)); t = textureLoad(f, clamp(vec2i(octE(v, hemi) * n), vec2i(0), vec2i(n) - 1), 0).a; }
-  let e = octE(v, hemi); let c = soft(f, s, e, n); if (mode > .5) { return c + (stars(d) + nearStars(d, time)) * step(5e4, t); } return c; }`
+  let e = octE(v, hemi); let c = soft(f, s, e, n); if (mode > .5) { return vec4f(c + (stars(d) + nearStars(d, time)) * step(5e4, t), t); } return vec4f(c, t); }`
 
 // How the scene is drawn, all in one pass. First only the depth of everything solid: a room is one mesh in no particular order, and the surface shader
 // is nearly all the work there is, so it must not run for what ends up behind something else. Then everything, plain; then the few rare surfaces once more, in full.

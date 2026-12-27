@@ -12,10 +12,10 @@ import { toGeometry } from './world.js'
 import { cap } from './dev.js'
 const GLASS = `fn pane(p: vec3f, cam: vec3f, n: vec3f, u: vec2f, on: f32) -> vec4f {
   let V = normalize(p - cam); let c = abs(dot(V, n)); let fr = .04 + .96 * pow(1. - c, 5.); let R = reflect(V, n); var l = 0.;
-  if (R.y > .02) { let h = p + R * ((2.54 - p.y) / R.y); l = smoothstep(.13, .05, abs(h.z - 2.15)) * step(3.1, h.x) * step(h.x, 16.9) * (1. - step(9.2, h.x) * step(h.x, 10.8)); }
+  if (R.y > .02) { let h = p + R * ((2.54 - p.y) / R.y); l = smoothstep(.07, .025, abs(abs(h.z - 2.54) - .57)) * step(2.62, h.x) * step(h.x, 17.38); }
   let q = p.xy + p.zy; let s = fract(sin(dot(floor(q * vec2f(260., 90.)), vec2f(12.99, 78.2))) * 43758.5); let e = min(min(u.x, 1. - u.x) * 6., min(u.y * 3., (1. - u.y) * 9.));
   let grime = smoothstep(1., 0., e) * (.42 + .05 * s) + .01 * s; let run = smoothstep(.93, 1., fract(sin(floor(q.x * 34.) * 12.99) * 43758.5)) * .1 * u.y; let a = clamp(fr * .55 + grime * .4 + run, 0., .9);
-  return vec4f(vec3f(1., .86, .62) * l * fr * 1.6 * on + vec3f(.05, .05, .042) * (grime + run) * (.15 + on), a); }`
+  return vec4f(vec3f(.92, 1., .97) * l * fr * 1.6 * on + vec3f(.05, .05, .042) * (grime + run) * (.15 + on), a); }`
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) }
 const LINES = ['A voice, warm and slightly worn: "Please hold on. The car leans here. It always has."', '"On the hollow side you can see the gardens. If you cannot see the gardens, please look down."', '"This seat may be needed by somebody more tired than you."', '"The line is one hundred and eleven years older than its conductor. Both are in good health."', '"Passengers are reminded that waving is free."', '"Mind your hat at the footbridge."', 'The voice begins to say something, and only breathes. Then: "Thank you."', '"If you have left something on a tram, it is still there."', '"We are running on time." It does not say whose.', '"There is no smoking, and no hurry."']
 export class Trams {

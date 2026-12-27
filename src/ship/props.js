@@ -378,7 +378,7 @@ export const PROPS = {
     for (let i = 0; i < 3; i++) { g.set(PAPER, [.9, .85, .7], { ex: i }).push().move(-.6 + i * .24, .1 + i * .003, .95 + i * .03).rotY(r.r(-.6, .6)); g.box(0, 0, 0, .15, .012, .21, .002); g.pop() } c.use('bed', [0, .4, .5])
   },
   camp(c) { // a crate, a candle, supper for one
-    const { g, r } = c; crate(c, 0, 0, .42, .9, .42, .6, 'wood'); g.hit(0, .21, .42, .9, .42, .6); g.set(CERAMIC, [1.1, 1, .75], { rust: 0 }).cyl([.22, .42, .35], [.22, .53, .35], .03, .027, 10).cyl([.33, .42, .3], [.33, .47, .3], .025, .022, 10); g.set(LAMP, [1, .55, .2], { ex: 1 }).blob(.22, .56, .35, .008, .022, .008, 7, 0).blob(.33, .5, .3, .007, .018, .007, 7, 0); c.lamp([.24, .72, .5], [1.6, .82, .3], 60, 6.5)
+    const { g, r } = c; crate(c, 0, 0, .42, .9, .42, .6, 'wood'); g.hit(0, .21, .42, .9, .42, .6); g.set(CERAMIC, [1.1, 1, .75], { rust: 0 }).cyl([.22, .42, .35], [.22, .53, .35], .03, .027, 10).cyl([.33, .42, .3], [.33, .47, .3], .025, .022, 10); g.set(LAMP, [1, .55, .2], { ex: 1 }).blob(.22, .56, .35, .008, .022, .008, 7, 0).blob(.33, .5, .3, .007, .018, .007, 7, 0); c.lamp([.24, .72, .5], [.8, .4, .14], 60, 5)
     g.set(STEEL, [1.3, 1.2, 1], { rust: .3 }); for (let i = 0; i < 9; i++) { const x = -.95 + (i % 3) * .12 - (i > 5 ? .02 : 0), y = Math.floor(i / 3) * .11; g.cyl([x, y, .25 + (i % 2) * .02], [x, y + .105, .25 + (i % 2) * .02], .046, .046, 12) } g.set(CERAMIC, [.85, .9, .95], { rust: 0 }).cyl([-.12, .42, .42], [-.12, .5, .42], .036, .04, 14); c.use('den', [.05, .5, .55]); c.surf([-.28, .43, .5]); c.surf([.8, .01, .5]); c.surf([-.7, .01, .75])
   },
   drawings(c) { // pinned up with tape
@@ -400,7 +400,7 @@ export const PROPS = {
   candles(c) { // an altar of small lights, tended or not
     const { g, r } = c, on = r.chance(.6); g.set(M.TIMBER, [1.32, 1.16, 0.96], { rust: .4 }).slab(-1.1, 0, .08, 1.1, .95, .6, .03); g.set(FABRIC, [.5, .1, .08], { rust: 0 }).slab(-.5, .93, .06, .5, .965, .63, .01); g.hit(0, .5, .34, 2.2, 1, .55)
     g.set(STEEL, [2.2, 1.6, .7], { rust: .2 }); const ring = []; for (let i = 0; i <= 26; i++) ring.push([Math.cos(i * .2417) * .5, 1.85 + Math.sin(i * .2417) * .5, .05]); g.tube(ring, .025, 8); g.cyl([0, 1.2, .05], [0, 2.5, .05], .018, .018, 8)
-    for (let i = 0; i < 13; i++) { const x = -.95 + i * .158, h = r.r(.04, .17), z = r.r(.2, .5); g.set(CERAMIC, [1.1, 1, .75], { rust: 0 }).cyl([x, .96, z], [x, .96 + h, z], .024, .022, 9); if (on && r.chance(.55)) g.set(LAMP, [1, .55, .2], { ex: 1 }).blob(x, .98 + h, z, .007, .018, .007, 6, 0) } if (on) c.lamp([0, 1.35, .5], [1, .5, .18], 60, 6.5); c.surf([.7, .97, .3])
+    for (let i = 0; i < 13; i++) { const x = -.95 + i * .158, h = r.r(.04, .17), z = r.r(.2, .5); g.set(CERAMIC, [1.1, 1, .75], { rust: 0 }).cyl([x, .96, z], [x, .96 + h, z], .024, .022, 9); if (on && r.chance(.55)) g.set(LAMP, [1, .55, .2], { ex: 1 }).blob(x, .98 + h, z, .007, .018, .007, 6, 0) } if (on) c.lamp([0, 1.35, .5], [1.3, .65, .23], 60, 5); c.surf([.7, .97, .3])
   },
   mural(c) { // tally marks: someone was counting
     const { g, r } = c; g.solid = false; for (let k = 0; k < 3; k++) for (let i = 0; i < r.i(4, 9); i++) { const x = -1 + i * .28, y = c.street ? 1.88 - k * .2 : 1.75 - k * .25; if (c.whole && !c.whole(g.pt([x + .06, y, 0]))) continue; for (let j = 0; j < 5; j++) { g.push().move(x + (j < 4 ? j * .04 : .06), y, .012).rotZ(j < 4 ? r.r(-.1, .1) : -1); g.set(PAPER, [.05, .04, .04], { ex: 3, rust: 0, grow: .2 }).box(0, 0, 0, .009, j < 4 ? .15 : .24, .004, .001); g.pop() } } g.solid = true
