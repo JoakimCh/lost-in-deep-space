@@ -29,12 +29,15 @@ export class Arms {
   shape(k) { // made the first time it is held: which finish it has came with the one he found
     if (!GUNS[k].melee) setTimeout(() => this.audio.arm(k), 40)
     const n = (this.game.save.finish ||= {})[k] || 0, mesh = f => { const m = new THREE.Mesh(geoOf(g => { g.low = this.R.t.low; f(g) }), this.R.mat); m.userData.rest = [3, 1, 5]; m.frustumCulled = false; m.visible = false; this.view.add(m); return m }
-    this.m[k] = mesh(g => { gunGeo(k, g, n, 'body'); held(k, g, GUNS[k].melee && 'hand') }); if (GUNS[k].melee) this.fore = mesh(g => held(k, g, 'arm')); if (!GUNS[k].melee) this.mg[k] = mesh(g => magGeo(k, g, n)); if (LEFT[k]) this.lh[k] = mesh(g => left(k, g)); if (GUNS[k].slide || GUNS[k].pull) this.sl[k] = mesh(g => gunGeo(k, g, n, 'slide'))
+    this.m[k] = mesh(g => { gunGeo(k, g, n, 'body'); held(k, g, GUNS[k].melee && 'hand') }); if (GUNS[k].melee) this.fore = mesh(g => held(k, g, 'arm')); if (!GUNS[k].melee) this.mg[k] = mesh(g => magGeo(k, g, n, this.drum(k))); if (LEFT[k]) this.lh[k] = mesh(g => left(k, g)); if (GUNS[k].slide || GUNS[k].pull) this.sl[k] = mesh(g => gunGeo(k, g, n, 'slide'))
   }
   get cur() { return this.game.save.gun }
   owned() { return Object.keys(GUNS).filter(k => this.game.save.mag[k] !== undefined) }
   // Every gun has magazines of its own: what is in his pockets for it is save.inv.r_<gun>
   spare(k) { return this.game.save.inv['r_' + k] || 0 }
+  drum(k) { return k === 'mp7' && this.game.save.inv.drum > 0 }
+  cap(k) { return this.drum(k) ? 50 : GUNS[k].mag }
+  gotDrum() { for (const M of [this.m, this.sl, this.mg, this.lh]) if (M.mp7) { this.view.remove(M.mp7); M.mp7.geometry.dispose(); delete M.mp7 } } // the gun is made again, with the drum in it
   left(k) { return GUNS[k].melee ? 1 : this.game.save.mag[k] + this.spare(k) }
   // Which gun a magazine lying about belongs to: mostly one he carries, so what he finds is of use. The same place gives the same answer while the game runs
   kind(seed) { const o = this.owned().filter(k => !GUNS[k].melee), all = ['beretta', 'beretta', 'colt', 'mac', 'mp7']; return (this.kinds ||= {})[seed] ||= o.length && seed % 100 < 65 ? o[seed % o.length] : all[(seed / 7 | 0) % 5] }
@@ -51,10 +54,10 @@ export class Arms {
   cycle() { const o = this.owned(), b = this.best(); if (!o.length) return this.game.ui.say('Your hands are empty. Security posts kept an armoury, and any workshop may have left a crowbar.'); const now = this.next === undefined ? this.cur : this.next, L = [b, ...[...RANK, 'crowbar'].filter(k => k !== b && this.game.save.mag[k] !== undefined && this.left(k) > 0), null].filter(k => k !== undefined); if (!b && !now) return this.game.ui.say('Every gun you carry is empty.'); this.put(L[(L.indexOf(now || null) + 1) % L.length]) }
   gain(k, seed = 0) { const s = this.game.save; if (s.mag[k] === undefined) { (s.finish ||= {})[k] = seed % LOOK[k].length; for (const M of [this.m, this.sl, this.mg, this.lh]) if (M[k]) { this.view.remove(M[k]); M[k].geometry.dispose(); delete M[k] } } if (GUNS[k].melee) { const had = s.mag[k] !== undefined; if (!had) { s.mag[k] = 1; s.gun = k; this.up = 0; this.hud() } return !had } if (s.mag[k] !== undefined) { this.game.give('r_' + k, this.some(k, seed)); return false } s.mag[k] = GUNS[k].mag; (s.cocked ||= {})[k] = 0; this.fresh = 1; this.act = null; this.re = 0; s.gun = k; this.up = 0; this.hud(); return true }
   reload() {
-    const s = this.game.save, k = this.cur, G = GUNS[k]; if (!G || G.melee || this.re > 0 || this.next !== undefined || s.mag[k] >= G.mag) return; if (!this.spare(k)) { this.audio.dry(); return this.game.ui.say('Nothing left for this one.', 2) }
+    const s = this.game.save, k = this.cur, G = GUNS[k]; if (!G || G.melee || this.re > 0 || this.next !== undefined || s.mag[k] >= this.cap(k)) return; if (!this.spare(k)) { this.audio.dry(); return this.game.ui.say('Nothing left for this one.', 2) }
     // cold, hurt or drunk hands do it badly; steady ones now and then, but never twice running
     const bad = (s.drunk > 40 ? .35 : 0) + (s.warmth < 30 ? .25 : 0) + (s.health < 35 ? .2 : 0), out = !s.cocked?.[k], L = ['twice', 'scrape', 'drop', ...(out ? ['slip'] : [])], how = Math.random() < (this.botch ? bad : bad + .2) ? L[Math.random() * L.length | 0] : 'clean'; this.botch = how !== 'clean'; this.how = how
-    this.act = loading(k, G.reload + (out ? .3 : 0), out, how, Math.random() < .4, s.mag[k] < 1); this.act.on = 0; this.re = this.act.t; this.clicks = 0
+    const big = this.drum(k); this.act = loading(k, G.reload + (out ? .3 : 0), out, big && how === 'drop' ? 'twice' : how, Math.random() < .4, s.mag[k] < 1, big); /* the drum he keeps, and fills again */ this.act.on = 0; this.re = this.act.t; this.clicks = 0
   }
   aim() { const G = GUNS[this.cur]; if (this.game.paused || this.game.sit || !G || G.melee) return this.aiming = false; this.aiming = !this.aiming; this.audio.noise(null, .05, .12, 900, .8, 'bandpass', .1, .03) } // one press raises the sights, the next lowers them
   world(v) { return new THREE.Vector3(...v).applyQuaternion(this.view.quaternion).add(this.view.position) }
@@ -68,13 +71,13 @@ export class Arms {
   }
   // The left hand in the gun's own frame. Each place is a point and which way hand and arm point
   place(h, k, m) {
-    const L = LEFT[k], P = new THREE.Vector3(), up = () => basis([0, 1, 0], [0, 0, 1]), G = GUNS[k]; if (h === 'fore') return [P.set(...L.fore), up()]; if (h === 'off') return [P.set(-.17, -.36, .06), basis([.25, 1, 0], [-.2, 0, 1])]; if (h === 'gone') return [P.set(-.06, -.24, .03), basis([.5, 1, 0], [-.3, 0, 1])]
+    const L = LEFT[k], P = new THREE.Vector3(), low = this.drum(k) ? .088 : 0, up = () => basis([0, 1, 0], [0, 0, 1]), G = GUNS[k]; if (h === 'fore') return [P.set(...L.fore), up()]; if (h === 'off') return [P.set(-.17, -.36, .06), basis([.25, 1, 0], [-.2, 0, 1])]; if (h === 'gone') return [P.set(-.06, -.24, .03), basis([.5, 1, 0], [-.3, 0, 1])]
     if (h === 'over' || h === 'back' || h === 'off2') { const back = h === 'over' ? 0 : (G.slide || G.pull) * (h === 'back' ? 1 : 1.6); return [P.set(L.bolt[0] - (h === 'off2' ? .012 : 0), L.bolt[1] + (h === 'off2' ? .02 : 0), L.bolt[2] + back), basis([.3, .1, .75], [-.72, -.35, .45])] }
-    if (h === 'under' || h === 'slap') return [P.set(L.foot[0], L.foot[1] - (h === 'slap' ? .008 : .05), L.foot[2] + .004), basis([.15, 1, -.1], [-.25, 0, 1])]
-    const D = MAG[k].down, q = m || [.1, 0, 0, 0], lift = Math.min(.062, q[0] + L.well - L.foot[1] - .008); return [P.set(L.foot[0] + D[0] * q[0] + q[1], L.foot[1] + D[1] * q[0] + q[2] + lift, L.foot[2] + D[2] * q[0] + q[3]), basis([.08, 1, -.1], [-.25, 0, 1])]
+    if (h === 'under' || h === 'slap') return [P.set(L.foot[0], L.foot[1] - low - (h === 'slap' ? .008 : .05), L.foot[2] + .004), basis([.15, 1, -.1], [-.25, 0, 1])]
+    const D = MAG[k].down, q = m || [.1, 0, 0, 0], lift = Math.min(.062, q[0] + L.well - L.foot[1] - .008); return [P.set(L.foot[0] + D[0] * q[0] + q[1], L.foot[1] - low + D[1] * q[0] + q[2] + lift, L.foot[2] + D[2] * q[0] + q[3]), basis([.08, 1, -.1], [-.25, 0, 1])]
   }
   play(dt, G, k) { // one picture of loading or cocking
-    const A = this.act, s = this.game.save; A.on += dt; if (A.free) this.re = 0; else this.re = Math.max(0, A.t - A.on); while (A.ev.length && A.ev[0][0] <= A.on) { const e = A.ev.shift()[1]; if (e === 'fall' || e === 'lose') { const q = this.last || [0, 0, 0, 0]; this.stow(k, q); this.drop() } if (e === 'in') { const n = Math.min(G.mag - s.mag[k], this.spare(k)); s.mag[k] += n; s.inv['r_' + k] -= n; this.hud() } if (e === 'forward') (s.cocked ||= {})[k] = 1; this.audio.gun(e === 'lose' ? 'slip' : e, k) }
+    const A = this.act, s = this.game.save; A.on += dt; if (A.free) this.re = 0; else this.re = Math.max(0, A.t - A.on); while (A.ev.length && A.ev[0][0] <= A.on) { const e = A.ev.shift()[1]; if (e === 'fall' || e === 'lose') { const q = this.last || [0, 0, 0, 0]; this.stow(k, q); if (!this.drum(k)) this.drop() } if (e === 'in') { const n = Math.min(this.cap(k) - s.mag[k], this.spare(k)); s.mag[k] += n; s.inv['r_' + k] -= n; this.hud() } if (e === 'forward') (s.cocked ||= {})[k] = 1; this.audio.gun(e === 'lose' ? 'slip' : e, k) }
     const m = A.get('m', A.on), q = m && m[0] && (m[1] ? m[0].map((v, i) => v + (m[1][i] - v) * m[2]) : m[0]); this.mg[k].visible = !!q; if (q) { this.last = q; this.stow(k, q) }
     const [a, b, x] = A.get('h', A.on), pa = this.place(a, k, q), pb = this.place(b, k, q); this.lh[k].position.copy(pa[0].lerp(pb[0], x)); this.lh[k].quaternion.copy(pa[1].slerp(pb[1], x)); const g = A.get('g', A.on), l = A.get('s', A.on); this.pose = g[0].map((v, i) => v + (g[1][i] - v) * g[2]); this.back = l[0] + (l[1] - l[0]) * l[2]; if (A.on >= A.t) { this.act = null; this.re = 0 }
   }

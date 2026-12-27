@@ -76,6 +76,7 @@ export class Audio {
     const f = { colt: .82, beretta: 1, mac: .7, mp7: 1.2 }[k] * (.96 + Math.random() * .08), tick = (v, F, d = .035, q = 2) => this.noise(null, v, d, F * f, q, 'bandpass', .3, .001), ring = (v, F, d = .06) => this.tone(null, v, d, F * f, F * f * .97, 'triangle', .3, .001)
     if (e === 'release') { tick(.2, 2600); ring(.05, 1900) } else if (e === 'fall') this.noise(null, .12, .12, 1500 * f, .9, 'bandpass', .2, .02, 700); else if (e === 'scrape') { this.noise(null, .24, .1, 1900 * f, 1.6, 'bandpass', .3, .004, 2900 * f); ring(.05, 900) } else if (e === 'loose') { tick(.16, 1500, .05); ring(.05, 700) }
     else if (e === 'in') { tick(.32, 1300, .05, 1.2); ring(.12, 620, .08) } else if (e === 'slap') { this.noise(null, .42, .07, 480 * f, .8, 'lowpass', .4, .001); tick(.22, 1900, .03); ring(.1, 420, .07) } else if (e === 'slip') { this.noise(null, .16, .06, 900, .8, 'bandpass', .2, .003); tick(.14, 2100) }
+    else if (e === 'load') for (let i = 0; i < 6; i++) setTimeout(() => { tick(.12 + Math.random() * .1, 2000 + Math.random() * 900, .03); ring(.03, 1500) }, i * 52)
     else if (e === 'back') { this.noise(null, .26, .09, 1500 * f, 1.5, 'bandpass', .35, .012, 2600 * f); tick(.3, 2300, .03); ring(.08, 1250) } else if (e === 'forward') { tick(.55, 1700, .045, 1); tick(.3, 3600, .025, 2.5); ring(.2, 880, .09); this.tone(null, .22, .06, 210 * f, 110 * f, 'sine', .3, .001) }
   }
   // Iron on iron: partials of a struck bar, none of them in tune with the next. f: how small the thing is, dull: 0 rings for ever, 1 is boxed in

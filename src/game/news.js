@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [275, 'A drum for the submachine gun', 'Fifty rounds. One armoury in five has one. He keeps it and fills it by hand, so loading takes longer'],
   [274, 'A magazine for each gun', 'Every gun has its own rounds now. When one is empty he hears it click before he does anything about it, then loads it or takes the next one that has something left. He cocks a gun the first time he takes it out and when it has gone dead, and never reaches for an empty one'],
   [274, 'Gas bottles', 'They stand along some corridors and by the airlocks. A hole lets the gas out, and the red ones may burn. Bullets glance off the sides. Two holes close together are a very bad idea to stand next to'],
   [274, 'Through and through', 'Doors, crates and cupboards do not stop every bullet, and the hole on the far side is bigger. Whoever stands behind it is not safe'],
