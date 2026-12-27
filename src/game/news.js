@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [253, 'Rats', 'They no longer walk through walls and furniture. They go round things, and come and go through holes at the foot of the wall, where you can see them'],
+  [253, 'Flashlight', 'Its shadows look the same and take less work: only what the light really reaches through a doorway is counted'],
   [251, 'Old phones and tablets run better', 'Surfaces has a new choice, Simple: a little less fine dirt and shine, and about a fifth less work for the graphics chip. It is on in the preset Old phone or tablet'],
   [251, 'Desktop: deep relief is back', 'Walls and floors close up had gone flat on the Desktop preset since build 248'],
   [248, 'Menu, Graphics', 'Every graphics setting can now be changed by itself. Old phone or tablet, Phone, Laptop and Desktop are the starting points, and most changes are seen at once'],

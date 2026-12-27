@@ -119,7 +119,7 @@ class DepthFirst extends THREE.StandardDrawingPipeline {
   rareOf(geo, mat) { if (geo.rare === undefined && mat.full && mat.full !== mat) geo.rare = geo.attributes.mat && geo.index ? rareOf({ mat: geo.attributes.mat.array, idx: geo.index.array }) : null } // shapes put together by hand (the tram) need not say it themselves
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
     this.rareOf(geo, mat); o.primed |= this.lamp ? 2 : 1
-    if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
+    if (this.lamp && o.runs && o.lit) { if (o.lit.length) many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
     if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { if (!this.once) list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length && mat.full !== mat) many(o.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
     if (this.on && mat.full) { if (!this.once) list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare && mat.full !== mat) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
     super.pushRenderItem(list, o, geo, mat, order, z, group, clip)
