@@ -64,7 +64,7 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - **Why is unknown, for now.** Do not decide it, and do not hint at an accident or at somebody's decision, until the owner says so.
 
 ## Interface rules
-- As little on screen as possible. Touch shows lamp and crouch; the hand button appears only when something can be used, the gun button only once he owns a gun, and fire takes the corner only while a gun is out. Vitals stay hidden until one is under 45 or just jumped.
+- As little on screen as possible. Touch shows lamp and jump (corner; held = crouch, the next tap stands him up); the hand button appears only when something can be used, the weapon button only once he owns one (tap = draw or put away, held = aim). No fire or aim button (owner): with a weapon out, one finger turns the camera and a second one outside the stick fires for as long as it is down, with every weapon. Vitals stay hidden until one is under 45 or just jumped.
 - Anything new goes in the one menu (`game.menu(tab)`: map, bag, notes, settings), not on the HUD.
 - No bells or watch announcements.
 
@@ -432,3 +432,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - Ladders: which way he moves is `go` in player.js (where he looks times forwards or backwards), and the end of the well is asked for by that, never by where he looks: before, climbing down backwards while looking up went through the floor at the bottom into the room below.
 - Colours of the menu pages stand in the block "the menu" in ui.js (`.panel{--ink,--dim,background}`, header and foot use the same background). Drawings on them (`portrait` in bobble.js) must stand out from #232825.
 - Touch: `walks` in input.js says where a touch becomes the walking stick (left 42%, the lowest third of the screen upright, the lowest 62% of a phone on its side). Everything else turns the camera (owner). It is decided where the touch begins, and there is only ever one stick.
+- Fingers (input.js): each touch is `left` (stick), `look` or `shot`, decided where and when it begins. The held weapon button counts as the finger that turns the camera (`steer`). `arms.held` 2 = a finger, which repeats also with pistols and the crowbar; 1 = the mouse.
+- Crowbar near things: `sunk` (arms.js) looks from the eye along five places of the bar (`BAR`), at colliders and at what is drawn; `tuck` takes it in, and what still sticks into something pulls it back, blows included. The guns only look straight ahead (`wallT`).

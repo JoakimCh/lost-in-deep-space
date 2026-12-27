@@ -56,10 +56,12 @@ It is worked out when a room is built, so it costs next to nothing while you wal
 | Walk, run | WASD, Shift | thumb low on the left, push further to run |
 | Look | mouse | swipe anywhere else |
 | Use | E, or click with empty hands | tap it, or the hand button that appears |
-| Jump | Space | an arrow, when there is something to jump up on |
-| Lamp, crouch | F, C | the two small buttons |
-| Draw, switch or put away a gun | Q or mouse wheel | gun button, once you own one |
-| Shoot, reload | click, R | hold the red button and drag to aim, tap the ammo count |
+| Jump | Space | the arrow in the corner |
+| Lamp | F | the small lamp button |
+| Crouch | C | hold the arrow; tap it to stand up |
+| Draw, switch or put away a weapon | Q or mouse wheel | weapon button, once you own one |
+| Aim | right click | hold the weapon button |
+| Fire, swing, reload | click, R | one finger turning, hold a second one above the stick; tap the ammo count |
 | Map, bag, journal, settings | M or Tab | tap the minimap |
 | Fullscreen | G | in Settings |
 | Ladders | look up or down and walk | the same |

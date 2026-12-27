@@ -5,6 +5,8 @@ import { GUNS, LOOK, WRIST, ELBOW, MAG, PORT, SIGHT, gunGeo, magGeo, held } from
 import { Rng } from '../ship/core.js'
 import { toGeometry } from './world.js'
 import { Brass } from './brass.js'
+import { touch } from './crawl.js'
+const BAR = [[0, .475, -.05], [0, .43, -.125], [0, .3, 0], [0, .08, -.01], [0, -.19, -.01]] // places along the crowbar, seen from the grip: the bend, the claw, the bar, the hand, the foot
 
 export { GUNS, gunGeo }
 const geoOf = f => { const g = new Geo(new Rng(6)); g.solid = false; g.dirt = 22; f(g); return toGeometry(g.finish()) }
@@ -32,6 +34,9 @@ export class Arms {
   drop() { // the empty magazine falls out of the gun and stays on the floor
     this.fell = true; const k = this.cur, M = this.mg[k]; if (!M) return; if (!M.free) { M.geometry.computeBoundingBox(); const c = M.geometry.boundingBox.getCenter(new THREE.Vector3()); M.free = M.geometry.clone().translate(-c.x, -c.y, -c.z); M.mid = c } const m = new THREE.Mesh(M.free, this.R.mat); m.userData.rest = [3, 1, 5]; const at = this.world([M.mid.x + M.position.x, M.mid.y + M.position.y, M.mid.z + M.position.z]); this.brass.magazine(this.abs(at), this.thrown(MAG[k].down.map(v => v * .6), .3), m, this.view.quaternion)
   }
+  raise(on) { // the weapon button held down: sights up until it is let go. Draws the weapon first if his hands are empty. false: nothing to aim with
+    if (on && !this.cur) this.cycle(); const G = GUNS[this.cur]; if (on && (!G || G.melee)) return !!G && this.up < .1; if (!!this.aiming !== on) { if (on) this.aim(); else this.aiming = false }
+  }
   hud() { const s = this.game.save; this.game.ui.ammo(GUNS[this.cur]?.melee ? [] : this.cur ? [s.mag[this.cur], s.inv.rounds || 0] : null, this.owned().length > 0) }
   puff(p, flesh) { let m = this.puffs[(this.pi = (this.pi + 2) % 8) + (flesh ? 1 : 0)]; m.at = p; m.t = flesh ? .28 : .12; m.t0 = m.t; m.visible = true; m.rotation.set(Math.random() * 6, Math.random() * 6, 0) }
   shoot() {
@@ -51,14 +56,21 @@ export class Arms {
     const hit = g.panes.strike(e, d, G.melee, wall) || g.parts.hit(e, d, Math.min(G.melee, wall + .15), .07) || g.parts.touch(e, d, G.melee); if (!hit) return; this.kick = 1; g.shake = Math.max(g.shake, .08); g.brood.hear(P, hit.loud); g.weavers.hear(P, hit.loud); g.insects.scare(at(1), 2.5); for (const r of g.fauna.rats.list) if (r.st !== 'flee') { r.st = 'flee'; r.tg = r.home }
   }
   // The blow comes out of the wrist: the hand cocks back, snaps over and follows through, while the elbow stays about where it was and the forearm only follows
+  sunk(pts, c) { // how far the deepest of these places (seen from the eye) is inside what stands there: colliders for doors and such, and what is really drawn
+    const R = this.R, w = this.w, o = [c.position.x + R.O[0], c.position.y, c.position.z + R.O[2]], D = w.rooms.get(w.cur?.id), q = D?.mesh && [o[0] - D.org[0], o[1] - D.org[1], o[2] - D.org[2]]; let deep = 0
+    for (const p of pts) { const L = p.length(), v = p.clone().applyQuaternion(c.quaternion).divideScalar(L), d = [v.x, v.y, v.z], m = L + .025; let [t, n] = w.ray(o, d, m); if (!n) t = m; const h = q && touch(D, q, d, t); if (h) t = Math.min(t, h[0]); deep = Math.max(deep, m - t) } return deep
+  }
   wield(dt, c) {
     const t = this.swing, ease = x => x * x * (3 - 2 * x), w = t === undefined ? 0 : t < .08 ? -.45 * ease(t / .08) : t < .15 ? -.45 + 1.45 * ((t - .08) / .07) ** 1.4 : 1 - ease(Math.min(1, (t - .15) / .33)), tall = c.aspect < 1, low = 1 - this.up, b = this.pl.bob, mv = Math.min(1, this.pl.moving / 3), V = (...a) => new THREE.Vector3(...a), Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)), hit = Math.max(0, w), back = Math.min(0, w)
     const p0 = V(tall ? .12 : .22, -.27, -.5), q0 = Q(-.22, .25, .1), base = V(Math.cos(b) * .008 * mv, -low * .4 + Math.abs(Math.sin(b)) * .008 * mv, 0), m = this.m.crowbar; this.view.position.copy(c.position).add(base.applyQuaternion(c.quaternion)); this.view.quaternion.copy(c.quaternion)
-    const p = p0.clone().add(V(-hit * .055, hit * .05 - back * .03, -hit * .1 - back * .06 + this.kick * .025)), q = Q(-.22 - hit * .9 - back * .75 + this.kick * .12, .25 + hit * .3, .1 + hit * .38); m.position.copy(p); m.quaternion.copy(q)
+    // Close to something he takes it in: nearer, lower and upright. What is still too far out after that, a blow too, stops against it
+    const put = (p, q, L = BAR) => L.map(a => V(...a).applyQuaternion(q).add(p)), want = Math.min(1, this.sunk(put(p0, q0), c) / .26), k = this.tuck = (this.tuck || 0) + (want - (this.tuck || 0)) * Math.min(1, dt * (want > (this.tuck || 0) ? 14 : 5))
+    const p = p0.clone().add(V(-hit * .055 + k * .03, hit * .05 - back * .03 - k * .15, -hit * .1 - back * .06 + this.kick * .025 + k * .26)), q = Q(-.22 - hit * .9 - back * .75 + this.kick * .12 + k * .32, .25 + hit * .3, .1 + hit * .38)
+    const over = k > .02 || hit > .05 ? Math.min(.34, this.sunk(put(p, q), c)) : 0; this.off = Math.max(over, (this.off || 0) * Math.exp(-dt * 9)); p.z += this.off; m.position.copy(p); m.quaternion.copy(q)
     const wrist = V(...WRIST).applyQuaternion(q).add(p), elbow = V(...ELBOW).applyQuaternion(q0).add(p0).add(p.clone().sub(p0).multiplyScalar(.45)).add(V(hit * .015, hit * .1, 0)), rest = V(...ELBOW).sub(V(...WRIST)).applyQuaternion(q0).normalize(), turn = new THREE.Quaternion().setFromUnitVectors(rest, elbow.sub(wrist).normalize()); this.fore.quaternion.copy(turn.multiply(q0)); this.fore.position.copy(wrist).sub(V(...WRIST).applyQuaternion(this.fore.quaternion))
   }
   update(dt) {
-    const s = this.game.save, k = this.cur, G = GUNS[k], R = this.R, c = R.camera; this.cool -= dt; this.flash -= dt; this.kick *= Math.exp(-dt * 9); if (this.held && G && (G.auto || !this.was)) this.shoot(); this.was = this.held
+    const s = this.game.save, k = this.cur, G = GUNS[k], R = this.R, c = R.camera; this.cool -= dt; this.flash -= dt; this.kick *= Math.exp(-dt * 9); if (this.held && G && (G.auto || !this.was || this.held === 2 && this.cool < (G.melee ? 0 : -.08))) this.shoot(); /* 2: a finger on the glass, which goes on by itself with every weapon */ this.was = this.held
     if (this.re > 0 && (this.re -= dt) <= 0 && G) { const n = Math.min(G.mag - s.mag[k], s.inv.rounds || 0); s.mag[k] += n; s.inv.rounds -= n; this.audio.clunk(this.pl.p); this.hud() }
     if (G && !this.game.lampOn) { const P = this.pl.p, [t, n] = this.w.ray([P[0], P[1] + this.pl.h, P[2]], this.pl.dir(), 3); this.game.wallT = n ? t : 9 } // otherwise the lamp has already measured it
     { // the sights come up to the eye: steadier, narrower, slower. Not while he loads, sits or stands with his nose to a wall

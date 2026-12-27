@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [272, 'Fighting on a phone', 'Turn with one finger, and a second one above the stick fires or swings for as long as you hold it. Hold the weapon button to aim. The fire and aim buttons are gone'],
+  [272, 'Jump and crouch on a phone', 'One button in the corner: tap to jump, hold to crouch, tap to stand up'],
+  [272, 'The crowbar', 'He takes it in when he stands close to something, and a blow stops at what it hits'],
   [270, 'Walking and looking on a phone', 'Only a thumb low on the left walks. A swipe anywhere else turns the camera, also high on the left'],
   [269, 'A lighter menu', 'Brighter pages and clearer small text'],
   [267, 'Menu in four parts', 'Map, Bag, Journal and Settings. The Journal holds today, notes, sketches and your record; Settings holds sound, graphics, controls and the test page'],
