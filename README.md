@@ -40,8 +40,8 @@ The engine is our own, on top of Three.js, and most of the work goes into one qu
 
 | | Computer | Phone |
 |---|---|---|
-| Walk, run | WASD, Shift | left thumb, push further to run |
-| Look | mouse | right thumb |
+| Walk, run | WASD, Shift | thumb low on the left, push further to run |
+| Look | mouse | swipe anywhere else |
 | Use | E, or click with empty hands | tap it, or the hand button that appears |
 | Jump | Space | an arrow, when there is something to jump up on |
 | Lamp, crouch | F, C | the two small buttons |

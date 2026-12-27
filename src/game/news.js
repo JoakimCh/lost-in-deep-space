@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [270, 'Walking and looking on a phone', 'Only a thumb low on the left walks. A swipe anywhere else turns the camera, also high on the left'],
   [269, 'A lighter menu', 'Brighter pages and clearer small text'],
   [267, 'Menu in four parts', 'Map, Bag, Journal and Settings. The Journal holds today, notes, sketches and your record; Settings holds sound, graphics, controls and the test page'],
   [267, 'A bag in order', 'Food, medicine, supplies and machine parts each have their own place, with how you are on top'],
