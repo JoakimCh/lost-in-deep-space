@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [251, 'Old phones and tablets run better', 'Surfaces has a new choice, Simple: a little less fine dirt and shine, and about a fifth less work for the graphics chip. It is on in the preset Old phone or tablet'],
+  [251, 'Desktop: deep relief is back', 'Walls and floors close up had gone flat on the Desktop preset since build 248'],
   [248, 'Menu, Graphics', 'Every graphics setting can now be changed by itself. Old phone or tablet, Phone, Laptop and Desktop are the starting points, and most changes are seen at once'],
   [248, 'On an old phone or tablet', 'A new, lower preset for devices that are too slow for Phone. Choose it under Graphics'],
   [248, 'On a slow phone or tablet', 'What lies about in a room further on is made one thing at a time, and the game copes better with other heavy tabs open in the browser'],

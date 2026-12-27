@@ -129,7 +129,8 @@ fn sky9(N3: texture_3d<f32>, Vs: sampler, wp: vec3f) -> vec3f {
 `
 // full: with the effects that look into another space (busy screens, mirrors, domes, aquariums). They are so big that merely having them in the shader
 // makes every pixel on board more than twice as slow, so only the triangles that need them get them: isRare() in ship/geo.js decides which.
-export const uber = (full, water = full) => /* wgsl */`
+// bare: for old devices (`surf: simple` in gfx.js). Grime, rust, moss and puddles stay; the thin films and streaks on top of them, the relief of moss and rust, and the shine that lamps give, go. A fifth of the time of a picture on an old tablet, and hardly to be seen there
+export const uber = (full, water = full, bare = false) => /* wgsl */`
 fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_array<f32>, N3: texture_3d<f32>, Vs: sampler, vox: texture_3d<f32>, shade: texture_3d<f32>,
   sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, shad: texture_2d<f32>, atlas: texture_2d<f32>, Ats: sampler,
   wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32, fld: vec3f) -> vec4f {
@@ -158,7 +159,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   }
   let flesh = dirt < -.02; let grow = hf(smoothstep(.40, .68, fld.x)); let rust = hf(smoothstep(.25, .75, fld.y)); let wet = hf(smoothstep(.42, .66, fld.z)) * min(filth * 1.1, 1.25);
   let n1 = h4(textureSampleLevel(N3, Vs, ap * .055, 0.)); let n2 = h4(textureSampleLevel(N3, Vs, ap * .27, 0.)); let n3 = h4(textureSampleLevel(N3, Vs, ap * 1.37, 0.)); ${full ? 'let n4 = h4(textureSampleLevel(N3, Vs, ap * 5.1, 0.));' : 'let n4 = saturate((h4(b.y, b.x, 1. - b.y, 1. - b.x) - .5) * 1.5 + .5);' /* the finest grain comes from the relief of the surface itself: dirt settles in it */} let spots = saturate((n1.z + (n3.z - .5) * .3) * 5. - 2.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(hf(N0.y), 0.); let side = 1. - abs(hf(N0.y));
-  let str = h4(textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.)); // vertical run-off streaks
+  let str = ${bare ? 'n1.zxyw * .5 + n2.yzwx * .5' : 'h4(textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.))'}; // vertical run-off streaks
   let white = id == 15 && ex > 3.5 && ex < 5.5; // the ship's own white housings: they age with the room they stand in, by the same rules as walls
   if (id == 15) { let fi = filth * select(hf(1.), hf(.4), ex > 1.5); alb = min(ch.rgb * .46, h3(.5)) * mix(1., .32, smoothstep(.38, .82, n2.x * .8 + n3.y * .25) * min(fi, 1.2) * spots); alb = mix(alb, alb * h3(.6, .5, .3), min(fi, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; nt = h2(0.); h = .5;
     if (white) { let low = hf(smoothstep(.9, 0., fract(ap.y / 4.5) * 4.5)); let run = side * smoothstep(.46, .68, str.x + (n4.x - .5) * .16) + low * .5 + smoothstep(.5, .7, n1.y * .5 + n2.z * .3 + n3.w * .2) * .6; let k = min(filth, 1.3); alb *= mix(h3(1.), h3(.42, .34, .24), saturate(run * k * .75)); rough = mix(rough, .8, saturate(run * k * .5)); }
@@ -192,22 +193,22 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
     if (id < 5 || white) { // rust eats in from the low spots of the paint. On the deck it is trodden flat: wide dark stains, starting from the welds between the plates
       let deck = select(0., smoothstep(.7, .95, hf(N0.y)), id > 2); let sq = h2(abs(fract(ap.xz * .5 + .5) - .5) * 2.); let weld = min(sq.x, sq.y); let seam = smoothstep(.34, .0, weld + (n3.y - .5) * .3);
       if (id == 3 && dist < 16.) { let lw = max(.007, length(px.xz) + length(py.xz)); alb *= 1. - .6 * deck * hf(smoothstep(lw * 1.6, lw * .4, f32(weld)) * (.007 / lw) * smoothstep(16., 8., dist)); }
-      flat = deck; ra = mix(rust * mh.y * 1.7 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + side * (str.y - .5) * .55 - h * .52 - .17 - clean * .55 + rag * 1.55 - select(hf(0.), .07 + clean * .45, white), rust * mh.y * .9 + (n1.x - .5) * 1.5 + (n2.x - .5) * 1.1 + (n3.x - .5) * .4 + seam * .3 - h * .22 - .36 - clean * .6, deck); rm = smoothstep(mix(.08, -.02, deck), mix(.20, .42, deck), ra); let bleed = smoothstep(-.42, .10, ra) * (1. - rm) * (side * smoothstep(.44, .64, str.x + (n4.x - .5) * .12) * .85 + .22) * (1. - clean * .8); alb *= mix(h3(1.), h3(.66, .43, .27), bleed); rough = mix(rough, .8, bleed * .5);
+      flat = deck; ra = mix(rust * mh.y * 1.7 + (n2.x - .5) * .9 + (n1.x - .5) * .5 + side * (str.y - .5) * .55 - h * .52 - .17 - clean * .55 + rag * 1.55 - select(hf(0.), .07 + clean * .45, white), rust * mh.y * .9 + (n1.x - .5) * 1.5 + (n2.x - .5) * 1.1 + (n3.x - .5) * .4 + seam * .3 - h * .22 - .36 - clean * .6, deck); rm = smoothstep(mix(.08, -.02, deck), mix(.20, .42, deck), ra); ${bare ? '' : `let bleed = smoothstep(-.42, .10, ra) * (1. - rm) * (side * smoothstep(.44, .64, str.x + (n4.x - .5) * .12) * .85 + .22) * (1. - clean * .8); alb *= mix(h3(1.), h3(.66, .43, .27), bleed); rough = mix(rough, .8, bleed * .5);`}
     }
-    if (!white) { let film = smoothstep(.45, .8, n1.z + up * .15) * .55 * min(filth, 1.5); alb = mix(alb, h3(.12, .105, .085) * (.7 + n2.y * .6), film * up); rough = mix(rough, .92, film * up * .8); }
+${bare ? '' : `    if (!white) { let film = smoothstep(.45, .8, n1.z + up * .15) * .55 * min(filth, 1.5); alb = mix(alb, h3(.12, .105, .085) * (.7 + n2.y * .6), film * up); rough = mix(rough, .92, film * up * .8); }`}
   }
   if (id == 22) { // wood that has stood damp for years: brown to black, split along the grain, grey and furry where it dried again
     let damp = smoothstep(.05, .42, mh.z) * smoothstep(.2, .7, filth); let ro = smoothstep(.40, .60, n1.y * .3 + n2.x * .4 + n3.y * .3 + damp * .26 - .10 + (n4.x - .5) * .12) * damp;
     alb *= mix(h3(1.), h3(.50, .40, .30), damp);
     if (ro > .01) { let gr = h4(textureSampleLevel(N3, Vs, vec3f(suv.x * 2.6, suv.y * .11, .37), 0.)); let split = smoothstep(.60, .70, gr.y + (ro - .8) * .16); let soft = n2.z * .5 + n3.w * .5; let old = mix(h3(.060, .036, .020), h3(.135, .098, .066), smoothstep(.35, .65, gr.x * .6 + soft * .4)); alb = mix(alb, old * (.65 + .7 * h), ro * .88); alb = mix(alb, h3(.014, .013, .010), smoothstep(.54, .66, soft + (n4.y - .5) * .2) * ro * .7); alb *= 1. - split * ro * .8; nt *= 1. + ro * .5; rough = mix(rough, .93, ro); h -= split * ro * .4; }
   }
-  if (filth > 1.1 && bk) { let gz = smoothstep(.42, .62, n1.x * .6 + n2.y * .5 + side * (str.w - .5) * .8 + (.3 - h) * .3) * (filth - 1.1) * 1.3; alb = mix(alb, h3(.055, .036, .014) * (.6 + n3.x), min(gz, .85)); rough = mix(rough, .22, gz * .9); metal *= 1. - min(gz, 1.); }
+${bare ? '' : `  if (filth > 1.1 && bk) { let gz = smoothstep(.42, .62, n1.x * .6 + n2.y * .5 + side * (str.w - .5) * .8 + (.3 - h) * .3) * (filth - 1.1) * 1.3; alb = mix(alb, h3(.055, .036, .014) * (.6 + n3.x), min(gz, .85)); rough = mix(rough, .22, gz * .9); metal *= 1. - min(gz, 1.); }`}
   // living layer: height-blended moss or wet flesh, following the same field the plants were seeded from
   var gm = hf(0.);
   if (rm > .01 || ga > .02) {
     let mossy = ga > .02; let od = select(2, select(6, 7, flesh), mossy); let os = select(.8, select(1.6, 1.3, flesh), mossy);
     let pi = floor((n1.y * .6 + n2.x * .4) * 9. + (n3.x - .5) * 1.6 + (n4.x - .5) * .8); // one tile of moss, but every patch of ground takes another piece of it, or the clumps line up in rows. The patches have ragged edges, so no seam shows
-    let ps = suv * os + select(vec2f(.37), sin(vec2f(3.1, 7.3) * f32(pi)) * 5., mossy); let o1 = h4(textureSampleGrad(A, As, ps, od, gx * os, gy * os)); let o2 = h4(textureSampleGrad(B, As, ps, od, gx * os, gy * os));
+    let ps = suv * os + select(vec2f(.37), sin(vec2f(3.1, 7.3) * f32(pi)) * 5., mossy); let o1 = h4(textureSampleGrad(A, As, ps, od, gx * os, gy * os)); let o2 = ${bare ? 'h4(.5, .5, .9, 0.)' : 'h4(textureSampleGrad(B, As, ps, od, gx * os, gy * os))'};
     if (rm > .01) {
       let edge = rm * (1. - rm) * 4. * (1. - flat); let r1 = select(o1.rgb, h3(.169, .067, .027) * (.6 + .8 * n4.x), mossy); let rc = max(r1, h3(.034, .019, .010)) * mix(h3(1.9, 1.5, 1.25), h3(1.45, 1.05, .85), smoothstep(.15, .75, ra + (n4.y - .5) * .5));
       alb = mix(alb, mix(rc, rc * h3(.50, .44, .40), flat), rm * (.86 + .14 * h) * (1. - flat * .22)) * (1. - edge * .18); rough = mix(rough, select(o2.z, hf(.92), mossy), rm); metal *= 1. - rm; if (!mossy) { nt = mix(nt, o2.xy * 2. - 1., rm * (1. - flat * .7)); h = mix(h, o1.a, rm * (1. - flat)); }
@@ -294,14 +295,14 @@ ${full ? `  if (id == 20) { // signs: enamel, printed letters, some lit from ins
     let l0 = gl(k); let l1 = gl(k + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r = l1.w; if (d2 > r * r || (id == 13 && ex > .5 && d2 < .5)) { continue; } // a lit screen does not mirror its own light
     let L = d * inverseSqrt(d2); let nl = dot(N, L); let tr = f32(tra) * max(-nl, 0.) * .6; if (nl <= 0. && tr <= 0.) { continue; }
     let w = 1. - d2 * d2 / (r * r * r * r); var E = l1.rgb * l0.w * hi4.w * w * w / (d2 + .12); let sn = vec3f(textureDimensions(shade)) / vec3f(1., 1., ${SLOTS}.); let sq = clamp((wp + N0 * .3 - lo) / (hi - lo) * sn, vec3f(.5), sn - .5); let sv = textureSampleLevel(shade, Vs, (sq + vec3f(0., 0., lo4.w * sn.z)) / vec3f(textureDimensions(shade)), 0.); let e2 = min(wp.xz - lo.xz, hi.xz - wp.xz); E *= mix(1., sv.r, win) * select(sv.g, 1., min(e2.x, e2.y) > .5); /* past its own walls it shines only through openings */ // its shadow, remembered (shade.js). Outside the window the voxels repeat
-    Lo += l3(min(E * (vec3f(dif) * (max(nl, 0.) + tr) + max(nl, 0.) * ggx(N, V, L, al, vec3f(F0), nv)), vec3f(4000.)));
+    Lo += l3(min(E * (vec3f(dif) * (max(nl, 0.) + tr)${bare ? '' : ' + max(nl, 0.) * ggx(N, V, L, al, vec3f(F0), nv)'}), vec3f(4000.)));
   }
   // flashlight: cookie, shadow map, retro-reflective eyes
   let fp = gl(1); if (fp.w > 0.) {
     let fd = gl(2); let d = fp.xyz - wp; let d2 = dot(d, d); let L = d / sqrt(d2); let ca = dot(-L, fd.xyz); if (ca > fd.w) {
       let m = mat4x4f(gl(8), gl(9), gl(10), gl(11)); let c = m * vec4f(wp + N0 * .012, 1.); let su = vec2f(c.x, -c.y) / c.w * .5 + .5; let dim = vec2f(textureDimensions(shad)); var s = 0.; let ang = jit * 6.283;
       if (g7.w > 0.) { for (var i = 0; i < 4; i++) { let an = ang + f32(i) * 1.571; let o = vec2f(cos(an), sin(an)) * (.6 + f32(i) * .5); s += step(length(d) - .02 - .004 * sqrt(d2), textureLoad(shad, clamp(vec2i(su * dim + o), vec2i(0), vec2i(dim) - 1), 0).r); } s *= .25; } else { s = 1.; }
-      let x = (1. - ca) / (1. - fd.w); let ring = .85 + .15 * cos(sqrt(x) * 17.) + .1 * (hash2(floor(su * 9.)) - .5); let cookie = (exp(-x * 4.5) * .95 + .45 * smoothstep(1., .72, x)) * ring;
+      let x = (1. - ca) / (1. - fd.w); let ring = .85 + .15 * cos(sqrt(x) * 17.)${bare ? '' : ' + .1 * (hash2(floor(su * 9.)) - .5)'}; let cookie = (exp(-x * 4.5) * .95 + .45 * smoothstep(1., .72, x)) * ring;
       let E = vec3f(1., .93, .8) * fp.w * cookie * s / (d2 + 2.6); let nl = dot(N, L); Lo += l3(min(E * (vec3f(dif) * (max(nl, 0.) + f32(tra) * max(-nl, 0.) * .5) + max(nl, 0.) * min(ggx(N, V, L, max(al, .05), vec3f(F0), nv), vec3f(1.6))), vec3f(4000.))); if (id == 18) { Lo += l3(min(E * vec3f(.5, .9, .35) * 12. * pow(max(dot(N0, V), 0.), 3.), vec3f(4000.))); }
     }
     let bp = gl(3); let bn = gl(4); let bd = bp.xyz - wp; let b2 = dot(bd, bd); let bl = bd / sqrt(b2); Lo += dif * l3(bp.w * vec3f(1., .9, .75) * max(dot(bn.xyz, -bl), 0.) * (max(dot(N, bl), 0.) + .15) / (b2 + 1.2)) * occ;
@@ -314,7 +315,7 @@ ${full ? `  if (id == 20) { // signs: enamel, printed letters, some lit from ins
 `
 // The small numbers of the surface shader. h: colours, patterns, dirt; l: what lasts through the lighting. 16 bits each where the chip can (a phone saves a third of its time), 32 where it cannot or `half` is off
 export const SMALL = (h, l) => [['h', h], ['l', l]].map(([k, on]) => { const f = on ? 'f16' : 'f32'; return `alias ${k}f = ${f}; alias ${k}2 = vec2<${f}>; alias ${k}3 = vec3<${f}>; alias ${k}4 = vec4<${f}>;` }).join('\n')
-export const PLAIN = uber(false), FULL = uber(true)
+export const PLAIN = uber(false), FULL = uber(true), BARE = [uber(false, false, true), uber(true, true, true)]
 export const BRDF = /* wgsl */`
 fn ggx(N: vec3f, V: vec3f, L: vec3f, a: f32, F0: vec3f, nv: f32) -> vec3f {
   let H = normalize(V + L); let nh = max(dot(N, H), 0.); let nl = max(dot(N, L), .001); let a2 = a * a; let d = nh * nh * (a2 - 1.) + 1.; let D = a2 / (3.14159 * d * d + 1e-6);

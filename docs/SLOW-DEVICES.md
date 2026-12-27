@@ -86,6 +86,39 @@ With one tab the stops are gone in the old build too (worst picture 93 and 105 m
 - **What an ordinary picture costs decides most of the hiccups.** With smooth edges the same walk had 80 to 119 pictures over 50 ms instead of 15 to 54: when an ordinary picture already takes 33 ms there is no room left for anything extra, and the screen then waits for its next turn on top.
 - Making a shader or a buffer the moment something is first seen is the other classic. Do it beforehand, with nothing drawn.
 
+## Making the shading cheaper on the tablet
+Milliseconds of a whole picture (33 to 36), versions switched by turns, the same shader against itself within 0.7.
+
+**What the parts cost**, each left out alone (corridor / kitchen). They overlap, so do not add them up:
+
+| Part | Corridor | Kitchen |
+|---|---|---|
+| Everything but a flat colour | 17 | 16 |
+| Lamps (5 at once) | 6.3 | 9.5 |
+| Dirt and rust | 4.0 | 6.3 |
+| Baked textures | 4.4 | nothing |
+| Pattern noise | 3.8 | 2.8 |
+| Flashlight | 3.6 | 3.3 |
+| Moss | 2.8 | 1.8 |
+| Bounced light, haze, special materials | nothing | 0 to 1.5 |
+
+**Tried with the same look, and gained nothing:**
+- Lamps with everything worked out once before the loop: 1.6 ms *slower*. Numbers held in hand cost more here than working them out again.
+- Testing the distance to a lamp before its box, or the other way round.
+- The whole light in 16-bit numbers instead of only the surface (the surface already was, and that had been a big gain on the phone).
+- Bounced light and flashlight before the lamps, so fewer numbers are in hand while they run (about 1 ms at best, not sure).
+- Tables as constants.
+- **Taking out code that never runs on this preset** (relief close up, traced reflections): 2 to 6 ms *slower*, five times of five in the corridor. We do not know why. Never assume that less code is faster.
+- Drawing everything once instead of depth first, then colour: 1.5 ms slower.
+- The dirt pattern not read in the corners of the triangles: within the error.
+
+So once the big wastes are gone, only doing less helps.
+
+**Done less, and hardly to be seen** (`surf: simple`): no thin films of dust and grease, streaks without a pattern of their own, no run-off under rust, moss and rust without a relief, lamps that light things up but make no shine. One by one 1 to 7 ms, all together 6.5 to 7.
+On the real walk (`duel`, four or five walks each): 28.0 -> 24.9 ms a picture, 35.7 -> 40.2 pictures a second, luck alone 2%. Late pictures 13 -> 9 a walk, which is not certain (15%). The walk gains less than the standing test, because the processor's share stays the same.
+
+**A trap in measuring:** when the tool waits for the chip after every picture, the chip lowers its clock in between and a cheaper shader can come out dearer. `shader` now sends eight pictures off at once and takes the time until the last is done.
+
 ## Tricks for 3D models, not tried yet
 Thought through, **not measured**. The model page is the place to try them, with the old model beside the new one.
 

@@ -3,7 +3,7 @@ import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, 
 const gfxNumbers = g => { const n = g.numbers(), o = {}; for (const i of DIALS) if (i.live) for (const k in i.of[g.get(i.k)][1]) o[k] = n[k]; o.lamps = n.lamps; return o }
 import { DIALS } from './gfx.js'
 import { Pick } from './pick.js'
-import { LIB, FIELD, BRDF, PLAIN, FULL, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
+import { LIB, FIELD, BRDF, PLAIN, FULL, BARE, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
 import { Shade, reach } from './shade.js'
@@ -120,8 +120,8 @@ class DepthFirst extends THREE.StandardDrawingPipeline {
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
     this.rareOf(geo, mat); o.primed |= this.lamp ? 2 : 1
     if (this.lamp && o.runs && o.lit) { many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
-    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length && mat.full !== mat) many(o.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
-    if (this.on && mat.full) { list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare && mat.full !== mat) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
+    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { if (!this.once) list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length && mat.full !== mat) many(o.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
+    if (this.on && mat.full) { if (!this.once) list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare && mat.full !== mat) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
     super.pushRenderItem(list, o, geo, mat, order, z, group, clip)
   }
 }
@@ -148,7 +148,7 @@ export class Renderer {
     tex.A = texture(tex.A); tex.B = texture(tex.B); const n3 = texture3D(wrap(this.noise, { repeat: true })), vx = texture3D(wrap(this.light.vox, { repeat: true })), sm = texture3D(wrap(this.shade.tex, { repeat: true })), sh = this.light.sh.map(s => texture3D(wrap(s, { half: true, repeat: true }))), fog = texture3D(wrap(this.light.fog, { half: true })), at = texture(atlas), sd = texture(this.shadowRT.texture)
     const half = this.half = this.halves && dev.features.has('shader-f16'), small = wgsl(SMALL(half, half)) // 16-bit numbers in the surface shader. On a phone (Mali) it saves a third of the picture's time, on the Intel chip it costs some: so main.js turns it on for phones only, or by ?half=1 / ?half=0
     if (half) { const g = small.generate; small.generate = function (b, ...a) { b.enableShaderF16(); return g.call(this, b, ...a) } }
-    const plain = wgslFn(this.surface(PLAIN), [gl, lib, small, brdf]), full = wgslFn(this.surface(FULL), [gl, lib, small, wgsl(SIGHTS), brdf])
+    const plain = wgslFn(this.surface(t.bare ? BARE[0] : PLAIN), [gl, lib, small, brdf]), full = wgslFn(this.surface(t.bare ? BARE[1] : FULL), [gl, lib, small, wgsl(SIGHTS), brdf])
     const field = wgslFn(FIELD)
     // Dirt, rust and moss come from a pattern that fills the whole ship. What stands still looks it up where it is; anything that can move keeps to the spot it had
     // when it was first seen (or userData.rest), or the stains would drift over it like the shadows of clouds. userData.fixed: never moves (rooms, water)
