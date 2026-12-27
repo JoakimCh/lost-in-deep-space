@@ -30,5 +30,8 @@ const small={ ...control, 'wood does not rot':c=>cut(c,'  if (id == 22) { // woo
 // src/render/lib.js as it is on this computer, against the published one
 const body=(c,size,wet,after=x=>x)=>{const isFull=c.includes('fn sky9'), i=c.indexOf('fn uber'), k=c.indexOf('\n}',i)+2, t=after(isFull?MINE.full:wet?MINE.wet:MINE.plain).trim(); return (size?'enable f16;\n':'')+c.slice(0,i).replace(/^alias [hl]f.*$/gm,'')+MINE.small[size]+'\n'+t+c.slice(k)};
 const raw=MINE&&{ ...control, 'this folder, 32-bit':c=>body(c,0), 'this folder, 16-bit':c=>body(c,2) };
-const SETS={parts,noise,special,dirt,small}, E=SET==='mine'?{}:SETS[SET]||SETS.parts;
+// bump mapping and the size of the baked textures. A smaller one is imitated by reading the smaller copy that each texture carries with it anyway
+const FLAT=c=>rep(c,'var N = normalize(T * f32(nt.x) + Bt * f32(nt.y) + N0 * f32(sqrt(max(1. - dot(nt, nt), .05))));','var N = N0;'), less=n=>c=>rep(c,'let gx = ux * us; let gy = uy * us;',`let gx = ux * us * ${n}.; let gy = uy * us * ${n}.;`), bare=c=>cut(cut(c,'  if (near) {','  var a = h4('),'  if (q > .5 && dist < 5.','  let flesh = dirt');
+const relief={ ...control, 'no bump mapping':FLAT, 'no bump, no detail code':c=>bare(FLAT(c)), 'textures half size':less(2), 'textures a quarter':less(4), 'textures an eighth':less(8) };
+const SETS={parts,noise,special,dirt,small,relief}, E=SET==='mine'?{}:SETS[SET]||SETS.parts;
 if(SET==='mine') Object.assign(E,raw); else for(const k in E){const f=E[k]; E[k]=c=>{let head=''; const out=inU(c,u=>{let r=f(u); for(const d of ['enable f16;\n','diagnostic(off, derivative_uniformity);\n']) if(r.startsWith(d)){head+=d; r=r.slice(d.length)} return r}); return head+out}}

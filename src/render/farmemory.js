@@ -118,7 +118,7 @@ const LOOKS = 9
 const octE = (d, h) => { const z = Math.max(d[2] * h, 0), s = Math.abs(d[0]) + Math.abs(d[1]) + z + 1e-5; return [(d[0] + d[1]) / s / 2 + .5, (d[0] - d[1]) / s / 2 + .5] }
 export class FarMemory {
   constructor(device, noiseTex, arrA, size, tilesPerFrame) {
-    this.device = device; this.size = size; this.tpf = tilesPerFrame; const U = GPUTextureUsage; this.T = 128; this.nt = size / 128
+    this.device = device; this.size = size; this.tpf = tilesPerFrame; const U = GPUTextureUsage; this.T = tilesPerFrame < 1 ? 64 : 128; /* smaller pieces where one of them is already felt */ this.nt = size / this.T; this.due = 0
     this.tex = [0, 1].map(() => device.createTexture({ size: [size, size], format: 'rgba16float', usage: U.TEXTURE_BINDING | U.STORAGE_BINDING }))
     this.pass = computePass(device, FAR, 'far'); const s = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' })
     this.ub = Array.from({ length: 16 }, () => device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
@@ -127,17 +127,18 @@ export class FarMemory {
   }
   dc(i) { const n = this.nt, c = (n - 1) / 2; return Math.hypot(i % n - c, (i / n | 0) - c) } // centre tiles first
   set(active, mode, hemi) { if (active && (!this.active || mode !== this.mode || hemi !== this.hemi)) { this.org = [null, null]; this.next = 0; this.busy = false } this.active = active; this.mode = mode; this.hemi = hemi }
+  get pieces() { const n = this.tpf * (128 / this.T) ** 2; return n < 1 ? n : Math.min(16, n) } // in one picture. tpf counts pieces of 128 dots, whatever size they have here
   // Through a telescope: the spare picture is spent on the small piece he looks at, so it starts soft and comes into focus. aim = { d: direction, half: half the opening, as a tangent }
   peek(enc, p, dt) {
     const e = octE(this.aim.d, this.hemi), half = this.aim.half * .5, k = Math.max(1.01, .5 / (half * 1.9)), W = this.win ||= { c: null, k, n: 1e9, w: 0, last: e, org: [...p] }, off = c => Math.max(Math.abs(e[0] - c[0]), Math.abs(e[1] - c[1])), fast = off(W.last) / Math.max(dt, .001); W.last = e
     if (!W.c || off(W.c) > half * (W.n < this.order.length ? 1 : .55) && fast < half * 1.2) { W.next = e }
     if (W.next) { W.w = Math.max(0, W.w - dt * 6); if (W.w > 0) return; W.c = W.next; W.next = null; W.k = k; W.n = 0; W.org = [...p] }
     if (W.n >= this.order.length) { W.w = Math.min(1, W.w + dt * 2); return }
-    const back = 1 - this.front; for (let i = 0; i < Math.min(16, this.tpf * 2) && W.n < this.order.length; i++) { const q = this.order[W.n++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...W.org, this.hemi, (q % this.nt) * 128, (q / this.nt | 0) * 128, this.size, W.k, this.mode, 0, ...W.c])); this.pass.go(enc, this.bg[back][i], 16, 16) }
+    const back = 1 - this.front; for (let i = 0; i < Math.min(16, Math.max(1, this.pieces * 2)) && W.n < this.order.length; i++) { const q = this.order[W.n++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...W.org, this.hemi, (q % this.nt) * this.T, (q / this.nt | 0) * this.T, this.size, W.k, this.mode, 0, ...W.c])); this.pass.go(enc, this.bg[back][i], this.T / 8, this.T / 8) }
   }
   // While he walks, the picture is painted from the spot he will have reached by the time it is halfway through being shown. Along the ship only, or on a bridge also across it
   ahead(p) {
-    const w = this.vel, T = 1.5 * (this.order.length / Math.min(16, this.tpf) * this.beat + .4), fast = Math.hypot(w[0], w[2]) > 7, m = fast ? 40 : 4, d = [w[0] * T, 0, this.hemi ? 0 : w[2] * T], l = Math.hypot(...d); if (l < .3) return [...p]
+    const w = this.vel, T = 1.5 * (this.order.length / this.pieces * this.beat + .4), fast = Math.hypot(w[0], w[2]) > 7, m = fast ? 40 : 4, d = [w[0] * T, 0, this.hemi ? 0 : w[2] * T], l = Math.hypot(...d); if (l < .3) return [...p]
     const k = Math.min(1, m / l), z = p[2] + d[2] * k; return [p[0] + d[0] * k, p[1], this.mode < .5 && Math.abs(p[2]) < 94 ? Math.max(-94, Math.min(94, z)) : p[2]]
   }
   update(enc, p, dt) {
@@ -151,7 +152,7 @@ export class FarMemory {
     if (this.rest && cur && !(this.busy && !this.k) && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < 6) { this.busy = false; return } // nobody sees it: old, but near enough
     if (!this.busy) { if (still && this.looks >= LOOKS) return; this.busy = true; this.next = 0; this.k = still ? this.looks : 0; this.org[back] = still ? [...cur] : this.ahead(p); const q = this.k; this.j = q ? [(q * .754878) % 1 - .5, (q * .56984) % 1 - .5] : [0, 0] }
     const o = this.org[back]
-    for (let i = 0; i < Math.min(16, this.tpf) && this.next < this.order.length; i++) { const k = this.order[this.next++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...o, this.hemi, (k % this.nt) * 128, (k / this.nt | 0) * 128, this.size, 0, this.mode, this.k, ...this.j])); this.pass.go(enc, this.bg[back][i], 16, 16) }
+    this.due = Math.min(16, this.due % 1 + this.pieces); for (let i = 0; i < Math.floor(this.due) && this.next < this.order.length; i++) { const k = this.order[this.next++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...o, this.hemi, (k % this.nt) * this.T, (k / this.nt | 0) * this.T, this.size, 0, this.mode, this.k, ...this.j])); this.pass.go(enc, this.bg[back][i], this.T / 8, this.T / 8) }
     if (this.next >= this.order.length) { this.busy = false; this.looks = this.k + 1; this.front = back; this.blend = cur ? 0 : 1 }
   }
   get ready() { return !!this.org[this.front] }

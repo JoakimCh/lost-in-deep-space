@@ -24,7 +24,7 @@ function bird(back, belly, wing, beak) {
 const N = 9, pick = a => a[Math.random() * a.length | 0]
 export class Birds {
   constructor(game) {
-    this.g = game; const k = [.7, 1, 1.2][game.R.t.q] ?? 1, n = Math.round(N * k); this.herds = [new Herd(game.R, 'b', n, bird([4.2, 3, .5], [4.6, 3.8, 1], [2.6, 1.8, .4], [.95, .55, .35]), POSE), new Herd(game.R, 'b', n, bird([1.7, 1.05, .68], [3.4, 2.6, 2], [.85, .55, .38], [.95, .28, .12]), POSE)]; this.still = 0; this.song = 3; this.hush = 0
+    this.g = game; const k = [.4, .7, 1, 1.2][game.R.t.life], n = Math.round(N * k); this.herds = [new Herd(game.R, 'b', n, bird([4.2, 3, .5], [4.6, 3.8, 1], [2.6, 1.8, .4], [.95, .55, .35]), POSE), new Herd(game.R, 'b', n, bird([1.7, 1.05, .68], [3.4, 2.6, 2], [.85, .55, .38], [.95, .28, .12]), POSE)]; this.still = 0; this.song = 3; this.hush = 0
     game.w.listeners.push((e, d) => { if (e === 'load' && d.perch?.length) this.load(d); else if (e === 'unload') for (const h of this.herds) h.list = h.list.filter(a => a.d !== d) })
   }
   load(d) { const L = d.perch.map(q => ({ p: q.slice(0, 3).map((v, i) => v + d.org[i]), low: q[3] || 0, by: null })); for (const [i, h] of this.herds.entries()) for (let n = h.max - h.list.length; n--;) { const q = pick(L); if (!q.by) h.list.push(q.by = { d, L, i, at: q, p: [...q.p], yaw: Math.random() * 6.28, ph: 0, v: 0, s: .95 + Math.random() * .2, id: 0, t: Math.random() * 12, peck: 0 }) } }

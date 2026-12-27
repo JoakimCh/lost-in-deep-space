@@ -74,7 +74,7 @@ Plan boards at the crossings list every room in the section. You can copy the ou
 
 A browser with WebGPU: a recent Chrome, Edge or Brave, Safari 26, or Chrome on Android 12 or later. On Linux, Chrome and Brave may have to be started with `--enable-features=Vulkan`.
 
-If it runs slowly, pick a lower quality in Settings. `?q=low`, `?q=medium` or `?q=high` after the address does the same.
+If it runs slowly, pick a lower preset under Graphics in the menu, or turn single things down there. `?gfx=old`, `low`, `medium` or `high` after the address does the same for one visit, also with changes: `?gfx=low,sharp:50,beam:off`. `models.html` shows single models in different levels of detail and measures them.
 
 ## Run it yourself
 

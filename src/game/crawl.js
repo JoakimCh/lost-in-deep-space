@@ -2,7 +2,7 @@
 // They feel their way over the triangles that are really drawn. A step is planned a few centimetres at a time, and only so many steps are planned
 // per picture (BUDGET), however many of them there are; in between they simply glide from one foothold to the next.
 import { M } from '../ship/geo.js'
-const TAU = Math.PI * 2, LIFT = .012, BUDGET = [5, 10, 14], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
+const TAU = Math.PI * 2, LIFT = .012, BUDGET = [3, 5, 10, 14], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
 const unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], along = (h, n) => unit(add(h, n, -dot(h, n)))
 const SOFT = new Set([M.LEAF, M.WATER, M.GLOW, M.FUR]) // nothing to hold on to
 
@@ -45,7 +45,7 @@ export const KIND = {
   spider: { walk: .11, run: 1.2, shy: 1.1, slip: 0, lose: 0, rest: 24, hop: .05, legs: 34, dash: 1 }
 }
 export class Crawlers {
-  constructor(bugs) { this.b = bugs; this.left = 0; this.turn = 0; this.max = BUDGET[bugs.R.t.q] ?? 10 }
+  constructor(bugs) { this.b = bugs; this.left = 0; this.turn = 0; this.max = BUDGET[bugs.R.t.life] }
   // Somewhere on any surface of the room, but never where he would see it appear.
   put(h, d, more) {
     const S = d.size, o = [.4 + Math.random() * (S[0] - .8), .3 + Math.random() * (Math.min(S[1], 3.2) - .5), .4 + Math.random() * (S[2] - .8)], z = Math.random() * 2 - 1, a = Math.random() * TAU, q = Math.sqrt(1 - z * z), r = [q * Math.cos(a), z, q * Math.sin(a)], t = touch(d, o, r, 5); if (!t || !this.inside(d, add(o, r, t[0]))) return

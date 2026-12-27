@@ -13,7 +13,7 @@ export class Sheets {
     const t = new THREE.DataTexture(s.pix, s.W, s.H); t.colorSpace = THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true
     const m = new THREE.Mesh(toGeometry(s.geo), this.R.paper); m.userData.sheet = t; m.userData.fixed = 1; return m
   }
-  load(d) { d.papers = []; const q = this.R.t.q; for (const p of d.prints || []) { const tag = ++this.n; this.wait.set(tag, [d, p]); this.w.sheet({ tag, url: where(p.name), level: p.level, seed: p.seed, W: q ? 384 : 256, low: !q }) } }
+  load(d) { d.papers = []; const low = this.R.t.low; for (const p of d.prints || []) { const tag = ++this.n; this.wait.set(tag, [d, p]); this.w.sheet({ tag, url: where(p.name), level: p.level, seed: p.seed, W: low ? 256 : 384, low }) } }
   hang(s) {
     const q = this.wait.get(s.sheet); this.wait.delete(s.sheet); if (!q || s.failed) return; const [d, p] = q; if (this.w.rooms.get(d.id) !== d) return
     const m = this.mesh(s), a = p.m; m.matrixAutoUpdate = false; m.matrix.set(a[0], a[3], a[6], a[9], a[1], a[4], a[7], a[10], a[2], a[5], a[8], a[11], 0, 0, 0, 1); d.mesh.add(m); m.matrixWorldNeedsUpdate = true; m.updateWorldMatrix(true, false); d.papers.push(m); this.R.r.initTexture(m.userData.sheet)

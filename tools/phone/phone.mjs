@@ -4,42 +4,52 @@
 //   npm run phone -- shot [file.png]           picture of the screen
 //   npm run phone -- eval file.js              runs a snippet in the tab as it is (window.erebos is the game)
 //   npm run phone -- passes corridor,kitchen   graphics time per pass at full size, and the scene at half size
+//   npm run phone -- shapes corridor,kitchen   what the 3D models cost: the same view drawn smaller and smaller
 //   npm run phone -- pics pool,kitchen        a picture of each room, .bench/pic_<room>_<build>.png
 //   npm run phone -- walk                      walks the length of a corridor: pictures a second
 //   npm run phone -- shader corridor           versions of the surface shader (edits.js) by turns with today's, in the same view
-//   npm run phone -- hitches                   30 s of walking in the real game (press start first): the late pictures and what took the time
+//   npm run phone -- route                     the fixed walk (tools/bench/route.mjs): the same rooms, animals and pictures every time. Compare settings with --gfx old,sharp:50. --live: without waiting for the workers, as in the real game
+//   npm run phone -- versus "sharp:50;edge:on" --gfx old   settings one by one on that walk, each between two runs of --gfx itself, since a warm device gets slower. --steps 420: how much of the walk
+//   npm run phone -- profile                   the same walk: which functions the processor spends its time in
+//   npm run phone -- hitches [free]            the same walk (free: 30 s from where he stands, press start first): the late pictures and what took the time
 //   npm run phone -- compile --set special   only tries whether those versions compile
 //   npm run phone -- look corridor --set special the same view with each version, twice with today's (a and b differ by film grain alone)
 //   npm run phone -- back                      back to the ordinary game
-// Options: --dark (flashlight off), --set parts|noise|special|dirt|small|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
+// Options: --dark (flashlight off), --set parts|noise|special|dirt|small|relief|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { route } from '../bench/route.mjs'
 let args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1] }, flag = k => { const i = args.indexOf('--' + k); return i >= 0 && !!args.splice(i, 1) }
-const only = (opt('only', '') || '').split(";").map(x => x.trim()).filter(Boolean), rounds = +opt('rounds', 3), set = opt('set', 'parts'), tier = opt('tier', 'low'), U = opt('url', 'https://joakimch.github.io/lost-in-deep-space/'), serial = opt('serial', ''), lamp = !flag('dark'); let [cmd = 'info', what] = args
+let tier = opt('gfx', opt('tier', 'low'))
+const only = (opt('only', '') || '').split(";").map(x => x.trim()).filter(Boolean), rounds = +opt('rounds', 3), set = opt('set', 'parts'), U = opt('url', 'https://joakimch.github.io/lost-in-deep-space/'), serial = opt('serial', ''), lamp = !flag('dark'); let [cmd = 'info', what] = args
 const PORT = 9444, /* never 9333: that is the computer's test browser, which once took over a tab on the phone through this link */ here = f => readFileSync(new URL(f, import.meta.url), 'utf8'), wait = ms => new Promise(r => setTimeout(r, ms))
 const adb = (...a) => execFileSync('adb', [...(serial ? ['-s', serial] : []), ...a], { maxBuffer: 5e7 }), sh = s => adb('shell', s).toString().trim()
-const tabs = async () => { try { return (await (await fetch(`http://127.0.0.1:${PORT}/json`, { signal: AbortSignal.timeout(4000) })).json()).filter(x => x.type === 'page' && x.url.startsWith(U)) } catch { return [] } }
+let others = 0 // tabs of anything else. Only counted: what they are is nobody's business here
+const ours = u => u.startsWith(U) || u.startsWith('https://joakimch.github.io/lost-in-deep-space/') || /^http:\/\/localhost:\d+\//.test(u) // at any of its addresses: two builds in two folders once meant two tabs, side by side
+const tabs = async () => { try { const all = (await (await fetch(`http://127.0.0.1:${PORT}/json`, { signal: AbortSignal.timeout(4000) })).json()).filter(x => x.type === 'page'), mine = all.filter(x => ours(x.url)); others = all.length - mine.length; return mine } catch { return null } } // null: no answer, which is not the same as no tab
 const state = () => sh('echo "heat $(dumpsys battery | grep "^  temperature" | tr -dc 0-9), battery $(dumpsys battery | grep "^  level" | tr -dc 0-9)%, power saving $(settings get global low_power)"')
 const saving = () => sh('settings get global low_power'), began = saving()
 let ws, id = 0; const W = new Map()
 const send = (method, params = {}) => new Promise(r => { W.set(++id, r); ws.send(JSON.stringify({ id, method, params })) })
 const ev = async s => { const r = await send('Runtime.evaluate', { expression: `(async()=>{${s}})()`, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails).slice(0, 600)); return r.result?.result?.value }
 async function connect(open) {
-  adb('forward', `tcp:${PORT}`, 'localabstract:chrome_devtools_remote'); let L = await tabs()
-  if (!L.length && open) { sh(`am start -a android.intent.action.VIEW -d '${U}' com.brave.browser`); for (let i = 0; i < 20 && !L.length; i++) { await wait(1000); L = await tabs() } }
-  if (L.length !== 1) throw new Error(L.length ? L.length + ' tabs with the game: close all but one' : 'the game is not open on the phone (npm run phone -- open)')
+  adb('forward', `tcp:${PORT}`, 'localabstract:chrome_devtools_remote'); let L = await tabs(); for (let i = 0; i < 5 && !L; i++) { await wait(700); L = await tabs() }
+  const alone = () => { if (L?.length > 1) throw new Error(L.length + ' tabs with the game: close all but one'); if (others && !['info', 'back', 'eval'].includes(cmd)) throw new Error(`${others} other tab${others > 1 ? 's' : ''} open in the browser: close all but the game's, or the numbers cannot be trusted`) } // owner, 2026-12-27
+  alone(); if (!L && sh('pidof com.brave.browser || true')) throw new Error('the browser runs but does not answer: try again') // opening a tab blindly could make a second one
+  if (!L?.length && open) { sh(`am start -a android.intent.action.VIEW -d '${U}' com.brave.browser`); for (let i = 0; i < 20 && !L?.length; i++) { await wait(1000); L = await tabs() } alone() }
+  if (!L?.length) throw new Error('the game is not open on the phone (npm run phone -- open)')
   ws = new WebSocket(L[0].webSocketDebuggerUrl); await new Promise((a, b) => { ws.onopen = a; ws.onerror = b }); ws.onclose = () => { console.log('FAIL the link to the tab broke off (page closed, or the wifi)'); process.exit(1) }; ws.onmessage = m => { const d = JSON.parse(m.data); W.get(d.id)?.(d) }
 }
 // the test page, with a stopwatch round every pass and the surface shader's pipelines remembered
-async function test() {
-  const tag = Date.now(); await connect(true); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__tag=${tag};` + here('../bench/inject.js') + '\n;' + here('./swap.js') }); await send('Page.navigate', { url: `${U}?test&q=${tier}` })
-  for (let i = 0; i < 200; i++) { await wait(300); if (await ev(`return window.__tag===${tag} && !!window.G && !!window.__T?.dev`).catch(() => 0)) break /* the new page, not the one before it */ } await ev(here('./page.js'))
+async function test(again) {
+  const tag = Date.now(); await connect(true); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__tag=${tag};` + here('../bench/inject.js') + '\n;' + here('./swap.js') }); await send('Page.navigate', { url: `${U}?test&gfx=${tier}` })
+  for (let i = 0; i < 100; i++) { await wait(300); if (await ev(`return window.__tag===${tag} && !!window.G && !!window.__T?.dev`).catch(() => 0)) break /* the new page, not the one before it */ } if (!await ev(`return window.__tag===${tag} && !!window.G`).catch(() => 0)) { ws.onclose = null; ws.close(); if (again) throw new Error('the game does not start in the tab'); return test(true) } /* a page that got stuck while loading over the wifi */ await ev(here('./page.js'))
 }
 // src/render/lib.js as it is in this folder, put into the published page's shader
 const mine = async () => { const L = await import('../../src/render/lib.js'); return { small: [L.SMALL(0, 0), L.SMALL(1, 0), L.SMALL(1, 1)], plain: L.PLAIN, wet: L.uber(false, true), full: L.FULL } }
 const go = k => ev(`return await goto('${k}', ${lamp})`)
 // a dark or locked phone draws nothing, and every measurement would hang. The tool never unlocks it: that is for the owner
-const shut = () => /mWakefulness=(Asleep|Dozing|Dreaming)/.test(sh('dumpsys power | grep mWakefulness=')) ? 'dark' : /deviceLocked=1/.test(sh('dumpsys trust')) || /isKeyguardShowing=true/.test(sh('dumpsys window | grep isKeyguardShowing')) ? 'locked' : ''
+const shut = () => /mWakefulness=(Asleep|Dozing|Dreaming)/.test(sh('dumpsys power | grep mWakefulness=')) ? 'dark' : /\(current\).*deviceLocked=1/.test(sh('dumpsys trust')) /* of the user in front: a tablet may have a second one, locked */ || /isKeyguardShowing=true/.test(sh('dumpsys window | grep isKeyguardShowing')) ? 'locked' : ''
 const watch = () => { const w = shut(); if (w) { console.log(`FAIL the phone is ${w}: unlock it and run this again`); process.exit(1) } }
 try {
   if (!['info', 'help', '', undefined].includes(cmd)) { watch(); setInterval(watch, 20000).unref() }
@@ -47,11 +57,22 @@ try {
   else if (cmd === 'open') { await connect(true); console.log('open'); }
   else if (cmd === 'shot') { const f = what || '.bench/phone.png'; writeFileSync(f, adb('exec-out', 'screencap', '-p')); console.log(f) }
   else if (cmd === 'eval') { await connect(false); console.log(JSON.stringify(await ev(readFileSync(what, 'utf8')), null, 1)) }
-  else if (cmd === 'hitches') { await connect(false); console.log([await ev(here('./hitches.js'))].flat().join('\n')) }
+  else if (cmd === 'hitches') { if (what === 'free') await connect(false); else { await test(); await ev(here('../bench/walk.js') + `;window.__route=${JSON.stringify(route())};`) } console.log([await ev(here('./hitches.js'))].flat().join('\n')) }
   else if (cmd === 'back') { await connect(false); await ev(`location.href='${U}'`); console.log('back') }
   else if (cmd === 'passes') { await test(); for (const k of (what || 'corridor').split(',')) { console.log(k, JSON.stringify(await go(k))); console.log(JSON.stringify(await ev('const f=await meas(10); size(full*.5); await run(3); const h=await meas(6); size(full); await run(2); return {full:f,halfSize:{gpu:h.gpu,by:h.by.slice(0,2)}}'))) } }
+  else if (cmd === 'shapes') { // what the 3D models cost: the same view drawn smaller and smaller. What is left at a handful of dots is the triangles, whatever they look like
+    await test(); for (const k of (what || 'corridor,kitchen').split(',')) { console.log(k, JSON.stringify(await go(k))); console.log(JSON.stringify(await ev(`const O=[]; for(const s of [full,full/2,full/4,full/12,full]){ size(s); await run(4); const m=await meas(9); O.push(G.R.size.join('x')+': '+m.by.slice(0,4).join(', ')+' | all '+m.gpu+', processor '+m.cpu) } return O`), null, 1)) } }
   else if (cmd === 'pics') { await test(); const n = new URL(U).pathname.split('/').filter(Boolean).pop(); for (const k of what.split(',')) { if (await go(k) === 'none') { console.log('no', k); continue } await ev('await run(45); await idle(); return 1'); await wait(200); writeFileSync(`.bench/pic_${k}_${n}.png`, adb('exec-out', 'screencap', '-p')) } }
   else if (cmd === 'walk') { await test(); console.log(JSON.stringify(await go('corridor'))); console.log(JSON.stringify(await ev(`return await walk(${lamp})`))) }
+  else if (cmd === 'profile') { // where the processor's time goes during the walk, by function
+    await test(); await ev(here('../bench/walk.js')); await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 1000 }); await send('Profiler.start'); const r = await ev(`return await __walk(${JSON.stringify(route())}, ${lamp})`), { profile: P } = (await send('Profiler.stop')).result
+    const self = {}, N = new Map(P.nodes.map(n => [n.id, n])), up = new Map(); for (const n of P.nodes) for (const c of n.children || []) up.set(c, n.id); const name = n => n.callFrame.functionName || `(${n.callFrame.lineNumber}:${n.callFrame.columnNumber})`, total = {}, dt = P.timeDeltas
+    P.samples.forEach((id, i) => { const ms = dt[i] / 1000, seen = new Set(); self[name(N.get(id))] = (self[name(N.get(id))] || 0) + ms; for (let k = id; k; k = up.get(k)) { const q = name(N.get(k)); if (!seen.has(q)) { seen.add(q); total[q] = (total[q] || 0) + ms } } })
+    const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${(v / r.steps).toFixed(2)} ${k}`).join(', '); console.log(JSON.stringify(r)); console.log('ms a picture, by itself:', top(self, 40)); console.log('with what it calls:', top(total, 60)) }
+  else if (cmd === 'versus') { // settings against --gfx, on a device that gets slower as it warms up: base, one, base, the next, base ... Each is held against the two base runs around it
+    const steps = +opt('steps', 420), run = async g => { tier = g; await test(); await ev(here('../bench/walk.js')); const r = await ev(`return await __walk(${JSON.stringify(route())}, ${lamp}, ${steps})`); ws.onclose = null; ws.close(); if (r.err) throw new Error(String(r.err)); return r }, base = tier, mean = r => 1000 / r.fps
+    let a = await run(base); console.log('base', a.fps, a.cpu[0]); for (const x of what.split(';')) { const r = await run(base + ',' + x), b = await run(base), m = (mean(a) + mean(b)) / 2; console.log(x.padEnd(14), 'pictures a second', String(r.fps).padStart(5), `(base ${a.fps}, ${b.fps})`, 'ms a picture', (mean(r) - m).toFixed(1).padStart(5), 'processor', (r.cpu[0] - (a.cpu[0] + b.cpu[0]) / 2).toFixed(1).padStart(5)); a = b } }
+  else if (cmd === 'route') { const live = flag('live'); await test(); await ev(here('../bench/walk.js')); const { rooms, going, seen, ...r } = await ev(`return await __walk(${JSON.stringify(route())}, ${lamp}, 1e9, ${live})`); console.log('in loaded rooms', JSON.stringify(rooms)); console.log('on the way     ', JSON.stringify(going)); console.log('all            ', JSON.stringify(r)) }
   else if (['shader', 'compile', 'look'].includes(cmd)) {
     await test(); if (cmd !== 'compile') console.log(JSON.stringify(await go(what || 'corridor'))); const m = await ev(`const SET='${set}', MINE=${JSON.stringify(set === 'mine' ? await mine() : null)};` + here('./edits.js') + `; __P.check=${cmd === 'compile'}; const only=${JSON.stringify(only)}; for(const k in E) if(!only.length||only.includes(k)) await __P.make(G.R.dev,k,E[k]); return __P.err`); for (const e of m) console.log('NOT TRIED', e)
     if (cmd === 'compile') { console.log('compiled:', await ev('return Object.keys(__P.made).join(", ")')); cmd = 'done' }

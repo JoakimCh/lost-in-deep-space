@@ -3,7 +3,7 @@
 // together with what earlier frames already found out, moved to where it is seen from now. Edges get smooth the same way, so there is no 4x smoothing.
 import * as THREE from 'three/webgpu'
 import { texture, sampler, uv, float, vec4, select, positionGeometry } from 'three/tsl'
-import { Renderer, TIERS, DOWN, METER, FINAL } from '../render/renderer.js'
+import { Renderer, DOWN, METER, FINAL } from '../render/renderer.js'
 import { wrap } from '../render/gpu.js'
 import { Movers } from './movers.js'
 import { Resolve } from './resolve.js'
@@ -14,7 +14,7 @@ const halton = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)
 export const JITTER = Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5])
 
 export class Renderer2 extends Renderer {
-  constructor(canvas, tier) { super(canvas, tier); const t = TIERS[tier]; this.t = { ...t, msaa: 0, out: t.scale, scale: t.scale * K }; this.lights(this.lit); this.scale = this.t.scale; this.v2 = true }
+  constructor(canvas, tier) { super(canvas, tier); const t = this.t; this.t = { ...t, msaa: 0, out: t.scale, scale: t.scale * K }; this.scale = this.t.scale; this.v2 = true }
   surface(code) { return code.replace('let ux = dpdx(uv); let uy = dpdy(uv);', 'let lb = gl(4).w; let ux = dpdx(uv) * lb; let uy = dpdy(uv) * lb;') } // as crisp as the finished size, not the drawn one
   async init(progress) {
     await super.init(progress); this.scene.matrixWorldAutoUpdate = false; this.movers = new Movers()

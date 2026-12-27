@@ -26,7 +26,7 @@ function shell() { const g = new Geo(new Rng(33)); g.dirt = 20; eggshell(g, new 
 
 export class Brood {
   constructor(R, w, pl, audio, game) {
-    Object.assign(this, { R, w, pl, audio, game }); const low = R.t.q === 0; this.small = new Herd(R, 'x', 14, beast(false)); this.big = new Herd(R, 'x', 2, beast(true)); this.eggs = new Herd(R, 'x', low ? 26 : 40, egg()); this.shells = new Herd(R, 'x', 24, shell()); this.id = 0; this.buf = []; this.noiseAt = null; this.scratch = 0
+    Object.assign(this, { R, w, pl, audio, game }); const low = R.t.low; this.small = new Herd(R, 'x', 14, beast(false)); this.big = new Herd(R, 'x', 2, beast(true)); this.eggs = new Herd(R, 'x', low ? 26 : 40, egg()); this.shells = new Herd(R, 'x', 24, shell()); this.id = 0; this.buf = []; this.noiseAt = null; this.scratch = 0
     w.listeners.push((e, d) => { if (e === 'load') this.populate(d); else if (e === 'unload') for (const h of this.all()) h.list = h.list.filter(a => a.home !== d.id || a.st === 'hunt') })
   }
   all() { return [this.small, this.big, this.eggs, this.shells] }

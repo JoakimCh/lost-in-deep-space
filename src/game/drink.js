@@ -49,7 +49,7 @@ export class Drink {
   }
   appear() { // at the far end of what he looks at, for as long as he looks
     const g = this.g, P = g.pl, w = g.w, e = [P.p[0], P.p[1] + 1.2, P.p[2]], d = [-Math.sin(P.yaw), 0, -Math.cos(P.yaw)], l = Math.min(17, w.ray(e, d, 22)[0] - 1.1); if (l < 7.5 || P.swim || g.sit || g.walkers.near(30)) return false; const p = [e[0] + d[0] * l, P.p[1], e[2] + d[2] * l]; if (!w.solid(p, .2, p[1] - .3, p[1] + .05, this.buf ||= []).length) return false
-    this.ghost = { p, yaw: Math.atan2(P.p[0] - p[0], P.p[2] - p[2]), t: 0 }; this.herd ||= new Herd(g.R, 'w', 1, walkerGeo('pale', !g.R.t.q), poseFor('pale')); return true
+    this.ghost = { p, yaw: Math.atan2(P.p[0] - p[0], P.p[2] - p[2]), t: 0 }; this.herd ||= new Herd(g.R, 'w', 1, walkerGeo('pale', g.R.t.low), poseFor('pale')); return true
   }
   watch(dt) { const q = this.ghost, P = this.g.pl; if (!q) return; q.t += dt; const x = q.p[0] - P.p[0], z = q.p[2] - P.p[2], l = Math.hypot(x, z), c = (-Math.sin(P.yaw) * x - Math.cos(P.yaw) * z) / l; if (c < .5 && q.t > .5 || l < 5.5 || q.t > 14) { this.ghost = null; if (l < 5.5 && !this.g.save.felt.unreal) { this.g.save.felt.unreal = 1; this.g.ui.say('You blink. There is a pipe, and a coat, and nobody in it.', 6) } } }
   look(cam) {

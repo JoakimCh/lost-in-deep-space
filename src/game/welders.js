@@ -12,6 +12,7 @@ import { touch, facing, FACE } from './crawl.js'
 const POSE = pose(`fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.z += r.x * (a.y - 1.); } let c = cos(ip.w); let s = sin(ip.w); ${FACE} return q; }`) // rig.x: how far along the leg, which can be pushed out like a telescope (a.y)
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], mean = L => L.reduce((a, b) => add(a, b), [0, 0, 0]).map(v => v / L.length)
 const N = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]], FEMUR = .155, TIBIA = .2, WIDE = .25, LEGS = [-1, 1].flatMap(s => [.17, 0, -.17].map((z, i) => ({ s, z, group: (i + (s > 0 ? 1 : 0)) % 2 }))), turnTo = (h, to, n, k) => { const c = Math.max(-1, Math.min(1, dot(h, to))), e = Math.acos(c) * (dot(cross(h, to), n) < 0 ? -1 : 1), a = Math.abs(e) > 3.1 ? k : Math.max(-k, Math.min(k, e)); return [unit(add(h.map(v => v * Math.cos(a)), cross(n, h), Math.sin(a))), Math.abs(e)] }
+const SIDES = N.map(n => N.concat([[0, 1, 0]]).filter(t => !dot(t, n))) // the directions along each kind of wall
 export class Welders {
   constructor(bots) {
     Object.assign(this, { b: bots, R: bots.R, w: bots.w, audio: bots.audio, list: [], seen: [] }); const R = this.R, G = [.62, .64, .66], O = { rust: .04, grow: .02 }, at = (g, rig, n) => { for (let i = n; i < g.n; i++) rig[i * 4] = g.pos[i * 3 + 2] > .06 ? 1 : 0 }
@@ -21,7 +22,7 @@ export class Welders {
     g = start(16); g.set(M.RUBBER, [.5, .5, .5], O).cyl([0, 0, 0], [0, .012, 0], .03, .027, 12); g.set(M.STEEL, [1.2, 1.2, 1.2], O).cyl([0, .012, 0], [0, .02, 0], .017, .012, 10).blob(0, .025, 0, .012, .012, .012, 8, 0); this.foot = new Herd(R, 'i', 24, inst(g, []), POSE)
   }
   load(d) {
-    const T = d.tears || []; if (!T.length || d.nest || d.brood || d.wet || !(hashf(d.room.seed, 137) < (d.live ? .35 : .2))) return; const q = T[d.room.seed % T.length], at = this.spot(d, q); if (at) this.list.push(this.make(d, at))
+    const T = d.tears || []; if (!T.length || d.nest || d.brood || d.wet || !(hashf(d.room.seed, 137) < (d.live ? .35 : .2))) return; this.w.soon(d, () => this.grid(d)); this.w.soon(d, () => { const at = this.spot(d, T[d.room.seed % T.length]); if (at) this.list.push(this.make(d, at)) })
   }
   make(d, node) { const p = this.point(d, node), n = N[node.k], h = Math.abs(n[1]) ? [1, 0, 0] : [0, 1, 0], b = { kind: 'weld', d, node, P: p, n, h, s0: 0, line: [{ p, n }, { p: add(p, h, .01), n }], total: 0, st: 'burn', in: true, t: 1 + Math.random() * 2, look: .5, v: 0, feet: null, C: p, up: n, fwd: h, p: p.map((v, i) => v + d.org[i]), swing: -1 }; return b }
   unload(d) { this.list = this.list.filter(b => b.d !== d) }
@@ -29,10 +30,10 @@ export class Welders {
   grid(d) {
     if (d.holds) return d.holds; const [nx, ny, nz] = d.dims, on = new Uint8Array(nx * ny * nz * 5), solid = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 1 : d.vox[((z * ny + y) * nx + x) * 4 + 3] > 0 ? 1 : 0, S = d.size, T = d.T, w = Math.round(T / VOX), ups = []
     for (let i = 0; i < 25; i++) { const t = touch(d, [S[0] * (.12 + .19 * (i % 5)), Math.min(2, S[1] - .5), S[2] * (.12 + .19 * (i / 5 | 0))], [0, 1, 0], S[1]); if (t) ups.push(Math.min(2, S[1] - .5) + t[0]) } const top = ups.length ? ups.sort((a, b) => a - b)[ups.length * .6 | 0] : S[1], cy = Math.ceil(top / VOX - .3) - 1
-    for (let z = 0; z < nz; z++) for (let y = 3; y < ny; y++) for (let x = 0; x < nx; x++) {
-      if (x > w && x < nx - 1 - w && z > w && z < nz - 1 - w && Math.abs(y - cy) > 1 || solid(x, y, z)) continue; for (let k = 0; k < 5; k++) {
+    for (let z = 0; z < nz; z++) for (let y = 3; y < ny; y++) for (let x = 0, mid = z > w && z < nz - 1 - w && Math.abs(y - cy) > 1; x < nx; x++) {
+      if (mid && x === w + 1 && nx - 1 - w > x) x = nx - 1 - w /* nothing to hold on to out there */; if (solid(x, y, z)) continue; for (let k = 0; k < 5; k++) {
         const n = N[k]; if (!solid(x - n[0], y - n[1], z - n[2])) continue; if (k === 0 && x > w || k === 1 && x < nx - 1 - w || k === 2 && z > w || k === 3 && z < nz - 1 - w || k === 4 && Math.abs(y - cy) > 1) continue
-        let ok = 1; for (const t of N.concat([[0, 1, 0]])) if (!dot(t, n) && !solid(x + t[0], y + t[1], z + t[2]) && !solid(x + t[0] - n[0], y + t[1] - n[1], z + t[2] - n[2])) { ok = 0; break } if (ok) on[((z * ny + y) * nx + x) * 5 + k] = 1
+        let ok = 1; for (const t of SIDES[k]) if (!solid(x + t[0], y + t[1], z + t[2]) && !solid(x + t[0] - n[0], y + t[1] - n[1], z + t[2] - n[2])) { ok = 0; break } if (ok) on[((z * ny + y) * nx + x) * 5 + k] = 1
       }
     }
     return d.holds = { nx, ny, nz, on, solid, top, w, plane: [T, S[0] - T, T, S[2] - T, top] }

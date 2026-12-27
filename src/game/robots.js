@@ -13,7 +13,7 @@ const FPOSE = pose(`fn posef(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) 
 const TUCK = -.4 // a gardener on its way through the hatch: neck down, spout pushed in. Its head is 1.05 m up otherwise, and the hole is .74
 export class Robots {
   constructor(R, w, pl, audio) {
-    Object.assign(this, { R, w, pl, audio, homes: [], crew: [], t: 0 }); const low = R.t.q === 0
+    Object.assign(this, { R, w, pl, audio, homes: [], crew: [], t: 0 }); const low = R.t.low
     let g = start(8); scrubber(g); this.scrub = new Herd(R, 'i', 3, inst(g, []))
     let rig = []; g = start(9); gardener(g, n => { for (let i = n; i < g.n; i++) rig[i * 4] = 1 }, n => { for (let i = n; i < g.n; i++) rig[i * 4 + 1] = 1 }); this.water = new Herd(R, 'i', 3, inst(g, rig), GPOSE)
     this.weld = new Welders(this)

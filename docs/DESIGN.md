@@ -39,7 +39,7 @@ Bleak, slow and strangely beautiful. There is no quest marker, and danger is loc
 - So a forest, hanging roots, footbridges, light shafts and thousands of rooms cost a fixed, small amount per frame. That is what makes it plausible on a phone.
 
 ### Tiers
-`TIERS` in `renderer.js` sets texture size, far-memory size, rays, fog resolution, lamp count and plant density. Resolution also floats at runtime to hold the frame rate.
+`src/render/gfx.js` holds every graphics setting and the presets made from them (texture size, far-memory size, rays, fog, lamps, plants and so on). Resolution also floats at runtime to hold the frame rate.
 
 ## The ship
 

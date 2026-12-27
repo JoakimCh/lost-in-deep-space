@@ -22,7 +22,7 @@ export class Lock {
 }
 export class Outside { // drawn from here on, instead of the ship
   constructor(game, lock) {
-    const g = this.g = game, R = g.R, low = !R.t.q, k = this.k = lock.side, d = lock.from.room, z = k > 0 ? d.org[2] + d.size[2] : d.org[2]; this.o = [lock.x, lock.y, z]; this.t = 0
+    const g = this.g = game, R = g.R, low = R.t.low, k = this.k = lock.side, d = lock.from.room, z = k > 0 ? d.org[2] + d.size[2] : d.org[2]; this.o = [lock.x, lock.y, z]; this.t = 0
     const G = this.G = new THREE.Group(), mesh = (geo, rest) => { const m = new THREE.Mesh(toGeometry(geo.finish()), R.mat); m.frustumCulled = false; m.userData.rest = rest; G.add(m); return m }, make = n => { const q = start(n); q.low = low; q.place?.({ rust: .5, grow: 0, grime: .3 }); return q }
     this.ship = mesh(hull(make(346), d.room.seed, low), [0, 40, 0]); this.man = mesh(man(make(347), DRIFT, low), [3, 40, 9]); this.bits = Array.from({ length: LOOSE }, (_, i) => { const m = mesh(loose(make(348), i), [i, 40, 3]), a = i * 2.4; m.userData.v = [Math.cos(a) * (.05 + i * .012), Math.sin(a) * (.05 + i * .01), .1 - i * .035]; m.userData.p = [Math.cos(a) * (.9 + i * .15), .3 + Math.sin(a) * .8, .4 - i * .3]; return m })
     G.rotation.y = k > 0 ? 0 : Math.PI; R.scene.add(G); R.light.solo({}, []); this.draw = R.preDraw; R.preDraw = () => { for (const c of R.scene.children) c.visible = c === G }; g.audio.hold(true); R.env.fog = 0

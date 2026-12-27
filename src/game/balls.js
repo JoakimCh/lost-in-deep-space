@@ -10,7 +10,7 @@ const N = { rust: 0, grow: .1 }, KIND = {
   red: [.12, g => { g.set(M.CERAMIC, [.85, .09, .06], { ...N, ex: 2 }).blob(0, 0, 0, .12, .12, .12, 22, 0); g.set(M.CERAMIC, [.95, .9, .75], { ...N, ex: 2 }).tube(Array.from({ length: 29 }, (_, i) => [Math.cos(i * .2244) * .1185, 0, Math.sin(i * .2244) * .1185]), .008, 6) }]
 }
 export class Balls {
-  constructor(game) { this.g = game; this.list = []; this.geo = {}; this.buf = []; game.w.listeners.push((e, d) => { if (e === 'load') this.load(d); else this.list = this.list.filter(b => b.d !== d || (game.R.scene.remove(b.m), false)) }) }
+  constructor(game) { this.g = game; this.list = []; this.geo = {}; this.buf = []; game.w.listeners.push((e, d) => { if (e === 'load') { if (d.balls?.length) game.w.soon(d, () => this.load(d)) } else this.list = this.list.filter(b => b.d !== d || (game.R.scene.remove(b.m), false)) }) }
   load(d) {
     for (const q of d.balls || []) { if (!KIND[q.k]) continue; const [R, f] = KIND[q.k], G = this.geo[q.k] ||= (() => { const g = start(371); f(g); return toGeometry(g.finish()) })(), p = q.p.map((v, i) => v + d.org[i]); p[1] = d.org[1] + (q.p[1] < .1 ? .02 : q.p[1]) + R; if (this.g.w.solid(p, R, p[1] - R + .05, p[1] + R, this.buf, d.room).length) continue; const m = new THREE.Mesh(G, this.g.R.mat); this.g.R.scene.add(m); this.list.push({ d, k: q.k, R, p, y: p[1], v: [0, 0], m, home: [...p], rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(q.s % 6, q.s % 5, 0)), roll: 0 }) }
   }

@@ -4,7 +4,6 @@ import { LIB, SLOTS } from './lib.js'
 import { computePass } from './gpu.js'
 import { VOX } from '../ship/core.js'
 export const reach = l => [l.lo.map((v, a) => Math.max(v, l.p[a] - l.r)), l.hi.map((v, a) => Math.min(v, l.p[a] + l.r))] // the box: its room, but no more than its light reaches
-export const cells = q => q ? [96, 32, 96] : [64, 24, 64]
 
 const CODE = n => LIB + /* wgsl */`
 struct SU { lo: vec4f, hi: vec4f, p: vec4f, a: vec4f, b: vec4f, h: array<vec4f, 24> }; // the box, w: slot | the lamp, all from the same origin as everything else
@@ -16,8 +15,8 @@ struct SU { lo: vec4f, hi: vec4f, p: vec4f, a: vec4f, b: vec4f, h: array<vec4f, 
   var v = 0.; for (var i = 0; i < 4; i++) { v += voxShadow(vox, S, p, b, 9., (f32(i) + .5) * .25); } textureStore(o, vec3i(id) + vec3i(0, 0, i32(U.lo.w) * ${n[2]}), vec4f(v * .25, o1, 0., 1.));
 }`
 export class Shade {
-  constructor(device, light, q) {
-    const U = GPUTextureUsage, n = this.n = cells(q); this.device = device; this.done = 0
+  constructor(device, light, n) { // n: cells in a box
+    const U = GPUTextureUsage; this.n = n; this.device = device; this.done = 0
     this.tex = device.createTexture({ size: [n[0], n[1], n[2] * SLOTS], dimension: '3d', format: 'rgba8unorm', usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
     this.pass = computePass(device, CODE(n), 'shade'); const S = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear' }), view = this.tex.createView(), vox = light.vox.createView()
     this.slots = Array.from({ length: SLOTS }, () => { const buffer = device.createBuffer({ size: 464, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); return { lamp: null, p: [0, 0, 0], lo: null, b0: null, b1: null, dirty: false, used: 0, at: -1, buffer, bg: this.pass.bind([vox, S, { buffer }, view]) } })

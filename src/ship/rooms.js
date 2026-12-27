@@ -170,10 +170,10 @@ export function lampGrid(L, Q, H, share = 1) {
   for (let n = 1; n < 9; n++) for (let m = 1; m <= n; m++) { const e = Math.abs(Math.log(n * m / Math.max(1, want))) + (share < 1 ? .2 : .5) * Math.abs(Math.log(L / n / (Q / m))); if (e < d - 1e-6) { d = e; best = [n, m] } } return best
 }
 const NODDERS = ['office', 'quarters', 'lounge', 'lab', 'library', 'control', 'galley', 'server', 'clockroom', 'phones', 'diner', 'mall', 'modelroom']
-export function buildRoom(room, density = 1, live = false) { // live: the player has restored power to this section
+export function buildRoom(room, density = 1, live = false, low = density < .6) { // live: the player has restored power to this section
   const raw = live, home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
   const isLift = room.type === 'lift', isTram = room.type === 'tram'; if (isLift || isTram) live = true // a cab looks the same on every deck
-  const r = new Rng(room.seed), g = new Geo(r).fragile(); g.low = density < .6; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
+  const r = new Rng(room.seed), g = new Geo(r).fragile(); g.low = low; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const st = STYLE[room.den ? 'den' : room.type], mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1, bare = room.type === 'core' // bare: nobody ever ran a pipe or hung a cable here
   const sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), condName = home ? 'kept' : conditionOf(room), cond = COND[condName], district = isLift || isTram ? DISTRICTS.cargo : DISTRICTS[districtOf(sx, room.cy, sz)], tide = levelAt(sx, room.cy, sz); g.place(cond)
   const keypads = [], runs = []; let switched = false, track = null, sheets = null; const duct = room.type === 'duct', T = duct ? .5 : room.air ? room.big ? .5 : .8 : room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = duct ? room.big ? 3.05 : 1.5 : room.type === 'fanroom' ? 3.7 : big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 2.95 : room.type === 'ladder' ? DECK : r.pick([3.1, 3.4, 3.7])
@@ -519,6 +519,7 @@ export function buildRoom(room, density = 1, live = false) { // live: the player
   }
 
   function furnish() {
+    if (room.show) { c.who = [hash(room.seed, 132), hash(room.seed, 133)]; c.lampState = () => 1; room.show(c, { W, D, H, T }); const X = W >= D; for (const [a, b] of [[.5, .72], [.2, .4], [.8, .4]]) ceilingLamp(W * (X ? a : b), D * (X ? b : a), 1); return } // the model page (src/models.js): nothing but what is to be looked at. Three lamps: from four on they would wait for somebody to move
     const wallP = st[3], n = Object.keys(wallP).length; if (room.type === 'quarters') r.s = hash(room.seed, 6); r.shuffle(slots); if (room.lock) { const i = slots.findIndex(q => q[0] === room.lock); if (i > 0) slots.unshift(...slots.splice(i, 1)); c.lock = i >= 0 } // a cabin keeps its furniture when he moves in
     const mine = room.type === 'quarters' && !room.start && !room.den && !room.nest ? cabinOf(room.seed, new Rng(hash(room.seed, 131))) : null; c.who = [hash(room.seed, 132), hash(room.seed, 133)]
     let k = 0

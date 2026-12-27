@@ -4,7 +4,7 @@ import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 const DRY = 170, WET = 75, R0 = 5
 export class Rain {
-  constructor(R, w, pl, audio) { Object.assign(this, { R, w, pl, audio, k: 0, snd: 0, t: DRY - 25 }); const g = start(61); g.set(M.GLOW, [.34, .38, .4], { rust: 0, grow: 0, ex: 1 }).box(0, 0, 0, .005, .36, .005, 0); this.h = new Herd(R, 'i', [260, 420, 600][R.t.q] ?? 420, inst(g, [])) }
+  constructor(R, w, pl, audio) { Object.assign(this, { R, w, pl, audio, k: 0, snd: 0, t: DRY - 25 }); const g = start(61); g.set(M.GLOW, [.34, .38, .4], { rust: 0, grow: 0, ex: 1 }).box(0, 0, 0, .005, .36, .005, 0); this.h = new Herd(R, 'i', [140, 260, 420, 600][R.t.life], inst(g, [])) }
   update(dt, room) {
     const d = room?.type === 'arbor' && this.w.rooms.get(room.id), P = this.pl.p, L = this.h.list; if (!d) { this.k = 0; if (L.length) { L.length = 0; this.h.sync(this.R.O) } return }
     this.t = (this.t + dt) % (DRY + WET); const on = this.t > DRY; this.k += Math.sign(on - this.k) * Math.min(Math.abs(on - this.k), dt / 6); if (on && !this.was) this.audio.creak([P[0], d.org[1] + 16, P[2]]); this.was = on

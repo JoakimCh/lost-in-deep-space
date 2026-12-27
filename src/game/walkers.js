@@ -14,7 +14,7 @@ export class Walkers {
   constructor(game) {
     Object.assign(this, { g: game, R: game.R, w: game.w, list: [], herds: {}, t: 0, buf: [] }); const g = start(409); g.set(M.FLESH, [.3, .05, .04], { rust: 0, grow: 0 }).blob(0, 0, 0, .05, .004, .042, 9, .25); this.drips = new Herd(this.R, 'i', 40, inst(g, []))
   }
-  herd(k) { return this.herds[k] ||= new Herd(this.R, 'w', 2, walkerGeo(k, !this.R.t.q), poseFor(k)) }
+  herd(k) { return this.herds[k] ||= new Herd(this.R, 'w', 2, walkerGeo(k, this.R.t.low), poseFor(k)) }
   get saved() { return this.g.save.walk ||= {} }
   // ---- which rooms it goes to, and how it gets there
   ready(sx, sy, sz) { return planned([sx, sy, sz].join()) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) => planned([sx + x, sy, sz + z].join())) }

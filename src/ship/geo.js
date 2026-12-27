@@ -41,7 +41,7 @@ export function sphereOf(p) { // bounding sphere [x, y, z, r]
 export const plank = (r, t, a, b) => { const k = r.r(a, b), w = (r.f() - .5) * .07; r.f(); return t.map((v, i) => v * k * (1 + (1 - i) * w)) }
 export class Geo {
   constructor(rng) {
-    this.low = false // phone detail: no bevels on small parts, fewer sides on thin round ones. Never touches the random stream, solids or colliders
+    this.low = false // phone detail: no bevels on small parts, fewer sides on thin round ones. 2: for old devices, no bevels at all and fewer sides still. Never touches the random stream, solids or colliders
     this.n = 0; this.ni = 0; this.cap = 4096; this.icap = 8192; this.rng = rng
     this.pos = new Float32Array(this.cap * 3); this.nor = new Int8Array(this.cap * 4); this.uv = new Float32Array(this.cap * 2)
     this.col = new Uint8Array(this.cap * 4); this.mat = new Uint8Array(this.cap * 4); this.idx = new Uint32Array(this.icap); this.col32 = new Uint32Array(this.col.buffer); this.mat32 = new Uint32Array(this.mat.buffer)
@@ -127,7 +127,7 @@ export class Geo {
   box(x, y, z, sx, sy, sz, b = .012) {
     this.mark(x, y, z, sx, sy, sz); if (sx > .25 && sz > .25) { const c = this.pt([x, y, z]); this.sq.push(c[0], c[2], Math.min(sx, sz) / 2, c[1] - sy / 2, c[1] + sy / 2) }
     const h = [sx / 2, sy / 2, sz / 2]; b = Math.min(b, h[0] * .5, h[1] * .5, h[2] * .5)
-    const i0 = this.ni, o = this.rng ? this.rng.f() * 7 : 0, flat = !b || this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
+    const i0 = this.ni, o = this.rng ? this.rng.f() * 7 : 0, flat = !b || this.low > 1 || this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
     for (let ax = 0; ax < 3; ax++) for (const s of [1, -1]) {
       const u = (ax + 1) % 3, w = (ax + 2) % 3, id = [], c0 = [x, y, z]
       // UV orientation: keep v vertical on side faces
@@ -153,14 +153,14 @@ export class Geo {
   slab(x0, y0, z0, x1, y1, z1, b) { return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, b) }
   // A smooth cloth: f(u, v) gives the point, u and v from 0 to 1. Seen from the side where u runs right and v runs up
   sheet(nu, nv, f, k = 1) {
-    if (this.low) { nu = Math.max(3, Math.ceil(nu * .6)); nv = Math.max(2, Math.ceil(nv * .6)) } const e = .004, id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v), a = V.sub(f(Math.min(1, u + e), v), f(Math.max(0, u - e), v)), b = V.sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))), n = V.cross(a, b); id.push(this.v(p, V.len(n) > 1e-12 ? V.norm(n) : [0, 0, 1], u * k, v * k)) }
+    if (this.low) { const q = this.low > 1 && nu * nv > 40 ? .45 : .6; nu = Math.max(3, Math.ceil(nu * q)); nv = Math.max(2, Math.ceil(nv * q)) } const e = .004, id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v), a = V.sub(f(Math.min(1, u + e), v), f(Math.max(0, u - e), v)), b = V.sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))), n = V.cross(a, b); id.push(this.v(p, V.len(n) > 1e-12 ? V.norm(n) : [0, 0, 1], u * k, v * k)) }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = j * (nu + 1) + i; this.tri(id[q], id[q + 1], id[q + nu + 2]); this.tri(id[q], id[q + nu + 2], id[q + nu + 1]) } return this
   }
   weave(from, a, b = a) { for (let i = from; i < this.n; i++) { this.uv[i * 2] *= a; this.uv[i * 2 + 1] *= b } return this } // hanging cloth: its size in metres times about 3
   paint(from, f) { for (let i = from; i < this.n; i++) { const t = f(this.uv[i * 2], this.uv[i * 2 + 1]); for (let q = 0; q < 3; q++) this.col[i * 4 + q] = Math.max(0, Math.min(255, t[q] * 63.75)) } return this } // a colour for every corner of a sheet, from its own u and v
   laid(from, k = 1) { for (let i = from; i < this.n; i++) { this.uv[i * 2] = this.pos[i * 3] * k; this.uv[i * 2 + 1] = this.pos[i * 3 + 2] * k } return this } // the pattern straight down from above: for round and lying sheets, whose own runs in rings
   frame(d) { d = V.norm(d); const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], x = V.norm(V.cross(a, d)); return [x, V.cross(d, x), d] }
-  few(seg, r) { return this.low ? Math.min(seg, r < .006 ? 3 : r < .013 ? 4 : r < .03 ? 5 : r < .05 ? 8 : r < .08 ? 11 : r < .2 ? 14 : 99) : seg }
+  few(seg, r) { return this.low > 1 ? Math.min(seg, r < .013 ? 3 : r < .03 ? 4 : r < .05 ? 6 : r < .08 ? 8 : r < .2 ? 10 : r < .5 ? 14 : 20) : this.low ? Math.min(seg, r < .006 ? 3 : r < .013 ? 4 : r < .03 ? 5 : r < .05 ? 8 : r < .08 ? 11 : r < .2 ? 14 : 99) : seg }
   cyl(p, q, r0, r1 = r0, seg = 14, caps = true) {
     seg = this.few(seg, Math.max(r0, r1)); if (this.low && r0 < .012 && r1 < .012) caps = false
     const [X, Y, Z] = this.frame(V.sub(q, p)), L = V.len(V.sub(q, p)), o = this.rng ? this.rng.f() * 5 : 0, base = this.n
@@ -221,7 +221,7 @@ export class Geo {
   }
   // Noisy ellipsoid; cut: keep only the upper part (mounds on a surface)
   blob(x, y, z, rx, ry, rz, seg = 10, amp = .2, half = false) {
-    if (this.low) seg = Math.min(seg, rx < .05 ? 5 : rx < .16 ? 7 : 99)
+    if (this.low) seg = Math.min(seg, this.low > 1 ? rx < .05 ? 4 : rx < .16 ? 5 : rx < .4 ? 8 : 12 : rx < .05 ? 5 : rx < .16 ? 7 : 99)
     const rows = half ? Math.ceil(seg / 2) : seg, base = this.n, s = this.rng.f() * 99, P = []
     const f = (a, b) => 1 + amp * (Math.sin(a * 2 + s) * Math.sin(b * 3 + s * 2) + .6 * Math.sin(a * 5 + s * 3) * Math.sin(b * 6 + s) * Math.sin(b))
     const pos = (i, k) => { const b = i / rows * Math.PI * (half ? .56 : 1), a = k / seg * 6.28318, r = f(a, b); return [Math.sin(b) * Math.cos(a) * rx * r, Math.cos(b) * ry * r, Math.sin(b) * Math.sin(a) * rz * r] }

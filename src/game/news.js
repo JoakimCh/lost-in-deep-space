@@ -1,5 +1,10 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [248, 'Menu, Graphics', 'Every graphics setting can now be changed by itself. Old phone or tablet, Phone, Laptop and Desktop are the starting points, and most changes are seen at once'],
+  [248, 'On an old phone or tablet', 'A new, lower preset for devices that are too slow for Phone. Choose it under Graphics'],
+  [248, 'On a slow phone or tablet', 'What lies about in a room further on is made one thing at a time, and the game copes better with other heavy tabs open in the browser'],
+  [248, 'A page of its own: models.html', 'Look at single models of the ship in two versions side by side, and measure what they cost on your device. Add models.html to the address of the game'],
+  [248, 'The bars', 'They now say Hunger and Thirst'],
   [247, 'Starting', 'On a phone the second start after a new build no longer takes twenty seconds or more'],
   [247, 'Everywhere', 'Fewer catches when you turn a corner: doors, papers and drawers further on are made ready a few at a time, before you see them'],
   [247, 'Everywhere', 'The game times two kinds of shaders on your device, behind the start menu or while the bag or map is open, and uses the faster one from the next start. Settings, Test panel, Show frame times says what it found'],

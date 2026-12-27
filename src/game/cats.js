@@ -79,7 +79,7 @@ export class Cats {
   }
   get known() { return this.g.save.cat }
   get friend() { return this.known?.n > 2 }
-  herd(c) { return this.herds[c] ||= new Herd(this.g.R, 'c', 3, build(c, !this.g.R.t.q), POSE) }
+  herd(c) { return this.herds[c] ||= new Herd(this.g.R, 'c', 3, build(c, this.g.R.t.low), POSE) }
   make(c, p) { return { c, p: [...p], yaw: Math.random() * TAU, ph: Math.random() * 6, v: 0, pose: 0, want: 0, look: 0, rest: 0, t: 0, st: 'idle', path: [], n: -1 } }
   leave(t) { this.me = null; this.back = t }
   unseen(p) { const r = this.w.roomAtPos(...p); if (!r || !this.w.visible.has(r.id)) return true; const P = this.g.pl.p, d = this.g.pl.dir(), v = [p[0] - P[0], p[2] - P[2]], l = Math.hypot(...v); return l > 5 && (v[0] * d[0] + v[1] * d[2]) / l < -.1 }

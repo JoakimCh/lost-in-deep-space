@@ -17,7 +17,7 @@ export class Arms {
     R.preShadow = () => { this.vis = this.view.visible; this.view.visible = false }; R.postShadow = () => { this.view.visible = this.vis }
   }
   shape(k) { // made the first time it is held: which finish it has came with the one he found
-    const n = (this.game.save.finish ||= {})[k] || 0, mesh = f => { const m = new THREE.Mesh(geoOf(g => { g.low = !this.R.t.q; f(g) }), this.R.mat); m.userData.rest = [3, 1, 5]; m.frustumCulled = false; m.visible = false; this.view.add(m); return m }
+    const n = (this.game.save.finish ||= {})[k] || 0, mesh = f => { const m = new THREE.Mesh(geoOf(g => { g.low = this.R.t.low; f(g) }), this.R.mat); m.userData.rest = [3, 1, 5]; m.frustumCulled = false; m.visible = false; this.view.add(m); return m }
     this.m[k] = mesh(g => { gunGeo(k, g, n, 'body'); held(k, g, GUNS[k].melee && 'hand') }); if (GUNS[k].melee) this.fore = mesh(g => held(k, g, 'arm')); if (!GUNS[k].melee) this.mg[k] = mesh(g => magGeo(k, g, n)); if (GUNS[k].slide) this.sl[k] = mesh(g => gunGeo(k, g, n, 'slide'))
   }
   get cur() { return this.game.save.gun }
