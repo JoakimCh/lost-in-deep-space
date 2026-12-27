@@ -9,7 +9,7 @@ import { World, toGeometry, secOf } from './world.js'
 import { Player } from './player.js'
 import { Fauna } from './fauna.js'
 import { Cats, COATS } from './cats.js'
-import { $, ITEMS } from './ui.js'
+import { $, ITEMS, TABS } from './ui.js'
 import { ShipMap, MiniMap, mapPanel } from './map.js'
 import { Insects } from './insects.js'
 import { Drips } from './drips.js'
@@ -386,10 +386,11 @@ export class Game {
   use() { if (this.paused) return; const t = this.find(); t?.f() }
   toggleLamp() { if (this.paused) return; this.lampOn = !this.lampOn; this.audio.clunk([this.pl.p[0], this.pl.p[1] + 1, this.pl.p[2]]) }
   // One menu for everything that is not walking: map, bag, notes, settings. Changing tab keeps the game stopped.
-  menu(tab) {
-    const ui = this.ui, go = t => { ui.swap = 1; ui.close(); ui.swap = 0; ui.nav = { tabs: [['map', 'Map'], ['bag', 'Bag'], ['notes', 'Notes'], ['record', 'Record'], ['set', 'Settings'], ['gfx', 'Graphics']], cur: t, go }; const done = () => { ui.nav = null; if (!ui.swap) this.resume() }
-      if (t === 'map') mapPanel(ui, this.map, done); else if (t === 'bag') ui.bag(this, k => this.consume(k), done); else if (t === 'notes') ui.notes(this, done); else if (t === 'record') this.record.panel(ui, $, done); else if (t === 'gfx') ui.graphics(this, done); else ui.settings(this, done) }
-    if (this.paused) { if (!ui.nav) return ui.close(); if (ui.nav.cur === tab) return ui.close(); return go(tab) } this.freeze(); this.audio.hold(true); go(tab)
+  menu(tab) { // tab: a tab or a page under one (see TABS in ui.js). Each tab opens where it was left
+    const ui = this.ui, last = this.page ||= { book: 'now', opt: 'set' }, done = () => { ui.nav = null; if (!ui.swap && !this.going) this.resume() }
+    const go = (t, sub) => { for (const [k, , L] of TABS) if (L?.some(q => q[0] === t)) { sub = t; t = k } ui.swap = 1; ui.close(); ui.swap = 0; const subs = TABS.find(q => q[0] === t)[2]; if (subs) sub = last[t] = sub || last[t]; ui.nav = { tabs: TABS, cur: t, subs, sub, go }
+      if (t === 'map') mapPanel(ui, this.map, done); else if (t === 'bag') ui.bag(this, k => this.consume(k), done); else if (t === 'opt') sub === 'dev' ? devPanel(ui, this, done) : ui.options(sub, this, done); else if (sub === 'notes') ui.notes(this, done); else if (sub === 'sketch') ui.sketches(this, done); else if (sub === 'record') this.record.panel(ui, $, done); else ui.today(this, done) }
+    if (this.paused) { if (!ui.nav || ui.nav.cur === tab) return ui.close(); return go(tab) } this.freeze(); this.audio.hold(true); go(tab)
   }
   openMap() { this.menu('map') }
   dev() { this.ui.nav = null; this.ui.swap = 1; this.ui.close(); this.ui.swap = 0; this.ui.nav = null; this.freeze(); this.audio.hold(true); devPanel(this.ui, this, () => { if (!this.going) this.resume() }) }

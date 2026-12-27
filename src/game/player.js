@@ -10,11 +10,12 @@ export class Player {
     if (room?.type === 'ladder') { // look up or down and walk to climb
       const cx = (room.cx + .5) * CELL, cz = (room.cz + .5) * CELL, rel = p[1] - Math.round(p[1] / DECK) * DECK, inHole = Math.abs(p[0] - cx) < .62 && Math.abs(p[2] - cz) < .62
       if (inHole) {
-        const floor = Math.round(p[1] / DECK), R = w.roomAtPos(p[0], floor * DECK, p[2]) || room, near = Math.abs(rel) < .06, up = this.pitch > .3, dn = this.pitch < -.35, mid = !near
+        const floor = Math.round(p[1] / DECK), R = w.roomAtPos(p[0], floor * DECK, p[2]) || room, near = Math.abs(rel) < .06, up = this.pitch > .3, dn = this.pitch < -.35, mid = !near, dir = mid ? (this.pitch > -.25 ? 1 : -1) : up ? 1 : dn ? -1 : 0, go = Math.sign(dir * f) // go: which way he really moves, backwards too
         this.onLadder = (R.down || mid || up && R.up)
-        if (this.onLadder && Math.abs(f) > .1 && (mid || up && R.up || dn && R.down)) {
-          const dir = mid ? (this.pitch > -.25 ? 1 : -1) : up ? 1 : -1; let ny = p[1] + dir * f * 1.5 * speedMul * dt; const lv = Math.round(ny / DECK) * DECK; const cross = (p[1] - lv) * (ny - lv) <= 0 && Math.abs(p[1] - lv) > .001
-          if (cross && !(up || dn)) ny = lv; p[1] = ny; p[0] += (cx - p[0]) * dt * 3; p[2] += (cz - .12 - p[2]) * dt * 3; vx = vz = 0; this.bob += dt * 5; this.stepped = (this.step += dt * 1.6) > 1 ? (this.step = 0, 'ladder') : null; this.moving = .5; this.v[1] = 0; return
+        if (this.onLadder && Math.abs(f) > .1 && (mid || go > 0 && R.up || go < 0 && R.down)) {
+          let ny = p[1] + dir * f * 1.5 * speedMul * dt; const lv = Math.round(ny / DECK) * DECK; const cross = (p[1] - lv) * (ny - lv) <= 0 && Math.abs(p[1] - lv) > .001
+          if (cross) { const L = w.roomAtPos(p[0], lv, p[2]); if (!(up || dn) || L?.type !== 'ladder' || !(go > 0 ? L.up : L.down)) ny = lv } // the well ends here: never through its floor or its ceiling
+          p[1] = ny; p[0] += (cx - p[0]) * dt * 3; p[2] += (cz - .12 - p[2]) * dt * 3; vx = vz = 0; this.bob += dt * 5; this.stepped = (this.step += dt * 1.6) > 1 ? (this.step = 0, 'ladder') : null; this.moving = .5; this.v[1] = 0; return
         }
         if (mid) { vx = vz = 0 }
       }

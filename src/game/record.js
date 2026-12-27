@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu'
 import { toGeometry } from './world.js'
 import { start } from './insects.js'
+import { folds } from './ui.js'
 import { lives, keepLives, END, hours } from './death.js'
 import { bobbleBody, bobbleHead, bobbleName, bobbleKinds, portrait, MOODS, NECK } from '../ship/bobble.js'
 export const HEADS = bobbleKinds * MOODS.length
@@ -46,6 +47,6 @@ export class Record {
     const s = this.g.save, L = lives(), now = counts(s), all = both(L.sum, now), H = L.heads || {}, b = $('div', { className: 'rec' }), h = t => $('h3', {}, t), W = L.ways || {}, M = Object.keys(MARKS), got = M.filter(k => L.marks?.[k])
     b.append(h(`Bobbleheads  ${len(H)} / ${HEADS}`), $('p', {}, len(H) ? 'They stay found, whatever happens to you.' : 'Small figures with a head on a spring. People kept them on desks and shelves, and in drawers.')); const say = $('p', { ariaLive: 'polite' }, ' '), grid = $('div', { className: 'heads' }); for (let n = 0; n < HEADS; n++) { const e = $(H[n] ? 'button' : 'span', H[n] ? { title: bobbleName(n), ariaLabel: bobbleName(n), onclick: () => { say.textContent = bobbleName(n) } } : {}); e.innerHTML = portrait(n, !!H[n]); grid.append(e) } b.append(grid, say)
     b.append(h(`Done  ${got.length} / ${M.length}`), $('div', { className: 'marks' }, ...[...got, ...M.filter(k => !L.marks?.[k])].map(k => $('div', { className: L.marks?.[k] ? 'got' : '' }, $('b', {}, MARKS[k][0]), $('small', {}, MARKS[k][1])))))
-    const died = Object.values(W).reduce((a, b) => a + b, 0) || L.n || 0; b.append(h('Counted'), $('table', {}, $('tr', {}, $('th', {}, ''), $('th', {}, 'This life'), $('th', {}, 'All lives')), ...ROWS.filter(r => all[r[0]] > 0).map(([k, t, f = n0]) => $('tr', {}, $('td', {}, t), $('td', {}, f(now[k] || 0)), $('td', {}, f(all[k])))), $('tr', {}, $('td', {}, 'Deaths'), $('td', {}, ''), $('td', {}, n0(died))), $('tr', {}, $('td', {}, 'Ways to die, found'), $('td', {}, ''), $('td', {}, `${len(W)} / ${Object.keys(END).length}`)), ...(L.best ? [$('tr', {}, $('td', {}, 'Longest life'), $('td', {}, ''), $('td', {}, hours(Math.max(L.best, s.played || 0))))] : []))); ui.panel('Record', b, done)
+    const died = Object.values(W).reduce((a, b) => a + b, 0) || L.n || 0; b.append(h('Counted'), $('table', {}, $('tr', {}, $('th', {}, ''), $('th', {}, 'This life'), $('th', {}, 'All lives')), ...ROWS.filter(r => all[r[0]] > 0).map(([k, t, f = n0]) => $('tr', {}, $('td', {}, t), $('td', {}, f(now[k] || 0)), $('td', {}, f(all[k])))), $('tr', {}, $('td', {}, 'Deaths'), $('td', {}, ''), $('td', {}, n0(died))), $('tr', {}, $('td', {}, 'Ways to die, found'), $('td', {}, ''), $('td', {}, `${len(W)} / ${Object.keys(END).length}`)), ...(L.best ? [$('tr', {}, $('td', {}, 'Longest life'), $('td', {}, ''), $('td', {}, hours(Math.max(L.best, s.played || 0))))] : []))); ui.panel('Record', folds(b, ['Bobbleheads']), done)
   }
 }

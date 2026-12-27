@@ -2,7 +2,7 @@
 import { CELL, DECK, SECT } from '../ship/core.js'
 import { sectionName, catOf, CATS, ROOMNAME, levelAt } from '../ship/plan.js'
 import { roomById, roomAt, doorsOf, layout } from '../ship/layout.js'
-import { $ } from './ui.js'
+import { $, folds } from './ui.js'
 
 export const MARKS = { // letter, name, colour
   power: ['P', 'Power machine', '#f2c14e'], air: ['A', 'Air scrubber', '#7fd6c8'], water: ['W', 'Water pump', '#7aa7ff'], heat: ['H', 'Heat exchanger', '#ff8a5c'],
@@ -86,5 +86,6 @@ export function mapPanel(ui, map, onClose) {
   for (const k in MARKS) { const n = near[k]; if (!n) continue; const [ch, name, col] = MARKS[k]; list.append($('button', { onclick: () => { v.cx = n.x; v.cz = n.z; v.deck = n.deck; draw() } }, $('i', { style: `background:${col}` }, k === 'ladder' ? '▲' : ch), $('span', {}, name), $('small', {}, `${Math.round(n.flat)} m${n.dd ? `, ${Math.abs(n.dd)} deck${Math.abs(n.dd) > 1 ? 's' : ''} ${n.dd > 0 ? 'up' : 'down'}` : ''}`))) }
   list.append($('h3', {}, 'Rooms'), $('div', { id: 'key' }, ...[...Object.values(CATS), ['Flooded', '#2f6d9c']].map(([n, c]) => $('span', {}, $('i', { style: `background:${c}` }), n))))
   if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, 'Amber doorways lead somewhere you have not been. Sections you have relit are drawn in gold, nests in red, and rooms you only know from a plan board are bare green outlines until you have been inside. A narrow gap is a crawl hatch. The white ring is where you last slept.'))
+  for (const h of list.querySelectorAll('h3')) if (h.textContent === 'Rooms') h.textContent = 'Colours and marks'; folds(list, ['Nearest you have found', ...(innerWidth > 640 ? ['Colours and marks'] : [])])
   ui.panel('Map', $('div', { id: 'mapbox' }, $('div', { id: 'mapview' }, cv, $('div', { id: 'mapctl' }, title, b('▲', 'Deck up', () => deck(1)), b('▼', 'Deck down', () => deck(-1)), b('+', 'Zoom in', () => zoom(1.35)), b('−', 'Zoom out', () => zoom(1 / 1.35)), b('Me', 'Centre on me', () => { v.cx = p[0]; v.cz = p[2]; v.deck = here(); draw() }))), list), () => { ro.disconnect(); onClose() }); ui.pn.classList.add('map'); const ro = new ResizeObserver(draw); ro.observe(cv)
 }
