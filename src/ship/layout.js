@@ -171,8 +171,8 @@ function makeLayout(sx, sy, sz) {
     const fits = (x, z, w, d) => { if (x < X0 || z < Z0 || x + w > X1 || z + d > Z1) return false; for (let q = z; q < z + d; q++) for (let p = x; p < x + w; p++) if (!free(p, q)) return false; return true }
     const street = (x, z, w, d) => { let n = 0; for (let p = x; p < x + w; p++) { if (z > 0 && near(p, z - 1)) n++; if (z + d < N && near(p, z + d)) n++ } for (let q = z; q < z + d; q++) { if (x > 0 && near(x - 1, q)) n++; if (x + w < N && near(x + w, q)) n++ } return n }
     const beside = (x, z, w, d, t) => { const is = (p, q) => p >= 0 && q >= 0 && p < N && q < N && L.rooms[L.grid[at(p, q)]]?.type === t; for (let p = x; p < x + w; p++) if (is(p, z - 1) || is(p, z + d)) return 1; for (let q = z; q < z + d; q++) if (is(x - 1, q) || is(x + w, q)) return 1; return 0 }
-    for (const [type, w0, d0] of pg.need) { // biggest first, on a street if there is room, tucked into a corner
-      let best = null, bs = -1; for (const [w, d] of [[w0, d0], [d0, w0], [w0, d0 - 1], [d0 - 1, w0], [w0 - 1, d0], [d0, w0 - 1]]) { if (w < 1 || d < 1) continue; for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (fits(x, z, w, d)) { const s = w * d * 2 + (street(x, z, w, d) ? type === 'freezer' ? 0 : 3 : 0) + (type === 'freezer' || type === 'kitchen' ? beside(x, z, w, d, type === 'freezer' ? 'kitchen' : 'mess') * 4 : 0) + (fits(x - 1, z, 1, d) ? 0 : 1) + (fits(x, z - 1, w, 1) ? 0 : 1) + rng.f(); if (s > bs) { bs = s; best = [x, z, w, d] } } }
+    for (const [type, w0, d0] of pg.need) { const kin = type === 'freezer' && L.rooms.some(q => q.type === 'kitchen') // biggest first, on a street if there is room, tucked into a corner
+      let best = null, bs = -1; for (const [w, d] of [[w0, d0], [d0, w0], [w0, d0 - 1], [d0 - 1, w0], [w0 - 1, d0], [d0, w0 - 1]]) { if (w < 1 || d < 1) continue; for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (fits(x, z, w, d) && (!kin || beside(x, z, w, d, 'kitchen'))) { const s = w * d * 2 + (street(x, z, w, d) ? type === 'freezer' ? 0 : 3 : 0) + (type === 'freezer' || type === 'kitchen' ? beside(x, z, w, d, type === 'freezer' ? 'kitchen' : 'mess') * 4 : 0) + (fits(x - 1, z, 1, d) ? 0 : 1) + (fits(x, z - 1, w, 1) ? 0 : 1) + rng.f(); if (s > bs) { bs = s; best = [x, z, w, d] } } }
       if (best) add(type, ...best)
     }
     for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (free(x, z)) {
@@ -200,25 +200,39 @@ function makeLayout(sx, sy, sz) {
 
   // 4. doors: spanning tree over adjacency, plus a few loops
   const par = L.rooms.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]))
-  const cand = [], pair = (p, q) => p === 'kitchen' && (q === 'freezer' || q === 'mess') || q === 'kitchen' && (p === 'freezer' || p === 'mess') // what is carried between them goes straight through
+  const cand = [], edges = [], pair = (p, q) => p === 'kitchen' && (q === 'freezer' || q === 'mess') || q === 'kitchen' && (p === 'freezer' || p === 'mess') // what is carried between them goes straight through
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const a = L.grid[at(x, z)]; if (a < 0) continue
     for (const [dx, dz] of [[1, 0], [0, 1]]) {
       if (x + dx >= N || z + dz >= N) continue
       const b = L.grid[at(x + dx, z + dz)]; if (b < 0 || a === b || air && z + dz === N - 1) continue
-      const ca = L.rooms[a].type === 'corridor', cb = L.rooms[b].type === 'corridor'
-      cand.push([a, b, x, z, x + dx, z + dz, ca && cb, rng.f() + (ca || cb ? 0 : 1) - (pair(L.rooms[a].type, L.rooms[b].type) ? 3 : 0)])
+      edges.push([a, b, x, z, x + dx, z + dz])
     }
   }
+  const may = ([a, b, ax, az, bx, bz]) => { const p = L.rooms[a], q = L.rooms[b]; return !((p.type === 'station' || q.type === 'station') && p.type !== 'corridor' && q.type !== 'corridor') && !((p === lift || q === lift) && !(ax === 6 && az === MAIN && bz === MAIN + 1)) }
+  // Rooms walled in behind a closet or a shaft: that becomes a short passage, so nobody lives behind the brooms
+  for (let k = 0; k < 9; k++) {
+    const by = L.rooms.map(() => []), S = new Set(L.rooms.filter(q => q.type === 'corridor').map(q => q.i)), Q = [...S]; for (const e of edges) if (may(e)) { by[e[0]].push(e[1]); by[e[1]].push(e[0]) }
+    while (Q.length) for (const o of by[Q.pop()]) if (!S.has(o)) { S.add(o); if (!ENDS.includes(L.rooms[o].type)) Q.push(o) }
+    let best = null, n = 0; for (const p of L.rooms) if ((p.type === 'closet' || p.type === 'shaftroom') && p.h === 1 && !p.nest && !p.pump && !p.open && !p.lock && by[p.i].some(o => L.rooms[o].type === 'corridor')) { const m = new Set(by[p.i].filter(o => !S.has(o))).size; if (m > n) { n = m; best = p } }
+    if (!best) break; best.type = 'corridor'; best.along = best.w >= best.d ? 'x' : 'z'; best.main = false
+  }
+  // A freezer has one door, to its kitchen. Where there is none beside it, or somebody could only get home through the cold, it is a store room instead
+  for (const f of L.rooms) if (f.type === 'freezer') {
+    const from = i => { const S = new Set([i]), Q = [i]; while (Q.length) { const c = Q.pop(); for (const e of edges) if (e[0] !== f.i && e[1] !== f.i && (e[0] === c || e[1] === c) && may(e)) { const o = e[0] === c ? e[1] : e[0]; if (!S.has(o)) { S.add(o); Q.push(o) } } } return S }
+    const E = edges.filter(e => (e[0] === f.i || e[1] === f.i) && may(e)).map(e => e[0] === f.i ? e[1] : e[0]), k = E.find(o => L.rooms[o].type === 'kitchen'), S = k !== undefined && from(k); if (!S || E.some(o => !S.has(o))) f.type = 'storage'
+  }
+  for (const e of edges) { const p = L.rooms[e[0]].type, q = L.rooms[e[1]].type, ca = p === 'corridor', cb = q === 'corridor'
+    cand.push([...e, ca && cb, rng.f() + (ca || cb ? 0 : ENDS.includes(p) || ENDS.includes(q) ? 2 : 1) - (pair(p, q) ? 3 : 0)]) }
   cand.sort((p, q) => (q[6] - p[6]) || p[7] - q[7])
   for (const [a, b, ax, az, bx, bz, both] of cand) {
     const fa = find(a), fb = find(b)
-    const st = L.rooms[a].type === 'station' || L.rooms[b].type === 'station'; if (st && !(L.rooms[a].type === 'corridor' || L.rooms[b].type === 'corridor')) continue
-    if ((L.rooms[a] === lift || L.rooms[b] === lift) && !(ax === 6 && az === MAIN && bz === MAIN + 1)) continue
-    if (fa === fb && !both && !rng.chance(.05)) continue
+    const p = L.rooms[a].type, q = L.rooms[b].type, cold = p === 'freezer' || q === 'freezer', end = !both && p !== 'corridor' && q !== 'corridor' && (ENDS.includes(p) || ENDS.includes(q))
+    if (!may([a, b, ax, az, bx, bz]) || cold && (p !== 'kitchen' && q !== 'kitchen' || fa === fb)) continue
+    if (fa === fb && !both && (!rng.chance(.05) || end)) continue
     par[fa] = fb
     const lad = L.rooms[a].type === 'ladder' || L.rooms[b].type === 'ladder'
-    door(ax, az, bx, bz, both || L.rooms[a].type === 'station' || L.rooms[b].type === 'station' || L.rooms[a].giant && L.rooms[b].type === 'corridor' || L.rooms[b].giant && L.rooms[a].type === 'corridor' ? 'open' : lift && (L.rooms[b] === lift) ? 'door' : lad ? 'open1' : rng.weighted({ door: 7, open1: 2, stuck: 1.6 }))
+    door(ax, az, bx, bz, both || L.rooms[a].type === 'station' || L.rooms[b].type === 'station' || L.rooms[a].giant && L.rooms[b].type === 'corridor' || L.rooms[b].giant && L.rooms[a].type === 'corridor' ? 'open' : lift && (L.rooms[b] === lift) || cold ? 'door' : lad ? 'open1' : rng.weighted({ door: 7, open1: 2, stuck: 1.6 }))
   }
   if (!L.flood && OPT.odd) oddities(L, new Rng(hash(sx, sy, sz, 83)), door)
   secrets(L, new Rng(hash(sx, sy, sz, 81)), door) // own stream: adding these must not move any walls
@@ -264,7 +278,7 @@ function pages(L, r) {
 }
 // Doors that lost power with something still behind them, crawl hatches between rooms, and now and then a hideout.
 const NOPORT = ['ladder', 'station', 'tram', 'lift', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo']
-const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['duct', 'fanroom', 'corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift', 'tram']
+const SEALED = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility'], NOHATCH = ['freezer', 'duct', 'fanroom', 'corridor', 'ladder', 'station', 'overlook', 'observation', 'suitroom', 'bridge', 'lift', 'tram']
 // Windows between a corridor and a room beside it. Kept apart from the doors, because nothing can walk through one
 const GLAZED = { lab: .6, medbay: .55, server: .6, workshop: .5, control: .55, office: .35, school: .5, library: .35, gym: .4, laundry: .35, hydro: .55, aquarium: .8, kitchen: .4, galley: .25, lounge: .25, mess: .5, diner: .7, engine: .5, storage: .15, utility: .2, reactor: .7, pool: .6, datahall: .6, machinehall: .5 }
 function windows(L, r) {
@@ -283,6 +297,7 @@ function secrets(L, r, door) {
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) for (const [a, b] of [[1, 0], [0, 1]]) { if (x + a >= N || z + b >= N) continue; const p = g(x, z), q = g(x + a, z + b); if (!p || !q || p === q || p.den || q.den || p.odd || q.odd || L.flood && (p.sealed || q.sealed) || p.h > 1 || q.h > 1 || NOHATCH.includes(p.type) || NOHATCH.includes(q.type)) continue; const k = [p.i, q.i].sort((a, b) => a - b).join(); if (!joined.has(k)) pairs.set(k, [...(pairs.get(k) || []), [x, z, x + a, z + b]]) }
   n = 0; for (const c of pairs.values()) if (n < 6 && r.chance(.17)) { door(...r.pick(c), 'vent'); n++ }
 }
+const ENDS = ['freezer', 'washroom', 'shower', 'closet', 'shaftroom', 'armory', 'brig', 'morgue'] // nobody walks through these to get somewhere else, if there is any other way
 const fd = Math.floor
 export function roomAt(cx, cy, cz) {
   const L = layout(fd(cx / SECT), cy, fd(cz / SECT))

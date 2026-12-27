@@ -1,5 +1,9 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [261, 'Doors that make sense', 'A freezer has one door, to its kitchen. Nobody has to walk through a closet, a washroom or an armoury to get home any more, unless there is no other way. The ship has new doors, so the game starts over'],
+  [261, 'Sliding doors', 'A hollow for the fingers in place of a handle that would have hit the wall, on the edge that goes in last'],
+  [261, 'Fish tank', 'The round tank in the lounges is now a narrow one in a walnut cabinet, with the same water, weed and fish as the big aquariums'],
+  [261, 'Ceilings and walls', 'Lamps get moss, rust and dirt like the ceiling they hang on, and pipes no longer run through them. The short cables hanging on the walls are gone'],
   [259, 'Rust and rot', 'Both follow the water too: rust runs down from leaks and spreads round burst steam pipes, wood rots where it is damp and stays sound where it is dry'],
   [259, 'Moss', 'It grows where the water is now: from the ceiling in kitchens and washrooms, along the walls, around leaks and burst pipes, and it thins out softly from there. Some of the flooded decks have stood under water for long, others only lately'],
   [259, 'Doors between corridors', 'One solid plate instead of four slabs with gaps you could see through. Three kinds: pressed panels, crossed stiffeners, or plain with the coloured stripe of the corridor running on across it'],
