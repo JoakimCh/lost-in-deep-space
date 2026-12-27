@@ -38,6 +38,7 @@ export function sphereOf(p) { // bounding sphere [x, y, z, r]
   const X = (a + d) / 2, Y = (b + e) / 2, Z = (c + f) / 2; for (let i = 0; i < p.length; i += 3) { const x = p[i] - X, y = p[i + 1] - Y, z = p[i + 2] - Z, q = x * x + y * y + z * z; if (q > m) m = q } return [X, Y, Z, Math.sqrt(m)]
 }
 // One piece of wood is lighter or darker than the next, not pinker or greener. Draws as often as the tint has numbers
+export const TILED = .15625 // a tile and its joint. g.skip = [across, up] moves the picture by whole tiles, so that cracks do not come back every eight
 export const plank = (r, t, a, b) => { const k = r.r(a, b), w = (r.f() - .5) * .07; r.f(); return t.map((v, i) => v * k * (1 + (1 - i) * w)) }
 export class Geo {
   constructor(rng) {
@@ -137,7 +138,7 @@ export class Geo {
         p[ax] = s * (h[ax] - (ring ? b * .5 : 0)); p[u] = a * (h[u] - (flat ? 0 : ring ? b * .5 : b)); p[w] = c * (h[w] - (flat ? 0 : ring ? b * .5 : b))
         n[ax] = s; if (ring) { n[u] = a * .9; n[w] = c * .9 } else { n[u] = a * .0; n[w] = c * .0 }
         const l = Math.hypot(...n); n[0] /= l; n[1] /= l; n[2] /= l
-        let tu = p[u] + o, tv = p[w] + o * 1.7; if (flip) [tu, tv] = [tv, tu]
+        let tu = p[u] + o, tv = p[w] + o * 1.7; if (this.k[0] === 10) { tu = p[u] + c0[u]; tv = p[w] + c0[w] } /* tiles follow one grid, wherever a panel begins */ if (flip) [tu, tv] = [tv, tu]; if (this.k[0] === 10 && this.skip) { tu += this.skip[0] * TILED; tv += this.skip[1] * TILED }
         if (this.k[0] === 22 && h[u] !== h[w] && (h[u] > h[w]) !== flip) [tu, tv] = [tv, tu] // timber: grain runs the long way
         if (this.k[0] === 19) { // paper: the whole print, upright and readable from every side; thin edges stay blank
           const q = i => .5 + p[i] / h[i] * .495; if (Math.min(h[u], h[w]) < .3 * Math.max(h[u], h[w]) && Math.max(...h) !== Math.min(h[u], h[w])) tu = tv = .02; else if (ax === 1) { tu = s > 0 ? q(0) : 1 - q(0); tv = q(2) } else { tu = (ax === 2) === (s > 0) ? q(ax === 2 ? 0 : 2) : 1 - q(ax === 2 ? 0 : 2); tv = 1 - q(1) }
@@ -214,7 +215,9 @@ export class Geo {
       if (i) len += Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])
       for (let k = 0; k <= seg; k++) { const w = k / seg * 6.28318, c = Math.cos(w), s = Math.sin(w); this.v([x + c * prof[i][0], y + prof[i][1], z + s * prof[i][0]], [c * nr, ny, s * nr], k / seg * 2, len) }
     }
-    for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; if (prof[i][0]) this.tri(a, b + 1, a + 1); if (prof[i + 1][0]) this.tri(a, b, b + 1) }
+    const flat = i => this.k[0] === 22 && Math.max(prof[i][0], prof[i + 1][0]) > .1 && Math.abs(prof[i + 1][1] - prof[i][1]) < .35 * Math.abs(prof[i + 1][0] - prof[i][0]) // a round top is sawn from planks: its grain runs straight across
+    const rows = []; for (let i = 0; i < prof.length - 1; i++) { rows.push(base + i * (seg + 1)); if (flat(i)) { const n0 = base + i * (seg + 1); rows[i] = this.n; for (let q = 0; q < 2 * (seg + 1); q++) { const w = q % (seg + 1) / seg * 6.28318, [R, Y] = prof[i + (q > seg ? 1 : 0)], N = this.nor, j = (n0 + q) * 4; this.v([x + Math.cos(w) * R, y + Y, z + Math.sin(w) * R], [0, 1, 0], x + Math.cos(w) * R, z + Math.sin(w) * R); for (let e = 0; e < 4; e++) N[(this.n - 1) * 4 + e] = N[j + e] } } }
+    for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < seg; k++) { const a = rows[i] + k, b = a + seg + 1; if (prof[i][0]) this.tri(a, b + 1, a + 1); if (prof[i + 1][0]) this.tri(a, b, b + 1) }
     const R = Math.max(...prof.map(p => p[0])), y0 = Math.min(...prof.map(p => p[1])), y1 = Math.max(...prof.map(p => p[1]))
     this.mark(x, y + (y0 + y1) / 2, z, R * 1.7, y1 - y0, R * 1.7); this.ring(x, y + y0, y + y1, z, R)
     return this

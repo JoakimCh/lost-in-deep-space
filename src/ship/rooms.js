@@ -5,7 +5,7 @@ import { recycler } from './still.js'
 import { stop, backwall, lineboard } from './stop.js'
 import { PICTURED } from './posters.js'
 import { OPT, SX, DECKS, CELL, DECK, VOX, Rng, hash, hashf, noise3, field } from './core.js'
-import { Geo, M, V, curve, LAYER_RGB } from './geo.js'
+import { Geo, M, V, curve, LAYER_RGB, TILED as PITCH } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve, rose } from './props.js'
 import { doorsOf, roomAt, layout, panesOf } from './layout.js'
 import { hisBay, startAt, address, COAMING, bilgeTop, levelAt, wetRoom, coldRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
@@ -340,8 +340,9 @@ export function buildRoom(room, density = 1, live = false, low = density < .6) {
   function bays(a, b, side) {
     const L = b - a, tone = st[1] === TILE && TILED ? TILED.wall : wallTint; if (L < .08) return
     const n = Math.max(1, Math.round(L / (H > 9 ? 2 : 1.15))), w = L / n, layer = st[1] === TILE ? TILE : PANEL
+    const tiled = !lin && layer === TILE, joint = x => tiled && x > a + .1 && x < b - .1 ? Math.round(x / PITCH) * PITCH : x // panels meet in a joint
     for (let i = 0; i < n; i++) {
-      const x0 = a + i * w, x1 = x0 + w, missing = !bare && w > .5 && r.chance(.13 * cond.broken), lh = big ? 4.2 : H, hs = lin ? (big ? [0, 2.2, 4.2, 6.3, H] : [0, H]) : H > 9 ? [0, .3, 2.2, 5.2, 9, 13, H] : big ? [0, .3, 2.2, 4.2, 6.3, H] : [0, .28, 1.12, 2.35, H]
+      const x0 = joint(a + i * w), x1 = joint(a + (i + 1) * w), missing = !bare && w > .5 && r.chance(.13 * cond.broken), lh = big ? 4.2 : H, hs = lin ? (big ? [0, 2.2, 4.2, 6.3, H] : [0, H]) : H > 9 ? [0, .3, 2.2, 5.2, 9, 13, H] : big ? [0, .3, 2.2, 4.2, 6.3, H] : tiled ? [0, PITCH * 2, PITCH * 7, PITCH * 15, H] : [0, .28, 1.12, 2.35, H]
       if (lin && !missing) { bay(g, ln, lin, x0, x1, T, lh, i); hang(x0, x1, T + (lin.kind === 'moulded' ? .018 : lin.kind === 'boards' || lin.kind === 'panelled' ? .004 : lin.kind === 'tiled' && !lin.line ? .016 : 0), a, b, side) } else if (lin) torn(x0, x1, .02, lh, w)
       for (let k = lin ? big ? 2 : 9 : 0; k < hs.length - 1; k++) {
         const y0 = hs[k], y1 = hs[k + 1], z = T - r.r(0, .012), top = k === hs.length - 2
@@ -354,9 +355,9 @@ export function buildRoom(room, density = 1, live = false, low = density < .6) {
           g.set(STEEL, [.7, .7, .7], { ao: .5 }).slab(x0 + .01, y0 + .01, T - .1, x1 - .01, y1 - .01, T - .06, .004); g.set(PANEL, wallTint, { rust: .7 }); for (let y = y0 + .05; y < y1 - .05; y += .06) { g.push().move((x0 + x1) / 2, y, T - .02).rotX(.6); g.box(0, 0, 0, w - .06, .05, .008, .003); g.pop() }
           for (const x of [x0 + .02, x1 - .02]) g.slab(x - .02, y0 + .01, T - .1, x + .02, y1 - .01, T + .01, .004)
         } else {
-          g.set(lay, top && lay === STEEL ? [1, 1, 1] : wallTint, { rust: .5 + r.r(-.15, .3) }).slab(x0 + .004, y0 + .004, T - .1, x1 - .004, y1 - .004, z, layer === TILE ? .004 : .014)
-          if (kind > .85 && w > .7 && k > 0) g.slab(x0 + .12, y0 + .1, z - .01, x1 - .12, y1 - .1, z + .025, .02) // raised inner plate
-          if (k === 2 && !big) hang(x0, x1, z + (kind > .85 ? .028 : .004), a, b, side)
+          g.set(lay, top && lay === STEEL ? [1, 1, 1] : wallTint, { rust: .5 + r.r(-.15, .3) }); if (tiled) { g.skip = [hash(room.seed, i, 382) % 8, hash(room.seed, k, i, 383) % 8]; g.slab(x0, y0, T - .1, x1, y1, T - .006, 0); g.skip = null } else g.slab(x0 + .004, y0 + .004, T - .1, x1 - .004, y1 - .004, z, .014)
+          if (kind > .85 && w > .7 && k > 0) if (tiled) g.rng?.f(); else g.slab(x0 + .12, y0 + .1, z - .01, x1 - .12, y1 - .1, z + .025, .02) // raised inner plate
+          if (k === 2 && !big) hang(x0, x1, tiled ? T - .002 : z + (kind > .85 ? .028 : .004), a, b, side)
           if (kind > .6 && kind < .66 && !top && (corr || k > 1)) { g.solid = false; g.set(PAPER, [1, .95, .8], { ex: 4 + r.i(0, 3), rust: .5 }).slab(x0 + .1, y1 - .42, z, x0 + .42, y1 - .12, z + .004, .001); g.solid = true }
         }
       }

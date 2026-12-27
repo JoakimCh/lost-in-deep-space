@@ -395,3 +395,5 @@ Design and architecture are in `docs/DESIGN.md`. Loose suggestions are in `docs/
 - A baked material must not have large soft patterns: they come back with every tile, about once a metre (the carpet's dark squares). Large variation belongs in the shader's own noise.
 - Marks on a floor: a patch of that same floor from `floors` with its colour painted darker and faded out at the rim (`tracks` in bots.js), never dark boxes.
 - `npm run phone -- tour room,room [--views 3]` photographs rooms on the device into `.bench/tour`. A room needs about 40 pictures after a jump before it is there: earlier it is black, which is not a fault.
+- Tiles (build 256): a box in TILE takes its pattern from where it stands in its frame, so every tiled thing along a wall shares one grid of `TILED` (.15625 m, geo.js). Panels of tiled walls begin and end on a joint (`joint` in `bays`, heights are whole tiles) and have no raised plates; `g.skip` moves the picture by whole tiles so that cracks do not repeat. Only use `g.skip` on pieces that end on joints.
+- `lathe` in TIMBER gives its flat parts straight grain by itself.

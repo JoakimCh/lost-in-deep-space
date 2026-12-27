@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [256, 'Tiled walls', 'Washrooms, sickbays, kitchens, showers and the morgue: the tiles now follow one straight grid along the whole wall, instead of starting over at every panel'],
+  [256, 'Small things', 'Round wooden tops show straight grain like real planks, and the menu board in the mess halls is one even board'],
   [255, 'Carpets', 'No more dark squares in rows. Libraries and lined corridors show it best'],
   [255, 'Robot hatches', 'The floor in front of them is worn and darkened by their wheels, instead of a row of black dashes'],
   [255, 'Sofas', 'The cloth on their sides is no longer pulled out into streaks'],
