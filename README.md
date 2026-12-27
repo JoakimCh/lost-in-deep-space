@@ -22,7 +22,19 @@ It is a slow first-person game about exploring and staying alive: bleak, quiet a
 - **Everything is generated.** Apart from a few posters on the walls there is not one image, model or sound file in the game. Every surface, room, plant, creature and noise is made by code when you play. (The pictures on this page are screenshots.)
 - **It is enormous.** Sixty decks and over four million rooms, and you walk from one to the next without a loading screen. The same ship name always gives the same ship.
 - **It is planned like a real ship.** Homes near the middle, then farms and laboratories, then freight and engines. Signs and plan boards tell the truth, so you can find your way by reading them.
-- **The light is real.** Light bounces from wall to wall, lamps cast soft shadows, and it all runs live on the graphics chip, also on a phone.
+- **It aims to be believable.** Light, sound, damp and decay follow from what is really there, worked out live, also on a phone. [More about that below](#a-world-that-behaves-like-one).
+
+## A world that behaves like one
+
+The engine is our own, on top of Three.js, and most of the work goes into one question: what would this do in the real world?
+
+- **Light comes from lamps.** Every bright spot has a lamp, a candle or a screen behind it. The light bounces off walls and floors and takes their colour with it, hangs in the haze, and spills through a door when you open it. Your eyes need a moment to get used to the dark.
+- **You hear the room you are in.** On entering, the game feels out how big the room is and what it is made of. Tiles ring, carpets and beds swallow the sound, and a shut door dulls what is behind it. Your steps sound like the floor you walk on.
+- **Decay has a cause.** Moss grows where the water is: under a leak, along a flood line, up from a damp floor. Rust runs down below a dripping pipe, wood rots where it is wet, and dry rooms stay dry. Walls, floors and furniture in one place tell the same story.
+- **Water finds its level.** Open a watertight door and two flooded sections even out. Swim and dive, come out wet, and you freeze until you are dry.
+- **Things can be used, moved and broken.** Drawers slide, taps run, lamps smash, and window panes crack before they shatter. What you broke is still broken when you come back.
+- **Animals walk on what is there.** Cockroaches, spiders and welding robots feel for the surface under each foot, over pipes and round corners. Rats run for their holes.
+- **You have a body.** Hunger, thirst, cold, sleep, illness and drink follow from what you did, and death is final.
 
 ## Controls
 
@@ -35,7 +47,7 @@ It is a slow first-person game about exploring and staying alive: bleak, quiet a
 | Lamp, crouch | F, C | the two small buttons |
 | Draw, switch or put away a gun | Q or mouse wheel | gun button, once you own one |
 | Shoot, reload | click, R | hold the red button and drag to aim, tap the ammo count |
-| Map, bag, notes, settings | M or Tab | tap the minimap |
+| Map, bag, journal, settings | M or Tab | tap the minimap |
 | Fullscreen | G | in Settings |
 | Ladders | look up or down and walk | the same |
 
@@ -48,7 +60,7 @@ Power, air, water and heat run down slowly. Any matching machine on the ship res
 
 **Finding your way.** Every deck has a straight main street with cross streets, and ladders sit at the crossings. Signs show the way to ladders, trams, medbays and more. Trams run along the Hollow. A fuse in a section board brings that section's lights back for good.
 
-Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks; that is also where you wake if things go badly. Moths, beetles, cockroaches and spiders of all sizes are harmless, whatever they look like. Rats are food. Crouch to catch them and cook them on a hot plate.
+Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks. If you die, that life is over, and the next one begins in another suspension bay. Moths, beetles, cockroaches and spiders of all sizes are harmless, whatever they look like. Rats are food. Crouch to catch them and cook them on a hot plate.
 
 **Water.** A century of leaks has run down into the bilges, the two lowest decks. Ride a lift down along the Hollow, walk outwards and climb the last ladder into it. Every section down there is shut off by watertight doors: a red lamp means water behind, green means dry. Open one and the two levels even out. A pump room drains a section (it needs a gasket) and everything opened to it, but not while its motor is under water. What sank there is worth finding.
 
@@ -58,7 +70,7 @@ Terminals show levels and a plan of the whole sector; your own map fills in as y
 
 **Bigger places.** Against the hull there are docks, cargo bays and machine halls four decks high, with stars behind the glass. Closer to the middle there are neighbourhoods with a diner, a cinema and an arcade of shops.
 
-**Test panel.** On the start menu and in the bag, while the game is being made: name a ship, change how much there is of things, jump to any kind of room, and note what is fun or boring.
+**Test panel.** Under Settings, while the game is being made: name a ship, change how much there is of things, jump to any kind of room, and note what is fun or boring.
 
 **Hideouts.** Somebody uses them while you are away. You can leave food.
 
