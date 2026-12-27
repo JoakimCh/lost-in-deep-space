@@ -1,0 +1,45 @@
+// Where the moss is. It grows where the water is: every overgrown room has one way of being damp, and its leaks and burst pipes on top. All of it is one map in space, 0 bare, .3 half covered, .7 all green, that floor, walls,
+// ceiling, frames, torn spots and things read where they are. So they agree wherever they meet, and nothing changes faster than over a metre or two
+import { hashf, growthAt } from './core.js'
+const st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, SEED = 384
+// Chances for [from below, from above, from a spot, along the walls, from the middle, drifting]
+const HOME = [.15, .15, .2, .2, .05, .25], WET = [.1, .45, .2, .1, .05, .1], STORE = [.35, .1, .15, .2, .05, .15], HALL = [.2, .05, .15, .15, .3, .15]
+const BY = { corridor: [.15, .15, .1, .4, 0, .2], kitchen: WET, shower: WET, laundry: WET, washroom: WET, galley: WET, pool: WET, hydro: WET, storage: STORE, closet: STORE, hold: STORE, utility: STORE, shaftroom: STORE, tank: STORE, valves: STORE, gym: HALL, mess: HALL, library: HALL, chapel: HALL, lounge: HALL, cinema: HALL, machinehall: HALL, works: HALL, dock: HALL, cargobay: HALL, mall: HALL }
+export const KINDS = ['below', 'above', 'spot', 'walls', 'middle', 'drift']
+export function kindOf(room, low) { const w = BY[room.type] || HOME; let k = hashf(room.seed, SEED) * (low ? 1.5 : 1), i = 0; if (low && (k -= .5) < 0) return 0; for (; i < 5; i++) if ((k -= w[i]) < 0) break; return i }
+// doors: [x, z, level], the level both rooms ease towards. springs: { p, r, hot } leaks and burst pipes, in the room's own metres
+export function mossMap({ room, W, D, H, T, org, hold, foul, low, doors, springs, plate, tide = -1, fresh = false, kind = kindOf(room, low) }) {
+  const h = n => hashf(room.seed, SEED, n), ph = [h(1) * 9, h(2) * 9, h(3) * 9], much = (.8 + h(4) * .4) * (foul ? .85 : 1) * (tide >= 0 ? 1 : .25 + .75 * hold), reach = Math.min(4, Math.min(W, D) * .4), top = Math.min(H, 3.4)
+  const cx = W * (.35 + h(5) * .3), cz = D * (.35 + h(6) * .3), R = Math.max(2.4, Math.min(W, D) * .5), side = h(7) * 4 | 0, along = .2 + h(8) * .6, S = [side === 0 ? T : side === 1 ? W - T : W * along, h(9) * top, side === 2 ? T : side === 3 ? D - T : D * along], far = Math.min(6.5, 3.5 + Math.max(W, D) * .2)
+  const vary = .06 + h(10) * .34 // from nearly even all over to big patches
+  // Flooded: the same all the way round, thickest at the water. How deep it stands decides how far up it goes (owner): over shallow water it thins out going up, a deep room is green all over. Algae under water: a door post
+  // has corners only at its foot and its top, so a bare foot would leave all of it bare. fresh: the water came lately (the ship decides, a whole section at a time, never his opening of doors): a thinner band, and rust above
+  const deep = st(.3, 1, tide), hi = fresh ? .86 : 1.12, up = fresh ? .24 : .34 + .48 * deep, flood = (x, y) => up + (hi - up) * (1 - st(.2, fresh ? 1.7 : 2.4 + deep, y - tide))
+  const shape = tide >= 0 ? flood : [
+    (x, y) => .2 + .72 * (1 - st(0, 3.2, y)) - Math.max(0, y - 3.2) * .02,
+    (x, y) => .24 + .7 * st(0, 1, y / H),
+    (x, y, z) => .14 + .84 * (1 - st(.4, far, Math.hypot(x - S[0], y - S[1], z - S[2]))),
+    (x, y, z) => .12 + .72 * st(0, 1, 1 - (Math.min(x, z, W - x, D - z) - T) / reach) - Math.max(0, y - 3) * .04,
+    (x, y, z) => .14 + .78 * (1 - st(.2, 1, Math.hypot(x - cx, z - cz) / R)),
+    (x, y, z) => .48 + vary * Math.sin(x * .55 + ph[1] + Math.sin(z * .4 + ph[0])) * Math.sin(z * .6 + ph[2] + y * .3)
+  ][kind]
+  return (x, y, z, G = growthAt(org[0] + x, org[1] + y, org[2] + z)) => {
+    const n = Math.sin(x * .9 + ph[0] + Math.sin(z * .7 + y * .6) * 1.2) * Math.sin(z * 1.1 + ph[1] + y * .5) + .5 * Math.sin((x + z) * 1.7 + ph[2] - y * .8)
+    let v = Math.max(.02, shape(x, y, z) + n * (tide >= 0 ? .05 : .11)) * much * (.78 + .5 * G)
+    for (const s of springs) { const d = Math.hypot(x - s.p[0], (y - s.p[1]) * (s.flat || 1), z - s.p[2]); if (d > s.r) continue; const b = .85 * (1 - st(.3, s.r, d)); v += b * Math.max(0, 1 - v); if (s.hot) v *= .08 + .92 * st(.25, 1.1, d) } // where it is hot nothing holds on: the ring round it is the greenest
+    v *= y < .1 ? plate : 1
+    for (const [a, b, l] of doors) { const e = 1 - st(.5, 2.4, Math.hypot(x - a, z - b)); if (e > 0) v += (l - v) * e }
+    return Math.max(0, v)
+  }
+}
+// Rust follows the same water in its own way. Only steel has any, so a sharp edge towards tiles or plastic is right. This is how many times its usual amount a piece of steel has where it stands: 1 on average, so a room is as brown
+// as before, only in other places. It eats most where water runs down from a leak, just above a waterline, at a hot jet (where moss gives up) and along the floor, and little deep under water, where there is no air
+export function rustMap({ W, D, H, drips, jets, tide = -1 }) {
+  return (x, y, z, damp) => { // damp: what mossMap says there
+    let v = .3 + .8 * Math.exp(-y / .4) + .6 * Math.min(1, damp) + .35 * (1 - st(0, .7, H - y))
+    for (const p of drips) v += (2 + 1.2 * st(.4, 1, y / H)) * (1 - st(.2, 2.1, Math.hypot(x - p[0], z - p[2])))
+    for (const p of jets) v += 3.2 * (1 - st(.4, 2, Math.hypot(x - p[0], y - p[1], z - p[2])))
+    if (tide >= 0) { const d = y - tide; v += 1.5 * st(-.1, .8, d) * (1 - st(1.1, 2.4, d)) - .5 * st(0, .8, -d) } // over the green band, where it is wet and moss does not hide it
+    return Math.max(.12, v * (tide >= 0 ? .72 : .89))
+  }
+}

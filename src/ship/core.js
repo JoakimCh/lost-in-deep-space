@@ -69,6 +69,8 @@ export function field(x, y, z) {
     flesh: sstep(.47, .60, noise3(x / 55, y / 14, z / 55, 3))
   }
 }
+export const growthAt = (x, y, z) => sstep(.40, .68, noise3(x / 22, y / 9, z / 22, 0) * .62 + noise3(x / 6, y / 5, z / 6, 0) * .38) // the first of them alone, for whoever asks thousands of times
+export const rustAt = (x, y, z) => sstep(.25, .75, noise3(x / 22, y / 9, z / 22, 1) * .62 + noise3(x / 6, y / 5, z / 6, 1) * .38)
 // Lamp flicker, mirrored in WGSL. seed 0: dead, 1: steady, >1: flickering.
 export function flick(s, t) {
   if (s < .5) return 0

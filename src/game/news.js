@@ -1,5 +1,9 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [259, 'Rust and rot', 'Both follow the water too: rust runs down from leaks and spreads round burst steam pipes, wood rots where it is damp and stays sound where it is dry'],
+  [259, 'Moss', 'It grows where the water is now: from the ceiling in kitchens and washrooms, along the walls, around leaks and burst pipes, and it thins out softly from there. Some of the flooded decks have stood under water for long, others only lately'],
+  [259, 'Doors between corridors', 'One solid plate instead of four slabs with gaps you could see through. Three kinds: pressed panels, crossed stiffeners, or plain with the coloured stripe of the corridor running on across it'],
+  [259, 'Walls', 'The joints between wall panels are shallow grooves in place of open slits, and no longer break up into black dashes on phones and tablets. Galleys, armouries and store rooms show it best'],
   [258, 'Small things', 'The linen in the closets lies folded like cloth, the crate in the hideouts is made of boards, and tally marks in corridors keep off the coloured stripe, signs and frames'],
   [257, 'Things on the walls', 'Charts, mirrors and the like no longer hang over a torn piece of wall, and no poster hides behind the coat rack in the schools'],
   [257, 'Small things', 'Open pod lids no longer swing through the desk beside them, the names on the ships in the docks are painted on instead of taped on, and the towel in the gym hangs like cloth'],

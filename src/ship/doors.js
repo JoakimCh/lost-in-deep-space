@@ -31,6 +31,19 @@ function lookThrough(g, r, w, h, z) {
   if (!g.low) { g.set(M.CERAMIC, [.15, .18, .175], { rust: 0, grow: 0, ex: 2 }); for (let x = -a + .05; x < a - .02; x += .05) box(x - .001, y0, x + .001, y1, .053, .0534); for (let y = y0 + .05; y < y1 - .01; y += .05) box(-a, y - .001, a, y + .001, .053, .0534); g.set(M.STEEL, [.7, .7, .68], E); for (const x of [-a - f / 2, 0, a + f / 2]) for (const y of [y0 - f / 2, y1 + f / 2]) g.cyl([x, y, z * .064], [x, y, z * .068], .008, .007, 6) }
   g.rng = was
 }
+// The heavy leaf between two stretches of corridor, and of some rooms: one solid plate, stiffened in one of three ways. It slides, so nothing on it is thicker than its edges
+function leaf(g, r, k, tint, col) {
+  const { w, h } = k, a = w / 2, F = .036, kind = r.pick(['fields', 'braced', 'smooth']), S = [.8, .8, .8], f = [.02, .024, .034][g.low || 0], P = o => g.set(M.PANEL, tint, { rust: .85, grow: .2, ...o }); g.slab(-a, 0, -F, a, h, F, .012)
+  for (const z of [-1, 1]) {
+    g.push(); if (z < 0) g.rotY(Math.PI); const x0 = -a + .16, x1 = a - .16, field = (y0, y1, u = x0, v = x1) => g.press(u, y0, v, y1, F + .011, f, F - .001, { c: .07, k: .45 })
+    if (kind === 'fields') { P(); field(.36, .9); field(1.42, h - .14) } // two pressed fields, the upper one round the window
+    else if (kind === 'braced') { P(); field(1.42, h - .14); const X = x1 - x0, Y = .86, L = Math.hypot(X, Y); for (const s of [1, -1]) { g.push().move(0, .36 + Y / 2, s > 0 ? 0 : .0015).rotZ(s * Math.atan2(Y, X)); g.press(-L / 2, -.045, L / 2, .045, F + .011, .018, F - .001, { k: .45 }); g.pop() } } // crossed stiffeners below
+    else { g.set(M.PANEL, col, { rust: .7, grow: .2 }).press(-a + .1, 1.24, a - .1, 1.36, F + .004, .008, F - .001, { k: .8 }) } // plain, with the stripe of the corridor running on across it
+    g.set(M.STEEL, S, { rust: .5, grow: .2 }).slab(x0 - .04, .05, F - .004, x1 + .04, .28, F + .005, .003).set(M.STEEL, S, { rust: .8 }).slab(-a, 0, F - .002, -a + .1, h, .064, .006).slab(a - .1, 0, F - .002, a, h, .064, .006)
+    g.set(M.PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .4 }).slab(-.17, .98, F - .002, .17, 1.3, F + (kind === 'smooth' ? .007 : kind === 'braced' ? .014 : .003), .001); g.pop()
+    lookThrough(g, r, w, h, z); g.set(M.STEEL, S, { rust: .8 }).tube([[a - .18, .9, z * F], [a - .18, .92, z * .1], [a - .18, 1.2, z * .1], [a - .18, 1.22, z * F]], .012, 6)
+  }
+}
 export function doorGeo(k, low) {
   if (k.lock) return lockGeo(k, low); if (k.tram) { const g = new Geo(new Rng(7)); g.low = low; gate(g, k); return g.finish() } const { w, h } = k, r = new Rng(k.seed), g = new Geo(r), ra = roomAt(...k.a), rb = roomAt(...k.b), rm = rb?.type === 'corridor' || !rb ? ra : rb, ds = DISTRICTS[districtOf(Math.floor(rm.cx / SECT), k.a[1], Math.floor(rm.cz / SECT))], tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.low = low
   g.place([ra, rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .2 })
@@ -38,7 +51,7 @@ export function doorGeo(k, low) {
   if (k.kind === 'door') { const t = rm.type, q = kindOf(t); if (q === 'wood') { wooden(g, r, k, t); return g.finish() } if (q === 'shell') { shell(g, r, k, t); return g.finish() } if (r.chance(.6)) { plate(g, r, k, tint); return g.finish() } }
   if (k.kind === 'vent') { // louvred cover on a rail
     for (const [a, b, c, d] of [[-w / 2, 0, w / 2, .09], [-w / 2, h - .09, w / 2, h], [-w / 2, .09, -w / 2 + .09, h - .09], [w / 2 - .09, .09, w / 2, h - .09]]) g.slab(a, b, -.035, c, d, .035, .01); g.set(M.STEEL, [.7, .7, .7], { rust: .8 }); for (let y = .13; y < h - .1; y += .085) { g.push().move(0, y, 0).rotX(.6); g.box(0, 0, 0, w - .18, .012, .085, .003); g.pop() } for (const z of [-1, 1]) g.tube([[w / 2 - .14, .5, z * .035], [w / 2 - .14, .5, z * .08], [w / 2 - .14, .66, z * .08], [w / 2 - .14, .66, z * .035]], .01, 6)
-  } else for (let i = 0; i < 4; i++) g.slab(-w / 2, i * h / 4 + .004, -.05, w / 2, (i + 1) * h / 4 - .004, .05, .015); if (k.kind !== 'vent') g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); if (k.kind !== 'vent') for (const z of [-1, 1]) { g.slab(-w / 2, 0, z * .055 - .01, -w / 2 + .1, h, z * .055 + .01, .006).slab(w / 2 - .1, 0, z * .055 - .01, w / 2, h, z * .055 + .01, .006); lookThrough(g, r, w, h, z); g.set(M.STEEL, [.8, .8, .8], { rust: .8 }); g.tube([[w / 2 - .18, .9, z * .06], [w / 2 - .18, .92, z * .11], [w / 2 - .18, 1.2, z * .11], [w / 2 - .18, 1.22, z * .06]], .012, 6); g.set(M.PAPER, [1, .9, .7], { ex: 4 + r.i(0, 3), rust: .4 }).slab(-.17, h * .4, z * .052 - .003, .17, h * .4 + .32, z * .052 + .003, .001).set(M.STEEL, [.8, .8, .8], { rust: .8 }) }
+  } else leaf(g, r, k, tint, ds.col.map(v => .12 + v * 1.7))
   return g.finish()
 }
 function lockGeo(o, low) { // watertight door: a ribbed slab, a hand wheel, and a lamp that tells what stands behind it

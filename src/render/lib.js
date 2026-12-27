@@ -198,7 +198,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
 ${bare ? '' : `    if (!white) { let film = smoothstep(.45, .8, n1.z + up * .15) * .55 * min(filth, 1.5); alb = mix(alb, h3(.12, .105, .085) * (.7 + n2.y * .6), film * up); rough = mix(rough, .92, film * up * .8); }`}
   }
   if (id == 22) { // wood that has stood damp for years: brown to black, split along the grain, grey and furry where it dried again
-    let damp = smoothstep(.05, .42, mh.z) * smoothstep(.2, .7, filth); let ro = smoothstep(.40, .60, n1.y * .3 + n2.x * .4 + n3.y * .3 + damp * .26 - .10 + (n4.x - .5) * .12) * damp;
+    let damp = smoothstep(.05, .42, mh.y) * smoothstep(.2, .7, filth); let ro = smoothstep(.40, .60, n1.y * .3 + n2.x * .4 + n3.y * .3 + damp * .26 - .10 + (n4.x - .5) * .12) * damp;
     alb *= mix(h3(1.), h3(.50, .40, .30), damp);
     if (ro > .01) { let gr = h4(textureSampleLevel(N3, Vs, vec3f(suv.x * 2.6, suv.y * .11, .37), 0.)); let split = smoothstep(.60, .70, gr.y + (ro - .8) * .16); let soft = n2.z * .5 + n3.w * .5; let old = mix(h3(.060, .036, .020), h3(.135, .098, .066), smoothstep(.35, .65, gr.x * .6 + soft * .4)); alb = mix(alb, old * (.65 + .7 * h), ro * .88); alb = mix(alb, h3(.014, .013, .010), smoothstep(.54, .66, soft + (n4.y - .5) * .2) * ro * .7); alb *= 1. - split * ro * .8; nt *= 1. + ro * .5; rough = mix(rough, .93, ro); h -= split * ro * .4; }
   }

@@ -169,3 +169,7 @@ Looking at the same rooms at the lowest and the ordinary preset, one under the o
 
 Triangles went down a little (4.13 to 4.11 million in five sections). Tablet, ten walks in the order A B B A: 25.1 ms with it and 24.3 without, by luck alone in 38% of cases, so no difference one can be sure of. That was measured with 1.5% more triangles than the finished version has.
 
+## Thin dark lines (2026-12-27)
+- A gap or an unlit edge thinner than a dot does not get fainter with distance, as a line in a texture does: it breaks up into black dashes. Give joints a soft, sloping edge (3 cm at 320 dots across) whose colour is darkened in the corners of the mesh. No cost that could be measured on the old tablet (five walks each, .9 ms apart, luck alone does that in 40% of cases).
+- Finding them: turn by a third of a dot at a time and look for dots that go dark, light and dark again (`npm run phone -- shimmer`).
+- Two builds with the same shader and .05% more triangles came out 1.6 ms apart, with "1% by luck": small differences between builds are furniture on the way, not speed. Repeat with another pair before believing them.

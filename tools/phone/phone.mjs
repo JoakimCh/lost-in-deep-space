@@ -6,6 +6,7 @@
 //   npm run phone -- passes corridor,kitchen   graphics time per pass at full size, and the scene at half size
 //   npm run phone -- shapes corridor,kitchen   what the 3D models cost: the same view drawn smaller and smaller
 //   npm run phone -- pics pool,kitchen        a picture of each room, .bench/pic_<room>_<build>.png
+//   npm run phone -- shimmer cryo,kitchen    what blinks when he turns by a third of a dot: .bench/shimmer/<room>_<n>.png with the view, the blinking dots in red, dark cracks in blue, and the three worst spots before and after one step (--views 3)
 //   npm run phone -- tour cryo,kitchen       three views of each room for judging the looks, .bench/tour/<room>_<n>.png (--views 5)
 //   npm run phone -- walk                      walks the length of a corridor: pictures a second
 //   npm run phone -- shader corridor           versions of the surface shader (edits.js) by turns with today's, in the same view
@@ -22,6 +23,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { route } from '../bench/route.mjs'
 let args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1] }, flag = k => { const i = args.indexOf('--' + k); return i >= 0 && !!args.splice(i, 1) }
+import { SHIMMER } from './shimmer.js'
 const many = args.includes('--rounds'); let tier = opt('gfx', opt('tier', 'low'))
 let U = opt('url', 'https://joakimch.github.io/lost-in-deep-space/'); const only = (opt('only', '') || '').split(";").map(x => x.trim()).filter(Boolean), rounds = +opt('rounds', 3), set = opt('set', 'parts'), serial = opt('serial', ''), lamp = !flag('dark'); let [cmd = 'info', what] = args
 const PORT = 9444, /* never 9333: that is the computer's test browser, which once took over a tab on the phone through this link */ here = f => readFileSync(new URL(f, import.meta.url), 'utf8'), wait = ms => new Promise(r => setTimeout(r, ms))
@@ -65,6 +67,9 @@ try {
   else if (cmd === 'shapes') { // what the 3D models cost: the same view drawn smaller and smaller. What is left at a handful of dots is the triangles, whatever they look like
     await test(); for (const k of (what || 'corridor,kitchen').split(',')) { console.log(k, JSON.stringify(await go(k))); console.log(JSON.stringify(await ev(`const O=[]; for(const s of [full,full/2,full/4,full/12,full]){ size(s); await run(4); const m=await meas(9); O.push(G.R.size.join('x')+': '+m.by.slice(0,4).join(', ')+' | all '+m.gpu+', processor '+m.cpu) } return O`), null, 1)) } }
   else if (cmd === 'pics') { await test(); const n = new URL(U).pathname.split('/').filter(Boolean).pop(); for (const k of what.split(',')) { if (await go(k) === 'none') { console.log('no', k); continue } await ev('await run(45); await idle(); return 1'); await wait(200); writeFileSync(`.bench/pic_${k}_${n}.png`, adb('exec-out', 'screencap', '-p')) } }
+  else if (cmd === 'shimmer') { // things thinner than a dot come and go with every step: a still picture hides that
+    await test(); mkdirSync('.bench/shimmer', { recursive: true }); for (const k of what.split(',')) { const r = await go(k).catch(e => 'none ' + e.message.slice(0, 80)); if (typeof r === 'string' && r.startsWith('none')) { console.log('no', k, r); continue }
+      for (let i = 0; i < +opt('views', 2); i++) { await ev(`G.pl.yaw+=${i ? -.9 : .45}; G.pl.pitch=${i % 2 ? .1 : -.08}; await run(45); await idle(); return 1`); const { u, n, black, at } = await ev(SHIMMER); console.log(k, i, n.toFixed(2) + ' in a thousand blink per step, ' + black.toFixed(2) + ' are dark cracks, worst at', at.join(' ')); writeFileSync(`.bench/shimmer/${k}_${i}.png`, Buffer.from(u.split(',')[1], 'base64')) } } }
   else if (cmd === 'tour') { // to judge how it looks: each room from where one comes in, and turned round twice
     await test(); mkdirSync('.bench/tour', { recursive: true }); for (const k of what.split(',')) { const r = await go(k).catch(e => 'none ' + e.message.slice(0, 80)); if (typeof r === 'string' && r.startsWith('none')) { console.log('no', k, r); continue } console.log(k, JSON.stringify(r)); for (let i = 0; i < +opt('views', 3); i++) { await ev(`${i ? 'G.pl.yaw+=2.1;' : ''} G.pl.pitch=${i === 1 ? -.35 : -.08}; await run(${i ? 40 : 50}); await idle(); return 1`); await wait(150); writeFileSync(`.bench/tour/${k}_${i}.png`, adb('exec-out', 'screencap', '-p')) } } }
   else if (cmd === 'walk') { await test(); console.log(JSON.stringify(await go('corridor'))); console.log(JSON.stringify(await ev(`return await walk(${lamp})`))) }

@@ -53,7 +53,7 @@ export class Geo {
   }
   set(layer, tint = [1, 1, 1], o = {}) {
     this.c = [...tint.map(v => Math.min(255, v * 63.75)), (o.ao ?? 1) * 255] // tints are stored /4 so paint can be brighter than its base
-    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? this.kd) * 255 * (this.kg ?? 1)), o.ex ?? 0]; this.tint = tint; this.cp = pack(this.c); this.kp = pack(this.k); this.plain = layer === 19 && o.ex === BLANK; if (this.plain) { this.k[3] = 0; this.kp = pack(this.k) }
+    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)), Math.min(255, (o.grow ?? this.kd) * 255 * (this.kg ?? 1)), o.ex ?? 0]; if (layer === M.TIMBER) this.k[1] = this.k[2] /* wood has no rust: there it is how rotten it is */; this.tint = tint; this.cp = pack(this.c); this.kp = pack(this.k); this.plain = layer === 19 && o.ex === BLANK; if (this.plain) { this.k[3] = 0; this.kp = pack(this.k) }
     return this
   }
   place(c) { this.kr = c.rust; this.kg = c.grow; this.dirt = Math.round(Math.min(127, c.grime * 64)) * (c.flesh ? -1 : 1); return this }
@@ -152,6 +152,17 @@ export class Geo {
     const big = [sx, sy, sz].sort((a, b) => b - a); return big[0] > FAR && big[1] > .4 ? this.long(i0) : this
   }
   slab(x0, y0, z0, x1, y1, z1, b) { return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, b) }
+  // A pressed plate seen from +z: the face at z, and round it a soft edge f wide that sinks to zo and gets darker (k). Plates side by side share that edge, so a joint is a shallow groove with nothing
+  // behind it to see: no slit that breaks up into dashes on a coarse picture. zb: how far back its sides go; c: rounded corners. One throw of the dice, like a slab
+  press(x0, y0, x1, y1, z, f, zo, { zb, c = 0, k = .5 } = {}) {
+    if (zb !== undefined) this.mark((x0 + x1) / 2, (y0 + y1) / 2, (z + zb) / 2, x1 - x0, y1 - y0, z - zb); const o = this.rng ? this.rng.f() * 7 : 0, i0 = this.ni, m = c ? this.low > 1 ? 2 : this.low ? 3 : 5 : 1, P = []
+    f = Math.min(f, (x1 - x0) / 4, (y1 - y0) / 4); for (const [X, Y, sx, sy, a] of [[x0, y0, -1, -1, Math.PI], [x1, y0, 1, -1, Math.PI * 1.5], [x1, y1, 1, 1, 0], [x0, y1, -1, 1, Math.PI / 2]]) for (let j = 0; j < m; j++) { const t = a + (c ? j / (m - 1) * Math.PI / 2 : 0), dx = c ? Math.cos(t) : sx, dy = c ? Math.sin(t) : sy; P.push([X - sx * c, Y - sy * c, dx, dy]) }
+    const N = P.length, ring = (r, Z, t, nz) => P.map(([X, Y, dx, dy]) => { const x = X + dx * (c - r), y = Y + dy * (c - r); return this.v([x, y, Z], V.norm([dx * t, dy * t, nz]), x + o, y + o * 1.7) })
+    const inn = ring(f, z, 0, 1), out = ring(0, zo, .7, 1); for (const i of out) for (let q = 0; q < 3; q++) this.col[i * 4 + q] *= k
+    for (let i = 1; i < N - 1; i++) this.tri(inn[0], inn[i], inn[i + 1]); for (let i = 0; i < N; i++) { const j = (i + 1) % N; this.tri(out[i], out[j], inn[j]); this.tri(out[i], inn[j], inn[i]) }
+    if (zb !== undefined) for (let i = 0; i < N; i++) { const [a, b] = [P[i], P[(i + 1) % N]], n = V.norm([b[1] - a[1], a[0] - b[0], 0]), q = [[a, zb], [b, zb], [b, zo], [a, zo]].map(([p, Z]) => this.v([p[0] + p[2] * c, p[1] + p[3] * c, Z], n, p[0] + p[1] + o, Z + o)); this.tri(q[0], q[1], q[2]); this.tri(q[0], q[2], q[3]) }
+    return x1 - x0 > FAR || y1 - y0 > FAR ? this.long(i0) : this
+  }
   // A smooth cloth: f(u, v) gives the point, u and v from 0 to 1. Seen from the side where u runs right and v runs up
   sheet(nu, nv, f, k = 1) {
     if (this.low) { const q = this.low > 1 && nu * nv > 40 ? .45 : .6; nu = Math.max(3, Math.ceil(nu * q), nu > 17 && nv < 7 ? 14 : 0); nv = Math.max(2, Math.ceil(nv * q)) } const e = .004, id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v), a = V.sub(f(Math.min(1, u + e), v), f(Math.max(0, u - e), v)), b = V.sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))), n = V.cross(a, b); id.push(this.v(p, V.len(n) > 1e-12 ? V.norm(n) : [0, 0, 1], u * k, v * k)) }
