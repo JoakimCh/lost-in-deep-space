@@ -57,7 +57,7 @@ export class Crawlers {
   update(h, dt, noise, beam, far, K) {
     const P = this.b.pl.p, T = this.b.R.time, L = h.list, N = L.length; if (N) this.turn = (this.turn + 1) % N; const gone = new Set()
     for (let i = 0; i < N; i++) {
-      const a = L[(i + this.turn) % N]; let t = dt; if (!this.b.w.visible.has(a.room.id)) { a.lag = (a.lag || 0) + dt; if (this.beat + i & 3) continue } if (a.lag) { t = Math.max(dt, Math.min(.1, a.lag)); a.lag = 0 } // behind a wall they live in every fourth picture, and make up for it
+      const j = (i + this.turn) % N, a = L[j]; let t = dt; if (!this.b.w.visible.has(a.room.id)) { a.lag = (a.lag || 0) + dt; if (this.beat + j & 3) continue } if (a.lag) { t = Math.max(dt, Math.min(.1, a.lag)); /* j, not i: i moves on together with the beat, and the same ones would miss their turn again and again */ a.lag = 0 } // behind a wall they live in every fourth picture, and make up for it
       if (this.one(a, t, noise, beam, far, P, T, K) === false) gone.add(a)
     } if (gone.size) h.list = L.filter(a => !gone.has(a))
   }

@@ -219,8 +219,18 @@ export class World {
     for (const h of this.R.herds || []) {
       const n = h.g.instanceCount; if (!n || !h.mesh.visible && !h.away) continue; const A = h.ip.array; let on = false
       for (let i = 0; i < n && !on; i++) { if (M[8] * A[i * 4] + M[9] * A[i * 4 + 1] + M[10] * A[i * 4 + 2] > back) continue; const x = A[i * 4] + O[0], y = A[i * 4 + 1] + O[1], z = A[i * 4 + 2] + O[2]; for (const d of V) if (x > d.lo[0] - 1 && x < d.hi[0] + 1 && z > d.lo[2] - 1 && z < d.hi[2] + 1 && y < d.hi[1] + 1 && y > d.lo[1] - (d.room.open || d.room.type === 'bridge' ? 60 : 1)) { on = true; break } }
-      h.mesh.visible = on; h.away = !on
+      h.mesh.visible = on; h.away = !on; if (on && h.crowd && h.fresh && this.few !== false) { h.fresh = false; this.inSight(h, V); if (!h.g.instanceCount) { h.mesh.visible = false; h.away = true } }
     }
+  }
+  // Of the kinds marked `crowd` (their list is written anew in every picture) only the ones he can see: in the part of the picture where their room shows, or so close that his lamp could throw their shadow into it. The rest are moved out of the list for this picture; sync() writes it anew in the next
+  inSight(h, V) {
+    const A = h.ip.array, B = h.ia.array, n = h.g.instanceCount, O = this.R.O, m = this.R.camera.matrixWorldInverse.elements, e = this.R.camera.projectionMatrix.elements, R = h.reach; let c = 0
+    for (let i = 0; i < n; i++) {
+      const k = i * 4, X = A[k], Y = A[k + 1], Z = A[k + 2], x = m[0] * X + m[4] * Y + m[8] * Z + m[12], y = m[1] * X + m[5] * Y + m[9] * Z + m[13], z = -(m[2] * X + m[6] * Y + m[10] * Z + m[14]); let on = x * x + y * y + z * z < 16
+      if (!on && z > -R) for (const d of V) { const b = this.seen.get(d.id), w = X + O[0], v = Y + O[1], u = Z + O[2]; if (!b || w < d.lo[0] - 1 || w > d.hi[0] + 1 || u < d.lo[2] - 1 || u > d.hi[2] + 1 || v > d.hi[1] + 1 || v < d.lo[1] - (d.room.open || d.room.type === 'bridge' ? 60 : 1)) continue
+        const k0 = b[0] / e[0], k1 = b[2] / e[0], k2 = b[1] / e[5], k3 = b[3] / e[5]; if (k0 * z - x < R * Math.hypot(1, k0) && x - k1 * z < R * Math.hypot(1, k1) && k2 * z - y < R * Math.hypot(1, k2) && y - k3 * z < R * Math.hypot(1, k3)) { on = true; break } }
+      if (!on) continue; if (c < i) { const q = c * 4; A.copyWithin(q, k, k + 4); B.copyWithin(q, k, k + 4) } c++
+    } h.g.instanceCount = c
   }
   collidersNear(p, c = this.cur, out = []) { // the loaded rooms he could touch something in: the one he is in and those beside it
     out.length = 0; if (!c) return out; let d = this.rooms.get(c.id); if (d) out.push(d); for (const [, r] of this.others(c)) if (r && (d = this.rooms.get(r.id)) && !out.includes(d)) out.push(d); return out

@@ -95,6 +95,6 @@ export class Welders {
         const f = b.feet[i], hip = add(add(add(b.C, side, l.s * .105), b.up, .085), b.fwd, l.z * .55), foot = add(f.p, f.n, .024), v = sub(foot, hip), D = Math.max(.06, len(v)), e = v.map(q => q / D), reach = Math.min(D, FEMUR + TIBIA - .012), x = (FEMUR * FEMUR - TIBIA * TIBIA + reach * reach) / (2 * reach), y = Math.sqrt(Math.max(0, FEMUR * FEMUR - x * x)), out = add(b.up, side, l.s * .5), q = unit(add(out, e, -dot(out, e))), knee = add(add(hip, e, x), q, y), a = unit(sub(knee, hip)), c = sub(foot, knee), m = len(c), cu = c.map(v => v / m), perp = u => unit(add(q, u, -dot(q, u)))
         put(this.thigh, hip, perp(a), a, o); put(this.shin, knee, perp(cu), cu, o, 1 + (m - TIBIA)); put(this.foot, f.p, f.n, unit(add(b.fwd, f.n, -dot(b.fwd, f.n))), o)
       }) }
-    const O = this.R.O; for (const H of all) { const L = H.list; H.g.instanceCount = L.length; H.mesh.visible = L.length > 0; L.forEach((a, i) => { H.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], i * 4); H.ia.array.set([0, a.y, 1, a.s], i * 4) }); H.ip.needsUpdate = H.ia.needsUpdate = true }
+    const O = this.R.O; for (const H of all) { const L = H.list; H.crowd = H.fresh = true; H.g.instanceCount = L.length; H.mesh.visible = L.length > 0; L.forEach((a, i) => { H.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], i * 4); H.ia.array.set([0, a.y, 1, a.s], i * 4) }); H.ip.needsUpdate = H.ia.needsUpdate = true }
   }
 }

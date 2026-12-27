@@ -119,6 +119,23 @@ On the real walk (`duel`, four or five walks each): 28.0 -> 24.9 ms a picture, 3
 
 **A trap in measuring:** when the tool waits for the chip after every picture, the chip lowers its clock in between and a cheaper shader can come out dearer. `shader` now sends eight pictures off at once and takes the time until the last is done.
 
+## The processor's side, and whether WASM would help
+Tablet, old preset, a picture of 36 ms with the profiler on: 15 ms waiting for the graphics chip, about 8 Three, 3.5 `world.js`, 2 all animals and robots, the rest in small bits. `npm run phone -- profile --map <main-….js.map>` sorts the time by source file (build with `--sourcemap hidden`).
+
+**Animals in a worker: not worth it.** Upper limits, five walks each:
+
+| | ms a picture | luck alone |
+|---|---|---|
+| Animals and robots switched off entirely | -2.1 | 1% |
+| They think as always, but are never drawn | -1.4 | 6% |
+
+So about .7 ms is thinking, and a worker would keep part of that for messages. Letting far ones think in every second picture gained nothing either (.18 to .17 ms on the computer).
+
+**Drawing them was the cost.** A kind was drawn whole as soon as one of it might be in view. Now each animal is tested by itself (`World.inSight`): on the walk 27,200 -> 7,700 triangles of animals a picture on the old preset, 74,000 -> 15,000 on Laptop, no dot different.
+On the tablet's walk: 26.1 -> 24.5 ms a picture, but luck alone does that in 17% of cases, so it is likely and not proven. On the computer no difference in time.
+
+**WASM (Indy) against JavaScript**, in Node on the computer, `tools/indy/bench.mjs`: the function that feels for surfaces (`touch`) takes .60 to .63 of the time, with identical answers, both fully optimized, order swapped every round, six fresh starts. SIMD for the box tests added nothing. But that function is .3 ms of a picture on the tablet, so it would save .1. Building rooms (19 ms each, in workers) is spread thinly: no function over 10%, all shape helpers together a third. WASM pays for something new and heavy that stays inside one function, not here.
+
 ## Tricks for 3D models, not tried yet
 Thought through, **not measured**. The model page is the place to try them, with the old model beside the new one.
 
