@@ -4,24 +4,44 @@ Written to be of use for other games too. Only things that were measured, with h
 
 The devices: an old tablet (Lenovo TB310FU, Mali-G52 MC2, 4 GB, Android 13) and a phone (Galaxy A26, Mali, power saving on), against a laptop with an Intel Iris Plus 655. WebGPU in Brave.
 
-## How to measure
-- **The same walk every time.** Same rooms, same animals, same steps (`npm run phone -- route`). Free walks take different ways and cannot be compared.
-- **A device that warms up gets slower.** The same setting gave 36.8 pictures a second at the start of a series and 31.4 at the end. So never compare the first run with the last: put every candidate between two runs of the base (`versus`), or switch by turns within one page (`shader`), and always carry a control that changes nothing.
-- **Standing in a loaded room and walking while new ones load are two benchmarks.** They have different causes and different cures. The walk reports both.
-- **Look at the slowest pictures, not only the average.** Averages hide hiccups.
-- **Draw the same view with almost no dots** (`shapes`). What is left is the cost of the 3D models.
-- Start every run from the same state. Ours loaded what the run before had saved.
-- What is slow on one graphics chip may be free on another. Shader work that gained nothing on the Intel chip halved the time on the phone, and 16-bit numbers in the shader made the phone draw in half the time and the laptop slower. Measure on the device itself.
+## In short
+The old tablet went from 13.5 pictures a second to about 34. A good part of that is less than half as many dots (320x444 instead of 496x688); the rest is below. What holds for other games on such devices:
+1. **Dots times what each dot costs is nearly everything.** Fewer dots helps at once. Next comes a cheaper surface shader.
+2. **Size and memory of the shader count, not only what it does.** On phone chips a dot also pays for code it hardly ever runs, because room is set aside for all numbers held at once. Put rare materials in a shader of their own, use 16-bit numbers where they do, and read noise and textures fewer times.
+3. **Work something out in the corners of the triangles** instead of in every dot, whenever it changes slowly (where dirt, rust and moss are).
+4. **Smooth edges cost 5 to 8 ms here.** Four samples a dot are said to be almost free on phone chips. Not with this shader on this one.
+5. **Triangles come third**: 0.05 to 0.09 ms for a thousand of them. Fewer sides and no bevels, chosen by one number in the shape builder, gave most of it without drawing a model again.
+6. **Hiccups are a processor matter**: one job in every picture, never all at once; workers make things; shaders and buffers are ready before they are seen.
+7. **Bump maps and texture sizes hardly matter**, though they are what one would turn down first.
+8. **Every setting is a dial of its own, and each is measured.** Presets are only a choice of dials. Half of what we had turned down by guess gained nothing.
+
+## Rules for measuring on a tablet or phone
+`npm run phone -- duel A B` follows these by itself.
+
+1. **One tab**, nothing else open. The tool refuses otherwise.
+2. **The same walk, dice and rooms** every time. Nothing is read from a save.
+3. **Throw the first walk away.** It is colder than the rest, and the browser still prepares things.
+4. **Take turns in the order A B B A.** With A B A B the second one always runs on a warmer device. Heat costs up to 15% within one series, more than most of what we look for.
+5. **Five walks each, at least four.** One and the same build gave between 30 and 36 pictures a second. With fewer walks luck alone gives a "difference" too often.
+6. **Ask how often luck would do it.** Deal the walks to two heaps in every possible way. If more than 5% of them differ as much, say "no difference one can be sure of".
+7. **For a small change to a shader, do not walk.** Stand still and switch by turns within one page (`shader`), with a control that changes nothing. Whatever the control shows is the error.
+8. **Watch three numbers**: the average, how many pictures took over 50 ms, and the longest one.
+9. **Rooms and walking apart**: turning round in a loaded room and going where new rooms load have different causes and cures.
+10. **Once with everything running** as in the real game (`--live`), once with loading taken out.
+11. **When two results disagree, stop and find out why** before measuring more. Repeating a spoiled test only makes it look sure.
+12. **Combinations too.** Savings do not add up.
+13. Heat and battery go in the log. Leave the charger as it is during a series.
+14. A find on one chip is a guess on the next: 16-bit numbers doubled the phone's speed and slowed the laptop down.
 
 ## The old tablet
-On the Phone preset (496x688) it began with 13.5 pictures a second on the walk. On its own preset (Old phone or tablet, 320x444) it does about 35 to 38.
+On the Phone preset (496x688) it began with 13.5 pictures a second on the walk. On its own preset (Old phone or tablet, 320x444) single walks give 30 to 38, about 34 on average.
 
-All numbers here were taken again with only one tab open. Settings, each between two runs of the base (28 to 31 pictures a second, about 34 ms):
+Settings, with only one tab open, each between two runs of the base (28 to 31 pictures a second, about 34 ms):
 
 | What | Costs | How sure |
 |---|---|---|
 | Sharpness 50% instead of 40% | 7 ms | twice, the other time 9.5 |
-| **Smooth edges (4 samples a dot) instead of softened** | 5.5 to 8 ms | three times; against rough edges 4.6 |
+| **Smooth edges (4 samples a dot) instead of softened** | 5.5 to 8 ms | three times, and a duel of five walks each: 5.2 ms, and 55 pictures over 50 ms instead of 18; against rough edges 4.6 |
 | Shapes simple instead of simplest | 3 ms | twice, the other time 1 |
 | Shadows from the flashlight (512) | 2 ms, 2.6 of the processor's | many times |
 | 5 lights instead of 3 | nothing | three times |
@@ -31,8 +51,8 @@ Within one view, versions switched by turns (corridor, scene 33 ms, "nothing cha
 
 | What | Saves |
 |---|---|
-| Flat colour instead of all shading | 54 of 62 ms: this is where the time goes |
-| 3D models (view drawn with almost no dots) | 7 of 34 ms in a corridor (160,000 triangles), 12 of 32 in a kitchen (138,000) |
+| Flat colour instead of all shading | 26 of 36 ms: this is where the time goes |
+| 3D models (view drawn with almost no dots) | 6 of 25 ms in a corridor (117,000 triangles), 9 of 26 in a kitchen (105,000) |
 | No bump mapping | about 3 ms: not worth how flat it looks |
 | Textures of half size | about 2 ms |
 | Textures of a quarter or an eighth | no more than that |
@@ -65,3 +85,15 @@ With one tab the stops are gone in the old build too (worst picture 93 and 105 m
 - The cure is to put such work in a line and do one thing in every picture (`World.soon`). Slowest arrivals on a slowed-down computer: 45, 34 and 32 ms before, about 20 after. On the tablet itself it makes no difference one can measure: five walks each, by turns, one tab, workers running: 33.5 pictures a second and 26 over 50 ms on the way before, 33.0 and 24 after. Single walks of the same build go from 30 to 36, so one or two walks prove nothing.
 - **What an ordinary picture costs decides most of the hiccups.** With smooth edges the same walk had 80 to 119 pictures over 50 ms instead of 15 to 54: when an ordinary picture already takes 33 ms there is no room left for anything extra, and the screen then waits for its next turn on top.
 - Making a shader or a buffer the moment something is first seen is the other classic. Do it beforehand, with nothing drawn.
+
+## Tricks for 3D models, not tried yet
+Thought through, **not measured**. The model page is the place to try them, with the old model beside the new one.
+
+| Trick | Good for | What speaks against it |
+|---|---|---|
+| **More sides only on large round things** | doors of washing machines, tanks, big pipes | almost nothing: a hundred triangles more cost less than 0.01 ms |
+| **A block with painted detail** (a row of books, tins, drawers) | anything in rows, seen from a few metres | flat from the side and close up, so real pieces are needed nearby; books one can take must stay real |
+| **Two versions by distance** | whole rooms seen through a door | twice the memory, and a visible jump if they differ too much |
+| **Round shape cut out of a square in the shader** | flat discs, holes, grilles, leaves | throwing dots away stops the chip from skipping what is hidden, and the shape must be cut in the depth pass and in shadows too. It saves triangles and costs dots, the wrong way round for this tablet |
+| **True round bodies worked out in the shader** | many balls or pipes | the same, and each dot must also write its own depth |
+| **One triangle in place of a square** | voxel worlds with millions of small squares | half of the triangle lies outside and must be cut or covered. Here most time goes to dots |
