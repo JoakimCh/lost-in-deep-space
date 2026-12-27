@@ -15,7 +15,7 @@ const kindOf = l => l <= M.GRATE || l === M.SIGN ? 'iron' : l === M.TILE || l ==
 export class Parts {
   constructor(game) {
     const { R, w } = Object.assign(this, { game, R: game.R, w: game.w }); this.st = new Map(); this.live = new Map(); this.taps = []; this.ray = new THREE.Raycaster()
-    this.h = { pale: new Herd(R, 'p', 40, chip(321, M.CERAMIC, [.95, .94, .9], .016, .0025, .011), POSE), dark: new Herd(R, 'p', 40, chip(322, M.CERAMIC, [.12, .14, .15], .016, .0015, .013), POSE), wood: new Herd(R, 'p', 28, chip(323, M.TIMBER, [1.1, .85, .58], .13, .008, .028, 0), POSE), spark: new Herd(R, 'p', 40, chip(324, M.LAMP, [1, .72, .32], .011, .0022, .0022, 1), POSE) }
+    this.h = { pale: new Herd(R, 'p', 40, chip(321, M.CERAMIC, [.95, .94, .9], .016, .0025, .011), POSE), dark: new Herd(R, 'p', 40, chip(322, M.CERAMIC, [.12, .14, .15], .016, .0015, .013), POSE), wood: new Herd(R, 'p', 28, chip(323, M.TIMBER, [1.1, .85, .58], .13, .008, .028, 0), POSE), glass: new Herd(R, 'p', 60, chip(325, M.CERAMIC, [.62, .78, .76], .02, .002, .013), POSE), spark: new Herd(R, 'p', 40, chip(324, M.LAMP, [1, .72, .32], .011, .0022, .0022, 1), POSE) }
     w.listeners.push((e, d) => e === 'load' ? this.load(d) : this.unload(d))
   }
   get broken() { return this.game.save.broken ||= {} }

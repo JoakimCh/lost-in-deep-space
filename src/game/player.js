@@ -47,6 +47,9 @@ export class Player {
     const sv = Math.hypot(p[0] - was[0], p[2] - was[1]) / Math.max(dt, 1e-4); this.moving = Math.min(1.2, sv); this.bob += dt * .4; this.stepped = null; this.stroke = (this.stroke || 0) + (Math.abs(f) + Math.abs(s) > .1 ? dt * (inp.run ? 1.15 : .8) : 0); if (this.stroke > 1) { this.stroke = 0; this.pull = top ? 1 : 2 } this.hurdle = false; this.base = p[1]; return true
   }
   haul(dt) { // out over the edge, eyes first
+    if (this.climb.m) { // through a window: a leg over the sill, head down under the frame, and the other leg after
+      const q = this.climb, p = this.p, s = x => x * x * (3 - 2 * x); q.t = Math.min(1, q.t + dt / 1.7); const k = q.t, i = k < .5, u = s(i ? k * 2 : k * 2 - 1), A = i ? q.a : q.m, B = i ? q.m : q.b, eye = q.sill + .62; p[0] = A[0] + (B[0] - A[0]) * u; p[2] = A[2] + (B[2] - A[2]) * u; const y = i ? q.e + (eye - q.e) * u : eye + (q.b[1] + 1.4 - eye) * u; p[1] = q.a[1] + (q.b[1] - q.a[1]) * k + Math.sin(Math.PI * k) ** .7 * (q.sill - q.a[1]); this.h = y - p[1]; this.v = [0, 0, 0]; this.moving = .4; this.stepped = null; if (k === 1) { this.climb = null; this.gnd = true; this.base = p[1]; this.rise = .6; this.crouch = false; this.stepped = 'walk' } return
+    }
     const q = this.climb, p = this.p; q.t = Math.min(1, q.t + dt / .75); const t = q.t * q.t * (3 - 2 * q.t), e = q.e + (q.b[1] + .8 - q.e) * Math.min(1, t * 1.35); p[0] = q.a[0] + (q.b[0] - q.a[0]) * t; p[2] = q.a[2] + (q.b[2] - q.a[2]) * t; p[1] = q.a[1] + (q.b[1] - q.a[1]) * t; this.h = e - p[1]; this.v = [0, 0, 0]; this.moving = .4; this.stepped = null; if (q.t === 1) { this.climb = null; this.gnd = true; this.base = p[1]; this.crouch = false; this.rise = 1.4 }
   }
   jump() { if (this.swim) { this.up2 = .5; return } if (!this.gnd || this.onLadder || this.aloft || this.h < 1.3 || this.minH > .3) return; this.v[1] = 3.35; this.p[1] += .025; this.gnd = false; this.stepped = 'walk' }

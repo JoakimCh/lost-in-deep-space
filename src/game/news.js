@@ -1,5 +1,11 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [266, 'Glass in the windows', 'Windows between corridors and rooms have real glass, dirtiest along the edges. In worn and foul places some of it is cracked or already gone'],
+  [266, 'Breaking glass', 'One blow with the crowbar cracks a pane, the next takes it out, and a shot goes straight through. It is loud. Then you can climb through: knock the last teeth out of the frame first, or you cut yourself'],
+  [266, 'Wipe the glass', 'Go close to a dirty window and use it, and your sleeve clears a patch to look through'],
+  [266, 'The menu', 'Tidied up: rounder and calmer, nothing covers the last tab on a phone, the controls are a list, and the build number stands at the foot of every page'],
+  [266, 'Ladder wells', 'You can see four decks up or down a long ladder, and the well no longer ends in a black square'],
+  [266, 'The great hall from far off', 'The last black doorway at the end of a long corridor is gone: a lookout too far away to be loaded shows the light of the hall'],
   [265, 'Welding robots', 'They climb over pipes, frames and lamps on the walls, foot by foot, and go round what is too high for them'],
   [264, 'The tram', 'New inside and narrower, with thirty seats: smooth white walls, two bands of light along the ceiling, dark glass with the line drawn in light, and a desk with live screens at both ends'],
   [264, 'Candles', 'A candle lights its corner, not the whole room, and its light breathes instead of jumping. It burns without power too'],
