@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [246, 'On a phone', 'Smoother once more, most of all where it is rusty and overgrown. White panels and machines now rust and grow moss by the same rules as the walls'],
   [245, 'On a phone', 'Smoother again: long corridors draw about a quarter more pictures a second. Moss, rust and stains look a little different here and there'],
   [245, 'Starting', 'The first start after a new build no longer freezes a phone for some twenty seconds. It takes a moment longer on the loading screen instead'],
   [244, 'On a phone', 'Much smoother or sharper: the surfaces take about a third less time to draw, most of all in long corridors'],

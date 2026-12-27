@@ -10,7 +10,7 @@
 //   npm run phone -- compile --set special   only tries whether those versions compile
 //   npm run phone -- look corridor --set special the same view with each version, twice with today's (a and b differ by film grain alone)
 //   npm run phone -- back                      back to the ordinary game
-// Options: --dark (flashlight off), --set parts|noise|special|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
+// Options: --dark (flashlight off), --set parts|noise|special|dirt|small|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 let args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1] }, flag = k => { const i = args.indexOf('--' + k); return i >= 0 && !!args.splice(i, 1) }
@@ -27,17 +27,21 @@ async function connect(open) {
   adb('forward', `tcp:${PORT}`, 'localabstract:chrome_devtools_remote'); let L = await tabs()
   if (!L.length && open) { sh(`am start -a android.intent.action.VIEW -d '${U}' com.brave.browser`); for (let i = 0; i < 20 && !L.length; i++) { await wait(1000); L = await tabs() } }
   if (L.length !== 1) throw new Error(L.length ? L.length + ' tabs with the game: close all but one' : 'the game is not open on the phone (npm run phone -- open)')
-  ws = new WebSocket(L[0].webSocketDebuggerUrl); await new Promise((a, b) => { ws.onopen = a; ws.onerror = b }); ws.onmessage = m => { const d = JSON.parse(m.data); W.get(d.id)?.(d) }
+  ws = new WebSocket(L[0].webSocketDebuggerUrl); await new Promise((a, b) => { ws.onopen = a; ws.onerror = b }); ws.onclose = () => { console.log('FAIL the link to the tab broke off (page closed, or the wifi)'); process.exit(1) }; ws.onmessage = m => { const d = JSON.parse(m.data); W.get(d.id)?.(d) }
 }
 // the test page, with a stopwatch round every pass and the surface shader's pipelines remembered
 async function test() {
-  await connect(true); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: here('../bench/inject.js') + '\n;' + here('./swap.js') }); await send('Page.navigate', { url: `${U}?test&q=${tier}` })
-  for (let i = 0; i < 200; i++) { await wait(300); if (await ev('return !!window.G').catch(() => 0)) break } await ev(here('./page.js'))
+  const tag = Date.now(); await connect(true); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__tag=${tag};` + here('../bench/inject.js') + '\n;' + here('./swap.js') }); await send('Page.navigate', { url: `${U}?test&q=${tier}` })
+  for (let i = 0; i < 200; i++) { await wait(300); if (await ev(`return window.__tag===${tag} && !!window.G && !!window.__T?.dev`).catch(() => 0)) break /* the new page, not the one before it */ } await ev(here('./page.js'))
 }
 // src/render/lib.js as it is in this folder, put into the published page's shader
 const mine = async () => { const L = await import('../../src/render/lib.js'); return { small: [L.SMALL(0, 0), L.SMALL(1, 0), L.SMALL(1, 1)], plain: L.PLAIN, wet: L.uber(false, true), full: L.FULL } }
 const go = k => ev(`return await goto('${k}', ${lamp})`)
+// a dark or locked phone draws nothing, and every measurement would hang. The tool never unlocks it: that is for the owner
+const shut = () => /mWakefulness=(Asleep|Dozing|Dreaming)/.test(sh('dumpsys power | grep mWakefulness=')) ? 'dark' : /deviceLocked=1/.test(sh('dumpsys trust')) || /isKeyguardShowing=true/.test(sh('dumpsys window | grep isKeyguardShowing')) ? 'locked' : ''
+const watch = () => { const w = shut(); if (w) { console.log(`FAIL the phone is ${w}: unlock it and run this again`); process.exit(1) } }
 try {
+  if (!['info', 'help', '', undefined].includes(cmd)) { watch(); setInterval(watch, 20000).unref() }
   if (cmd === 'info') { console.log(sh('echo "$(getprop ro.product.model), Android $(getprop ro.build.version.release), $(getprop ro.board.platform) $(getprop ro.hardware.egl)"')); console.log(state()); if (await connect(false).then(() => 1, () => 0)) console.log(JSON.stringify(await ev('const a=await navigator.gpu?.requestAdapter(), g=window.erebos; return {features:[...a?.features||[]].filter(x=>/f16|time|subgroups$/.test(x)),view:[innerWidth,innerHeight,devicePixelRatio],tier:g?.R.tier,size:g?.R.size}'))) }
   else if (cmd === 'open') { await connect(true); console.log('open'); }
   else if (cmd === 'shot') { const f = what || '.bench/phone.png'; writeFileSync(f, adb('exec-out', 'screencap', '-p')); console.log(f) }
