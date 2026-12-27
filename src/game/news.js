@@ -1,5 +1,9 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [263, 'Seen from afar', 'A lookout at the end of a long corridor shows the light of the great hall, no longer a black hole. Air ducts rust where the room round them does'],
+  [263, 'Glass and rats', 'The lids of the suspension pods have real glass, with dust on it and lamps mirrored in it. Rats find their way into their holes, also in corners'],
+  [263, 'Nothing stays new in a damp room', 'Desks, cups and papers in overgrown rooms take moss, rot and mould like the walls round them, and the wide plank above wooden doors is now weathered boards'],
+  [263, 'Lamps', 'The line of light along some walls lights up its surroundings softly where it is dark, and ceiling lamps hang beside a column, not inside it'],
   [262, 'Rust and chipped paint', 'Go on across stripes, bands and plates that lie on each other, on doors and walls. They used to stop dead at every edge'],
   [262, 'Everything within reach', 'No more finds, desks or hatches shut in behind furniture'],
   [261, 'Doors that make sense', 'A freezer has one door, to its kitchen. Nobody has to walk through a closet, a washroom or an armoury to get home any more, unless there is no other way. The ship has new doors, so the game starts over'],

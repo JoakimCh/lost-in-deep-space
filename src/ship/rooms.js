@@ -5,7 +5,7 @@ import { recycler } from './still.js'
 import { stop, backwall, lineboard } from './stop.js'
 import { PICTURED } from './posters.js'
 import { OPT, SX, DECKS, CELL, DECK, VOX, Rng, hash, hashf, noise3, field, growthAt, rustAt } from './core.js'
-import { Geo, M, V, curve, LAYER_RGB, TILED as PITCH } from './geo.js'
+import { Geo, M, V, curve, LAYER_RGB, TILED as PITCH, plank } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve, rose } from './props.js'
 import { doorsOf, roomAt, layout, panesOf } from './layout.js'
 import { hisBay, startAt, address, COAMING, bilgeTop, levelAt, wetRoom, coldRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
@@ -305,7 +305,8 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
         if (h.kind === 'open') { for (const x of [a, b]) g.slab(x - .07, 0, -.005, x + .07, h.h, T + .06, .012); g.set(...over, { rust: .6 }).slab(a, h.h - .02, 0, b, H + .05, T, .01) } else {
           const yel = room.type !== 'medbay' && r.chance(.4)
           lin?.timber && h.kind !== 'gate' && !corr ? g.set(M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood, { rust: .1 }) : g.set(PANEL, bare ? [1.5, 1.5, 1.45] : yel ? [1.2, .8, .2] : accent, { rust: .8 }); g.slab(a - .16, 0, 0, a, h.h + .16, T + .06, .02).slab(b, 0, 0, b + .16, h.h + .16, T + .06, .02).slab(a, h.h, 0, b, h.h + .16, T + .06, .02)
-          if (H > h.h + .16) g.set(...over, { rust: .55 }).slab(a - .16, h.h + .16, 0, b + .16, H, T, .01)
+          if (H > h.h + .16) { g.set(...over, { rust: .55 }).slab(a - .16, h.h + .16, 0, b + .16, H, T, .01)
+            if (over[0] === M.TIMBER) { const was = g.rng, q = g.rng = new Rng(hash(room.seed, 386, h.u * 4 | 0, side.charCodeAt(0) * 2 + +side[1])), y0 = h.h + .16, m = Math.max(1, Math.round((Math.min(H, 9) - y0) / .17)), d = (Math.min(H, 9) - y0) / m, solid = g.solid; g.solid = false; for (let i = 0; i < m; i++) { g.set(M.TIMBER, plank(q, over[1], .6, .98)).slab(a - .16, y0 + i * d + .002, T - .02, b + .16, y0 + (i + 1) * d - .003, T + .008 + (i & 1) * .004, .004) } g.rng = was; g.solid = solid } } // boards, not one wide sheet that looks bought yesterday
           if (!corr && !bare && h.kind === 'door' && !switched && !wet && !room.den && !room.nest && room.type !== 'lift') { switched = true; lightSwitch(c, a - .08, T + .06) }
           if ((h.kind === 'door' || h.kind === 'gate' || h.kind === 'dead') && !h.lock && !wet && !(lin?.timber && h.kind !== 'gate' && !corr) && hashf(room.seed, 206, h.u * 4 | 0, side.charCodeAt(0) * 2 + +side[1]) < .72) keypads.push(doorPlate(g, b + .08, T + .06, h.key))
           g.set(TREAD, [.8, .8, .8], { rust: .7 }).slab(a, -.02, 0, b, .012, T + .1, .005)
@@ -348,9 +349,10 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     const L = b - a, tone = st[1] === TILE && TILED ? TILED.wall : wallTint; if (L < .08) return
     const n = Math.max(1, Math.round(L / (H > 9 ? 2 : 1.15))), w = L / n, layer = st[1] === TILE ? TILE : PANEL
     const tiled = !lin && layer === TILE, joint = x => tiled && x > a + .1 && x < b - .1 ? Math.round(x / PITCH) * PITCH : x // panels meet in a joint
+    let from = null; const strip = to => { if (from === null) return; const m = Math.ceil((to - from) / 4.5), q = lin.line || [.75, .7, .6]; for (let j = 0; j < m; j++) { const p = g.pt([from + (to - from) * (j + .5) / m, 1.17, T + .65]); if (lamps.some(l => l[8] && Math.hypot(l[0] - p[0], l[2] - p[2]) < 3.4)) continue; lamps.push([...p, ...q.map(v => Math.min(1, v) * .42), 1, 3.9, 1]) } from = null } // the line of light along a moulded wall: a soft lamp for every few metres that are lit. It only shines where no ceiling lamp does (collectLamps)
     for (let i = 0; i < n; i++) {
       const x0 = joint(a + i * w) - (i === 0 && a === T ? .02 : 0), x1 = joint(a + (i + 1) * w) + (i === n - 1 && b === inner ? .02 : 0) /* into the corner, or a black line shows where two walls do not quite meet */, missing = !bare && w > .5 && r.chance(.13 * cond.broken), lh = big ? 4.2 : H, hs = lin ? (big ? [0, 2.2, 4.2, 6.3, H] : [0, H]) : H > 9 ? [0, .3, 2.2, 5.2, 9, 13, H] : big ? [0, .3, 2.2, 4.2, 6.3, H] : tiled ? [0, PITCH * 2, PITCH * 7, PITCH * 15, H] : [0, .28, 1.12, 2.35, H]
-      if (lin && !missing) { bay(g, ln, lin, x0, x1, T, lh, i); hang(x0, x1, T + (lin.kind === 'moulded' ? .018 : lin.kind === 'boards' || lin.kind === 'panelled' ? .004 : lin.kind === 'tiled' && !lin.line ? .016 : 0), a, b, side) } else if (lin) torn(x0, x1, .02, lh, w)
+      if (!lin || missing) strip(x0); if (lin && !missing) { if (bay(g, ln, lin, x0, x1, T, lh, i)) { from ??= x0; if (i === n - 1) strip(x1) } else strip(x0); hang(x0, x1, T + (lin.kind === 'moulded' ? .018 : lin.kind === 'boards' || lin.kind === 'panelled' ? .004 : lin.kind === 'tiled' && !lin.line ? .016 : 0), a, b, side) } else if (lin) torn(x0, x1, .02, lh, w)
       for (let k = lin ? big ? 2 : 9 : 0; k < hs.length - 1; k++) {
         const y0 = hs[k], y1 = hs[k + 1], z = T - r.r(0, .012), top = k === hs.length - 2
         if (k === 0) { g.set(STEEL, [.8, .8, .8], { rust: .8, grow: .8 }).slab(x0 + .004, y0, T - .1, x1 - .004, y1 - .006, T + .015, .012); continue }
@@ -427,18 +429,18 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const patchy = (condName === 'green' || condName === 'foul') && !['garden', 'arbor'].includes(room.type), floor0 = g.n, mr = new Rng(hash(room.seed, 233)), lush = mr.f(), ph = [mr.f() * 9, mr.f() * 9, mr.f() * 9]
   let thing0 = 0; const reach = Math.min(4, Math.min(W, D) * .32), shows = (q, G) => 2 * q * (G + Math.max(q - .52, 0) * 1.5), needs = (S, G) => { const q = S / Math.max(2 * G, 1e-6); return Math.min(1, q <= .52 ? q : (1.56 - 2 * G + Math.sqrt((2 * G - 1.56) ** 2 + 12 * S)) / 6) } // shows: as gr in uber(). needs: the other way round
   const rusty = condName !== 'kept' && !['lift', 'tram', 'duct', 'bridge'].includes(room.type) // the lift cab must be the same on every deck
-  // all: walls, floor and ceiling. Things may have less moss than what is around them, never more, and keep more of their own rust. Between pieces of steel in one wall the differences are halved
+  // all: walls, floor and ceiling. Things have less moss than what is around them, never more, but always a share of it (owner: a clean desk in an overgrown room looks wrong), and keep more of their own rust. Between pieces of steel in one wall the differences are halved
   const even = (from, to, all) => { const seen = new Map(), mean = Math.min(255, .6 * 255 * g.kr); let e = null, last = -1; for (let i = from; i < to; i++) { const m = i * 4, own = patchy ? g.mat[m + 2] : 0, ro = rusty && (g.mat[m] < 5 || g.mat[m] === CERAMIC && g.mat[m + 3] === 4) ? g.mat[m + 1] : 0; if (!own && !ro) continue
     const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], up = Math.max(0, g.nor[m + 1] / 127), k = (Math.round(x * 8) + 512) * 4194304 + (Math.round(y * 8) + 512) * 2048 + Math.round(z * 8) + 512
     if (k !== last) { last = k; e = seen.get(k) } if (!e) { const a = Math.round(x * 8) / 8, b = Math.round(y * 8) / 8, c = Math.round(z * 8) / 8, G = growthAt(a + org[0], b + org[1], c + org[2]), v = soft(a, b, c, G), R = rusty ? rustAt(a + org[0], b + org[1], c + org[2]) : 1; seen.set(k, e = [v, G, rusty ? rot(a, b, c, v) * (.3 + .7 * R) / Math.max(.25, R) : 1]) }
-    if (own) { const low = Math.max(0, 1 - y / 1.2) ** 2 * (1 + 2 * y / 1.2) * .22, q = 255 * Math.min(1, needs(e[0] / (.55 + .6 * up + low), e[1])); if (g.mat[m] === M.TIMBER) { const rot = 255 * Math.min(1, .05 + .72 * e[0]); g.mat[m + 1] = all && own > 50 ? rot : Math.min(own, rot) } /* sound where it is dry */ g.mat[m + 2] = all && own > 50 ? q : Math.min(own, q) }
+    if (own) { const low = Math.max(0, 1 - y / 1.2) ** 2 * (1 + 2 * y / 1.2) * .22, q = 255 * Math.min(1, needs(e[0] / (.55 + .6 * up + low), e[1])); if (g.mat[m] === M.TIMBER) { const rot = 255 * Math.min(1, .2 + .6 * e[0]); g.mat[m + 1] = all && own > 50 ? rot : Math.min(own + .3 * rot, rot) } /* sound where it is dry */ if (g.mat[m] === CERAMIC && g.mat[m + 3] === 2) g.mat[m + 3] = 4; /* enamel and china too */ g.mat[m + 2] = all && own > 50 ? q : Math.min(own + .3 * q, q) }
     if (ro) g.mat[m + 1] = Math.min(255, (all && up < .8 && ro > 40 ? (ro + mean) / 2 : ro) * e[2]) } }
   const plate = big && [STEEL, TREAD, GRATE].includes(st[0]) ? .35 : 1 // the open deck of a big hall is bare steel: it rusts, there is little for moss to hold on to
   const hold = .3 + 1.4 * (lin ? { papered: .5, tiled: .5, moulded: .3 }[lin.kind] ?? .35 : st[1] === TILE ? GLAZE : .5) // glazed tiles and smooth shells give it less to hold on to, and the floor along them follows
   // Which way this room is damp, and its map: moss.js. The map is made last of all, when the leaks and burst pipes are known
   let soft = null, rot = null
   const dampen = () => {
-    const doors = []; if (!wet) for (const s in sides) for (const h of sides[s]) if (h.to && !['window', 'vent', 'fan', 'duct'].includes(h.kind)) { const c = conditionOf(h.to), [x, z] = s === 'z0' ? [h.u, 0] : s === 'z1' ? [W - h.u, D] : s === 'x0' ? [0, D - h.u] : [W, h.u]; doors.push([x, z, c === 'green' || c === 'foul' ? .22 + .5 * growthAt(org[0] + x, org[1], org[2] + z) : .12]) }
+    const doors = []; if (!wet) for (const s in sides) for (const h of sides[s]) if (h.to && !['window', 'vent', 'fan', 'duct'].includes(h.kind)) { const c = conditionOf(h.to), [x, z] = s === 'z0' ? [h.u, 0] : s === 'z1' ? [W - h.u, D] : s === 'x0' ? [0, D - h.u] : [W, h.u]; doors.push([x, z, c === 'green' || c === 'foul' ? .22 + .5 * growthAt(org[0] + x, org[1], org[2] + z) : c === 'worn' ? .22 : .12]) }
     const springs = []; for (const q of c.drips) springs.push({ p: [q.p[0], 0, q.p[2]], r: 2.6 }, { p: [q.p[0], H, q.p[2]], r: 2.2 }); for (const a of c.airs) if (a.t === 'steam') springs.push({ p: a.p.map((v, i) => v + a.n[i] * .35), r: 3.4, hot: 1 })
     soft = mossMap({ room, W, D, H, T, org, hold, foul: condName === 'foul', low: room.cy < bilgeTop() + 2, doors, springs, plate, tide: wet ? tide : -1, fresh: hashf(sx, room.cy, sz, 385) < .35 })
     rot = rusty && rustMap({ W, D, H, drips: c.drips.map(q => q.p), jets: c.airs.filter(a => a.t === 'steam').map(a => a.p), tide: wet ? tide : -1 })
@@ -535,6 +537,10 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     }
     for (let z = 4; z < D; z += 8) { ceilingLamp(W / 2, z, .6, 3.3) } for (let i = 0; i < 40; i++) { const s = r.chance(.5) ? x0 : x1; vine([s, r.chance(.5) ? 3.35 : -.3, r.r(0, D)], r.r(.4, 2.4)) } for (let i = 0; i < 26; i++) { const s = r.chance(.5) ? x0 + r.r(.1, .4) : x1 - r.r(.1, .4); plant([s, 0, r.r(0, D)], r.r(.2, .6)) }
   }
+  function clear(x, z, X) { // a lamp beside the column, not through it: moved along its row until nothing that reaches the ceiling is in it
+    const C = g.colliders, hit = (x, z) => { const a = X ? .72 : .22, b = X ? .22 : .72; for (let i = built; i < C.length; i += 6) if (C[i + 4] > H - .3 && C[i] < x + a && C[i + 3] > x - a && C[i + 2] < z + b && C[i + 5] > z - b) return true; return false }
+    if (!hit(x, z)) return [x, z]; for (let k = 2; k < 50; k++) { const q = (k >> 1) * .1 * (k & 1 ? 1 : -1), u = X ? x + q : x, v = X ? z : z + q; if (u > T + .8 && u < W - T - .8 && v > T + .8 && v < D - T - .8 && !hit(u, v)) return [u, v] } return [x, z]
+  }
   function ceilingLamp(x, z, p, y = H - (big ? .4 : .15), f = 1) {
     let col = LAMPCOL[r.pick(st[2])], s = c.lampState(p); const h = hashf(room.seed, lampN++, 61)
     if (mood === 'amber' && h < .9) col = LAMPCOL.sodium; if (mood === 'bright') { col = LAMPCOL.cold; if (h < .85) s = 1 } if (!live) { if (mood === 'alarm') { col = LAMPCOL.red; s = h < .5 ? 1 : 0 } else if (mood === 'dying') s = s && h < .8 ? 2 + Math.floor(h * 300) : s; else if (mood === 'dark') s = h < .1 ? s : 0 } if (room.den) s = 0
@@ -590,7 +596,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     if (big || corr) { const step = big ? 6 : 5; for (let z = Math.min(D / 2, step / 2); z < D; z += step) for (let x = Math.min(W / 2, step / 2); x < W; x += step) ceilingLamp(Math.min(x, W - 1), Math.min(z, D - 1), often) }
     else { // the floor says how many there can be at the most. Each room has its own number up to that, and fewer are not made stronger: dark corners belong to it
       const X = W >= D, [L, Q] = X ? [W, D] : [D, W], [n0, m0] = lampGrid(L, Q, H), [n, m] = lampGrid(L, Q, H, lampShare(room))
-      const f = Math.min(1.7, Math.max(1, (L * Q / n0 / m0 / 16) ** .7)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const u = L * (i + .5) / n, v = Q * (j + .5) / m; ceilingLamp(X ? u : v, X ? v : u, often, undefined, f) }
+      const f = Math.min(1.7, Math.max(1, (L * Q / n0 / m0 / 16) ** .7)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const u = L * (i + .5) / n, v = Q * (j + .5) / m; const [x, z] = clear(X ? u : v, X ? v : u, X); ceilingLamp(x, z, often, undefined, f) }
     }
     debris(); grow(1)
   }

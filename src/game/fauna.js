@@ -42,7 +42,7 @@ export class Fauna {
   // In and out of the wall: along the way through the hole, smaller where nobody can see it, or a long tail would stick out in the next room
   hole(a, h, st) {
     const o = a.room.org, S = a.room.size, x = h[0] - o[0], z = h[2] - o[2], m = Math.min(x, S[0] - x, z, S[2] - z), n = m === x ? [1, 0] : m === S[0] - x ? [-1, 0] : m === z ? [0, 1] : [0, -1]
-    a.st = st; a.q = st === 'out' ? 0 : 1; a.hole = [h[0] - n[0] * .1, h[2] - n[1] * .1, ...n]; a.full = a.s; if (st === 'out') { a.yaw = Math.atan2(n[0], n[1]); this.slip(a, 0) }
+    a.st = st; a.q = st === 'out' ? 0 : 1; a.hole = [h[0] - n[0] * .1, h[2] - n[1] * .1, ...n]; a.hole.at = h; a.full = a.s; if (st === 'out') { a.yaw = Math.atan2(n[0], n[1]); this.slip(a, 0) }
   }
   slip(a, dt) { // false: it is gone
     const [x, z, nx, nz] = a.hole, out = a.st === 'out', v = out ? .45 : 1.4; a.q += (out ? dt : -dt) * v / .38; const q = Math.max(0, Math.min(1, a.q)), f = -.19 + q * .38, e = Math.atan2(out ? nx : -nx, out ? nz : -nz) - a.yaw; a.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 14)
@@ -71,11 +71,11 @@ export class Fauna {
   update(dt, noise, beam) {
     this.beat = (this.beat || 0) + 1; if ((this.t -= dt) < 0) { this.t = .5; this.spawn() } const P = this.pl.p
     this.rats.list = this.rats.list.filter(a => {
-      const dx = P[0] - a.p[0], dz = P[2] - a.p[2], d = Math.hypot(dx, dz); if (d > 26 || Math.abs(P[1] - a.p[1]) > 6) return false; let k = dt; if (a.st !== 'flee' && !this.w.visible.has(a.room.id)) { a.lag = (a.lag || 0) + dt; if (this.beat + a.id & 3) return true } if (a.lag) { k = Math.max(dt, Math.min(.1, a.lag)); a.lag = 0 } /* as with the beetles in crawl.js */ if (a.st === 'out' || a.st === 'in') return this.slip(a, k); a.t -= k; const cat = this.cats.list.find(c => Math.hypot(c.p[0] - a.p[0], c.p[2] - a.p[2]) < 1.8)
+      const dx = P[0] - a.p[0], dz = P[2] - a.p[2], d = Math.hypot(dx, dz); if (d > 26 || Math.abs(P[1] - a.p[1]) > 6) return false; let k = dt; if (a.st !== 'flee' && !this.w.visible.has(a.room.id)) { a.lag = (a.lag || 0) + dt; if (this.beat + a.id & 3) return true } if (a.lag) { k = Math.max(dt, Math.min(.1, a.lag)); a.lag = 0 } /* as with the beetles in crawl.js */ if (a.st === 'out' && a.q > 0 && (d < noise * 3.4 || d < 4 && beam && beam(a.p))) a.st = 'in' /* thinks better of it */; if (a.st === 'out' || a.st === 'in') return this.slip(a, k); a.t -= k; const cat = this.cats.list.find(c => Math.hypot(c.p[0] - a.p[0], c.p[2] - a.p[2]) < 1.8)
       if (a.st !== 'flee' && (cat || d < noise * 3.4 || d < 4 && beam && beam(a.p) && Math.random() < k * 1.5)) { a.st = 'flee'; a.t = 0; let b = 1e9; for (const h of a.room.holesW) { const q = Math.hypot(h[0] - a.p[0], h[2] - a.p[2]) - .7 * Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < b) { b = q; a.tg = h } } a.tg ||= this.some(a); if (Math.random() < .5) this.audio.squeak(a.p) }
       if (a.st === 'idle') { a.v *= 1 - Math.min(1, k * 8); if (a.t < 0) { a.st = 'roam'; a.tg = this.some(a); if (Math.random() < .7) { const i = Math.random() < .5 ? 0 : 2, m = a.room.T + .12; a.tg[i] = a.room.org[i] + (Math.random() < .5 ? m : a.room.size[i] - m) } /* rather along a wall than across the floor */ a.t = 6 } }
       else if (a.st === 'roam') { const q = this.step(a, k, .55 + a.id % 5 * .12, a.tg); if (q < .15 || a.t < 0) { a.st = 'idle'; a.t = Math.random() * 3.5 } }
-      else { const q = this.step(a, k, 2.7, a.tg); if (a.t < -9) { a.t = 0; a.st = 'idle' } /* it finds no way out, and sits still instead */ else if (q < 0) a.tg = Math.random() < .4 ? a.room.holesW[Math.random() * a.room.holesW.length | 0] : this.some(a); /* no way through here */ else if (q < .14) { if (a.room.holesW.includes(a.tg)) this.hole(a, a.tg, 'in'); else a.tg = null } if (!a.tg) { a.st = 'idle'; a.t = 1 } } return true
+      else { const q = this.step(a, k, 2.7, a.tg); if (a.t < -9) { a.t = 0; a.st = 'idle' } /* it finds no way out, and sits still instead */ else if (q < 0) a.tg = Math.random() < .4 ? a.room.holesW[Math.random() * a.room.holesW.length | 0] : this.some(a); /* no way through here */ else if (a.tg && q < .16 + .16 * a.s && a.room.holesW.includes(a.tg)) { if (!this.rats.list.some(b => b.st === 'in' && b.q > .45 && b.hole.at === a.tg)) this.hole(a, a.tg, 'in') } /* its nose is at the hole long before its middle is; one after the other */ else if (q < .14) a.tg = null; if (!a.tg) { a.st = 'idle'; a.t = 1 } } return true
     })
     this.rats.sync(this.R.O)
   }

@@ -23,8 +23,9 @@ export function liningOf(room, sx, sz, district, col) { // null: bare metal
   return { flip, laid: floor, kind, paper, pat, wood, wash, tile, line, tint, ex: flip ? 11 : room.type === 'station' ? TILES[room.seed % 4][1] : 0, floor: flip ? [WALLPAPER, [.86, .82, .7]] : floor, timber: kind === 'moulded' || kind === 'tiled' ? null : wood, off: r.r(0, 9) }
 }
 // One bay from x0 to x1, wall face at z = T, up to the height H.
-export function bay(g, r, l, x0, x1, T, H, i) {
-  if (l.flip) { g.push().move(x0 + x1, H - .1, 0).rotZ(Math.PI); bay(g, r, { ...l, flip: 0 }, x0, x1, T, H - .1, i); g.pop(); return }
+export function bay(g, r, l, x0, x1, T, H, i) { // true if its strip of light is on
+  let glows = false
+  if (l.flip) { g.push().move(x0 + x1, H - .1, 0).rotZ(Math.PI); const on = bay(g, r, { ...l, flip: 0 }, x0, x1, T, H - .1, i); g.pop(); return on }
   const w = x1 - x0, a = x0, b = x1, /* no slits between bays: thinner than a dot, they only flicker */ top = Math.min(H, 9), wood = l.wood; g.solid = false
   const out = v => g.low > 1 ? v * .3 : v // how far a rail stands out: its dark underside is thinner than a dot there, and shows as dashes
   const paint = (y0, y1, t) => { if (y1 - y0 > .05) g.set(PANEL, t, { rust: .3 }).press(a, y0, b, y1, T - .004, [.012, .02, .032][g.low || 0], T - .02, { zb: T - .1 }) }
@@ -46,11 +47,12 @@ export function bay(g, r, l, x0, x1, T, H, i) {
     g.set(STEEL, [.6, .6, .6], CLEAN).slab(a, 0, T - .1, b, .1, T + .008, .006); if (l.line) g.set(PANEL, l.line, CLEAN).slab(a, 1.2, T - .03, b, 1.27, T + out(.02), .01); g.set(TIMBER, wood, CLEAN).slab(a, up, T - .1, b, up + .06, T + out(.015), .008); paint(up + .06, H, [.5, .47, .42])
   } else if (l.kind === 'moulded') { // white shells with soft corners, and a line of colour in the seam between them
     const s = [.98, .97, .92].map(v => v * r.r(.95, 1.02)), up = Math.min(top - .14, 2.62), o = { rust: .3, grow: .3, ex: 4 }; g.set(STEEL, [.4, .4, .42], CLEAN).slab(a, 0, T - .1, b, .1, T - .02, .006).slab(a, .1, T - .1, b, up + .02, T - .05, .002); g.set(CERAMIC, s, o); if (g.low > 1) g.press(x0, .11, x1, 1.1, T + .012, .04, T - .03, { zb: T - .08, k: .4 }).press(x0, 1.24, x1, up, T + .004, .04, T - .03, { zb: T - .08, k: .4 }); /* the gap is thinner than a dot there */ else g.slab(x0 + .012, .11, T - .08, x1 - .012, 1.1, T + .012, .035).slab(x0 + .012, 1.24, T - .08, x1 - .012, up, T + .004, .035)
-    if (w > .8 && i % 3 === 1) g.set(CERAMIC, s.map(v => v * .86), o).slab(x0 + .2, 1.5, T - .01, x1 - .2, up - .28, T + .016, .02); g.set(LAMP, (l.line || [.75, .7, .6]).map(v => Math.min(1, v) * .3), { ex: r.chance(l.dim) ? 0 : 1 }).slab(a, 1.15, T - .06, b, 1.185, T - .03, .003); g.set(CERAMIC, s, o).push().move((x0 + x1) / 2, up + .1, T - .02).rotX(.62).slab(-w / 2 + .012, -.11, -.03, w / 2 - .012, .16, .02, .015).pop(); paint(up + .2, H, [1, 1, .95])
+    if (w > .8 && i % 3 === 1) g.set(CERAMIC, s.map(v => v * .86), o).slab(x0 + .2, 1.5, T - .01, x1 - .2, up - .28, T + .016, .02); g.set(LAMP, (l.line || [.75, .7, .6]).map(v => Math.min(1, v) * .3), { ex: (glows = !r.chance(l.dim)) ? 1 : 0 }).slab(a, 1.15, T - .06, b, 1.185, T - .03, .003); g.set(CERAMIC, s, o).push().move((x0 + x1) / 2, up + .1, T - .02).rotX(.62).slab(-w / 2 + .012, -.11, -.03, w / 2 - .012, .16, .02, .015).pop(); paint(up + .2, H, [1, 1, .95])
   } else { // tiled to the shoulder
     const up = l.line ? 1.3 : 1.62; g.set(TILE, l.tile, { rust: 0, grow: .5 }).slab(a, 0, T - .1, b, up, T - .002, .003); g.set(CERAMIC, l.line || l.tile.map(v => v * .5), { rust: 0, grow: .2 }).slab(a, up, T - .1, b, up + .06, T + .014, .012); paint(up + .06, H, [1.12, 1.06, .9])
   }
   g.solid = true
+  return glows
 }
 const big = top => top > 4 ? 3.3 : 2.62
 export function boards(g, r, W, D, tint, X = W >= D, put = (p, uv) => g.quad(...p, [0, 1, 0], uv)) { // a plank floor along the longer side

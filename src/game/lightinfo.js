@@ -18,6 +18,7 @@ export class LightInfo {
     const g = this.g, b = g.w.budget, small = l.r <= 7.5, q = Math.hypot(l.p[0] - g.pl.p[0], l.p[1] - g.pl.p[1] - 1, l.p[2] - g.pl.p[2]); l.q = q
     if (l.sense && !l.s) return ['off', 'its sensor sees nobody, or it is dead']
     if (!l.s) return ['off', g.save.dark?.[d.id] !== undefined ? 'switched off at the door' : 'dead or broken' ]
+    if (l.idle && !l.f) return ['off', 'a line of light in the wall, enough light from other lamps reaches it']
     if (!g.w.visible.has(d.id)) return ['hid', 'its room does not count as in view']
     if (q > 30) return ['far', 'over 30 m away']
     if (near.has(l)) {
