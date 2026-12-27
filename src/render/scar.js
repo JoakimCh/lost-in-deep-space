@@ -34,6 +34,10 @@ const SCAR = `fn scar(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u: vec2f,
 }`
 const FLY = `fn fly(state0: vec4f, wp: vec3f, u: vec2f, a: vec4f, c: vec3f) -> vec4f {
   let r = length(u); let s = a.y * 37.; if (a.x < .5) { let w = smoothstep(1., .1, abs(u.y)) * smoothstep(-1., .75, u.x) * smoothstep(1., .85, u.x); let o = c * w * w; let q = o / (1. + max(o.r, max(o.g, o.b))); return vec4f(q, max(q.r, max(q.g, q.b))); } // covers as much as it gives, or the sum passes 1 and cannot be stored
+  if (a.x > 4.5) { // a ring on water, seen from above: a bright crest, a dark slope inside it, a second one following. Lit by the lamps like dust
+    let q = r + (vn2(u * 2. + s) - .5) * .05; let b = smoothstep(.12, .0, abs(q - .82)) + .22 * smoothstep(.1, .0, abs(q - .52)); let w = b * (.55 + .6 * vn2(u * 1.3 - s)) * smoothstep(1., .93, r) * a.z; if (w < .004) { return vec4f(0.); } var S = vec3f(0.);
+    ${LAMPS('{ S += e * .5; }')}
+    let o = c * (S + .01) * w; return vec4f(o / (1. + max(o.r / w, max(o.g / w, o.b / w))), w * .6); }
   if (a.x > 3.5) { // a ball of burning gas: billows, white inside, orange and then sooty red as it cools
     let b = (vn2(u * 1.6 + s) - .5) * .8 + (vn2(u * 3.7 - s + a.w) - .5) * .5 + (vn2(u * 8.3 + s) - .5) * .22; let e = r * 1.1 + b; let w = smoothstep(.95, .35, e) * smoothstep(1., .75, r) * a.z; let hot = smoothstep(.75, .1, e) * (1. - a.w * .8); let o = mix(vec3f(1.5, .3, .05), vec3f(12., 7., 2.6), hot * hot) * w; let q = o / (1. + max(o.r, max(o.g, o.b))); return vec4f(q * .96, max(max(q.r, max(q.g, q.b)), w * .5)); }
   if (a.x > 1.5) { // burning gas: a white heart and ragged tongues

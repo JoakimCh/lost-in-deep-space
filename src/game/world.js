@@ -36,6 +36,9 @@ export class World {
   relight(sec) { for (const [id, d] of this.rooms) if (id.startsWith(sec + ',') && !d.live) d.stale = true } // rebuilt one by one, swapped in place
   settled(sec) { return this.save.tide[sec] ?? levelAt(...sec.split(',').map(Number)) }
   depth(sec) { return this.lv.get(sec) ?? this.settled(sec) }
+  surfAt(p) { // height of the water's surface over or under this place, if there is water
+    const d = this.rooms.get(this.roomAtPos(...p)?.id); if (!d) return; const t = d.pool, x = p[0] - d.org[0], z = p[2] - d.org[2]; if (t && x > t.a[0] && x < t.b[0] && z > t.a[1] && z < t.b[1]) return d.org[1] + t.y; if (d.wet && this.level(d) > .02) return d.org[1] + this.level(d)
+  }
   level(d) { return d?.wet ? this.depth(secOf(d.id)) : 0 }
   joined(sec) { // sections that share their water through open watertight doors
     const all = new Set([sec]); for (const s of all) for (const d of layout(...s.split(',').map(Number)).doors) if (d.lock && this.save.doors[d.key] === 1) for (const c of [d.a, d.b]) { const q = [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)]; if (floodAt(...q)) all.add(q.join()) } return [...all]

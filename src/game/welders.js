@@ -3,7 +3,7 @@
 // that are really there (touch in crawl.js), three legs at a time, reaching ahead of the body. The body hangs between its feet, so it tips over
 // a corner by itself, bit by bit, as one pair of legs after the other takes hold on the other side.
 // What stands out from the wall (pipes, frames, lamps) is climbed over. How far it stands out is felt once, along the whole way, before it sets off (survey), a few rays a picture;
-// the way is then lifted over it (raise), and walking costs no more than on a bare wall. What is too high goes out of the plan of the room (d.holds), and it finds another way.
+// the way is then lifted over it (raise), and walking costs no more than on a bare wall. What is too high goes out of the plan of the room (d.cling), and it finds another way.
 import { pose } from '../render/poses.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
@@ -31,7 +31,7 @@ export class Welders {
   unload(d) { this.list = this.list.filter(b => b.d !== d) }
   // ---- where it can walk. A place is an empty cell and the side of it that holds: four walls or the ceiling
   grid(d) {
-    if (d.holds) return d.holds; const [nx, ny, nz] = d.dims, on = new Uint8Array(nx * ny * nz * 5), solid = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 1 : d.vox[((z * ny + y) * nx + x) * 4 + 3] > 0 ? 1 : 0, S = d.size, T = d.T, w = Math.round(T / VOX), ups = []
+    if (d.cling) return d.cling; const [nx, ny, nz] = d.dims, on = new Uint8Array(nx * ny * nz * 5), solid = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 1 : d.vox[((z * ny + y) * nx + x) * 4 + 3] > 0 ? 1 : 0, S = d.size, T = d.T, w = Math.round(T / VOX), ups = []
     for (let i = 0; i < 25; i++) { const t = touch(d, [S[0] * (.12 + .19 * (i % 5)), Math.min(2, S[1] - .5), S[2] * (.12 + .19 * (i / 5 | 0))], [0, 1, 0], S[1]); if (t) ups.push(Math.min(2, S[1] - .5) + t[0]) } const top = ups.length ? ups.sort((a, b) => a - b)[ups.length * .6 | 0] : S[1], cy = Math.ceil(top / VOX - .3) - 1
     for (let z = 0; z < nz; z++) for (let y = 3; y < ny; y++) for (let x = 0, mid = z > w && z < nz - 1 - w && Math.abs(y - cy) > 1; x < nx; x++) {
       if (mid && x === w + 1 && nx - 1 - w > x) x = nx - 1 - w /* nothing to hold on to out there */; if (solid(x, y, z)) continue; for (let k = 0; k < 5; k++) {
@@ -39,7 +39,7 @@ export class Welders {
         let ok = 1; for (const t of SIDES[k]) if (!solid(x + t[0], y + t[1], z + t[2]) && !solid(x + t[0] - n[0], y + t[1] - n[1], z + t[2] - n[2])) { ok = 0; break } if (ok) on[((z * ny + y) * nx + x) * 5 + k] = 1
       }
     }
-    return d.holds = { nx, ny, nz, on, solid, top, w, plane: [T, S[0] - T, T, S[2] - T, top] }
+    return d.cling = { nx, ny, nz, on, solid, top, w, plane: [T, S[0] - T, T, S[2] - T, top] }
   }
   id(G, c) { return ((c.z * G.ny + c.y) * G.nx + c.x) * 5 + c.k } node(G, i) { const k = i % 5, q = (i - k) / 5, x = q % G.nx, r = (q - x) / G.nx; return { x, y: r % G.ny, z: Math.floor(r / G.ny), k } }
   point(d, c) { const G = this.grid(d), p = [(c.x + .5) * VOX, (c.y + .5) * VOX, (c.z + .5) * VOX]; p[c.k < 2 ? 0 : c.k < 4 ? 2 : 1] = G.plane[c.k]; return p }
@@ -95,11 +95,49 @@ export class Welders {
   blind(b) { // out of sight it has no feet, only a place. They are put down again in the picture in which it is seen
     const q = b.st === 'walk' ? this.along(b, b.s0) : { p: b.P, n: b.n, h: b.h }; b.feet = null; b.due = b.fresh = b.rest = 0; b.C = add(q.p, q.n, .1); b.up = q.n; b.fwd = q.h; b.p = b.C.map((v, i) => v + b.d.org[i])
   }
+  // ---- knocked off the wall. It falls, lies on its back with its legs going, turns over, walks to a wall and climbs up to where it can work again
+  knock(b, v, f) { // v: which way it was hit
+    const n = b.up || b.n, on = b.st === 'down' && !b.fly; Object.assign(b, { st: 'down', fly: 1, vel: add(add(n.map(q => q * (on ? 0 : 1.1)), v, .9 * f), [0, 1, 0], on ? 1.8 : .5), spin: unit([Math.random() - .5, (Math.random() - .5) * .4, Math.random() - .5]), rate: 5 + Math.random() * 5, scan: null, up: [...n], fwd: [...(b.fwd || b.h)], C: [...b.C], back: 0, tries: 0, jumps: b.jumps || 0, on: b.on || b.node }); b.feet ||= LEGS.map(() => ({ p: b.C, n, k: 1 }))
+  }
+  twist(b, ax, a) { const c = Math.cos(a), s = Math.sin(a), R = v => { const k = dot(ax, v) * (1 - c), x = cross(ax, v); return v.map((q, i) => q * c + x[i] * s + ax[i] * k) }; b.up = unit(R(b.up)); b.fwd = unit(R(b.fwd)); b.fwd = unit(add(b.fwd, b.up, -dot(b.fwd, b.up))) }
+  legs(b, dt, T) { // in the air, or on its back: they feel for something to hold
+    const side = cross(b.up, b.fwd), O = b.d.org, low = .012; LEGS.forEach((l, i) => { const w = T * (b.fly ? 13 : 6.5) + i * 1.9, a = b.fly ? .5 : 1, q = add(add(add(b.C, side, l.s * (.2 + .05 * Math.sin(w) * a)), b.fwd, l.z * 1.05 + .06 * Math.cos(w) * a), b.up, .13 + .07 * Math.sin(w * .8 + 1) * a); if (b.floor !== undefined && q[1] < b.floor + low) q[1] = b.floor + low; const f = b.feet[i]; f.p = mix(f.p, q, Math.min(1, dt * 16)); f.n = b.up; f.k = 1 })
+  }
+  tumble(b, dt) {
+    const d = b.d, W = this.w, A = this.audio, world = p => p.map((q, i) => q + d.org[i]), T = this.R.time; b.t = 1
+    if (b.fly) {
+      const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n; for (let i = 0; i < n && b.fly; i++) {
+        b.vel[1] -= 9.8 * h; for (const a of [0, 2]) { const was = b.C[a]; b.C[a] += b.vel[a] * h; const p = world(b.C); if (W.solid(p, .15, p[1] - .05, p[1] + .08, this.buf ||= [], d.room).length) { b.C[a] = was; b.vel[a] *= -.35 } }
+        const top = b.C[1]; b.C[1] += b.vel[1] * h; const p = world([b.C[0], Math.max(top, .1) + .05, b.C[2]]), [t] = W.ray(p, [0, -1, 0], 6); const floor = b.floor = Math.max(0, p[1] - t - d.org[1]), rest = floor + (b.up[1] < 0 ? .15 : .05); this.twist(b, b.spin, b.rate * h)
+        if (b.C[1] < rest && b.vel[1] < 0) { b.C[1] = rest; const hard = -b.vel[1]; if (hard > .6) { const at = world(b.C); A.clang(at, 1.3 + Math.random() * .3, Math.max(.15, 1 - hard / 6)); A.noise(at, Math.min(.5, hard * .1), .12, 700, .8, 'bandpass', .5, .001); if (hard > 2) this.b.game?.impacts.sparks(at, [0, 1, 0], 8, .5) } b.vel = [b.vel[0] * .45, hard > 1.4 ? hard * .24 : 0, b.vel[2] * .45]; b.rate *= .5
+          if (!b.vel[1]) { b.fly = 0; b.lie = 0; b.wait = 2.2 + Math.random() * 1.6; b.side0 = 0; b.path = b.leg = null } }
+      }
+      this.legs(b, dt, T)
+    } else if (b.lie !== undefined) { // settles on its back or its belly, whichever is nearer, then swings its legs until it is over
+      b.lie += dt; const down = b.up[1] < 0 && b.lie < b.wait, want = [0, down ? -1 : 1, 0], c = dot(b.up, want); if (c < .9995) { let ax = cross(b.up, want); if (len(ax) < .05) ax = b.fwd; const a = Math.min(Math.acos(Math.max(-1, Math.min(1, c))), dt * (b.lie < .4 ? 7 : 4.2)); this.twist(b, unit(ax), a) } if (b.lie > b.wait && !b.side0) { b.side0 = 1; this.b.servo(world(b.C)) }
+      const s = b.up[1], y = b.floor + (s < 0 ? .15 * -s : .05 * s) + .12 * Math.sqrt(Math.max(0, 1 - s * s)); b.C[1] += (y - b.C[1]) * Math.min(1, dt * 12); if (down) b.C = add(b.C, [Math.sin(T * 5), 0, Math.cos(T * 4.3)], .0012); this.legs(b, dt, T)
+      if (b.lie > b.wait + .3 && s > .999) { b.lie = undefined; b.n = [0, 1, 0]; b.h = [...b.fwd]; b.P = [b.C[0], b.floor, b.C[2]]; b.e = b.o = b.belly = 0; b.fresh = 1; b.seek = 0 }
+    } else { // on its feet: where can it get up?
+      b.st = 'turn'; b.hold = 0; b.line = [{ p: b.P, n: b.n, s: 0 }, { p: add(b.P, b.h, .01), n: b.n, s: .01 }]; this.walk(b, dt); b.st = 'down'; if ((b.seek += dt) < .25) return; b.seek = 0; const way = this.ashore(b)
+      if (way) { Object.assign(b, { line: way.line, total: way.total, node: way.node, s0: 0, st: 'turn', in: false, t: 1, jumps: 0 }) } else if (++b.tries > 14 && !W.visible.has(d.id)) { const at = this.spot(d, d.tears[0]) || b.on; const q = this.make(d, at); if (b.L && d.lampsW.includes(b.L)) d.lampsW.splice(d.lampsW.indexOf(b.L), 1); Object.assign(b, q, { L: b.L }) }
+    }
+    b.p = world(b.C)
+  }
+  ashore(b) { // one wall to try at a time: over the floor to the foot of it, round the furniture, and up to the first place that holds
+    const { d } = b, G = this.grid(d), B = this.b, o = d.org, from = add(b.C, o); if (b.floor > .12) { // it lies on a table: down from there first
+      if (b.jumps++ < 4) { const F = B.grid(d); let m = 9, g = null; for (let i = 0; i < F.b.length; i++) if (!F.b[i]) { const q = B.mid(d, i), l = Math.hypot(q[0] - from[0], q[2] - from[2]); if (l < m) { m = l; g = q } } if (g) { const v = unit([g[0] - from[0], 0, g[2] - from[2]]); this.knock(b, [0, 0, 0], 0); b.vel = [v[0] * 1.5, 1.3, v[2] * 1.5]; b.rate = 2 } } return null }
+    if (!b.feet0) { const L = []; for (let z = 0; z < G.nz; z++) for (let x = 0; x < G.nx; x++) for (let k = 0; k < 4; k++) for (let y = 3; y < 8; y++) { const c = { x, y, z, k }; if (G.on[this.id(G, c)] && !this.corner(G, c)) { const p = this.point(d, c); L.push([Math.hypot(p[0] - b.C[0], p[2] - b.C[2]) + Math.random() * .6, c, p]); break } } b.feet0 = L.sort((a, c) => a[0] - c[0]) }
+    { const F = B.grid(d); if (F.b[B.cell(d, from)]) { let m = 9, g = null; for (let i = 0; i < F.b.length; i++) if (!F.b[i]) { const q = B.mid(d, i), l = Math.hypot(q[0] - from[0], q[2] - from[2]); if (l < m) { m = l; g = q } } if (g) { from[0] = g[0]; from[2] = g[2] } } } // close to furniture, where the way-finding sees no floor: it starts from the nearest free place
+    const D = B.flood(d, from), cand = b.feet0.splice(0, 5); if (!b.feet0.length) b.feet0 = null
+    for (const [, c, p] of cand) { const n = N[c.k], foot = add([p[0], 0, p[2]], n, .38), cell = B.cell(d, add(foot, o)); if (B.grid(d).b[cell] || D[cell] < 0) continue; let e = 0, ok = true; for (let y = .2; y <= p[1] + .05 && ok; y += .15) for (const w of b.tries > 24 ? [-.1, .1] : [-.2, 0, .2]) { const u = this.rise(d, add([p[0], y, p[2]], cross([0, 1, 0], n), w), n); if (u === null || u > (b.tries > 8 ? CLIMB - .02 : .22) /* it gets less choosy */) { ok = false; break } e = Math.max(e, u) } if (!ok) continue
+      const W = B.way(d, from, add(foot, o)); if (!W) continue; const up = [0, 1, 0], pts = [[...b.P], ...W.map(q => [q[0] - o[0], b.floor, q[2] - o[2]])].filter((q, i, L) => !i || len(sub(q, L[i - 1])) > .05), line = pts.map(q => ({ p: q, n: up, e: 0, o: 0 })), wall = q => add(q, n, e); line.push({ p: wall([p[0], b.floor, p[2]]), n, e, o: 0 }, { p: wall(p), n, e, o: 0 }); let s = 0; line.forEach((q, i) => { if (i) s += len(sub(q.p, line[i - 1].p)); q.s = s }); if (line.length < 3 || s < .5) continue; b.feet0 = null; return { line, total: s, node: c } } return null
+  }
   // ---- what it does with its day
   update(dt, P) {
     this.rays = RAYS; this.seen = this.list.filter(b => this.w.visible.has(b.d.id)).slice(0, 4); const T = this.R.time
     for (const b of this.list) {
       const d = b.d, near = b.near = Math.hypot(b.p[0] - P[0], b.p[2] - P[2]), lit = b.L && d.lampsW.includes(b.L), off = () => { if (lit) d.lampsW.splice(d.lampsW.indexOf(b.L), 1) }; if (near > 28 || Math.abs(P[1] - d.org[1]) > 5) { off(); continue } b.t -= dt
+      if (b.st === 'down') { off(); this.tumble(b, dt); continue }
       if (b.st === 'scan') this.survey(b)
       else if (b.st === 'turn') { const [h, e] = turnTo(b.h, this.flat(b, .1), b.n, dt * .9); b.h = h; if (e < .06) b.st = 'walk' }
       else if (b.st === 'walk') { const F = b.feet || [], over = F.length ? 1 - len(mean(F.map(f => f.n))) : 0, wait = b.due && F.some((f, i) => f.k >= 1 && len(sub(f.p, b.C)) > .43); b.hold = wait ? (b.hold || 0) + dt : 0; if (!wait || b.hold > 1.2) b.s0 += dt * .27 * (over > .04 ? .5 : 1); if (b.s0 >= b.total) { const A = this.along(b, b.total); b.P = A.p; b.e = A.e; b.o = A.o; b.n = A.n; b.h = this.flat(b, b.total); b.st = 'burn'; b.t = b.in ? 3 + Math.random() * 3 : 1.5 + Math.random() * 2.5; b.look = b.in ? .9 : 99 } }

@@ -19,6 +19,7 @@ export class Wicks {
     if (t.n >= t.at.length) return { label: 'All of them are lit', f: () => g.ui.say('Twelve small lights. You stay until your feet are cold.', 7) }
     return { label: 'Light a candle', f: () => { const k = s.lit4 = (s.lit4 || 0) + 1; t.n++; this.keep(t); s.rest = Math.min(100, s.rest + 1.5); g.audio.noise(u.w, .14, .35, 3400, .8, 'bandpass', .2, .01, 1200); g.ui.say(FOR[(k - 1) % FOR.length], 7) } }
   }
+  snuff(p, r, n = 1) { for (const t of this.on.values()) if (t.n && t.at.some(a => Math.hypot(...a.map((v, i) => v - p[i])) < r)) { t.n = Math.max(0, t.n - n); this.keep(t); this.g.audio.noise(t.at[0], .06, .3, 2600, .8, 'bandpass', .2, .02, 900) } } // the wind of a bullet takes one, a blast all of them
   keep(t) { (this.g.save.wicks ||= {})[t.d.id] = [t.n, this.g.save.hours] }
   update() {
     const O = this.g.R.O, T = this.g.R.time; for (const t of this.on.values()) { const v = t.d.mesh.visible; t.m.forEach((m, i) => { const j = (i * 5 + 2) % 12, a = t.at[j]; if (!(m.visible = v && i < t.n)) return; const f = Math.sin(T * 9 + i * 2.3) * Math.sin(T * 5.3 + i); m.position.set(a[0] - O[0], a[1] - O[1], a[2] - O[2]); m.scale.set(1, 1 + f * .22, 1); m.rotation.z = f * .12 }); const k = Math.sqrt(t.n) * .55 * (1 + .07 * Math.sin(T * 7.1) * Math.sin(T * 3.7)); t.L.c = [k, k * .5, k * .17] }

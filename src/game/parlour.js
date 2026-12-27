@@ -42,6 +42,10 @@ export class Parlour {
     if (h && (h.k += dt) > .34) { const q = h.t.b[0], [x, z] = h.dir; if (h.t.u.ax === 'x') { q.vx = x * h.v; q.vz = z * h.v } else { q.vx = z * h.v; q.vz = -x * h.v } h.t.still = false; h.t.n++; this.hit = null; this.tock(h.w, .5) }
     for (const t of this.on.values()) { if (!t.still) { for (let i = 0; i < 6; i++) this.step(t, dt / 6); if (t.b.every(q => q.down || !q.vx && !q.vz)) this.rest(t) } this.place(t) }
   }
+  shot(e, v, max) { // a bullet in among them: whatever lay near it goes
+    for (const t of this.on.values()) { let hit = null, m = max; for (const q of t.b) if (!q.down) { const w = this.world(t, q).map((x, i) => x - e[i]), k = w[0] * v[0] + w[1] * v[1] + w[2] * v[2], l = Math.sqrt(Math.max(0, w[0] ** 2 + w[1] ** 2 + w[2] ** 2 - k * k)); if (k > 0 && k < m && l < R * 1.25) { m = k; hit = q } } if (!hit) continue
+      const f = 4.5 / (Math.hypot(v[0], v[2]) || 1), x = v[0] * f, z = v[2] * f; if (t.u.ax === 'x') { hit.vx = x; hit.vz = z } else { hit.vx = z; hit.vz = -x } t.still = false; t.n++; const w = this.world(t, hit); this.tock(w, .8); return w } return null
+  }
   tock(p, v) { this.g.audio.tone(p, Math.min(.5, .7 * v), .06, 2150, 1650, 'triangle', .25, .001); this.g.audio.noise(p, Math.min(.2, .3 * v), .02, 3000, 3) }
   step(t, dt) {
     const B = t.b; for (const [i, q] of B.entries()) {

@@ -28,8 +28,9 @@ export class Brass {
   step(b, dt) {
     const w = this.g.w, p = b.p, v = b.v; b.t += dt; v[1] -= 9.8 * dt; const hit = y => w.solid(p, b.r, y - b.r, y + b.r, this.buf).filter(q => q[4] - q[1] > .001)
     for (const a of [0, 2]) { const was = p[a]; p[a] += v[a] * dt; if (hit(p[1] + .006).length) { p[a] = was; v[a] *= -.4 } }
-    const was = p[1]; p[1] += v[1] * dt; const h = hit(p[1]); if (h.length) {
-      if (v[1] > 0) { p[1] = was; v[1] = 0 } else { const top = Math.max(...h.map(q => q[4])); p[1] = top < was + .03 ? top + b.r + .0005 : was; if (b.n++ < 3) this.ring(b, -v[1]); v[1] *= b.mesh ? -.22 : -.38; v[0] *= .62; v[2] *= .62; b.w = b.w.map(q => (q + Math.random() * 12 - 6) * .5); if (Math.abs(v[1]) < .28) b.down = 1 }
+    const was = p[1]; p[1] += v[1] * dt; if (b.surf === undefined) b.surf = w.surfAt(p) ?? null; if (b.surf !== null && !b.wet && p[1] < b.surf) { b.wet = 1; this.g.impacts.splash([p[0], b.surf, p[2]], b.mesh ? .4 : .08) } if (b.wet) for (let i = 0; i < 3; i++) v[i] *= Math.exp(-dt * 7) // through the surface, and slowly on down
+    const h = hit(p[1]); if (h.length) {
+      if (v[1] > 0) { p[1] = was; v[1] = 0 } else { const top = Math.max(...h.map(q => q[4])); p[1] = top < was + .03 ? top + b.r + .0005 : was; if (b.n++ < 3 && !b.wet) this.ring(b, -v[1]); v[1] *= b.mesh ? -.22 : -.38; v[0] *= .62; v[2] *= .62; b.w = b.w.map(q => (q + Math.random() * 12 - 6) * .5); if (Math.abs(v[1]) < .28) b.down = 1 }
     }
     if (b.down) { b.q.slerp(b.end, Math.min(1, dt * 16)); v[0] *= Math.exp(-dt * 6); v[2] *= Math.exp(-dt * 6); if ((b.lie = (b.lie || 0) + dt) > .5) { b.q.copy(b.end); return true } } else { const l = Math.hypot(...b.w) || 1; this.ax.set(b.w[0] / l, b.w[1] / l, b.w[2] / l); b.q.premultiply(this.turn.setFromAxisAngle(this.ax, l * dt)) }
     return b.t > 6

@@ -49,7 +49,7 @@ export class Walkers {
   open(from, to) { // is there an open way from room to room, at most three doors long
     if (from.id === to.id) return 1; const q = [[from, 0]], seen = new Set([from.id]); for (const [r, n] of q) { if (n > 2) continue; for (const k of doorsOf(r)) { const o = this.w.doors.get(k.key); if (!o || o.leaf && o.t < .4) continue; const m = o.ra?.id === r.id ? o.rb : o.ra; if (!m || seen.has(m.id)) continue; if (m.id === to.id) return n + 2; seen.add(m.id); q.push([m, n + 1]) } } return 0
   }
-  clear(a) { const P = this.g.pl.p, e = [P[0], P[1] + this.g.pl.h - .1, P[2]], y = a.p[1] + (1.75 - a.stoop * .7) * a.K.s, v = [a.p[0] - e[0], y - e[1], a.p[2] - e[2]], l = Math.hypot(...v); const [t, n] = this.w.ray(e, v.map(q => q / l), l); return !n || t > l - .35 }
+  clear(a) { const P = this.g.pl.p, e = [P[0], P[1] + this.g.pl.h - .1, P[2]], y = a.p[1] + (1.75 - a.stoop * .7) * a.K.s, v = [a.p[0] - e[0], y - e[1], a.p[2] - e[2]], l = Math.hypot(...v); if (this.g.react.hides(e, [a.p[0], y, a.p[2]])) return false; const [t, n] = this.w.ray(e, v.map(q => q / l), l); return !n || t > l - .35 }
   sense(a, dt, noise) {
     const g = this.g, P = g.pl.p, hid = g.sit?.hide, dx = P[0] - a.p[0], dz = P[2] - a.p[2], d = Math.hypot(dx, dz), here = this.w.cur, K = a.K.keen; a.seen = false; a.d = d; a.level = Math.abs(P[1] - a.p[1]) < 1.8; if ((a.look = (a.look || 0) - dt) < 0) { a.look = .15; a.way = a.level && d < 34 ? this.open(a.room, here) : 0; a.los = a.way > 0 && d < 30 && (hid?.known && d < 14 || this.clear(a)) } a.lost += dt; if (g.paused || !a.level || a.st === 'dead') return
     const lamp = g.lampOn && g.save.lamp > 0, ahead = (Math.sin(a.yaw + a.head) * dx + Math.cos(a.yaw + a.head) * dz) / (d || 1), quiet = hid && !hid.known

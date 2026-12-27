@@ -62,9 +62,24 @@ export class Robots {
     if (this.R.ride) for (const H of [this.scrub, this.water, this.flap]) H.list = [] // on the tram nothing of the ship by the dock is there
     for (const H of [this.scrub, this.water, this.flap, this.spark, this.drop]) { H.crowd = true; H.sync(this.R.O) } this.water.reach = 1.7
   }
+  // Which robot a line meets: { b, t }
+  struck(e, v, max, fat = 0) {
+    let best = null, m = max; for (const b of [...this.crew, ...this.weld.seen]) { if (!b.p) continue; const S = b.kind === 'scrub' ? [[.16, .25]] : b.kind === 'water' ? [[.3, .24], [.62, .2]] : [[0, .17]]; for (const [y, r] of S) { const c = b.kind === 'weld' ? b.p.map((q, i) => q + (b.up?.[i] || 0) * .06) : [b.p[0], b.p[1] + y, b.p[2]], w = c.map((q, i) => q - e[i]), t = w[0] * v[0] + w[1] * v[1] + w[2] * v[2], q = Math.sqrt(Math.max(0, w[0] ** 2 + w[1] ** 2 + w[2] ** 2 - t * t)), R = r + fat; if (t > 0 && q < R) { const a = t - Math.sqrt(R * R - q * q); if (a < m) { m = Math.max(0, a); best = { b, t: m } } } } } return best
+  }
+  // They are built to last and mean no harm. A knock throws the welder off its wall, spins the scrubber round, and opens the gardener's tank; then the two on wheels go home
+  hit(b, v, p, f = 1) {
+    const A = this.audio, g = this.game; A.clang(p, 1.7, .4); g?.impacts.sparks(p, v.map(q => -q * .6), f < 1 ? 5 : 12, .8); if (b.kind === 'weld') { this.weld.knock(b, v, f); setTimeout(() => A.chirp(b.p), 350); return g?.react.once('welder', 'It lets go.') }
+    if (b.h?.d === undefined || b.st === 'in' || b.st === 'out') return; b.dizzy = 1.1 + .5 * f; b.turn = Math.random() < .5 ? -1 : 1; b.shove = [v[0] * 1.6 * f, v[2] * 1.6 * f]; b.left = []; b.path = null; b.pot = null; b.st = 'work'; b.gift = false; setTimeout(() => A.chirp(b.p), 500); if (b.kind === 'water' && f >= 1 && !b.leak) { b.leak = 11; b.side = [-v[0], -v[2]]; g?.react.once('gardener', 'Water runs out of it. It turns to look where it is going.') }
+  }
+  reel(b, dt) { // spun and shoved, as far as the furniture lets it
+    const d = b.d, F = this.grid(d), q = [b.p[0] + b.shove[0] * dt, 0, b.p[2] + b.shove[1] * dt]; if (!F.b[this.cell(d, q)]) { b.p[0] = q[0]; b.p[2] = q[2] } else b.shove = b.shove.map(x => -x * .4); const k = Math.exp(-dt * 3); b.shove = b.shove.map(x => x * k); b.dizzy -= dt; b.yaw += b.turn * dt * 8 * Math.max(0, b.dizzy); b.v = 0; if (b.dizzy <= 0) this.servo(b.p)
+  }
+  pour(b, dt) { // out of the hole in its tank, wherever it goes
+    const g = this.game; if (!g || (b.leak -= dt) < 0) return; const l = Math.hypot(...b.side) || 1, a = b.yaw0 === undefined ? 0 : b.yaw - b.yaw0, c = Math.cos(a), s = Math.sin(a); b.yaw0 ??= b.yaw; const n = [(b.side[0] * c + b.side[1] * s) / l, (b.side[1] * c - b.side[0] * s) / l], h = b.leak / 11, u = .5 + 1.1 * h; if ((b.dr = (b.dr || 0) - dt) < 0) { b.dr = .022; g.impacts.run([b.p[0] + n[0] * .2, b.p[1] + .36, b.p[2] + n[1] * .2], [n[0] * u, .1, n[1] * u], .27, [.62, .72, .76], .006, .6) } if ((b.wet = (b.wet || 0) - dt) < 0) { b.wet = .45; g.stream.wet([b.p[0] + n[0] * (.2 + u * .27), b.p[1] + .004, b.p[2] + n[1] * (.2 + u * .27)], 3, b.d); g.audio.noise(b.p, .06, .5, 1900, .7, 'bandpass', .3, .1) }
+  }
   servo(p) { this.audio.tone(p, .07, .7, 240, 320, 'sawtooth', .5, .05); this.audio.noise(p, .07, .6, 900, .8, 'bandpass', .5, .05) }
   drive(b, dt, P) {
-    const A = this.audio, h = b.h, dp = Math.hypot(P[0] - b.p[0], P[2] - b.p[2]); if (dp > 40 || Math.abs(P[1] - b.p[1]) > 6) return false; this.say(b, dp)
+    const A = this.audio, h = b.h, dp = Math.hypot(P[0] - b.p[0], P[2] - b.p[2]); if (dp > 40 || Math.abs(P[1] - b.p[1]) > 6) return false; this.say(b, dp); if (b.leak > 0) this.pour(b, dt); if (b.dizzy > 0) { this.reel(b, dt); return true }
     const go = (q, sp) => { const dx = q[0] - b.p[0], dz = q[2] - b.p[2], l = Math.hypot(dx, dz); if (l < .05) return true; const y = Math.atan2(dx, dz), e = turn(b, y, dt * 5), ahead = b.st !== 'in' && dp < 1.05 && (P[0] - b.p[0]) * dx + (P[2] - b.p[2]) * dz > 0; b.v += ((ahead || e > .5 ? 0 : sp) - b.v) * Math.min(1, dt * 7); const m = Math.min(l, b.v * dt); b.p[0] += dx / l * m; b.p[2] += dz / l * m; if ((b.snd -= dt) < 0 && b.v > .1 && dp < 14) { b.snd = .5; A.noise(b.p, b.kind === 'scrub' ? .05 : .022, .55, b.kind === 'scrub' ? 1900 : 700, .9, 'bandpass', .4, .2) } return false }
     if (b.st === 'out') { if (h.open < .95) return true; if (go(this.front(h), .35)) { b.st = 'work'; this.servo(h.p) } return true }
     if (b.st === 'in') { if (b.kind === 'water') b.id = Math.max(TUCK, b.id - dt * .45); if (h.open < .95 || b.kind === 'water' && b.id > TUCK + .01) { b.v = 0; turn(b, h.yaw + Math.PI, dt * 4); return true } return !go([h.p[0] - h.n[0] * .32, 0, h.p[2] - h.n[1] * .32], .35) }

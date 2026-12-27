@@ -12,13 +12,12 @@ class Script {
 }
 const rest = [0, 0, 0, 0, 0, 0], home = k => LONG(k) ? 'fore' : 'off'
 // how: 'clean', 'twice' (it does not catch, so he hits it again), 'scrape' (misses the opening), 'drop' (loses the fresh one and takes another), 'slip' (loses hold of the slide)
-export function loading(k, T, empty, how, thumb, open = empty, keep = false) { // empty: it has to be cocked afterwards. open: the slide stands back
+export function loading(k, T, empty, how, thumb, open = empty) { // empty: it has to be cocked afterwards. open: the slide stands back
   const S = new Script(), D = MAG[k].long, long = LONG(k), out = long ? [-.03, .07, -.05, .22, .12, -.42] : [-.06, .085, -.01, .3, .1, -.5], low = [out[0], out[1] - .02, out[2], out[3] - .16, out[4], out[5] + .1], jolt = (q, y, r) => [q[0], q[1] + y, q[2], q[3] + r, q[4], q[5]]
   S.at(0, { g: rest, h: home(k), s: open ? 1 : 0, m: [0, 0, 0, 0] }).at(.2, { g: out, e: 'release', m: [0, 0, 0, 0] })
-  if (keep) S.at(.22, { h: 'mag', m: [0, 0, 0, 0] }).at(.2, { m: [D * .7, 0, 0, 0], h: 'mag' }).at(.22, { m: [D + .03, -.11, .1, .03], h: 'mag', g: low, e: 'fall' }).at(.1, { m: [D + .045, -.112, .098, .03], h: 'mag', e: 'load' }).at(.12, { m: [D + .03, -.11, .1, .03], h: 'mag' }).at(.12, { m: [D + .045, -.112, .098, .03], h: 'mag' }).at(.1, { m: [D + .03, -.11, .1, .03], h: 'mag', e: 'load' }).at(.12, { m: [D + .045, -.112, .098, .03], h: 'mag' }).at(.12, { m: [D + .03, -.11, .1, .03], h: 'mag' }) // out by hand, and held where he fills it
-  else S.at(.05, { m: [D * .5, 0, 0, 0], h: 'off' }).at(.02, { e: 'fall', m: null })
+  S.at(.05, { m: [D * .5, 0, 0, 0], h: 'off' }).at(.02, { e: 'fall', m: null })
   const fetch = () => S.at(.2, { h: 'off', g: low }).at(.02, { m: [D + .16, -.12, -.12, .12], h: 'mag' }).at(.27, { m: [D + .035, -.006, 0, .004], h: 'mag', g: out })
-  if (keep) S.at(.27, { m: [D + .035, -.006, 0, .004], h: 'mag', g: out }); else fetch()
+  fetch()
   if (how === 'drop') { S.at(.05, { e: 'lose', m: null, h: 'mag' }).at(.16, { h: 'gone', g: jolt(low, -.02, -.1) }).at(.2, { h: 'off' }); fetch() }
   if (how === 'scrape') S.at(.09, { m: [D - .012, .011, 0, -.016], e: 'scrape', g: jolt(out, .008, .05) }).at(.13, { m: [D + .025, .004, 0, .01], g: out }).at(.1, { m: [D - .008, -.009, 0, .013], e: 'scrape', g: jolt(out, .006, .03) }).at(.14, { m: [D + .02, 0, 0, 0], g: out })
   S.at(.07, { m: [D * .94, 0, 0, 0] }).at(.11, { m: [.018, 0, 0, 0], h: 'mag' }).at(.05, { m: [0, 0, 0, 0], h: 'mag', e: 'in', g: jolt(out, .012, .05) })
@@ -28,7 +27,7 @@ export function loading(k, T, empty, how, thumb, open = empty, keep = false) { /
     if (thumb && open && !long) S.at(.12, { h: 'under', g: [-.03, .03, .02, .12, .05, -.2], s: 1 }).at(.1, { s: 1, h: 'off' }).at(.03, { s: 0, e: 'forward', g: [-.03, .024, .01, .04, .05, -.18] })
     else rack(S, long || !open ? 0 : 1, how === 'slip', long)
   }
-  S.at(.2, { h: home(k), g: rest, s: 0 }); return S.scale(T * S.t / (empty ? 1.5 : 1.17) * (keep ? .9 : 1)) // T is what a clean load takes; whatever goes wrong comes on top
+  S.at(.2, { h: home(k), g: rest, s: 0 }); return S.scale(T * S.t / (empty ? 1.5 : 1.17)) // T is what a clean load takes; whatever goes wrong comes on top
 }
 function rack(S, open, slip, long) {
   const f = long ? -.13 : -.03, d = long ? -.035 : 0, hold = [-.05, .035 + d, .03 + f, .1, .22, -.1], back = [-.05, .04 + d, .055 + f, .16, .22, -.08] // held out in front, or his glove fills the picture

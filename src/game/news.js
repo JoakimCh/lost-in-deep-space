@@ -1,6 +1,14 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
-  [275, 'A drum for the submachine gun', 'Fifty rounds. One armoury in five has one. He keeps it and fills it by hand, so loading takes longer'],
+  [276, 'How to use a weapon', 'With the first crowbar and the first gun he picks up, the game says how to draw it, aim and fire, on touch too'],
+  [276, 'Loading', 'With magazines left he changes them at once, without clicks or cocking. Only a gun that is really out clicks'],
+  [276, 'The drum is used once', 'When it is empty it falls to the floor. Many workshops have a loading machine: fifty rounds for the submachine gun become a new drum'],
+  [276, 'Robots can be knocked about', 'Shoot or hit a welder and it falls off the wall, turns over and climbs up again. The ones on wheels spin round and go home, and the gardener leaks'],
+  [276, 'Water splashes', 'Shoot into it, drop something in it, walk or run through it. In flooded sections and in the baths'],
+  [276, 'Fire extinguishers', 'In corridors. Shot, struck or used they fill the place with white, and nothing sees you through it. They put out burning gas too'],
+  [276, 'More holes in a pipe', 'Steam comes out of each of them, and the pipe is empty sooner'],
+  [276, 'Current, candles, clocks and balls', 'Fuse boxes and server racks spit sparks and the light dips. Candles go out, pendulums stop, balls go flat'],
+  [275, 'A drum for the submachine gun', 'Fifty rounds. One armoury in five has one'],
   [274, 'A magazine for each gun', 'Every gun has its own rounds now. When one is empty he hears it click before he does anything about it, then loads it or takes the next one that has something left. He cocks a gun the first time he takes it out and when it has gone dead, and never reaches for an empty one'],
   [274, 'Gas bottles', 'They stand along some corridors and by the airlocks. A hole lets the gas out, and the red ones may burn. Bullets glance off the sides. Two holes close together are a very bad idea to stand next to'],
   [274, 'Through and through', 'Doors, crates and cupboards do not stop every bullet, and the hole on the far side is bigger. Whoever stands behind it is not safe'],

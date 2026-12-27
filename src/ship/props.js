@@ -149,7 +149,7 @@ const machineBody = {
 }
 // The bowl and its cistern, against the wall at x; up: the lid stands open
 export function wc(c, x, up) {
-  const { g } = c, W4 = { rust: .2, grow: .2, ex: 4 }
+  const { g } = c, W4 = { rust: .2, grow: .2, ex: 4 }; c.hold?.('water', x, .59, .125, .4, .38, .17, { full: 1 }) // the cistern
   g.set(CERAMIC, BONE, W4).lathe(x, 0, .42, [[.14, 0], [.13, .03], [.11, .12], [.125, .24], [.18, .34], [.2, .385], [.2, .4], [.155, .4], [.13, .33], [.06, .24], [0, .23]], 24).slab(x - .11, .02, .1, x + .11, .36, .36, .03).slab(x - .2, .4, .04, x + .2, .78, .21, .035).slab(x - .21, .775, .03, x + .21, .805, .22, .01); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .2 }).cyl([x, .805, .13], [x, .815, .13], .022, .022, 14); c.part([x, .6, .3], 'flush', null, { mv: [0, 0, .13] }); g.hit(x, .3, .35, .42, .6, .6)
   const S = { rust: 0, grow: .1, ex: 4 }, was = g.solid; g.solid = false; g.set(CERAMIC, [.9, .88, .8], S); g.tube(Array.from({ length: 27 }, (_, k) => { const a = -1.95 + k * .15; return [x + Math.sin(a + 3.1416 + 1.57 * 0) * .165, .412, .43 - Math.cos(a + 3.1416) * -.185] }), .021, 8, true); g.set(CERAMIC, [.12, .16, .15], { ...S, ex: 2 }).cyl([x, .27, .42], [x, .272, .42], .09, .09, 18)
   c.part([x, .425, .235], 'door', () => { g.push().move(x, .425, .235).rotX(up ? -1.67 : -.0); g.set(CERAMIC, [.93, .91, .84], S); g.sheet(18, 5, (u, v) => { const a = u * 6.28319, k = v; return [Math.sin(a) * .185 * k, .012 + .012 * (1 - k * k), .195 + Math.cos(a) * .205 * k] }); g.sheet(18, 5, (u, v) => { const a = -u * 6.28319; return [Math.sin(a) * .185 * v, .004, .195 + Math.cos(a) * .205 * v] }); g.pop() }, { ax: [1, 0, 0], to: up ? 1.67 : -1.67, open: up ? 1 : 0, name: 'lid', quiet: 1 }); g.set(STEEL, [1.4, 1.4, 1.4], { rust: .3 }); for (const s of [-.07, .07]) g.cyl([x + s - .018, .425, .23], [x + s + .018, .425, .23], .011, .011, 8)
@@ -190,7 +190,7 @@ export const PROPS = {
     const { r } = c; desk(c, { screen, lights, keys, gaugeFlat, dangling }); if (r.chance(.7)) c.use('terminal', [0, 1.3, .5], { sid: r.i(0, 1e6), ctl: 1, sys: 'ship', hue: 'green' }); PROPS.chair(c, r.r(-.6, .6), 1.35)
   },
   rack(c) { // server / equipment racks
-    const { g, r } = c
+    const { g, r } = c; c.hold?.('volts', 0, 1.05, .33, 2.3, 2.1, .62)
     for (let k = -1; k <= 1; k++) {
       const x = k * .78; g.collide = true; g.set(STEEL, DARK, { ao: .5 }).slab(x - .36, 0, .05, x + .36, 2.1, .6, .01); g.collide = false
       for (const s of [-.36, .33]) g.set(PANEL, c.tint2).slab(x + s, 0, .6, x + s + .03, 2.1, .66, .006)
