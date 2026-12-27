@@ -1,10 +1,10 @@
 // Can he walk to everything? Fills each room with steps from its doors, between the colliders, and lists what can be used but not reached, and doors that are cut off from each other.
-//   node tools/reach.mjs [low | far]   far: other parts of the ship, takes a few minutes
+//   node tools/reach.mjs [low | far | more]   far, more: other parts of the ship. Must print no list at all
 import { layout, doorsOf } from '../src/ship/layout.js'
 import { buildRoom } from '../src/ship/rooms.js'
 import { CELL } from '../src/ship/core.js'
 import { STARTS } from '../src/ship/plan.js' // every place he can wake up, and the section with its armoury
-const NEAR = process.argv[2] === 'far' ? Array.from({ length: 36 }, (_, i) => [(i * 5) % 17 - 8, 9 + (i * 7) % 45, [2, 3, 4, 5, 6, -3, -4, -6, -7][i % 9]]) : [...STARTS.flatMap(([x, y, z]) => [[x, y, z], [x + 1, y, z]]), [0, 25, 3], [0, 24, 2], [1, 24, 2], [0, 26, 2], [0, 23, 2], [1, 25, 6], [0, 24, 6], [-1, 26, 6], [0, 24, 4], [-1, 25, 6], [4, 38, -7], [-2, 25, 2]], SKIP = new Set(['ladder', 'lift', 'duct', 'bridge', 'drift', 'tram', 'arbor', 'overlook', 'station']), S = .1, RAD = .27, ARM = 1.7
+const NEAR = process.argv[2] === 'more' ? Array.from({ length: 30 }, (_, i) => [(i * 7) % 41 - 20, 9 + (i * 11) % 47, [2, -3, 3, -4, 4, -5, 5, -6, 6, -7][i % 10]]) : process.argv[2] === 'far' ? Array.from({ length: 36 }, (_, i) => [(i * 5) % 17 - 8, 9 + (i * 7) % 45, [2, 3, 4, 5, 6, -3, -4, -6, -7][i % 9]]) : [...STARTS.flatMap(([x, y, z]) => [[x, y, z], [x + 1, y, z]]), [0, 25, 3], [0, 24, 2], [1, 24, 2], [0, 26, 2], [0, 23, 2], [1, 25, 6], [0, 24, 6], [-1, 26, 6], [0, 24, 4], [-1, 25, 6], [4, 38, -7], [-2, 25, 2]], SKIP = new Set(['ladder', 'lift', 'duct', 'bridge', 'drift', 'tram', 'arbor', 'overlook', 'station']), S = .1, RAD = .27, ARM = 1.7
 const out = {}, add = (k, v) => (out[k] = out[k] || []).push(v); let n = 0, uses = 0
 for (const r of NEAR.flatMap(q => layout(...q).rooms)) {
   if (SKIP.has(r.type)) continue; n++; const d = buildRoom(r, process.argv[2] === 'low' ? .4 : 1), C = d.colliders, [W, , D] = d.size, nx = Math.round(W / S), nz = Math.round(D / S), no = new Uint8Array(nx * nz), seen = new Uint8Array(nx * nz)

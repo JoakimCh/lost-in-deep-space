@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [262, 'Rust and chipped paint', 'Go on across stripes, bands and plates that lie on each other, on doors and walls. They used to stop dead at every edge'],
+  [262, 'Everything within reach', 'No more finds, desks or hatches shut in behind furniture'],
   [261, 'Doors that make sense', 'A freezer has one door, to its kitchen. Nobody has to walk through a closet, a washroom or an armoury to get home any more, unless there is no other way. The ship has new doors, so the game starts over'],
   [261, 'Sliding doors', 'A hollow for the fingers in place of a handle that would have hit the wall, on the edge that goes in last'],
   [261, 'Fish tank', 'The round tank in the lounges is now a narrow one in a walnut cabinet, with the same water, weed and fish as the big aquariums'],

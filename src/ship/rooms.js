@@ -58,6 +58,7 @@ import { rail } from './rail.js'
 import { supper, spot } from './supper.js'
 import { BATH } from './bath.js'
 import { DOME } from './dome.js'
+import { reachable } from './access.js'
 import { AQUA, aquawall, fishbowl } from './aqua.js'
 Object.assign(PROPS, { aquawall, fishbowl, recycler, ...LAB })
 import { tunnel, TUBE, collar, fanFrame, fanSwitch } from './tunnels.js'
@@ -172,7 +173,8 @@ export function lampGrid(L, Q, H, share = 1) {
   for (let n = 1; n < 9; n++) for (let m = 1; m <= n; m++) { const e = Math.abs(Math.log(n * m / Math.max(1, want))) + (share < 1 ? .2 : .5) * Math.abs(Math.log(L / n / (Q / m))); if (e < d - 1e-6) { d = e; best = [n, m] } } return best
 }
 const NODDERS = ['office', 'quarters', 'lounge', 'lab', 'library', 'control', 'galley', 'server', 'clockroom', 'phones', 'diner', 'mall', 'modelroom']
-export function buildRoom(room, density = 1, live = false, low = density < .6) { // live: the player has restored power to this section
+export function buildRoom(room, density = 1, live = false, low = density < .6) { return reachable(room, raise(room, density, live, low), i => raise(room, density, live, low, i)) }
+function raise(room, density, live, low, leave = -1) { // leave: this piece of furniture stays out, because it shut something off (access.js). // live: the player has restored power to this section
   const raw = live, home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
   const isLift = room.type === 'lift', isTram = room.type === 'tram'; if (isLift || isTram) live = true // a cab looks the same on every deck
   const r = new Rng(room.seed), g = new Geo(r).fragile(); g.low = low; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
@@ -251,6 +253,7 @@ export function buildRoom(room, density = 1, live = false, low = density < .6) {
   const runLate = () => { const was = [c.r, g.rng]; late.forEach((f, i) => { c.r = g.rng = new Rng(hash(room.seed, 232, i)); f() }); if (!corr) pinUp(); [c.r, g.rng] = was }
   const pinUp = () => { const was = [c.r, g.rng]; c.r = g.rng = new Rng(hash(room.seed, 235)); posters.forEach(f => f()); [c.r, g.rng] = was }, along = [] // along: what stands against a corridor's walls. Posters come after it, and never behind it
   // Draws something against a wall. If it ends up in something else it is moved along the wall until it is clear, and taken away again if there is no room for it
+  const stood = []
   const move3 = (p, x, z) => { p[0] += x; p[2] += z }
   const fronts = []; let front = null // fronts: floor that has to stay free, because somebody must be able to stand there (c.front)
   if (room.type === 'medbay' && Math.min(W, D) >= 8 && !room.den && !room.nest && !room.sealed) { const X = W >= D, A = (X ? W : D) / 2 - 2.3, q = (A > 2.5 ? Math.min(A - .75, 3.6) : A - .1) + .66, a = X ? q : 1.85, b = X ? 1.85 : q; fronts.push([W / 2 - a, .1, D / 2 - b, W / 2 + a, 2, D / 2 + b]) } // the row of beds in the middle: couches along the walls must leave a way past its ends
@@ -262,8 +265,8 @@ export function buildRoom(room, density = 1, live = false, low = density < .6) {
     draw(u); if (front) front.u = u; const e = C.length; let t0 = 1e9, t1 = -1e9; for (let i = n10; i < e; i += 6) for (const [x, z] of [[C[i], C[i + 2]], [C[i + 3], C[i + 5]]]) { const t = (x - ox) * dx + (z - oz) * dz; t0 = Math.min(t0, t); t1 = Math.max(t1, t) }
     const holes = HUNG.has(slot[2]) ? tears.map(o => [(o.p[0] - ox) * dx + (o.p[2] - oz) * dz, Math.abs((o.p[2] - oz) * dx - (o.p[0] - ox) * dz), o.w / 2]).filter(o => o[1] < .6) : [] // torn spots in this wall: also where it is moved to
     const bad = (q, m) => { if (holes.some(o => t0 + q < o[0] + o[2] && t1 + q > o[0] - o[2])) return true; for (let i = n10; i < e; i += 6) { const b = [C[i] + dx * q, C[i + 1], C[i + 2] + dz * q, C[i + 3] + dx * q, C[i + 4], C[i + 5] + dz * q]; if (meets(b, m, built, n10) || fronts.some(f => cross(b, f))) return true } if (!front) return false; const b = front.b; return meets([b[0] + dx * q, b[1], b[2] + dz * q, b[3] + dx * q, b[4], b[5] + dz * q], m, built, n10) }
-    if (!bad(0, .06)) return true; let go = null; for (const m of [.06, .13]) for (let k = 1; k < 26 && go === null; k++) { const q = (k >> 1) * .12 * (k & 1 ? 1 : -1); if ((!q || t0 + q > lo - .03 && t1 + q < hi + .03) && !bad(q, m)) go = q }
-    if (go === null) { if (must) return true; L.forEach((a, i) => { a.length = n[i] }); [g.n, g.ni, small, glowBudget.n] = s; return false }
+    const nth = stood.length, out = nth === leave; stood.push([(C[n10] + C[n10 + 3]) / 2 || 0, (C[n10 + 2] + C[n10 + 5]) / 2 || 0, must ? 1 : 0]); if (!out && !bad(0, .06)) return true; let go = null; if (!out) for (const m of [.06, .13]) for (let k = 1; k < 26 && go === null; k++) { const q = (k >> 1) * .12 * (k & 1 ? 1 : -1); if ((!q || t0 + q > lo - .03 && t1 + q < hi + .03) && !bad(q, m)) go = q }
+    if (go === null) { if (must && !out) return true; L.forEach((a, i) => { a.length = n[i] }); [g.n, g.ni, small, glowBudget.n] = s; return false }
     const x = go * dx, z = go * dz; slot[1] += go; for (let i = s[0]; i < g.n; i++) { g.pos[i * 3] += x; g.pos[i * 3 + 2] += z } for (let i = n10; i < e; i += 6) { C[i] += x; C[i + 3] += x; C[i + 2] += z; C[i + 5] += z } for (let i = n[11]; i < S.length; i += 10) { S[i] += x; S[i + 3] += x; S[i + 2] += z; S[i + 5] += z }
     for (const [A, k] of [[D, 12], [Q, 13]]) for (let i = n[k]; i < A.length; i += 5) { A[i] += x; A[i + 1] += z }
     const seen = new Set(), m = p => { if (p && typeof p[0] === 'number' && !seen.has(p)) { seen.add(p); move3(p, x, z) } }
@@ -707,6 +710,6 @@ export function buildRoom(room, density = 1, live = false, low = density < .6) {
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    const frag = g.shards(); return { prints, ribs: g.ribs, frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, drips: c.drips, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
+    const frag = g.shards(); return { stood, prints, ribs: g.ribs, frag, parts, crates, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, drips: c.drips, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
   }
 }

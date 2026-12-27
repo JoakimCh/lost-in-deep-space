@@ -48,7 +48,7 @@ export class Geo {
     this.col = new Uint8Array(this.cap * 4); this.mat = new Uint8Array(this.cap * 4); this.idx = new Uint32Array(this.icap); this.col32 = new Uint32Array(this.col.buffer); this.mat32 = new Uint32Array(this.mat.buffer)
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] // columns x,y,z,t
     this.stack = []; this.set(M.STEEL)
-    this.solids = []; this.colliders = []; this.solid = true; this.collide = false; this.disc = []; this.sq = [] // upright round things and boxes drawn: rounds() finds out from them which colliders are really cylinders
+    this.solids = []; this.colliders = []; this.solid = true; this.collide = false; this.worn = []; this.disc = []; this.sq = [] // upright round things and boxes drawn: rounds() finds out from them which colliders are really cylinders
     this.kr = this.kg = 1; this.kd = .5; this.dirt = 48 // condition of the place: scales rust and growth; dirt goes into normal.w (negative: flesh)
   }
   set(layer, tint = [1, 1, 1], o = {}) {
@@ -107,6 +107,19 @@ export class Geo {
     const i = this.v(a, n, uvs[0], uvs[1]); this.v(b, n, uvs[2], uvs[3]); this.v(c, n, uvs[4], uvs[5]); this.v(d, n, uvs[6], uvs[7])
     const i0 = this.ni; this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3); return Math.max(U, W) > FAR && Math.min(U, W) > .4 && this.k[0] !== M.WATER && this.k[0] !== M.SIGN && this.k[0] !== M.PAPER ? this.long(i0) : this
   }
+  // Paint and bare steel wear in one piece: a face (first corner a, up to b, k corners apart) that lies on another of the same material, or right above or below it, goes on with its chips.
+  // Side by side with a groove between is another plate, or the same damage would come back every two metres along a wall
+  carry(a, b, k) {
+    const P = this.pos, U = this.uv, N = this.nor, L = this.k[0], ax = [0, 1, 2].find(i => Math.abs(N[a * 4 + i]) > 122); if (ax === undefined) return
+    const u = ax === 0 ? 2 : 0, w = ax === 1 ? 2 : 1, c = a + 2 * k, u0 = Math.min(P[a * 3 + u], P[c * 3 + u]), u1 = Math.max(P[a * 3 + u], P[c * 3 + u]), w0 = Math.min(P[a * 3 + w], P[c * 3 + w]), w1 = Math.max(P[a * 3 + w], P[c * 3 + w]); if (u1 - u0 < .04 || w1 - w0 < .03) return
+    const s = N[a * 4 + ax] > 0, at = P[a * 3 + ax], F = this.worn; for (let i = F.length - 1; i >= 0; i--) {
+      const f = F[i]; if (f.L !== L || f.ax !== ax || f.s !== s || Math.abs(f.at - at) > .025) continue; const x = Math.min(u1, f.u1) - Math.max(u0, f.u0), y = Math.min(w1, f.w1) - Math.max(w0, f.w0); if (x < .04 || y < (ax === 1 ? .04 : -.03)) continue
+      for (let j = a; j < b; j++) { const p = P[j * 3 + u] - f.u0, q = P[j * 3 + w] - f.w0; for (let t = 0; t < 2; t++) U[j * 2 + t] = f.m[t] + f.m[2 + t] * p + f.m[4 + t] * q } break
+    }
+    const B = a + k, D = a + 3 * k, d = (i, q) => P[i * 3 + q] - P[a * 3 + q], h = (i, t) => U[i * 2 + t] - U[a * 2 + t], det = d(B, u) * d(D, w) - d(B, w) * d(D, u); if (Math.abs(det) < 1e-6) return
+    const m = [0, 0, 0, 0, 0, 0]; for (let t = 0; t < 2; t++) { m[2 + t] = (h(B, t) * d(D, w) - h(D, t) * d(B, w)) / det; m[4 + t] = (h(D, t) * d(B, u) - h(B, t) * d(D, u)) / det; m[t] = U[a * 2 + t] + m[2 + t] * (u0 - P[a * 3 + u]) + m[4 + t] * (w0 - P[a * 3 + w]) }
+    F.push({ L, ax, s, at, u0, u1, w0, w1, m }); if (F.length > 80) F.splice(0, 40)
+  }
   aabb(x, y, z, sx, sy, sz) { // transformed bounds of a centred box
     const c = this.pt([x, y, z]), m = this.m, e = [0, 1, 2].map(i => (Math.abs(m[i]) * sx + Math.abs(m[3 + i]) * sy + Math.abs(m[6 + i]) * sz) / 2)
     return [c[0] - e[0], c[1] - e[1], c[2] - e[2], c[0] + e[0], c[1] + e[1], c[2] + e[2]]
@@ -145,6 +158,7 @@ export class Geo {
         }
         id.push(this.v([c0[0] + p[0], c0[1] + p[1], c0[2] + p[2]], n, tu, tv))
       }
+      if (this.k[0] < 2) this.carry(id[0], this.n, 1)
       const q = (a, b2, c, d) => { if (s > 0) { this.tri(a, b2, c); this.tri(a, c, d) } else { this.tri(a, c, b2); this.tri(a, d, c) } }
       q(id[0], id[1], id[2], id[3])
       if (!flat) for (let k = 0; k < 4; k++) q(id[4 + k], id[4 + (k + 1) % 4], id[(k + 1) % 4], id[k])
@@ -158,7 +172,7 @@ export class Geo {
     if (zb !== undefined) this.mark((x0 + x1) / 2, (y0 + y1) / 2, (z + zb) / 2, x1 - x0, y1 - y0, z - zb); const o = this.rng ? this.rng.f() * 7 : 0, i0 = this.ni, m = c ? this.low > 1 ? 2 : this.low ? 3 : 5 : 1, P = []
     f = Math.min(f, (x1 - x0) / 4, (y1 - y0) / 4); for (const [X, Y, sx, sy, a] of [[x0, y0, -1, -1, Math.PI], [x1, y0, 1, -1, Math.PI * 1.5], [x1, y1, 1, 1, 0], [x0, y1, -1, 1, Math.PI / 2]]) for (let j = 0; j < m; j++) { const t = a + (c ? j / (m - 1) * Math.PI / 2 : 0), dx = c ? Math.cos(t) : sx, dy = c ? Math.sin(t) : sy; P.push([X - sx * c, Y - sy * c, dx, dy]) }
     const N = P.length, ring = (r, Z, t, nz) => P.map(([X, Y, dx, dy]) => { const x = X + dx * (c - r), y = Y + dy * (c - r); return this.v([x, y, Z], V.norm([dx * t, dy * t, nz]), x + o, y + o * 1.7) })
-    const inn = ring(f, z, 0, 1), out = ring(0, zo, .7, 1); for (const i of out) for (let q = 0; q < 3; q++) this.col[i * 4 + q] *= k
+    const inn = ring(f, z, 0, 1), out = ring(0, zo, .7, 1); if (this.k[0] < 2) this.carry(inn[0], this.n, m); for (const i of out) for (let q = 0; q < 3; q++) this.col[i * 4 + q] *= k
     for (let i = 1; i < N - 1; i++) this.tri(inn[0], inn[i], inn[i + 1]); for (let i = 0; i < N; i++) { const j = (i + 1) % N; this.tri(out[i], out[j], inn[j]); this.tri(out[i], inn[j], inn[i]) }
     if (zb !== undefined) for (let i = 0; i < N; i++) { const [a, b] = [P[i], P[(i + 1) % N]], n = V.norm([b[1] - a[1], a[0] - b[0], 0]), q = [[a, zb], [b, zb], [b, zo], [a, zo]].map(([p, Z]) => this.v([p[0] + p[2] * c, p[1] + p[3] * c, Z], n, p[0] + p[1] + o, Z + o)); this.tri(q[0], q[1], q[2]); this.tri(q[0], q[2], q[3]) }
     return x1 - x0 > FAR || y1 - y0 > FAR ? this.long(i0) : this
