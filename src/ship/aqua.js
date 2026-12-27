@@ -34,7 +34,7 @@ function dry(g, x, z, hx, hz, sides) {
 }
 export const AQUA = {
   aquarium(k) { // one long tank down the middle, from hip to over his head, and seats to look at it from
-    const { c, g, W, D, H, T, room } = k, r = new Rng(hash(room.seed, 222)), along = W >= D, L = along ? W : D, Q = along ? D : W, on = c.lampState(.88) ? 1 : 0, ix = Math.max(2, Math.min(11, Math.floor((L / 2 - T - 1.9 - .5) / .25))), iz = Math.max(0, Math.min(4, Math.floor((Q / 2 - T - 1.75 - .3) / .2)))
+    const { c, g, W, D, H, T, room } = k, r = new Rng(hash(room.seed, 222)), along = W >= D, L = along ? W : D, Q = along ? D : W, on = c.lampState(.88) && !c.spilt ? 1 : 0, ix = Math.max(2, Math.min(11, Math.floor((L / 2 - T - 1.9 - .5) / .25))), iz = Math.max(0, Math.min(4, Math.floor((Q / 2 - T - 1.75 - .3) / .2)))
     g.push().move(W / 2, 0, D / 2); if (!along) g.rotY(Math.PI / 2); const [hx, hz] = glass(g, 0, 0, ix, iz, on), E = { ...O, ex: 4 }
     g.set(CERAMIC, SHELL, E).slab(-hx - .09, 0, -hz - .09, hx + .09, .12, hz + .09, .02).slab(-hx - .05, .12, -hz - .05, hx + .05, Y0 - .05, hz + .05, .03).slab(-hx - .11, Y0 - .06, -hz - .11, hx + .11, Y0, hz + .11, .025).slab(-hx - .11, Y1, -hz - .11, hx + .11, Y1 + .09, hz + .11, .03).slab(-hx - .04, Y1 + .08, -hz - .04, hx + .04, H, hz + .04, .03); g.hit(0, 1.2, 0, hx * 2 + .16, 2.4, hz * 2 + .16)
     g.solid = false; g.set(STEEL, [.5, .52, .52], NEAT); for (const a of [-1, 1]) for (const b of [-1, 1]) g.slab(a * hx - .014, Y0, b * hz - .014, a * hx + .014, Y1, b * hz + .014, .003)
@@ -45,12 +45,12 @@ export const AQUA = {
   }
 }
 export function aquawall(c) { // a smaller one in its cabinet, against a wall
-  const { g } = c, r = new Rng(hash(c.seed, 223)), on = c.lampState(.75) ? 1 : 0, ix = 2, z = .36, E = { ...O, ex: 4 }; const [hx, hz] = glass(g, 0, z, ix, 0, on, 'flr')
+  const { g } = c, r = new Rng(hash(c.seed, 223)), on = c.lampState(.75) && !c.spilt ? 1 : 0, ix = 2, z = .36, E = { ...O, ex: 4 }; const [hx, hz] = glass(g, 0, z, ix, 0, on, 'flr')
   g.set(CERAMIC, SHELL, E).slab(-hx - .06, 0, .02, hx + .06, Y0, z + hz + .04, .035).slab(-hx - .06, Y1, .02, hx + .06, Y1 + .16, z + hz + .04, .035); g.hit(0, 1.2, .35, hx * 2 + .12, 2.4, .7); g.solid = false; g.set(STEEL, [.5, .52, .52], NEAT); for (const s of [-1, 1]) { g.slab(s * hx - .012, Y0, z + hz - .012, s * hx + .012, Y1, z + hz + .012, .003); const x = s * hx * .5; g.set(CERAMIC, [.8, .8, .77], E).slab(x - hx * .47, .08, z + hz + .04, x + hx * .47, Y0 - .06, z + hz + .052, .006); g.set(STEEL, [.5, .52, .52], NEAT) }
   g.set(LAMP, on ? [.5, .95, 1] : [.08, .09, .09], { rust: 0, grow: 0, ex: on }).slab(-hx, Y1 - .012, z + hz + .01, hx, Y1, z + hz + .03, 0); g.solid = true; if (on) c.lamp([0, 1.4, z + hz + .4], [.24, .9, 1.02], 1, 5.5); c.use('look', [0, 1.45, z + hz], { what: on ? 'aquarium' : 'aquadead', label: 'The fish' }); r.f()
 }
 export function fishbowl(c) { // the one somebody brought from home: a narrow tank in a walnut cabinet, the same water as the big ones
-  const { g } = c, on = c.lampState(.75) ? 1 : 0, z = .38, W = [.62, .36, .2], P = { rust: 0, grow: .2 }, B = [2, 1.5, .62]; const [hx, hz] = glass(g, 0, z, 0, 0, on, 'flr'), Z = z + hz, a = hx + .035
+  const { g } = c, on = c.lampState(.75) && !c.spilt ? 1 : 0, z = .38, W = [.62, .36, .2], P = { rust: 0, grow: .2 }, B = [2, 1.5, .62]; const [hx, hz] = glass(g, 0, z, 0, 0, on, 'flr'), Z = z + hz, a = hx + .035
   g.set(TIMBER, W, P).slab(-a, .07, .04, a, Y0 - .04, Z + .03, .008).slab(-a - .025, Y0 - .045, .03, a + .025, Y0, Z + .055, .01).slab(-a - .025, Y1, .03, a + .025, Y1 + .03, Z + .055, .008).slab(-a, Y1 + .03, .04, a, Y1 + .15, Z + .03, .012); g.hit(0, 1.2, .37, a * 2, 2.4, .7); g.solid = false
   g.set(TIMBER, W.map(v => v * .5), P).slab(-a + .04, 0, .06, a - .04, .08, Z - .02, .003); for (const s of [-1, 1]) { g.set(TIMBER, W.map(v => v * 1.1), P).slab(s * a / 2 - a / 2 + .02, .1, Z + .028, s * a / 2 + a / 2 - .02, Y0 - .07, Z + .042, .006); g.set(STEEL, B, { rust: 0, grow: 0 }).cyl([s * .045, .34, Z + .04], [s * .045, .34, Z + .062], .008, .013, 12); g.set(TIMBER, W, P).slab(s * (hx + .012) - .014, Y0, Z - .016, s * (hx + .012) + .014, Y1, Z + .014, .004) } // two doors, and a post at each corner
   g.set(LAMP, on ? [.5, .95, 1] : [.5, .5, .46], { rust: 0, grow: 0, ex: on }).slab(-hx + .03, Y1 - .012, Z + .016, hx - .03, Y1, Z + .034, 0); g.solid = true; if (on) c.lamp([0, 1.4, Z + .4], [.2, .75, .85], 1, 5); c.use('look', [0, 1.4, Z], { what: on ? 'bowl' : 'aquadead', label: 'Fish tank', f: [0, 0, -1] })

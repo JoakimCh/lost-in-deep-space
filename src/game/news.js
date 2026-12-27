@@ -1,5 +1,12 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [273, 'New weapons in the hand', 'All of them redrawn with worn edges, screws and grips. The service pistol has its barrel where it belongs, and the crowbar is a real six-sided bar with chipped paint'],
+  [273, 'Out of ammo', 'Two or three dead clicks, then he takes the next gun that has bullets, and in the end the crowbar. Hold aim with empty hands and he draws the best one with at least ten bullets'],
+  [273, 'Reloading', 'The left hand does the work now. Sometimes it goes smoothly, sometimes he fumbles, more often when he is cold, hurt or drunk. Guns are cocked when they were empty'],
+  [273, 'Louder guns', 'Each has its own bang, and the crowbar has three different blows'],
+  [273, 'Everything leaves a mark', 'Bullet holes and scrapes that suit what was hit: sparks from metal only, dust from tiles, splinters from wood, soil and water jump'],
+  [273, 'More glass breaks', 'Pod lids, fish tanks and laboratory glass. With the muzzle against a pane he knocks it out with the gun first, then shoots'],
+  [273, 'Shoot a pipe', 'Not every bullet goes in, and not every pipe has anything in it. Those that do blow steam until they are empty, and then never again'],
   [272, 'Fighting on a phone', 'Turn with one finger, and a second one above the stick fires or swings for as long as you hold it. Hold the weapon button to aim. The fire and aim buttons are gone'],
   [272, 'Jump and crouch on a phone', 'One button in the corner: tap to jump, hold to crouch, tap to stand up'],
   [272, 'The crowbar', 'He takes it in when he stands close to something, and a blow stops at what it hits'],

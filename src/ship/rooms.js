@@ -175,7 +175,8 @@ export function lampGrid(L, Q, H, share = 1) {
 const NODDERS = ['office', 'quarters', 'lounge', 'lab', 'library', 'control', 'galley', 'server', 'clockroom', 'phones', 'diner', 'mall', 'modelroom']
 export function buildRoom(room, density = 1, live = false, low = density < .6) { return reachable(room, raise(room, density, live, low), i => raise(room, density, live, low, i)) }
 function raise(room, density, live, low, leave = -1) { // leave: this piece of furniture stays out, because it shut something off (access.js). // live: the player has restored power to this section
-  const raw = live, home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
+  const raw = live, spilt = typeof live === 'string' && live.startsWith('x:'); if (spilt) { live = live.slice(2); live = live === 'true' ? true : live === 'false' ? false : live } // spilt: he broke the fish tank
+  const home = typeof live === 'string' ? live.split(':').slice(1).map(Number) : null; live = !!live // a string: the cabin he lives in, and what he has collected
   const isLift = room.type === 'lift', isTram = room.type === 'tram'; if (isLift || isTram) live = true // a cab looks the same on every deck
   const r = new Rng(room.seed), g = new Geo(r).fragile(); g.low = low; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const st = STYLE[room.den ? 'den' : room.type], mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1, bare = room.type === 'core' // bare: nobody ever ran a pipe or hung a cable here
@@ -189,7 +190,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = lin ? (r.f(), r.f(), lin.tint) : room.type === 'hearth' ? [.78, .46, .28] : room.type === 'freezer' ? [1.05, 1.15, 1.22] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
-    g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start && (hisBay(room) ? 2 : 1), live, airs: [], drips: [], balls: [], type: room.type, seed: room.seed,
+    g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start && (hisBay(room) ? 2 : 1), live, spilt, airs: [], tubes: [], drips: [], balls: [], type: room.type, seed: room.seed,
     lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit * OPT.light / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { const q = { t, p: g.pt(p), n: uses.length, ...data }; if (data.f) { const a = g.pt([0, 0, 0]), b = g.pt(data.f); q.face = Math.atan2(a[0] - b[0], a[2] - b[2]) } uses.push(q) }, // f: which way somebody sitting here looks
@@ -261,7 +262,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     front = null; const ok = place(slot, draw, must); if (ok && front) { const go = slot[1] - front.u, a = frames[slot[0]][2], x = go * Math.cos(a), z = -go * Math.sin(a), b = front.b; fronts.push([b[0] + x, b[1], b[2] + z, b[3] + x, b[4], b[5] + z]) } return ok
   }
   function place(slot, draw, must) {
-    const [side, u, , [lo, hi]] = slot, C = g.colliders, S = g.solids, D = g.disc, Q = g.sq, L = [uses, surfs, lamps, parts, crates, turns, pots, stash, c.airs, c.balls, C, S, D, Q, g.frag || []], n = L.map(a => a.length), s = [g.n, g.ni, small, glowBudget.n], [ox, oz, a] = frames[side], dx = Math.cos(a), dz = -Math.sin(a), n10 = n[10]
+    const [side, u, , [lo, hi]] = slot, C = g.colliders, S = g.solids, D = g.disc, Q = g.sq, L = [uses, surfs, lamps, parts, crates, turns, pots, stash, c.airs, c.balls, C, S, D, Q, g.frag || [], c.tubes], n = L.map(a => a.length), s = [g.n, g.ni, small, glowBudget.n], [ox, oz, a] = frames[side], dx = Math.cos(a), dz = -Math.sin(a), n10 = n[10]
     draw(u); if (front) front.u = u; const e = C.length; let t0 = 1e9, t1 = -1e9; for (let i = n10; i < e; i += 6) for (const [x, z] of [[C[i], C[i + 2]], [C[i + 3], C[i + 5]]]) { const t = (x - ox) * dx + (z - oz) * dz; t0 = Math.min(t0, t); t1 = Math.max(t1, t) }
     const holes = HUNG.has(slot[2]) ? tears.map(o => [(o.p[0] - ox) * dx + (o.p[2] - oz) * dz, Math.abs((o.p[2] - oz) * dx - (o.p[0] - ox) * dz), o.w / 2]).filter(o => o[1] < .6) : [] // torn spots in this wall: also where it is moved to
     const bad = (q, m) => { if (holes.some(o => t0 + q < o[0] + o[2] && t1 + q > o[0] - o[2])) return true; for (let i = n10; i < e; i += 6) { const b = [C[i] + dx * q, C[i + 1], C[i + 2] + dz * q, C[i + 3] + dx * q, C[i + 4], C[i + 5] + dz * q]; if (meets(b, m, built, n10) || fronts.some(f => cross(b, f))) return true } if (!front) return false; const b = front.b; return meets([b[0] + dx * q, b[1], b[2] + dz * q, b[3] + dx * q, b[4], b[5] + dz * q], m, built, n10) }
@@ -270,7 +271,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     const x = go * dx, z = go * dz; slot[1] += go; for (let i = s[0]; i < g.n; i++) { g.pos[i * 3] += x; g.pos[i * 3 + 2] += z } for (let i = n10; i < e; i += 6) { C[i] += x; C[i + 3] += x; C[i + 2] += z; C[i + 5] += z } for (let i = n[11]; i < S.length; i += 10) { S[i] += x; S[i + 3] += x; S[i + 2] += z; S[i + 5] += z }
     for (const [A, k] of [[D, 12], [Q, 13]]) for (let i = n[k]; i < A.length; i += 5) { A[i] += x; A[i + 1] += z }
     const seen = new Set(), m = p => { if (p && typeof p[0] === 'number' && !seen.has(p)) { seen.add(p); move3(p, x, z) } }
-    for (const o of uses.slice(n[0])) m(o.p); surfs.slice(n[1]).forEach(m); lamps.slice(n[2]).forEach(m); for (const o of parts.slice(n[3])) { m(o.p); m(o.at); o.glow && m(o.glow[0]) } for (const o of crates.slice(n[4])) m(o.p); for (const o of turns.slice(n[5])) m(o[4]); pots.slice(n[6]).forEach(m); for (const o of stash.slice(n[7])) m(o[0]); for (const o of c.airs.slice(n[8])) m(o.p); for (const o of c.balls.slice(n[9])) m(o.p)
+    for (const o of uses.slice(n[0])) m(o.p); surfs.slice(n[1]).forEach(m); lamps.slice(n[2]).forEach(m); for (const o of parts.slice(n[3])) { m(o.p); m(o.at); o.glow && m(o.glow[0]) } for (const o of crates.slice(n[4])) m(o.p); for (const o of turns.slice(n[5])) m(o[4]); pots.slice(n[6]).forEach(m); for (const o of stash.slice(n[7])) m(o[0]); for (const o of c.airs.slice(n[8])) m(o.p); for (const o of c.balls.slice(n[9])) m(o.p); for (const o of c.tubes.slice(n[15])) { m(o.a); m(o.b) }
     return true
   }
 
@@ -716,6 +717,6 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    const frag = g.shards(); return { stood, prints, ribs: g.ribs, frag, parts, crates, panes, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, drips: c.drips, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
+    const frag = g.shards(); return { stood, prints, ribs: g.ribs, frag, parts, crates, panes, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, tubes: c.tubes, drips: c.drips, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
   }
 }

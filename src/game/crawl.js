@@ -5,9 +5,10 @@ import { M } from '../ship/geo.js'
 const TAU = Math.PI * 2, LIFT = .012, BUDGET = [3, 5, 10, 14], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
 const unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], along = (h, n) => unit(add(h, n, -dot(h, n)))
 const SOFT = new Set([M.LEAF, M.WATER, M.GLOW, M.FUR]) // nothing to hold on to
+const THIN = new Set([M.LEAF, M.FUR])
 
 // The nearest drawn triangle along a short line, in the room's own coordinates: [distance, normal towards where the line came from, material]
-export function touch(d, o, r, max) {
+export function touch(d, o, r, max, all) { // all: light, liquid and glass count too
   const g = d.mesh?.geometry; if (!g?.index) return null; const P = g.attributes.position.array, I = g.index.array, T = g.attributes.mat, W = T?.itemSize, B = d.mesh.boxes, F = d.mesh.fine; let best = max, hit = -1
   const ox = o[0], oy = o[1], oz = o[2], rx = r[0], ry = r[1], rz = r[2]; let lx, ly, lz, hx, hy, hz; const span = () => { const ex = ox + rx * best, ey = oy + ry * best, ez = oz + rz * best; lx = Math.min(ox, ex); hx = Math.max(ox, ex); ly = Math.min(oy, ey); hy = Math.max(oy, ey); lz = Math.min(oz, ez); hz = Math.max(oz, ez) }; span()
   for (let b = 0; b < B.length; b += 6) {
@@ -17,7 +18,7 @@ export function touch(d, o, r, max) {
       for (let i = c * 16, e = Math.min(I.length, i + 96); i < e; i += 3) { // Möller and Trumbore
         const a = I[i] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], q = I[i + 1] * 3, s = I[i + 2] * 3, ux = P[q] - ax, uy = P[q + 1] - ay, uz = P[q + 2] - az, vx = P[s] - ax, vy = P[s + 1] - ay, vz = P[s + 2] - az
         const jx = ry * vz - rz * vy, jy = rz * vx - rx * vz, jz = rx * vy - ry * vx, det = ux * jx + uy * jy + uz * jz; if (det < 1e-10) continue; /* edge on, or its back, which is never drawn */ const f = 1 / det, sx = ox - ax, sy = oy - ay, sz = oz - az, u = f * (sx * jx + sy * jy + sz * jz); if (u < 0 || u > 1) continue
-        const kx = sy * uz - sz * uy, ky = sz * ux - sx * uz, kz = sx * uy - sy * ux, v = f * (rx * kx + ry * ky + rz * kz); if (v < 0 || u + v > 1) continue; const t = f * (vx * kx + vy * ky + vz * kz); if (t > 1e-5 && t < best && !(T && SOFT.has(Math.round(T.array[I[i] * W])))) { best = t; hit = i; span() }
+        const kx = sy * uz - sz * uy, ky = sz * ux - sx * uz, kz = sx * uy - sy * ux, v = f * (rx * kx + ry * ky + rz * kz); if (v < 0 || u + v > 1) continue; const t = f * (vx * kx + vy * ky + vz * kz); if (t > 1e-5 && t < best && !(T && (all ? THIN : SOFT).has(Math.round(T.array[I[i] * W])))) { best = t; hit = i; span() }
       }
     }
   }

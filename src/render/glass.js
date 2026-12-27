@@ -18,7 +18,7 @@ const CLEAR = `fn clear(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u: vec2
     let l0 = gl(m); let l1 = gl(m + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r2 = l1.w * l1.w; if (d2 > r2) { continue; } let w = 1. - d2 * d2 / (r2 * r2); let e = l1.rgb * l0.w * hi.w * w * w / (d2 + .12); let L = d * inverseSqrt(d2);
     E += e * (.35 + .65 * abs(dot(N, L))); let g = max(dot(R, L), 0.); S += e * (pow(g, 500.) * 7. + pow(g, 40.) * .25) * (.3 + fr); }
   let fp = gl(1); if (fp.w > 0.) { let d = fp.xyz - wp; let d2 = dot(d, d); let L = d * inverseSqrt(d2); let a = smoothstep(.8, .97, dot(-L, gl(2).xyz)); let e = vec3f(1., .93, .8) * fp.w * a / (d2 + 2.6); E += e * (.35 + .65 * abs(dot(N, L))); S += e * pow(max(dot(R, L), 0.), 300.) * 2.; }
-  let o = E * (hue * film * (.4 + .25 * dirt + 1.1 * edge) + fr * .1) + S; return vec4f(o / (1. + max(o.r, max(o.g, o.b))), clamp(film * (.55 + .4 * dirt) + fr * .4, 0., .92));
+  let o = E * (hue * film * (.4 + .25 * dirt + 1.1 * edge) + fr * .1) + S; let sq = o / (1. + max(o.r, max(o.g, o.b))); return vec4f(sq, max(clamp(film * (.55 + .4 * dirt) + fr * .4, 0., .92), (max(sq.r, max(sq.g, sq.b)) - .3) / .7)); // a bright spot covers what is behind it: the picture cannot store more than 1
 }`
 export function glassMat(R) {
   if (R.glass) return R.glass; const m = R.glass = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(CLEAR, R.kit.inc)({ state0: R.kit.state0, wp: positionWorld, n0: normalWorld, cam: cameraPosition, u: uv(), at: positionWorld.add(R.kit.O) })

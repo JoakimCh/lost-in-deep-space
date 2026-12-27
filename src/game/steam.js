@@ -1,11 +1,26 @@
 // Steam from a burst pipe (built by ship/steam.js). The nearest jet is drawn by the fog itself (gl(125) and gl(126) in lightfield.js), so lamps shine into it.
 // Its handwheel turns it off and on again, kept in save.steam. Turning it mends nothing.
 import { coldRoom } from '../ship/plan.js'
+import { hashf } from '../ship/core.js'
+const DAMP = { utility: .6, engine: .6, engineroom: .6, laundry: .6, shower: .5, washroom: .4, shaftroom: .5, kitchen: .4, hydro: .4, corridor: .3, workshop: .3 }, PIERCE = { mp7: .6, colt: .42, beretta: .32, mac: .24 } // how many lines still have steam in them; how often a bullet that hits squarely goes in
 const BREATH = .035
 export class Steam {
-  constructor(game) { Object.assign(this, { g: game, k: 0, at: null, snd: 0 }) }
+  constructor(game) { Object.assign(this, { g: game, k: 0, at: null, snd: 0, holes: [] }) }
+  // The pipe a bullet has hit, if it was one: p in the ship, d the room
+  tube(d, p) {
+    let best = null, bd = .03; for (const o of d.tubes || []) { const q = p.map((v, i) => v - d.org[i] - o.a[i]), l = o.b.map((v, i) => v - o.a[i]), L = l[0] ** 2 + l[1] ** 2 + l[2] ** 2 || 1, t = Math.max(0, Math.min(1, (q[0] * l[0] + q[1] * l[1] + q[2] * l[2]) / L)), e = Math.abs(Math.hypot(...q.map((v, i) => v - l[i] * t)) - o.r * 1.1); if (e < Math.min(bd, o.r * .5 + .004)) { bd = e; best = o } }
+    return best
+  }
+  // Did it go in? Seldom with a pistol, never at a flat angle. Only some lines hold steam, and what is in one comes out once: it is written down as empty at once, so it stays empty when he comes back.
+  pierce(d, o, p, n, v, gun) {
+    const s = this.g.save, square = Math.abs(n[0] * v[0] + n[1] * v[1] + n[2] * v[2]); if (square < .5 || o.r < .018 || Math.random() > PIERCE[gun] * (.5 + square * .5) * (o.r > .1 ? .7 : 1)) return false
+    const id = d.id, S = (s.spent ||= {})[id] ||= [], line = this.holes.find(h => h.d === d && h.o.i === o.i)?.line; if (!line && (S.includes(o.i) || s.ship.heat < 25 || hashf(d.room.seed, 391, o.i) > (DAMP[d.room.type] ?? .22))) { if (!S.length) delete s.spent[id]; return true }
+    const V = Math.min(34, 7 + o.r * 190) * (.7 + hashf(d.room.seed, 392, o.i) * .6), L = line || { left: V, all: V }; if (!line) S.push(o.i); if (L.left <= 0) return true
+    const h = { d, o, line: L, w: p.map((q, i) => q + n[i] * .012), n: [n[0], n[1] + .08, n[2]], k: .01 }; this.holes.push(h); this.at = h; this.k = 1; this.snd = 0; const A = this.g.audio; A.noise(h.w, .5, .5, 2600, .5, 'bandpass', .5, .002, 4200); if (!s.felt.pierced) { s.felt.pierced = 1; this.g.ui.say('Steam. There was still pressure in that one.', 5) } return true
+  }
   update(dt) {
     const g = this.g, w = g.w, P = g.pl.p, s = g.save, R = g.R; let best = null, bd = 15
+    if (this.holes.length) { this.holes = this.holes.filter(h => w.rooms.get(h.d.id) === h.d && h.line.left > 0); if (!g.paused) for (const h of this.holes) { h.line.left -= dt; const f = Math.max(0, h.line.left / h.line.all); h.k = .62 * Math.min(1, f * 1.25) ** .8 * (f < .25 ? .75 + .25 * Math.sin(R.time * 23) * Math.sin(R.time * 9.1) : 1); const q = Math.hypot(h.w[0] - P[0], (h.w[1] - P[1] - 1) * 2, h.w[2] - P[2]) - (h.d.id === w.cur?.id ? 4 : 0); if (q < bd && (w.visible.has(h.d.id) || h.d.id === w.cur?.id)) { bd = q; best = h } } else if (this.at?.line) best = this.at } // the pressure falls, and near the end it coughs
     for (const d of w.rooms.values()) for (const a of d.airs) if (a.t === 'steam') { a.w ||= a.p.map((v, i) => v + d.org[i]); a.k ??= s.steam?.[d.id] ? 0 : 1; const live = g.parts.live.get(d.id + ':' + a.part), to = s.steam?.[d.id] ? live ? 1 - live.k : 0 : live ? 1 - live.k : 1; a.k += (to - a.k) * Math.min(1, dt * 5); const q = Math.hypot(a.w[0] - P[0], (a.w[1] - P[1] - 1) * 2, a.w[2] - P[2]) - (d.id === w.cur?.id ? 4 : 0); if (q < bd && a.k > .01 && (w.visible.has(d.id) || d.id === w.cur?.id)) { bd = q; best = a } }
     if (best !== this.at) { this.k -= dt * 3; if (this.k <= 0 || !this.at) { this.at = best; this.k = 0 } } else this.k = Math.min(1, this.k + dt * 3)
     const a = this.at, e = R.env; if (!a || this.k <= 0) { e.plume = g.showers.plume || this.breath(dt); return }

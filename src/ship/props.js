@@ -43,7 +43,7 @@ export function pipe(c, pts, r, tint = DARK, layer = STEEL) { // straight runs w
     const a = V.norm(V.sub(pts[i - 1], pts[i])), b = V.norm(V.sub(pts[i + 1], pts[i])), k = r * 2.2
     for (let t = 0; t <= 4; t++) { const u = t / 4; P.push(V.add(pts[i], V.add(V.mul(a, k * (1 - u) * (1 - u)), V.mul(b, k * u * u)))) }
   }
-  P.push(pts[pts.length - 1]); g.tube(P, r, r > .06 ? 12 : 8)
+  P.push(pts[pts.length - 1]); g.tube(P, r, r > .06 ? 12 : 8); if (c.tubes) { const i = c.tubes.length; for (let k = 1; k < pts.length; k++) c.tubes.push({ a: g.pt(pts[k - 1]), b: g.pt(pts[k]), r, i }) } // for bullets (game/steam.js); i: which line it is part of
   for (let i = 0; i < pts.length - 1; i++) {
     const d = V.sub(pts[i + 1], pts[i]), L = V.len(d), n = V.norm(d)
     if (L > 1) for (let s = .5; s < L; s += c.r.r(1.3, 2.4)) {
