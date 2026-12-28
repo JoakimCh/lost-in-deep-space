@@ -177,7 +177,7 @@ export class UI {
   settings(g, done) {
     const o = this.opts, slide = (n, k, lo, hi) => $('label', {}, n, $('input', { type: 'range', min: lo, max: hi, step: .05, value: o[k], oninput: e => { o[k] = +e.target.value } }))
     const snd = $('select', { onchange: () => { g?.store(); o.onSound(snd.value) } }, ...[['simple', 'Simple'], ['full', 'Advanced']].map(([t, n]) => $('option', { value: t, selected: t === o.sound }, n)))
-    this.panel('Settings', $('div', { className: 'set' }, $('h3', {}, 'Sound'), slide('Volume', 'vol', 0, 1.2), $('label', {}, $('span', {}, 'Kind of sound', tag()), snd), $('p', {}, 'Simple is lighter work. Choose it if the sound crackles.'), $('h3', {}, 'Looking around'), slide('Look speed', 'sens', .3, 2.5), ...(fullscreen.ok ? [$('div', { className: 'row' }, fullscreen.button('btn'))] : [])), done)
+    this.panel('Settings', $('div', { className: 'set' }, $('h3', {}, 'Sound'), slide('Volume', 'vol', 0, 1.2), $('label', {}, $('span', {}, 'Kind of sound', tag()), snd), $('p', {}, 'Simple is lighter work. Choose it if the sound crackles.'), $('h3', {}, 'Darkness'), slide('Light in dark rooms', 'dusk', 0, 1.5), $('p', {}, 'How far your eyes open in the dark. All the way down they stay as they are, and only lamps and your flashlight help.'), $('h3', {}, 'Looking around'), slide('Look speed', 'sens', .3, 2.5), ...(fullscreen.ok ? [$('div', { className: 'row' }, fullscreen.button('btn'))] : [])), done)
   }
   thumb() { // where the walking thumb goes, as a small drawing of the screen, with what can be changed about it
     const box = $('div', { className: 'set' }), draw = () => {
