@@ -316,6 +316,8 @@ ${full ? `  if (id == 20) { // signs: enamel, printed letters, some lit from ins
 // The small numbers of the surface shader. h: colours, patterns, dirt; l: what lasts through the lighting. 16 bits each where the chip can (a phone saves a third of its time), 32 where it cannot or `half` is off
 export const SMALL = (h, l) => [['h', h], ['l', l]].map(([k, on]) => { const f = on ? 'f16' : 'f32'; return `alias ${k}f = ${f}; alias ${k}2 = vec2<${f}>; alias ${k}3 = vec3<${f}>; alias ${k}4 = vec4<${f}>;` }).join('\n')
 export const PLAIN = uber(false), FULL = uber(true), BARE = [uber(false, false, true), uber(true, true, true)]
+// For see-through things with a lamp loop of their own (m: where the lamp's numbers begin, lo, hi: its box). The box reaches half a metre past the walls of the lamp's room, for the doorways: there it shines only in front of an opening
+export const OPENING = `var open = 1.; { let e2 = min(wp.xz - lo.xz, hi.xz - wp.xz); if (min(e2.x, e2.y) < .5) { let sn = vec3f(textureDimensions(shade)) / vec3f(1., 1., ${SLOTS}.); let sq = clamp((wp - lo) / (hi.xyz - lo) * sn, vec3f(.5), sn - .5); open = textureSampleLevel(shade, Vs, (sq + vec3f(0., 0., gl(m + 2).w * sn.z)) / vec3f(textureDimensions(shade)), 0.).g; } } if (open < .01) { continue; }`
 export const BRDF = /* wgsl */`
 fn ggx(N: vec3f, V: vec3f, L: vec3f, a: f32, F0: vec3f, nv: f32) -> vec3f {
   let H = normalize(V + L); let nh = max(dot(N, H), 0.); let nl = max(dot(N, L), .001); let a2 = a * a; let d = nh * nh * (a2 - 1.) + 1.; let D = a2 / (3.14159 * d * d + 1e-6);
