@@ -24,13 +24,18 @@ const SCAR = `fn scar(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u: vec2f,
     f = mix(vec3f(1.), vec3f(1.02, .74, .44) * (.6 + .8 * vn2(vec2f(u.x * 34. - s, u.y * 3.))) / tint, raw); f *= 1. - .4 * smoothstep(.1, .0, abs(e - .58)); f = mix(f, vec3f(.015), hole); m = smoothstep(1., .9, r); slope = (st - .5) * .9 * raw; way = vec2f(1., 0.);
   } else if (k < 3.5) { let e = r + (rag - .5) * .35 + (g - .5) * .12; f = mix(mix(vec3f(1.), vec3f(.42, .37, .32), smoothstep(.95, .45, e) * .8), vec3f(.03), smoothstep(.36, .27, e)); m = smoothstep(1., .85, r); slope = -.5 * smoothstep(.8, .4, r) * smoothstep(.3, .4, r);
   } else if (k < 4.5) { let e = r + (rag - .5) * .5; f = vec3f(1. - .72 * smoothstep(.6, .3, e)) * (.8 + .4 * g); m = smoothstep(1., .6, r); slope = 1.1 * smoothstep(.85, .62, e) * smoothstep(.4, .6, e) - .8 * smoothstep(.6, .4, e);
+  } else if (k > 7.5) { // something wet that flew: a ragged middle, runners and drops round it. 8 blood, 9 what a spider is full of
+    let ray = pow(vn2(dir * 4. + s) * .65 + vn2(dir * 11. - s) * .35, 2.) * 1.05; let e = r - ray * .55 + (g - .5) * .3; let big = smoothstep(.4, .32, e); let dr = smoothstep(.68, .74, vn2(u * 8. + s)) * smoothstep(1., .4, r); var w = max(big, dr);
+    if (abs(n0.y) < .5) { let cx = u.x * 8. + s; let id = floor(cx); let len = vn2(vec2f(id * 7.31, s)) * 1.1 - .1; let thin = smoothstep(.24, .1, abs(fract(cx) - .5 + (vn2(vec2f(u.y * 5., id)) - .5) * .2)); w = max(w, thin * smoothstep(-len - .02, -len + .05, u.y) * step(u.y, .02) * smoothstep(.36, .2, abs(u.x)) * step(.3, len)); } // on a wall it runs down
+    let thick = .35 + .85 * g; let hue = select(vec3f(.62, .5, .03), vec3f(.3, .012, .008), k < 8.5);
+    f = mix(vec3f(1.), hue * thick / tint, w * .94); m = smoothstep(1., .9, r); shine = w * .35; slope = (g - .5) * .5 * w;
   } else if (k > 6.5) { let e = length(u * vec2f(.8, 1.5)) + (rag - .5) * .4; let bare = smoothstep(.55, .4, e); f = mix(vec3f(1. - .3 * smoothstep(.95, .4, e)), vec3f(.62, .61, .58) * (.7 + .5 * vn2(vec2f(u.x * 3. + s, u.y * 30.))) / tint, bare); m = smoothstep(1., .85, r); slope = -.8 * smoothstep(.6, .2, e) * smoothstep(.0, .25, e); shine = bare; // glanced off: a shallow dent, scraped bright
   } else if (k > 5.5) { let e = r + (rag - .5) * .55 + (g - .5) * .25; f = vec3f(.06, .055, .05) + .9 * smoothstep(.15, 1., e); m = smoothstep(1., .7, r); // soot
   } else { // the bar: a long bright scrape, deepest in the middle
     let w = .16 * (1. - u.x * u.x) * (.7 + .6 * vn2(vec2f(u.x * 4., s))); let st = vn2(vec2f(u.x * 3. + s, u.y * 46.)); let bare = smoothstep(1.15, .75, abs(u.y) / max(w, .001) + (st - .5) * .7) * step(abs(u.x), .97); f = mix(vec3f(1. - .3 * smoothstep(.5, .1, abs(u.y)) * (1. - u.x * u.x)), vec3f(.55, .55, .54) * (.6 + .7 * st) / tint, bare); m = smoothstep(1., .8, r); slope = -sign(u.y) * smoothstep(.0, .1, abs(u.y)) * smoothstep(.5, .15, abs(u.y)) * .55; way = vec2f(0., 1.) ; shine = bare; }
   let W = normalize(N + (T * way.x + B * way.y) * slope); let R = reflect(-V, W); var A = 0.; var E = 0.; var S = 0.;
   ${LAMPS('{ let i = dot(e, vec3f(.33)); A += i; E += i * max(dot(N, L), 0.); S += i * max(dot(W, L), 0.) + shine * i * pow(max(dot(R, L), 0.), 24.) * 1.6; }')}
-  let rel = clamp((S + A * .22 + 1e-4) / (E + A * .22 + 1e-4), .25, 2.6); m *= a.z; return vec4f(clamp(f * rel, vec3f(0.), vec3f(1.6)) * m, m);
+  let rel = clamp((S + A * .22 + 1e-4) / (E + A * .22 + 1e-4), .25, 2.6); m *= a.z; return vec4f(clamp(f * rel, vec3f(0.), vec3f(select(1.6, 4., k > 7.5))) * m, m);
 }`
 const FLY = `fn fly(state0: vec4f, wp: vec3f, u: vec2f, a: vec4f, c: vec3f) -> vec4f {
   let r = length(u); let s = a.y * 37.; if (a.x < .5) { let w = smoothstep(1., .1, abs(u.y)) * smoothstep(-1., .75, u.x) * smoothstep(1., .85, u.x); let o = c * w * w; let q = o / (1. + max(o.r, max(o.g, o.b))); return vec4f(q, max(q.r, max(q.g, q.b))); } // covers as much as it gives, or the sum passes 1 and cannot be stored

@@ -388,7 +388,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     if (condName !== 'kept' && r.chance({ worn: .08, green: .25, foul: .3 }[condName])) return
     const osx = Math.floor(h.ot[0] / 12), osz = Math.floor(h.ot[2] / 12); let s = h.kind === 'gate' && corr ? sectionName(osx, room.cy, osz) : h.to.type === 'corridor' ? (corr ? '' : 'EXIT') : nameOf(h.to), col = h.kind === 'gate' ? DISTRICTS[districtOf(osx, room.cy, osz)].col : h.to.type === 'corridor' ? [.05, .22, .1] : district.col; if (!s) return
     if (h.to.type !== 'corridor' && h.kind !== 'gate' && s.length < 9) s += ' ' + String(h.to.i).padStart(2, '0')
-    g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab(x - h.w / 2 - .1, h.h + .19, z - .01, x + h.w / 2 + .1, h.h + .43, z + .03, .006); text(g, s, x, h.h + .31, z + .032, .2, col, { width: h.w + .14, ink: live || condName === 'kept' ? 2 : 0 })
+    g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab(x - h.w / 2 - .1, h.h + .19, z - .01, x + h.w / 2 + .1, h.h + .43, z + .03, .006); text(g, s, x, h.h + .31, z + .032, .2, col, { lamp: 1, width: h.w + .14, ink: live || condName === 'kept' ? 2 : 0 })
   }
   function windowWall(h, len) {
     const side0 = Object.values(sides).flat()
@@ -520,7 +520,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     g.push(); if (sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1)) g.move(W, 0, D).rotY(Math.PI); const on = condName === 'kept' || live || r.chance(.75), tr = district.col.map(v => .1 + v * 2), body = [.95, .9, .78] // now the car is at z = D
     g.solid = false; g.set(CERAMIC, [.85, .83, .74], { rust: .2, grow: .1, ex: 4 }).slab(T, 0, D - T - .87, W - T, .008, D - T - .72, .002); g.set(STEEL, [1.1, 1.05, .95], { rust: .4 }); for (let i = 0; i < 9; i++) g.slab(W / 2 - .9, .002, D - T - .62 + i * .065, W / 2 + .9, .012, D - T - .59 + i * .065, .002)
     g.push().move(W / 2, 0, D - T).rotY(Math.PI); g.set(CERAMIC, [.92, .91, .86], { rust: .15, grow: .2, ex: 4 }); for (const s of [-1, 1]) g.slab(Math.min(s * 1.12, s * 1.6), 0, .0, Math.max(s * 1.12, s * 1.6), 2.75, .16, .04); g.slab(-1.6, 2.52, 0, 1.6, 2.98, .2, .04); g.set(GLOW, on ? [.15, .95, .42] : [.03, .05, .04], { ex: 1, rust: 0, grow: 0 }).cyl([1.36, 1.5, .16], [1.36, 1.5, .175], .05, .046, 16)
-    text(g, 'TRAMS', 0, 2.75, .204, .24, tr, { ink: on ? 2 : 0, width: 1.6 }); for (const s of [-1, 1]) { text(g, sectionName(sx, room.cy, sz), s * 4.4, 2.3, .03, .34, district.col, { ink: on ? 2 : 0, width: 3 }); g.hit(s * 4.4, 2.3, .03, 3, .36, .05); g.hit(s * 7.4, 1.45, .03, 1.5, 1, .06) }
+    text(g, 'TRAMS', 0, 2.75, .204, .24, tr, { lamp: 1, ink: on ? 2 : 0, width: 1.6 }); for (const s of [-1, 1]) { text(g, sectionName(sx, room.cy, sz), s * 4.4, 2.3, .03, .34, district.col, { lamp: 1, ink: on ? 2 : 0, width: 3 }); g.hit(s * 4.4, 2.3, .03, 3, .36, .05); g.hit(s * 7.4, 1.45, .03, 1.5, 1, .06) }
     { const L = []; for (let i = 4; i >= -4; i--) if (isStation(sx + i * 4, room.cy, sz)) L.push([sectionName(sx + i * 4, room.cy, sz), i === 0]); for (const x of [-7.4, 7.4]) lineboard(g, x, { L, tint: tr, deck: room.cy, at: [(sx + SX) / (2 * SX), room.cy / DECKS] }) } g.pop()
     if (on) c.lamp([W / 2, 2.35, D - T - .7], LAMPCOL.warm, 1, 7); g.set(LAMP, on ? LAMPCOL.warm : [.09, .085, .08], { ex: on ? 1 : 0 }).slab(W / 2 - .7, 2.49, D - T - .19, W / 2 + .7, 2.52, D - T - .03, .006); g.solid = true
     for (const x of [4, W - 4]) ceilingLamp(x, 2.4, .9)

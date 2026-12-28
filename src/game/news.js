@@ -1,5 +1,14 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [277, 'What he carries has a weight', 'The bag shows it: over 14 kilos he walks slower, over 22 nothing more goes in. Everything can be put down from the bag, lies where he left it and can be taken again'],
+  [277, 'Two guns and a crowbar', 'One pistol and one bigger gun. Taking another of the same size leaves the old one there, with the rounds that are in it'],
+  [277, 'Any rounds will do', 'He finds rounds for any gun, some seldom. The loading machine in many workshops makes them into rounds for a gun he has, or winds them into a drum, a magazine at a time'],
+  [277, 'Rats', 'Can be hit. Blood on the floor and walls, and now and then nothing else is left. Dead ones can be taken. The crowbar leaves no blood'],
+  [277, 'Rats up high', 'On shelves, cupboards and door frames. They jump down when something frightens them, and fall down when hit'],
+  [277, 'The collector', 'A white robot with a scoop. Leave a dead rat where it is for half a minute, in or beside a room with a robot hatch'],
+  [277, 'Cats and spiders', 'A cat is never hit: it bolts and stays away for hours. Spiders leave a yellow splash when shot'],
+  [277, 'Lights that go out', 'Shoot the ring of light in a pod, a lit sign or a neon sign, and it goes dark, with the light it gave'],
+  [277, 'Fire rates', 'The machine pistol now really fires faster than the submachine gun, 1200 against 950 a minute, on slow phones too'],
   [276, 'How to use a weapon', 'With the first crowbar and the first gun he picks up, the game says how to draw it, aim and fire, on touch too'],
   [276, 'Loading', 'With magazines left he changes them at once, without clicks or cocking. Only a gun that is really out clicks'],
   [276, 'The drum is used once', 'When it is empty it falls to the floor. Many workshops have a loading machine: fifty rounds for the submachine gun become a new drum'],

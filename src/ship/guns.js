@@ -5,8 +5,8 @@ const { STEEL, PANEL, RUBBER, TIMBER, FABRIC, PAPER, CERAMIC, GLOW } = M, NO = {
 export const GUNS = {
   colt: { name: 'Old pistol', mag: 8, dmg: 44, gap: .27, spread: .008, kick: .046, noise: 27, reload: 1.35, muzzle: [.055, -.165], at: [.13, -.135, -.43], slide: .034, tilt: -.25, grip: [.0155, .022] },
   beretta: { name: 'Service pistol', mag: 15, dmg: 30, gap: .2, spread: .007, kick: .03, noise: 25, reload: 1.3, muzzle: [.0615, -.168], at: [.13, -.135, -.43], slide: .034, tilt: -.25, grip: [.0165, .024] },
-  mac: { name: 'Machine pistol', mag: 32, dmg: 14, gap: .055, slide: .045, spread: .042, kick: .017, noise: 31, reload: 1.8, auto: 1, muzzle: [.058, -.16], at: [.15, -.15, -.42], tilt: 0, grip: [.0165, .025] },
-  mp7: { name: 'Submachine gun', mag: 30, dmg: 19, gap: .075, pull: .055, spread: .018, kick: .011, noise: 30, reload: 2, auto: 1, muzzle: [.06, -.29], at: [.12, -.15, -.38], tilt: -.1, grip: [.017, .025] },
+  mac: { name: 'Machine pistol', big: 1, mag: 32, dmg: 14, gap: .05 /* 1200 a minute */, slide: .045, spread: .042, kick: .017, noise: 31, reload: 1.8, auto: 1, muzzle: [.058, -.16], at: [.15, -.15, -.42], tilt: 0, grip: [.0165, .025] },
+  mp7: { name: 'Submachine gun', big: 1, mag: 30, dmg: 19, gap: .063 /* 950 */, pull: .055, spread: .018, kick: .011, noise: 30, reload: 2, auto: 1, muzzle: [.06, -.29], at: [.12, -.15, -.38], tilt: -.1, grip: [.017, .025] },
   crowbar: { name: 'Crowbar', mag: 1, dmg: 32, gap: .55, melee: 1.95, tilt: 0, grip: [.012, .012] }
 }
 // How a gun was finished and how it has aged: [steel, wear, what the grips are made of, their colour]

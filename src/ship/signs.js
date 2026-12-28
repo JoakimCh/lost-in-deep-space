@@ -8,12 +8,13 @@ export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:\'?!+ ←→↑�
 const AT_W = 1024, AT_H = 2560, GW = 64, GH = 128, GY = 2048
 const cell = ch => { let i = GLYPHS.indexOf(ch); if (i < 0) i = GLYPHS.indexOf(' '); return [(i % 16) * GW, GY + (i >> 4) * GH] }
 // Text on a coloured plate, centred on (x, y), facing +z. ink: 0 light, 1 dark, 2 lit from inside.
-export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0, grow = .35 } = {}) {
+export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0, grow = .35, lamp = 0 } = {}) { // lamp: a sign lit from inside, which can be shot out
+  const i9 = g.ni, n9 = g.n
   const was = g.solid; g.solid = false; g.set(M.SIGN, bg, { ex: ink, rust: 0, grow }); const w = h * .52, W = Math.max(width, str.length * w + h * pad * 2), x0 = x - str.length * w / 2, y0 = y - h / 2, y1 = y + h / 2
   const quad = (a, b, c, d, ch) => { const [u, v] = cell(ch); g.quad([a, b, z], [c, b, z], [c, d, z], [a, d, z], [0, 0, 1], [(u + 3) / AT_W, (v + GH - 3) / AT_H, (u + GW - 3) / AT_W, (v + GH - 3) / AT_H, (u + GW - 3) / AT_W, (v + 3) / AT_H, (u + 3) / AT_W, (v + 3) / AT_H]) }
   quad(x - W / 2, y0, x0, y1, ' '); quad(x0 + str.length * w, y0, x + W / 2, y1, ' ')
   for (let i = 0; i < str.length; i++) quad(x0 + i * w, y0, x0 + (i + 1) * w, y1, str[i])
-  g.solid = was; return W
+  g.solid = was; if (lamp && ink === 2) g.lit(M.SIGN, i9, n9); return W
 }
 const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'planetarium', 'mall', 'diner', 'ladder', 'pad', 'medbay', 'kitchen', 'galley', 'garden', 'overlook', 'reactor', 'machinehall', 'hold', 'mess', 'library', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
 // For one corridor: what can be reached through each of its doors, nearest first.
@@ -45,7 +46,7 @@ export function hangSigns(g, room, doors, W, D, H, cond, lit, r, runs = []) {
       if (!rows.length) continue
       g.push(); X ? g.move(s, 0, D / 2).rotY(-face * Math.PI / 2) : g.move(W / 2, 0, s).rotY(face > 0 ? Math.PI : 0); g.rotZ(tilt); const h = .2, w = Math.max(...rows.map(q => q[1].length + 2)) * h * .52 + .16, under = runs.reduce((y, [t, R]) => Math.abs(t - (X ? D : W) / 2) < w / 2 + R + .03 ? Math.min(y, H - .2 - R * 2.3) : y, H), top = Math.min(H - .15, 2.82, Math.max(under, 2 + rows.length * h)) // below the pipes it would otherwise be cut by, but never where one walks into it
       const was = g.solid; g.solid = false; g.set(M.STEEL, [.9, .9, .9], { rust: .6 }).slab(-w / 2 - .02, top - rows.length * h - .03, 0, w / 2 + .02, top + .03, .025, .006); for (const q of [-w * .36, w * .36]) g.cyl([q, top, .01], [q, H + .02, .01], .008, .008, 5, false); g.solid = was
-      rows.forEach((q, i) => { const y = top - h * (i + .5); text(g, q[0] + ' ' + q[1].padEnd(Math.round((w - .16) / h / .52) - 2), 0, y, .028, h, i === 0 ? col : col.map(v => v * .75), { ink: lit ? 2 : 0, width: w }) }); g.pop()
+      rows.forEach((q, i) => { const y = top - h * (i + .5); text(g, q[0] + ' ' + q[1].padEnd(Math.round((w - .16) / h / .52) - 2), 0, y, .028, h, i === 0 ? col : col.map(v => v * .75), { ink: lit ? 2 : 0, width: w, lamp: 1 }) }); g.pop()
     }
   }
 }

@@ -27,6 +27,17 @@ export function gardener(g, lift = () => {}, tip = () => {}, on = 1) {
   n = g.n; const A = [.125, .955, .16], B = [.125, 1.06, .37], C = [0, 1.068, .585], joint = (p, r) => g.set(CERAMIC, BLACK, S2).cyl([p[0] - .022, p[1], p[2]], [p[0] + .022, p[1], p[2]], r, r, 18) // the arm: two straight pieces, two joints, a nozzle
   g.set(CERAMIC, SHELL, S2).cyl(A, B, .02, .017, 14).cyl(B, C, .017, .013, 14); joint(A, .032); joint(B, .026); joint(C, .021); g.set(STEEL, [1.6, 1.6, 1.6], O).cyl(C, [0, 1.02, .625], .013, .013, 12); g.set(CERAMIC, BLACK, S2).cyl([0, 1.028, .618], [0, 1.0, .642], .017, .022, 14); lift(n); tip(n)
 }
+// The one that fetches what has died: low and quick, with a wide scoop in front. scoop(from) marks what tips up. The rat lies across the scoop, so that is as wide as a rat is long
+export const SCOOP = { y: .075, z: .15, reach: .2 } // where it hinges, and how far in front of that the middle of the tray is
+export function collector(g, scoop = () => {}, on = 1) {
+  const BLACK = [.035, .038, .042], L = on ? LAMP : RUBBER, green = on ? [.4, 1, .6] : [.12, .13, .13]
+  g.set(RUBBER, [.5, .5, .5], O); for (const s of [-1, 1]) for (const z of [-.17, .05]) g.cyl([s * .135, .05, z], [s * .175, .05, z], .05, .05, 18); g.set(CERAMIC, BLACK, S2).slab(-.14, .03, -.24, .14, .1, .13, .02)
+  g.set(CERAMIC, SHELL, S2).slab(-.165, .095, -.25, .165, .215, .12, .045); g.set(CERAMIC, BLACK, S2).slab(-.125, .2125, -.215, .125, .2175, -.02, .002) // the lid of the box it empties itself through
+  g.set(CERAMIC, BLACK, S2).slab(-.1, .135, .112, .1, .185, .126, .006); g.set(STEEL, [1.3, 1.3, 1.3], O).cyl([-.055, .16, .124], [-.055, .16, .133], .017, .016, 18); g.set(CERAMIC, [.02, .03, .05], S2).cyl([-.055, .16, .131], [-.055, .16, .135], .012, .011, 16); g.set(L, green, { ex: on }).slab(-.01, .157, .125, .08, .163, .1275, 0)
+  const n = g.n; g.set(CERAMIC, BLACK, S2).cyl([-.17, .075, .15], [.17, .075, .15], .014, .014, 14); for (const s of [-1, 1]) g.set(CERAMIC, SHELL, S2).slab(Math.min(s * .15, s * .168), .012, .14, Math.max(s * .15, s * .168), .088, .3, .006)
+  g.set(CERAMIC, SHELL, S2).slab(-.168, .006, .2, .168, .1, .216, .006); g.set(STEEL, [1.4, 1.4, 1.4], O).slab(-.166, .004, .214, .166, .009, .47, .002); g.set(CERAMIC, SHELL, S2); for (const s of [-1, 1]) g.slab(Math.min(s * .16, s * .172), .004, .214, Math.max(s * .16, s * .172), .05, .43, .005) // back, floor and sides of the scoop
+  g.set(RUBBER, [.3, .3, .3], O).slab(-.166, .003, .465, .166, .007, .482, .001); scoop(n)
+}
 export function welder(g, leg = () => {}, on = 1) { // flat on a wall: y points out into the room, z is where its torch is. leg null: without legs, game/welders.js moves its own
   g.set(CERAMIC, SHELL, S2).lathe(0, .05, -.02, [[0, 0], [.11, 0], [.135, .03], [.12, .075], [.07, .095], [0, .1]], 20); g.set(CERAMIC, [.95, .5, .06], S2).cyl([0, .077, -.02], [0, .092, -.02], .1365, .1345, 20, false); g.set(STEEL, GREY, O).cyl([-.05, .13, -.05], [.05, .13, -.05], .03, .03, 12); g.set(RUBBER, [.5, .5, .5], O).tube(curve([[.05, .13, -.05], [.12, .16, .02], [.07, .13, .1], [.02, .09, .13]], 10), .011, 7)
   g.set(STEEL, [1.3, 1.3, 1.3], O).cyl([0, .1, .06], [0, .1, .14], .024, .018, 10).cyl([0, .1, .14], [0, .035, .2], .014, .006, 8); g.set(RUBBER, [.2, .2, .2], O).cyl([0, .13, .05], [0, .145, .09], .03, .027, 14); g.set(on ? LAMP : RUBBER, on ? [.3, .7, 1] : [.3, .3, .3], { ex: on }).cyl([0, .145, .089], [0, .147, .093], .018, .016, 12)
