@@ -41,7 +41,7 @@ export class Panes {
   // ---- its shape
   draw(o) {
     const G = new Mesh(), c = this.worst(o), s = hash(...o.key.match(/-?\d+/g).map(Number), 388), film = FILM[c][0] + hashf(s, 1) * (FILM[c][1] - FILM[c][0]), low = this.R.t.low; for (const h of [0, 1]) this.half(G, o, h, film, c === 2 || c === 3 && hashf(s, 2) < .4 ? 4 : 2, low, new Rng(hash(s, h + 5)))
-    if (o.mesh) { o.mesh.geometry.dispose(); o.mesh.geometry = G.i.length ? G.done() : new THREE.BufferGeometry(); return } if (!G.i.length) return
+    if (o.mesh && !G.i.length) { o.mesh.geometry.dispose(); o.mesh.removeFromParent(); o.mesh = undefined } /* both halves knocked clean: nothing left to draw. A shape without corners stopped every picture (builds 266 to 291) */ if (!G.i.length) return; if (o.mesh) { o.mesh.geometry.dispose(); o.mesh.geometry = G.done(); return }
     const m = o.mesh = new THREE.Mesh(G.done(), glassMat(this.R)); m.layers.set(1); m.renderOrder = 6; m.visible = false; if (o.ax === 'x') m.rotation.y = Math.PI / 2; this.w.group.add(m); this.w.place(o)
   }
   half(G, o, h, film, tint, low, r) {
@@ -67,20 +67,21 @@ export class Panes {
   side(o, s) { const x = o.ax === 'x' ? 0 : 2, mid = r => (x ? r.cz + r.d / 2 : r.cx + r.w / 2) * 4; return mid(o.ra) - o.p[x] > 0 === s > 0 ? o.ra : o.rb } // the room on the +z side of the window, or on the other
   // ---- what he does to it
   meets(e, d, max, wall) { // the first whole pane on a line, if it is the glass that stopped it
-    let best = null; for (const o of this.w.doors.values()) { if (o.kind !== 'pane' || !o.ra || !o.rb) continue; const a = this.into(o, e), b = this.into(o, [e[0] + d[0], e[1] + d[1], e[2] + d[2]]), v = b.map((q, i) => q - a[i]), t = -a[2] / (v[2] || 1e-9); if (t < 0 || t > max || best && t > best.t || Math.abs(t - wall) * Math.abs(v[2]) > .68) continue; const x = a[0] + v[0] * t, y = a[1] + v[1] * t, h = x > 0 ? 1 : 0; if (Math.abs(x) < X0 + .01 || Math.abs(x) > X1 || y < Y0 || y > Y1 || this.of(o, h)[0] > 2) continue; best = { o, h, t, x, y } } return best
+    let best = null; for (const o of this.w.doors.values()) { if (o.kind !== 'pane' || !o.ra || !o.rb) continue; const a = this.into(o, e), b = this.into(o, [e[0] + d[0], e[1] + d[1], e[2] + d[2]]), v = b.map((q, i) => q - a[i]), t = -a[2] / (v[2] || 1e-9); if (t < 0 || t > max || best && t > best.t || wall !== undefined && Math.abs(t - wall) * Math.abs(v[2]) > .68) continue; const x = a[0] + v[0] * t, y = a[1] + v[1] * t, h = x > 0 ? 1 : 0; if (Math.abs(x) < X0 + .01 || Math.abs(x) > X1 || y < Y0 || y > Y1 || this.of(o, h)[0] > 2) continue; best = { o, h, t, x, y } } return best
   }
   blow(k, v) { // a blow with the bar: the first cracks it, the next one takes it out, and one more clears the teeth out of the frame
     const { o, h } = k, q = this.of(o, h), g = this.g, A = g.audio, p = this.from(o, [k.x, k.y, 0]); if (q[0] === 0) { this.set(o, h, [1, +(+k.x.toFixed(2) + (k.x < 0 ? -.001 : .001)).toFixed(3), +k.y.toFixed(2), ...q.slice(3)]); /* the odd thousandth says: a blow, not a bullet */ A.clang(p, 3.1, .6); A.noise(p, .4, .09, 4200, .7, 'highpass', .5, .001); this.flakes(p, v, 4); return { loud: 14 } }
-    if (q[0] === 2) { this.set(o, h, [3, q[1], q[2]]); A.smash(p, false); this.flakes(this.from(o, [h ? .6 : -.6, Y0 + .1, 0]), v, 14, 1); return { loud: 9 } }
+    if (q[0] === 2) { this.clean(o, h, v, p); return { loud: 9 } }
     this.shatter(o, h, v); return { loud: 20 }
   }
+  clean(o, h, v, p) { const q = this.of(o, h); this.set(o, h, [3, q[1], q[2]]); this.g.audio.smash(p, false); this.flakes(this.from(o, [h ? .6 : -.6, Y0 + .1, 0]), v, 14, 1) } // the teeth out of the frame
   shatter(o, h, v) {
     const g = this.g, q = this.of(o, h), p = this.from(o, [q[1], q[2], 0]); o.fall = 1; this.set(o, h, [2, q[1], q[2]]); this.due.push([this.t + .55, () => { o.fall = 0; if (this.w.doors.get(o.key) === o) this.draw(o) }]); g.audio.shatter(p); for (const y of [1.2, 1.6, 2]) for (const x of [.35, .85]) this.flakes(this.from(o, [h ? x : -x, y, 0]), v, 7, .5)
     g.uproar = Math.max(g.uproar || 0, .8); g.shake = Math.max(g.shake, .12); g.tally('panes'); if (!g.save.felt.pane) { g.save.felt.pane = 1; g.ui.say('It holds, and holds, and then it is all over the floor. Everything on this deck knows where you are.', 7) }
   }
   flakes(p, v, n, s = .1) { const d = this.w.rooms.get(this.w.cur?.id); if (d) this.g.parts.burst('glass', d, p, v, n, s) }
-  shot(e, d) { // a bullet goes through: the first leaves a hole and cracks, the second takes the pane out. Hands back how to put up again what still stands
-    const lids = this.g.shards.aside(), up = []; for (let i = 0; i < 4; i++) { const [wall] = this.w.ray(e, d, 40), k = this.meets(e, d, 40, wall); if (!k) break; const q = this.of(k.o, k.h); if (q[0] > 1) break; if (q[0]) this.shatter(k.o, k.h, d); else { this.set(k.o, k.h, [1, +k.x.toFixed(2), +k.y.toFixed(2), ...q.slice(3)]); const p = this.from(k.o, [k.x, k.y, 0]); this.g.audio.smash(p, false); this.flakes(p, d, 5); this.solid(k.o, k.h, false); up.push(k) } } return () => { lids(); for (const k of up) this.solid(k.o, k.h, true) }
+  shot(e, d) { // a bullet goes through: the first leaves a hole and cracks, the second takes the pane out, and one more the teeth that are left (owner). Hands back how to put up again what still stands
+    const lids = this.g.shards.aside(), up = []; { const k = this.meets(e, d, this.w.ray(e, d, 40)[0]); if (k && this.of(k.o, k.h)[0] === 2 && !k.o.fall) this.clean(k.o, k.h, d, this.from(k.o, [k.x, k.y, 0])) } for (let i = 0; i < 4; i++) { const [wall] = this.w.ray(e, d, 40), k = this.meets(e, d, 40, wall); if (!k) break; const q = this.of(k.o, k.h); if (q[0] > 1) break; if (q[0]) this.shatter(k.o, k.h, d); else { this.set(k.o, k.h, [1, +k.x.toFixed(2), +k.y.toFixed(2), ...q.slice(3)]); const p = this.from(k.o, [k.x, k.y, 0]); this.g.audio.smash(p, false); this.flakes(p, d, 5); this.solid(k.o, k.h, false); up.push(k) } } return () => { lids(); for (const k of up) this.solid(k.o, k.h, true) }
   }
   strike(e, d, max, wall) { const k = this.meets(e, d, max, wall); return k && this.blow(k, d) }
   // ---- climbing through, and wiping it with a sleeve

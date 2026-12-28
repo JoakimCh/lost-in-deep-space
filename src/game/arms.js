@@ -116,14 +116,14 @@ export class Arms {
   }
   creature(e, d, wall, help) { const g = this.game, h0 = g.brood.aim(e, d, wall + .1, help), h1 = g.weavers.aim(e, d, h0 ? h0.t - 1.1 : wall, help) || h0; return g.walkers.aim(e, d, h1 ? h1.t : wall, help) || h1 }
   wound(h, e, d, k, f = 1) { const g = this.game, p = e.map((v, i) => v + d[i] * (h.t - .15)); this.puff(p, 1); this.audio.thud(p); if (h.kind === 'weaver') g.gore.spider(p, d, .3); h.kind === 'egg' ? g.brood.pop(h.a) : (h.kind === 'walker' ? g.walkers : h.kind === 'weaver' ? g.weavers : g.brood).hurt(h.a, GUNS[k].dmg * f * (h.t > 18 ? .6 : 1) * (h.head ? 1.9 : 1), this.pl.p, h.head) }
-  // The muzzle is right at a pane: he knocks it out with the gun first, and shoots through the hole. true: he is at it
+  // The muzzle is right at a pane: he knocks it out with the gun first, and the next shot goes through the hole. true: he is at it
   glass(e, d) {
-    const g = this.game; if (this.jab) return true; const [wall] = this.w.ray(e, d, 1.1), k = wall < .95 && g.panes.meets(e, d, 1, wall), l = !k && g.shards.aim(e, d, .95); if (!(k && g.panes.of(k.o, k.h)[0] < 2) && !l) return false
+    const g = this.game; if (this.jab) { if (!this.was && this.jab.t > 0) this.jab.again = 1; return true } const [wall] = this.w.ray(e, d, 1.1), k = wall < .95 && g.panes.meets(e, d, 1, wall), l = !k && g.shards.aim(e, d, .95); if (!(k && g.panes.of(k.o, k.h)[0] < 2) && !l) return false
     this.jab = { t: 0, k, l, d }; this.act = null; this.audio.whoosh(1.2); return true
   }
   butt(dt) { // back, the muzzle through it, and out again
     const j = this.jab, g = this.game, T = .13, E = .42; j.t += dt; if (j.t > T && !j.done) { j.done = 1; if (j.k) g.panes.shatter(j.k.o, j.k.h, j.d); else g.shards.lid(j.l, j.d, true); this.kick = .7; g.brood.hear(this.pl.p, 20); g.weavers.hear(this.pl.p, 20) }
-    const f = j.t < .05 ? -j.t / .05 * .3 : j.t < T ? -.3 + 1.3 * (j.t - .05) / (T - .05) : Math.max(0, 1 - (j.t - T) / (E - T)) ** 1.5; if (j.t > E) { this.jab = null; this.cool = 0; this.shoot(); return [0, 0, 0, 0, 0, 0] } return [-.07 * f, .02 * f, -.24 * f, -.14 * f, .1 * f, -.18 * f]
+    const f = j.t < .05 ? -j.t / .05 * .3 : j.t < T ? -.3 + 1.3 * (j.t - .05) / (T - .05) : Math.max(0, 1 - (j.t - T) / (E - T)) ** 1.5; if (j.t > E) { this.jab = null; this.cool = 0; if (this.held || j.again) this.shoot() /* one click only knocks the pane out (owner). He shoots right after it if the trigger is still held, or was pulled again meanwhile */; return [0, 0, 0, 0, 0, 0] } return [-.07 * f, .02 * f, -.24 * f, -.14 * f, .1 * f, -.18 * f]
   }
   squash(bug, d, shot) { const s = this.game.save, I = this.game.insects; if (shot && (bug.h === I.spiders || bug.h === I.hang)) this.game.gore.spider([...bug.a.p], d, .16 + .07 * bug.a.s * (bug.h === I.hang ? .4 : 1)); I.kill(bug, d); if ((bug.h === this.game.insects.spiders || bug.h === this.game.insects.hang) && !s.felt.spider) { s.felt.spider = 1; this.game.ui.say('It drops, and folds up. It had not done you any harm.', 6) } }
   // The bar arrives. What it meets decides the sound, and whether it survives

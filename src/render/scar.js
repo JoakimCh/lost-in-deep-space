@@ -9,7 +9,8 @@ const N2 = wgslFn(`fn vn2(q: vec2f) -> f32 { let i = floor(q); let f = smoothste
 const LAMPS = f => `let nd = i32(gl(20).y); for (var j = 0; j < nd; j++) { let m = ${LAMP0} + j * 4; let lo = gl(m + 2).xyz; let hi = gl(m + 3); if (hi.w <= 0. || any(wp < lo) || any(wp > hi.xyz)) { continue; }
     let l0 = gl(m); let l1 = gl(m + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r2 = l1.w * l1.w; if (d2 > r2) { continue; } let w = 1. - d2 * d2 / (r2 * r2); let e = l1.rgb * l0.w * hi.w * w * w / (d2 + .12); let L = d * inverseSqrt(d2); ${f} }
   let fp = gl(1); if (fp.w > 0.) { let d = fp.xyz - wp; let d2 = dot(d, d); let L = d * inverseSqrt(d2); let e = vec3f(1., .93, .8) * fp.w * smoothstep(.8, .97, dot(-L, gl(2).xyz)) / (d2 + 2.6); ${f} }`
-const SCAR = `fn scar(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u: vec2f, a: vec4f, c: vec3f) -> vec4f {
+const SCAR = `fn scar(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u0: vec2f, a: vec4f, c: vec3f) -> vec4f {
+  let u = u0 * (1. - .5 * a.w); // a.w = 1: cut down to its middle half, near an edge
   let p1 = dpdx(wp); let p2 = dpdy(wp); let u1 = dpdx(u); let u2 = dpdy(u); let V = normalize(cam - wp); let N = normalize(n0); let det = u1.x * u2.y - u2.x * u1.y; let sg = select(-1., 1., det > 0.); let T = normalize((p1 * u2.y - p2 * u1.y) * sg); let B = normalize((p2 * u1.x - p1 * u2.x) * sg);
   let r = length(u); let dir = u / max(r, 1e-4); let s = a.y * 37.; let rag = vn2(dir * 2.6 + s) * .6 + vn2(dir * 7. - s) * .4; let g = vn2(u * 9. + s) * .6 + vn2(u * 23. - s) * .4; let tint = clamp(c, vec3f(.09), vec3f(1.2));
   var f = vec3f(1.); var m = 0.; var slope = 0.; var way = dir; var shine = 0.; let k = a.x;
@@ -38,7 +39,7 @@ const SCAR = `fn scar(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u: vec2f,
     let w = .16 * (1. - u.x * u.x) * (.7 + .6 * vn2(vec2f(u.x * 4., s))); let st = vn2(vec2f(u.x * 3. + s, u.y * 46.)); let bare = smoothstep(1.15, .75, abs(u.y) / max(w, .001) + (st - .5) * .7) * step(abs(u.x), .97); f = mix(vec3f(1. - .3 * smoothstep(.5, .1, abs(u.y)) * (1. - u.x * u.x)), vec3f(.55, .55, .54) * (.6 + .7 * st) / tint, bare); m = smoothstep(1., .8, r); slope = -sign(u.y) * smoothstep(.0, .1, abs(u.y)) * smoothstep(.5, .15, abs(u.y)) * .55; way = vec2f(0., 1.) ; shine = bare; }
   let W = normalize(N + (T * way.x + B * way.y) * slope); let R = reflect(-V, W); var A = 0.; var E = 0.; var S = 0.;
   ${LAMPS('{ let i = dot(e, vec3f(.33)); A += i; E += i * max(dot(N, L), 0.); S += i * max(dot(W, L), 0.) + shine * i * pow(max(dot(R, L), 0.), 24.) * 1.6; }')}
-  let rel = clamp((S + A * .22 + 1e-4) / (E + A * .22 + 1e-4), .25, 2.6); m *= a.z; return vec4f(clamp(f * rel, vec3f(0.), vec3f(select(1.6, 4., k > 7.5 && k < 9.5))) * m, m);
+  let rel = clamp((S + A * .22 + 1e-4) / (E + A * .22 + 1e-4), .25, 2.6); m *= a.z * mix(1., smoothstep(.5, .43, r), a.w); return vec4f(clamp(f * rel, vec3f(0.), vec3f(select(1.6, 4., k > 7.5 && k < 9.5))) * m, m);
 }`
 const FLY = `fn fly(state0: vec4f, wp: vec3f, u: vec2f, a: vec4f, c: vec3f) -> vec4f {
   let r = length(u); let s = a.y * 37.; if (a.x < .5) { let w = smoothstep(1., .1, abs(u.y)) * smoothstep(-1., .75, u.x) * smoothstep(1., .85, u.x); let o = c * w * w; let q = o / (1. + max(o.r, max(o.g, o.b))); return vec4f(q, max(q.r, max(q.g, q.b))); } // covers as much as it gives, or the sum passes 1 and cannot be stored
@@ -57,5 +58,5 @@ const FLY = `fn fly(state0: vec4f, wp: vec3f, u: vec2f, a: vec4f, c: vec3f) -> v
 const make = (R, key, f, args, src) => {
   if (R[key]) return R[key]; const m = R[key] = new THREE.NodeMaterial(); m.fragmentNode = f(args); m.side = THREE.DoubleSide; m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = src; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; R.camera.layers.enable(1); return m
 }
-export const scarMat = R => make(R, 'scar', wgslFn(SCAR, [...R.kit.inc, N2]), { state0: R.kit.state0, wp: positionWorld, n0: normalWorld, cam: cameraPosition, u: uv(), a: attribute('aux', 'vec4'), c: attribute('tone', 'vec3') }, THREE.DstColorFactor)
+export const scarMat = R => make(R, 'scar', wgslFn(SCAR, [...R.kit.inc, N2]), { state0: R.kit.state0, wp: positionWorld, n0: normalWorld, cam: cameraPosition, u0: uv(), a: attribute('aux', 'vec4'), c: attribute('tone', 'vec3') }, THREE.DstColorFactor)
 export const flyMat = R => make(R, 'fly', wgslFn(FLY, [...R.kit.inc, N2]), { state0: R.kit.state0, wp: positionWorld, u: uv(), a: attribute('aux', 'vec4'), c: attribute('tone', 'vec3') }, THREE.OneFactor)

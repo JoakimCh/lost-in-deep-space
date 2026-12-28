@@ -1,5 +1,9 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [292, 'Clearing a whole window', 'The picture stopped for good once every bit of glass was knocked out of both halves of a window'],
+  [292, 'Shoot the frame clean', 'One more shot through a broken window takes the last teeth of glass out of the frame, like the crowbar does'],
+  [292, 'Bullet holes match', 'Holes side by side have the same size. Near a joint or an edge they used to come out half as big'],
+  [292, 'Smash first, then shoot', 'With the muzzle right at a window or a pod lid, one click only knocks the glass out and the next one shoots. Hold, and he does both'],
   [291, 'Darker from the start', 'Dark rooms are darker unless he has moved the slider himself. The old look is at two thirds of Settings, Game, Light in dark rooms'],
   [290, 'Darker rooms', 'Settings, Game, Light in dark rooms: how much he sees where no lamp is lit. All the way down only lamps and the flashlight help'],
   [289, 'No glow through walls', 'A lamp in the corridor lit the floor and the desk on the other side of the wall, and that shone back up on the wall beside the computer'],
