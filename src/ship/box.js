@@ -1,4 +1,5 @@
 // Freight containers: walls pressed in folds, a frame with a casting at every corner, and two doors held by four bars. Used by the cargo bay and by its crane.
+import { made } from './made.js'
 import { M } from './geo.js'
 import { Rng } from './core.js'
 import { text } from './signs.js'
@@ -11,7 +12,8 @@ export function folds(g, x0, z0, x1, z1, y0, y1, pitch = .28) {
 export function castings(g, x0, z0, x1, z1, y0, y1) { // the eight corners the crane takes hold of
   for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [y0, y1]) { const a = x === x0 ? 1 : -1, b = z === z0 ? 1 : -1, c = y === y0 ? 1 : -1, X = x - a * .006, Z = z - b * .006, Y = y - c * .004; g.set(STEEL, [.62, .6, .56], O).slab(Math.min(X, X + a * .17), Math.min(Y, Y + c * .12), Math.min(Z, Z + b * .16), Math.max(X, X + a * .17), Math.max(Y, Y + c * .12), Math.max(Z, Z + b * .16), .008); if (!g.low) g.set(RUBBER, [.03, .03, .03], { rust: 0, grow: 0 }).slab(X + a * .055, Y + c * .06 - .025, Z - .0015, X + a * .055 + a * .07, Y + c * .06 + .025, Z + .0015, 0).slab(X - .0015, Y + c * .06 - .025, Z + b * .05, X + .0015, Y + c * .06 + .025, Z + b * .115, 0) }
 }
-export function container(g, r, y, t, code, L = 6.1, swung = 0) { // from the corner at the origin; the doors at the far end. swung: thrown open, back along its sides, and lined inside
+export function container(...a) { return made('iron', container_, a) }
+function container_(g, r, y, t, code, L = 6.1, swung = 0) { // from the corner at the origin; the doors at the far end. swung: thrown open, back along its sides, and lined inside
   const was = g.rng; g.rng = new Rng(r.i(0, 1e9)); const D = 2.5, a = y + .05, b = y + 2.55, dim = t.map(v => v * .82), plate = t.map(v => v * .22); g.solid = false
   g.set(PANEL, dim, P); for (const x of [0, L - .13]) for (const z of [0, D - .13]) g.slab(x, a, z, x + .13, b, z + .13, .006); for (const z of [0, D - .1]) g.slab(.1, a, z, L - .1, a + .15, z + .1, 0).slab(.1, b - .09, z, L - .1, b, z + .1, 0); for (const x of [0, L - .1]) g.slab(x, a, .1, x + .1, a + .15, D - .1, 0).slab(x, b - .1, .1, x + .1, b, D - .1, 0)
   g.set(PANEL, t, P); folds(g, .13, .015, L - .13, .015, a + .15, b - .09); folds(g, L - .13, D - .015, .13, D - .015, a + .15, b - .09); folds(g, .015, D - .13, .015, .13, a + .15, b - .1); g.slab(.05, b - .05, .05, L - .05, b - .02, D - .05, 0).slab(.05, a + .1, .05, L - .05, a + .13, D - .05, 0); castings(g, 0, 0, L, D, a, b)

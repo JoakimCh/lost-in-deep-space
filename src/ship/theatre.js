@@ -1,9 +1,11 @@
 // Cinema chairs: a bowed back in a plywood shell, a seat that tips up by itself, cast standards between them with a round wooden arm on top.
 // In rows by the hundred, so everything is plain sheets: no dice thrown by any shape, and few triangles.
+import { made } from './made.js'
 import { M } from './geo.js'
 const { FABRIC, TIMBER, CERAMIC } = M, IRON = [.13, .12, .11], PLY = [.62, .36, .19]
 // stuffed, w wide and h high in the xy plane, its front towards +z. top, foot: how round the corners are. wrap: how far the sides come forward
-export function pad(g, cloth, w, h, { top = .13, foot = .04, soft = .06, shell = .03, wrap = .035, sag = .3, nu = 8, nv = 9, back = [TIMBER, PLY, { rust: 0, grow: .06 }] }) {
+export function pad(...a) { return made('soft', pad_, a) }
+function pad_(g, cloth, w, h, { top = .13, foot = .04, soft = .06, shell = .03, wrap = .035, sag = .3, nu = 8, nv = 9, back = [TIMBER, PLY, { rust: 0, grow: .06 }] }) {
   const edge = y => { const a = y > h - top ? (y - h + top) / top : y < foot ? (foot - y) / foot : 0, R = y > h / 2 ? top : foot; return w / 2 - R * (1 - Math.sqrt(Math.max(0, 1 - a * a))) }
   const row = v => h * (.5 - .5 * Math.cos(Math.PI * (.08 + v * .84)) - .0157) / .9686 // closer together towards the edges
   const at = (X, v, k) => { const y = Math.max(0, Math.min(h, row(v))), q = y / h * 2 - 1, full = (1 - Math.abs(X) ** 5) * (1 - Math.abs(q) ** 7); let z = full * k; if (k > 0) { z -= soft * sag * Math.exp(-(X * X * 2 + (q + .15) ** 2 * 1.6)) * full; } return [X * edge(y), y, z + wrap * X * X] }

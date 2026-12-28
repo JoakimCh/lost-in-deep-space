@@ -287,9 +287,10 @@ export class Geo {
   }
   // From here on, remember where every lamp, screen and small round thing of china or glass lies, so that it can be broken (game/parts.js). tough: not this one
   fragile() {
-    this.frag = []; for (const [i, k] of ['box', 'quad', 'cyl', 'lathe', 'blob', 'tube'].entries()) { const f = Geo.prototype[k]; this[k] = function (...a) { const l = this.k[0]; if (this.deep || this.tough || !(l === M.LAMP && i !== 1 || l === M.SCREEN || (l === M.CERAMIC || l === M.GLOW) && i > 1 && i < 5)) return f.apply(this, a); this.deep = true; const n = this.n, o = this.ni; f.apply(this, a); this.deep = false; if (this.n > n) this.frag.push(l, o, this.ni, n, this.n); return this } }
+    this.frag = []; this.made = []; for (const [i, k] of ['box', 'quad', 'cyl', 'lathe', 'blob', 'tube'].entries()) { const f = Geo.prototype[k]; this[k] = function (...a) { const l = this.k[0]; if (this.deep || this.tough || !(l === M.LAMP && i !== 1 || l === M.SCREEN || (l === M.CERAMIC || l === M.GLOW) && i > 1 && i < 5)) return f.apply(this, a); this.deep = true; const n = this.n, o = this.ni; f.apply(this, a); this.deep = false; if (this.n > n) this.frag.push(l, o, this.ni, n, this.n); return this } }
     return this
   }
+  as(kind, f) { const i = this.ni, r = f(); if (this.ni > i) this.made?.push(i, this.ni, kind); return r } // everything f draws is really made of this (made.js)
   lit(kind, i0, n0) { if (this.frag && !this.tough && this.n > n0) this.frag.push(kind, i0, this.ni, n0, this.n); return this } // what was drawn since then is one lit thing: a sign (M.SIGN) or a ring of light (HOOP), which goes out when it is hit
   pane(n) { this.frag?.push(M.SCREEN, this.ni - 6 * n, this.ni, 0, this.n); return this } // the last n squares are a screen (n0 is found in shards)
   shards() { // [layer, i0, i1, n0, n1, lo, hi] of each that is small enough

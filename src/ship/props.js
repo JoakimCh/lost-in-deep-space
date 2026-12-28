@@ -1,4 +1,5 @@
 // Furniture and machinery. Each prop is built in a local frame: x along the wall, y up, z into the room, origin on the floor at the wall.
+import { made } from './made.js'
 import { basin, deskchair, schoolchair } from './home.js'
 import { tank } from './tanks.js'
 import { desk } from './desk.js'
@@ -36,7 +37,8 @@ export function dangling(c, p, len, count) {
     g.set(STEEL, COPPER, { rust: .2 }).cyl(q, [q[0] + r.r(-.02, .02), q[1] - .04, q[2]], rad * .5, rad * .2, 5, false)
   }
 }
-export function pipe(c, pts, r, tint = DARK, layer = STEEL) { // straight runs with elbows, flanges and brackets
+export function pipe(...a) { return made('iron', pipe_, a) }
+function pipe_(c, pts, r, tint = DARK, layer = STEEL) { // straight runs with elbows, flanges and brackets
   const { g } = c; g.set(layer, tint, { rust: .75 })
   const P = [pts[0]]
   for (let i = 1; i < pts.length - 1; i++) {
@@ -51,12 +53,14 @@ export function pipe(c, pts, r, tint = DARK, layer = STEEL) { // straight runs w
     }
   }
 }
-const front = (g, t, a, b, h, kx, ky, up) => { // a laminate door: raised frame round a panel, a bar handle on two feet, two hinges
+const front = (...a) => made('wood', front_, a)
+const front_ = (g, t, a, b, h, kx, ky, up) => { // a laminate door: raised frame round a panel, a bar handle on two feet, two hinges
   const w = b - a, L = { rust: .3, grow: .16, ex: 4 }, e = .05; g.set(CERAMIC, t.map(v => v * .92), L).slab(a, 0, 0, b, h, .015, .003); g.set(CERAMIC, t, L).slab(a, 0, .015, a + e, h, .021, .002).slab(b - e, 0, .015, b, h, .021, .002).slab(a + e, 0, .015, b - e, e, .021, .002).slab(a + e, h - e, .015, b - e, h, .021, .002)
   g.set(STEEL, [1.2, 1.2, 1.15], { rust: .3, grow: .05 }); const p = q => up ? [kx, ky + q, .05] : [kx + q, ky, .05]; g.tube([[...p(0).slice(0, 2), .02], p(0), p(.12), [...p(.12).slice(0, 2), .02]], .0065, 6)
 }
 export const rose = (g, x, y, z, R) => { const was = g.solid; g.solid = false; g.set(STEEL, [1.3, 1.3, 1.3], { rust: .4 }).cyl([x, y, z - .012], [x, y, z + .008], R, R * .92, 18); g.solid = was } // the collar where a pipe goes into the wall
-export function valve(c, x, y, z, R = .11) {
+export function valve(...a) { return made('iron', valve_, a) }
+function valve_(c, x, y, z, R = .11) {
   const { g } = c; g.push().move(x, y, z)
   g.set(STEEL, DARK, { rust: .9 }).cyl([0, 0, -.1], [0, 0, 0], .02)
   const wheel = () => { g.set(PANEL, RED, { rust: .8 })
@@ -148,7 +152,8 @@ const machineBody = {
   }
 }
 // The bowl and its cistern, against the wall at x; up: the lid stands open
-export function wc(c, x, up) {
+export function wc(...a) { return made('china', wc_, a) }
+function wc_(c, x, up) {
   const { g } = c, W4 = { rust: .2, grow: .2, ex: 4 }; c.hold?.('water', x, .59, .125, .4, .38, .17, { full: 1 }) // the cistern
   g.set(CERAMIC, BONE, W4).lathe(x, 0, .42, [[.14, 0], [.13, .03], [.11, .12], [.125, .24], [.18, .34], [.2, .385], [.2, .4], [.155, .4], [.13, .33], [.06, .24], [0, .23]], 24).slab(x - .11, .02, .1, x + .11, .36, .36, .03).slab(x - .2, .4, .04, x + .2, .78, .21, .035).slab(x - .21, .775, .03, x + .21, .805, .22, .01); g.set(STEEL, [1.5, 1.5, 1.5], { rust: .2 }).cyl([x, .805, .13], [x, .815, .13], .022, .022, 14); c.part([x, .6, .3], 'flush', null, { mv: [0, 0, .13] }); g.hit(x, .3, .35, .42, .6, .6)
   const S = { rust: 0, grow: .1, ex: 4 }, was = g.solid; g.solid = false; g.set(CERAMIC, [.9, .88, .8], S); g.tube(Array.from({ length: 27 }, (_, k) => { const a = -1.95 + k * .15; return [x + Math.sin(a + 3.1416 + 1.57 * 0) * .165, .412, .43 - Math.cos(a + 3.1416) * -.185] }), .021, 8, true); g.set(CERAMIC, [.12, .16, .15], { ...S, ex: 2 }).cyl([x, .27, .42], [x, .272, .42], .09, .09, 18)
@@ -251,7 +256,7 @@ export const PROPS = {
     clutter(c, 0, .89, .3, 2.2, .4, 8); c.surf([r.r(-.9, .9), .9, .35]); if (r.chance(.5)) c.surf([r.r(-.9, .9), .9, .35])
   },
   galley(c) {
-    const { g, r } = c; PROPS.cabinet(c)
+    const { g, r } = c; made('wood', PROPS.cabinet, [c])
     g.set(STEEL, [1.2, 1.2, 1.2], { rust: .5, grow: .15 }).slab(-.5, .89, .1, .1, .95, .5, .01); for (const x of [-.35, -.05]) g.set(LAMP, [.25, .05, .02], { ex: 0 }).cyl([x, .95, .3], [x, .965, .3], .1, .1, 20)
     c.use('stove', [-.2, 1, .3])
     g.set(STEEL, [1.1, 1.1, 1.1], { rust: .8 }).lathe(-.35, .97, .3, [[0, 0], [.09, 0], [.1, .01], [.1, .09], [.095, .09], [.09, .015], [0, .012]], 18)
@@ -409,7 +414,8 @@ export const PROPS = {
   }
 }
 // ---- what the creatures leave. half: hatched, open and dry
-export function eggshell(g, r, x, y, z, s, open = true) {
+export function eggshell(...a) { return made('soft', eggshell_, a) }
+function eggshell_(g, r, x, y, z, s, open = true) {
   const was = g.solid; g.solid = false; const hue = r.pick([[1.5, 1.35, 1], [1.3, 1.1, .85], [1.1, 1.05, .9]]), cut = open ? r.r(.35, .6) : 1, prof = []; g.push().move(x, y, z).rotY(r.r(0, 6)).rotX(open ? r.r(-.5, .5) : r.r(-.1, .1))
   for (let i = 0; i <= 8; i++) { const t = i / 8 * cut, a = t * Math.PI; prof.push([Math.sin(a) * s * .62 * (1 + .12 * Math.cos(a)), (1 - Math.cos(a)) * s * .85 - .02]) } if (open) for (let i = 7; i > 1; i--) prof.push([prof[i][0] * .92, prof[i][1] + .01])
   g.set(CERAMIC, hue, { rust: 0, grow: .1 }).lathe(0, 0, 0, prof, 16); if (open) { const top = prof[8]; for (let i = 0; i < 9; i++) { const a = i * .698; g.set(CERAMIC, hue, { rust: 0, grow: .1 }).leaf([Math.cos(a) * top[0] * .97, top[1] - .02, Math.sin(a) * top[0] * .97], [Math.cos(a) * .35, 1, Math.sin(a) * .35], s * r.r(.15, .5), s * .42, -.4, 2, 0) } g.set(M.FLESH, [.9, .6, .4], { rust: 0, grow: 0 }).blob(0, .02, 0, s * .5, s * .16, s * .5, 10, .2, true) }

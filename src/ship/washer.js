@@ -1,4 +1,5 @@
 // The washing machines: a pressed front round a porthole, a steel drum with holes and paddles, a rubber lip, and hoses up to two taps. One of them was left open.
+import { made } from './made.js'
 import { M } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
@@ -6,7 +7,8 @@ import { folded } from './bedding.js'
 import { text } from './signs.js'
 const { STEEL, RUBBER, FABRIC, CERAMIC, PAPER, GLOW } = M, TAU = 6.28318, O = { rust: .3, grow: .06 }, NO = { rust: 0, grow: .04 }, E4 = { rust: .35, grow: .14, ex: 4 }
 const CY = .46, R = .215, F = .76, B = .14, W2 = .385, ring = (r, z, n) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * TAU) * r, CY + Math.sin(i / n * TAU) * r, z])
-function machine(c, r, k) {
+function machine(...a) { return made('iron', machine_, a) }
+function machine_(c, r, k) {
   const { g } = c, n = g.low ? 40 : 60, lip = .035, open = r.chance(.38), full = r.chance(.55), tone = r.r(.92, 1.02), box = a => { const co = Math.cos(a), si = Math.sin(a), e = (Math.abs(co) ** 11 + Math.abs(si) ** 11) ** (-1 / 11); return [co * e * W2, .53 + si * e * .46] }
   g.set(CERAMIC, [.92 * tone, .92 * tone, .87 * tone], E4).sheet(n, 14, (u, v) => { const a = -u * TAU, [X, Y] = box(a), x0 = Math.cos(a) * R, y0 = CY + Math.sin(a) * R; if (v < .5) { const t = v / .5 * .94; return [x0 + (X - x0) * t, y0 + (Y - y0) * t, F - .012 * Math.exp(-t * 14)] } if (v < .79) { const q = (v - .5) / .29 * 1.5708, d = Math.hypot(X, Y - CY), k = (d - lip * (1 - Math.sin(q)) * Math.min(1, d / .4)) / d; return [X * k, CY + (Y - CY) * k, F - lip * (1 - Math.cos(q))] } return [X, Y, F - lip - (v - .79) / .21 * (F - lip - B)] })
   g.set(RUBBER, [.2, .2, .2], NO).slab(-W2 + .02, 0, B + .02, W2 - .02, .075, F - .05, .004)

@@ -1,4 +1,5 @@
 // Small things people live with: clothes on their hangers, shoes, wash basins, the common desk chair, school chairs and a globe.
+import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { cushion } from './cushion.js'
@@ -12,7 +13,8 @@ export function garment(g, r, x, y, z, t, len) { // seen from the side: it hangs
   for (const s of [-1, 1]) { const L = Math.min(len * .95, .58); g.tube(curve([[x, top - .06, z + s * .165], [x + lean * .3, top - .11, z + s * .215], [x + lean + .012, top - .35, z + s * .228], [x + lean + .01, top - .1 - L, z + s * .205]], 12), q => .046 - q * .014, 9) } if (kind === 'coat') { g.set(FABRIC, t.map(v => v * .6), NO).tube([[x, top + .005, z - .06], [x + .02, top + .012, z], [x, top + .005, z + .06]], .016, 7) }
 }
 export function shoe(g, x, y, z, t, yaw = 0) { g.push().move(x, y, z).rotY(yaw); g.set(RUBBER, [.25, .22, .2], NO); body(g, 0, 0, 0, [[0, .04, .13, .02], [.004, .043, .135, .02], [.02, .043, .135, .02], [.021, .035, .12, .02]], 18); body(g, 0, 0, 0, [[0, .042, .058, .09], [.02, .044, .06, .09], [.021, .03, .04, .09]], 16); g.set(CERAMIC, t, { ...L4, rust: 0 }); body(g, 0, .018, 0, [[0, .041, .056, .089], [.022, .041, .055, .086], [.04, .034, .045, .078], [.05, .018, .026, .066], [.052, 0, 0, .06]], 16); body(g, 0, .018, 0, [[0, .039, .13, .02], [.03, .039, .122, .014], [.052, .036, .09, -.016], [.075, .034, .062, -.042], [.095, .034, .056, -.048], [.096, .026, .046, -.048], [.06, .024, .044, -.046]], 18); g.pop() }
-export function basin(g, x, y, t) { // half a washstand, .9 wide, pressed in one piece with its bowl; y is the top
+export function basin(...a) { return made('china', basin_, a) }
+function basin_(g, x, y, t) { // half a washstand, .9 wide, pressed in one piece with its bowl; y is the top
   const X = .45, Z = .235, ROW = [[0, 0, -.128], [0, .45, -.124], [0, .8, -.095], [0, .96, -.03], [0, 1.02, .003], [0, 1.1, .001], [1, .97, 0], [1, 1, -.012], [1, 1, -.08]], at = (u, v) => { const q = (u % 1) * 4, s = Math.floor(q), f = (q - s) * 2 - 1, [px, pz] = [[-f, 1], [-1, -f], [f, -1], [1, f]][s], l = Math.hypot(px, pz), j = Math.min(ROW.length - 1.0001, Math.max(0, v * (ROW.length - 1))), i = j | 0, e = j - i, p = ([k, m, h]) => k ? [px * X * m, h, pz * Z * m] : [px / l * .19 * m, h, pz / l * .15 * m], a = p(ROW[i]), b = p(ROW[i + 1]); return [x + a[0] + (b[0] - a[0]) * e, y + a[1] + (b[1] - a[1]) * e, .27 + a[2] + (b[2] - a[2]) * e] }
   g.set(CERAMIC, t, { ...L4, grow: .05 }).sheet(40, g.low ? 13 : 8, at, 1.5); g.lathe(x, y, .27, [[0, -.14], [.1, -.136], [.17, -.1], [.21, -.075]], 20); g.set(STEEL, [1.1, 1.1, 1.1], { rust: .5, grow: 0 }).cyl([x, y - .13, .27], [x, y - .122, .27], .026, .024, 14); g.set(CERAMIC, [.03, .03, .03], NO).cyl([x, y - .123, .27], [x, y - .1215, .27], .015, .015, 10)
 }

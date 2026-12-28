@@ -1,9 +1,11 @@
 // Everything that is stuffed: seats, backs and arms with round edges, crowned where nobody sat and hollow where they did.
 // Lies in the current frame: w along x, d along z, its underside at y = 0 and h thick. Turn the frame for a back. It has no underside.
+import { made } from './made.js'
 import { M } from './geo.js'
 const ease = t => t * t * (3 - 2 * t)
 // ridges: how many stuffed channels, repeating along `across`. sag: how deep the hollow is. nu, nv: how finely it is cut. Set the material first. Returns the surface, for stitching things on
-export function cushion(g, r, w, h, d, { R = Math.min(.05, h * .45), ridges = 0, across = 'x', deep = .034, sag = .02, crown = .02, nu = 14, nv = 12, piping = null, split = 0 } = {}) {
+export function cushion(...a) { return made('soft', cushion_, a) }
+function cushion_(g, r, w, h, d, { R = Math.min(.05, h * .45), ridges = 0, across = 'x', deep = .034, sag = .02, crown = .02, nu = 14, nv = 12, piping = null, split = 0 } = {}) {
   const a = r.r(-.2, .2), b = r.r(-.2, .2), ph = [r.r(0, 6), r.r(0, 6)], tear = r.f() < split, tx = r.r(-.4, .4), tz = r.r(-.4, .4), ta = r.r(0, 3.14), tl = r.r(.05, .11), K = .74
   const side = (t, L) => { const q = Math.abs(t), s = Math.sign(t); if (q <= K) return [s * q / K * (L - R), 0]; const e = (q - K) / (1 - K); return e < .62 ? [s * (L - R + Math.sin(e / .62 * 1.5708) * R), (1 - Math.cos(e / .62 * 1.5708)) * R] : [s * L, R + (e - .62) / .38 * (h - R)] }
   const at = (X, Z) => { const [x, dx] = side(X, w / 2), [z, dz] = side(Z, d / 2), p = x / w * 2, q = z / d * 2, in1 = Math.max(0, 1 - p ** 4) * Math.max(0, 1 - q ** 4); let y = h + crown * in1 - (sag + crown) * Math.exp(-((p - a) ** 2 + (q - b) ** 2) * 2.6) * in1 + .004 * Math.sin(x * 23 + ph[0]) * Math.sin(z * 19 + ph[1]) * in1

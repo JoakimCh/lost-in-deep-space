@@ -1,5 +1,6 @@
 // Where people ate together, and where the children learned. Mess halls come in three moods: any day, a birthday, and closed for the night.
 // Middle pieces: origin on the floor in the middle, the long side along x. Wall pieces: origin at the wall, z out into the room.
+import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { PROPS } from './props.js'
 import { MIDDLE } from './middle.js'
@@ -11,7 +12,8 @@ const plate = (g, x, y, z, R = .11, t = WHITE) => g.set(CERAMIC, t, { ...NO, ex:
 const cup = (g, x, y, z, t) => g.set(CERAMIC, t, { ...NO, ex: 2 }).lathe(x, y, z, [[0, 0], [.03, 0], [.038, .085], [.034, .085], [.027, .008], [0, .008]], 12).tube(curve([[x + .036, y + .068, z], [x + .062, y + .055, z], [x + .056, y + .026, z], [x + .033, y + .022, z]], 6), .005, 5)
 const spoon = (g, x, y, z, a) => { g.push().move(x, y, z).rotY(a); g.set(STEEL, [1.7, 1.7, 1.7], NO).slab(-.004, 0, -.07, .004, .003, .06, .001).blob(0, .003, .078, .014, .003, .021, 8, 0); g.pop() }
 
-function table(k, x, z, L, mood) { // two metres and more, with a bench on either side
+function table(...a) { return made('wood', table_, a) }
+function table_(k, x, z, L, mood) { // two metres and more, with a bench on either side
   const { c, g, r } = k, a = L / 2, top = r.pick([[.92, .9, .8], [.75, .85, .8], [.95, .82, .62]]); g.push().move(x, 0, z).rotY(mood === 0 && r.chance(.12) ? r.r(-.12, .12) : 0); g.set(CERAMIC, top, { rust: 0, grow: .2, ex: 4 }).slab(-a, .73, -.38, a, .765, .38, .012); g.set(STEEL, TIN, O).slab(-a - .006, .735, -.386, a + .006, .755, .386, .004); for (const s of [-a + .3, a - .3]) { g.slab(s - .025, 0, -.3, s + .025, .73, -.25, .006).slab(s - .025, 0, .25, s + .025, .73, .3, .006).slab(s - .03, 0, -.36, s + .03, .03, .36, .006) } g.hit(0, .39, 0, L, .78, .78)
   const bench = (y, zz, flip) => { g.push().move(0, y, zz); if (flip) g.rotX(Math.PI); g.set(TIMBER, WOOD, { rust: 0, grow: .26 }).slab(-a + .05, .41, -.15, a - .05, .45, .15, .01); g.set(STEEL, DARK, O); for (const s of [-a + .35, a - .35]) g.slab(s - .02, 0, -.13, s + .02, .41, -.1, .004).slab(s - .02, 0, .1, s + .02, .41, .13, .004).slab(s - .02, 0, -.13, s + .02, .025, .13, .004); g.pop() }
   if (mood === 2) { for (const s of [-.19, .19]) bench(1.217, s, true); g.hit(0, 1, 0, L - .1, .46, .7) } else for (const s of [-.62, .62]) { bench(0, s); g.hit(0, .22, s, L - .1, .45, .3) }

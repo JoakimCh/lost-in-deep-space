@@ -1,9 +1,11 @@
 // Pressure tanks: a welded shell on three feet, with a manhole, a level glass, a drain cock and the line that goes away through the ceiling.
+import { made } from './made.js'
 import { M, V } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
 const { STEEL, CERAMIC, PAPER, RUBBER } = M, TAU = Math.PI * 2, PAINT = [[.36, .42, .27], [.72, .54, .13], [.62, .64, .6], [.28, .38, .44], [.5, .17, .11], [.2, .24, .24]], IN = [['WATER', [.1, .22, .2]], ['COOLANT', [.06, .24, .13]], ['BRINE', [.2, .2, .15]], ['OIL', [.16, .09, .03]], ['GREY WATER', [.12, .13, .1]], ['FEED', [.2, .15, .05]]]
-export function tank(c, x, { pipe, valve, gauge, rose }) { // upright, its middle .65 from the wall
+export function tank(...a) { return made('iron', tank_, a) }
+function tank_(c, x, { pipe, valve, gauge, rose }) { // upright, its middle .65 from the wall
   const { g } = c, r = new Rng(hash(c.seed, 257, ...g.pt([x, 0, 0]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], R = r.r(.42, .53), y0 = .3, h = Math.min(c.H - .75, 2.35), Z = .65, t = r.pick(PAINT), [name, juice] = r.pick(IN), O = { rust: .55, grow: .16, ex: 4 }, S = { rust: .5, grow: .1 }, at = (a, y, q) => [x + Math.sin(a) * q, y, Z + Math.cos(a) * q]
   c.hold?.('water', x, h / 2 + .1, Z, R * 2, h - .3, R * 2); g.solid = false; g.rng = r; const dome = [[0, 0], [.35, .012], [.62, .04], [.82, .085], [.94, .14], [1, .21]]
   g.set(CERAMIC, t, O).lathe(x, 0, Z, [...dome.map(([a, b]) => [a * R, y0 + b]), [R, y0 + .24], [R, h * .55], [R, h - .24], ...dome.slice().reverse().map(([a, b]) => [a * R, h - b])], 36)

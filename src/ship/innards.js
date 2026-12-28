@@ -1,4 +1,5 @@
 // What a missing wall panel shows, and the little plate beside a door that knows whether it will open (its light: game/doorlights.js).
+import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { hashf } from './core.js'
 const { PANEL, STEEL, RUBBER, LAMP, GLOW, CERAMIC, CARPET } = M, LIT = ex => ({ rust: 0, grow: 0, ex }), TAU = Math.PI * 2
@@ -30,7 +31,8 @@ function water(g, r, x0, x1, y0, y1, T) {
   const e = side > 0 ? x1 : x0, y = m - .2; g.set(CERAMIC, COPPER, { rust: .12, grow: .3, ex: 4 }).cyl([b, y, z], [e, y, z], .012, .012, 10, false).cyl([b, y - .022, z], [b, y + .022, z], .02, .02, 8)
 }
 // Nothing but the ship: ribs with holes cut in them to save weight, and a brace
-function ribs(g, r, x0, x1, y0, y1, T) {
+function ribs(...a) { return made('iron', ribs_, a) }
+function ribs_(g, r, x0, x1, y0, y1, T) {
   const w = x1 - x0, h = y1 - y0, n = Math.max(1, Math.round(w / .6)), iron = [.3, .31, .32], o = { rust: .75, grow: .25, ex: 4 }; g.set(PANEL, [.2, .21, .22], { rust: .8, grow: .3 }).slab(x0 + .005, y0, T - .127, x1 - .005, y1, T - .122, 0)
   g.set(CERAMIC, iron, o); for (const y of [y0 + h * .3, y0 + h * .74]) g.slab(x0, y - .035, T - .12, x1, y + .035, T - .085, .003)
   for (let i = 0; i < n; i++) { const x = x0 + w * (i + .5) / n; g.set(CERAMIC, iron.map(v => v * 1.25), o).slab(x - .07, y0, T - .085, x + .07, y1, T - .06, .003).slab(x - .07, y0, T - .062, x - .058, y1, T - .03, 0).slab(x + .058, y0, T - .062, x + .07, y1, T - .03, 0); g.set(RUBBER, [.12, .12, .12], { rust: 0, grow: 0 }); for (let y = y0 + .12; y < y1 - .08; y += .24) g.cyl([x, y, T - .061], [x, y, T - .058], .034, .034, 14) }

@@ -1,5 +1,6 @@
 // The flying hall: two decks high, no weight inside. Children learned to fly here and nobody ever switched it back on. Soft walls, rings to go through, ropes to
 // pull along, and a shelf under the roof that only somebody weightless can reach. What drifts about in it is src/game/drift.js.
+import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { PROPS } from './props.js'
@@ -7,7 +8,8 @@ const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, PAPER, TIMBER } = M, SOFT =
 const PAD = [[.62, .2, .13], [.75, .52, .16], [.2, .4, .42], [.72, .66, .5], [.3, .42, .25]]
 // a stuffed panel, held down by buttons with folds running between them: w by h in the xy plane, d thick, its face towards +z. n: how many diamonds across
 const VINYL = { rust: .03, grow: .12, ex: 4 }
-function quilt(g, x, y, w, h, d, n, cells, tint, buttons) {
+function quilt(...a) { return made('soft', quilt_, a) }
+function quilt_(g, x, y, w, h, d, n, cells, tint, buttons) {
   const fold = a => (1 - Math.abs(Math.sin((a + 1) / 2 * n * Math.PI))) ** 1.6, inside = a => Math.abs(a) < 1 - 1 / n ? 1 : 0, at = (a, b) => { const e = (1 - Math.abs(a) ** 9) * (1 - Math.abs(b) ** 9), p = fold(a) * inside(a), q = fold(b) * inside(b); return [x + a * w / 2, y + b * h / 2, d * e * (1 - .3 * Math.max(p, q) - .4 * p * q)] }
   if (g.low) cells = n * (n > 3 ? 2 : 3) / .6 - .01 // sheet() cuts this down to a number the folds still fit
   const from = g.n; g.sheet(cells, cells, (u, v) => at(u * 2 - 1, v * 2 - 1)); g.paint(from, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1, e = Math.max(Math.abs(a), Math.abs(b)), f = 1 - .5 * Math.max(fold(a) * inside(a) ** 2, fold(b) * inside(b), e > .99 ? 1 : 0); return tint.map(t => t * f) }); for (let i = from; i < g.n; i++) { g.uv[i * 2] *= w; g.uv[i * 2 + 1] *= h }

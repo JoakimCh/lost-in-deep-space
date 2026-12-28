@@ -1,9 +1,11 @@
 // The big machine in the engine rooms and machine halls: a turbine along x. Air in at one end, burner cans in the middle, exhaust up through the ceiling at the other.
+import { made } from './made.js'
 import { M } from './geo.js'
 import { Rng } from './core.js'
 const { PANEL, STEEL, FABRIC } = M
 const PAINT = [[.62, .72, .6], [.55, .66, .72], [.95, .78, .36], [.8, .78, .7]], BARE = [1, .98, .92], DARK = [.5, .5, .52], HEAT = [1.15, .82, .6]
-export function turbine(c, L, R, { pipe, valve, gauge, lights, dangling }) {
+export function turbine(...a) { return made('iron', turbine_, a) }
+function turbine_(c, L, R, { pipe, valve, gauge, lights, dangling }) {
   const { g, r } = c, y = R + .5, S = g.low ? 26 : 44, H = c.H, col = r.pick(PAINT), skin = { rust: .3, grow: .12 }, bare = { rust: .22, grow: .08 }, X = t => -L / 2 + t * L
   const round = (x, prof) => { g.push().move(x, y, 0).rotZ(-Math.PI / 2).lathe(0, 0, 0, prof, S); g.pop() } // [radius, along x]
   const bolts = (x, q, n, s = .026) => { const m = g.low ? n >> 1 : n; for (let i = 0; i < m; i++) { const a = (i + .5) / m * 6.283; g.cyl([x, y + Math.sin(a) * q, Math.cos(a) * q], [x + .035, y + Math.sin(a) * q, Math.cos(a) * q], s, s, 6) } }

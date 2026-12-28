@@ -1,5 +1,6 @@
 // The middle of the technical rooms: what the pipes along the walls lead to. Same frame as middle.js: origin at the centre of the floor, x along the
 // longer side, A and B half the usable length and width. Everything stands on a painted plinth inside a yellow line, the way yards do it.
+import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { front } from './mainframe.js'
@@ -39,9 +40,11 @@ const UTIL = {
     g.set(PANEL, t.map(v => v * .75), OK).cyl([.5, .5, 0], [1.05, .5, 0], .2, .2, 20).slab(.55, .16, -.18, 1, .36, .18, .01); g.set(PANEL, YEL, { rust: .5 }).slab(.36, .32, -.42, .5, .68, .42, .02); gauge(c, .45, 1.6, .36); g.hit(-.05, 1, 0, 2.1, 2, 1); c.use('look', [0, y, .5], { what: 'blower', label: 'A blower' })
   }
 }
-export function utility(k, A, B) { const { c, r } = k, was = k.g.solid; UTIL[r.weighted({ pumps: 3, boiler: 2, transformer: 2, blower: 2 })](k, A, B); k.g.solid = was }
+export function utility(...a) { return made('iron', utility_, a) }
+function utility_(k, A, B) { const { c, r } = k, was = k.g.solid; UTIL[r.weighted({ pumps: 3, boiler: 2, transformer: 2, blower: 2 })](k, A, B); k.g.solid = was }
 // A double row of tape cabinets with the operator's desk at the end, and a floor plate left up beside it.
-export function server(k, A) {
+export function server(...a) { return made('iron', server_, a) }
+function server_(k, A) {
   const { c, g, r } = k, n = Math.max(2, Math.floor((A * 2 - .9) / .74)), w = .74, x0 = -A + .1, t = r.pick([[.8, .78, .68], [.42, .5, .5], [.75, .74, .72]]), hue = r.pick([[.2, .36, .5], [.6, .22, .1], [.25, .42, .32]]), was = g.solid; let turned = 0; g.solid = false
   for (const s of [1, -1]) for (let i = 0; i < n; i++) { const x = x0 + (i + .5) * w; g.push().move(s * x + (s < 0 ? (x0 + x0 + n * w) : 0), 0, 0); if (s < 0) g.rotY(Math.PI); g.set(PANEL, t, { rust: .25, grow: .3 }).slab(-w / 2 + .006, 0, .01, w / 2 - .006, 1.95, .52, .014); g.set(PANEL, hue, OK).slab(-w / 2 + .006, 1.78, .515, w / 2 - .006, 1.93, .535, .006); g.set(PANEL, [.1, .1, .11], OK).slab(-w / 2 + .05, .92, .515, w / 2 - .05, 1.72, .53, .006)
     const on = c.lampState(.6), tape = r.chance(.45), spin = tape && on && turned < 2; if (spin) turned++; g.push().move(0, .33, .524).basis([.6, 0, 0], [0, .6, 0], [0, 0, .6]); front(c, i, s, 9, { live: on, tape, body: t, spin }); g.pop(); g.set(PANEL, t.map(v => v * .8), OK).slab(-w / 2 + .05, .12, .515, w / 2 - .05, .84, .53, .006); if (i % 2) for (let j = 0; j < 6; j++) g.set(PANEL, t.map(v => v * .35), OK).slab(-.22, .2 + j * .05, .529, .22, .222 + j * .05, .533, .001)

@@ -1,4 +1,5 @@
 // The middle of a sickbay: a small ward. Beds side by side with a panel behind their heads, curtains on a rail between them, and what was within reach of whoever lay there.
+import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { bedding } from './bedding.js'
@@ -7,13 +8,15 @@ import { drip, chart } from './ward.js'
 import { openbook } from './reading.js'
 import { text } from './signs.js'
 const { STEEL, CERAMIC, RUBBER, PAPER, LAMP } = M, C = { rust: .32, grow: .14, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .25, grow: .05 }, NO = { rust: 0, grow: .04 }, CHROME = [1.35, 1.35, 1.32], WHITE = [.86, .85, .79]
-function frame(g, r, tint) { // long along x, the head at -1
+function frame(...a) { return made('iron', frame_, a) }
+function frame_(g, r, tint) { // long along x, the head at -1
   for (const [x, h] of [[-1, 1.02], [1, .82]]) { g.set(STEEL, CHROME, N).tube(curve([[x, .1, -.4], [x, h - .12, -.4], [x, h - .02, -.35], [x, h, -.25], [x, h, .25], [x, h - .02, .35], [x, h - .12, .4], [x, .1, .4]], 26), .016, 8); g.set(CERAMIC, tint, C).slab(x - .009, .5, -.375, x + .009, h - .06, .375, .008); for (const z of [-.4, .4]) { g.set(RUBBER, [.3, .3, .3], NO).cyl([x, .045, z - .014], [x, .045, z + .014], .045, .045, 14); g.set(STEEL, CHROME, N).slab(x - .02, .04, z - .022, x + .02, .11, z - .016, .001).slab(x - .02, .04, z + .016, x + .02, .11, z + .022, .001) } }
   g.set(CERAMIC, [.6, .63, .62], C); for (const z of [-.38, .38]) g.slab(-.99, .385, z - .018, .99, .435, z + .018, .004); g.slab(-.97, .425, -.37, .97, .442, .37, .003)
   g.set(STEEL, CHROME, N).cyl([.72, .3, -.3], [1.06, .3, -.3], .008, .008, 7).tube([[1.06, .3, -.3], [1.06, .24, -.3], [1.1, .24, -.3]], .007, 6) // the crank
   for (const [z, down] of [[-.43, r.chance(.5)], [.43, r.chance(.8)]]) { const y = down ? .34 : .72; g.set(STEEL, CHROME, N).tube(curve([[-.52, y - .2, z], [-.52, y - .04, z], [-.46, y, z], [.26, y, z], [.32, y - .04, z], [.32, y - .2, z]], 18), .01, 7).cyl([-.52, y - .11, z], [.32, y - .11, z], .006, .006, 6); for (const x of [-.52, .32]) g.slab(x - .012, Math.min(y - .2, .39), z - .006, x + .012, Math.max(y - .2, .43), z + .006, .002) }
 }
-function cabinet(c, r, x, z, tint) { // beside the bed: a drawer, a door, and on top what somebody wanted near
+function cabinet(...a) { return made('wood', cabinet_, a) }
+function cabinet_(c, r, x, z, tint) { // beside the bed: a drawer, a door, and on top what somebody wanted near
   const { g } = c, w = .2, d = .19; g.push().move(x, 0, z); g.set(CERAMIC, WHITE, C).slab(-w, .07, -d, w, .1, d, .003).slab(-w, .1, -d, -w + .014, .72, d - .02, .002).slab(w - .014, .1, -d, w, .72, d - .02, .002).slab(-w, .1, -d, w, .72, -d + .012, .002).slab(-w, .53, -d, w, .545, d - .02, .002); g.set(CERAMIC, tint, C).slab(-w - .01, .72, -d - .01, w + .01, .745, d + .01, .008); g.set(RUBBER, [.3, .3, .3], NO); for (const a of [-w + .03, w - .03]) for (const b of [-d + .03, d - .05]) g.cyl([a, 0, b], [a, .07, b], .018, .018, 9)
   const id = c.part([0, .63, d - .02], 'slide', () => { g.set(CERAMIC, WHITE, C).slab(-w + .004, .55, d - .02, w - .004, .716, d, .004).slab(-w + .02, .56, -d + .03, w - .02, .568, d - .02, 0).slab(-w + .02, .56, -d + .03, -w + .028, .66, d - .02, 0).slab(w - .028, .56, -d + .03, w - .02, .66, d - .02, 0).slab(-w + .02, .56, -d + .03, w - .02, .66, -d + .038, 0); g.set(STEEL, CHROME, N).slab(-.05, .64, d, .05, .652, d + .022, .003) }, { mv: [0, 0, .24], name: 'drawer' }); c.stash([0, .585, 0], id)
   c.part([-w + .004, .1, d - .02], 'door', () => { g.set(CERAMIC, WHITE, C).slab(-w + .004, .104, d - .02, w - .004, .542, d, .004); g.set(STEEL, CHROME, N).slab(w - .05, .4, d, w - .038, .5, d + .022, .003) }, { to: -1.6, at: [0, .32, d], name: 'cupboard' })

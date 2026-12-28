@@ -11,7 +11,8 @@ import { inst, start } from './insects.js'
 const W = 11 // numbers to a fragile thing: layer, i0, i1, n0, n1, lo, hi
 const POSE = pose(`fn posep(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let c = cos(a.x); let s = sin(a.x); var q = vec3f(p.x, c * p.y - s * p.z, s * p.y + c * p.z); let d = cos(ip.w); let e = sin(ip.w); q = vec3f(d * q.x + e * q.z, q.y, d * q.z - e * q.x); return select(q * a.z + ip.xyz, q, isN > .5); }`)
 const chip = (seed, layer, tint, x, y, z, ex = 2) => { const g = start(seed); g.set(layer, tint, { rust: 0, grow: 0, ex }).slab(-x, -y, -z, x, y, z * .4, 0); g.push().rotY(.7).slab(-x * .6, -y * .9, -z * .3, x * .8, y * .9, z, 0).pop(); return inst(g, []) }
-const LOUD = { iron: 16, glass: 11, wood: 10, stone: 11, soft: 4 }
+const LOUD = { iron: 16, glass: 11, wood: 10, stone: 11, plastic: 8, soft: 4 }
+const KIND = { iron: 'iron', wood: 'wood', soft: 'soft', card: 'soft', china: 'stone', plastic: 'plastic' } // what CERAMIC may really be
 const kindOf = l => l <= M.GRATE || l === M.SIGN ? 'iron' : l === M.TILE || l === M.CERAMIC || l === M.EYE ? 'stone' : l === M.LAMP || l === M.GLOW || l === M.SCREEN ? 'glass' : l === M.TIMBER || l === M.BARK || l === M.WALLPAPER ? 'wood' : 'soft'
 const TORCH = 1 // the flashlight's bounced light, on the scale of power(d)
 export class Parts {
@@ -161,10 +162,10 @@ export class Parts {
   // Whatever else the bar meets: the first triangle on the way tells what it is made of
   touch(e, v, max) {
     const g = this.game, O = this.R.O, A = g.audio, L = [...this.live.values()].filter(a => a.m.visible).map(a => a.m); for (const d of this.w.collidersNear(e)) if (d.mesh.visible) L.push(d.mesh); for (const o of this.w.doors.values()) if (o.mesh?.visible && Math.hypot(o.p[0] - e[0], o.p[2] - e[2]) < 3.5) L.push(o.mesh)
-    this.ray.set(new THREE.Vector3(e[0] - O[0], e[1], e[2] - O[2]), new THREE.Vector3(...v)); this.ray.near = 0; this.ray.far = max; for (const m of L) m.updateMatrixWorld(); const h = this.ray.intersectObjects(L, false)[0]; if (!h) return null; const p = [h.point.x + O[0], h.point.y, h.point.z + O[2]], l = h.object.geometry.attributes.mat.array[h.face.a * 4], k = kindOf(l), q = p.map((x, i) => x - v[i] * .03), here = this.w.rooms.get(this.w.cur?.id)
+    this.ray.set(new THREE.Vector3(e[0] - O[0], e[1], e[2] - O[2]), new THREE.Vector3(...v)); this.ray.near = 0; this.ray.far = max; for (const m of L) m.updateMatrixWorld(); const h = this.ray.intersectObjects(L, false)[0]; if (!h) return null; const p = [h.point.x + O[0], h.point.y, h.point.z + O[2]], im = g.impacts.find(e, v, max), l = im && Math.abs(im.t - h.distance) < .02 ? im.l : h.object.geometry.attributes.mat.array[h.face.a * 4], of = l === M.CERAMIC && im?.l === l ? im.of : '', k = of ? KIND[of] : kindOf(l), q = p.map((x, i) => x - v[i] * .03), here = this.w.rooms.get(this.w.cur?.id)
     for (const d of this.w.collidersNear(e)) for (const c of d.crates) { const o = this.world(d, c.p); if (!c.gone && Math.hypot(p[0] - o[0], p[2] - o[2]) < Math.max(c.s[0], c.s[2]) * .72 && p[1] > o[1] - .03 && p[1] < o[1] + c.s[1] + .05 && k === 'wood') return this.crate(d, c, o, v, q) }
-    if (k === 'iron') { A.clang(p, l === M.STEEL ? 1.15 : l === M.GRATE ? 1.7 : l === M.PANEL ? .78 : .9, l === M.PANEL ? .25 : 0) } else if (k === 'stone') A.clang(p, 3.4, 1); else if (k === 'glass') A.clang(p, 4, 1); else if (k === 'wood') A.crack(p); else if (l === M.FLESH || l === M.MOSS || l === M.LEAF) A.squelch(p, .7); else A.thud(p)
-    const im = g.impacts.find(e, v, max); if (im) { if (im.k === 6 || im.l === M.WATER && im.g.attributes.mat.array[im.i * 4 + 3] >= 132 || im.l === M.CERAMIC && im.g.attributes.mat.array[im.i * 4 + 3] === 6) { const s = g.shards.other(im, v, true); if (s) return s } g.impacts.arrive(e, v, im, true); g.react.hit(im, v, true) }
+    if (of === 'card' || of === 'plastic') g.impacts.dull(of, p, 1); else if (k === 'iron') { A.clang(p, l === M.STEEL ? 1.15 : l === M.GRATE ? 1.7 : l === M.PANEL || of ? .78 : .9, l === M.PANEL || of ? .25 : 0) } else if (k === 'stone') A.clang(p, 3.4, 1); else if (k === 'glass') A.clang(p, 4, 1); else if (k === 'wood') A.crack(p); else if (l === M.FLESH || l === M.MOSS || l === M.LEAF) A.squelch(p, .7); else A.thud(p)
+    if (im) { if (im.k === 6 || im.l === M.WATER && im.g.attributes.mat.array[im.i * 4 + 3] >= 132 || im.l === M.CERAMIC && im.g.attributes.mat.array[im.i * 4 + 3] === 6) { const s = g.shards.other(im, v, true); if (s) return s } g.impacts.arrive(e, v, im, true); g.react.hit(im, v, true) }
     this.nudge(p, .7, .55); return { loud: LOUD[k] }
   }
   crate(d, c, o, v, q) {

@@ -1,4 +1,5 @@
 // The wood lathe: cast iron, painted once, with a table leg still between its centres. Free-standing, worked at from +z. Own dice (stream 319).
+import { made } from './made.js'
 import { M, plank } from './geo.js'
 import { Rng, hash } from './core.js'
 import { spin } from './shared.js'
@@ -17,7 +18,8 @@ export const leg = g => { // a table leg, 0.74 m: square where the rails go in, 
 const wheel = (g, x, y, R) => { // a hand wheel, its axle along x
   g.push().move(x, y, 0); g.set(STEEL, IRON, BARE).tube(Array.from({ length: 25 }, (_, i) => [.03, Math.sin(i * TAU / 24) * R, Math.cos(i * TAU / 24) * R]), .0115, 8).cyl([-.03, 0, 0], [.042, 0, 0], .022, .02, 14); for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + .4; g.tube([[.015, Math.sin(a) * .015, Math.cos(a) * .015], [.03, Math.sin(a) * R, Math.cos(a) * R]], .009, 6) } const a = .4; g.set(CERAMIC, BLACK, K).push().move(.03, Math.sin(a) * R, Math.cos(a) * R); round(g, 12, [[0, .008], [.02, .013], [.055, .015], [.075, .009], [.078, .001]]); g.pop(); g.pop()
 }
-export function turner(c) {
+export function turner(...a) { return made('iron', turner_, a) }
+function turner_(c) {
   const { g } = c, was = [g.solid, g.rng], r = new Rng(hash(c.seed, 319, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))), t = r.pick([[.2, .33, .27], [.3, .38, .44], [.46, .45, .38], [.36, .14, .1]]), P = { rust: .4, grow: .1, ex: 4 }, Y = 1.14, B = .9, x0 = -.72, x1 = .36
   g.solid = false; g.rng = r
   // two hollow pedestals on feet, a door in the left one with the motor behind its louvres

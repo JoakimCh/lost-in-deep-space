@@ -1,9 +1,11 @@
 // The reactor: a bundle of rods standing in a cage from the vessel below to the drives above. Brightest low down; some of the rods have gone out.
+import { made } from './made.js'
 import { M } from './geo.js'
 import { Rng } from './core.js'
 import { text } from './signs.js'
 const { STEEL, PANEL, RUBBER, CERAMIC, GLOW } = M, TAU = 6.28318, DARK = [.36, .37, .38], CREAM = [.74, .72, .6], O = { rust: .55, grow: .08 }, P = { rust: .42, grow: .06 }, NO = { rust: .1, grow: 0 }
-export function pile(c, R, { pipe, copper, yellow, dark }) {
+export function pile(...a) { return made('iron', pile_, a) }
+function pile_(c, R, { pipe, copper, yellow, dark }) {
   const { g, r, H } = c, was = [g.rng, g.solid], seg = g.low ? 28 : 48, y0 = 2.62, y1 = H - 2.25, top = H - 2.45, at = (a, q, y) => [Math.cos(a) * q, y, Math.sin(a) * q], ringAt = (q, y, n = seg) => Array.from({ length: n + 1 }, (_, i) => at(i / n * TAU, q, y)); g.rng = new Rng(r.i(0, 1e9)); const own = new Rng(r.i(0, 1e9)); g.solid = false
   const bolts = (q, y, n, up) => { for (let i = 0; i < n; i++) { const p = at((i + .5) / n * TAU, q, y); g.cyl(p, [p[0], y + up * .035, p[2]], .024, .021, 6) } }
   // the vessel
@@ -24,7 +26,8 @@ export function pile(c, R, { pipe, copper, yellow, dark }) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .35, q = R * r.r(1.95, 2.25), low = r.chance(.6), y = r.pick([.62, .86, 1.95]); pipe(c, [at(a, R * (y > 1.2 ? .95 : 1.2), y), at(a, q, y), at(a, q, low ? 0 : H)], r.r(.045, .1), r.pick([dark, copper, yellow, [.5, .2, .14]])) }
   g.rng = was[0]; g.solid = was[1]
 }
-export function slabtable(c) { // a steel table with a hollow top that runs down to a drain, a block for the head, and a hose
+export function slabtable(...a) { return made('iron', slabtable_, a) }
+function slabtable_(c) { // a steel table with a hollow top that runs down to a drain, a block for the head, and a hose
   const { g, r } = c, a = 1.06, b = .4, was = g.solid; g.solid = false; const box = t => { const co = Math.cos(t), si = Math.sin(t), e = (Math.abs(co) ** 9 + Math.abs(si) ** 9) ** (-1 / 9); return [co * e, si * e] }
   g.set(STEEL, [1.25, 1.27, 1.3], { rust: .15, grow: .04 }).sheet(g.low ? 40 : 60, 9, (u, v) => { const [X, Z] = box(u * TAU), k = Math.min(1, v / .8), s = Math.max(0, (v - .8) / .2), q = .06 + .94 * k * (.93 + .07 * s); const x = X * a * q * (s ? 1 : .985) + (1 - k) * .72, z = Z * b * q; return [x, .855 + .012 * k * (1 - X * .4) + .07 * Math.sin(s * 1.5708), z] }).sheet(g.low ? 40 : 60, 4, (u, v) => { const [X, Z] = box(-u * TAU), d = v < .4 ? .008 * Math.sin(v / .4 * 1.5708) : .008; return [X * (a + d), .937 - (v < .4 ? .008 * (1 - Math.cos(v / .4 * 1.5708)) : .008 + (v - .4) / .6 * .1), Z * (b + d)] })
   g.set(RUBBER, [.03, .03, .03], NO).cyl([.72, .852, 0], [.72, .8565, 0], .034, .034, 14); g.set(STEEL, [1.3, 1.3, 1.3], NO); for (let i = -1; i < 2; i++) g.slab(.69, .8565, i * .014 - .002, .75, .859, i * .014 + .002, 0)
@@ -33,7 +36,8 @@ export function slabtable(c) { // a steel table with a hollow top that runs down
   g.solid = was
 }
 // The steel thing in the corner of a cell: a basin over a bowl, one piece, nothing to unscrew
-export function lavatory(c, x, open) {
+export function lavatory(...a) { return made('iron', lavatory_, a) }
+function lavatory_(c, x, open) {
   const { g } = c, was = [g.rng, g.solid], q = g.low ? 20 : 30, IN = [1.15, 1.17, 1.2], T = { rust: .28, grow: .06 }; g.rng = new Rng(c.r.i(0, 1e9)); g.solid = false; g.push().move(x, 0, .04)
   g.set(STEEL, IN, T).slab(-.17, 0, 0, .17, .82, .2, .02).slab(-.2, .8, 0, .2, .835, .05, .008).slab(-.2, .8, .33, .2, .835, .36, .008).slab(-.2, .8, .04, -.17, .835, .34, .008).slab(.17, .8, .04, .2, .835, .34, .008)
   g.sheet(q, 7, (u, v) => { const a = u * TAU, co = Math.cos(a), si = Math.sin(a), e = (Math.abs(co) ** 5 + Math.abs(si) ** 5) ** -.2, k = v ** .6; return [co * e * .175 * k, .7 + .125 * v ** 2.2, .19 + si * e * .15 * k] }).sheet(q, 5, (u, v) => { const a = -u * TAU, co = Math.cos(a), si = Math.sin(a), e = (Math.abs(co) ** 5 + Math.abs(si) ** 5) ** -.2, k = 1 - v * .75; return [co * e * .19 * k, .815 - .2 * v ** .7, .19 + si * e * .165 * k] })

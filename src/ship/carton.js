@@ -1,8 +1,10 @@
 // A cardboard box: shut and taped, or opened, with the flaps standing and what is left inside. Origin at the middle of its foot.
+import { made } from './made.js'
 import { M } from './geo.js'
 import { text } from './signs.js'
 const { PAPER, CERAMIC, FABRIC } = M, K = { rust: 0, grow: .12, ex: 4 }, KRAFT = [[.42, .28, .16], [.36, .24, .135], [.47, .33, .2], [.5, .46, .39]], SAY = ['SOCKS', 'LAMPS', 'SOAP', 'FUSES', 'SEED', 'WICK', 'CUPS', 'GLOVES', 'STRING', 'RAGS', 'FORMS', 'BULBS', 'SPARES', 'TEA', 'KEEP DRY', 'DECK 12', 'MISC']
-export function carton(g, r, w, h, d, say = '', un = false) { // say: what is written on it, and then it is shut. un: surely open
+export function carton(...a) { return made('card', carton_, a) }
+function carton_(g, r, w, h, d, say = '', un = false) { // say: what is written on it, and then it is shut. un: surely open
   const W = w / 2 * .96, D = d / 2 * .94, H = h * .96, t = r.pick(KRAFT).map(v => v * r.r(.85, 1.12)), open = (r.chance(.2) || un) && H < .36 && !say, in_ = t.map(v => v * .8), dark = t.map(v => v * .3)
   g.set(CERAMIC, t, K)
   if (!open) {

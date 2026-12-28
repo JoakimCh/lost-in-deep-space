@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [299, 'Cardboard and plastic', 'Everything smooth used to ring like china when you hit it. Boxes thump, plastic knocks, painted iron clangs and throws sparks, laminate splinters'],
   [298, 'An empty gun clicks', 'And after two or three dead clicks he takes the next weapon, or the crowbar. It had gone silent and stayed in his hand'],
   [298, 'Watertight doors', 'Deep down in the bilges they can be opened again'],
   [297, 'Flashlight off means dark', 'In a dark room the light it threw back from walls and floor used to hang there for seconds after you switched it off'],

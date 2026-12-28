@@ -1,5 +1,6 @@
 // The fronts of the cabinets in the data halls: registers with a lamp for every bit, drives with their packs of discs, shelves of plug-in cards, and reels of tape.
 // The current frame has the cabinet's face at z = 0; the opening runs from x -.5 to .5 and from y 1.1 to 2.2.
+import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
@@ -38,7 +39,8 @@ function reels(c, g, r, live, body, spin) { // two reels, the tape down into its
   for (const s of [-1, 1]) { g.set(CERAMIC, [.015, .016, .018], C).quad([s * .31 - .075, 1.13, .0128], [s * .31 + .075, 1.13, .0128], [s * .31 + .075, 1.6, .0128], [s * .31 - .075, 1.6, .0128], [0, 0, 1]); g.set(STEEL, [1.1, 1.1, 1.1], N); for (const e of [-.08, .076]) g.slab(s * .31 + e, 1.13, .012, s * .31 + e + .004, 1.6, .04, 0); const low = r.r(1.17, 1.36); g.set(CERAMIC, [.13, .08, .05], { rust: 0, grow: 0, ex: 2 }).tube(curve([[s * .437, 1.8, .034], [s * .437, 1.62, .034], [s * .378, 1.56, .034], [s * .372, low + .06, .034], [s * .31, low, .034], [s * .248, low + .06, .034], [s * .235, 1.44, .034], [s * .2, 1.427, .034], [s * .12, 1.46, .05], [0, 1.46, .065]], 18), .0035, 4) } // vacuum columns
   for (let i = 0; i < 4; i++) dot(g, r, -.1 + i * .066, 1.24, .0128, .022, .014, [[.25, 1, .4], [1, .7, .2], [1, .7, .2], [1, .22, .08]][i], live && (i === 0 || i < 3 && r.chance(.4)), 1); text(g, 'TAPE ' + r.i(1, 9), 0, 1.175, .0126, .034, [.06, .062, .065], { ink: 0, pad: .2 })
 }
-export function front(c, i, j, s, { live, tape, body, spin }) {
+export function front(...a) { return made('iron', front_, a) }
+function front_(c, i, j, s, { live, tape, body, spin }) {
   const { g } = c, r = new Rng(hash(c.seed, 287, i, j, s)), was = g.rng; g.rng = r
   g.set(STEEL, [1.1, 1.1, 1.1], N); for (const [a, b, e, h] of [[-.53, 1.07, .53, 1.1], [-.53, 2.2, .53, 2.23], [-.53, 1.1, -.5, 2.2], [.5, 1.1, .53, 2.2]]) g.slab(a, b, 0, e, h, .035, .006)
   ;(tape ? reels : r.weighted ? { registers, drives, cards }[r.weighted({ registers: 3, drives: 2, cards: 3 })] : registers)(c, g, r, live, body, spin); g.rng = was

@@ -1,4 +1,5 @@
 // What a fan room is for: the blower that feeds the small ducts, and the filters everything has to pass. Drawn round the middle of the room, long along x.
+import { made } from './made.js'
 import { M } from './geo.js'
 import { Rng } from './core.js'
 const { PANEL, STEEL, RUBBER, FABRIC, PAPER, TIMBER } = M, BARE = [1.05, 1.03, .98], DARK = [.45, .45, .47], OK = { rust: .25, grow: .1 }, TAU = 6.2832
@@ -23,7 +24,8 @@ function pleats(g, r, x, y, z, w, h, dirt, face) { // a cassette: paper folded i
   const m = g.low ? 9 : 15, n0 = g.n, ph = r.r(0, 6); g.set(FABRIC, [1, 1, 1], { rust: 0, grow: .05 }).sheet(m * 2, 6, (u, v) => { const k = Math.round(u * m * 2), X = (u - .5) * w * .92; return [x + (face > 0 ? X : -X), y + (v - .5) * h * .92, z + face * ((k & 1 ? .028 : .062) + .004 * Math.sin(v * 9 + ph + k))] }).paint(n0, (u, v) => { const k = Math.round(u * m * 2) & 1, d = Math.min(1, dirt * (.65 + .5 * v + .25 * Math.sin(u * 5 + ph))); return [0, 1, 2].map(i => (1.15 - i * .05) * (1 - d) * (k ? .7 : 1) + [.06, .052, .045][i] * d) })
 }
 const cassette = (g, r, x, y, z, w, h, dirt) => { g.set(TIMBER, [1.3, 1, .7], { rust: 0, grow: .05 }).slab(x - w / 2, y - h / 2, z - .07, x + w / 2, y - h / 2 + .025, z + .07, .004).slab(x - w / 2, y + h / 2 - .025, z - .07, x + w / 2, y + h / 2, z + .07, .004).slab(x - w / 2, y - h / 2, z - .07, x - w / 2 + .025, y + h / 2, z + .07, .004).slab(x + w / 2 - .025, y - h / 2, z - .07, x + w / 2, y + h / 2, z + .07, .004); for (const s of [-1, 1]) pleats(g, r, x, y, z, w, h, s > 0 ? dirt : dirt * .55, s) }
-export function fanroom({ c, g, r }, H, A) {
+export function fanroom(...a) { return made('iron', fanroom_, a) }
+function fanroom_({ c, g, r }, H, A) {
   const own = g.rng; g.rng = new Rng(r.i(0, 1e9)); g.push().move(-A + 1.1, 0, 0); blower(c, g, r, H); g.pop()
   // the wall of filters: three across, two high, and somebody was half way through changing them
   const x = Math.min(A - 1.35, 1.7), w = .72, h = .84; g.push().move(x, 0, 0); g.set(STEEL, DARK, { rust: .35, grow: .1 }); for (const q of [-1.5, -.5, .5, 1.5]) g.slab(q * (w + .05) - .022, 0, -.09, q * (w + .05) + .022, 1.98, .09, .005); for (const y of [.12, 1.02, 1.93]) g.slab(-1.18, y - .03, -.09, 1.18, y + .03, .09, .005); for (const s of [-1, 1]) g.slab(s * 1.155 - .05, 0, -.36, s * 1.155 + .05, .05, .36, .006)
