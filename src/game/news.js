@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [293, 'Glowing plants burst', 'Hit the bulbs of a glowing plant and they burst wet, not like glass. Each takes its share of the light with it, and the last one leaves the place dark'],
   [292, 'Clearing a whole window', 'The picture stopped for good once every bit of glass was knocked out of both halves of a window'],
   [292, 'Shoot the frame clean', 'One more shot through a broken window takes the last teeth of glass out of the frame, like the crowbar does'],
   [292, 'Bullet holes match', 'Holes side by side have the same size. Near a joint or an edge they used to come out half as big'],

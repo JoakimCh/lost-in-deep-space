@@ -7,6 +7,7 @@ export const M = {
   LEAF: 12, SCREEN: 13, LAMP: 14, CERAMIC: 15, FUR: 16, GLOW: 17, EYE: 18, PAPER: 19, SIGN: 20, WATER: 21,
   TIMBER: 22, WALLPAPER: 23, CARPET: 24 // baked like the first twelve. Timber: grain along the longest side. Wallpaper: ex 0 leaves, 1 stripes, 2 squares, 3 plain; +4 a dark motif
 }
+export const BULB = 115 // not a material either: what glows on a plant. It bursts wet, and its share of the plant's light goes with it
 export const HOOP = 114 // not a material: a ring of light, hit only on the ring itself
 const V = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],

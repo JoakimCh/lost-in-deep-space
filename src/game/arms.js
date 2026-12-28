@@ -112,7 +112,7 @@ export class Arms {
   // On through whatever it came out of (game/react.js): a door, a crate, a cupboard, and whoever stands behind it
   beyond(h, d, k, power, depth = 0) {
     const g = this.game, q = g.react.through(h, d, k, power); if (!q || depth > 4) return; const back = g.panes.shot(q.e, q.d), [wall, n] = this.w.ray(q.e, q.d, 30); back(); const c = this.creature(q.e, q.d, wall, .01); if (c) { this.wound(c, q.e, q.d, k, q.k); return } if (wall >= 30) return
-    if (g.parts.hit(q.e, q.d, wall + .15, .02)) return; this.beyond(this.lands(q.e, q.d, wall, n), q.d, k, q.power, depth + 1)
+    const met = g.parts.hit(q.e, q.d, wall + .15, .02); if (met && !met.soft) return; /* the bulb of a plant stops nothing */ this.beyond(this.lands(q.e, q.d, wall, n), q.d, k, q.power, depth + 1)
   }
   creature(e, d, wall, help) { const g = this.game, h0 = g.brood.aim(e, d, wall + .1, help), h1 = g.weavers.aim(e, d, h0 ? h0.t - 1.1 : wall, help) || h0; return g.walkers.aim(e, d, h1 ? h1.t : wall, help) || h1 }
   wound(h, e, d, k, f = 1) { const g = this.game, p = e.map((v, i) => v + d[i] * (h.t - .15)); this.puff(p, 1); this.audio.thud(p); if (h.kind === 'weaver') g.gore.spider(p, d, .3); h.kind === 'egg' ? g.brood.pop(h.a) : (h.kind === 'walker' ? g.walkers : h.kind === 'weaver' ? g.weavers : g.brood).hurt(h.a, GUNS[k].dmg * f * (h.t > 18 ? .6 : 1) * (h.head ? 1.9 : 1), this.pl.p, h.head) }

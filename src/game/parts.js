@@ -3,7 +3,7 @@
 import { pose } from '../render/poses.js'
 import * as THREE from 'three/webgpu'
 import { touch } from './crawl.js'
-import { M, HOOP } from '../ship/geo.js'
+import { M, HOOP, BULB } from '../ship/geo.js'
 import { hash, hashf, FLAME } from '../ship/core.js'
 import { toGeometry } from './world.js'
 import { Herd } from './fauna.js'
@@ -100,7 +100,9 @@ export class Parts {
     const g = this.game, h = this.aim(e, v, max, fat); if (!h) return null; let face = null; if (h.d.frag[h.k] === M.SCREEN) { face = g.impacts.find(e, v, h.t + .4); if (face?.l !== M.SCREEN) { if (fat < .05) return null; face = null } } // a bullet beside the glass is a bullet in the frame
     const { d, k } = h, F = d.frag, l = F[k] === HOOP ? M.LAMP : F[k], c = [0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2), p = this.world(d, c), size = Math.max(...[0, 1, 2].map(i => F[k + 8 + i] - F[k + 5 + i])), at = e.map((q, i) => q + v[i] * Math.max(0, h.t)), lit = this.isLit(d, k)
     if (l === M.CERAMIC && d.pots.some(q => Math.hypot(q[0] - c[0], q[2] - c[2]) < .3 && Math.abs(q[1] - c[1]) < .5)) { g.audio.clang(p, 3.4, 1); return { loud: 8 } } // nobody breaks a flowerpot with a plant in it
+    const hue = l === BULB && [...this.meshOf(d, k)[0].attributes.color.array.slice((F[k + 3] - this.meshOf(d, k)[2]) * 4, (F[k + 3] - this.meshOf(d, k)[2]) * 4 + 3)]
     const L = this.broken[d.id] ||= [], boxes = []; for (const q of F[k] === M.SIGN ? this.board(d, k) : F[k] === M.LAMP || l === M.GLOW ? this.group(d, k) : [k]) { this.blank(d, q, boxes); if (L.length < 60) L.push([F[q], ...[0, 1, 2].map(i => +((F[q + 5 + i] + F[q + 8 + i]) / 2).toFixed(3))]) } this.sweep(d, boxes); this.wake(p, size * .7 + .1); const ids = Object.keys(this.broken); if (ids.length > 160) delete this.broken[ids[0]]
+    if (l === BULB) { g.impacts.juice(p, v, hue, Math.min(1.6, .5 + size * 4)); g.audio.squelch(p, Math.min(1, .45 + size * 2)); return { loud: 4, soft: 1 } }
     if (l === M.GLOW) { this.burst('glass', d, p, v, 5 + size * 30 | 0, size); g.audio.smash(p, size > .15) } else if (l === M.CERAMIC) { this.burst('pale', d, p, v, 5 + size * 26 | 0, size); g.audio.smash(p, size > .2) } else { if (l === M.SIGN || F[k] === HOOP) this.burst('glass', d, at, v, 9, .12); if (!face) this.burst('dark', d, (l === M.LAMP || l === M.SIGN) && size > .5 ? at : p, v, 7 + size * 8 | 0, Math.min(.4, size)); if (lit) { this.burst('spark', d, at, v, 14, .1); g.audio.pop(p) } else g.audio.smash(p, true) }
     if (face) g.shards.screen(face, v, fat > .05); if (l === M.SIGN) { const f = g.impacts.find(e, v, h.t + .4); if (f) g.impacts.arrive(e, v, f, fat > .05) } if (l === M.SCREEN) this.dead(d, p); if (l === M.LAMP) this.nudge(at, .8, .5, ['swing']); if (lit && l === M.LAMP && size > .08 && !g.save.felt.smash) { g.save.felt.smash = 1; g.ui.say('It goes out with a bang. A little more dark, and you made it.', 6) } return { loud: 11 }
   }
@@ -125,9 +127,14 @@ export class Parts {
     const c = this.world(d, [0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2)); let b = .8, L = null; for (const l of d.lampsW) { const q = Math.hypot(...l.p.map((v, i) => v - c[i])); if (l.s && l.r <= 7 && q < b) { b = q; L = l } } if (L) { L.s = 0; L.dead = 1 }
   }
   blank(d, k, boxes) { // a lamp or screen goes dark where it is, china is swept away with its label and lid
-    const F = d.frag; if (F[k] === M.SIGN || F[k] === HOOP) { d.gone.add(k); return this.douse(d, k) } d.gone.add(k); const [g, i0, n0] = this.meshOf(d, k); if (F[k] === M.CERAMIC || F[k] === M.GLOW) { this.zero(g.index, F[k + 1] - i0, F[k + 2] - i0); if (!i0) boxes.push([0, 1, 2, 3, 4, 5].map(i => F[k + 5 + i] + (i < 3 ? -.012 : .012))); return }
+    const F = d.frag; if (F[k] === BULB) return this.pluck(d, k); if (F[k] === M.SIGN || F[k] === HOOP) { d.gone.add(k); return this.douse(d, k) } d.gone.add(k); const [g, i0, n0] = this.meshOf(d, k); if (F[k] === M.CERAMIC || F[k] === M.GLOW) { this.zero(g.index, F[k + 1] - i0, F[k + 2] - i0); if (!i0) boxes.push([0, 1, 2, 3, 4, 5].map(i => F[k + 5 + i] + (i < 3 ? -.012 : .012))); return }
     const { mat, color } = g.attributes; for (let n = F[k + 3] - n0; n < F[k + 4] - n0; n++) { mat.array[n * 4 + 3] = 0; if (F[k] === M.LAMP) color.array.set([5, 5, 5], n * 4) } mat.needsUpdate = color.needsUpdate = true; if (F[k] !== M.LAMP && F[k] !== M.SCREEN) return
     const c = this.world(d, [0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2)); let b = F[k] === M.LAMP ? .75 : .35, L = null; for (const l of d.lampsW) { const q = Math.hypot(l.p[0] - c[0], l.p[1] - c[1], l.p[2] - c[2]); if (l.s && q < b) { b = q; L = l } } if (L && (F[k] === M.SCREEN || Math.max(...[0, 1, 2].map(i => F[k + 8 + i] - F[k + 5 + i])) > .05)) L.s = 0
+  }
+  bulbLamp(d, k) { let b = 1.6, L = null; for (const l of d.lampsW) if ((l.r > 3 && l.r <= 3.5 || l.r === 9) && (l.s === 1 || l.full)) { const q = Math.hypot(...[0, 1, 2].map(i => (d.frag[k + 5 + i] + d.frag[k + 8 + i]) / 2 + d.org[i] - l.p[i])); if (q < b) { b = q; L = l } } return L }
+  pluck(d, k) { // one bulb less on a plant: its light is shared by those that shine, and goes out with the last
+    const F = d.frag, shines = q => { const [g, , n0] = this.meshOf(d, q), c = g.attributes.color.array, a = (F[q + 3] - n0) * 4; return Math.max(c[a], c[a + 1], c[a + 2]) > 30 }, lit = shines(k); d.gone.add(k); const [g, i0] = this.meshOf(d, k); this.zero(g.index, F[k + 1] - i0, F[k + 2] - i0); const l = lit && this.bulbLamp(d, k); if (!l) return
+    let left = 0, all = 0; for (let q = 0; q < F.length; q += W) if (F[q] === BULB && shines(q) && this.bulbLamp(d, q) === l) { all++; if (!d.gone.has(q)) left++ } l.full ||= [...l.c]; l.c = l.full.map(v => v * left / all); if (!left) l.s = 0
   }
   sweep(d, B) {
     if (!B.length) return; const g = d.mesh.geometry, P = g.attributes.position.array, I = g.index.array; let any = false; const inside = (b, v) => P[v] > b[0] && P[v] < b[3] && P[v + 1] > b[1] && P[v + 1] < b[4] && P[v + 2] > b[2] && P[v + 2] < b[5]
