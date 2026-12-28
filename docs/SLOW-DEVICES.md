@@ -197,7 +197,7 @@ What it was:
 - **Bounced light** looked for walls in the way also for lamps behind the surface, which give nothing. About 1 ms at most is left in that search.
 - **Welding robots** feel for the wall 10 times a second instead of 20 on the presets for old devices.
 
-Things measured by themselves, switched on and off in one spot:
+Things measured by themselves, switched on and off in one spot (`npm run phone -- features`):
 
 | | before | now |
 |---|---|---|
