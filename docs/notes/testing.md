@@ -66,6 +66,8 @@ How far to trust it:
 | `passes` | where the graphics time goes |
 | `walk`, `route` | the length of a corridor, or the same walk every time |
 | `duel "edge:on" ""` | is there really a difference? Five walks each, and it works out whether it could be luck |
+| `rally "a;b;c"` | several builds (addresses) or settings on the same walk by turns: which of several changes costs what |
+| `try file.js` | runs a piece of code of your own in a fresh test page |
 | `shader`, `look`, `compile` | versions of the surface shader from `tools/phone/edits.js` |
 | `hitches` | the slowest pictures of a walk, and why |
 | `loads 3,22,2` | how long rooms take to build |
@@ -78,6 +80,8 @@ Rules:
 - Never unlock the phone. The tool stops with a message when it is locked.
 - With more than one device connected, add `--serial`.
 - It uses the published page, so publish first. The browser may keep the old one for ten minutes.
+- To compare two versions of the surface shader, compare two builds. Swapping shaders within one page gave 4.6 ms once and 1.5 the next time for the same change.
+- `check` and `scene` run on the computer, but `node tools/wgsl.mjs` uses the phone or tablet: never while something is being measured there.
 - The first round often lies. Never believe one or two walks.
 - For `shimmer`: only broken black lines matter to the owner. Moss and dirt that shimmer do not.
 - Write the result in [SLOW-DEVICES.md](../SLOW-DEVICES.md), also when nothing was gained.

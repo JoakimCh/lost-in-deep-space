@@ -19,6 +19,8 @@ How a picture is made, and how rooms arrive without the game stopping. What was 
 Nearly all the graphics time is spent in `uber()` in `src/render/lib.js`.
 
 - **The size of the shader costs every dot on the screen, also the parts a dot never runs.** So there are several versions of it: the ordinary one, a `full` one for rare surfaces such as mirrors and screens, and a `bare` one for the `old` preset.
+- **Avoid a lookup whose place depends on another lookup.** Every dot then waits for the first one. In build 303 the bounced light was looked up that way, for the backs of things by a wall. Look up at the ordinary place at once, and a second time only where it is needed.
+- **Light that changes slowly can be worked out in the corners** of the mesh (`varying`) instead of in every dot. Glass, smoke and dust do it (`EVEN` in `glass.js` and `scar.js`). The flashlight has an edge and stays with the dots.
 - Something large that few surfaces need goes in the `full` half. `isRare()` in `src/ship/geo.js` must then name its material, so that those triangles are drawn with it.
 - Never sort a room's triangles. `frag`, `parts` and `crates` remember places in the list.
 - A room has at most 64 stretches of rare triangles. Long stretches pull ordinary walls into the big shader.
@@ -45,7 +47,7 @@ Phones calculate much faster with 16-bit numbers, the owner's computer slightly 
 
 ## Holes with a space behind them
 
-Robot hatches and rat holes look as if there was a passage behind them. Nothing is built: `cubby` and `burrow` in `lib.js` draw it on a flat plate. The plate stands 7.6 cm out, or the wall's light strip crosses the opening. Robots driving in are shown through the opening by `through` in `poses.js`, one hatch at a time.
+Robot hatches and rat holes look as if there was a passage behind them. Nothing is built: `cubby` and `burrow` in `lib.js` draw it on a flat plate. They have a small shader of their own, `HOLE`: kept in the big one, every rare surface paid for them. The plate stands 7.6 cm out, or the wall's light strip crosses the opening. Robots driving in are shown through the opening by `through` in `poses.js`, one hatch at a time.
 
 ## Settings
 

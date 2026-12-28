@@ -38,7 +38,7 @@ fn walled(p: vec3f, d: vec3f, lo: vec2f, hi: vec2f) -> bool {
     let p = org + d * t;
     if (hit) {
       let ps = p + nn * .3; let q = dec(S[pi(vec3i(floor(ps * 2.)))]); var E = max(vec3f(dot(q[0], vec4f(1., nn * 2.)), dot(q[1], vec4f(1., nn * 2.)), dot(q[2], vec4f(1., nn * 2.))), vec3f(0.)); if (cut) { let w = ps + O; if (all(w > UB.lo.xyz - .3) && all(w < UB.hi.xyz + .3)) { E *= UB.lo.w; } }
-      for (var i = i32(U.w & 255u); i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr || walled(p, dl, lo.xz, hi.xz)) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
+      for (var i = i32(U.w & 255u); i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr || dot(nn, dl) <= 0. || walled(p, dl, lo.xz, hi.xz)) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
       let fp = gl(1); if (fp.w > 0. && U.w < 256u) { let fd = gl(2); let dl = fp.xyz - p; let d2 = dot(dl, dl); let l = dl * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { E += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 2.2 + .4 * (1. - x)) * max(dot(nn, l), 0.) / (d2 + .35) * .5; } }
       L = min(v.rgb, vec3f(.85)) * E;
     } else { ${BEYOND('p')} L = sky * (.55 + .6 * d.y); }

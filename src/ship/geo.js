@@ -23,9 +23,10 @@ const u8 = v => Math.trunc(v) & 255, pack = c => (u8(c[0]) | u8(c[1]) << 8 | u8(
 // joined over small gaps, 64 at the most: the big shader can draw anything, so a run may hold ordinary triangles too.
 const RARE = new Set([M.SCREEN, M.LAMP, M.FUR, M.GLOW, M.EYE, M.PAPER, M.SIGN, M.WATER])
 export const isRare = (id, ex) => RARE.has(id) || id === M.CERAMIC && ex > 5
+const isHole = (id, ex) => id === M.CERAMIC && ex > 7 // a space behind a wall: drawn by a shader of its own (HOLE in render/lib.js), so never in one run with the others
 export function rareOf(g) {
-  const { mat, idx } = g, R = []; for (let i = 0; i < idx.length; i += 3) { const v = idx[i] * 4; if (!isRare(mat[v], mat[v + 3])) continue; const l = R.at(-1); if (l && i - l.start - l.count < 60) l.count = i + 3 - l.start; else R.push({ start: i, count: 3 }) }
-  while (R.length > 64) { let k = 1, b = 1e9; for (let i = 1; i < R.length; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.splice(k, 1) } return R
+  const { mat, idx } = g, R = []; for (let i = 0; i < idx.length; i += 3) { const v = idx[i] * 4; if (!isRare(mat[v], mat[v + 3])) continue; const l = R.at(-1), hole = isHole(mat[v], mat[v + 3]); if (l && l.hole === hole && i - l.start - l.count < (hole ? 1 : 60)) l.count = i + 3 - l.start; else R.push({ start: i, count: 3, hole }) }
+  while (R.length > 64) { let k = 0, b = 1e9; for (let i = 1; i < R.length; i++) { if (R[i].hole || R[i - 1].hole) continue; const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } if (!k) break; R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.splice(k, 1) } return R
 }
 // A room is one mesh, but built thing by thing, so triangles that follow each other lie close together. A box round every BLOCK of them lets World.cull
 // leave out what is behind him or cannot be seen through the doorway: x y z x y z for each block

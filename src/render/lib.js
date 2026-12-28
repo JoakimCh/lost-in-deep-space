@@ -126,7 +126,13 @@ fn sky9(N3: texture_3d<f32>, Vs: sampler, wp: vec3f) -> vec3f {
   }
   return c + k.z * k.w * vec3f(.62, .44, .25) * (.07 + .55 * exp(-d.y * 3.2));
 }
-// Holes in a wall with a space behind them that is only worked out, never built: a flat piece stands in the opening and shows what lies behind each dot.
+`
+// What the air between does to a finished dot
+const HAZE = /* wgsl */`  let z = dot(wp - cam, normalize(gl(18).xyz)); let fz = log(max(z, .3) / .3) / log(150.); let fg = textureSampleLevel(fog, Fs, vec3f(frag.xy / g7.xy, fz), 0.);
+  let hz = gl(20).w * smoothstep(9., 32., z); // out in the Hollow, what is far off takes no more of the fog than the painted wall behind it does (FINAL in renderer.js), or it stands out like a cut-out
+  let o = min(vec3f(Lo) * mix(fg.a, 1., .35 * hz) + fg.rgb * (1. - .6 * hz), vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js`
+// The holes: a robot's hatch and what the rats came through (ex from 8). A shader of their own: inside the big one their code made every screen, sign and lamp dearer on a phone chip, also where there is no hole for miles
+export const HOLES = /* wgsl */`// Holes in a wall with a space behind them that is only worked out, never built: a flat piece stands in the opening and shows what lies behind each dot.
 // Light that gets in there: what falls on the opening, his flashlight and the nearest lamps, each only as far as it really comes in. p: where, in metres right, up and in from the foot of the opening
 fn intoHole(s0: texture_3d<f32>, s1: texture_3d<f32>, s2: texture_3d<f32>, Vs: sampler, wp: vec3f, w: vec3f, N: vec3f, R: vec3f, p: vec3f, nl: vec3f, half: vec2f) -> vec3f {
   let nw = R * nl.x + vec3f(0., nl.y, 0.) - N * nl.z; let b = (wp + N * .35) / WIN; let mid = vec3f(0., half.y, 0.); let dv = mid - p; let d2 = dot(dv, dv); let dn = dv * inverseSqrt(d2 + 1e-5); let A = half.x * half.y * 4.;
@@ -166,6 +172,13 @@ fn burrow(N3: texture_3d<f32>, Vs: sampler, s0: texture_3d<f32>, s1: texture_3d<
   return o;
 }
 `
+export const HOLE = /* wgsl */`fn hole(state0: vec4f, N3: texture_3d<f32>, Vs: sampler, sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
+  let g0 = gl(0); let cam = g0.xyz; let time = g0.w; let g7 = gl(7); let V = normalize(cam - wp); let N = normalize(nrm); let filth = abs(dirt) * 1.984;
+  let e = i32(mat.w * 255. + .5); let no = e > 11; let k = select(e, e - 4, no); let s = select(1., -1., (k & 1) == 1); var Lo: vec3f; // 8 and 9 a robot's hatch, 10 and 11 a rat's, 12 more a hatch without power
+  if (k < 10) { Lo = cubby(N3, Vs, sh0, sh1, sh2, uv, wp, ap, N, V, s, select(gl(20).z, 0., no), filth); } else { Lo = burrow(N3, Vs, sh0, sh1, sh2, uv, wp, ap, N, V, s, time); }
+${HAZE}
+}
+`
 // full: with the effects that look into another space (busy screens, mirrors, domes, aquariums). They are so big that merely having them in the shader
 // makes every pixel on board more than twice as slow, so only the triangles that need them get them: isRare() in ship/geo.js decides which.
 // bare: for old devices (`surf: simple` in gfx.js). Grime, rust, moss and puddles stay; the thin films and streaks on top of them, the relief of moss and rust, and the shine that lamps give, go. A fifth of the time of a picture on an old tablet, and hardly to be seen there
@@ -199,7 +212,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   let flesh = dirt < -.02; let grow = hf(smoothstep(.40, .68, fld.x)); let rust = hf(smoothstep(.25, .75, fld.y)); let wet = hf(smoothstep(.42, .66, fld.z)) * min(filth * 1.1, 1.25);
   let n1 = h4(textureSampleLevel(N3, Vs, ap * .055, 0.)); let n2 = h4(textureSampleLevel(N3, Vs, ap * .27, 0.)); let n3 = h4(textureSampleLevel(N3, Vs, ap * 1.37, 0.)); ${full ? 'let n4 = h4(textureSampleLevel(N3, Vs, ap * 5.1, 0.));' : 'let n4 = saturate((h4(b.y, b.x, 1. - b.y, 1. - b.x) - .5) * 1.5 + .5);' /* the finest grain comes from the relief of the surface itself: dirt settles in it */} let spots = saturate((n1.z + (n3.z - .5) * .3) * 5. - 2.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(hf(N0.y), 0.); let side = 1. - abs(hf(N0.y));
   let str = ${bare ? 'n1.zxyw * .5 + n2.yzwx * .5' : 'h4(textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.))'}; // vertical run-off streaks
-  var hollow = 0.; let white = id == 15 && ex > 3.5 && ex < 5.5; // the ship's own white housings: they age with the room they stand in, by the same rules as walls
+  let white = id == 15 && ex > 3.5 && ex < 5.5; // the ship's own white housings: they age with the room they stand in, by the same rules as walls
   if (id == 15) { let fi = filth * select(hf(1.), hf(.4), ex > 1.5); alb = min(ch.rgb * .46, h3(.5)) * mix(1., .32, smoothstep(.38, .82, n2.x * .8 + n3.y * .25) * min(fi, 1.2) * spots); alb = mix(alb, alb * h3(.6, .5, .3), min(fi, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; nt = h2(0.); h = .5;
     if (white) { let low = hf(smoothstep(.9, 0., fract(ap.y / 4.5) * 4.5)); let run = side * smoothstep(.46, .68, str.x + (n4.x - .5) * .16) + low * .5 + smoothstep(.5, .7, n1.y * .5 + n2.z * .3 + n3.w * .2) * .6; let k = min(filth, 1.3); alb *= mix(h3(1.), h3(.42, .34, .24), saturate(run * k * .75)); rough = mix(rough, .8, saturate(run * k * .5)); }
   }
@@ -282,9 +295,7 @@ ${bare ? '' : `  if (filth > 1.1 && bk) { let gz = smoothstep(.42, .62, n1.x * .
     alb = h3(.012, .016, .014) + n2.x * .02; rough = .12 + smoothstep(.45, .7, n2.y) * .4; metal = 0.; N = N0; 
   } else if (id == 14) { let s = flick(ex, time) * power; emis = h3(pow(col.rgb, vec3f(1.4)) * s * 7. * (.6 + .4 * dot(N0, V))); alb = ch.rgb * .35 + .04; rough = .25; metal = 0.; N = N0; }` : ''}
   ${full ? `else if (id == 15) { N = N0;
-    if (ex > 7.5) { // a hole in the wall: 8 and 9 a robot's hatch, 10 and 11 a rat's, 12 more a hatch without power
-      let e8 = i32(ex + .5); let no = e8 > 11; let e9 = select(e8, e8 - 4, no); let s9 = select(1., -1., (e9 & 1) == 1); if (e9 < 10) { emis = h3(cubby(N3, Vs, sh0, sh1, sh2, uv, wp, ap, N0, V, s9, select(power, 0., no), f32(filth))); } else { emis = h3(burrow(N3, Vs, sh0, sh1, sh2, uv, wp, ap, N0, V, s9, time)); } alb = h3(0.); rough = 1.; hollow = 1.;
-    } else if (ex > 6.5) { // the inside of a planetarium's dome: smooth plaster, and whatever is thrown on it
+    if (ex > 6.5) { // the inside of a planetarium's dome: smooth plaster, and whatever is thrown on it
       let sm = hf(max(smoothstep(.485, .497, abs(fract(uv.x * 24.) - .5)), smoothstep(.49, .4975, abs(fract(uv.y * 6.) - .5)))); let st = smoothstep(.52, .78, n1.x * .5 + n2.y * .3 + n3.x * .1 + filth * .14); let k9 = (1. - .22 * sm) * (1. - .24 * st); emis = h3(sky9(N3, Vs, wp)) * k9; alb = h3(.30, .29, .27) * k9; rough = .7;
     } else if (ex > 5.5) { // a mirror, losing its silver from the edges and wherever damp got in
       let old = smoothstep(.56, .74, n1.x * .5 + n2.y * .38 + filth * .14); let film = smoothstep(.35, .8, n3.x * .5 + n1.w * .5) * .5; emis = h3(mirr(vox, Vs, sh0, sh1, sh2, wp, N0, reflect(-V, N0), ign(frag.xy))) * h3(.74, .80, .77) * (1. - old * .85) * (1. - film * .3); alb = mix(h3(.006 + film * .02), h3(.055, .045, .03), old); rough = .36;
@@ -322,7 +333,11 @@ ${full ? `  if (id == 20) { // signs: enamel, printed letters, some lit from ins
   let nv = max(dot(N, V), .02); let ro = f32(rough); let al = max(ro * ro, .006); let F0 = l3(mix(h3(hf(select(.04, select(.17, .03, skinpool > .5), id == 21))), alb, metal)); let dif = l3(alb * (1. - metal)); let tra = lf(trans); var Lo = l3(0.); // nothing here may go over 65000, or it turns into a white or black dot: every light is held under 4000
   let inW = gl(5).xyz; let we = smoothstep(vec3f(0.), vec3f(1.5), wp - inW) * smoothstep(vec3f(0.), vec3f(1.5), inW + WIN - wp); let win = we.x * we.y * we.z;
   let shut = textureSampleLevel(vox, Vs, (wp + N0 * .42) / WIN, 0.).a; let occ = lf(select(col.a, 1., col.a < .35) * mix(.45, 1., smoothstep(0., .5, f32(h))) * (1. - .55 * win * shut));
-  let sp = (wp + mix(N0 * .34, N0 * .05 + V * .4, smoothstep(.2, .55, shut))) / WIN; /* the back of a thing by a wall would look for its light inside the next room: there it takes what is on his side */ let c0 = textureSampleLevel(sh0, Vs, sp, 0.); let c1 = textureSampleLevel(sh1, Vs, sp, 0.); let c2 = textureSampleLevel(sh2, Vs, sp, 0.); var sky = gl(22).rgb; if (win < 1.) ${BEYOND('wp')}
+  var sp = (wp + N0 * .34) / WIN; var c0 = textureSampleLevel(sh0, Vs, sp, 0.); var c1 = textureSampleLevel(sh1, Vs, sp, 0.); var c2 = textureSampleLevel(sh2, Vs, sp, 0.);
+  // The back of a thing by a wall would look for its light inside the next room: there it takes what is on his side. Asked a second time, and only there: with one lookup whose place depends on shut, every dot had to wait for that first
+  // (4 ms of 28 on the old tablet). Even the second one costs that chip 3 ms. So for old devices (bare) it is simply dark in there
+  ${bare ? 'let dim = 1. - win * smoothstep(.5, .95, shut); c0 *= dim; c1 *= dim; c2 *= dim;' : 'if (shut > .2) { sp = (wp + mix(N0 * .34, N0 * .05 + V * .4, smoothstep(.2, .55, shut))) / WIN; c0 = textureSampleLevel(sh0, Vs, sp, 0.); c1 = textureSampleLevel(sh1, Vs, sp, 0.); c2 = textureSampleLevel(sh2, Vs, sp, 0.); }'}
+  var sky = gl(22).rgb; if (win < 1.) ${BEYOND('wp')}
   let irr = mix(sky * (.6 + .4 * N.y), shEval(c0, c1, c2, N, 2.), win) + g6.y * (.55 + .45 * N.y + .25 * N.x) * vec3f(.72, .95, 1.1);
   Lo += dif * l3(irr) * occ; if (tra > 0.) { Lo += dif * tra * .7 * l3(mix(sky, shEval(c0, c1, c2, -N, 2.), win)); }
   // ambient specular; smooth surfaces trace the voxel field for a real reflection
@@ -348,10 +363,8 @@ ${full ? `  if (id == 20) { // signs: enamel, printed letters, some lit from ins
     }
     let bp = gl(3); let bn = gl(4); let bd = bp.xyz - wp; let b2 = dot(bd, bd); let bl = bd / sqrt(b2); Lo += dif * l3(bp.w * vec3f(1., .9, .75) * max(dot(bn.xyz, -bl), 0.) * (max(dot(N, bl), 0.) + .15) / (b2 + 1.2)) * occ;
   }
-  Lo += l3(emis);${full ? ' if (hollow > .5) { Lo = l3(emis); }' : ''}
-  let z = dot(wp - cam, normalize(gl(18).xyz)); let fz = log(max(z, .3) / .3) / log(150.); let fg = textureSampleLevel(fog, Fs, vec3f(frag.xy / g7.xy, fz), 0.);
-  let hz = gl(20).w * smoothstep(9., 32., z); // out in the Hollow, what is far off takes no more of the fog than the painted wall behind it does (FINAL in renderer.js), or it stands out like a cut-out
-  let o = min(vec3f(Lo) * mix(fg.a, 1., .35 * hz) + fg.rgb * (1. - .6 * hz), vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js
+  Lo += l3(emis);
+${HAZE}
 }
 `
 // The small numbers of the surface shader. h: colours, patterns, dirt; l: what lasts through the lighting. 16 bits each where the chip can (a phone saves a third of its time), 32 where it cannot or `half` is off

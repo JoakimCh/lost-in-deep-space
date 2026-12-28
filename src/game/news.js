@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [304, 'Faster on old tablets', 'Walking about, standing at a window and thick extinguisher clouds. With Surfaces on Simple, windows leave out the finest specks of dirt; everything else should look as before'],
   [301, 'Robot hatches have an inside', 'An open hatch shows the passage behind it. The robot drives in, turns away from the door and disappears inside the wall'],
   [301, 'Rat holes have an inside', 'Shine a light into one. Now and then something looks back'],
   [300, 'How to play', 'A new page in the menu, called Help, and a button on the start screen: the controls and what one needs to know to get going'],

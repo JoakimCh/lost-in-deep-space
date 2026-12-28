@@ -3,7 +3,7 @@ import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, 
 const gfxNumbers = g => { const n = g.numbers(), o = {}; for (const i of DIALS) if (i.live) for (const k in i.of[g.get(i.k)][1]) o[k] = n[k]; o.lamps = n.lamps; return o }
 import { DIALS } from './gfx.js'
 import { Pick } from './pick.js'
-import { LIB, FIELD, BRDF, PLAIN, FULL, BARE, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS, SLOTS } from './lib.js'
+import { LIB, FIELD, BRDF, PLAIN, FULL, BARE, SMALL, SIGHTS, HOLES, HOLE, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS, SLOTS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
 import { Shade, reach } from './shade.js'
@@ -74,6 +74,8 @@ fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time:
 // Three knows one range of triangles per entry in its list, and every entry costs it a round of bookkeeping. So the first range carries the others along (more),
 // and ranges() draws them right after it: same mesh, same shader, nothing to set up again
 const many = (R, geo, f) => { const d = geo.drawRange; if (R.length > 1 && !d.start && d.count === Infinity) { R[0].more = R; f(R[0]) } else for (const r of R) { r.more = null; f(r) } }
+// The rare surfaces: nearly all of them in the big shader, holes in walls in their own
+const rares = (R, geo, mat, f) => { if (!R.some(r => r.hole)) return many(R, geo, r => f(r, mat.full)); many(R.filter(r => !r.hole), geo, r => f(r, mat.full)); if (mat.hole) many(R.filter(r => r.hole), geo, r => f(r, mat.hole)) }
 function ranges(backend) { const draw = backend._draw; backend._draw = function (o, info, data, pipe, binds, bufs, params, pass, ...rest) { draw.call(this, o, info, data, pipe, binds, bufs, params, pass, ...rest); const R = o.group?.more; if (R) for (let i = 1; i < R.length; i++) pass.drawIndexed(R[i].count, params.instanceCount, R[i].start, 0, 0) } }
 // Three looks through every texture and number of a mesh again, in every pass of every picture, as soon as its material brings its own shader. Ours depend on nothing but the mesh's place
 // (calm), and for that Three has a check of its own: where it is, its triangles, the size of the picture. Only what changed is gone through
@@ -103,7 +105,7 @@ function softly(r, R) {
   const B = r.backend, make = B.createRenderPipeline, draw = B.draw, of = m => m.of || m; R.wait = new Set(); R.soft = true
   B.createRenderPipeline = function (o, promises) {
     if (promises || !R.soft || o.material.now) { of(o.material).whole = true; return make.call(this, o, promises) }
-    const L = [], m = of(o.material), t = !m.whole ? m : m.full === o.material && m.full !== m ? null : o.geometry // who has to wait for it
+    const L = [], m = of(o.material), t = !m.whole ? m : (m.full === o.material || m.hole === o.material) && m.full !== m ? null : o.geometry // who has to wait for it
     if (t) t.making = (t.making || 0) + 1; make.call(this, o, L); const p = Promise.all(L).then(() => { if (t && !--t.making && t === m) m.whole = true; R.wait.delete(p) }); R.wait.add(p)
   }
   B.draw = function (o, info) { if (o.group === NONE) return; const m = of(o.material); if (!m.whole && m.making || o.geometry.making || !this.get(o.pipeline).pipeline) return; return draw.call(this, o, info) }
@@ -121,10 +123,10 @@ class DepthFirst extends THREE.StandardDrawingPipeline {
   }
   rareOf(geo, mat) { if (geo.rare === undefined && mat.full && mat.full !== mat) geo.rare = geo.attributes.mat && geo.index ? rareOf({ mat: geo.attributes.mat.array, idx: geo.index.array }) : null } // shapes put together by hand (the tram) need not say it themselves
   pushRenderItem(list, o, geo, mat, order, z, group, clip) {
-    this.rareOf(geo, mat); o.primed |= this.lamp ? 2 : 1
+    this.rareOf(geo, mat); o.primed |= this.lamp ? 2 : 1; if (this.on && mat.hole && !mat.hole.asked) { mat.hole.asked = true; list.push(o, geo, mat.hole, order + 1, z, NONE, clip) } // made ready behind the loading screen, long before he comes to one
     if (this.lamp && o.runs && o.lit) { if (o.lit.length) many(o.lit, geo, r => super.pushRenderItem(list, o, geo, mat, order, z, r, clip)); return }
-    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { if (!this.once) list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length && mat.full !== mat) many(o.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
-    if (this.on && mat.full) { if (!this.once) list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare && mat.full !== mat) many(geo.rare, geo, r => list.push(o, geo, mat.full, order + 1, z, r, clip)) }
+    if (this.on && mat.full && o.runs) { many(o.runs, geo, r => { if (!this.once) list.push(o, geo, mat.depthOnly, order - 1, z, r, clip); super.pushRenderItem(list, o, geo, mat, order, z, r, clip) }); if (o.rare?.length && mat.full !== mat) rares(o.rare, geo, mat, (r, by) => list.push(o, geo, by, order + 1, z, r, clip)); return } // only the parts of a room that can be seen (World.trim)
+    if (this.on && mat.full) { if (!this.once) list.push(o, geo, mat.depthOnly, order - 1, z, group, clip); if (geo.rare && mat.full !== mat) rares(geo.rare, geo, mat, (r, by) => list.push(o, geo, by, order + 1, z, r, clip)) }
     super.pushRenderItem(list, o, geo, mat, order, z, group, clip)
   }
 }
@@ -151,7 +153,7 @@ export class Renderer {
     tex.A = texture(tex.A); tex.B = texture(tex.B); const n3 = texture3D(wrap(this.noise, { repeat: true })), vx = texture3D(wrap(this.light.vox, { repeat: true })), sm = texture3D(wrap(this.shade.tex, { repeat: true })), sh = this.light.sh.map(s => texture3D(wrap(s, { half: true, repeat: true }))), fog = texture3D(wrap(this.light.fog, { half: true })), at = texture(atlas), sd = texture(this.shadowRT.texture)
     const half = this.half = this.halves && dev.features.has('shader-f16'), small = wgsl(SMALL(half, half)) // 16-bit numbers in the surface shader. On a phone (Mali) it saves a third of the picture's time, on the Intel chip it costs some: so main.js turns it on for phones only, or by ?half=1 / ?half=0
     if (half) { const g = small.generate; small.generate = function (b, ...a) { b.enableShaderF16(); return g.call(this, b, ...a) } }
-    const plain = wgslFn(this.surface(t.bare ? BARE[0] : PLAIN), [gl, lib, small, brdf]), full = wgslFn(this.surface(t.bare ? BARE[1] : FULL), [gl, lib, small, wgsl(SIGHTS), brdf])
+    const plain = wgslFn(this.surface(t.bare ? BARE[0] : PLAIN), [gl, lib, small, brdf]), full = wgslFn(this.surface(t.bare ? BARE[1] : FULL), [gl, lib, small, wgsl(SIGHTS), brdf]), hole = wgslFn(HOLE, [gl, lib, wgsl(HOLES)])
     const field = wgslFn(FIELD)
     // Dirt, rust and moss come from a pattern that fills the whole ship. What stands still looks it up where it is; anything that can move keeps to the spot it had
     // when it was first seen (or userData.rest), or the stains would drift over it like the shadows of clouds. userData.fixed: never moves (rooms, water)
@@ -160,7 +162,7 @@ export class Renderer {
     this.makeMaterial = (positionNode, opts = {}) => {
       const ap = select(rest.w.greaterThan(.5), positionGeometry.add(rest.xyz), positionWorld.add(state.element(19).xyz)); const inv = context({ invariant: true }), make = frag => { const m = new THREE.NodeMaterial(); m.side = opts.side ?? THREE.FrontSide; if (positionNode) m.positionNode = positionNode; m.fragmentNode = frag; m.contextNode = inv; return m } // invariant: all of them must land on exactly the same depth
       const args = { state0, A: tex.A, As: sampler(tex.A), B: tex.B, N3: n3, Vs: sampler(n3), vox: vx, shade: sm, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs: sampler(fog), shad: sd, atlas: opts.own ? own : at, Ats: sampler(opts.own ? own : at), wp: positionWorld, ap: varying(ap), fld: varying(field({ N: n3, S: sampler(n3), p: ap })), nrm: opts.normal || normalWorld, uv: uv(), col0: attribute('color', 'vec4'), mat: attribute('mat', 'vec4'), frag: screenCoordinate.xyxy, dirt: varying(attribute('normal', 'vec4').w) }
-      const m = make((positionNode ? full : plain)(args)); m.full = positionNode ? m : make(full(args)); /* what moves by a shader of its own is small: all of it takes the big one, or each kind of animal would need two to be made ready */ m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; m.full.of = m.depthOnly.of = m; if (!positionNode && !opts.own) m.calm = m.full.calm = m.depthOnly.calm = true; return m
+      const m = make((positionNode ? full : plain)(args)); m.full = positionNode ? m : make(full(args)); /* what moves by a shader of its own is small: all of it takes the big one, or each kind of animal would need two to be made ready */ m.depthOnly = make(vec4(0, 0, 0, 1)); m.depthOnly.colorWrite = false; m.full.of = m.depthOnly.of = m; if (!positionNode && !opts.own) { const { N3, Vs, wp, ap, nrm, uv, mat, frag, dirt, Fs } = args; m.hole = make(hole({ state0, N3, Vs, sh0: sh[0], sh1: sh[1], sh2: sh[2], fog, Fs, wp, ap, nrm, uv, mat, frag, dirt })); m.hole.of = m; m.calm = m.full.calm = m.hole.calm = m.depthOnly.calm = true } return m
     }
     this.mat = this.makeMaterial(); this.paper = this.makeMaterial(null, { own: 1 })
     this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending; this.shadowMat.calm = true

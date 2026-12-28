@@ -181,6 +181,37 @@ How damp each spot is, is worked out once per room in the worker and painted int
 - A walk through a damp corridor with rooms loading on the way as in the real game (`duel ... --live --sec 3,22,2 --steps 1100`, five walks each): 25.9 -> 25.5 ms a picture (luck alone: 64%), 9.8 -> 11.6 pictures over 50 ms a walk out of 1100 (68%). The longest picture of a walk was 61 to 88 ms before, 58 to 104 now: too few to say anything.
 - About 30 rooms arrive during such a walk, half of them within .12 to .16 s of being asked for, the slowest after .4 to .5 s, in both builds. The nearest one was still 2.8 m away when it stood there.
 
+## What builds 260 to 303 cost, and getting it back (build 304)
+Old tablet, preset Old, the same walk by turns, five walks each (`npm run phone -- rally`):
+
+| | ms a picture | pictures over 50 ms a walk | processor, ms |
+|---|---|---|---|
+| Build 259 | 24.0 | 5.2 | 13.9 |
+| Build 303 | 28.3 | 16.2 | 16.9 |
+| Build 304 | 24.9 | 7.4 | 15.5 |
+
+What it was:
+
+- **A lookup that depends on another lookup.** To keep light from the next room off the backs of things by a wall, the place where bounced light is looked up depended on a first lookup. Every dot waited for it. Now all dots look it up at once and only those by a wall do so again; the preset Old makes it dark there instead. Together with the next point, most of the 4 ms.
+- **Rare code in a shared shader.** The inside of robot hatches and rat holes was in the shader for screens, signs and lamps. It has its own now. By itself this gained nothing one could be sure of; together with the first point it did.
+- **Bounced light** looked for walls in the way also for lamps behind the surface, which give nothing. About 1 ms at most is left in that search.
+- **Welding robots** feel for the wall 10 times a second instead of 20 on the presets for old devices.
+
+Things measured by themselves, switched on and off in one spot:
+
+| | before | now |
+|---|---|---|
+| Window glass filling most of the picture (1.1 m away) | 8.8 ms | 6.0 |
+| Extinguisher cloud, 25 puffs over each other | 14.7 ms | 7.3 |
+| Extinguisher cloud, 8 puffs | 3.2 ms | 2.9 |
+| 60 bullet holes in the wall in front | 1.6 ms | 0 to 1.5 |
+| Lids of 15 pods | 1.0 ms | 0 to 2 |
+| Rat hole or robot hatch, from 60 cm | nothing | nothing |
+
+Glass and clouds take the even light of lamps from the corners of their mesh now. What is left of the glass is the bright spots of lamps (2.5 ms) and the dirt.
+
+**A shot** takes the processor 5 to 15 ms, the first two or three up to 40. Running the search for what was hit 150 times beforehand made shots two and three shorter (30 to 39 -> 17 to 24 ms) and nothing after that, so it is not done. The search itself is .2 to .4 ms, which is also why WASM would not help. Skipping rooms the bullet cannot reach gained nothing.
+
 ## The phone, and 16-bit numbers (builds 243 to 245)
 
 Galaxy A26, preset Phone at full size (476x800), power saving on, looking down a long corridor. It began at 15 pictures a second, 71 to 75 ms for the scene and 15 ms for the processor.
