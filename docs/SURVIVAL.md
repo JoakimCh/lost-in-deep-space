@@ -1,4 +1,6 @@
-# Survival: what the owner wants, in the order it is built (2026-12-26)
+# Survival: what the owner asked for
+
+Written on 2026-12-26. All six parts are built; the numbers say in which build they came. How it works today is in [notes/play.md](notes/play.md).
 
 Real death. The same ship every time, completely fresh, no trace of the life before, and another cryo room each time. Funny, fitting messages.
 
@@ -9,5 +11,3 @@ Real death. The same ship every time, completely fresh, no trace of the life bef
 5. Needing to pee and poop (seldom, a text warning first, then a bar running out), puddles and droppings that go away again, accidents, new clothes, sickness with a cause (bad food, dirty clothes, warm green pool water: the amoeba), puking, medicine, booze that makes him sway. Passing out from lack of sleep, with warnings. Big weavers are venomous; small spiders stay harmless. [build 203]
    Looking at his own turd gives different texts (owner): "That's a nice big turd.", "I made that!", "I thought it was bigger." and more like them. Sometimes the action is "Put a stick in it", and then he does just that, and the stick stays standing in it until it all goes away.
 6. Special things to collect (bobbleheads 2/100), counts and achievements in the menu. These outlive him. [build 204]
-
-Also suggested by Claude, not yet answered: a gentle mode without real death.

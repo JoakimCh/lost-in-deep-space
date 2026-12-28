@@ -1,27 +1,43 @@
 # Animals, creatures and robots
 
-## Dangerous ones
+Shapes are in `src/ship/`, behaviour in `src/game/`.
 
-- Weavers: big funnel spiders in some tunnel decks. `weaverAt()` in plan.js picks the section (never kept ones); `room.web` 0-1 is nearness, `room.lair` its own tunnel. Silk, bones, dead rats: `src/ship/lair.js` (returns `sheets`, the trip webs). Animal and rules: `src/game/weaver.js` (wakes by steps and silk, lamp drives it into its hole, never crosses a fan). Killed: `save.taken[room + ':w']`.
-- Walkers (owner, 2026-12-26: patrol, dark, red eyes, can all be killed for good): `walkersAt(beat)` in plan.js says where (a beat is three sections by two on one deck, chance .14, amount in the test panel), shape and pose in `src/ship/walker.js` (`KINDS`: lean, pale, old), behaviour in `src/game/walkers.js`. Room to room by `doorsOf`, also through rooms that are not loaded; inside a loaded room by `robots.way`. States: walk, notice, search, hunt, flee, rest, sniff (stops in front of where he hides), dead. `save.walk[key]` is 0 (dead) or [health, highest it can heal to, hour]. They only live where the section and its four neighbours are planned. Never explained; no word about what they are.
+## Dangerous
 
-## Harmless ones
+| What | Files | How it lives |
+|---|---|---|
+| The brood | `brood.js` | egg layers and their young, only in nests. Hear better than they see, cannot open doors |
+| Weavers | `weaver.js`, `lair.js` | one large spider to some tunnel decks. Feels steps and silk. The flashlight drives it into its hole, until it goes mad |
+| Walkers | `walker.js`, `walkers.js` | tall figures with red eyes on patrol. Can be hidden from, and killed for good |
 
-- Rats (`src/game/fauna.js`, build 253): `squeeze` pushes nose, middle and rump out of the colliders of the rat's **own** room; `sniff` feels for drawn things without a collider, only in rooms in view. They come and go through holes (`hole`, `slip`). `rathole` in rooms.js draws one at the foot of a wall (free floor in front, one to a room, three in corridors and big rooms), or they use a torn wall that is open down to the floor. Before: 25 to 50% of the time inside something, now 0.
-- Rats: a fleeing one is let into its hole as soon as its nose is there (`.16 + .16 * size` from the middle); before, big ones could never get close enough, worst in corners (22 of 27 got home, now 23 of 24).
-- Rats up high: `src/game/perch.js`. `find` feels downwards for something level, .23 to .37 ms a try, only in rooms out of sight, at most two up at a time. `a.up` = the ledge, until it has landed. They cannot climb (owner): they are only ever there already.
-- Small animals and bullets: `src/game/gore.js`. Only bullets leave marks, never the crowbar (owner). Marks 8 (blood) and 9 (spiders) in scar.js; on walls they run down. Cats are never hit: `Cats.spook`, state `bolt`, gone for hours (`save.cat.off`).
-- Cats: `src/game/cats.js` (shape, four coats, poses in one shader `poseicat`: standing, sitting, loaf, curled up). The one he has fed three times (`save.cat`: coat, meals, hour) follows along his own footsteps (`trail`), so it needs no way-finding; ladders, water and shut doors stop it, and it turns up later behind him where he is not looking. It stares at walkers, brood and weavers behind the walls and runs when they come close; it can never be hurt or starve. Once in the game it watches something that is not there (`felt.catsaw`): never explain it. It comes to the bed when he sleeps (`slept`).
-- Birds: `src/game/birds.js`, perches from `c.perch` in the arbor (x, y, z, 1 = on the path, 2 = bench).
-- Cockroaches: `src/game/crawl.js`. `touch(d, o, r, max)` finds the nearest drawn triangle along a line in a room (visible sides only, plants left out), and is there for anything else that has to walk on or hold on to what is really drawn; `step()` is one foothold: up, along or round an edge. Only `BUDGET` footholds are planned per picture. Surfaces inside the wall or facing out of the room are refused, or they wander off behind the walls. `a.w` from 8 up in `posei` is a packed normal (`facing`), so any instanced thing can sit at any angle.
-- Beetles and spiders use `Crawlers` too: `KIND` in crawl.js holds speed, shyness and step length, and all of them share one `BUDGET` (`begin()` once a picture). `Insects.aim/kill` is the hit test for small animals, `scare` makes those nearby run. They still never hurt him.
+- `nestAt`, `weaverAt` and `walkersAt` in `plan.js` decide where they are.
+- There are no warning signs. Shells, claw marks, silk and bones are the warning, and they get more frequent closer by.
+- What walkers are is never explained, in any text.
+- Walkers also move through rooms that are not loaded, from door to door.
+
+## Harmless
+
+| What | Files | Good to know |
+|---|---|---|
+| Rats | `fauna.js`, `perch.js` | come and go through holes. They cannot climb: one high up was already there |
+| Cats | `cats.js` | the one he has fed three times follows him. **Never hurt, never starve.** Bullets only scare them |
+| Cockroaches, beetles, spiders | `crawl.js`, `insects.js` | walk on whatever is drawn |
+| Birds | `birds.js` | in the great garden |
+
+- `touch` in `crawl.js` finds the nearest drawn surface along a line. Use it for anything that must stand on or hold on to what is really there.
+- Only `BUDGET` footholds are worked out in each picture.
+- Shot small animals leave blood (`gore.js`). The crowbar never does.
+- Once in the whole game the cat stares at something that is not there. Never explain it.
 
 ## Robots
 
-- Robots: shapes, hatches and dead ones in `src/ship/bots.js`, behaviour in `src/game/robots.js`. Peaceful. They must not visibly repair anything (owner's wish). `buildRoom` returns `hatches`, `tears` (torn wall) and `pots` (what `c.plant` put out).
-- The gardener robot goes through its hatch with neck and spout pulled in (`TUCK` in robots.js, `a.w` below 0 in `GPOSE`). Owner: robots are high tech, no hats, faces or jokes: white shell, dark glass, a line of light.
-- Welders (`src/game/welders.js`): never long in one place (owner). The way is planned on `d.vox` (cells of wall or ceiling that hold, `grid`), over corners too; then each foot feels for the drawn triangles (`touch`), three legs at a time, and the body hangs between its feet, which is what tips it over a corner. Legs are thigh, shin and foot as separate instances (two-bone IK in `draw`). They only weld inside a torn spot, elsewhere they just look.
-- Welders climb over things (build 265): the way is planned as before, then felt out once before it sets off (`survey`: `STEP` 8 cm apart, four places across, at most `RAYS` a picture for all of them) and lifted over what stands out (`raise`), up to `CLIMB` (36 cm). What is higher is taken out of the plan of the room (`d.cling.on`) and it plans again, so it learns the room. Feet start feeling from above that height, the belly is kept above the lifted way without a ray of its own. Costs about what it did (.05 -> .07 ms a picture for one robot, twelve rooms). Feeling ahead anew in every picture would have cost several times that.
-- Knocked robots: `Robots.struck` (line against robots), `hit`, `reel`, `pour` in robots.js; `Welders.knock`, `tumble`, `ashore` (finds a wall it can get up, five tries at a time) in welders.js, state `down`. They stay peaceful.
-- Collector robot: kind `sweep` in robots.js, shape `collector` in bots.js. Comes out of any hatch in the room or the next one, 25 s after a rat has died, and squeezes by if he stands in its way.
-- Ceiling rail arm: track and shapes in `src/ship/rail.js`, behaviour in `src/game/railarm.js`. Two green lights in the white room's column (`src/game/core.js`): his own deck, and somebody else's. Never explain them.
+| What | Files | Does |
+|---|---|---|
+| Scrubber, gardener | `bots.js`, `robots.js` | come out of hatches, clean and water |
+| Collector | the same | fetches dead rats, about 25 seconds after they die |
+| Welders | `welders.js` | six legs, on walls and ceilings |
+| Rail arm | `rail.js`, `railarm.js` | goes along a rail and looks at things |
+
+The owner's rules: robots are high tech and peaceful, with a white shell, dark glass and a line of light. No faces, hats or jokes. They never visibly repair anything, and stay peaceful when hit. Welders never stay long in one place, and only weld inside a torn wall.
+
+**How welders find their way:** they plan on a coarse map of the wall, then feel the way once before setting off (`survey`). They climb over things up to 36 cm high. Whatever is higher is taken off the map, and they plan again. Feeling ahead in every picture would cost several times as much.

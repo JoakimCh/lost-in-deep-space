@@ -1,87 +1,121 @@
 # Drawing and loading
 
-How a picture is made and how rooms arrive without a stop. What was measured on a phone or tablet is in [SLOW-DEVICES.md](../SLOW-DEVICES.md).
+How a picture is made, and how rooms arrive without the game stopping. What was measured on a phone or tablet is in [SLOW-DEVICES.md](../SLOW-DEVICES.md). How to measure is in [testing.md](testing.md).
 
-## Before changing a shader
+| File in `src/render/` | What |
+|---|---|
+| `renderer.js` | the order of a picture, and most shortcuts |
+| `lib.js` | the shaders |
+| `bake.js`, `atlas.js`, `prints.js` | make the materials, screens, papers and prints at the start |
+| `lightfield.js`, `shade.js` | bounced light, haze, lamp shadows |
+| `farmemory.js` | the Hollow and space |
+| `poses.js` | how animals and robots move |
+| `glass.js`, `scar.js`, `glow.js` | clear glass, bullet marks, the glow round lamps |
+| `gfx.js`, `pick.js` | settings, and the choice between 16 and 32 bits |
+| `send.js`, `carry.js`, `gpu.js` | getting data to the graphics chip |
 
-- The scene target is stored squeezed (`c / (1 + max)`), so anything that reads it must go through `hdr()` (renderer.js).
-- Speed of the picture (measured on an Intel Iris Plus 655 in Brave, timestamp queries): nearly all GPU time is the surface shader in `src/render/lib.js`. **The size of that shader costs every pixel, also what a pixel never runs.** Anything big that only a few surfaces need goes in the `full` half of `uber(full)`, and `isRare()` in `ship/geo.js` must then name its material and `ex`; those triangles are drawn once more on top with the full shader. Mirrors, domes, aquariums and live screens were in there for everybody and more than doubled the cost.
-- `DepthFirst` (renderer.js) draws depth before colour in the same pass, so hidden surfaces are never shaded. New materials for solid things come from `makeMaterial`, which makes all three versions.
-- Per-frame state (`gl(i)` in the shaders) is a uniform buffer, not a texture: about 10% off the frame on Medium. Three materials get it by being handed `state0` and including `GL_DRAW`, our own compute passes by `GL_COMPUTE` (binding 0).
-- 16-bit numbers in the surface shader (build 244): `uber()` is written with its own names for small numbers, `hf h2 h3 h4` (colours, patterns, dirt) and `lf l2 l3 l4` (what lasts through the lighting); `SMALL` in lib.js makes them 16 or 32 bits. Places, texture coordinates and the normal `N` stay `f32`. WGSL never mixes the two by itself: wrap with `hf(...)` or `f32(...)`, and `select(0., 1., x)` is `f32`, so write `select(hf(0.), hf(1.), x)`. `node tools/wgsl.mjs` tries all versions on the phone in a second. Every light is held under 4000, since 16 bits end at 65504.
-- Only phones get 16 bits (`mobile` in main.js; `?half=1` or `?half=0`, or `erebos.half` in the storage). On the owner's Intel computer it is 1 to 5 ms slower. Same picture both ways.
-- All water is now `isRare` and drawn by the `full` shader only (`water` in `uber`): about 5 ms on the phone, nothing on the computer. Phone, build 243 against 244, flat out at full size: corridor walk 16.9 -> 27.7 pictures a second, kitchen scene 61 -> 36 ms, pool 54 -> 37.
-- `n4` (the finest grain) comes from the surface's own relief in the plain shader, from the noise only in the full one.
-- Rare materials are now also screens, lamps, fur, glow, eyes, paper and signs (`RARE` in geo.js): their code is only in `full`. A room has up to 64 stretches of them (`rareOf`): fewer, longer ones pull ordinary walls into the big shader and cost up to 1.5 ms. Do not sort a room's triangles: `frag`, `parts` and `crates` remember places in the index.
-- What moves by a shader of its own (animals) takes the full one for all of itself (`m.full === m`), one shader instead of two to be made.
-- `src/render/poses.js`: everything that is a `Herd` shares one material (`R.many`), which looks up how it moves by number. One copy of the surface shader instead of one per kind: 12 shaders to make instead of 47. A new kind says `pose(`fn ...`)` where its module is loaded. Checked by drawing all 64 herds in two poses in the old and the new build: no difference.
-- Which shaders are faster is found out on each device (`src/render/pick.js`, build 247): both kinds, 16 and 32 bits, are timed by turns behind the start menu or while a menu is open, and the faster one is used from the next start if it wins by 4% in nearly every round. Kept in `erebos.pick`, tested again when `V` there is raised: do that after a big change to the surface shader. `?half=`, `erebos.half` and `?test` skip it. The owner's phone: 16 bits 8.9 ms, 32 bits 19.3. The Intel computer: 14.9 and 14.3, so it keeps 32.
-- `surf: simple` in gfx.js (old preset): `BARE` in lib.js, made by `uber(full, water, bare)`. It leaves out thin films, streaks, run-off, the relief of moss and rust and the shine of lamps: a fifth of a picture's time on the old tablet. What was tried with the same look and gained nothing there stands in `docs/SLOW-DEVICES.md`: read it before tuning the surface shader again. New layers of dirt that are only a nicety belong behind `bare`.
-- `surf: deep` (fine: 2) is the walked relief close up, Desktop only. Builds 248 to 250 had lost it: when a dial replaces a number, check every place that compares with it.
-- A shader that does not compile draws nothing and says nothing: a doubled name in glass.js once took all the glass away. The test browser now prints SHADERS THAT DO NOT COMPILE when it closes: look for that line.
-- Holes with a space behind them (build 301, owner's choice): `cubby` (robot hatch) and `burrow` (rat hole) in `src/render/lib.js` trace what lies behind a flat plate; nothing is built and the walls stay as they are. CERAMIC `ex` 8/9 = hatch with the passage to the right/left, 10/11 = rat hole, 12/13 = hatch without power; `uv` is metres from the foot of the opening. Read `ex` with `i32(ex + .5)`: it arrives as 7.9999. `intoHole` is the light that gets in. The plate stands 7.6 cm out, or the wall's light strip and skirting run across the opening.
-- The passage goes away from the nearest door (`away` in bots.js, `side` in the hatch's record). Robots drive in, turn and roll along it (`inside` in robots.js). They are seen through the opening by `through` in poses.js (kinds marked `/*hatch*/`): what is behind the plate is moved along the line of sight to just in front of it, and what is beside the opening is held inside the thickness of the frame. Only one hatch at a time (`R.hole`, the nearest robot on its way). A rat carried by the collector does not do this: it is hidden as soon as it is behind the plate.
-- Cost on the Intel chip (Medium), hatch filling the picture: 0 to .3 ms. Not measured on a phone.
+## The surface shader
+
+Nearly all the graphics time is spent in `uber()` in `src/render/lib.js`.
+
+- **The size of the shader costs every dot on the screen, also the parts a dot never runs.** So there are several versions of it: the ordinary one, a `full` one for rare surfaces such as mirrors and screens, and a `bare` one for the `old` preset.
+- Something large that few surfaces need goes in the `full` half. `isRare()` in `src/ship/geo.js` must then name its material, so that those triangles are drawn with it.
+- Never sort a room's triangles. `frag`, `parts` and `crates` remember places in the list.
+- A room has at most 64 stretches of rare triangles. Long stretches pull ordinary walls into the big shader.
+- `node tools/wgsl.mjs` tries every version on the phone within a second.
+
+**A shader that does not compile draws nothing and says nothing.** The test browser prints SHADERS THAT DO NOT COMPILE when it closes. Look for that line.
+
+### Small numbers
+
+Phones calculate much faster with 16-bit numbers, the owner's computer slightly slower. So the shader has its own names for them, `hf h2 h3 h4` and `lf l2 l3 l4`, which become 16 or 32 bits.
+
+- Positions, texture coordinates and the normal always stay `f32`.
+- The two cannot be mixed: wrap with `hf(...)` or `f32(...)`. `select(0., 1., x)` is `f32`, so write `select(hf(0.), hf(1.), x)`.
+- 16 bits end at 65504, so every light is held under 4000.
+- Each device times both kinds behind the menu and uses the faster one from the next start (`src/render/pick.js`). Raise `V` there after a large change to the shader.
+
+### Other rules
+
+- The picture is stored squeezed. Anything that reads it goes through `hdr()`.
+- New materials for solid things come from `makeMaterial`, which makes all versions, also the one that draws depth first.
+- Values that change every picture are read with `gl(i)`. The list of them stands at the top of `lib.js`.
+- Everything that moves in numbers (rats, insects, robots) shares one material. How each kind moves is a function in `src/render/poses.js`. Each kind having its own used to mean 47 shaders to make instead of 12.
+- In `poses.js`, mark a function that robots use to come out of a hatch with `/*hatch*/`.
+
+## Holes with a space behind them
+
+Robot hatches and rat holes look as if there was a passage behind them. Nothing is built: `cubby` and `burrow` in `lib.js` draw it on a flat plate. The plate stands 7.6 cm out, or the wall's light strip crosses the opening. Robots driving in are shown through the opening by `through` in `poses.js`, one hatch at a time.
 
 ## Settings
 
-- Graphics settings: `src/render/gfx.js` (`DIALS`, `PRESETS` old, low, medium, high), page in ui.js (`graphics`), stored as text in `erebos.gfx` (`medium,sharp:40`), for one visit `?gfx=old,edge:off`; `?q=low` still works. The rest of the game asks `R.t` for a number by name, never for the preset. A new setting: a line in `DIALS` and a choice in every preset. `live: 1` acts at once (`R.tune`), the others after a restart.
-- `edge: soft` smooths edges in the finishing pass (`SOFT` in renderer.js) instead of drawing four samples a dot.
+`src/render/gfx.js` holds every graphics setting (`DIALS`) and the presets made from them.
 
-## What is drawn
+- The rest of the game asks `R.t` for a number by name, never for the name of the preset.
+- A new setting needs a line in `DIALS` and a choice in every preset. `live: 1` means it works at once, the others after a restart.
+- If a setting replaces a fixed number, check every place that compared with that number.
+- To try something for one visit: `?gfx=medium,lights:14`.
 
-- `World.boards`: dark boards placed by `cull` in openings whose far side is not loaded, so long corridors end in haze and never in a black hole. Not used towards bridges and lookouts.
-- Triangles cost: up to 5 of 14 ms in the kitchen when measured alone (picture shrunk to 64x64), four fifths of them in rooms seen through a doorway. A room mesh has a box per 256 triangles (`boxesOf` in geo.js, made in the worker); `World.trim` keeps the runs inside the part of the screen the room shows up in (`seen`), in `mesh.runs`, and for his lamp in `mesh.lit`. It works because things are built one after the other: keep it that way. `cull` runs a second time just before drawing (`R.preDraw`), when the camera is final.
-- That halves the triangles, but only saves about 2-6% of the scene time on the Intel chip, which works on triangles and pixels side by side. Not measured on a phone.
-- Build 239: `World.trim` keeps blocks of 256 triangles and, where the edge of the picture crosses one, pieces of 32 (`mesh.fine`); at most 24 runs, gaps up to 64 are joined. `mesh.rare` = the rare surfaces within those runs. `World.glimpsed` leaves out doors nobody can see (fans are always drawn). Both checked dot by dot, in the same moment with and without: no difference. Kitchen 759k -> 548k triangles, but only 0 to .4 ms on the Intel chip.
-- Openings in `cull` (`project`) are cut exactly where they pass the camera. They used to count as the whole screen as soon as one corner was behind him, and every light in the rooms beyond then took part. The whole screen counts only when he stands in the opening (.3 m), and its box is as thick as the wall (.22 m each way), or he sees through it from beside it. To check that nothing goes missing, compare with every room forced into view, and let the flashlight settle first (30 frames), or it looks like a fault.
-- `see()` in `World.cull` stops at shut doors, except those one can look through (`fan`, `vent`). A new kind of leaf with openings belongs there too.
-- `World.through(cam, seen)`: which rooms can be seen from a camera, and in which part of its picture. Used for his eyes and (`lampSeen`) for the flashlight's shadow, which used to draw everything in its cone in every room in view, as if there were no walls round the doors. 30 to 50% fewer triangles in that pass, same shadows (108 views, 5 points of 113 million differ). `G.game.w.beam = false` goes back.
-- `World.inSight`: of the kinds marked `crowd` only the animals that can be seen are drawn (74,000 -> 15,000 triangles a picture on Laptop, same dots). Only for a `Herd` whose list is written anew in every picture; `reach` is how far its shape goes from its place. `G.game.w.few = false` turns it off.
-- `many`/`ranges` (renderer.js): a room goes to Three once, with its list of triangle ranges in `group.more`; `backend._draw` draws the rest. `calm` on a material: everything it shows depends only on the mesh's place, so Three skips it while nothing changed. A material with its own `positionNode` or its own texture per mesh must not be calm. `G.R.calm = false` turns the shortcut off while testing.
-- `settled` (renderer.js): Three no longer asks every mesh in every pass about lights, fog and thirty pipeline settings, and places are worked out once a picture, not twice. .1 to .5 ms of processor time, same dots. `G.R.sure = false` brings the old way back. If the game ever changes a material's blending, depth or colour writing while running, raise `material.version` with it.
-- `src/render/glow.js`: the six passes of the glow, handed over by itself instead of through Three. Saves .2 to .3 ms of processor time a picture, same dots. To go back: `G.R.glow = null` uses the old passes, which are still there.
-- The four samples per pixel never leave the graphics chip (`storeMultisampled...: false`): nothing may read `rt`'s samples, only the finished picture. No difference on the Intel chip; meant for phones, where it could not be measured.
-- Never give a mesh an empty `BufferGeometry`: `glimpsed` needs its bounding sphere, the error comes back in every picture, and the view freezes while the game goes on (a window with both halves knocked clean, builds 266 to 291). Nothing left to draw = take the mesh away (`Panes.draw`).
+## What gets drawn
+
+- `World.cull` walks from the player's room through open doors and finds what can be seen, and in which part of the picture. It stops at shut doors, except kinds one can look through, such as fans. A new kind with openings must be added there.
+- It runs once more just before drawing, when the camera has its final place.
+- A room's triangles are in blocks of 256, each with a box round it, so that only the visible blocks are drawn. This works because rooms are built thing by thing: keep it that way.
+- An opening whose far side is not loaded gets a dark board (`World.boards`), so that corridors end in haze and never in nothing.
+- To find out whether one of these shortcuts is to blame for a fault, turn it off in the console: `G.game.w.beam = false`, `G.game.w.few = false`, `G.R.calm = false`, `G.R.sure = false`, `G.R.glow = null`.
+
+Traps:
+
+- **Never give a mesh an empty geometry.** It causes an error in every picture and the view freezes. Take the mesh away instead.
+- A material with its own `positionNode`, or its own texture for each mesh, must not be marked `calm`.
+- If a material's blending or depth is changed while the game runs, raise `material.version` too.
 
 ## Loading without a stop
 
-- The main thread never generates: rooms, door leaves, water litter and section plans are made in `ship/worker.js`. `World.work()` does at most one heavy thing per frame, and sends each room to the graphics chip before it can be seen.
-- `World.ahead()` has the sections around him planned before anything asks. Calling `layout()` for an unplanned section on the main thread costs a visible hitch.
-- Corridors load 44 m ahead (40 on a phone, times .8), the rooms beside them less. 52 m cost up to 1 ms. Leaving out blocks of triangles that are only a few dots big was tried: 2 to 9% fewer triangles, no time gained.
-- `World.outer`: sections one deck up or down and two away are planned too, one at a time, because `doorsOf` of a room at the edge asks for them. The light grid's new strip is put together in `LightField.fill` and sent once.
-- `World.soon(d, f)`: what a room needs but not in the picture in which it arrives (things lying about, balls, the welder's grid). One is done in every picture. Anything new that takes more than a millisecond or two on `load` belongs there.
-- `World.soon` runs later: what it does must check that the thing is still wanted (items taken before their shape was placed came back as ghosts).
-- Rooms go to the graphics chip in pieces (build 242): `src/render/send.js`, 384 KB a picture, started from `World.work` (`going`). The buffers are put where Three looks for them only once complete; a room seen before that is finished on the spot (`finish`), one thrown away is freed (`drop`), and what was changed meanwhile is sent after it. With the processor slowed four times, a big room (4 to 6 MB) added 11 ms to one picture on Medium, now under 2; on Low (1 to 2 MB, slowed six times) 6 ms, now 2. `G.R.send.on = false` sends them whole again. While nothing is loaded around him (start, jumps) they still go whole.
-- `src/render/carry.js`: every `writeBuffer` and `writeTexture` over 16 KB goes through a buffer mapped at creation instead. It is an insurance: with a second heavy tab open, the plain calls stopped the old tablet for up to 2 s; with one tab they are as fast (.7 ms cheaper even). `G.R.carry.on = false` goes back. A new texture format needs a line in `TEXEL`, or it goes the plain way.
-- Shaders (build 247): the first picture makes everything it needs straight out, behind the loading screen; from then on they are made in the background (`softly`, `R.soft`), which never stops the picture. **The browser on the phone does not keep shaders made in the background**: with those used for the start (builds 245 and 246), the second start of a build took 26 to 34 s, now about 7, the same as the first. A material is not drawn until all its versions are there. A pass over the whole picture (`quad`, `material.now`) never waits, or a photo would come out empty.
-- What the slow pictures on the phone were: Three writing down a lot about every thing the first time it is drawn, thirty doors, drawers and papers at once round a corner (50 to 65 ms). Now `DepthFirst.project` takes the nearest two that were never drawn through it in every picture, with nothing to draw (`NONE`). `G.R.pipe.ahead = 0` turns it off. What is left are single pictures of 35 to 60 ms, about one in a hundred, mostly with little script time in them: papers put on (`sheets.load`, 10 ms), robots looking for their way when a room arrives (up to 17), and the phone itself.
-- Hitches (build 238): anything that flies or crawls is a `Herd` (fauna.js). A new herd starts hidden and must set `mesh.visible` together with `instanceCount`; an empty visible one costs as much bookkeeping as a full one (39 of them did, half a millisecond a picture). `World.herds` leaves out kinds with nobody in view or only behind his back, right before drawing. `src/game/warmup.js` prepares shapes and shaders in the first picture behind the menu; a shape made only when needed (`||=`) goes in its `later` list, or the first cat stops the picture for a tenth of a second on a phone.
-- Behind walls: beetles, roaches, spiders and rats think every fourth picture and make up the time (`a.lag`; fleeing rats always think). A welder out of sight has a place but no feet (`blind`); they are put down in the picture in which it is seen. A new animal that is dear to work out should do the same.
-- `Game.update` also runs behind the start menu, before anything was played. What the part outside `if (!this.paused)` uses must be made in the constructor, or every picture stops halfway and the menu is black (builds up to 230). Check on the real page that `R.env.fade` is under 1 while the menu shows.
-- Memory (build 240): Three keeps a record of every mesh it ever drew, with all its triangles, until the *mesh* is disposed of; throwing away the geometry is not enough. From the first build on, every eight places visited cost 150 MB that never came back. `forget` (renderer.js) lets the record go when the geometry is disposed of or the mesh, or a group it is in, leaves the scene. Check with `npm run leak` (about a minute): on Low all numbers stay the same from the second round on, on Medium they follow the number of rooms; `lost` must be empty.
+The rule: **the main thread builds nothing large.** Workers make rooms, doors and plans, and the main thread takes in at most one heavy thing in each picture.
 
-## The Hollow
+- How far ahead rooms are loaded is a graphics setting (`ahead`): 24, 32 or 44 m along corridors.
+- `World.ahead()` and `World.outer` have the sections around the player planned in good time. Calling `layout()` on the main thread for an unplanned section makes a visible stop.
+- **Work that can wait** goes through `World.soon(d, f)`: one piece in each picture. Anything over a millisecond or two when a room loads belongs there. It runs later, so check first that the thing is still wanted.
+- Large rooms go to the graphics chip in pieces (`src/render/send.js`), and other large data through `src/render/carry.js`. A new texture format needs a line in `TEXEL` there.
+- **Shaders** are all made behind the loading screen, later ones in the background. A shape or shader that is first made when needed goes in the `later` list in `src/game/warmup.js`, or the first cat stops the game for a tenth of a second.
+- The phone's browser does not remember shaders that were made in the background. That is why the start makes them the plain way.
+- An animal kind that is not in view must have `mesh.visible` off, not only a count of 0.
+- Animals behind walls think only every fourth picture. A new animal that is heavy to work out should do the same.
 
-- The Hollow's picture is painted from one spot and shifted to where he is (`recall` in renderer.js: a short search outwards along the line of sight through the stored distances; it only runs while he is away from that spot, about 1.7 ms). `FarMemory.ahead` paints it from where he will be, so the shift stays small. The bridge he stands on is left out of the painting for 40 m each way, because it is there for real. Check it with pictures taken while walking, not only standing still. Known: the first second after setting off still tears a little, and walls close by are soft (one dot of the picture is about a quarter of a degree).
-- The Hollow beyond 30 m (`env.mist`): the view is only painted within 30 m of an opening, but corridors are seen further. Until it is painted, the opening gets `HOLLOW` (renderer.js), measured to match the picture within 4 of 255, and eases over to it. Not towards space: that is dark anyway.
-- The Hollow, places the painter could not see (`recall`, build 264): the lookup for what lies behind a near thing landed on that thing itself and drew it a second time beside the real one, and each new painting moved the copy. Now it takes what is seen just outside the edge, mirrored (`edge`). From one painting to the next (`same`): softly where both show the same distance, in one step where they do not. Thin outlines and combed edges remain; look at single finished paintings (`F.blend` 0 and 1) as well as at the change between them.
-- `FarMemory.rest`: no view in sight and none within 8 m means the painted view may be up to 6 m old. It was painted in 91% of the pictures of a walk, now in 36%, about 1 ms each.
+`Game.update` also runs behind the start menu. What it uses there must be made in the constructor, or the menu is black.
 
-## Game code against the clock
+## Memory
 
-- Game code against the clock (build 237), all with the same picture: `World.solid`, `ray`, `cull` and `touch` (crawl.js) make no garbage and skip whole rooms (`World.bounds`: colliders changed in place must stay inside the room or the old box; anything reaching further hands over a new array, or the box is stale). `touch` uses boxes of 32 triangles (`mesh.fine`), `trim` boxes of 256 (`mesh.boxes`). `World.others` is remembered per room: doors and windows never change place.
-- **`World.solid` without a room asks only about the room he is in and its neighbours.** Anything that moves elsewhere must hand over its own room as the last argument, or it walks through everything.
+Three.js keeps a record of every mesh it ever drew until the *mesh* is disposed of. Throwing away the geometry is not enough. `forget` in `renderer.js` takes care of it. Check with `npm run leak`: on Low the numbers must stay the same from the second round on, and `lost` must be empty.
 
-## Tried, and no gain
+## The Hollow and space
 
-- Tried and measured as no gain: skipping shadows of weak lamps, a one-byte copy of the voxels for shadows, skipping dead lamps, leaving out parallax.
-- Also measured as no gain (build 90): splitting the surface shader further by material, plain instead of explicit texture gradients, fewer noise reads, no fog lookup. What is left is spread evenly; edge smoothing (4x) is 1-3 ms and stays, because jagged edges show.
-- Measured as no gain (build 237): a finishing pass without the `recall` part for rooms with no view out (under .07 ms), and sending scene, bloom and finish off in one go (same or slower).
-- Measured as no gain (build 240): testing groups of eight blocks before blocks in `World.trim`, and joining its runs without searching them again (0 to .1 ms); chasing garbage for its own sake (collecting it takes .3% of the time). From opening the page to the menu: 1.5 s, under 3 s with the processor slowed four times.
-- No gain on the phone: branches that skip a noise read where it cannot be seen (slower, +2 to +4 ms), taking leaves out of the plain shader (+6 alone), reading the field with one read (-6, less than corners).
-- No gain once the numbers are small: `textureSample` instead of `textureSampleGrad`, so it stays as it was.
-- Smaller versions (mips) of the pattern noise, read by distance, took 40% of the blinking out of overgrown rooms, and were left out: nobody sees it.
-- Animals in a worker and WASM (Indy) were measured and dropped: numbers in `docs/SLOW-DEVICES.md`. Reading `profile` by source file: `--map`.
-- Lookouts cost 21-24 ms on the Intel chip (Medium), about the same in every direction: pixels times lamps, no single culprit. Measured and dropped: shorter reach for the ceiling lamps (about 1 ms for a visibly darker far wall). Two lamps instead of six saves 5 ms but shows.
-- The flashlight costs about .5-.9 ms for its shadow and 1 ms in the scene: no waste found there.
+Everything vast is painted onto a panorama around the player by `src/render/farmemory.js`, a few tiles in each picture. `recall` in `renderer.js` shifts it to where he stands.
+
+- It is painted from where he will be, so that the shift stays small. Check changes while walking, not only standing still.
+- The bridge he stands on is real, and is left out of the painting for 40 m each way.
+- With no view near, the painting may lag behind by up to 6 m.
+- An opening towards the Hollow that has not been painted yet gets its average colour (`env.mist`).
+- Known: thin outlines tear a little in the first second after he sets off, and walls close by are soft.
+
+## Colliders
+
+- `World.solid` **without a room as its last argument only knows the room the player is in and its neighbours.** Anything that moves elsewhere must hand over its own room, or it walks through everything.
+- Colliders that are changed in place must stay inside the room's box (`World.bounds`). Anything reaching further needs a new list.
+
+## Tried, and gained nothing
+
+Do not try these again without a new reason. All were measured on the computer unless noted.
+
+- Skipping shadows of weak lamps, or leaving out dead lamps.
+- Splitting the surface shader further by material.
+- Leaving out relief, the haze lookup, or some of the pattern noise.
+- Simpler texture reads (`textureSample`).
+- Leaving out triangles only a few dots big.
+- Sending scene, glow and finish off in one go.
+- Smaller copies of the pattern noise for distance: 40% less shimmer in overgrown rooms, but nobody saw it.
+- On the phone: branches that skip a noise read, and taking leaves out of the plain shader. Both were slower.
+- Animals in a worker, and WebAssembly. Numbers in [SLOW-DEVICES.md](../SLOW-DEVICES.md).
+
+The lookouts are the slowest places, 21 to 24 ms on the computer (Medium). There is no single cause: it is dots times lamps.

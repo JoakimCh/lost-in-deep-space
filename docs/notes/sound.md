@@ -1,8 +1,20 @@
 # Sound
 
-- Sound: Simple (default on phones) or Advanced (`erebos.sound`, `audio.simple`). The owner heard crackling on a phone. Simple has one mono echo instead of three stereo ones, a buffer of 120 ms instead of 11, and leaves out faint sounds when many play (`full`, `count`): 4% of a core in a busy scene instead of 9% on the owner's computer. Advanced on a phone asks for 60 ms. Sounds start `lead` ahead of now, or their soft start is lost. A room's echo time goes through `room()` in both. Clipping and ticks were measured with an `OfflineAudioContext`: none.
-- Acoustics: `src/game/acoustics.js`. On entering a room 26 rays (one a picture) find out what is around him; `EATS` is how much each material swallows, `sabine` turns that into seconds of echo, `audio.room` mixes three echoes. `floor()` is the drawn material under his foot (`FEET` in audio.js). `cut(p)` dulls sounds from other rooms by the doors on the way (`ears.reach`); a position with a 4th value is taken as already worked out. A new material needs a line in `EATS` and `FLOOR`. Check with an `OfflineAudioContext`, the test browser's own stays suspended.
-- `src/game/hear.js`: things worth finding make a quiet noise that comes from the doorway leading to them. A new useful thing gets a line in `VOICE`. No bells or chimes.
-- Tapes (`src/game/tapes.js`) are composed from a few numbers and a seed, played from the bag, and must stay quieter than the ship's own loud sounds.
-- Shots: `src/game/bang.js` makes each one as a buffer (three takes per gun, `VOICES`). About 10 dB louder than before, no clipping, 5 to 19 ms to make each.
-- Sound cut off from outside (a phone call): `audio.lost` counts the seconds its clock stands still without `hold`. Over .5 nothing new is queued, or it would all go off at once afterwards, and once a second it is asked to go on. New code that makes its own sound nodes should check it too.
+Everything heard is made by code in `src/game/audio.js` and the files below. No bells, chimes or announcements (owner's decision).
+
+| File | What |
+|---|---|
+| `audio.js` | the ship's own sounds, steps, impacts |
+| `acoustics.js` | how each room echoes, and what the floor sounds like |
+| `hear.js` | quiet noises from things worth finding |
+| `bang.js` | gunshots, worked out once each |
+| `tapes.js` | music on tapes |
+
+- **Two settings:** Simple, the usual one on phones, and Advanced. Simple has one echo instead of three, more delay, and leaves out faint sounds when many play. It exists because the owner heard crackling on a phone.
+- **Echo:** on entering a room, 26 rays find out what is around the player. A new material needs a line in `EATS` (how much sound it swallows) and `FLOOR` (steps).
+- **Sound from other rooms** comes from the doorway that leads to it, and is dulled by the doors between.
+- **A new useful thing** gets a line in `VOICE` in `hear.js`.
+- **A new thing to hit** needs the right material, see `made.js` in [building.md](building.md).
+- **Start sounds `lead` ahead of now**, or their soft beginning is lost.
+- **Phone calls stop the sound clock.** `audio.lost` counts for how long. New code that makes its own sound nodes must stop while it is over .5, or everything plays at once afterwards.
+- **Testing:** the test page `?test` is silent. Use the real page and a real click on start. To check a sound for clipping, render it with an `OfflineAudioContext`.

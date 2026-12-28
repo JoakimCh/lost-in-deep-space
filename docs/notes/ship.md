@@ -1,16 +1,44 @@
 # How the ship is laid out
 
-Water, lifts, trams, tunnels, windows and the Hollow. The larger picture is in [DESIGN.md](../DESIGN.md).
+`src/ship/plan.js` decides what each part is, `src/ship/layout.js` places rooms and doors. The larger picture is in [DESIGN.md](../DESIGN.md).
 
-- Water lies only in the bilges, the lowest decks (`bilgeTop`, `levelAt` in plan.js), and is climbed down into. Every section there is closed off by watertight doors (`d.lock`) with a lamp showing what is behind; opening one lets the two levels even out, and a pump drains everything opened to each other. The rows along the Hollow are dry.
-- One lift shaft per six sections along the Hollow runs from deck 0 to 59 (`liftAt`). The cab must stay identical on every deck: he is moved while the gate is shut.
-- Rooms on the hull may have panes (`room.port`, set in layout.js) or be viewports and promenades (`observation`). The sky is baked in `farmemory.js`; near stars drift aft in `nearStars` (renderer.js).
-- Air tunnels: `ductAt()` in plan.js decides where (row z 11, two to four decks, ladders by `airDrop()`; each deck big or crawl height by `airBig()`: `room.big`, `door.big`; owner likes both), layout.js `airDoors`, geometry in `src/ship/tunnels.js`. Fans are doors of kind `fan` (`world.spin`), never saved; `dead` ones stand still and open.
-- Inner windows: `windows()` / `panesOf()` in layout.js, kept in `L.panes`, never in `L.doors` (nothing walks or hears through them; `world.others(r, 1)` counts them for loading and sight). Drawn in `windowWall` (rooms.js, `h.pane`).
-- Tram: `isStation` (plan.js) is every 4th section and 5th deck, one deck under the footbridges, never in their sections. The car is a room of its own (`type 'tram'`, void section, same seed everywhere) and must look the same at every stop, because he is moved to the next one while the door is shut (like the lift). The car never moves: `src/game/tram.js` moves the scenery, two passing lamps and the point the far picture is painted from (`R.ride`), and `light.solo(car)` takes the rest of the ship out of the light window meanwhile. Shapes, all in the car's own frame (wall at z = 4, Hollow at -z): `src/ship/tram.js`.
-- Tram car (build 264, `car` in `src/ship/tram.js`): outlines as [distance from the wall, height] drawn along the car by `skin`; `line` = a line of light; its own low grime by `g.place`, put back at the end. The seat's back must stand further out than the sill (15.5 cm), or the sill comes through it. The two bands of light are mirrored in the windows by `GLASS` in `src/game/tram.js` (the middle of the car and half the distance between them): change both. It is 2.6 m wide inside (owner: 3.7 m with few seats felt empty and too wide): `seats` draws a row, 7 on each bench by the door side, pairs face to face on the hall side, an aisle of a metre.
-- Where he wakes: `STARTS` in plan.js, eight suspension bays, never the same twice in a row, the first life always in the first. Each must have a bay with a way out, and gets an armoury and a crowbar in the next section (`startAt(sx - 1, ...)`), no nests, weavers or walkers nearby (`nearStart`). `BAY` (core.js, also sent to the workers) says which is his: only that one has power in its pods, the others were left long ago. His body: `man(g, pose)` in `src/ship/man.js`, limbs drawn between joints, so a new pose is only a list of points (`LIE`, `DRIFT`).
-- Airlocks: `room.lock` ('z0'/'z1', set in layout.js, about one hull section in four) is a suitroom against the hull whose round door is on the outer wall (`outer` on the use). `src/game/outside.js`: `Lock` = two steps, disarms itself after 14 s; `Outside` = the view after it, drawn instead of the ship (`R.preDraw` hides everything else, `light.solo`, its own three lamps, no sound). The hull round the lock is `src/ship/hull.js` (stream 345); everything further off is the far picture, which with `far.set(true, 1, 0)` shows the whole ship in all directions.
-- What sticks out of the hull (`id == 2` in `hull`, farmemory.js) is painted with plates, rivets, ribs and panes by the metre; `far_` fades each out where it gets smaller than a dot. The switchboard's back: `behind` in wait.js (stream 367).
-- `World.halled`: a lookout onto the Hollow is in the line of sight but not loaded, so its doorway gets the colour of the Hollow (`env.mist`) instead of black.
-- Ladder wells: `through` follows a well four decks up and down, the rooms for it are asked for while he stands in one, and a level board closes the hole after that. The boards of `cull` are 2 m wider than their opening: at a flat angle one could look past them into nothing.
+## Rooms and doors
+
+- Everything here is worked out from the position alone, so any section can be made by itself and still fit its neighbours.
+- **Some rooms are never a way through** (`ENDS`): freezers, washrooms, closets, armouries, cells and the like. A freezer has one door, to a kitchen. Where that cannot be, it becomes a store room.
+- A door to the next section leads to a cell outside this one. Check for that before looking it up in `L.grid`.
+- **Windows between rooms** are in `L.panes`, never in `L.doors`, because nobody walks or hears through them.
+- **Hatches, dead doors and hideouts** (`secrets`) have dice of their own, so they never move a wall.
+- Rooms that belong nowhere are placed by `oddities`, behind hatches, each step in stranger than the last.
+
+## Where the player wakes
+
+- `STARTS` in `plan.js` lists eight suspension bays. The first life always begins in the first, and never two lives in a row in the same.
+- Each has a way out, an armoury and a crowbar in the next section, and no dangerous creatures nearby (`nearStart`).
+- Only the player's own bay (`BAY`) has power in its pods.
+
+## Water
+
+- Water lies only in the bilges, the lowest decks (`bilgeTop`, `levelAt`), and is climbed down into. The rows along the Hollow are dry.
+- Watertight doors close off every section there. A lamp shows what is behind. Opening one evens out the two sides, and a pump drains everything that is joined.
+- The deepest water (`DEEP`, 2.3 m) nearly reaches the top of the doors, so they must be dived through while every room keeps some air.
+
+## Lifts and trams
+
+Both work by a trick: **the player is moved to another place while the door is shut.** So the cab must look exactly the same everywhere. All of its dice come from the shaft or the line, never from the deck.
+
+- **Lifts:** one shaft in every sixth section along the Hollow, from deck 0 to 59 (`liftAt`).
+- **Trams:** a stop in every fourth section and on every fifth deck, one deck below the footbridges (`isStation`).
+- The tram car never moves. `src/game/tram.js` moves the scenery, two passing lamps and the point the view is painted from.
+- The car's two lines of light are reflected in its windows by `GLASS` in `src/game/tram.js`. If `line` in `src/ship/tram.js` moves, change both.
+- The car is 2.6 m wide inside (owner's decision: 3.7 m felt empty).
+
+## Air tunnels
+
+`ductAt` decides where they run: two to four decks, connected by ladders. Each deck is either high enough to walk in or only to crawl in. The owner wants both. Fans count as doors of the kind `fan`. A dead fan stands still and can be passed.
+
+## Windows and airlocks
+
+- Rooms against the hull may have a window (`room.port`), or be long halls with windows (`observation`).
+- About one hull section in four has an airlock (`room.lock`). `src/game/outside.js` opens it in two steps, which it takes back after 14 seconds, and then shows the player drifting outside. That view replaces the ship completely while it lasts.
+- The hull near the lock is real geometry (`src/ship/hull.js`). Everything further away is painted, see [renderer.md](renderer.md#the-hollow-and-space).

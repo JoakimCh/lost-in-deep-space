@@ -1,118 +1,79 @@
-# What is where on the ship
+# Which file draws what
 
-Which file builds what, and what to know before changing it. General rules are in [building.md](building.md). A stream is the seed of a set of dice of its own; the highest number used is 397, so take 398 next, and raise it here.
+All in `src/ship/` unless a path is given. The comment at the top of each file says what it contains. The last column is only filled in when there is something to know before changing it. How to build is in [building.md](building.md).
 
-## Rooms and halls
+## Rooms
 
-- Rooms that do not belong (`src/ship/odd.js`, placed by `oddities` in layout.js) lie behind hatches in plant rooms, each step in stranger than the last, or now and then behind an ordinary door. Plan boards call them UNLISTED; the map names them once explored. Add a room by adding a builder, a depth, a style, a name and a map group.
-- Kitchens and freezers are in `src/ship/food.js`, same builder kit as odd.js. `coldRoom` in plan.js says whether a freezer still runs (cold, costs warmth) or has thawed (foul).
-- Halls four decks high (`giantAt` in plan.js, builders in `src/ship/giant.js`): dock, cargo bay, machine works and the great garden (`arbor`, with its own rain in `src/game/rain.js`), against the hull. Lamps up high need far higher values than room lamps: light falls off with distance squared. The town (`isTown`, `src/ship/town.js`): diner, cinema, arcade.
-- What stands in the middle of ordinary rooms is in `src/ship/middle.js`, on its own random stream, always with room to walk around it.
-- Garden halls: `src/ship/yard.js` (own stream 91) puts grass, flowers, a stone path and benches round the tree. Benches keep 3.2 m from every door.
-- Platforms and the telephone exchange are furnished in `src/ship/wait.js`.
-- Flying hall (`drift`, two decks high): `src/ship/flying.js` builds it, `Player.fly` moves him without weight, `src/game/drift.js` floats loose things. No rats, insects, nests or water in it.
-- Big store rooms: `src/ship/stores.js`, one kind of thing to a room, all of it packed for the arrival. Signs only have the letters in `GLYPHS` (no comma); `ink: 1` on light plates.
-- Bare metal rooms and corridors wear two-tone gloss paint (`DUO` in rooms.js, one pair per section for corridors). `src/ship/industry.js`: machinery in the middle of utility and server rooms, on a plinth inside a yellow line.
-- `armory` and `engineroom` (industry.js): the bench with the stripped pistol and the sign-out book; the kerb, line and engine telegraph round a turbine (own stream 118).
-- `TILE` with `ex` 1–3 is laid in a pattern (checkers, dark dots, crosses) in the shader; `TILED` in rooms.js picks floor, pattern and wall colour per tiled room (stream 119).
-- Grow bays: `src/ship/farm.js`. `c.turning(p, f)`: what `f` draws goes round its x axis while the section has power. It is cut out of the room mesh into `d.turns` and turned by `World.cull`.
-- Lounges and sickbays: `src/ship/parlour.js` (wall pieces added to `PROPS`, middle pieces called from middle.js). `src/game/parlour.js`: the piano tune, which now and then goes on by itself far away, and billiards (`save.tables`). `c.turning(p, f, 'y', v)` turns always, power or not (the fish).
-- Cabins: `src/ship/cabin.js`. `cabinOf(seed)` gives the wall pieces in order (bed, hobby, three more) or null for a bunk room. Streams 130 to 133. Number of shapes drawn must not depend on power, every shape takes from `g.rng`.
-- Closets and washrooms: `src/ship/closet.js` (`ODDS` is the throw of the dice, by `c.who[0]`).
-- Cinemas: `src/game/cinema.js` (five films drawn in WGSL, `PLAN` = running order; the screen has its own material, its light is two lamps pushed into `d.lampsW`; the beam is on layer 1 so it casts no shadow).
-- Chapels, laundries, workshops: `src/ship/craft.js` (`GLASS` = pictures for the round window, `drape` = cloth seen from both sides); candles: `src/game/wicks.js`.
-- Mess halls and schools: `src/ship/mess.js` (three moods: any day, a birthday, closed).
-- White room `core` (odd.js): made in `airDoors()` by taking the only door away from a leaf room beside a tunnel, so the crawl hatch is the one way in; always kept, silent, `bare` in rooms.js (no pipes, ribs, torn panels). Torn wall insides and door plates: `src/ship/innards.js`; the plates' light: `src/game/doorlights.js` (`keypads` from buildRoom).
-- Baths: hall type `pool` in `src/ship/bath.js` (own stream 217). WATER with `ex` from 2 up is clear pool water: `ex` holds the basin size and whether it is lit, `uv` is metres from the middle plus 10 (see id 21 in `src/render/lib.js`). `d.pool` tells game.js where he wades. `g.slab` alone stops nobody: anything he should stand on or bump into needs `g.hit`.
-- Aquariums: `src/ship/aqua.js` draws only the glass (`glass(g, x, z, ix, iz, on)`, WATER with `ex` 132-251 = size and direction). Everything inside is traced in `aqua()` in `src/render/lib.js`. The glass always runs from .6 to 2.3 m above the deck. Keep them rare: they light the whole room blue-green.
-- `fishbowl` is in aqua.js now, with the traced water of the other tanks; a room gets one tank of either sort (`TANK`).
-- Planetarium: hall type `planetarium`, `src/ship/dome.js` (CERAMIC `ex: 7` is the inside of the dome), sky drawn by `sky9()` in lib.js from `env.dome` (G slots 121-124, stars and lines from 130), run by `src/game/sky.js` (three skies and what the voice says). Seen from inside, so east and west are swapped compared to a map. Nothing may hang from the ceiling in there.
-- Planetarium: charts in `src/ship/starchart.js` (`FIGURES`, stream 364), chairs are `recliner` in seats.js, made of `pad` (theatre.js, now with `back` = material of the shell). `text` on a light plate needs `ink: 1`, and `cyl(..., false)` has no caps: both had made the old charts blank. Clock room: `src/ship/clockmaker.js` (`clocktable`, `cog` = a small flat wheel, stream 365), put together over six presses (`clocktable` in deeds.js, `save.felt.wheels`). Small brass things are CERAMIC in brass colour, STEEL looks like wood in a dim room. Wet CARPET stays rough, or it glitters.
-- The path in the great garden is a boardwalk (`boards` in giant.js, own stream 232): TIMBER with low `grow`. Things people walk on or use need a `grow` well under .3, or the moss swallows them and they cannot be told from the ground.
-- `src/ship/shops.js`: one builder per shop window of the arcade (`SHOP`, own stream 234) and the pressure suit (`suit`). `body(g, x, y, z, rows)` makes a smooth body from rows of [height, half width, half depth, forward]; `g.sheet` faces outwards when it runs clockwise seen from above.
-- Turbine: `src/ship/turbine.js`. Aquariums without light are dry (`dry` in aqua.js), and their glass is left out: only what sticks to it is drawn. In big halls moss thins out above 1.8 m and on bare steel decks (`plate` in rooms.js).
-- Fan rooms: `src/ship/blower.js` (blower, motor, filters from white to black by `paint`), called from MIDDLE.
-- Reactor: `src/ship/pile.js` (`pile`, called by `PROPS.reactor`), with `slabtable` (morgue) and `lavatory` (cells). GLOW with `ex: 40` burns out far sooner than plain GLOW: keep the brightest channel under .25. Big round painted bodies use CERAMIC `ex: 4`; PANEL smears its paint chips sideways round a lathe.
-- Gym gear, hanging meat and frozen goods: `src/ship/gear.js` (`frozen` returns how high the thing came, for the frost on top).
-- Kitchen: `src/ship/cook.js` (streams 264 to 269, own dice by place): `burners`, `flue`, `hang` (one thing on the rail), `kettle`, `controls`, `trough`. The kitchen is over budget on the Intel chip (about 19 ms): take triangles away before adding more.
-- Lookouts: `src/ship/lookout.js` (`viewer`, `bench`, `planter`, `board`, streams 270 to 274). Where there is a bridge door, the free half of the view is on +x of the middle, on both sides of the Hollow: check rooms on both sides (`open` z0 and z1), sections z -3 and 2. The plates a lookout puts on the Hollow's wall leave the openings of the lookouts one deck up and down free (`views` in rooms.js).
-- Telephones: `src/ship/phone.js` (stream 275), about 2000 triangles each and up to 48 in a room: the cord costs most. Small round marks are flat discs made with `sheet` (`dot`), because small cylinders lose their sides on a phone. Pale things right under a `spotlight` burn out: the model of the ship is painted .27 and looks light grey.
-- Cells in the brig: `src/ship/cells.js` (streams 276, 277): `open` decides whether the door stands aside or is locked, and its colliders go with it. Street lamps and benches in the arcade: `lantern` and `bench` in lookout.js (streams 278, 279). A lit street lamp costs about 1 ms on the Intel chip, a dark one nothing: only one of the two is ever lit.
-- Quiet chamber: `wedges` in odd.js (plain quads, stream 280). Things that hang themselves on walls everywhere (wall screens, robot hatches, ducts) must be told which rooms to leave alone.
-- Workshops: `src/ship/carve.js` (the horse: `skin` = oval sections along a line, good for any carved or grown body; stream 284), `src/ship/tools.js` (`KIT` = hand tools with their painted outlines, `vice`, `workbench`, stream 285). A sliding `c.part` takes `mv` (how far, in metres), not `to`: with `to` it counts as open and stays where it is.
-- Data hall cabinets: `src/ship/mainframe.js` (`front`, stream 287, own dice per cabinet and side). `c.turning(..., 'z')` parts only exist with the power on: test with `s.lit['x,y,z'] = 1` for the section before loading the room.
-- `front` (mainframe.js) is also used at .6 of its size in server rooms (`g.basis([.6, 0, 0], ...)`): a scaled frame works for everything drawn. Plant rooms big enough for the machines of industry.js are nearly all on decks 8 to 13 by the hull.
-- Upside-down room: `src/ship/over.js` (stream 288). `flip` on a lining (walls.js) turns its bays over, lays the floor on the ceiling and plaster underfoot. Nothing grows or lies about in there.
-- Valve and tank rooms: `src/ship/manifold.js` (`manifold` = three sorts of wall, `vessel`, `column`, streams 291 to 293). Painted pipes are `pipe(c, pts, r, tint, CERAMIC)`: bare STEEL stays nearly black where little is around to reflect. `dialOf` in props.js is the face of every gauge; its needle comes from where it hangs, not from the dice.
-- Tram stations: `platform` in wait.js (things standing about), `src/ship/stop.js` (streams 294, 295): `stop` in the frame of the platform (car at z = D), `backwall` in the frame of the wall behind. Always lined, floor from `TILES`. Signs and maps drawn flat on a wall there have a thin `g.hit`, or cables hang across them.
-- Laboratories: `src/ship/lab.js` (`labbench`, `fumehood`, `incubator`, stream 296, own dice by place). `TOOLS` holds the instruments, each in its own frame standing on y = 0, and can be put on any table. Glass is dark GLOW without `ex`: the lower part in the colour of what is in it, the rest in `GLASS`.
-- Airlock and laundry: `src/ship/lock.js` (`suits`, `bottles`, `ironing`, `linen`, `towel` = one folded towel in one sheet, `MIDDLE.suitroom`, stream 298). White cloth needs a tint of about 1.5: FABRIC itself is dark. A `body` has open ends: start and finish with a row of radius 0 if the end can be seen.
-- Great works: `src/ship/forge.js` (`press`, `gears`, `borer`, stream 299). `wheel` cuts a real gear: all wheels have the same size of tooth (radius = teeth x .09), so any two fit when their centres are the sum of the radii apart; `mesh` turns one so a gap meets a tooth. Big iron parts are CERAMIC `ex: 4` in grey, bare STEEL goes black in there.
-- Offices: `src/ship/office.js` (`filing`, `planner`, `typist`; `folder`, `pile`, `typewriter`, `lamp` can stand on any table). Wall piece names are the keys of `PROPS` (a bookcase is `bookshelf`): a wrong one stops the room from being built, and `node tools/dice.mjs` shows it at once.
-- The guard's corner: `src/ship/warden.js`. `c.front(x, z, w, d)` in a wall piece keeps that much floor free in front of it (for drawers, for somebody standing there): the piece moves along the wall until it has it, and later pieces keep out. `meets` in rooms.js measures an overlap against the thinner of the two, or thin walls would count as nothing.
-- The long hall with panes: `src/ship/evening.js` (`island` = round sofa, `trolley`, `step`, `talk`, `runner`, streams 300 to 304), called from `observation` in middle.js, which hands over the gaps between the chairs. A sofa in one sheet: seat, back and rim are one outline (`LINE`) turned round. A written board needs blank `text` rows over all of it, or every line shows its own patch.
-- Cargo holds: `src/ship/household.js` (streams 305, 306). The stacks are the cargo bay's `container` at .84 of its size; `swung` in box.js throws its doors open and lines the inside. One stack per hold stands open with a household in it (`goods`; `chest`, `chair`, `cradle`, `lamp` can stand anywhere). `carton(..., say)` writes a given word. Straps are flat quads (`strap`), never tubes.
-- School: `src/ship/playroom.js` (`nookbooks`, `letters`; `rabbit`, `picturebook` can lie anywhere). A place along a wall may stay empty, but never two beside each other (`slot[4]` in `furnish`). `node tools/bare.mjs` lists walls with five metres or more of nothing. Things flat on a wall that reach below 1 m must stand 3.5 cm out, or the wainscot's rail cuts through them.
-- Shared galleys: `src/ship/shared.js` (`mugs`; `mug` hangs from a hook at (x, y), open to the room). The first thing in a galley is always the `galley` counter. `towel` in props.js is pinched at one point: it belongs on a hook, not over a rod. Small round things that must be round on a phone: `spin` there (one `sheet` per band). The function given to `sheet` must be smooth: rounding inside it gives black normals.
-- Aquarium hall: `src/ship/keeper.js` (`scape` = stones, root and lighthouse in a dry tank, `fish` = painted flat, `fishchart`, `feeding`, `limb` = a branch thinning along a line; streams 307, 308). Vary a stone's brightness with one number, never each colour channel by itself: that gives chewing gum. `text` takes `grow` too.
-- Model room and jar room: `src/ship/maker.js` (`maker` = bench with the half-planked hull, same lines as the model in odd.js; `slab` = the steel table; `line` = a drawn line on a flat sheet; streams 309, 310). `TOOLS` in lab.js is exported: any instrument can stand on any table. Stainless tops are CERAMIC `ex: 4` in grey, STEEL goes black.
-- Washrooms: `src/ship/bathroom.js` (`loo` = toilet and basin in one piece, for the small ones; `hamper` = towels, robe, basket, scales). The rule is in `furnish` (rooms.js): the first piece is `loo` or `toilet`, after `toilet` always a basin. `wc` (props.js) is one toilet at x. A room type that must hold a certain thing belongs in that list, not in the weights: a weight alone left a third of the washrooms without a toilet.
-- Closets hold one of eleven things: `SECRET` in closet.js, the newer ones in `src/ship/cupboard.js` (`darkroom` with `photo` = a painted photograph from a brightness function in `SEEN`, `lost`, `arrival`). The first piece in an office is always a desk (`typist` or `terminal`). In that list in `furnish` never use `r`: every room reads the whole list, so a throw there reshuffles the ship. Use `hashf(room.seed, n)` (311 is taken).
-- Mosaic: `src/ship/mosaic.js` (stream 312, which wall: 313), a colour per tile from the drawing in `at(x, y)`; dark figures on light sea, or nobody sees them from across the room. `c.keep = [box]` in a room builder keeps the steel ribs off a piece of wall higher than 2.35 m; pipes need a `g.hit` 16 cm deep there.
-- Chapel organ and wishing branch, sickbay trolley and eye chart: `src/ship/solace.js` (`organ`, `wishes`, `dressings`; `tag` = paper on a thread, both sides drawn). The organ's sound is `audio.organ`.
-- Morgue: `src/ship/coldwall.js` (stream 316, own dice per chamber). A deep dark hole in something only 50 cm deep: the sides are quads painted from full colour to black (`g.paint`), with a black end. `lying` is somebody under a sheet. Keep it quiet and respectful: covered, a card with a name, never gore.
-- The laboratory's middle bench is `island` in lab.js (own dice), built from the same `drawers`, `cupboard`, `swivel` and `TOOLS` as the wall bench. A cupboard under a sink takes `back` .64, or its back sticks up through the basin. The biggest lab (12 x 8) is about 19 ms on the Intel chip: take triangles away before adding more. `tools/bare.mjs` counts walls with windows as bare: look before filling them.
-- Wood lathe: `src/ship/turner.js` (stream 319; `casting` = iron body with a round back along x, `round` = turned things along x, `leg` = a turned table leg, also under the reading table). Library table: `src/ship/reading.js` (stream 320; `openbook` can lie anywhere). One lamp for two table lamps hangs well above them (1.6 m), or it burns a white spot between them. A heap of loose stuff is many small pieces over a dark low mound: one smooth sheet looks like a hide.
-- Gym: `src/ship/sport.js` (`wallbars`, `kit`, `bicycle`), painted floor lines `court` in gear.js (stream 321; it cannot live in sport.js, because middle.js must never import anything that imports modern.js). A game that does not start after a new import is nearly always such a loop: `node tools/dice.mjs` does not notice it.
-- Laundry: `src/ship/folding.js` (`folding` = table, `cart` = canvas cart, `crumple` = a heap of thrown down cloth, can lie anywhere; streams 322, 323), called from `laundry` in craft.js. `towel` (lock.js) is open at the back: where it can be seen from behind, close it with a thin slab. White cloth on a white top disappears: give things on tables a colour.
-- Changing bench in the showers: `MIDDLE.shower` in `src/ship/shower.js` (stream 324): numbered pegs, rolled towels, folded clothes with the shoes under them.
-- Ward in the sickbays: `src/ship/sickroom.js` (stream 325; `frame` = hospital bed, `cabinet` = bedside, its drawer and door open), `chart` in ward.js = a sheet with a temperature curve. A row in the middle of a room must end 3 m from the walls, or it meets the beds that stand there and cuts the room in two: `node tools/floor.mjs <room>` draws the floor plan of one room and shows where. A `sheet` that runs out from one point has no slope in that point and gets a dark spot: set the normal there (`mattress`).
-- Office desks: `MIDDLE.office` in `src/ship/office.js` (stream 326; `desk` kinds: computer, typewriter, papers, packed box). A computer (`screen`) is 35 cm deep behind its face: leave room for it. `carton(..., '', true)` is surely open.
-- Family cabins: `src/ship/family.js` (stream 327; `table`, `den`, `washing`, `train`, `jigsaw`). `leg` (turner.js) runs along +x: `.move(x, .74, z).rotZ(-Math.PI / 2)` stands it up.
-- Above the pool: `src/ship/swim.js` (`flags`, `records`, `pace`, streams 328 to 331), on the wall facing the mosaic. FABRIC on small loose quads shows a weave like a net: plastic things are CERAMIC `ex: 2`.
-- Galleys: `src/ship/supper.js` (stream 332; `spot` = finds floor with room to walk all the way round a thing; `cloth`, `pot`, `loaf`, `high` = high chair). Only where the galley is not sealed. `c.keep` also holds back air outlets now, and the chapel's round window uses it.
-- The hidden living room: `src/ship/ingle.js` (streams 333 to 335; `fireplace`, `dresser`, `fireside` = sofa, table, armchair, drawn in a frame that looks at the fire, wherever that came to stand). A mirror on the wall costs about 1 ms in every view of a room: use one where he stands close to it. A `cushion` has no underside: what can be seen from behind needs a second thin one, turned over.
+| Room | File | Good to know |
+|---|---|---|
+| Suspension bays | `pods.js` | an open lid keeps its floor free with `c.front`, not a collider: that shut off doors |
+| Cabins | `cabin.js`, `family.js`, `berth.js` | `cabinOf(seed)` picks bed, hobby and the rest, or a bunk room |
+| Shared galleys | `shared.js`, `supper.js` | the counter always comes first |
+| Kitchens, freezers | `food.js`, `cook.js`, `gear.js` | `coldRoom` in `plan.js` says whether a freezer still runs |
+| Mess halls | `mess.js` | three moods: any day, a birthday, closed |
+| Washrooms, showers | `bathroom.js`, `shower.js` | always a toilet and a basin |
+| Laundries | `folding.js`, `washer.js`, `lock.js` | |
+| Closets | `closet.js`, `cupboard.js` | hold one of the things in `SECRET` |
+| Lounges | `parlour.js` | piano and billiards are played in `src/game/parlour.js` |
+| Long hall with windows | `evening.js`, `observation` in `middle.js` | |
+| Lookouts on the Hollow | `lookout.js` | check both sides of the Hollow, they are mirrored |
+| Schools | `mess.js`, `playroom.js` | |
+| Libraries | `joiner.js`, `reading.js` | |
+| Offices, brig | `office.js`, `warden.js`, `cells.js` | an office always starts with a desk |
+| Sickbays, morgue | `ward.js`, `sickroom.js`, `coldwall.js` | keep the morgue quiet and respectful: covered, a name, never gore |
+| Chapels | `craft.js`, `solace.js` | candles: `src/game/wicks.js` |
+| Workshops | `craft.js`, `tools.js`, `carve.js`, `turner.js`, `winder.js` | |
+| Laboratories | `lab.js`, `still.js` | any instrument in `TOOLS` can stand on any table |
+| Gyms, baths | `sport.js`, `gear.js`, `bath.js`, `swim.js`, `mosaic.js` | `d.pool` tells the game where the water is |
+| Aquarium hall | `aqua.js`, `keeper.js` | only the glass is built, the inside is drawn by the shader. Keep tanks rare: they colour the whole room |
+| Planetarium | `dome.js`, `starchart.js`, `src/game/sky.js` | seen from inside, so east and west are swapped. Nothing may hang from the ceiling |
+| Garden halls, grow bays | `yard.js`, `farm.js` | things people walk on or use need `grow` well under .3, or the moss swallows them |
+| Halls four decks high | `giant.js`, `boat.js`, `box.js`, `forge.js` | dock, cargo bay, machine works and great garden (its rain: `src/game/rain.js`). Lamps up high must be far stronger |
+| The town | `town.js`, `shops.js`, `diner.js` | cinema films are in `src/game/cinema.js` |
+| Technical rooms | `industry.js`, `blower.js`, `tanks.js`, `manifold.js`, `turbine.js`, `pile.js` | `pile.js` is the reactor |
+| Computer rooms | `mainframe.js`, `desk.js`, `screens.js` | |
+| Stores, cargo holds | `stores.js`, `goods.js`, `spares.js`, `covered.js`, `household.js` | one kind of thing to a big store room |
+| Tram stops, telephone exchange | `wait.js`, `stop.js` | |
+| Flying hall | `flying.js` | no gravity: `Player.fly`, `src/game/drift.js` |
+| Airlocks | `lock.js`, `hull.js` | see [ship.md](ship.md) |
+| Rooms that do not belong | `odd.js`, `over.js`, `ingle.js`, `maker.js`, `clockmaker.js` | found behind hatches. Plan boards call them UNLISTED |
+| Small rooms without a free wall | `corner.js` | one thing in each corner, under .95 m wide |
+
+The white room (`core` in `odd.js`) is always kept, silent, and only reached by a crawl hatch. Two green lights in its column show his own deck and somebody else's. Never explain them.
 
 ## Walls, doors and passages
 
-- Corridors: `src/ship/street.js` holds the floor laid over the steel (`underfoot`, none in foul or wet places) and what stands along the walls (`LEFT`, chances per district in `BY`). Nothing deeper than 45 cm.
-- Doors: `src/ship/doors.js`, timber, shell or metal by the room behind (`kindOf`).
-- Wall linings and floors: `src/ship/walls.js` (papered, boards, panelled, slats, moulded, tiled; `metal` = bare). Chances by room type in `BY`, corridors by section and district in `STREET`. Baked materials are layers 0-11 and 22-24 (`bk` in lib.js): `TIMBER` for anything wooden (`BARK` only for plants), `WALLPAPER`, `CARPET`. `CERAMIC` with `ex: 2` stays cleaner.
-- Finer things for `LEFT` (street.js) are in `src/ship/left.js`: `boot`, `wheelchair`, `bust`, `chairs`. To see one kind up close, let `street` pick only that kind for a moment, and put it back.
-- Ventilation: `src/ship/vents.js` (ducts and outlets `airways`, prop handler/airbox), `src/game/air.js` (ribbons, hum, the pulsing light). `c.airs` collects them; `c.turning(..., 'z')` turns round the local z axis.
-- Modern things: `src/ship/modern.js` (sleeper, eggs, printer, scanner, holo; `guides` = light along the corridor floors). `alone()` gives a prop its own dice, needed when it draws more with the power on.
-- Tunnels: `seams` in tunnels.js (stream 369) adds joints, bolts, plates and the cable pipe. The tube is made of flat pieces: anything laid on it must stand out more than 1.4 cm in a big one, .7 in a small one, or the wall cuts through it. Wall pipes keep off `c.keep` too.
-- Torn walls: `src/ship/innards.js`. `BY` = chances per kind of room for six sorts (modules, wiring, coolant, `water`, `wool`, `ribs`); a new kind of room without a line there counts as a home. Most holes in a room show the same sort (`hashf(seed, 366)`). Owner: modules only where something is run from.
-- Who gets a door to whom (build 261, layout.js): `ENDS` are rooms nobody walks through to get somewhere else (freezer, washroom, closet, armoury, cells ...). A freezer has exactly one door, to a kitchen, and no hatches; where that cannot be, the room becomes a store. Rooms walled in behind a closet or shaft: that becomes a short corridor. Before, 7 in 10 freezers had other doors and one room in ten was reached only through such a room; now nearly only closets behind closets are. Doors to the next section have a cell outside this one: check for that before looking them up in `L.grid`.
+| What | File | Good to know |
+|---|---|---|
+| Wall linings, floors, ceilings | `walls.js` | `BY` holds the chances for each room type, `STREET` those for corridors |
+| Behind torn walls | `innards.js` | a new room type without a line in `BY` counts as a home |
+| Doors | `doors.js` | wood, shell or metal, by the room behind |
+| Corridors | `street.js`, `left.js` | nothing deeper than 45 cm |
+| Ducts, air tunnels | `vents.js`, `tunnels.js` | a tunnel is made of flat pieces: things on its wall must stand out 1.4 cm, or .7 cm in a small one |
+| Signs | `signs.js` | arrows are worked out from the real doors, so they are always right |
+| Rescue lines by ladders | `rescue.js` | |
+| Burst pipes, leaks | `steam.js`, `leak.js` | drops fall in `src/game/drips.js` |
+| Plates beside doors | `innards.js` | their light is `src/game/doorlights.js` |
 
 ## Furniture and machines
 
-- The four life-support machines get their own shape from `machineBody` in props.js.
-- Photo booth: built by `booth()` in town.js (one per arcade, streams 123–125), played by `src/game/booth.js`, which draws the strips on a canvas and keeps them in the sketchbook.
-- Pneumatic post: the station is `src/ship/post.js` (white ship machine, works without power; placed by `street`, about one per section, kept clear of deck signs with `c.busy`). Addresses are `24:43A`, deck and section (`address`, `where` in plan.js), kept as the third value in `save.post.out`. As before, what is sent and what comes back is `src/game/post.js`. Answers arrive only while he stands near a station.
-- Suspension pods: `src/ship/pods.js` (`capsule`), smooth surfaces by `sheet`: rows from the wall outwards face out, reversed rows face in.
-- Computers: which system (`sysOf`) and how it looks from afar (`picture`, CRT material `ex` 16-23 = live pictures in `crt()` of render/lib.js, +32 amber, +64 white) in `src/ship/screens.js`, with the flat wall screens; the programs (Snake, Blocks, hex, traces, star chart) in `src/game/screens.js`. `c.seed`, `c.type` and `c.nth` are there for props.
-- `drape()` (curtain on rings) and `towel()` in props.js.
-- Beds: `src/ship/bedding.js` (`bedding` = all of it; `mattress`, `pillow`, `blanket`, `folded`). Anything with a mattress or a cloth laid over it uses these, never slabs. `blanket` returns its surface, so patches can be sewn on.
-- Upholstery: `cushion` in `src/ship/cushion.js` (ridges, piping, hollow, tears), set the material first: FABRIC for cloth, CERAMIC `ex: 4` for vinyl. Turn the frame for a back. Never use slabs for anything stuffed.
-- Store goods: `src/ship/goods.js` (sacks, rolls, tins, tarp), wall pieces for `storage`. Positions in `sides[s]` (doors) are measured along the wall inside `inWall(s)`, never in room coordinates: compare `u` with `h.u` of the same side.
-- Lift cab: `src/ship/cab.js`, everything from the seed of the shaft (stream 255), nothing from the deck; its dirt is pinned too (`userData.rest`). `c.turning(..., 'z', 'deck')` is the dial's hand: `World.deck` while the lift moves, otherwise the room's own deck (`needle`).
-- Washing machines: `src/ship/washer.js`. A front with a real hole in it is one `sheet` running from the circle out to the edge and back along the sides.
-- Containers: `src/ship/box.js` (`container`, `folds` = a wall pressed in folds, `castings` = corners), shared by the cargo bay and `src/game/crane.js`. Folds are plain quads: cheaper than the slabs they replaced and they throw no dice.
-- Ships in the docks: `src/ship/boat.js` (own stream 256). Dark hull (`shell`) with plates (`patch`) over it, 2 cm apart: the gaps are the seams. `wing` draws a real wing section. Text on a round body is bent after it is written (the loop over `g.pos`).
-- Public seats and suitcases: `src/ship/seats.js` (`shell` = pressed plastic, `recliner`, `suitcase`). Plastic takes `rust` under .05, or it rusts like steel.
-- Pressure tanks: `src/ship/tanks.js` (own dice by place, stream 257). Cupboard doors: `front` in props.js. Laminate is CERAMIC `ex: 4`; PANEL is for painted steel only, its paint chips look wrong on furniture.
-- Diner counter, coffee machine and pie: `src/ship/diner.js` (streams 260, 261). A loose helmet is `helmet` in shops.js, the same one the suits wear.
-- Clothes, shoes, basins, desk and school chairs, globe: `src/ship/home.js` (streams 262, 263). A chair's back is at its own +z: the desk or table is on its -z side.
-- Control desk: `src/ship/desk.js` (stream 281), called by `PROPS.console`. `EDGE` is the outline of its cheeks; the screens lean back 4.5 degrees with the face, and anything on the sloping top further back than .3 m is hidden behind it.
-- Bookcases and pews: `src/ship/joiner.js` (streams 282, 283). `volume` is one book, x from 0 to its thickness, its back towards +z; on a phone the round back is only shaded, not modelled. About 2500 triangles a case.
-- Sickbay: `src/ship/ward.js` (`couch`, `drip`, stream 286). Hanging cloth: `g.weave(from, a, b)` after `g.sheet` scales its weave (about 3 per metre each way).
-- Clocks: `src/ship/clocks.js` (`CLOCKS` = kinds with their size, `tall`, streams 289, 290). `c.turning(p, f, 'z', 'swing')` swings like a pendulum, power or not; at most four to a room, each is a mesh of its own.
-- Cinema chairs: `src/ship/theatre.js` (`chair`, `standard`, stream 297). `pad` is a cheap stuffed shape with round corners and a plywood back: use it where there are many seats, `cushion` where there are few. Front and back share their rows, or dark nicks show along the outline.
-- Showers and the galley's table for two: `src/ship/shower.js` (`stall`, `nook`, dice from `alone`). Walls of glazed tile without a lining take `grow` `GLAZE` (rooms.js), and the floor beside them uses the same number, so the two still meet.
-- Quilted padding: `quilt` in flying.js, one sheet per panel. `cells` must be a multiple of `n`, so the folds fall on grid lines, and the folds are painted darker: a shape alone is smoothed away. Diagonal folds do not work on such a grid. `sheet` cuts its numbers to .6 on a phone, so `quilt` asks for more there, or the folds miss the grid. Vinyl costs .8 ms more than cloth when it covers a whole hall.
-- Bunks and pegs: `src/ship/berth.js` (`bunk`, `pegs`; `coat`, `scarf`, `satchel` hang from (0, 0) and are seen from the front; `garment` in home.js is only for rails seen edge-on).
-- More store goods: `src/ship/spares.js` (`drums`, `panes`, `tubes`, `coils`). Furniture under sheets: `src/ship/covered.js`: each kind in `UNDER` is a few boxes, the cloth is worked out ray by ray from the middle, so a thing with a deep gap in it tears the cloth: let its parts touch. It must not import modern.js (import loop through stores.js).
-- Section board: `src/ship/fuse.js` (`breaker`). It shows whether the section is lit (`c.live`): the third fuse, the lamps, the main switch, the breakers. Anything that differs with the power goes in `r.apart` or last of all, or the rest of the cabinet changes the moment he fits the fuse.
-- Lockers: `src/ship/lockers.js`. What is in each comes from its own place (`q`, stream 208), so opening doors never changes it. The parts must keep the name `locker` and stand where they are: hiding (`hide.js`) and the rats behind the door look for them.
-- Leaks: `src/ship/leak.js` (stream 317, `c.drips`) puts a pail, a pot or a puddle, `src/game/drips.js` lets the drops fall from whatever is drawn lowest above it (`touch`). A puddle is a patch of the same floor (`floors` in rooms.js: same material, tint and uv) with the shading alpha under .35: that range means standing water (`soak` in `uber()`), so never shade anything darker than .4 with `ao`. WATER is for deep water only: a thin layer of it looks like a black hole.
+| What | File | Good to know |
+|---|---|---|
+| Most wall furniture | `props.js` | |
+| Middle of ordinary rooms | `middle.js` | always leaves room to walk round |
+| The ship's own white things | `modern.js` | |
+| Beds, cushions, public seats | `bedding.js`, `cushion.js`, `seats.js`, `theatre.js` | |
+| Clothes, shoes, basins, chairs | `home.js` | a chair's back is at its own `+z` |
+| Lockers | `lockers.js` | the parts must keep the name `locker`: hiding and rats look for it |
+| Section board | `fuse.js` | |
+| Clocks, telephones, extinguishers | `clocks.js`, `phone.js`, `extinguisher.js` | |
+| Pneumatic post | `post.js`, `src/game/post.js` | answers arrive only while he is near a station |
+| Lift cab, tram car | `cab.js`, `tram.js` | must look the same at every stop, see [ship.md](ship.md) |
+| Robots and hatches | `bots.js`, `rail.js` | see [creatures.md](creatures.md) |
+| Guns | `guns.js` | see [play.md](play.md) |
+| Bobbleheads | `bobble.js` | |
+| Himself, dead or outside | `man.js` | a pose is a list of joints |
+
+## Comparing an old model with a new one
+
+`models.html` shows one model in two versions side by side in a real room, and what 30 of each cost. Everything in `PROPS` is there by itself. Before redrawing something, copy the old function into `before.js`, and it can be chosen there.

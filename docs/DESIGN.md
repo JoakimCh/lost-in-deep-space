@@ -1,16 +1,10 @@
 # Design
 
+The idea of the game and how it is built, in broad strokes. Words such as section, kept and foul are explained in [notes/README.md](notes/README.md), and details stand in the notes there.
+
 ## The feeling
 
 Bleak, slow and strangely beautiful. There is no quest marker, only short aims that come when he needs something, and danger is local: it leaves traces, can be avoided, and can be ended. The pull is always the next doorway. Survival exists to give walking a rhythm: go out, find parts, come back, sleep.
-
-**Water.** `floodAt` in `plan.js` says which sections can hold water (the lowest decks), `levelAt` how deep it stands at first; `save.tide` holds what has changed since. Water is one quad per room in the shared material (`WATER`), so `World.lv` can move the surface while a pump runs or two sections even out (`pour`, `mix`, `joined`). Above deck 0 a coaming keeps it out of the ladder shafts. `World.lockGeo` builds the watertight doors and is rebuilt when a lamp changes.
-
-**Lifts and plates.** The lift cab has the same seed, state and lamps on every deck, so `liftTick` can move him by whole decks while the gate is shut and the lamps drop out; the target cab is loaded first (`World.hold`). Transfer plates (`padsIn`) are lit through `World.live`, the same way as relit sections.
-
-**Ships and amounts.** `configure` in `core.js` sets `SEED` and `OPT` once, before anything is generated, in the page and in each worker. One save per ship name.
-
-**Hideouts live.** `save.dens` holds when each was last left. After five ship hours something small has changed; a can left there is answered with something useful. Who answers is never shown.
 
 **The premise.** He wakes from cryo-sleep 118 years after everybody else was released. The pod gives no reason and no fault code, and he does not know what happened. Why he was left, and why now, is deliberately open and should stay consistent with that.
 
@@ -57,6 +51,16 @@ Bleak, slow and strangely beautiful. There is no quest marker, only short aims t
 - **Section boards** take one fuse and relight a section for good (rooms are rebuilt in the background and swapped in place). **Trams** link stops along both sides of the Hollow every four sectors and every five decks. **Caretakers** are why kept places are still kept.
 - Shared edges are hashed from both sides, so any sector can be generated alone and still fit its neighbours.
 - Footbridges cross the Hollow every ten decks and every eight frames. The far-memory world has the same bridges in the same places.
+
+## How some of it works
+
+**Water.** `floodAt` in `plan.js` says which sections can hold water (the lowest decks), `levelAt` how deep it stands at first; `save.tide` holds what has changed since. Water is one quad per room in the shared material (`WATER`), so `World.lv` can move the surface while a pump runs or two sections even out (`pour`, `mix`, `joined`). Above deck 0 a coaming keeps it out of the ladder shafts. `World.lockGeo` builds the watertight doors and is rebuilt when a lamp changes.
+
+**Lifts and plates.** The lift cab has the same seed, state and lamps on every deck, so `liftTick` can move him by whole decks while the gate is shut and the lamps drop out; the target cab is loaded first (`World.hold`). Transfer plates (`padsIn`) are lit through `World.live`, the same way as relit sections.
+
+**Ships and amounts.** `configure` in `core.js` sets `SEED` and `OPT` once, before anything is generated, in the page and in each worker. One save per ship name.
+
+**Hideouts live.** `save.dens` holds when each was last left. After five ship hours something small has changed; a can left there is answered with something useful. Who answers is never shown.
 
 ## Play
 

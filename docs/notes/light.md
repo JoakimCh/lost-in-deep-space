@@ -1,43 +1,68 @@
 # Light
 
-Lamps, shadows, bounced light, fog, glass and the dark.
+Lamps, shadows, bounced light, haze, glass and the dark.
 
-## Lamps
+There are three kinds of light in a room:
 
-- Light only ever comes from a real lamp (owner, 2026-12-26). Sharing one light between neighbouring lamps was tried and thrown out: bright spots on the ceiling with no lamp there. Fewer lamps in rooms that are slow is fine, so ordinary rooms get at the most one ceiling lamp for about 24 square metres (`lampGrid` in rooms.js; more floor each under a high ceiling). That is a limit, not a target (owner): `lampShare` gives a room all of it, half, or a single lamp, by its kind, and fewer lamps are not made stronger. It gains about half a millisecond, no more: Medium lights with the six nearest, and small lamps fill the free places. Leaving out lamps of rooms that are not in view gained nothing in six rooms of seven.
-- Surfaces see only the nearest lamps. Fading the outermost one was tried and taken out (owner: not realistic). Instead `src/game/sensors.js`: in rooms with four or more ceiling lamps (`sensed`) each comes on when he or a walker (nobody else, owner) moves near it, one by a door is always on, and never more are lit than there are places for (`cap`), so light cannot jump. `collectLamps` puts lit ones first (`l.sense`) and leaves dark ones out. Some are slow, some dead. They go out after 45 s without movement, also over him if he stands still. Rooms without power and the light switch work as before.
-- Lights (`lights` in `src/render/gfx.js`, or `?gfx=medium,lights:14`): how many the surfaces see at once (5, 7 or 10 in the presets), how many of those places are kept for small glows (range 5 m or less: plants, screens), and from how far a glow counts. `collectLamps` picks them, only from rooms in view, since a lamp lights nothing outside its own room. Glows ease in at the edge (`l.w`), ceiling lamps do not. `inView` (renderer.js) leaves out glows whose whole reach is outside the picture, but they keep their place: ranking lights behind him lower made the others change as he turned his head. Each light really in view costs up to half a millisecond on the Intel chip: 10 more glows made a grow bay 3 ms slower. Reading the distance before the box gained nothing. To measure jumps, hold the camera still, move only the point handed to `collectLamps`, and average over blocks: film grain hides the rest.
-- Who gets one of the few places (`collectLamps`, build 222): `shows` asks whether a light's ball and room box fall inside the part of the picture where its room is seen (`seen`); ceiling lamps keep `keep` places (40%), the rest go to the nearest, lamp or plant, his own room first. Out of the picture for `HOLD` seconds = no place, so nothing changes when he only turns his head. Lights that show nothing are not worked out (`inView`). Checked by turning round twice in a mess hall on deck 24 with open doors: before, ceiling lamps in view changed 8 times and plants in view were dark 67% of the time; after, 0 and 35% (Low). `glows` only sets how many places ceiling lamps can never take.
-- A lamp without one of the few places is not off: the nearest 24 (`R.lamps`) all light the haze and the bounced light, which takes several seconds to fade. Getting a place made the far end of a corridor about 30% brighter in one step (deck 24). Ideas for that, to be decided by the owner later: a soft direct light for lamps without a place, handed over at the same brightness, and choosing lamps by how much of the picture they light, so a corridor he looks along goes before a side room seen through a door.
-- The line of light in moulded walls (`strip` in `bays`) has soft lamps with a ninth value 1 (`l.strip`). `collectLamps` leaves one out (`l.idle`) while enough light from the room's other lamps, desk lamps too, really reaches it (`reaches`: falloff and a free line, twice a second; owner: no cost where it looks good already). Their reach stays under 4, or the light switch and the moths take them for ceiling lamps.
-- Candles and fires: a lamp with seed `FLAME` (60, core.js) breathes between .84 and 1, burns without power, and neither light switch nor `reaches` treats it as a failing lamp. Lamps with a reach over 5 m get about three times the light (`l.r > 5`): a candle stays at 5 or under.
-- Lights that live for a moment (shot, blast, burning jet) go in with `R.extra(...)`, never `R.lamps.unshift`: `lamps.near` is how many lights surfaces see, and it is 0 when no lamp is in view, so such a light lit nothing. The flash of a shot is kept 30 cm off the wall in front, and its strength is thrown anew for every shot (owner: rapid fire may glow steadily, but should flicker).
-- A lamp put into `R.lamps` by hand needs `k` (distance), or the hum becomes NaN and the sound code stops every picture. The test scene has no sound and does not notice: check on the real page.
-- Light through walls: a lamp's box reaches half a metre past its room, for the doorways. What lies there gets light only in front of an opening: `World.walls` gives the walls and openings of a room, `Shade` keeps them as the second channel of the lamp's shadow box, `uber()` compares the exact wall line. A new kind of opening must be in `doorsOf` or `panesOf`. Measured before the fix (deck 24, one neighbour lit at a time): all of the bleeding was direct light, bounced light and haze next to nothing.
-- Baked small lights were tried (builds 209 to 218, `src/render/baked.js` in the history) and thrown out: slow on the owner's machine, though the average here was a little better. Small lights fade over time instead (owner, 2026-12-26): `collectLamps` in world.js, `GLOW` seconds, everything with a reach up to `SOFT`. `l.f` is how far it has come, `l.w` what the surfaces get. A lit one keeps its place until another is 1.5 m nearer, a new one waits for a free place. A room that comes into view has its lights lit already. Ceiling lamps never fade.
+1. **Direct light** from the nearest lamps, with shadows.
+2. **Bounced light**, which walls and floors give back. It is worked out slowly over many pictures (`src/render/lightfield.js`).
+3. **Haze** in the air, lit by the lamps.
 
-## Bounced light and shadows
+## Which lamps count
 
-- Lamp shadows are remembered: `src/render/shade.js` works out one box of cells per lamp that lights surfaces, and again only when the lamp moves or something solid changes in its box (`LightField.upload` tells it). At most two refreshes a frame; a new lamp gets its shadows at once.
-- Bounced light is looked up .34 m out from a surface. Something solid right in front (`shut` in `uber()`, the same read that darkens corners) means the back of a thing by a wall, which used to read the next room: there it is looked up towards the camera instead. Test: `.bench/new.mjs <dir> leak3` (own lamps out, the neighbours' on, exposure 9). Free of cost.
-- Bounced light came through walls too (build 289): in the tracing (`GI` in lightfield.js) a lamp also lit floors and tables in the half metre past its room, wall or not, and those shone back on the wall as a warm patch. `walled` looks at the two cells of the wall where the light crosses it, so open doors still let it in. The haze has no such check: nothing of it was seen.
-- Bounced light is an average over many pictures, so it lags by seconds. Lights that last a moment (`brief: 1` in `R.extra`: shots, blasts) are put first in the list and left out of it (`LightField.brief`): after a burst a dark room was 2.4 times as bright and still glowed 4 s later, now it is dark at once. Test: `after` in .bench/new.mjs.
-- Bounced light after a lamp goes out or comes on (build 296): `LightField.cut(room, lo, hi, left)` throws the average of that room away and works it out afresh, every layer once at `warm` speed, with the old bounce scaled by what light is left. Without it the walls glowed on for 5 to 10 s on the Phone preset (library, 4 s after the last lamp: 12.6 of 255, now 2 after a quarter of a second). Anything that puts a lamp out or on calls `Parts.was(d)` first; `Parts.update` compares. No cost measured. Old preset: about half a second. Not for lamps that flicker or move.
-- The flashlight's bounced light goes at once when it is switched off (build 297): `Parts.unlit` cuts the dark rooms in view, `light.nobeam` keeps the last of the dimming beam out of the average. Only where the room's own lamps are weak (`power` under about 2.3): in a lit room the cut shows as a dip. Small tiled washroom, .3 s after: 13 of 255 before, 2 now. When testing the dark, cut every room first.
-- Extra lighting passes (`light.warm`) are only for rooms in view.
+- A surface only sees a few lamps at once: 5, 7 or 10, by preset (`lights` in `src/render/gfx.js`). `collectLamps` in `src/game/world.js` picks them.
+- 40% of the places are kept for ceiling lamps. The rest go to the nearest lamps and glowing plants, the player's own room first.
+- A light keeps its place for a while after leaving the picture, so nothing changes when he only turns his head.
+- Small lights fade in and out over about a second. **Ceiling lamps never fade** (owner's decision).
+- Lamps without a place still light the haze and the bounced light.
+- Each light in view costs up to half a millisecond on the computer.
+- In rooms with four or more ceiling lamps, sensors switch them on as he or a walker moves (`src/game/sensors.js`). That keeps the number within the limit. They go out after 45 seconds without movement.
 
-## Fog, the far and the dark
+To see why a light is on or off: Settings, Test panel, Show lights.
 
-- Fog (`FOG` in lightfield.js): each cell looks at the same depth in every picture. A new random depth per picture made it flicker, and a fixed random one leaves blotches on the screen. The owner wants the fog, so there is no switch for it. It must be painted every picture: a fog picture that is kept hangs before his eyes like a burn-in.
-- Steam in the fog: each depth layer looks at the point nearest the jet within its own thickness (`q0` to `q` in `FOG`), or a thin jet falls between two layers and shows as separate white balls. Anything else thin in the fog needs the same. How far along the jet (`t`) is also taken at that nearest point (`r`), or from ten metres away the plume becomes a square lump.
-- Beyond the light grid (24 m from him): `BEYOND` in lib.js, used by surfaces, fog and bounced light alike. Only the Hollow (|z| under 95 m) has the sky's light there; rooms in view get a light worked out from their own lamps along their length (`World.beyond`, slots 256 up). Before that, every far corridor glowed blue-green. Check far things from 40, 30, 20 and 10 m with a narrow lens: they must not change.
-- `BEYOND` (lib.js) starts at 96.2 m, inside the wall of the Hollow: at 95 the plates and pipes round the lookouts (`near facade` in rooms.js, front at 96.0) got no light and hung there black. Moss on a trunk is set corner by corner (`elder` in giant.js): from the damp foot upwards, higher on one side.
-- Haze in the Hollow: the painted picture takes 40% of the fog's light (`FINAL`), so real things beyond 9-32 m ease over to the same share while he is on a bridge or lookout (`env.open`, `hz` in `uber()`). Otherwise the far end of a bridge shows as pale cut-outs. Moss in tunnels is set corner by corner after the tube is drawn (`shell0` in tunnels.js).
-- Exposure follows the picture itself: `R.lum` is metered a few times a second, `game.eye` opens in the dark, `game.glare` closes in the light. Do not brighten a dark room by raising its lamps before checking that its light really reaches the surfaces.
-- Light in dark rooms (build 290): Settings, Game, `ui.opts.dusk` (0 to 1.5, 1 = as it was before, .4 is the default: owner wants dark rooms for the immersion; kept in `erebos.dusk`) scales what the eyes add to the exposure and the light from nowhere (`env.amb`) in game.js. Lit rooms do not change. `npm run phone -- dark room` takes a room at 1, .5 and 0; the phone tool uses the published page, so publish first, and it asks for a fresh page (`fresh=`): the browser keeps the old one for up to ten minutes after a release.
+## Adding a lamp
+
+- `c.lamp(p, colour, seed, range)` in a room. `seed` 0 is dead, 1 steady, above that it flickers. 60 (`FLAME`) is a candle or fire.
+- A range over 5 m gives about three times the light. A candle stays at 5 or less. The light switch takes lamps with a range of 4 or more for ceiling lamps.
+- `lampGrid` gives at most one ceiling lamp for about 24 square metres, and `lampShare` often fewer. Fewer lamps are not made stronger.
+- Light falls off with the distance squared. One lamp standing for two table lamps hangs well above them, or it burns a white spot between them.
+- **A light that lasts a moment**, such as a shot, goes through `R.extra(...)` with `brief: 1`. Then it leaves no glow behind.
+- A lamp put into `R.lamps` by hand needs `k`, its distance. Without it the sound code stops every picture.
+- Lamps on things that move carry `own: 1`, and the light switch leaves them alone.
+
+## Light and walls
+
+- A lamp reaches half a metre past its own room, so that it can shine through doorways. The shader then checks whether the light really came through an opening. A new kind of opening must be in `doorsOf` or `panesOf`, or no light passes.
+- Lamp shadows are remembered (`src/render/shade.js`) and only worked out again when the lamp or something solid near it changes.
+
+## When a light goes out
+
+Bounced light is an average over many pictures, so by itself it would glow on for several seconds. `LightField.cut` starts it afresh for that room.
+
+- Anything that puts a lamp on or out must call `Parts.was(d)` **before** the change.
+- Do not use this for lamps that flicker or move.
+- The flashlight has the same (`Parts.unlit`), but only in dark rooms: in a lit room the cut would show.
+
+## The dark
+
+- The picture's brightness follows what is seen, as eyes do (`game.eye`, `game.glare`).
+- Before making a lamp stronger in a dark room, check that its light reaches the surfaces at all.
+- How dark a dark room looks is the player's own setting (`dusk`, .4 unless changed). The owner wants dark rooms.
+
+## Haze and distance
+
+- The haze looks at the same depths in every picture. Random depths flicker, and a kept picture of the haze hangs before the eyes like a burn-in. The owner wants the haze, so it cannot be switched off.
+- Thin things in the haze, such as a steam jet, must be measured at the point nearest to them within each layer. Otherwise they turn into separate white balls.
+- The detailed light only reaches 24 m from the player. Beyond that `BEYOND` in `lib.js` takes over. Check anything far from 40, 30, 20 and 10 m: it must not change on the way.
 
 ## Glass and mirrors
 
-- Clear glass: `src/render/glass.js`, one see-through material lit by the lamps, drawn after everything solid. A piece is drawn with `c.turning(p, f, 'y', 'glass')` (one smooth sheet, uv.y 0 at the rim to 1 in the middle) and becomes a mesh of its own, so only for rooms with a few of them. The frost at the rim of a pod lid is `pane` in pods.js.
-- Clear glass asks whether a lamp's light comes through an opening (`OPENING` in lib.js), like all surfaces: before, a pod lid within half a metre of a wall lit up from the lamp in the next room, whenever that room was in view. Free of cost with a window filling the picture (16.7 against 16.6 ms). Smoke has the same fault (up to 39 of 255 brighter right at a wall in a black room) and keeps it: the check made thick smoke 22% slower, a plain comparison with the walls 16%. Bullet marks need none, they only multiply the wall (owner: test the assumption before making a shader slower).
-- Mirrors: CERAMIC with `ex: 6`, traced in `mirr()` (lib.js) through the light field, with a soft standing figure `manD()` for himself. `env.ghost` = [x, y, z, strength] is a second figure, seen only in mirrors; `src/game/glass.js` uses it once per game. Never explain it, never add a sound.
+- **Clear glass** is one see-through material (`src/render/glass.js`). Each piece is a mesh of its own, so only a few to a room.
+- **Mirrors** are traced through the coarse light field, with a soft figure for the player. Once in the whole game somebody else stands in one (`src/game/glass.js`). Never explain it, never give it a sound.
+
+## Tried and thrown out
+
+- Sharing one light between neighbouring lamps: bright spots where no lamp hangs.
+- Fading out the outermost lamp: not realistic (owner).
+- Small lights baked into the walls: slower on the owner's computer.
+- Checking walls for smoke as for glass: 16 to 22% slower in thick smoke, so smoke right at a wall may catch a little light from the next room.

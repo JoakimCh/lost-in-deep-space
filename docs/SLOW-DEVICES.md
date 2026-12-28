@@ -181,8 +181,28 @@ How damp each spot is, is worked out once per room in the worker and painted int
 - A walk through a damp corridor with rooms loading on the way as in the real game (`duel ... --live --sec 3,22,2 --steps 1100`, five walks each): 25.9 -> 25.5 ms a picture (luck alone: 64%), 9.8 -> 11.6 pictures over 50 ms a walk out of 1100 (68%). The longest picture of a walk was 61 to 88 ms before, 58 to 104 now: too few to say anything.
 - About 30 rooms arrive during such a walk, half of them within .12 to .16 s of being asked for, the slowest after .4 to .5 s, in both builds. The nearest one was still 2.8 m away when it stood there.
 
-## The phone, before and after 16-bit numbers (builds 243 to 245)
-- The owner's phone (Galaxy A26, Mali, Low at full size 476x800, power saving on, which the owner wants kept on for tests): a long corridor is 15 pictures a second, 71-75 ms for the scene, processor 15 ms. Flat colour in place of the surface shader: about 60 ms less. So it is pixels, and there the cost follows how much the shader has to keep in mind at once, quite unlike the Intel chip: leaving out code that hardly runs (special materials) saved 29 ms, one read of the pattern noise 4 to 24.
-- What each part costs there (left out alone; they overlap, never add them up): pattern noise 48, special materials 29, dirt and rust 26, moss 20, lamps 15, bounced light 14, reflections 12, flashlight 12, baked textures 11, fog 4.
-- 16-bit numbers (`f16`) for only the dirt, rust and moss maths: 29 to 32 ms less in the corridor, 28 in the kitchen, no difference to be seen. `textureSample` instead of `textureSampleGrad`: 11 to 13 ms for the base textures alone, 24 everywhere, 35 together with 16-bit. Everywhere may show seams where moss changes its piece of tile: look closely. No gain: tables as constants, reading the noise more coarsely.
-- Cheaper pattern (build 245), measured part by part on the phone against build 244 (corridor, 38-40 ms): flat colour -35, special materials -22, pattern noise -19, dirt and rust -12, moss -12, lamps -8, flashlight -7, fog -2, baked textures and bounced light nothing. Of the noise: `field()` 9, `n3` 5, `n4` 4, `n2` 3, `str` 2, `n1` nothing. Together: phone corridor 28 -> 35 pictures a second, kitchen scene 36 -> 18 ms (not quite the same view), garden 27 -> 16; computer (Medium) 0 to 1.5 ms less.
+## The phone, and 16-bit numbers (builds 243 to 245)
+
+Galaxy A26, preset Phone at full size (476x800), power saving on, looking down a long corridor. It began at 15 pictures a second, 71 to 75 ms for the scene and 15 ms for the processor.
+
+What each part cost, left out alone. They overlap, so do not add them up:
+
+| Part | Before | After the 16-bit numbers |
+|---|---|---|
+| Everything but a flat colour | about 60 ms | 35 ms |
+| Pattern noise | 48 | 19 |
+| Special materials (mirrors, screens, water) | 29 | 22 |
+| Dirt and rust | 26 | 12 |
+| Moss | 20 | 12 |
+| Lamps | 15 | 8 |
+| Bounced light | 14 | nothing |
+| Reflections | 12 | not measured |
+| Flashlight | 12 | 7 |
+| Baked textures | 11 | nothing |
+| Haze | 4 | 2 |
+
+- **What helped:** 16-bit numbers for dirt, rust and moss alone gave 28 to 32 ms, with no difference to be seen. After that, special materials got a shader of their own, and the pattern noise was read fewer times.
+- **Why:** on this chip the cost follows how many numbers the shader must hold at once, also in code that hardly ever runs. The laptop's chip does not behave like that.
+- **Where it ended:** 28 to 35 pictures a second in the corridor from the last step alone. The kitchen went from 36 to 18 ms (not quite the same view) and the garden from 27 to 16.
+- **On the computer** the last step saved 0 to 1.5 ms.
+- **Nothing gained:** tables as constants, and reading the noise more coarsely.

@@ -1,74 +1,111 @@
 # Building rooms and things
 
-How the builder kit works and what goes wrong with it. Read this before adding or changing anything that is drawn. What exists already is in [rooms.md](rooms.md), surfaces are in [look.md](look.md).
+Read this before adding or changing anything that is drawn in a room. To find an existing thing, see [rooms.md](rooms.md).
 
-## Must always hold
+## How a room is made
 
-- Big free-standing shapes need `g.hit(...)`; `slab` alone does not block. Check new rooms by comparing what is drawn at body height with the colliders.
-- Nothing stands in anything: furniture goes through `stand(slot, draw, must)` (moves it along the wall, or takes it away), loose bits of the walls through `free(box, fn)` and `late` (drawn last, only where there is room).
-- Every `slab`, `cyl`, `tube`, `lathe` and `blob` throws `g.rng` once. Something that draws fewer shapes on a phone (`g.low`) must swap in its own dice first (`turbine.js`, `dry` in aqua.js), or everything after it differs between phone and computer.
-- A room must be furnished the same on a phone and on a computer (only plants and what glows on them may differ). `r.apart(() => ...)` (core.js) puts the dice back in step after anything whose number of throws depends on `g.low`. Check with `node tools/dice.mjs`: it builds a few hundred rooms both ways in plain node and names the line where they part. `node tools/dice.mjs find quarters pegs` lists rooms of a kind that hold a certain thing.
-- Can he get there? `node tools/reach.mjs` (`low`, or `far` for 36 other sections) walks through a few hundred rooms in plain node and names every door, use and find that cannot be reached. Doorways keep their floor free by themselves (`fronts` in rooms.js). Run it with `tools/dice.mjs` after changing furniture. Everything must be reachable (owner): the tool must print no list at all (`far` and `more` are other sections).
-- Everything in reach (build 262): `src/ship/access.js` walks through every room after it is furnished (`lost`); if something is shut off, the room is built again without the one piece in the way (`leave` in `raise`, rooms.js; pieces are numbered by `place`). `tools/reach.mjs` checks the same with code of its own: keep the two apart.
-- `tools/dice.mjs` also builds three of every type of room that its own sections lack, so a type that cannot be built at all shows up too (about a minute). The boards beside the tram: `lineboard` in stop.js.
-- `Geo.low` is phone detail (no bevels on small parts, fewer sides). It must not change the random stream, solids or colliders.
-- `Geo.low` is 0, 1 (simple) or 2 (simplest: no bevels at all, fewer sides still; 25 to 32% fewer triangles than simple, hardly to be told apart). Same rule as ever: never the dice, solids or colliders. `tools/dice.mjs` checks both.
-- Improvement run at the Old preset (build 255). Anything thinner than a dot there (320 dots across) breaks up into specks or stairs, so for `g.low > 1` leave it out, close the gap or make it wider: runs on the pods' glass, gaps between boards, slats (half as many, twice as wide, the skipped ones still throw their dice). A `sheet` at least 18 across and under 7 rows (rings, discs) never gets fewer than 14 there, or circles turn into octagons. Letters read a sharper copy in the simple surface (`* .5` in id 20).
-- The worker is packed into the main file, so nothing in it may look up a file by itself (`import.meta.url`, `?url`): that stops all workers, and the game then quietly builds rooms on the main thread. Send it a full address. The bench reports an error when the workers are not running.
-- `d.<name>` on a loaded room is shared by everybody: before using a new name there, search for it. `d.holds` was used twice, and no welder was built in builds 274 and 275.
-- `g.tough` must be put back after use: `rail()` left it on, and every lamp drawn after it was unbreakable (also builds 293's mushrooms). To find lit things no bullet can put out: compare what is drawn in LAMP, GLOW and SCREEN with `d.frag`. Lights with `own` hang on things that move (robot arms, open cabinets): a shot lamp takes one of those only if no other is near. Left alone on purpose: fire, holograms, hot metal, tanks of fish (their light is in the water), tram and lift.
-- What things are really made of (build 299): `src/ship/made.js`. CERAMIC is only a look (plastic, painted iron, laminate, cardboard, china, vinyl). A builder says which with `made(kind, f, args)`, a wall piece by its name in `OF`, anything else with `g.as(kind, () => ...)`; no word at all means moulded plastic. Kept as stretches of the room's index (`d.made`), read by `Impacts.real`, as `of` on what `find` hands back. No shader knows about it. Sounds: `audio.card`, `audio.plastic`. New smooth things that are not plastic need a word there. Doors and things that turn count as plastic.
+`buildRoom` in `src/ship/rooms.js` draws the walls, floor and ceiling, then furniture along the walls, then the middle of the room, then loose things and wall decorations. Everything ends up in one mesh.
 
-## Shapes and cloth
+A piece of furniture is a function. Pieces along a wall are listed in `PROPS` (`props.js`), pieces in the middle of a room in `MIDDLE` (`middle.js`). A wall piece is drawn as if it stood at the origin: `x` along the wall, `y` up, `z` out into the room.
 
-- Cloth: `g.sheet(nu, nv, f)` makes a smooth surface from a function. Use it rather than slabs for coats, curtains and towels.
-- `g.sheet(nu, nv, f)` faces the way of du x dv. Seen from its back it is nearly black: if new cloth looks dark, turn `u` round.
-- A `sheet` that is not there at all is usually turned the wrong way: swap `u` for `1 - u`. In test scripts, wait a second and a half after loading before the first `goto`, and check `W.cur.id`: the first jump can fail silently, and everything is then measured in the starting room.
-- A smooth cloth's `uv` runs 0-1 over the whole sheet: multiply it (about 3 per metre), or the weave is as coarse as a net.
-- `g.paint(from, (u, v) => colour)` colours a sheet corner by corner: soft gradients without a texture (jars in `specimens`, the painted view `meadow` in odd.js). GLOW squares its colour, so keep it under about .7 or it burns out.
-- Panels and doors (build 259): `g.press(x0, y0, x1, y1, z, f, zo, { zb, c, k })` in geo.js is a plate whose edge `f` wide sinks to `zo` and gets darker. Plates side by side share that edge, so a joint is a groove with nothing open behind it. Use it for anything that lies in rows on a wall; never leave a slit, and never a square edge of 2 cm: from across the room both are one dot wide and black. `JOINT` (rooms.js) is the width by `g.low`. Fewer triangles than a bevelled slab (2 to 3% per room), .9% more than a plain box on the simplest shapes. Heavy doors are `leaf` in doors.js. Walls reach 2 cm into the corners.
-- `lathe` in TIMBER gives its flat parts straight grain by itself.
-- Tiles (build 256): a box in TILE takes its pattern from where it stands in its frame, so every tiled thing along a wall shares one grid of `TILED` (.15625 m, geo.js). Panels of tiled walls begin and end on a joint (`joint` in `bays`, heights are whole tiles) and have no raised plates; `g.skip` moves the picture by whole tiles so that cracks do not repeat. Only use `g.skip` on pieces that end on joints.
-- Trees: `Geo.stem` (ridged trunk), `Geo.cords` (roots winding round it), `twig`/`rosette` in giant.js; `plant(..., far)` / `g.far` = coarse on a phone, `g.flat` = always the 4-point leaf. Call `g.set` again after `plant()`: it leaves its own material behind.
-- Round colliders: colliders stay boxes (6 numbers), `rounds[i]` is the radius if the thing is really a cylinder. `g.rounds()` finds that out by itself from the upright `cyl`/`lathe`/`blob` drawn at the same place. `world.solid` gives such a hit a 7th number.
-- A tank one can look into without a shader: draw the glow on the far side only, from within (`column` in manifold.js, `specimens` in odd.js; surfaces are one-sided), and put things in front of it. Colour GLOW with `paint`, not by writing `g.col`.
+The function is given `c`, which holds all it may use:
 
-## Walls, floors and ceilings
+| | |
+|---|---|
+| `c.g` | the drawing kit |
+| `c.r` | the dice |
+| `c.lamp(...)` | adds a lamp |
+| `c.use(kind, p, data)` | adds something to press the button on |
+| `c.part(p, kind, draw, opts)` | a piece that opens or moves: door, drawer, wheel. It becomes a mesh of its own only when touched |
+| `c.stash(p, part)` | room for a find behind a part |
+| `c.front(x, z, w, d)` | floor that must stay free in front of the piece |
+| `c.turning(p, draw, axis, how)` | something that keeps turning |
+| `c.hold(kind, ...)` | says what is kept inside (water, gas, books), for when it is shot |
+| `c.keep` | keeps pipes and steel ribs off a stretch of wall |
 
-- Lined rooms also get a fitted `ceiling` and matching lamp `fitting` (walls.js); wallpaper `ex: 11` is plaster. `ex` is interpolated across a surface: round it (`ex + .5`) in shaders before using it as a number.
-- A pipe ends in the wall, a tank or the deck, never in the air: finish it with `rose()` (props.js). What hangs flat on a wall is listed in `HUNG` (rooms.js) and is never put over a torn spot; wall screens need whole wall behind their full width (`wallscreens`). Big halls get `toolchest`, not `cabinet` (a kitchen unit).
-- Steel ribs on the walls are drawn last (end of `buildRoom`), and left out wherever a drawn thing, a sign or a board is in their way: `B` against all triangles after the walls (`shell`), not counting leaves and wall pipes. Posters go through `free`. The big frames in main corridors skip deck signs (`signs`), and posters and plan boards keep off them (`nearFrame`). Anything new on a wall needs nothing special.
-- Posters are drawn after what stands along a corridor (`pinUp`, `along` in rooms.js), so nothing hides them. The save version is the one constant `SAVE` in game.js.
-- Posters and loose cables keep away from things with a collider only: anything flat that hangs on a wall needs a thin `g.hit`, or a poster ends up half behind it.
-- Anything flat on the wall of a main corridor asks `nearFrame` (rooms.js) first, or a frame stands in front of it (wall screens and robot hatches did not).
-- Moulded walls have raised plates 1.6 cm thick: anything flat on a wall starts 2 cm out. Posters on tiles lie over the trim (`hang` in rooms.js).
-- `c.whole(p)` (rooms.js) says whether something can be written or scratched on the wall at `p`: no frame, torn spot or deck sign there. In corridors (`c.street`) marks stay above the stripe, 1.24 to 1.36 m. `towel` (folded linen) is in bedding.js, `crate(..., 'wood')` in props.js gives a certain kind.
-- No short cables hung on walls (owner). Furniture with a back panel against the wall: the panel at least 5 cm out, or the wall's rail comes through it.
-- Torn spots (build 257): what is in `HUNG` also keeps off them when `place` slides it along the wall. `tears` is cut down for the welder at the end of `buildRoom`; `gone` is the full list, and wall screens and hatches use that one. A new wall piece with a chart or picture of its own belongs in `HUNG`.
-- Sliding doors go into the wall towards their own +x: nothing on them may stick out further than the edges, and what he takes hold of is `grip` (doors.js), a hollow at -x, the edge that goes in last.
-- Pipes under the ceiling keep out of the rows the lamps will hang in (`lit` in rooms.js, the same sums as in `furnish`: change both). Glass without light is milky (`dead`), not black. The flat panel lamp (`moulded` in `fitting`) takes dirt, rust and moss like the ceiling.
-- `clear` in rooms.js moves a ceiling lamp along its row until nothing that reaches the ceiling stands in it. It only sees colliders: a column needs one all the way up.
-- Under the ceiling: `ductLane` (vents.js) says where the long air duct goes, asked before the pipes are laid; pipes (`runs` in rooms.js) move aside for it and for each other, thick ones keep to the sides in low corridors, and `hangSigns` hangs its boards under whatever still crosses them, never lower than 2 m. Anything new and long up there belongs in the same bookkeeping.
-- The pipes along a wall (`conduits` in rooms.js) end in an elbow and a `rose` beside a door. Posters and hanging cables both leave a thin collider, so whichever comes first is left alone by the other.
-- Ladder wells (`buildLadder` in rooms.js): nothing may run along the walls there, the deck signs need them. The survey's "middle" camera stands inside the ladder.
-- Marks on a floor: a patch of that same floor from `floors` with its colour painted darker and faded out at the rim (`tracks` in bots.js), never dark boxes.
+`c` also tells about the room: its size (`c.W`, `c.D`, `c.H`), type, seed, and whether the player restored the power (`c.live`).
 
-## Furniture
+A new room type needs a builder, a style, a name and a place on the map. Search for an existing type to see where. A room that must contain something, such as a toilet, belongs in the fixed list in `furnish`: chance alone left a third of the washrooms without one.
 
-- Moving and breaking (`src/game/parts.js`): `c.part(p, kind, draw, opts)` in rooms.js marks a piece he can move (door, slide, spin, swing, tip; flush and tap have no shape); it is lifted out of the room's mesh only when touched. `c.stash(p, k)` is room for a find behind part k. Lamps, screens and small round china are breakable by themselves (`Geo.fragile`; set `g.tough` to opt out); what is broken is kept by position in `save.broken`. New furniture with doors, drawers or a pivot should use `c.part`.
-- `pull` in cabin.js: a drawer in the front of something solid, no hollow needed.
-- An open pod lid keeps its floor free with `c.front`, not with a collider: a collider as big as the lid shut off doors. The left pod of a pair opens straight out (`edge`), so the rule costs 8% of the pods, not 12.
-- Pieces in `ONCE` really come once: after six throws `furnish` takes the first kind the room does not have yet.
-- Small rooms where no wall is long enough for furniture (`slots` empty): `src/ship/corner.js` puts one thing in each corner (`bits` in rooms.js, stream 362). Pieces there are under .95 m wide.
-- The row of beds in a medbay keeps its floor free before the walls are furnished (`fronts` in rooms.js), or two couches shut the room off.
-- `screen` (props.js) brings its own lamp, in the colour of its picture: pass `glow` 0 if the thing around it adds one. Lit screens skip lamps within .7 m (`id == 13` in the lamp loop of `uber()`), or they mirror their own light as a white dot.
-- Lit things that can be shot out: `g.lit(kind, i0, n0)` after drawing them (`M.SIGN` = a sign, `HOOP` = a ring of light, hit only on the ring itself); `text` does it with `lamp: 1`. Not every `ink: 2` text is a lamp (chalk, printed soap), and lift and tram are left out because they must stay the same.
-- Small round china and lamps break by themselves and stop a bullet: set `g.tough` while drawing a thing that has a reaction of its own.
+## The drawing kit
+
+`src/ship/geo.js`. Choose a material with `g.set(M.STEEL, tint, { rust, grow, ex })`, then draw.
+
+| Call | Draws |
+|---|---|
+| `slab`, `box` | a box with bevelled edges |
+| `cyl`, `tube`, `lathe` | a cylinder, a pipe along points, a turned shape |
+| `blob` | an uneven ball |
+| `sheet(nu, nv, f)` | a smooth surface from a function. For cloth and anything curved |
+| `press` | a plate whose edges sink. For panels and drawer fronts side by side |
+| `quad` | one flat square |
+| `hit` | nothing visible: a box that stops the player |
+| `text` (`signs.js`) | letters |
+
+Ready-made pieces to use instead of boxes: `cushion` (`cushion.js`) for anything stuffed, `bedding` (`bedding.js`) for beds, `pad` (`theatre.js`) for many cheap seats, `body` (`shops.js`) and `skin` (`carve.js`) for rounded bodies, `leaf` (`doors.js`) for heavy doors, `carton` (`carton.js`) for cardboard boxes.
+
+## The dice
+
+All chance comes from seeds, so that the ship is the same every time.
+
+- `c.r` is the room's dice. **`slab`, `cyl`, `tube`, `lathe` and `blob` also throw it, once each.** One shape more or fewer changes everything drawn after it in that room.
+- To keep a change from reshuffling the rest, give the thing its own dice: `alone()` in `modern.js`, or `new Rng(hash(room.seed, number))`. That number is called a **stream**. The highest used is 397. Take 398 next, and update it here.
+- `hashf(seed, number)` gives one random number without touching any dice. Use it in the list in `furnish`, which every room reads.
+- **Phone and computer must throw equally often**, or the same room is furnished differently on the two. Anything that draws less on a phone, or draws differently with the power on, goes inside `r.apart(() => ...)`.
+
+`node tools/dice.mjs` checks this and names the line where the two part.
+
+## Rules that must hold
+
+- **Solid things need `g.hit`.** Drawing alone stops nobody. Flat things on a wall need a thin one too, or posters and cables hang across them. For an upright cylinder the kit finds out by itself that the box is really round.
+- **Everything must be reachable.** After furnishing, `access.js` walks through the room and leaves out a piece that shuts something off. `node tools/reach.mjs` checks the same with separate code. Keep the two independent.
+- **Nothing stands inside anything.** Wall furniture goes through `stand`, which moves or removes it. Loose bits go through `free`.
+- **A row in the middle of a room ends 3 m from the walls**, or it meets the furniture there and cuts the room in two. `node tools/floor.mjs <room>` draws the floor plan.
+- **Fewer shapes on weak devices.** `g.low` is 0 (full), 1 (simple) or 2 (simplest). It may never change dice or colliders. At 2, details thinner than a dot turn into specks: leave them out, close the gap or make them wider.
+- **Say what smooth things are made of.** CERAMIC is only a look, used for plastic, painted iron, cardboard and china. Without a word it counts as plastic when hit. See `made.js`.
+- **Put settings back.** `g.tough` makes what is drawn unbreakable, and `plant()` leaves its own material behind.
+- **No imports in a circle.** `middle.js` and `covered.js` must not import anything that imports `modern.js`. If the game does not start after a new import, look there first.
+- **Nothing in the workers may look up a file by itself** (`import.meta.url`). It stops them all, and rooms are then quietly built on the main thread.
+
+## Walls
+
+- **Anything flat on a wall** starts 2 cm out, because moulded walls have raised plates. Reaching below 1 m it starts 3.5 cm out, and a back panel 5 cm, because of the rail.
+- **In main corridors** ask `nearFrame` first, or a steel frame stands in front of it.
+- **Torn walls:** a wall piece with a picture or chart of its own belongs in `HUNG`, which keeps it off torn spots.
+- **Writing and scratches:** `c.whole(p)` says whether the wall there is free.
+- **Joints between panels:** use `press`, never an open slit. From across the room a slit is a broken black line.
+- **Tiles** share one grid along the wall, taken from their position. Let tiled pieces begin and end on a joint.
+- **Sliding doors** go into the wall towards their own `+x`. Nothing on them may stick out past the edges.
+- **Pipes end in something:** a wall, a tank or the deck, finished with `rose()`. No short loose cables on walls (owner's decision).
+- **Under the ceiling** ducts, pipes, lamps and signs keep out of each other's way through `ductLane`, `runs`, `lit` and `clear`. Anything new and long up there must join in.
+- **Ladder wells:** keep the walls free, the deck signs need them.
+- **Big flat surfaces** need corners every few metres, because moss and dirt are stored in the corners. `Geo.long` cuts boxes and squares over 5 m by itself. A large `sheet` needs enough rows.
+
+## When it looks wrong
+
+| You see | Likely cause |
+|---|---|
+| a `sheet` is black, or missing | it faces the wrong way: use `1 - u` instead of `u` |
+| a dark spot where a `sheet` runs out to one point | it has no slope there: set the normal |
+| black patches on a `sheet` | its function rounds or jumps. It must be smooth |
+| cloth as coarse as a net | `uv` runs 0 to 1 over the whole sheet: about 3 per metre is right (`g.weave`) |
+| a tank or glass looks like a black hole | do not draw glass as a solid dark face. Draw the glow on the far side only, or use the clear glass in `glass.js` |
+| a thin puddle is black | WATER is for deep water. A puddle is a patch of the same floor (`leak.js`) |
+| STEEL looks like dark wood | nothing bright is near to reflect. Use CERAMIC `ex: 4` in grey |
+| letters show their own patches | put blank `text` rows of the same colour under all of them |
+| pale things under a lamp burn out | darken their tint. GLOW squares its colour: stay under .7 |
+| rows of the same stain | see [look.md](look.md) |
+| a box of marks on the floor looks pasted on | draw a patch of the same floor, darker, fading at the rim (`tracks` in `bots.js`) |
 
 ## Paper, posters and letters
 
-- Paper (`M.PAPER`): `ex` picks the sheet (0-7 forms and plates in atlas.js, 8-15 prints in `src/render/prints.js`), and a box or cylinder cap shows the whole sheet upright. `POSTERS` in rooms.js says what hangs where. No warnings about creatures.
-- Posters: the owner's pictures are kept small and clean in `posters/` (512 x 768, made ready with `node tools/posters/prep.mjs picture name [--trim .03]`; .03 for one with a torn edge painted in). `PICTURED` in `src/ship/posters.js` says which printed sheet each replaces. `src/ship/sheets.js` wears each one down by its own seed when its room loads (`WEAR`: kept, worn, foul): edge, corners and tears are cut out of the mesh, the rest goes into its own texture. `src/game/sheets.js` hangs them, drawn with `R.paper`, which takes its picture from `userData.sheet`. Check the text of new pictures: no real dates, places or years on Earth.
-- Blank paper is PAPER with `ex: 99` (`BLANK` in geo.js: every point is pinned to the empty corner of a sheet). `ex: 2` is a printed ration card and shows on anything it is put on. Cardboard is CERAMIC `ex: 4` in kraft brown: `carton` in `src/ship/carton.js`.
-- PAPER sheets 4-7 are door plates (SEAL IN, CAUTION): labels, forms and loose papers use 0-2 only. Ladder wells: one deck sign opposite each way in, `src/ship/rescue.js` (stream 370) on a wall without one.
-- Letters from `text` stand on a patch of SIGN. On a plate of another material the patches show: lay a blank `text(g, ' ', ..., { width })` of the same colour under all of them.
+- PAPER `ex` picks the printed sheet. 0 to 2 are forms, 4 to 7 door plates, 8 to 15 prints, 99 blank.
+- Letters can only use the characters in `GLYPHS` (`signs.js`). On a light plate use `ink: 1`.
+- The owner's pictures lie in `posters/`, made ready with `node tools/posters/prep.mjs picture name`. `src/ship/posters.js` says which sheet each replaces. Each copy is worn differently by `src/ship/sheets.js`. Check the text of a new picture: no real dates or places on Earth.
+
+## Things that break or give light
+
+- Lamps, screens and small round china break by themselves when hit. Set `g.tough` while drawing something that has a reaction of its own.
+- Something lit that can be shot out is marked with `g.lit(kind, i0, n0)` right after it is drawn.
+- `screen` (`props.js`) brings its own lamp. Pass 0 as its last argument (`glow`) if the thing round it already has one.
+- Expensive: mirrors and lit street lamps, about 1 ms each on the computer. The kitchen, the largest laboratory and the lookouts are already heavy: remove triangles there before adding any.

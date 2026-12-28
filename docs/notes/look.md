@@ -1,27 +1,59 @@
 # Surfaces
 
-Materials, dirt, moss, rust and wear. The shader is `uber()` in `src/render/lib.js`.
+How materials, moss, rust and dirt work. Nearly every surface is coloured by one shader, `uber()` in `src/render/lib.js`. How to set a material is in [building.md](building.md).
 
-## Moss, rust and rot
+Every surface carries three numbers besides its colour: `rust`, `grow` (moss) and `ex` (the variant).
 
-- Moss (build 259, owner's rules): it grows where the water is, never changes abruptly from one piece to the next, and floor, wall, ceiling, frames, torn spots and things all agree where they meet. `src/ship/moss.js`: one map in space per overgrown room (`patchy`), painted onto the finished mesh by `dampen` and `even` at the end of `buildRoom`, so `grow` on a wall, floor or ceiling there no longer says how much (only 0 does); on things it is the most they may have. Six ways of being damp (`KINDS`: from below, above, a spot, along the walls, the middle, drifting), chosen by `BY` and the seed, never by the dice; leaks and burst pipes come on top (`springs`, bare where the steam is hot), and rooms ease to one level at a door. Flooded sections: thick at the waterline; shallow ones thin out upwards, deep ones are green all over (owner), and a third are recent, with a thinner band and rust above. None of it depends on doors he opens. It reads corners only: a big flat surface needs corners (`pieces` for floors and ceilings), and a post has them only at its foot and its top. Building such a room takes about a tenth longer.
-- Rust and rot (build 259) use the same map, in the same pass (`even`). Rust: `rustMap` in moss.js is a factor on a steel piece's own `rust`: most under leaks and down the wall below them, round a steam jet (where moss gives up), above a waterline and along the floor, less in dry spots, so rooms are as brown as before on average; change its scale together with its terms. Only steel and CERAMIC `ex: 4`; not in kept rooms, lifts, trams, bridges or tunnels. Between steel pieces in one wall differences are halved, sharp edges to other materials are right. Wood has no rust: on TIMBER that number is how rotten it is (id 22 in lib.js), set to its `grow` by `Geo.set` and, in overgrown rooms, by how damp the place is. Moss on wood follows the map like everything else: one number for both gave bare wooden walls between mossy floors and ceilings.
-- Things in overgrown rooms (`even` in rooms.js, build 263, owner): `grow` on furniture is no longer the most it may have; 30% of what its surroundings have comes on top (rot in wood the same). `grow: 0` still means none. CERAMIC `ex: 2` turns into `ex: 4` there, or china and enamel stay spotless. PAPER yellows and gets mould specks by its `grow` (id 19 in lib.js, full shader only).
-- Moss (`gm` in `uber()`): one tile, but every patch of ground takes another piece of it (`pk`, from the slow noise) and a tint of its own. Any other tile that shows rows can be done the same way.
-- Nothing may stay spotless in an overgrown room (owner): large white things (wall panels, ceilings, table tops, worktops, toilets, sinks) use CERAMIC `ex: 4` with `grow` .15-.3. `ex: 2` is only for small personal things. `grow` over .4 on furniture turns it into a hedge.
-- Surfaces (`uber()`): rust on decks (`deck`) is flat, dark and starts at the welds every 2 m; paint in kept rooms is smooth (`even`); wood with `grow` in damp rooms rots (id 22, `damp`), so personal wooden things that should stay nice take `grow: 0`. Pool water turns green with the room's grime (`mu`). `g.kd` is the default `grow`: .5 for walls and floors, .16 for everything standing in the room. Tint planks with `plank(r, tint, a, b)` (geo.js), never each colour channel by itself.
-- Air ducts (vents.js): half as rusty as pipes to begin with, times what `rustMap` says there. A STEEL tint over 1.15 is stainless and wipes itself clean: galvanised things that should age stay under 1.1.
-- Chips and rust in PANEL and STEEL come from the baked texture, which starts at a random place on every box. `Geo.carry` lets a face that lies on another of the same material, or right above or below it, go on with that one's pattern. Side by side with a groove between stays separate, or the same damage repeats every 1.8 m along a wall. CERAMIC takes its dirt from its place in the ship and needs none of this.
-- Rust and moss (build 246): every dot reads at most one of their baked surfaces, not both (`od` in `uber()`): `ga` (moss) and `rm` (rust) are worked out first, moss lies on top, and rust under its edge is plain colour. It was up to six reads. Patches of moss that take different pieces of the tile meet in a ragged edge instead of a soft change. White housings (`white`, CERAMIC `ex: 4`) go through the same code as walls; before, they had a copy of all of it. Phone, by turns in the same view: corridor 27 -> 18 ms (all four rounds within .6), kitchen about -9, laboratory about -11 (less steady). Computer (Medium): 0 to 2 ms less. Dome and mirror are only in the full shader now.
+## Choosing a material
 
-## Materials
+| For | Use |
+|---|---|
+| the ship's own white things, tables, toilets, cupboards | CERAMIC `ex: 4`. Takes dirt, rust and moss from the room |
+| small personal things that stay clean | CERAMIC `ex: 2`. In an overgrown room it ages all the same |
+| painted steel walls and machines | PANEL. Its paint chips look wrong on furniture and on round bodies |
+| old dark steel | STEEL with a tint under .85 |
+| stainless steel | STEEL with a tint of about 1.15 or more in all three colours. It wipes itself clean, so keep things that should age under 1.1 |
+| wood | TIMBER. BARK is only for plants |
+| cloth | FABRIC. It is dark, so white cloth needs a tint of about 1.5. `ex: 3` is thin hanging cloth that lets light through |
+| plastic seats | CERAMIC with `rust` under .05 |
 
-- White ship housings use CERAMIC with `ex: 4`: they take dirt, rust and moss from the room (the owner disliked spotless machines in mossy rooms). `ex: 2` stays clean, for small personal things and signs.
-- STEEL with a tint of about 1.15 and up in all three channels is stainless (`st` in `uber()`): brushed, light, wiped down, less so in foul places. Under .85, or copper and brass, it stays the greasy dark sheet.
-- FABRIC with `ex: 3` is one layer of hanging cloth and lets light through (washing, curtains). Not for clothes, beds or anything stuffed.
-- FUR with `ex: 2` is bare sinewy skin (walkers), only in the `full` half of the shader, so instanced meshes hand on `rare` too (`inst`). A triangle whose normal has length 0 used to come out white hot (`N0` in lib.js now falls back to the view direction). No raised moss cushions on floors: every shape tried looked like something dropped.
-- Cold: `frost` in rooms.js whitens the finished mesh of a running freezer, vertex by vertex (cheap, no shader). His breath is the steam jet in the fog (`breath` in steam.js), very thin: `BREATH` over .05 is a white blob in the lamp. Lookouts at the hull: `observation` and `lounger` in middle.js; telescopes stand between the chairs.
-- Stains on cloth and china go through `spots` in `uber()`: many in one place, few in the next. Even cover looks like leopard skin. `g.laid(from)` lays a texture straight down over round sheets, whose own runs in rings.
-- Where grime, moss, rust and damp are (`FIELD` in lib.js, `fld` in `uber`) is read in the corners of each triangle and spread between them, no longer in every dot. So a wide surface must not have long edges: `Geo.long` cuts quads and boxes over `FAR` (5 m) into pieces, new corners shared, so no gaps. A big `sheet` or hand-made triangles over 5 m need it too, or moss thins out along them (the garden wall under the window went bare).
-- A baked material must not have large soft patterns: they come back with every tile, about once a metre (the carpet's dark squares). Large variation belongs in the shader's own noise.
-- Dirt on things that move: the pattern is looked up at `ap` in `uber()`, not at the place in the ship. A mesh with `userData.fixed` (rooms, water) uses where it is; every other mesh keeps the spot where it was first seen, or `userData.rest`. Without that, stains drift over doors like shadows of clouds.
+Variants that are drawn entirely by the shader:
+
+| Material | `ex` |
+|---|---|
+| CERAMIC | 6 mirror, 7 planetarium dome, 8 to 13 robot hatches and rat holes |
+| WATER | 2 and up clear pool water, 132 to 251 an aquarium |
+| TILE | 1 to 3 laid patterns |
+| WALLPAPER | 0 to 3 patterns, 4 more for a dark motif, 11 plaster |
+| SCREEN | 16 to 23 live pictures, plus 32 for amber or 64 for white |
+| FUR | 2 bare skin |
+
+In the shader, round `ex` before using it as a whole number: `i32(ex + .5)`. It arrives as 7.9999.
+
+## Moss
+
+The owner's rules: moss grows where the water is, never changes abruptly, and agrees wherever floor, wall, ceiling and things meet.
+
+- `src/ship/moss.js` makes one map of the damp for every overgrown room. There are six ways of being damp (`KINDS`), such as from below, from above or along the walls. Leaks and burst pipes add to it.
+- The map is painted onto the finished room by `dampen` and `even` at the end of `buildRoom`.
+- So in an overgrown room `grow` on walls, floor and ceiling does not say how much moss there is. Only `grow: 0` still means none.
+- On furniture, `grow` is the thing's own amount, plus 30% of what its surroundings have. Over .4 it looks like a hedge. .15 to .3 is right for large white things.
+- Elsewhere `g.kd` is the usual `grow`: .5 for walls and floors, .16 for things.
+- Neighbouring rooms ease to the same level at a door.
+- Nothing large may stay spotless in an overgrown room (owner's decision).
+
+## Rust and rot
+
+- Rust uses the same map (`rustMap`): most under leaks, down the wall below them, above a waterline and along the floor.
+- It only touches steel and CERAMIC `ex: 4`, and not in kept rooms, lifts, trams, bridges or tunnels.
+- Wood does not rust. On TIMBER the same number says how rotten it is. Give personal wooden things `grow: 0` if they should stay nice.
+
+## Dirt and patterns
+
+- **Moss, rust, damp and grime are read in the corners of each triangle** and spread between them. A wide surface without corners in the middle loses them.
+- **Repeating stains:** a baked texture may not contain large soft patterns, because they come back about once a metre. Large variation belongs in the shader's noise.
+- **Things that move** remember where they were first seen (`userData.rest`), or stains would slide over them like shadows. Rooms and water use their real place (`userData.fixed`).
+- **Planks:** tint them with `plank()`. For stones and wood, vary the brightness with one number, never each colour by itself: that looks like chewing gum.
+- **Stains on cloth and china** come in groups (`spots`). An even spread looks like leopard skin.
+- **Freezers:** `frost` in `rooms.js` whitens the finished room.
+- No raised cushions of moss on floors: every shape tried looked like something dropped.

@@ -2,7 +2,7 @@
 
 A first-person exploration and survival game on a vast, overgrown, derelict ship. Three.js with WebGPU, runs in the browser, also on phones. Everything is made by code from a seed.
 
-This file holds what always applies. Details are in `docs/notes/`: read the one that fits before you change something.
+This file holds what always applies. **New here? Read [docs/notes/README.md](docs/notes/README.md) first:** how the game hangs together, and the words used. Then read the page that fits before you change something.
 
 | About to change | Read first |
 |---|---|
@@ -22,7 +22,7 @@ How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run go
 
 # Decided by the owner
 
-Only the owner changes these.
+The owner is the person whose game this is. Only they change these. "He" is the player's character.
 
 ## Working together
 - **Never hold back for backwards compatibility.** Change layouts, seeds and saves freely when the game gets better for it. No migrations: raise `SAVE` in `src/game/game.js` and let old saves start over.
@@ -77,12 +77,12 @@ Habits that have paid off. Change them when something better turns up.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.
 - Commit without touching the git configuration.
-- **Notes:** write down what the code cannot say: why, what fails, what was tried and gained nothing. Not what a file draws. Correct or remove the old note instead of adding a second one. It goes in `docs/notes/`; this file only gets what always applies. Anything measured on a phone or tablet goes in `docs/SLOW-DEVICES.md`, also what gained nothing: the owner wants it for later games too.
+- **Notes:** write for somebody who has never seen the project, in short sentences, and explain words that only make sense here. Write down what the code cannot say: why, what fails, what was tried and gained nothing. What a file does stands in the comment at its top. Correct or remove the old note instead of adding a second one. It goes in `docs/notes/`; this file only gets what always applies. Anything measured on a phone or tablet goes in `docs/SLOW-DEVICES.md`, also what gained nothing: the owner wants it for later games too.
 
 ## Traps that cost the most time
 - A shader that does not compile draws nothing and says nothing. The test browser prints SHADERS THAT DO NOT COMPILE when it closes.
 - Every `slab`, `cyl`, `tube`, `lathe` and `blob` throws the dice once. One more or fewer changes everything that comes after it in the room, and phone and computer must throw equally often.
-- `slab` alone stops nobody: anything solid needs `g.hit`.
+- `slab` alone stops nobody: anything solid needs `g.hit`, the call that makes a box he bumps into.
 - `World.solid` without a room as its last argument only knows the room he is in and its neighbours.
 - `what` of a use, a field on a loaded room (`d.name`) and an entry in `PROPS` are shared names: search before taking one.
 - The test page (`?test`) has no sound and always starts in the first bay. Anything with sound is tried on the real page.

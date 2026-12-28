@@ -1,0 +1,51 @@
+# Start here
+
+These notes are for whoever changes the game. Read this page once, then only the page about what you are changing.
+
+| Page | About |
+|---|---|
+| [building.md](building.md) | how a room is made, the drawing kit, and its rules |
+| [rooms.md](rooms.md) | which file draws what |
+| [ship.md](ship.md) | layout, water, lifts, trams, windows |
+| [look.md](look.md) | materials, moss, rust, dirt |
+| [light.md](light.md) | lamps, shadows, bounced light, haze, glass |
+| [renderer.md](renderer.md) | shaders, what is drawn, loading, memory |
+| [creatures.md](creatures.md) | animals, monsters, robots |
+| [play.md](play.md) | body, items, weapons, damage, controls, menu |
+| [sound.md](sound.md) | sound |
+| [testing.md](testing.md) | tools, and how to trust a measurement |
+
+The notes say **why** things are as they are, and what goes wrong. What a file draws or does stands in the comment at its top, so read that too.
+
+## How the game hangs together
+
+1. **The plan.** `src/ship/plan.js` decides from a position alone what a part of the ship was for and what became of it. `layout.js` divides it into rooms, corridors and doors.
+2. **The rooms.** `src/ship/rooms.js` turns one room into a single mesh with its walls, furniture, lamps, colliders and things to use. This runs in background workers (`worker.js`).
+3. **The world.** `src/game/world.js` loads rooms round the player, removes them again, and decides which can be seen.
+4. **The rules.** `src/game/game.js` holds needs, items and everything the player can use, and calls the other files in `src/game/`.
+5. **The picture.** `src/render/renderer.js` draws it. One large shader in `src/render/lib.js` colours nearly every surface.
+
+Nothing is stored about the ship itself. The same seed always gives the same ship. The save only holds what the player has changed.
+
+## Words used in the code and the notes
+
+| Word | Meaning |
+|---|---|
+| he | the player's character |
+| the owner | the person whose game this is. "Owner's decision" means: ask before changing it |
+| the Hollow | the great open canyon through the middle of the ship |
+| section | a block of 48 x 48 m on one deck, written `sx,sy,sz`. Middle number: the deck. `3,22,2` is on deck 22 |
+| kept, worn, green, foul | the four conditions a section or room can be in. Green means overgrown |
+| bilge | the lowest decks, where the water is |
+| nest, brood | a section taken over by egg-laying creatures, and those creatures |
+| walker, weaver | the two other dangerous creatures: a tall figure on patrol, a large tunnel spider |
+| ship hour | an hour on the ship's clock: two and a half minutes of play |
+| seed, dice, stream | see [building.md](building.md#the-dice) |
+| use | something the player can press the button on |
+| part | a piece of furniture that opens or moves |
+| `grow`, `rust`, `ex` | numbers on every surface: how mossy, how rusty, and which variant of the material |
+| rare surface | a surface only the large version of the shader can draw, such as a mirror or a screen |
+| preset | a set of graphics settings: `old`, `low`, `medium`, `high`. The menu calls them Old phone or tablet, Phone, Laptop, Desktop |
+| the computer, the phone, the tablet | the owner's own: a PC with an Intel Iris Plus 655, a Galaxy A26, and an old tablet. All times were measured on these |
+
+Everything is in metres. `y` is up.
