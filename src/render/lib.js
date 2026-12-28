@@ -280,8 +280,8 @@ ${full ? `  if (id == 20) { // signs: enamel, printed letters, some lit from ins
   // ---- lighting
   let nv = max(dot(N, V), .02); let ro = f32(rough); let al = max(ro * ro, .006); let F0 = l3(mix(h3(hf(select(.04, select(.17, .03, skinpool > .5), id == 21))), alb, metal)); let dif = l3(alb * (1. - metal)); let tra = lf(trans); var Lo = l3(0.); // nothing here may go over 65000, or it turns into a white or black dot: every light is held under 4000
   let inW = gl(5).xyz; let we = smoothstep(vec3f(0.), vec3f(1.5), wp - inW) * smoothstep(vec3f(0.), vec3f(1.5), inW + WIN - wp); let win = we.x * we.y * we.z;
-  let occ = lf(select(col.a, 1., col.a < .35) * mix(.45, 1., smoothstep(0., .5, f32(h))) * (1. - .55 * win * textureSampleLevel(vox, Vs, (wp + N0 * .42) / WIN, 0.).a));
-  let sp = (wp + N0 * .34) / WIN; let c0 = textureSampleLevel(sh0, Vs, sp, 0.); let c1 = textureSampleLevel(sh1, Vs, sp, 0.); let c2 = textureSampleLevel(sh2, Vs, sp, 0.); var sky = gl(22).rgb; if (win < 1.) ${BEYOND('wp')}
+  let shut = textureSampleLevel(vox, Vs, (wp + N0 * .42) / WIN, 0.).a; let occ = lf(select(col.a, 1., col.a < .35) * mix(.45, 1., smoothstep(0., .5, f32(h))) * (1. - .55 * win * shut));
+  let sp = (wp + mix(N0 * .34, N0 * .05 + V * .4, smoothstep(.2, .55, shut))) / WIN; /* the back of a thing by a wall would look for its light inside the next room: there it takes what is on his side */ let c0 = textureSampleLevel(sh0, Vs, sp, 0.); let c1 = textureSampleLevel(sh1, Vs, sp, 0.); let c2 = textureSampleLevel(sh2, Vs, sp, 0.); var sky = gl(22).rgb; if (win < 1.) ${BEYOND('wp')}
   let irr = mix(sky * (.6 + .4 * N.y), shEval(c0, c1, c2, N, 2.), win) + g6.y * (.55 + .45 * N.y + .25 * N.x) * vec3f(.72, .95, 1.1);
   Lo += dif * l3(irr) * occ; if (tra > 0.) { Lo += dif * tra * .7 * l3(mix(sky, shEval(c0, c1, c2, -N, 2.), win)); }
   // ambient specular; smooth surfaces trace the voxel field for a real reflection
