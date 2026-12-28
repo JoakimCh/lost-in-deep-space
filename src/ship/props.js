@@ -10,7 +10,7 @@ import { treadmill, weights } from './gear.js'
 import { sysOf, picture, alive } from './screens.js'
 import { pile } from './pile.js'
 import { cell } from './cells.js'
-import { M, V, curve, plank } from './geo.js'
+import { M, PLAN, V, curve, plank } from './geo.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
 import { bones } from './lair.js'
@@ -389,12 +389,13 @@ export const PROPS = {
   directory(c, text) { // a numbered plan with the names beside it, and a red dot where it hangs
     const { g } = c, K = .087, X = -1.13, Y = 2.1, n = c.plan.names.length, lh = Math.min(.088, 1.04 / n), th = Math.min(.08, lh * .96), css = v => [1, 3, 5].map(i => (parseInt(v.slice(i, i + 2), 16) / 255) ** 2.2 * 1.7), line = [.12, .5, .26], o = { rust: 0, grow: 0, ex: 1 }
     g.set(STEEL, [.9, .9, .9], { rust: .4 }).slab(-1.2, .98, 0, 1.2, 2.32, .05, .015); g.set(PANEL, [.08, .1, .09], { rust: 0, grow: .1 }).slab(-1.16, 1.02, .04, 1.16, 2.13, .058, .004); g.solid = false
-    for (const [a, b, w, h, col, k] of c.plan.rooms) {
+    const field = (f, kind = PLAN) => { const i0 = g.ni, n0 = g.n, was = g.tough; g.tough = 1; f(); g.tough = was; g.lit(kind, i0, n0) } // each has a small light of its own behind the glass
+    for (const [a, b, w, h, col, k] of c.plan.rooms) field(() => {
       const x0 = X + a * K, y1 = Y - b * K, x1 = x0 + w * K, y0 = y1 - h * K; g.set(GLOW, css(col), o).slab(x0, y0, .0582, x1, y1, .0595, .0003); g.set(GLOW, line, o); for (const [p, q, s, t] of [[x0, y0, x1, y0], [x0, y1, x1, y1], [x0, y0, x0, y1], [x1, y0, x1, y1]]) g.slab(p - .0015, q - .0015, .058, s + .0015, t + .0015, .061, .0005)
       if (k >= 0) text(g, String(k + 1), (x0 + x1) / 2, (y0 + y1) / 2, .0612, .058, [.015, .02, .018], { lamp: 1, ink: 2, pad: .06 })
-    }
-    c.plan.names.forEach(([name, col], i) => { const y = Y - lh * (i + .5), t = String(i + 1).padStart(2, ' ') + ' ' + name; g.set(GLOW, css(col), o).slab(.0, y - lh * .36, .0582, .035, y + lh * .36, .0595, .0003); text(g, t, .05 + t.length * th * .26, y, .0594, th, [.015, .02, .018], { lamp: 1, ink: 2, pad: 0 }) })
-    const [mx, mz] = c.plan.me; g.set(GLOW, [1, .08, .04], o).cyl([X + mx * K, Y - mz * K, .058], [X + mx * K, Y - mz * K, .0635], .015, .015, 14); g.solid = true; c.use('plan', [0, 1.55, .1])
+    })
+    c.plan.names.forEach(([name, col], i) => { const y = Y - lh * (i + .5), t = String(i + 1).padStart(2, ' ') + ' ' + name; field(() => { g.set(GLOW, css(col), o).slab(.0, y - lh * .36, .0582, .035, y + lh * .36, .0595, .0003); text(g, t, .05 + t.length * th * .26, y, .0594, th, [.015, .02, .018], { lamp: 1, ink: 2, pad: 0 }) }) })
+    const [mx, mz] = c.plan.me; field(() => g.set(GLOW, [1, .08, .04], o).cyl([X + mx * K, Y - mz * K, .058], [X + mx * K, Y - mz * K, .0635], .015, .015, 14), M.SIGN); g.solid = true; c.use('plan', [0, 1.55, .1])
   },
   pew,
   candles(c) { // an altar of small lights, tended or not

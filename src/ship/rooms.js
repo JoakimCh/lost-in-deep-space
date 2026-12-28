@@ -208,7 +208,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   }
 
   // ---- organic growth ------------------------------------------------------------------------
-  const bulb = () => { const i0 = g.ni, n0 = g.n, was = g.tough; g.tough = 1; return () => { g.tough = was; g.lit(BULB, i0, n0) } } // what is drawn until the answer is called can be burst
+  const bulb = () => { const i0 = g.ni, n0 = g.n, was = g.tough; g.tough = 1; return (yes = true) => { g.tough = was; if (yes) g.lit(BULB, i0, n0) } } // what is drawn until the answer is called can be burst
   function plant(p, s, kind, far) { // far: only ever seen from below, coarse on a phone
     g.far = far
     const w = g.pt(p), f = growth(...w); kind = kind || (f.flesh > .5 ? r.pick(['tendril', 'polyp', 'shroom', 'sac']) : r.pick(['fern', 'fern', 'blade', 'broad', 'shroom', 'bulb']))
@@ -225,7 +225,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
       }
     } else if (kind === 'shroom') {
       const glow = glowBudget.n < 3 && r.chance(.35), col = r.pick([[.15, .8, .7], [.35, .9, .25], [.8, .45, .1]])
-      for (let i = r.i(4, 9); i--;) { const x = p[0] + r.r(-.5, .5) * s, z = p[2] + r.r(-.5, .5) * s, h = s * r.r(.12, .4), R = h * r.r(.35, .75), tx = r.r(-.05, .05); g.set(BARK, [2.6, 2.4, 2], { grow: 0, rust: 0 }).cyl([x, p[1] - .03, z], [x + tx, p[1] + h, z], h * .09 + .004, h * .06 + .003, 7, false); const juicy = bulb(); g.set(glow ? GLOW : FLESH, glow ? col.map(v => v * .5) : r.pick([[1.6, 1.1, .8], [1.3, .7, .5], [2, 1.9, 1.6]]), { grow: 0, rust: 0, ex: 1 }).lathe(x + tx, p[1] + h - R * .3, z, [[R * .1, R * .1], [R * .9, 0], [R, R * .06], [R * .82, R * .34], [R * .45, R * .55], [0, R * .62]], g.low ? R < .06 ? 6 : 8 : 12); if (glow) juicy() }
+      for (let i = r.i(4, 9); i--;) { const x = p[0] + r.r(-.5, .5) * s, z = p[2] + r.r(-.5, .5) * s, h = s * r.r(.12, .4), R = h * r.r(.35, .75), tx = r.r(-.05, .05); g.set(BARK, [2.6, 2.4, 2], { grow: 0, rust: 0 }).cyl([x, p[1] - .03, z], [x + tx, p[1] + h, z], h * .09 + .004, h * .06 + .003, 7, false); const juicy = bulb(); g.set(glow ? GLOW : FLESH, glow ? col.map(v => v * .5) : r.pick([[1.6, 1.1, .8], [1.3, .7, .5], [2, 1.9, 1.6]]), { grow: 0, rust: 0, ex: 1 }).lathe(x + tx, p[1] + h - R * .3, z, [[R * .1, R * .1], [R * .9, 0], [R, R * .06], [R * .82, R * .34], [R * .45, R * .55], [0, R * .62]], g.low ? R < .06 ? 6 : 8 : 12); juicy(glow) }
       if (glow) { glowBudget.n++; c.lamp([p[0], p[1] + s * .5, p[2]], col.map(v => v * .5), 1, 3.2) }
     } else if (kind === 'bulb') {
       const col = r.pick([[.2, .9, .8], [.55, .3, 1], [.3, 1, .3]]), glow = glowBudget.n < 3

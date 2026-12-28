@@ -8,6 +8,7 @@ export const M = {
   TIMBER: 22, WALLPAPER: 23, CARPET: 24 // baked like the first twelve. Timber: grain along the longest side. Wallpaper: ex 0 leaves, 1 stripes, 2 squares, 3 plain; +4 a dark motif
 }
 export const BULB = 115 // not a material either: what glows on a plant. It bursts wet, and its share of the plant's light goes with it
+export const PLAN = 116 // nor this: one lit field of the section plan on the wall, which goes out by itself or with all the others
 export const HOOP = 114 // not a material: a ring of light, hit only on the ring itself
 const V = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
@@ -292,7 +293,7 @@ export class Geo {
   lit(kind, i0, n0) { if (this.frag && !this.tough && this.n > n0) this.frag.push(kind, i0, this.ni, n0, this.n); return this } // what was drawn since then is one lit thing: a sign (M.SIGN) or a ring of light (HOOP), which goes out when it is hit
   pane(n) { this.frag?.push(M.SCREEN, this.ni - 6 * n, this.ni, 0, this.n); return this } // the last n squares are a screen (n0 is found in shards)
   shards() { // [layer, i0, i1, n0, n1, lo, hi] of each that is small enough
-    const F = this.frag || [], out = []; for (let k = 0; k < F.length; k += 5) { if (!F[k + 3]) { let m = 1e9; for (let i = F[k + 1]; i < F[k + 2]; i++) m = Math.min(m, this.idx[i]); F[k + 3] = m } const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let v = F[k + 3]; v < F[k + 4]; v++) for (let a = 0; a < 3; a++) { const q = this.pos[v * 3 + a]; if (q < lo[a]) lo[a] = q; if (q > hi[a]) hi[a] = q } const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); if (s > .008 && s < (F[k] === M.CERAMIC ? .36 : F[k] === M.GLOW ? .5 : F[k] === M.LAMP ? 1.5 : F[k] === M.SIGN ? 6 : F[k] === HOOP ? 3 : 1.3)) out.push(F[k], F[k + 1], F[k + 2], F[k + 3], F[k + 4], ...lo, ...hi) } return Float64Array.from(out)
+    const F = this.frag || [], out = []; for (let k = 0; k < F.length; k += 5) { if (!F[k + 3]) { let m = 1e9; for (let i = F[k + 1]; i < F[k + 2]; i++) m = Math.min(m, this.idx[i]); F[k + 3] = m } const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let v = F[k + 3]; v < F[k + 4]; v++) for (let a = 0; a < 3; a++) { const q = this.pos[v * 3 + a]; if (q < lo[a]) lo[a] = q; if (q > hi[a]) hi[a] = q } const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); if (s > .008 && s < (F[k] === M.CERAMIC ? .36 : F[k] === M.GLOW ? .5 : F[k] === M.LAMP ? 16 : F[k] === M.SIGN ? 6 : F[k] === HOOP ? 3 : 1.3)) out.push(F[k], F[k + 1], F[k + 2], F[k + 3], F[k + 4], ...lo, ...hi) } return Float64Array.from(out)
   }
   cut(i0, n0, i1, n1, p) { // take a stretch of what was drawn out as a mesh of its own, origin at p; it leaves nothing behind
     const pos = this.pos.slice(n0 * 3, n1 * 3), idx = Uint32Array.from(this.idx.subarray(i0, i1), i => i - n0); for (let i = 0; i < pos.length; i++) pos[i] -= p[i % 3]; this.idx.fill(0, i0, i1)
