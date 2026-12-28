@@ -13,6 +13,7 @@ const SEARCH = { // what: [what the button says, what may be in there, how likel
   shoes: ['Shake out the shoes', { rounds: 1, battery: 1, choc: 1 }, .3, ['A pebble. It is the first one you have seen on this ship.', 'Something with legs walks out, takes offence, and leaves.']],
   household: ['Look through the boxes', { can: 3, booze: 1, clothes: 3, seeds: 1, tape: 1, battery: 2 }, .85, ['Curtains. More curtains. A box marked NOT CURTAINS, with curtains in it.']],
   linen: ['Feel behind the sheets', { booze: 3, choc: 2, note: 1, clothes: 2 }, .5, ['Behind the sheets there are sheets.']],
+  towels: ['Feel behind the towels', { booze: 2, choc: 2, note: 1, clothes: 2 }, .4, ['Only the wall, and more dust.']],
   washing: ['See if anything fits', { clothes: 1 }, .55, ['A vest for somebody with three times your chest, or two friends.']],
   wheelchair: ['Look in the side bag', { pills: 3, vits: 1.5, seds: 1, choc: 2, note: 1 }, .6, ['Knitting, a bell with no clapper, and a map to the nearest kitchen.']],
   barrow: ['Dig in the earth', { seeds: 5, bottle: 1 }, .6, ['Earth, all the way down. You have dirty hands and no regrets.']],
@@ -80,6 +81,7 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
   tub: ['Lie down in it', (g, u, s) => { const k = g.t > (u.busy || 0); u.busy = g.t + 200; if (k) s.rest = clamp(s.rest + 5); return turn(['It is cold for a minute, and then it is only you and a tap. You nearly fall asleep.', 'You cross your boots on the rim. The ship hums in the iron, right through your back.'], count(s, 'tub')) }],
   coreseat: null
 }
+ACT.bathscale = ACT.scales
 for (const k in ACT) if (!ACT[k]) delete ACT[k]
 function pick(L) { return L[Math.random() * L.length | 0] }
 export class Deeds {

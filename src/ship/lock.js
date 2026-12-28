@@ -44,7 +44,7 @@ Object.assign(PROPS, alone({
   linen(c) { // clean, folded, in stacks
     const { g, r } = c, t = c.tint2; g.solid = false; g.set(CERAMIC, t, C); for (const x of [-.9, -.01, .88]) g.slab(x, 0, .02, x + .02, 1.98, .46, .003); g.slab(-.9, 1.96, .02, .9, 2, .48, .006).slab(-.9, 0, .06, .9, .08, .44, .003).slab(-.9, .08, .02, .9, 1.96, .035, .002); const rows = [.1, .52, .9, 1.28, 1.62]; for (const y of rows) g.slab(-.89, y, .03, .89, y + .02, .455, .003)
     for (const y of rows) for (const s of [-1, 1]) { g.set(PAPER, [1, .96, .84], { rust: 0, grow: .04, ex: 99 }).slab(s * .44 - .05, y - .002, .4555, s * .44 + .05, y + .022, .457, 0); for (const q of [-.21, .21]) { if (r.chance(.22)) continue; const col = r.pick(LINEN), n = r.i(1, y > 1.5 ? 3 : 4); for (let i = 0; i < n; i++) towel(g, r, s * .44 + q, y + .02 + i * .062, .25, .37, .33, r.chance(.8) ? col : r.pick(LINEN)) } }
-    g.solid = true; g.hit(0, 1, .24, 1.8, 2, .46); c.use('look', [0, 1.2, .5], { what: 'linen', label: 'Clean linen' })
+    g.solid = true; g.hit(0, 1, .24, 1.8, 2, .46); c.use('look', [0, 1.2, .5], { what: 'towels', label: 'Clean linen' })
   }
 }))
 MIDDLE.suitroom = (k, A) => { // a bench to pull boots on from, and helmets on their rings

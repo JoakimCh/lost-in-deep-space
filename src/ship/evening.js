@@ -15,7 +15,7 @@ function island(c, tint) {
     g.paint(from, (u, v) => { const a = u * TAU, k = 1 - .5 * seam(a, v) + (v < .5 && v > .2 ? .16 * hollow(a) : 0); return tint.map(q => q * k) }).weave(from, 17, 4.6)
     g.set(CERAMIC, [.62, .6, .54], L4).lathe(0, 0, 0, [[.3, .86], [.305, .97], [.3, .99], [.285, .985], [.275, .9]], 28); g.set(DIRT, [.6, .5, .4], { grow: .5, rust: 0 }).cyl([0, .8, 0], [0, .915, 0], .28, .278, 20) })
   const { g } = c; g.hit(0, .23, 0, 1.76, .46, 1.76); g.hit(0, .72, 0, .9, .54, .9); const r = new Rng(hash(c.seed, 303, Math.round(g.pt([0, 0, 0])[0] * 20))); for (let i = 0; i < 3; i++) { const a = i * 2.1 + r.r(0, .8); c.plant([Math.cos(a) * .12, .915, Math.sin(a) * .12], r.r(.4, .75)) }
-  c.use('seat', [0, .55, .68], { what: 'stars', f: [0, 0, 1] }); c.use('seat', [0, .55, -.68], { what: 'island', f: [0, 0, -1] })
+  c.use('seat', [0, .55, .68], { what: 'stargaze', f: [0, 0, 1] }); c.use('seat', [0, .55, -.68], { what: 'island', f: [0, 0, -1] })
 }
 function trolley(c) { // tea for whoever stayed late: worked from -z
   own(c, 1, (g, r) => { const col = r.pick([[.8, .76, .64], [.42, .55, .5], [.62, .3, .2]]); g.set(STEEL, BRIGHT, S); for (const x of [-.46, .46]) { g.tube([[x, .09, -.22], [x, .93, -.22], [x, .96, -.19], [x, .96, .19], [x, .93, .22], [x, .09, .22]], .011, 8); for (const z of [-.22, .22]) g.cyl([x, .06, z], [x, .1, z], .016, .016, 8) }

@@ -411,7 +411,7 @@ export class Game {
   menu(tab) { // tab: a tab or a page under one (see TABS in ui.js). Each tab opens where it was left
     const ui = this.ui, last = this.page ||= { book: 'now', opt: 'set' }, done = () => { ui.nav = null; if (!ui.swap && !this.going) this.resume() }
     const go = (t, sub) => { for (const [k, , L] of TABS) if (L?.some(q => q[0] === t)) { sub = t; t = k } ui.swap = 1; ui.close(); ui.swap = 0; const subs = TABS.find(q => q[0] === t)[2]; if (subs) sub = last[t] = sub || last[t]; ui.nav = { tabs: TABS, cur: t, subs, sub, go }
-      if (t === 'map') mapPanel(ui, this.map, done); else if (t === 'bag') ui.bag(this, k => this.consume(k), done); else if (t === 'opt') sub === 'dev' ? devPanel(ui, this, done) : ui.options(sub, this, done); else if (sub === 'notes') ui.notes(this, done); else if (sub === 'sketch') ui.sketches(this, done); else if (sub === 'record') this.record.panel(ui, $, done); else ui.today(this, done) }
+      if (t === 'map') mapPanel(ui, this.map, done); else if (t === 'help') ui.help(done); else if (t === 'bag') ui.bag(this, k => this.consume(k), done); else if (t === 'opt') sub === 'dev' ? devPanel(ui, this, done) : ui.options(sub, this, done); else if (sub === 'notes') ui.notes(this, done); else if (sub === 'sketch') ui.sketches(this, done); else if (sub === 'record') this.record.panel(ui, $, done); else ui.today(this, done) }
     if (this.paused) { if (!ui.nav || ui.nav.cur === tab) return ui.close(); return go(tab) } this.freeze(); this.audio.hold(true); go(tab)
   }
   openMap() { this.menu('map') }

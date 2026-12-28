@@ -1,3 +1,4 @@
+import { helpPage, keysOf } from './help.js'
 import { Gfx, DIALS, PRESETS } from '../render/gfx.js'
 import { SEEDS } from './grow.js'
 import { book } from './sketch.js'
@@ -88,7 +89,7 @@ export const ITEMS = {
 }
 // The menu: tabs, and the pages under two of them. A new page gets a line here and a case in game.menu (or `options` for settings)
 export const OPTIONS = [['set', 'Game'], ['gfx', 'Graphics'], ['keys', 'Controls'], ['dev', 'Test']]
-export const TABS = [['map', 'Map'], ['bag', 'Bag'], ['book', 'Journal', [['now', 'Today'], ['notes', 'Notes'], ['sketch', 'Sketches'], ['record', 'Record']]], ['opt', 'Settings', OPTIONS]]
+export const TABS = [['map', 'Map'], ['bag', 'Bag'], ['book', 'Journal', [['now', 'Today'], ['notes', 'Notes'], ['sketch', 'Sketches'], ['record', 'Record']]], ['opt', 'Settings', OPTIONS], ['help', 'Help']]
 const PARTS = { Picture: ['sharp', 'auto', 'edge', 'surf', 'tex', 'slant'], 'Light and shadow': ['lights', 'glow', 'beam', 'shade', 'bounce', 'rays', 'fog'], 'The ship': ['ahead', 'view', 'paint', 'shape', 'plants', 'life'] } // the groups on the graphics page
 const tag = () => $('small', { className: 'tag' }, 'restarts'), opened = new Map()
 export function fold(name, open, small, body) { // a section that opens and closes, and remembers which while the game runs
@@ -131,7 +132,7 @@ export class UI {
   title({ onStart, has, ship }) {
     const st = this.st = $('div', { id: 'status' }, 'Starting'), bar = this.bar = $('i'), row = this.trow = $('div', { className: 'go hide' });
     const again = $('button', { className: 'btn', onclick: () => { if (again.sure) return onStart(true); again.sure = 1; again.textContent = 'Erase this journey?'; setTimeout(() => { again.sure = 0; again.textContent = 'Begin again' }, 4000) } }, 'Begin again')
-    row.append($('button', { className: 'btn pri', onclick: () => onStart(false) }, has ? 'Continue' : 'Wake up'), $('div', {}, ...(has ? [again] : []), $('button', { className: 'btn', onclick: () => this.setup() }, 'Settings'), $('button', { className: 'btn', onclick: () => this.news() }, 'What’s new')))
+    row.append($('button', { className: 'btn pri', onclick: () => onStart(false) }, has ? 'Continue' : 'Wake up'), $('div', {}, ...(has ? [again] : []), $('button', { className: 'btn', onclick: () => { this.nav = null; this.help() } }, 'How to play'), $('button', { className: 'btn', onclick: () => this.setup() }, 'Settings'), $('button', { className: 'btn', onclick: () => this.news() }, 'What’s new')))
     this.tt = $('div', { id: 'title', className: 'full boot' }, $('h1', {}, 'Lost in Deep Space'), $('p', {}, 'You went to sleep with everyone else. You wake up alone, more than a century late, on a ship eight kilometres long. Keep four things running, eat what you can catch, and see how far the corridors go.'), $('div', { id: 'bar' }, bar), row, st, $('div', { className: 'foot' }, this.build(), ...(ship ? [$('span', {}, 'Ship: ' + ship)] : []))); document.body.append(this.tt)
   }
   news(done) { if (this.nav) this.nav = { ...this.nav, cur: '', subs: null }; const go = this.pn; if (go) { this.onClose = null } this.panel('What’s new', $('div', { style: 'max-width:66ch' }, ...NEWS.map(([n, t, w]) => $('div', { className: 'note' }, t, $('small', {}, `${w}. Build ${n}`)))), done) }
@@ -186,7 +187,8 @@ export class UI {
       box.replaceChildren($('h3', {}, up ? 'Walking area, phone upright' : 'Walking area, phone on its side'), $('p', {}, 'A thumb that starts in here walks. Anywhere else it looks around. The line is its height with a weapon out. Turn the phone to set the other way.'), pic, slide('Height', 'h', .12, .9), slide('Height with a weapon out', 'gun', .12, .9), slide('Width', 'w', .2, .6), $('div', { className: 'row' }, $('button', { className: 'btn', onclick: () => { setZone(null); draw() } }, 'Back to usual'))); show()
     }; draw(); const turn = () => box.isConnected ? draw() : removeEventListener('resize', turn); addEventListener('resize', turn); return box
   }
-  controls(done) { this.panel('Controls', $('div', {}, ...(this.touch ? [this.thumb(), $('h3', {}, 'Everything else')] : []), $('div', { className: 'ctl' }, ...(this.touch ? [['Walk', 'Low on the left, further out to run'], ['Look', 'Swipe anywhere else'], ['Use something', 'Tap it, or the hand'], ['Jump', 'The arrow'], ['Crouch', 'Hold the arrow. Tap it to stand up'], ['Draw or put away a weapon', 'The weapon button'], ['Aim', 'Hold the weapon button'], ['Fire, swing', 'One finger turning, a second one above the stick'], ['Reload', 'Tap the ammunition count'], ['This menu', 'Tap the round map']] : [['Walk', 'W A S D'], ['Run', 'Shift'], ['Jump', 'Space'], ['Crouch', 'C'], ['Use what you look at', 'E or click'], ['Lamp', 'F'], ['Draw or change gun', 'Q or wheel'], ['Fire, swing', 'Click'], ['Raise the sights', 'Right click'], ['Reload', 'R'], ['Tracker, once you have one', 'T'], ['Bag', 'Tab'], ['Map', 'M'], ['Fullscreen', 'G']]).map(([n, k]) => $('div', {}, $('span', {}, n), $('span', {}, k))))), done) }
+  controls(done) { this.panel('Controls', $('div', {}, ...(this.touch ? [this.thumb(), $('h3', {}, 'Everything else')] : []), $('div', { className: 'ctl' }, ...keysOf(this.touch).map(([n, k]) => $('div', {}, $('span', {}, n), $('span', {}, k))))), done) }
+  help(done) { this.panel('How to play', helpPage($, fold, this.touch), done) }
   graphics(g, done) { // every setting in gfx.js, with the presets on top
     const o = this.opts, G = o.gfx, was = Gfx.read(o.started), again = $('button', { className: 'btn pri', onclick: () => { g?.store(); o.restart() } }, 'Restart the game with these'), S = {}, sums = []
     const note = $('small', {}), show = () => { const due = DIALS.some(i => !i.live && G.get(i.k) !== was.get(i.k)); again.classList.toggle('hide', !due); own.hidden = !G.own; own.textContent = `${PRESETS[G.base][0]}, changed`; base.value = G.own ? '' : G.base; for (const i of DIALS) S[i.k].value = G.get(i.k); for (const [e, L] of sums) { const n = L.filter(i => G.set[i.k] !== undefined).length; e.textContent = n ? `${n} changed` : '' } note.textContent = G.own ? `${G.own} changed from ${PRESETS[G.base][0]}. Choose a preset to put everything back.` : 'Choose the one nearest to what you have, then change what you like.' }

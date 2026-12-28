@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [300, 'How to play', 'A new page in the menu, called Help, and a button on the start screen: the controls and what one needs to know to get going'],
+  [300, 'Six things say the right thing', 'The letter rack, bathroom scales, linen shelf, a rowing boat, benches and telescopes in cabins had their descriptions swapped with something else'],
   [299, 'Cardboard and plastic', 'Everything smooth used to ring like china when you hit it. Boxes thump, plastic knocks, painted iron clangs and throws sparks, laminate splinters'],
   [298, 'An empty gun clicks', 'And after two or three dead clicks he takes the next weapon, or the crowbar. It had gone silent and stayed in his hand'],
   [298, 'Watertight doors', 'Deep down in the bilges they can be opened again'],

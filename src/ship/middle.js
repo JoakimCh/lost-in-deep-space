@@ -61,7 +61,7 @@ function lounger(k, x, z, tint) {
   const at = t => { const q = Math.min(P.length - 1.001, t * (P.length - 1)), i = q | 0, f = q - i, e = f * f * (3 - 2 * f), a = P[i], b = P[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * (e * .4 + f * .6)] }, F = (u, v, d, w) => { const [q, y] = at(v), s = 2 * u - 1; return [s * w, y + d + .05 * s ** 4, -q] } // he looks along +z
   g.set(CERAMIC, [.93, .93, .9], { rust: .4, grow: .22, ex: 4 }).sheet(10, 16, (u, v) => F(u, v, 0, W2 + .05)).sheet(10, 16, (u, v) => { const p = F(1 - u, v, -.035, W2 + .05); return p }).lathe(0, 0, .05, [[.27, 0], [.27, .02], [.07, .06], [.05, .3], [0, .3]], 22)
   g.set(FABRIC, tint, { rust: .3, grow: .2 }).sheet(12, 20, (u, v) => { const e = Math.min(1, Math.min(u, 1 - u) * 9) * Math.min(1, Math.min(v, 1 - v) * 14), p = F(u, .03 + v * .93, .004 + .045 * Math.sqrt(e) * (.72 + .28 * Math.abs(Math.sin(v * Math.PI * 5)) ** .5), W2); return p })
-  g.solid = true; g.hit(0, .2, .1, .7, .4, 1.1); g.hit(0, .55, -.45, .7, .6, .4); c.use('seat', [0, .52, -.1], { what: 'stars', f: [0, 0, 1] }); g.pop()
+  g.solid = true; g.hit(0, .2, .1, .7, .4, 1.1); g.hit(0, .55, -.45, .7, .6, .4); c.use('seat', [0, .52, -.1], { what: 'stargaze', f: [0, 0, 1] }); g.pop()
 }
 export const MIDDLE = {
   fanroom(k, A) { fanroom(k, k.H, A) },
