@@ -2,7 +2,7 @@
 
 ## The feeling
 
-Bleak, slow and strangely beautiful. There is no quest marker, and danger is local: signposted, avoidable, and it can be ended. The pull is always the next doorway. Survival exists to give walking a rhythm: go out, find parts, come back, sleep.
+Bleak, slow and strangely beautiful. There is no quest marker, only short aims that come when he needs something, and danger is local: it leaves traces, can be avoided, and can be ended. The pull is always the next doorway. Survival exists to give walking a rhythm: go out, find parts, come back, sleep.
 
 **Water.** `floodAt` in `plan.js` says which sections can hold water (the lowest decks), `levelAt` how deep it stands at first; `save.tide` holds what has changed since. Water is one quad per room in the shared material (`WATER`), so `World.lv` can move the surface while a pump runs or two sections even out (`pour`, `mix`, `joined`). Above deck 0 a coaming keeps it out of the ladder shafts. `World.lockGeo` builds the watertight doors and is rebuilt when a lamp changes.
 
@@ -22,7 +22,7 @@ Bleak, slow and strangely beautiful. There is no quest marker, and danger is loc
 
 ### 1. Near (0–35 m): real geometry, one material
 - `rooms.js` builds each room in a worker as **one merged mesh**, so a room is one draw call. Rooms are culled by walking through open doorways and shrinking a screen rectangle (portals).
-- One uber-shader (`render/lib.js`) covers everything. Twelve materials are baked on the GPU at startup into texture arrays (`bake.js`).
+- One uber-shader (`render/lib.js`) covers everything. Fifteen materials are baked on the GPU at startup into texture arrays (`bake.js`).
 - **The biome field.** `field()` exists twice, in JS and in WGSL, reading the same 32³ noise. It says how overgrown, rusted, wet or fleshy any point is. The generator uses it to place plants; the shader uses it to eat paint, pool water and creep moss over edges. They always agree.
 - Medium and high tiers add parallax-stepped surfaces and micro detail within arm's reach.
 
@@ -58,18 +58,17 @@ Bleak, slow and strangely beautiful. There is no quest marker, and danger is loc
 - Shared edges are hashed from both sides, so any sector can be generated alone and still fit its neighbours.
 - Footbridges cross the Hollow every ten decks and every eight frames. The far-memory world has the same bridges in the same places.
 
+## Play
+
+- He gets hungry, thirsty, cold, tired and ill, and death ends the life for good (`death.js`, `body.js`, `warmth.js`). The next life begins in another suspension bay. [SURVIVAL.md](SURVIVAL.md) has the owner's wish for all of it.
+- Dangerous are the brood in the nests, the weavers in some tunnels and the walkers on patrol. Everything else that moves is harmless.
+- Robots come out of hatches in the walls and go about their work.
+- What he changes (broken glass, moved furniture, plants, a cabin of his own) is kept in the save, by room.
+
+Details are in [notes/](notes/), one file for each subject.
+
 ## Known limits
 
-- Developed against a software WebGPU adapter. Frame rate on real phones and GPUs still needs measuring, and the tiers will need tuning.
 - The far walls' lit windows are decorative and do not match actual rooms.
-- Rats and stray cats do not leave the room they spawned in. The cat that knows him does.
-- Loot, notes and lore are a first pass.
-
-## Next
-
-1. Profile on real phones, tune tiers.
-2. More room types: flooded decks, crawlspaces between walls, tall mess halls.
-3. More of the other presence's trail: hideouts that change after you have been there.
-4. Show relit sections from across the Hollow.
-5. A longer arc for the other presence, still without answers.
-6. Landmarks with authored interiors: the bridge, the drive, the ring.
+- Stray cats and rats do not leave the room they came in. The cat that knows him does.
+- Measured on one computer with an Intel chip, one phone and one old tablet only.

@@ -118,14 +118,17 @@ WebGPU only works over `https://` or on `localhost`. To try it on a phone, use t
 | `npm run bench` | measures the graphics on your own computer, and against an earlier version with `-- --ref HEAD~1` |
 | `npm run survey` | photographs rooms, to look for things that could be better |
 | `npm run shots` | takes the pictures on this page again |
+| `npm run check` | starts the real page and opens every page of the menu, to see that nothing is broken |
+| `npm run scene -- scene.js` | sets up one scene from a small script and photographs it, before and after with `--ref HEAD` |
 
-These three open a Brave, Chrome or Chromium window by themselves, and close it when they are done.
+These open a Brave, Chrome or Chromium window by themselves, and close it when they are done.
 
 ## How it is made
 
 Built with [Three.js](https://threejs.org/) and WebGPU.
 
 - [docs/DESIGN.md](docs/DESIGN.md): how the pictures, the light and the ship are made
+- [docs/notes](docs/notes): notes by subject, for whoever changes something
 - [docs/IMPROVE.md](docs/IMPROVE.md): how we go about making the game better
 - [docs/IDEAS.md](docs/IDEAS.md): loose ideas
 - [Ship blueprints](https://joakimch.github.io/lost-in-deep-space/blueprint.html): proposed shapes for the whole ship, to choose between
