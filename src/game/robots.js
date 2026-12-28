@@ -9,15 +9,16 @@ import * as THREE from 'three/webgpu'
 import { scrubber, gardener, collector, HOLE, SCOOP } from '../ship/bots.js'
 const WAIT = 25 /* seconds a dead rat is his to take */, TAU = Math.PI * 2, C = .25, turn = (a, y, k) => { let e = y - a.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); a.yaw += e * Math.min(1, k); return Math.abs(e) }
 // rig.x: rides on the telescope, rig.y: nods with the spout. ia.x: how far tipped, ia.w: metres of telescope
-const GPOSE = pose(`fn poseg(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { q.z = select(.16 + (q.z - .16) * (1. + min(a.w, 0.) * 1.65), q.z, isN > .5); let t = a.x * .62; let c = cos(t); let s = sin(t); let o = vec3f(0., .92, .16) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y - s * q.z, s * q.y + c * q.z); q += o; } q.y += r.x * a.w * (1. - isN); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
+const GPOSE = pose(`/*hatch*/fn poseg(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { q.z = select(.16 + (q.z - .16) * (1. + min(a.w, 0.) * 1.65), q.z, isN > .5); let t = a.x * .62; let c = cos(t); let s = sin(t); let o = vec3f(0., .92, .16) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y - s * q.z, s * q.y + c * q.z); q += o; } q.y += r.x * a.w * (1. - isN); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
+const CPOSE = pose(`/*hatch*/fn posec(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let c = cos(ip.w); let s = sin(ip.w); let q = p * select(a.z, 1., isN > .5); return vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x) + ip.xyz * (1. - isN); }`)
 const FPOSE = pose(`fn posef(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y = ${HOLE.h} - (${HOLE.h} - q.y) * (1. - a.x * .94); } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
 // rig.y: the scoop. ia.x: how far it is raised
-const TILT = .62, SPOSE = pose(`fn poses(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { let t = a.x * ${TILT}; let c = cos(t); let s = sin(t); let o = vec3f(0., ${SCOOP.y}, ${SCOOP.z}) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y + s * q.z, c * q.z - s * q.y); q += o; } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
+const TILT = .62, SPOSE = pose(`/*hatch*/fn poses(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { let t = a.x * ${TILT}; let c = cos(t); let s = sin(t); let o = vec3f(0., ${SCOOP.y}, ${SCOOP.z}) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y + s * q.z, c * q.z - s * q.y); q += o; } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
 const TUCK = -.4 // a gardener on its way through the hatch: neck down, spout pushed in. Its head is 1.05 m up otherwise, and the hole is .74
 export class Robots {
   constructor(R, w, pl, audio) {
     Object.assign(this, { R, w, pl, audio, homes: [], crew: [], t: 0 }); const low = R.t.low
-    let g = start(8); scrubber(g); this.scrub = new Herd(R, 'i', 3, inst(g, []))
+    let g = start(8); scrubber(g); this.scrub = new Herd(R, 'i', 3, inst(g, []), CPOSE)
     let rig = []; g = start(9); gardener(g, n => { for (let i = n; i < g.n; i++) rig[i * 4] = 1 }, n => { for (let i = n; i < g.n; i++) rig[i * 4 + 1] = 1 }); this.water = new Herd(R, 'i', 3, inst(g, rig), GPOSE)
     rig = []; g = start(10); collector(g, n => { for (let i = n; i < g.n; i++) rig[i * 4 + 1] = 1 }); this.sweep = new Herd(R, 'i', 2, inst(g, rig), SPOSE)
     this.weld = new Welders(this)
@@ -26,7 +27,7 @@ export class Robots {
     w.listeners.push((e, d) => e === 'load' ? this.load(d) : this.unload(d))
   }
   load(d) {
-    for (const h of d.hatches || []) { const pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, tag: h.tag, pots, n: h.n, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + Math.random() * 25, fresh: Math.random() < .5, s: 1, v: 0, id: 0 }) }
+    for (const h of d.hatches || []) { const pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, tag: h.tag, pots, n: h.n, side: h.side, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + Math.random() * 25, fresh: Math.random() < .5, s: 1, v: 0, id: 0 }) }
     this.weld.load(d)
   }
   unload(d) { this.homes = this.homes.filter(h => h.d !== d); this.crew = this.crew.filter(b => b.d !== d && b.h.d !== d || this.empty(b)); this.weld.unload(d) }
@@ -55,7 +56,7 @@ export class Robots {
       const { b, nx } = this.grid(it.room), F = this.front(h); let best = null, m = 1e9; for (let i = 0; i < b.length; i++) { if (b[i]) continue; const q = this.mid(it.room, i), l = Math.hypot(q[0] - it.w[0], q[2] - it.w[2]), e = Math.abs(l - .72) + Math.hypot(q[0] - F[0], q[2] - F[2]) * .02; if (l > .56 && l < .95 && e < m) { m = e; best = q } } if (!best) continue; const way = this.route(h.d, F, it.room, best); if (way) return { it, at: best, way } } return null
   }
   fetch(h) { // send it out, if there is something to fetch. true: it is on its way
-    if (this.crew.some(b => b.kind === 'sweep')) return false; const job = this.dead(h); if (!job) return false; job.it.claimed = 1; const b = { kind: 'sweep', h, d: h.d, p: [h.p[0] - h.n[0] * .3, h.d.org[1], h.p[2] - h.n[1] * .3], yaw: h.yaw, v: 0, ph: 1, s: 1, id: 0, st: 'out', path: [...job.way], job, left: [], t: 0, snd: 0 }; this.servo(h.p); h.bot = b; this.crew.push(b); return true
+    if (this.crew.some(b => b.kind === 'sweep')) return false; const job = this.dead(h); if (!job) return false; job.it.claimed = 1; const b = { kind: 'sweep', h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 1, s: 1, id: 0, st: 'out', path: [...job.way], job, left: [], t: 0, snd: 0 }; this.servo(h.p); h.bot = b; this.crew.push(b); return true
   }
   empty(b) { b.h.bot = null; b.h.t = 30; if (b.cargo) this.R.scene.remove(b.cargo); if (b.job && !b.cargo) b.job.it.claimed = 0; b.cargo = null; return false } // it is gone, and what it carried with it
   carry(b) { // the rat lies across the scoop and goes where that goes
@@ -78,6 +79,8 @@ export class Robots {
     if (h.kind === 'water') { const L = h.pots.map(p => p.map((v, i) => v + d.org[i])).sort(() => Math.random() - .5); for (const p of L) { let best = -1, m = .26; for (const i of far) { const q = this.mid(d, i), e = Math.abs(Math.hypot(q[0] - p[0], q[2] - p[2]) - .62); if (e < m) { m = e; best = i } } if (best >= 0) out.push({ p: this.mid(d, best), pot: p }); if (out.length > 3) break } }
     if (!out.length) for (let i = 0; i < 5; i++) out.push({ p: this.mid(d, far[Math.random() * far.length | 0]) }); return out
   }
+  // Inside the wall: just behind the hatch, and further along to the side its passage goes (k metres)
+  inside(h, k = 0) { const r = h.side; return [h.p[0] - h.n[0] * .3 + h.n[1] * r * k, h.d.org[1], h.p[2] - h.n[1] * .3 - h.n[0] * r * k] }
   front(h) { return [h.p[0] + h.n[0] * .62, h.d.org[1], h.p[2] + h.n[1] * .62] }
   say(b, d) { if (b.met || d > 1.7) { if (d > 4) b.met = 0; return } b.met = 1; this.audio.chirp(b.p) }
   update(dt) {
@@ -85,11 +88,12 @@ export class Robots {
     for (const h of this.homes) {
       if (!h.bot && !h.peek && (h.look = (h.look ?? Math.random() * 4) - dt) < 0) { h.look = 4; if (near(h.d, h.p, 26)) this.fetch(h) } if (h.bot) { h.open = Math.max(0, Math.min(1, h.open + (h.bot.st === 'out' || h.bot.st === 'in' ? dt : -dt) * 1.4)); continue } h.open = h.peek ? Math.min(.85, h.open + dt * 1.6) : Math.max(0, h.open - dt * 1.4); if (h.peek || !near(h.d, h.p, 26) || (h.t -= dt) > 0 && !h.fresh) continue
       if (!h.fresh && this.fetch(h)) continue; const seen = this.w.visible.has(h.d.id), busy = this.crew.filter(b => b.kind === h.kind).length > 1; if (busy) { h.t = 10; continue } if (h.fresh && seen) { h.fresh = false; continue }
-      const b = { kind: h.kind, h, d: h.d, p: [h.p[0] - h.n[0] * .3, h.d.org[1], h.p[2] - h.n[1] * .3], yaw: h.yaw, v: 0, ph: 0, s: 1, id: h.kind === 'water' ? TUCK : 0, st: 'out', path: null, gift: h.kind === 'scrub', left: this.jobs(h), t: 0, snd: 0 }; if (!b.left.length) { h.t = 1e9; h.fresh = false; continue }
+      const b = { kind: h.kind, h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 0, s: 1, id: h.kind === 'water' ? TUCK : 0, st: 'out', path: null, gift: h.kind === 'scrub', left: this.jobs(h), t: 0, snd: 0 }; if (!b.left.length) { h.t = 1e9; h.fresh = false; continue }
       if (h.fresh) { b.p = [...b.left[0].p]; b.yaw = Math.random() * TAU; b.st = 'work'; b.id = 0; h.fresh = false } else { A.door && this.servo(h.p); } h.bot = b; this.crew.push(b)
     }
     this.crew = this.crew.filter(b => { const go = this.drive(b, dt, P); if (b.cargo) go ? this.carry(b) : 0; if (!go) { this.empty(b); b.h.bot = null; b.h.t = 35 + Math.random() * 80 } return go }); this.weld.update(dt, P)
     const fly = (H, dt, g, floor) => { H.list = H.list.filter(a => { a.w[1] -= g * dt; for (let i = 0; i < 3; i++) a.p[i] += a.w[i] * dt; if (a.p[1] < a.y0) { if (!floor || a.hop++) return false; a.p[1] = a.y0; a.w[1] *= -.35; a.w[0] *= .6; a.w[2] *= .6 } a.life -= dt; a.s = Math.min(1, a.life * 4); return a.life > 0 }) }; fly(this.spark, dt, 7, 1); fly(this.drop, dt, 6, 0)
+    { const b = this.crew.filter(b => b.st === 'in' || b.st === 'out').sort((a, c) => Math.hypot(a.h.p[0] - P[0], a.h.p[2] - P[2]) - Math.hypot(c.h.p[0] - P[0], c.h.p[2] - P[2]))[0], O = this.R.O, v = this.R.hole; if (b) v.set(b.h.p[0] - O[0] + b.h.n[0] * .076, b.h.d.org[1], b.h.p[2] - O[2] + b.h.n[1] * .076, b.h.yaw); else v.w = -99 } // the nearest one that is on its way through (poses.js)
     this.scrub.list = this.crew.filter(b => b.kind === 'scrub'); this.water.list = this.crew.filter(b => b.kind === 'water'); this.sweep.list = this.crew.filter(b => b.kind === 'sweep'); this.flap.list = this.homes.filter(h => this.w.visible.has(h.d.id)).sort((a, b) => Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) - Math.hypot(b.p[0] - P[0], b.p[2] - P[2])).slice(0, 12); for (const h of this.flap.list) h.ph = h.open;
     if (this.R.ride) for (const H of [this.scrub, this.water, this.sweep, this.flap]) H.list = [] // on the tram nothing of the ship by the dock is there
     for (const H of [this.scrub, this.water, this.sweep, this.flap, this.spark, this.drop]) { H.crowd = true; H.sync(this.R.O) } this.water.reach = 1.7
@@ -116,8 +120,8 @@ export class Robots {
   drive(b, dt, P) {
     const A = this.audio, h = b.h, dp = Math.hypot(P[0] - b.p[0], P[2] - b.p[2]); if (dp > 40 || Math.abs(P[1] - b.p[1]) > 6) return false; this.say(b, dp); if (b.leak > 0) this.pour(b, dt); if (b.dizzy > 0) { this.reel(b, dt); return true }
     const go = (q, sp) => { const dx = q[0] - b.p[0], dz = q[2] - b.p[2], l = Math.hypot(dx, dz); if (l < .05) return true; const y = Math.atan2(dx, dz), e = turn(b, y, dt * 5), near1 = b.st !== 'in' && dp < 1.05 && (P[0] - b.p[0]) * dx + (P[2] - b.p[2]) * dz > 0; b.wait = near1 ? (b.wait || 0) + dt : 0; const ahead = near1 && !(b.kind === 'sweep' && b.wait > 1.5 && dp > .42); /* that one is in a hurry, and squeezes by */ b.v += ((ahead || e > .5 ? 0 : sp) - b.v) * Math.min(1, dt * 7); const m = Math.min(l, b.v * dt); b.p[0] += dx / l * m; b.p[2] += dz / l * m; if ((b.snd -= dt) < 0 && b.v > .1 && dp < 14) { b.snd = .5; A.noise(b.p, b.kind === 'scrub' ? .05 : .022, .55, b.kind === 'scrub' ? 1900 : b.kind === 'sweep' ? 1200 : 700, .9, 'bandpass', .4, .2) } return false }
-    if (b.st === 'out') { if (h.open < .95) return true; if (go(this.front(h), .35)) { b.st = 'work'; this.servo(h.p) } return true }
-    if (b.st === 'in') { if (b.kind === 'water') b.id = Math.max(TUCK, b.id - dt * .45); if (h.open < .95 || b.kind === 'water' && b.id > TUCK + .01) { b.v = 0; turn(b, h.yaw + Math.PI, dt * 4); return true } return !go([h.p[0] - h.n[0] * .32, 0, h.p[2] - h.n[1] * .32], .35) }
+    if (b.st === 'out') { if (h.open < .95) return true; if (!b.round) { b.round = go(this.inside(h), .35); return true } if (go(this.front(h), .35)) { b.st = 'work'; b.round = false; this.servo(h.p) } return true }
+    if (b.st === 'in') { if (b.kind === 'water') b.id = Math.max(TUCK, b.id - dt * .45); if (h.open < .95 || b.kind === 'water' && b.id > TUCK + .01) { b.v = 0; turn(b, h.yaw + Math.PI, dt * 4); return true } if (!b.round) { b.round = go(this.inside(h), .35); return true } return !go(this.inside(h, 1.15), .35) } // in, round the corner, and gone
     if (b.kind === 'sweep') return this.collect(b, dt, go)
     if (b.st === 'pour') { // nod, pour, and a little pause to look at it
       const q = b.pot; b.v = 0; turn(b, Math.atan2(q[0] - b.p[0], q[2] - b.p[2]), dt * 4); b.t += dt; const up = Math.max(0, Math.min(.62, q[1] - b.p[1] - .52)), k = b.t < 1 ? b.t : b.t < 4.2 ? 1 : Math.max(0, 5 - b.t); b.id += Math.max(-dt * .5, Math.min(dt * .5, (b.t < 5 ? up : 0) - b.id)); b.ph = k * k * (3 - 2 * k)

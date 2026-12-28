@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [301, 'Robot hatches have an inside', 'An open hatch shows the passage behind it. The robot drives in, turns away from the door and disappears inside the wall'],
+  [301, 'Rat holes have an inside', 'Shine a light into one. Now and then something looks back'],
   [300, 'How to play', 'A new page in the menu, called Help, and a button on the start screen: the controls and what one needs to know to get going'],
   [300, 'Six things say the right thing', 'The letter rack, bathroom scales, linen shelf, a rowing boat, benches and telescopes in cabins had their descriptions swapped with something else'],
   [299, 'Cardboard and plastic', 'Everything smooth used to ring like china when you hit it. Boxes thump, plastic knocks, painted iron clangs and throws sparks, laminate splinters'],

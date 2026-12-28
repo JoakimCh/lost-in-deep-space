@@ -1,7 +1,7 @@
 // Rats. The cats are in cats.js, which puts itself in `cats` here so that the rats know. One instanced draw each; the skeleton is a few lines in the vertex shader.
 import { pose, poseAny, poseNo } from '../render/poses.js'
 import * as THREE from 'three/webgpu'
-import { wgslFn, attribute, positionGeometry, normalGeometry, uniform } from 'three/tsl'
+import { wgslFn, attribute, positionGeometry, normalGeometry, uniform, cameraPosition } from 'three/tsl'
 import { Geo, M, curve, V } from '../ship/geo.js'
 import { Rng, DECK } from '../ship/core.js'
 import { toGeometry } from './world.js'
@@ -25,7 +25,7 @@ const POSE = pose(`fn pose(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) ->
 export class Herd {
   constructor(R, cat, max, geo, how = POSE, still) { // still: above this height it hangs quietly (the thread of a spider)
     this.max = max; this.reach = still ? 3.5 : 1; const g = this.g = geo || build(cat); this.ip = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ia = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ip.setUsage(THREE.DynamicDrawUsage); this.ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ip', this.ip); g.setAttribute('ia', this.ia); g.instanceCount = 0
-    const f = R.many ? null : poseAny(), kind = f && uniform(0).onObjectUpdate(({ object }) => object.userData.pose), a = f && { kind, r: attribute('rig', 'vec4'), ip: attribute('ip', 'vec4'), a: attribute('ia', 'vec4') }
+    const f = R.many ? null : poseAny(), kind = f && uniform(0).onObjectUpdate(({ object }) => object.userData.pose), a = f && { kind, r: attribute('rig', 'vec4'), ip: attribute('ip', 'vec4'), a: attribute('ia', 'vec4'), at: uniform(R.hole ||= new THREE.Vector4(0, 0, 0, -99)), eye: cameraPosition }
     this.mesh = new THREE.Mesh(g, R.many ||= R.makeMaterial(f({ p: positionGeometry, ...a, isN: 0 }), { normal: f({ p: normalGeometry, ...a, isN: 1 }).toVarying() })); this.mesh.userData.pose = poseNo(how); this.mesh.frustumCulled = false; this.mesh.visible = false /* until there is one */; if (!how.includes('posei')) this.mesh.userData.herd = { ip: this.ip.array, ia: this.ia.array, wall: how.includes('posew'), sized: how === POSE }; R.scene.add(this.mesh); this.list = []; (R.cold ||= []).push(this) /* warmup.js */; (R.herds ||= []).push(this) /* World.herds */ // herd: src/v2/movers.js follows each of them, but not insects
   }
   sync(O) { const L = this.list; this.fresh = true /* World.inSight may take some out again */; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], k); this.ia.array.set([a.ph, Math.min(1, a.v / .5), a.s, a.id], k) } this.ip.needsUpdate = this.ia.needsUpdate = true }

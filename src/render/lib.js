@@ -126,6 +126,45 @@ fn sky9(N3: texture_3d<f32>, Vs: sampler, wp: vec3f) -> vec3f {
   }
   return c + k.z * k.w * vec3f(.62, .44, .25) * (.07 + .55 * exp(-d.y * 3.2));
 }
+// Holes in a wall with a space behind them that is only worked out, never built: a flat piece stands in the opening and shows what lies behind each dot.
+// Light that gets in there: what falls on the opening, his flashlight and the nearest lamps, each only as far as it really comes in. p: where, in metres right, up and in from the foot of the opening
+fn intoHole(s0: texture_3d<f32>, s1: texture_3d<f32>, s2: texture_3d<f32>, Vs: sampler, wp: vec3f, w: vec3f, N: vec3f, R: vec3f, p: vec3f, nl: vec3f, half: vec2f) -> vec3f {
+  let nw = R * nl.x + vec3f(0., nl.y, 0.) - N * nl.z; let b = (wp + N * .35) / WIN; let mid = vec3f(0., half.y, 0.); let dv = mid - p; let d2 = dot(dv, dv); let dn = dv * inverseSqrt(d2 + 1e-5); let A = half.x * half.y * 4.;
+  let come = shEval(textureSampleLevel(s0, Vs, b, 0.), textureSampleLevel(s1, Vs, b, 0.), textureSampleLevel(s2, Vs, b, 0.), N, 1.6); var E = come * (A * (max(dot(dn, nl), 0.) * .9 + .1) * max(-dn.z, .04) / (d2 + A * .35)) * .55;
+  let n = min(i32(gl(20).y), 5); for (var i = -1; i < n; i++) { // -1: the flashlight
+    var at = gl(1).xyz; var c = vec3f(1., .93, .8) * gl(1).w; if (i < 0 && gl(1).w <= 0.) { continue; } if (i >= 0) { let k = ${LAMP0} + i * 4; if (any(wp < gl(k + 2).xyz) || any(wp > gl(k + 3).xyz)) { continue; } at = gl(k).xyz; c = gl(k + 1).rgb * gl(k).w; }
+    let l = at - w; let m = dot(l, l); let D = l * inverseSqrt(m); let out = dot(D, N); if (out < .02) { continue; } let q = p.xy + vec2f(dot(D, R), D.y) * (p.z / out); let e = .012 + p.z * .05; // where that light passes the opening
+    let e2 = abs(q - vec2f(0., half.y)) - half; let open = smoothstep(e, -e, e2.x) * smoothstep(e, -e, e2.y); if (open <= 0.) { continue; }
+    if (i < 0) { let fd = gl(2); let x = (1. - dot(-D, fd.xyz)) / (1. - fd.w); if (x > 1.) { continue; } c *= exp(-x * 4.5) * .95 + .45 * smoothstep(1., .72, x); } else { let r = gl(${LAMP0} + i * 4 + 1).w; let f = max(1. - m * m / (r * r * r * r), 0.); c *= f * f; }
+    E += c * open * max(dot(D, nw), 0.) / (m + .3); }
+  return E;
+}
+// A robot's way home: through the hatch, and then along inside the wall, to the right (s 1) or the left (-1)
+fn cubby(N3: texture_3d<f32>, Vs: sampler, s0: texture_3d<f32>, s1: texture_3d<f32>, s2: texture_3d<f32>, uv: vec2f, wp: vec3f, ap: vec3f, N: vec3f, V: vec3f, s: f32, live: f32, dirt: f32) -> vec3f {
+  let R = normalize(cross(vec3f(0., 1., 0.), N)) * s; let rd = vec3f(-dot(V, R), -V.y, max(dot(V, N), .001)); let ro = vec3f(uv.x * s, uv.y, 0.); let D = .64; let H = .79; let inv = 1. / (rd + vec3f(1e-6));
+  let tz = D * inv.z; let ty = select(-ro.y, H - ro.y, rd.y > 0.) * inv.y; let tx = select(-.345 - ro.x, 4. - ro.x, rd.x > 0.) * inv.x; let t = min(tz, min(ty, tx)); let p = ro + rd * t; let w = wp - V * t; let g = textureSampleLevel(N3, Vs, (ap - V * t) * vec3f(1.9), 0.); let g2 = textureSampleLevel(N3, Vs, (ap - V * t) * vec3f(.55), 0.);
+  let px = t * .0016 + .0012; var n = vec3f(0.); var a = vec3f(.34, .35, .34); var e = vec3f(0.);
+  if (t == tz) { n = vec3f(0., 0., -1.); let u = fract(p.x / .42 + .5) - .5; let rib = smoothstep(.020 + px, .020, abs(u) * .42); a *= 1. - .55 * rib; n = normalize(vec3f(select(0., sign(u) * .7, abs(u) * .42 > .02 && abs(u) * .42 < .032), 0., -1.)); // plates with a joint between them
+    let c = abs(p.y - .2) / .022; if (c < 1.) { a = vec3f(.035); n = normalize(vec3f(0., (p.y - .2) / .022, -.7)); } a *= 1. - .5 * smoothstep(.05, .0, abs(p.y - .165)); // a cable along the wall, and its shadow
+    let q = smoothstep(.006 + px, .004, abs(p.y - .43)) * step(-.3, p.x); a = mix(a, vec3f(.5), q); e = vec3f(.42, .85, 1.) * q * .55 * live; }
+  else if (t == ty) { n = vec3f(0., -sign(rd.y), 0.); if (rd.y < 0.) { a = vec3f(.16, .16, .155); let along = min(abs(p.z - .15), abs(p.z - .49)); let tr = smoothstep(.055, .02, select(along, min(along, min(abs(p.x - .17), abs(p.x + .17))), p.x < .25)); a *= 1. - .5 * tr; } } // the wheels have been here
+  else { n = vec3f(-sign(rd.x), 0., 0.); }
+  let cr = min(min(p.y, H - p.y), min(D - p.z + .02, p.x + .36)); a *= mix(.45, 1., smoothstep(0., .09, cr)); a *= mix(vec3f(1.), vec3f(.42, .34, .25), saturate((g.x * .6 + g2.y * .6 - .42) * 2.2) * saturate(.35 + dirt)); // dust in the corners, grime everywhere
+  var E = intoHole(s0, s1, s2, Vs, wp, w, N, R, p, n, vec2f(.33, .37)); let l = vec2f(D - p.z, .43 - p.y); E += vec3f(.42, .85, 1.) * live * .010 / (dot(l, l) + .03) * (.35 + .65 * max(dot(n, normalize(vec3f(0., l.y, l.x + .02))), 0.)) * step(-.4, p.x);
+  return a * E * exp(-max(p.x - 1.4, 0.) * .9) + e;
+}
+// Where the rats come from: a burrow through whatever the wall is stuffed with. It bends away before one can see where it goes
+fn burrow(N3: texture_3d<f32>, Vs: sampler, s0: texture_3d<f32>, s1: texture_3d<f32>, s2: texture_3d<f32>, uv: vec2f, wp: vec3f, ap: vec3f, N: vec3f, V: vec3f, s: f32, time: f32) -> vec3f {
+  let R = normalize(cross(vec3f(0., 1., 0.), N)) * s; let rd = vec3f(-dot(V, R), -V.y, max(dot(V, N), .001)); let ro = vec3f(uv.x * s, uv.y, 0.); let seed = floor(ap.x * 3. + ap.z * 5.); var t = .002; var p = ro; var c = vec2f(0.); var g = vec4f(0.);
+  for (var i = 0; i < 22; i++) { p = ro + rd * t; c = vec2f(1.5 * p.z * p.z + .012 * sin(p.z * 31. + seed), .052 + .018 * sin(p.z * 13. + seed)); g = textureSampleLevel(N3, Vs, (ap - V * t) * 2.6, 0.); let r = .084 + (g.x - .5) * .05 - p.z * .05; let d = min(r - length(p.xy - c), p.y - .001 - g.y * .008); if (d < .0015 || p.z > .62) { break; } t += max(d * .62, .002); }
+  let w = wp - V * t; let g2 = textureSampleLevel(N3, Vs, (ap - V * t) * 3.4, 0.); let floor1 = p.y < .012 + g.y * .01; var n = normalize(vec3f(c - p.xy, -.25)); if (floor1) { n = vec3f(0., 1., 0.); } n = normalize(n + (vec3f(g2.xyz) - .5) * .4);
+  var a = mix(vec3f(.066, .050, .037), vec3f(.040, .031, .024), smoothstep(.2, .8, g2.x)); a = mix(a, vec3f(.13, .108, .07), smoothstep(.56, .76, g2.y * .35 + g.z * .65) * select(1., .5, floor1)); a *= (.7 + .5 * g2.z) * exp(-p.z * 26.) * .8 * mix(.25, 1., smoothstep(.0, .05, .084 - abs(p.x - c.x))) * mix(.35, 1., smoothstep(.0, .03, p.z)); // dust, and tufts of old insulation
+  let E = intoHole(s0, s1, s2, Vs, wp, w, N, R, p, n, vec2f(.07, .055)); var o = a * E * smoothstep(.62, .25, p.z);
+  // now and then somebody is at home, and his lamp finds two eyes. They are gone when he comes near
+  let k = floor(time / 6.) + seed; let on = step(.72, fract(sin(k * 12.9898) * 43758.5453)) * step(.10, fract(time / 6.)) * step(fract(time / 6.), .8) * step(.05, abs(fract(time * .37 + seed * .3) - .5)); let far = length(gl(0).xz - wp.xz); let fl = gl(1); let D = normalize(fl.xyz - wp); let lit = step(.01, fl.w) * smoothstep(gl(2).w, 1., dot(-D, gl(2).xyz));
+  if (on * lit > 0. && far > 2.3 && p.z > .2) { let q = ro + rd * (.2 / rd.z); let m = vec2f(1.5 * .04, .05); for (var i = -1.; i < 2.; i += 2.) { let d = length(q.xy - m - vec2f(i * .013, 0.)); o += vec3f(1., .62, .38) * smoothstep(.0055, .002, d) * lit * .7; } }
+  return o;
+}
 `
 // full: with the effects that look into another space (busy screens, mirrors, domes, aquariums). They are so big that merely having them in the shader
 // makes every pixel on board more than twice as slow, so only the triangles that need them get them: isRare() in ship/geo.js decides which.
@@ -160,7 +199,7 @@ fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_arra
   let flesh = dirt < -.02; let grow = hf(smoothstep(.40, .68, fld.x)); let rust = hf(smoothstep(.25, .75, fld.y)); let wet = hf(smoothstep(.42, .66, fld.z)) * min(filth * 1.1, 1.25);
   let n1 = h4(textureSampleLevel(N3, Vs, ap * .055, 0.)); let n2 = h4(textureSampleLevel(N3, Vs, ap * .27, 0.)); let n3 = h4(textureSampleLevel(N3, Vs, ap * 1.37, 0.)); ${full ? 'let n4 = h4(textureSampleLevel(N3, Vs, ap * 5.1, 0.));' : 'let n4 = saturate((h4(b.y, b.x, 1. - b.y, 1. - b.x) - .5) * 1.5 + .5);' /* the finest grain comes from the relief of the surface itself: dirt settles in it */} let spots = saturate((n1.z + (n3.z - .5) * .3) * 5. - 2.); let rag = (n3.x - .5) * .55 + (n4.y - .5) * .35; let up = max(hf(N0.y), 0.); let side = 1. - abs(hf(N0.y));
   let str = ${bare ? 'n1.zxyw * .5 + n2.yzwx * .5' : 'h4(textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.))'}; // vertical run-off streaks
-  let white = id == 15 && ex > 3.5 && ex < 5.5; // the ship's own white housings: they age with the room they stand in, by the same rules as walls
+  var hollow = 0.; let white = id == 15 && ex > 3.5 && ex < 5.5; // the ship's own white housings: they age with the room they stand in, by the same rules as walls
   if (id == 15) { let fi = filth * select(hf(1.), hf(.4), ex > 1.5); alb = min(ch.rgb * .46, h3(.5)) * mix(1., .32, smoothstep(.38, .82, n2.x * .8 + n3.y * .25) * min(fi, 1.2) * spots); alb = mix(alb, alb * h3(.6, .5, .3), min(fi, 1.) * .6 * smoothstep(.35, .65, n1.y)); rough = .3 + n2.y * .3; metal = 0.; nt = h2(0.); h = .5;
     if (white) { let low = hf(smoothstep(.9, 0., fract(ap.y / 4.5) * 4.5)); let run = side * smoothstep(.46, .68, str.x + (n4.x - .5) * .16) + low * .5 + smoothstep(.5, .7, n1.y * .5 + n2.z * .3 + n3.w * .2) * .6; let k = min(filth, 1.3); alb *= mix(h3(1.), h3(.42, .34, .24), saturate(run * k * .75)); rough = mix(rough, .8, saturate(run * k * .5)); }
   }
@@ -243,7 +282,9 @@ ${bare ? '' : `  if (filth > 1.1 && bk) { let gz = smoothstep(.42, .62, n1.x * .
     alb = h3(.012, .016, .014) + n2.x * .02; rough = .12 + smoothstep(.45, .7, n2.y) * .4; metal = 0.; N = N0; 
   } else if (id == 14) { let s = flick(ex, time) * power; emis = h3(pow(col.rgb, vec3f(1.4)) * s * 7. * (.6 + .4 * dot(N0, V))); alb = ch.rgb * .35 + .04; rough = .25; metal = 0.; N = N0; }` : ''}
   ${full ? `else if (id == 15) { N = N0;
-    if (ex > 6.5) { // the inside of a planetarium's dome: smooth plaster, and whatever is thrown on it
+    if (ex > 7.5) { // a hole in the wall: 8 and 9 a robot's hatch, 10 and 11 a rat's, 12 more a hatch without power
+      let e8 = i32(ex + .5); let no = e8 > 11; let e9 = select(e8, e8 - 4, no); let s9 = select(1., -1., (e9 & 1) == 1); if (e9 < 10) { emis = h3(cubby(N3, Vs, sh0, sh1, sh2, uv, wp, ap, N0, V, s9, select(power, 0., no), f32(filth))); } else { emis = h3(burrow(N3, Vs, sh0, sh1, sh2, uv, wp, ap, N0, V, s9, time)); } alb = h3(0.); rough = 1.; hollow = 1.;
+    } else if (ex > 6.5) { // the inside of a planetarium's dome: smooth plaster, and whatever is thrown on it
       let sm = hf(max(smoothstep(.485, .497, abs(fract(uv.x * 24.) - .5)), smoothstep(.49, .4975, abs(fract(uv.y * 6.) - .5)))); let st = smoothstep(.52, .78, n1.x * .5 + n2.y * .3 + n3.x * .1 + filth * .14); let k9 = (1. - .22 * sm) * (1. - .24 * st); emis = h3(sky9(N3, Vs, wp)) * k9; alb = h3(.30, .29, .27) * k9; rough = .7;
     } else if (ex > 5.5) { // a mirror, losing its silver from the edges and wherever damp got in
       let old = smoothstep(.56, .74, n1.x * .5 + n2.y * .38 + filth * .14); let film = smoothstep(.35, .8, n3.x * .5 + n1.w * .5) * .5; emis = h3(mirr(vox, Vs, sh0, sh1, sh2, wp, N0, reflect(-V, N0), ign(frag.xy))) * h3(.74, .80, .77) * (1. - old * .85) * (1. - film * .3); alb = mix(h3(.006 + film * .02), h3(.055, .045, .03), old); rough = .36;
@@ -307,7 +348,7 @@ ${full ? `  if (id == 20) { // signs: enamel, printed letters, some lit from ins
     }
     let bp = gl(3); let bn = gl(4); let bd = bp.xyz - wp; let b2 = dot(bd, bd); let bl = bd / sqrt(b2); Lo += dif * l3(bp.w * vec3f(1., .9, .75) * max(dot(bn.xyz, -bl), 0.) * (max(dot(N, bl), 0.) + .15) / (b2 + 1.2)) * occ;
   }
-  Lo += l3(emis);
+  Lo += l3(emis);${full ? ' if (hollow > .5) { Lo = l3(emis); }' : ''}
   let z = dot(wp - cam, normalize(gl(18).xyz)); let fz = log(max(z, .3) / .3) / log(150.); let fg = textureSampleLevel(fog, Fs, vec3f(frag.xy / g7.xy, fz), 0.);
   let hz = gl(20).w * smoothstep(9., 32., z); // out in the Hollow, what is far off takes no more of the fog than the painted wall behind it does (FINAL in renderer.js), or it stands out like a cut-out
   let o = min(vec3f(Lo) * mix(fg.a, 1., .35 * hz) + fg.rgb * (1. - .6 * hz), vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js
