@@ -314,6 +314,9 @@ export class Game {
     if (f < 1) return; this.lg = w.deck = null; const o = w.doors.get(doorsOf(g.to)[0].key); if (o && o.target < .5) { w.toggle(o); this.audio.door(o.p) } const q = g.to.id.split(',').map(Number); this.ui.say(`Deck ${g.to.cy}. ${cap(sectionName(q[0], q[1], q[2]))}.`, 5); this.store()
   }
   // ---- transfer plates: anywhere it has already been, or somewhere it picks itself
+  arm(k) { // for the test page: this one in his hand, in place of the one of its size
+    const s = this.save, A = this.arms, r = s.mag[k] === undefined && this.pack.rival(k); A.next = undefined; if (r) { A.lose(r); delete s.inv['r_' + r] } if (s.mag[k] === undefined) A.gain(k); else A.put(k); this.magazines()
+  }
   magazines() { // for the test page: every gun he has is full, with four more for it. Hands back how many guns that were
     const s = this.save, L = this.arms.owned().filter(k => !GUNS[k].melee); for (const k of L) { s.mag[k] = Math.max(s.mag[k], this.arms.cap(k)); s.inv['r_' + k] = Math.max(s.inv['r_' + k] || 0, GUNS[k].mag * 4) } this.arms.hud(); this.store(); return L.length
   }
