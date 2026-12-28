@@ -94,7 +94,7 @@ export class Parts {
       bt = t; best = { k, d, t } } continue } if (F[k] === M.SIGN && (d.room.type === 'lift' || d.room.type === 'tram' || !this.isLit(d, k))) continue; let t0 = 0, t1 = bt; for (let a = 0; a < 3 && t0 <= t1; a++) { const i = 1 / (v[a] || 1e-9); let u = (F[k + 5 + a] - fat - o[a]) * i, w = (F[k + 8 + a] + fat - o[a]) * i; if (u > w) [u, w] = [w, u]; if (u > t0) t0 = u; if (w < t1) t1 = w } if (t0 <= t1 && t0 < bt) { bt = t0; best = { k, d, t: t0 } } } } return best
   }
   hoop(d, k, o, v, max) { // a thin ring is hit only where it is: how far along the line, or max
-    const F = d.frag, [g, , n0] = this.meshOf(d, k), P = g.attributes.position.array; let best = max; for (let n = F[k + 3] - n0; n < F[k + 4] - n0; n++) { const q = [P[n * 3] - o[0], P[n * 3 + 1] - o[1], P[n * 3 + 2] - o[2]], t = q[0] * v[0] + q[1] * v[1] + q[2] * v[2]; if (t > 0 && t < best && q[0] ** 2 + q[1] ** 2 + q[2] ** 2 - t * t < .0036) best = t } return best
+    const F = d.frag, [g, , n0] = this.meshOf(d, k), P = g.attributes.position.array; let best = max; for (let n = F[k + 3] - n0; n < F[k + 4] - n0; n++) { const q = [P[n * 3] - o[0], P[n * 3 + 1] - o[1], P[n * 3 + 2] - o[2]], t = q[0] * v[0] + q[1] * v[1] + q[2] * v[2]; if (t > 0 && t < best && q[0] ** 2 + q[1] ** 2 + q[2] ** 2 - t * t < .01) best = t } return best
   }
   hit(e, v, max, fat) {
     const g = this.game, h = this.aim(e, v, max, fat); if (!h) return null; let face = null; if (h.d.frag[h.k] === M.SCREEN) { face = g.impacts.find(e, v, h.t + .4); if (face?.l !== M.SCREEN) { if (fat < .05) return null; face = null } } // a bullet beside the glass is a bullet in the frame
@@ -103,6 +103,11 @@ export class Parts {
     const L = this.broken[d.id] ||= [], boxes = []; for (const q of F[k] === M.SIGN ? this.board(d, k) : F[k] === M.LAMP || l === M.GLOW ? this.group(d, k) : [k]) { this.blank(d, q, boxes); if (L.length < 60) L.push([F[q], ...[0, 1, 2].map(i => +((F[q + 5 + i] + F[q + 8 + i]) / 2).toFixed(3))]) } this.sweep(d, boxes); const ids = Object.keys(this.broken); if (ids.length > 160) delete this.broken[ids[0]]
     if (l === M.GLOW) { this.burst('glass', d, p, v, 5 + size * 30 | 0, size); g.audio.smash(p, size > .15) } else if (l === M.CERAMIC) { this.burst('pale', d, p, v, 5 + size * 26 | 0, size); g.audio.smash(p, size > .2) } else { if (l === M.SIGN || F[k] === HOOP) this.burst('glass', d, at, v, 9, .12); if (!face) this.burst('dark', d, (l === M.LAMP || l === M.SIGN) && size > .5 ? at : p, v, 7 + size * 8 | 0, Math.min(.4, size)); if (lit) { this.burst('spark', d, at, v, 14, .1); g.audio.pop(p) } else g.audio.smash(p, true) }
     if (face) g.shards.screen(face, v, fat > .05); if (l === M.SCREEN) this.dead(d, p); if (l === M.LAMP) this.nudge(at, .8, .5, ['swing']); if (lit && l === M.LAMP && size > .08 && !g.save.felt.smash) { g.save.felt.smash = 1; g.ui.say('It goes out with a bang. A little more dark, and you made it.', 6) } return { loud: 11 }
+  }
+  // A bullet in the padding of a lit pod: the light round it hangs on wires behind there, and four times in ten that is the end of it
+  wires(h, v) {
+    const d = h.d, F = d?.frag; if (!F) return; const p = h.p.map((x, i) => x - d.org[i]); for (let k = 0; k < F.length; k += W) { if (F[k] !== HOOP || d.gone.has(k)) continue; const s = [0, 1, 2].map(i => F[k + 8 + i] - F[k + 5 + i]), thin = s[0] < s[2] ? 0 : 2; if (![0, 1, 2].every(i => p[i] > F[k + 5 + i] - (i === thin ? .5 : 0) && p[i] < F[k + 8 + i] + (i === thin ? .5 : 0))) continue
+      if (Math.random() < .4) { const [g, , n0] = this.meshOf(d, k), P = g.attributes.position.array, n = (F[k + 3] - n0) * 3; this.hit([0, 1, 2].map(i => P[n + i] + d.org[i] - v[i] * .1), v, .3, .02) } return }
   }
   dead(d, p) { for (const u of d.uses) if (u.t === 'terminal' && Math.hypot(...u.w.map((q, i) => q - p[i])) < 1) u.off = u.shot = 1 }
   board(d, k) { // all the lines of one sign go out together

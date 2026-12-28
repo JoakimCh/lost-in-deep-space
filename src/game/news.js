@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [285, 'Pod lights', 'The ring of light inside a lit pod is easier to hit, and a shot into the padding can put it out too. The submachine gun is down to 700 a minute'],
   [284, 'Change guns while testing', 'Settings, Test, Help: a button for each gun and the crowbar puts it in his hand, with full magazines'],
   [283, 'Slower guns', 'The submachine gun fires 800 a minute, the machine pistol 950'],
   [282, 'New magazines', 'Settings, Test, Help: fills every gun he has and gives four magazines more for each'],

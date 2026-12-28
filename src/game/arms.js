@@ -107,7 +107,7 @@ export class Arms {
   }
   lands(e, d, wall, n, k = this.cur) { // no creature in the way: the wall, or what stands in front of it
     const g = this.game, h = g.impacts.find(e, d, Math.min(40, wall + 1.6)), v = h && h.g.attributes.mat.array[h.i * 4 + 3]; if (!h) { const r = g.w.rooms.get(g.w.cur?.id); if (n && r?.room.port) g.shards.hull(e.map((q, i) => q + d[i] * wall), typeof n[0] === 'number' ? n : [0, 0, 1], r); return null }
-    if (h.k === 6 || h.l === M.WATER && v >= 132 || h.l === M.CERAMIC && v === 6) { g.shards.other(h, d); return null } h.tank = g.react.bottled(h, d, k); g.impacts.arrive(e, d, h); g.react.hit(h, d); g.wicks.snuff(h.p, .3); return h
+    if (h.k === 6 || h.l === M.WATER && v >= 132 || h.l === M.CERAMIC && v === 6) { g.shards.other(h, d); return null } h.tank = g.react.bottled(h, d, k); g.impacts.arrive(e, d, h); g.react.hit(h, d); g.parts.wires(h, d); g.wicks.snuff(h.p, .3); return h
   }
   // On through whatever it came out of (game/react.js): a door, a crate, a cupboard, and whoever stands behind it
   beyond(h, d, k, power, depth = 0) {
