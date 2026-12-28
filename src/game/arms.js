@@ -128,7 +128,7 @@ export class Arms {
     { const b = g.robots.struck(e, d, Math.min(1.9, wall + .2), .06); if (b) { this.kick = 1; g.shake = Math.max(g.shake, .1); return g.robots.hit(b.b, d, at(b.t), .7) } }
     if (g.railarms.struck(e, d, 1.9)) { this.kick = 1; A.clang(at(1), 1.6, .5); return g.ui.say('It snatches itself up under the ceiling and goes to the far end of its rail.', 5) }
     if (g.balls.struck(e, d, Math.min(G.melee, wall + .2), true)) { this.kick = 1; return }
-    const l = g.shards.aim(e, d, G.melee), hit = g.panes.strike(e, d, G.melee, wall) || l && g.shards.lid(l, d) || g.parts.hit(e, d, Math.min(G.melee, wall + .15), .07) || g.parts.touch(e, d, G.melee); if (!hit) return; this.kick = 1; g.shake = Math.max(g.shake, .08); g.brood.hear(P, hit.loud); g.weavers.hear(P, hit.loud); g.insects.scare(at(1), 2.5); for (const r of g.fauna.rats.list) if (r.st !== 'flee') { r.st = 'flee'; r.tg = r.home }
+    const l = g.shards.aim(e, d, G.melee), hit = g.panes.strike(e, d, G.melee, wall) || l && g.shards.lid(Object.assign(l, { bar: 1 }), d) || g.parts.hit(e, d, Math.min(G.melee, wall + .15), .07) || g.parts.touch(e, d, G.melee); if (!hit) return; this.kick = 1; g.shake = Math.max(g.shake, .08); g.brood.hear(P, hit.loud); g.weavers.hear(P, hit.loud); g.insects.scare(at(1), 2.5); for (const r of g.fauna.rats.list) if (r.st !== 'flee') { r.st = 'flee'; r.tg = r.home }
   }
   // The blow comes out of the wrist: the hand cocks back, snaps over and follows through, while the elbow stays about where it was and the forearm only follows
   sunk(pts, c) { // how far the deepest of these places (seen from the eye) is inside what stands there: colliders for doors and such, and what is really drawn

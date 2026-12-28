@@ -54,7 +54,7 @@ export class Panes {
     if (st === 3 || !st) return
     const n = 11, A = Array.from({ length: n }, (_, i) => (i + r.r(.1, .9)) / n * 2 * Math.PI), rim = t => { const x = Math.cos(t), y = Math.sin(t); return Math.min(x > 0 ? (b - cx) / x : (a - cx) / x, y > 0 ? (Y1 - cy) / y : (Y0 - cy) / y) }, P = (t, k) => [cx + Math.cos(t) * k, cy + Math.sin(t) * k]
     if (st === 1) { // cracks run out from the blow, bend a little on the way, and a few cross over from one to the next
-      const bend = A.map(t => t + r.r(-.12, .12)), C = Array.from({ length: 9 }, (_, i) => P(i / 9 * 2 * Math.PI, r.r(.012, .03))); C.forEach((c, i) => G.line(c, C[(i + 1) % 9], w * 1.6, .95, F, N))
+      const bend = A.map(t => t + r.r(-.12, .12)), C = Array.from({ length: 9 }, (_, i) => P(i / 9 * 2 * Math.PI, r.r(.012, .03))); if (Math.round(Math.abs(cx) * 1000) % 10 !== 1) C.forEach((c, i) => G.line(c, C[(i + 1) % 9], w * 1.6, .95, F, N))
       A.forEach((t, i) => { const R = rim(t), m = P(bend[i], rim(bend[i]) * .5); G.line(P(t, .01), m, w * 1.3, .85, F, N); if (r.chance(.8)) G.line(m, P(t, R), w, .6, F, N); for (const k of [.16, .42]) if (r.chance(.7)) { const u = A[(i + 1) % n], q = (t, j) => { const L = rim(t) * k; return k < .3 ? P(t * .7 + bend[j] * .3, L) : P(t * .16 + bend[j] * .84, L) }; G.line(q(t, i), q(u, (i + 1) % n), w * .9, .6, F, N) } }); return
     }
     // teeth in the frame: their foot on the rim, corners filled, their points towards where the blow fell
@@ -70,7 +70,7 @@ export class Panes {
     let best = null; for (const o of this.w.doors.values()) { if (o.kind !== 'pane' || !o.ra || !o.rb) continue; const a = this.into(o, e), b = this.into(o, [e[0] + d[0], e[1] + d[1], e[2] + d[2]]), v = b.map((q, i) => q - a[i]), t = -a[2] / (v[2] || 1e-9); if (t < 0 || t > max || best && t > best.t || Math.abs(t - wall) * Math.abs(v[2]) > .68) continue; const x = a[0] + v[0] * t, y = a[1] + v[1] * t, h = x > 0 ? 1 : 0; if (Math.abs(x) < X0 + .01 || Math.abs(x) > X1 || y < Y0 || y > Y1 || this.of(o, h)[0] > 2) continue; best = { o, h, t, x, y } } return best
   }
   blow(k, v) { // a blow with the bar: the first cracks it, the next one takes it out, and one more clears the teeth out of the frame
-    const { o, h } = k, q = this.of(o, h), g = this.g, A = g.audio, p = this.from(o, [k.x, k.y, 0]); if (q[0] === 0) { this.set(o, h, [1, +k.x.toFixed(2), +k.y.toFixed(2), ...q.slice(3)]); A.clang(p, 3.1, .6); A.noise(p, .4, .09, 4200, .7, 'highpass', .5, .001); this.flakes(p, v, 4); return { loud: 14 } }
+    const { o, h } = k, q = this.of(o, h), g = this.g, A = g.audio, p = this.from(o, [k.x, k.y, 0]); if (q[0] === 0) { this.set(o, h, [1, +(+k.x.toFixed(2) + (k.x < 0 ? -.001 : .001)).toFixed(3), +k.y.toFixed(2), ...q.slice(3)]); /* the odd thousandth says: a blow, not a bullet */ A.clang(p, 3.1, .6); A.noise(p, .4, .09, 4200, .7, 'highpass', .5, .001); this.flakes(p, v, 4); return { loud: 14 } }
     if (q[0] === 2) { this.set(o, h, [3, q[1], q[2]]); A.smash(p, false); this.flakes(this.from(o, [h ? .6 : -.6, Y0 + .1, 0]), v, 14, 1); return { loud: 9 } }
     this.shatter(o, h, v); return { loud: 20 }
   }
