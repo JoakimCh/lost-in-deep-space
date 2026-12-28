@@ -63,6 +63,13 @@ export class Shards {
     this.S[q.key] = [2]; this.trim(); this.shape(q); A.shatter(w); for (let i = 0; i < 4; i++) g.parts.burst('glass', d, [w[0] + (Math.random() - .5) * .5, w[1] + (Math.random() - .5) * 1.1, w[2] + (Math.random() - .5) * .3], v, 9, .3); g.uproar = Math.max(g.uproar || 0, .8); g.shake = Math.max(g.shake, .12); g.tally('panes'); if (!g.save.felt.lid) { g.save.felt.lid = 1; g.ui.say('It was made to keep the cold in, and it takes longer to stop falling than you would think.', 7) } return { loud: 20 }
   }
   trim() { const k = Object.keys(this.S); if (k.length > 200) delete this.S[k[0]] }
+  // An open lid has a box round it, or he would walk through it. Bullets take no notice of that box: only of the glass and the rim, which are drawn. Hands back how to put them up again
+  aside() {
+    const up = []; for (const id of new Set([this.w.cur?.id, ...this.w.visible])) { const d = this.w.rooms.get(id); if (!d) continue; const C = d.colliders; for (const q of this.lids(d)) {
+      if (q.box === undefined) { q.box = -1; const P = this.whole(q).P, n = P.length / 3; let x = 0, z = 0; for (let i = 0; i < n; i++) { x += P[i * 3] / n; z += P[i * 3 + 2] / n } let near = .6; for (let i = 0; i < C.length; i += 6) { if (Math.abs(C[i + 4] - C[i + 1] - 2) > .02 || Math.abs(C[i + 1] - .3) > .02) continue; const l = Math.hypot((C[i] + C[i + 3]) / 2 - x, (C[i + 2] + C[i + 5]) / 2 - z); if (l < near) { near = l; q.box = i } } } // the box is 2 m high and starts .3 above the deck (ship/pods.js)
+      if (q.box < 0) continue; const b = C.slice(q.box, q.box + 6); C.fill(-99, q.box, q.box + 6); if (d.around) d.around.of = null; up.push([d, q.box, b]) } }
+    return () => { for (const [d, i, b] of up.reverse()) { d.colliders.set(b, i); if (d.around) d.around.of = null } }
+  }
   shot(e, v, max) { for (let i = 0; i < 3; i++) { const h = this.aim(e, v, max); if (!h) return; const again = this.S[h.q.key]; this.lid(h, v); if (!again) return } } // the bullet goes on through whatever it met
   // Everything else that is glass. h: what Impacts.find found, or nothing at all (then it is a pane in the hull, which has only the dark behind it)
   other(h, v, bar) {

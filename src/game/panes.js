@@ -80,7 +80,7 @@ export class Panes {
   }
   flakes(p, v, n, s = .1) { const d = this.w.rooms.get(this.w.cur?.id); if (d) this.g.parts.burst('glass', d, p, v, n, s) }
   shot(e, d) { // a bullet goes through: the first leaves a hole and cracks, the second takes the pane out. Hands back how to put up again what still stands
-    const up = []; for (let i = 0; i < 4; i++) { const [wall] = this.w.ray(e, d, 40), k = this.meets(e, d, 40, wall); if (!k) break; const q = this.of(k.o, k.h); if (q[0] > 1) break; if (q[0]) this.shatter(k.o, k.h, d); else { this.set(k.o, k.h, [1, +k.x.toFixed(2), +k.y.toFixed(2), ...q.slice(3)]); const p = this.from(k.o, [k.x, k.y, 0]); this.g.audio.smash(p, false); this.flakes(p, d, 5); this.solid(k.o, k.h, false); up.push(k) } } return () => { for (const k of up) this.solid(k.o, k.h, true) }
+    const lids = this.g.shards.aside(), up = []; for (let i = 0; i < 4; i++) { const [wall] = this.w.ray(e, d, 40), k = this.meets(e, d, 40, wall); if (!k) break; const q = this.of(k.o, k.h); if (q[0] > 1) break; if (q[0]) this.shatter(k.o, k.h, d); else { this.set(k.o, k.h, [1, +k.x.toFixed(2), +k.y.toFixed(2), ...q.slice(3)]); const p = this.from(k.o, [k.x, k.y, 0]); this.g.audio.smash(p, false); this.flakes(p, d, 5); this.solid(k.o, k.h, false); up.push(k) } } return () => { lids(); for (const k of up) this.solid(k.o, k.h, true) }
   }
   strike(e, d, max, wall) { const k = this.meets(e, d, max, wall); return k && this.blow(k, d) }
   // ---- climbing through, and wiping it with a sleeve

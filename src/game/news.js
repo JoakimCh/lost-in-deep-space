@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [281, 'Through the lid', 'A bullet goes through the glass of an open pod lid and hits what is behind it. Before, it stopped in the air'],
   [280, 'Screens take a bullet', 'The first shot leaves a hole in a computer or wall screen, and now and then cracks it at once. The next one cracks it all over. It stays that way'],
   [280, 'More room to shoot on an upright phone', 'The walking thumb has a lower area, and lower still with a weapon out. Settings, Controls: change its height and width yourself, one set for upright and one for the phone on its side'],
   [279, 'Steady hands', 'Drink, withdrawal, no sleep, illness, wounds, cold and walking all make shots go wider, and it adds up. Crouching helps, aiming helps more, both together are best'],
