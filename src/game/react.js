@@ -84,12 +84,12 @@ export class React {
   gone(d, o) { if (o.r) g0(d.mesh.geometry.index, ...o.r) }
   load(d) { const L = this.g.save.low?.[d.id]; if (L) for (const i in L) if (L[i] === -1 && d.holds?.[i]) this.gone(d, d.holds[i]) }
   burn(dt) { // jets that burn, and the light of a blast. Lamps are put in every picture, like the muzzle flash
-    const g = this.g, R = g.R, B = 1e5, light = (p, c, i, r) => this.lit.push({ p, c, i, r, k: 99, lo: [-B, -B, -B], hi: [B, B, B] }); this.lit = []
+    const g = this.g, R = g.R, B = 1e5, light = (p, c, i, r, brief) => this.lit.push({ p, c, i, r, brief, k: 99, lo: [-B, -B, -B], hi: [B, B, B] }); this.lit = []
     this.jets = this.jets.filter(q => this.w.rooms.get(q.d.id) === q.d && q.line.left > 0); for (const q of this.jets) { const f = Math.min(1, 1.25 * q.line.left / q.line.all) ** .7; let first = true; for (const k of q.holes) { const n = k.n
       if (!k.lit) { if ((k.c -= dt) < 0 && k.h !== g.steam.at) { k.c = .07; g.impacts.puff(at(k.p, n, .08), n, [.5, .52, .54], 1, .8 * f) } continue }
       k.h.thin = .2; if ((k.c -= dt) < 0) { k.c = (R.t.low ? .035 : .018) * Math.min(3, q.holes.length); const v = 4.2 * f; g.impacts.flame(k.p, [n[0] * v + r() * .35, n[1] * v + .5 + r() * .3, n[2] * v + r() * .35], .06 + .03 * Math.random(), (.2 + Math.random() * .16) * (.4 + .6 * f)); if (Math.random() < .12) g.impacts.puff(at(k.p, n, .9 * f), [0, 1, 0], [.09, .085, .08], 1, .8) } if (first && (q.s = (q.s || 0) - dt) < 0) { q.s = .4; g.audio.noise(k.p, .3 * f, .8, 420, .5, 'lowpass', .5, .1, 300) }
       if (first) light(at(k.p, n, .55 * f), [1, .52, .16], (2.6 + Math.sin(R.time * 31) * .4 + Math.sin(R.time * 47) * .3) * f, 9); first = false; const P = g.pl.p, v = [P[0] - k.p[0], P[1] + g.pl.h * .7 - k.p[1], P[2] - k.p[2]], a = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; if (a > 0 && a < 1.5 * f && Math.hypot(...v.map((x, i) => x - n[i] * a)) < .45 && (q.b = (q.b || 0) - dt) < 0) { q.b = .4; g.hurt(7, k.p, 'blast') } } }
-    this.lamps = this.lamps.filter(q => (q.t += dt) < 1.1); for (const q of this.lamps) light(q.p, q.c || [1, .6, .26], (q.i || 38) * Math.max(0, 1 - q.t / 1.1) ** 4, 18)
+    this.lamps = this.lamps.filter(q => (q.t += dt) < 1.1); for (const q of this.lamps) light(q.p, q.c || [1, .6, .26], (q.i || 38) * Math.max(0, 1 - q.t / 1.1) ** 4, 18, 1)
   }
   light() { if (this.lit.length) { this.g.R.extra(...this.lit); if (!this.jets.length && !this.lamps.length) this.lit = [] } } // called by arms.js, once the lamps of this picture are known
   once(k, s) { const f = this.g.save.felt; if (!f['hit_' + k]) { f['hit_' + k] = 1; this.g.ui.say(s, 5) } }

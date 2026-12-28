@@ -13,6 +13,12 @@ struct P { a: vec4u, b: vec4u };  // 3x4 half floats, tag, count
 fn pi(c: vec3i) -> i32 { let n = vec3i(96, 24, 96); let w = ((c % n) + n) % n; return (w.z * 24 + w.y) * 96 + w.x; }
 fn dec(p: P) -> mat3x4f { return mat3x4f(vec4f(unpack2x16float(p.a.x), unpack2x16float(p.a.y)), vec4f(unpack2x16float(p.a.z), unpack2x16float(p.a.w)), vec4f(unpack2x16float(p.b.x), unpack2x16float(p.b.y))); }
 fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return ((bitcast<u32>(a.x) * 73856093u) ^ (bitcast<u32>(a.y) * 19349663u) ^ (bitcast<u32>(a.z) * 83492791u)) | 1u; }
+// a lamp's box reaches half a metre past its room, for the doorways: from out there, is it the wall or an opening that lies on the way to the lamp?
+fn walled(p: vec3f, d: vec3f, lo: vec2f, hi: vec2f) -> bool {
+  let e = max(lo + .5 - p.xz, vec2f(0.)) - max(p.xz - hi + .5, vec2f(0.)); if (all(abs(e) < vec2f(.01))) { return false; }
+  let k = abs(e) / max(abs(d.xz), vec2f(1e-4)); let x = k.x > k.y; let q = p + d * min(max(k.x, k.y), 1.); let s = select(vec3f(0., 0., .125), vec3f(.125, 0., 0.), x);
+  return textureLoad(vox, voxI(q - s), 0).a > .5 || textureLoad(vox, voxI(q + s), 0).a > .5;
+}
 @compute @workgroup_size(4, 4, 2) fn main(@builtin(global_invocation_id) gid: vec3u) {
   let wmin = gl(5).xyz; let c0 = vec3i(floor(wmin * 2. + .5)); let cell = c0 + vec3i(i32(gid.x), i32(gid.y), i32(gid.z * U.y + U.x)); let idx = pi(cell); let n = vec3i(96, 24, 96); let tx = ((cell % n) + n) % n;
   let org = (vec3f(cell) + .5) * .5; var st = S[idx]; let tg = tag(cell); var prev = dec(st); var cnt = f32(st.b.w); if (st.b.z != tg) { prev = mat3x4f(); cnt = 0.; }
@@ -31,7 +37,7 @@ fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return 
     let p = org + d * t;
     if (hit) {
       let ps = p + nn * .3; let q = dec(S[pi(vec3i(floor(ps * 2.)))]); var E = max(vec3f(dot(q[0], vec4f(1., nn * 2.)), dot(q[1], vec4f(1., nn * 2.)), dot(q[2], vec4f(1., nn * 2.))), vec3f(0.));
-      for (var i = 0; i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
+      for (var i = i32(U.w); i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr || walled(p, dl, lo.xz, hi.xz)) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
       let fp = gl(1); if (fp.w > 0.) { let fd = gl(2); let dl = fp.xyz - p; let d2 = dot(dl, dl); let l = dl * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { E += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 2.2 + .4 * (1. - x)) * max(dot(nn, l), 0.) / (d2 + .35) * .5; } }
       L = min(v.rgb, vec3f(.85)) * E;
     } else { ${BEYOND('p')} L = sky * (.55 + .6 * d.y); }
@@ -119,10 +125,11 @@ export class LightField {
     const md = (v, m) => ((v % m) + m) % m, seg = a => { const out = []; let p = b[a]; while (p < b[a + 3]) { const t = md(p, NV[a]), l = Math.min(b[a + 3] - p, NV[a] - t); out.push([p - b[a], t, l]); p += l } return out }
     for (const x of seg(0)) for (const y of seg(1)) for (const z of seg(2)) this.device.queue.writeTexture({ texture: this.vox, origin: [x[1], y[1], z[1]] }, data, { offset: ((z[0] * n[1] + y[0]) * n[0] + x[0]) * 4, bytesPerRow: n[0] * 4, rowsPerImage: n[1] }, [x[2], y[2], z[2]])
   }
+  // `brief`: how many lights at the front of the list last only a moment (a shot, a blast). What bounces is averaged over many pictures, so they would pile up in there and leave the room glowing for seconds
   update(enc) {
     const S = this.q.slices, k = Math.min(8, this.warm > 0 ? this.q.warm : 1); if (this.warm > 0) this.warm--
     for (let i = 0; i < k; i++) { // interleaved z-slices
-      const s = (this.slice * 7) % S; this.device.queue.writeBuffer(this.ubs[i], 0, new Uint32Array([s, S, Math.floor(this.slice / S) * 1 + s * 0, 0])); this.slice++
+      const s = (this.slice * 7) % S; this.device.queue.writeBuffer(this.ubs[i], 0, new Uint32Array([s, S, Math.floor(this.slice / S), this.brief || 0])); this.slice++
       this.gi.go(enc, this.gb[i], NP[0] / 4, NP[1] / 4, Math.ceil(NP[2] / S / 2))
     }
     this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8)); this.frame++

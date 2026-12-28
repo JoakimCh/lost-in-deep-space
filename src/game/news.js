@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [289, 'No glow through walls', 'A lamp in the corridor lit the floor and the desk on the other side of the wall, and that shone back up on the wall beside the computer'],
+  [289, 'Dark right after the last shot', 'Rapid fire in a dark room left it glowing for several seconds'],
   [288, 'Glass stays dark in the dark', 'Broken pod lids near a wall lit up from the lamp in the corridor behind it'],
   [287, 'No light through the wall', 'With all lamps out, the backs of pods and vent frames still caught light from the room behind the wall'],
   [286, 'Every shot lights the room', 'Some shots lit nothing: close to a wall, or with no lamp in view. Rapid fire flickers now, no two flashes are alike'],

@@ -168,7 +168,7 @@ export class Arms {
     }
     if (G?.melee && this.swing !== undefined) { const t = this.swing += dt; const B = BLOWS[this.blow].t; if (t > B[1] - .01 && !this.struck) { this.struck = true; this.strike() } if (t > B[2]) this.swing = undefined }
     if (G?.melee) this.wield(dt, c)
-    this.game.react.light(); if (this.flash > 0 && G?.muzzle) { const p = c.position, d = this.pl.dir(), B = 1e5, e = [p.x + R.O[0], p.y, p.z + R.O[2]], f = Math.max(.05, Math.min(.7, this.w.ray(e, d, 1.1)[0] - .3)) /* never inside the wall he stands at */; R.extra({ p: [e[0] + d[0] * f, e[1] + d[1] * f - .05, e[2] + d[2] * f], c: [1, .68, .34], i: this.glow, r: 16, k: 99, lo: [-B, -B, -B], hi: [B, B, B] }) }
+    this.game.react.light(); if (this.flash > 0 && G?.muzzle) { const p = c.position, d = this.pl.dir(), B = 1e5, e = [p.x + R.O[0], p.y, p.z + R.O[2]], f = Math.max(.05, Math.min(.7, this.w.ray(e, d, 1.1)[0] - .3)) /* never inside the wall he stands at */; R.extra({ p: [e[0] + d[0] * f, e[1] + d[1] * f - .05, e[2] + d[2] * f], c: [1, .68, .34], i: this.glow, r: 16, k: 99, brief: 1, lo: [-B, -B, -B], hi: [B, B, B] }) }
     this.brass.update(dt); for (const m of this.puffs) if (m.visible) { m.t -= dt; if (m.t <= 0) m.visible = false; else { const q = 1 - m.t / m.t0; m.position.set(m.at[0] - R.O[0], m.at[1] - q * q * .1, m.at[2] - R.O[2]); m.scale.setScalar((m.t0 > .2 ? .05 : .02) + q * (m.t0 > .2 ? .13 : .06)) } }
   }
 }
