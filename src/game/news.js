@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [279, 'Steady hands', 'Drink, withdrawal, no sleep, illness, wounds, cold and walking all make shots go wider, and it adds up. Crouching helps, aiming helps more, both together are best'],
   [278, 'The crowbar leaves its own marks', 'A scrape in metal, a shallow dent in wood, tile and plaster, cracks in glass. Never a bullet hole'],
   [277, 'What he carries has a weight', 'The bag shows it: over 14 kilos he walks slower, over 22 nothing more goes in. Everything can be put down from the bag, lies where he left it and can be taken again'],
   [277, 'Two guns and a crowbar', 'One pistol and one bigger gun. Taking another of the same size leaves the old one there, with the rounds that are in it'],
