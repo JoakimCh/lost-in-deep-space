@@ -1,6 +1,12 @@
 import { ICON } from './ui.js'
 // Where a thumb takes hold of the walking stick: only low on the left, about as far up as a thumb rests. Everywhere else a swipe turns the camera. It counts where the touch began, so either may leave its area
-export const walks = (x, y, W = innerWidth, H = innerHeight) => x < W * .42 && y > H - Math.min(H * .62, Math.max(240, H * .34))
+// Upright it is low, and lower still with a weapon out, so that there is room above it for the finger that fires
+// zone: { h, gun, w } = how high, how high with a weapon out, how wide, as shares of the screen. What was changed in the menu (Settings, Controls) is kept for each way of holding it
+const KEEP = 'erebos.stick', kept = () => { try { return JSON.parse(localStorage.getItem(KEEP)) || {} } catch { return {} } }; let own = kept()
+const way = (W, H) => H > W ? 'up' : 'side', usual = (W, H) => { const s = Math.min(.62, Math.max(240 / H, .34)); return H > W ? { h: Math.max(195 / H, .27), gun: Math.max(160 / H, .21), w: .42 } : { h: s, gun: s, w: .42 } }
+export const zone = (W = innerWidth, H = innerHeight) => ({ ...usual(W, H), ...own[way(W, H)] })
+export const setZone = (q, W = innerWidth, H = innerHeight) => { const k = way(W, H); if (q) own[k] = { ...own[k], ...q }; else delete own[k]; try { localStorage.setItem(KEEP, JSON.stringify(own)) } catch {} } // q: nothing = as it was made
+export const walks = (x, y, armed, W = innerWidth, H = innerHeight) => { const z = zone(W, H); return x < W * z.w && y > H * (1 - (armed ? z.gun : z.h)) }
 export class Input {
   constructor(ui, canvas, pl) {
     this.x = this.y = 0; this.run = false; this.keys = {}; this.ev = {}; this.enabled = false; this.sens = 1; const look = (dx, dy, k) => { if (!this.enabled) return; if (pl.fine) k *= pl.fine; pl.yaw -= dx * k; pl.pitch = Math.max(-1.52, Math.min(1.52, pl.pitch - dy * k)) }; const fire = n => this.enabled && this.ev[n]?.()
@@ -11,7 +17,7 @@ export class Input {
       const L = ui.look, nub = ui.nub, T = new Map(); this.tm = null
       // The first finger outside the stick turns the camera. With a weapon out, one more finger there fires for as long as it is down
       const has = k => [...T.values()].some(t => t[k]), shots = () => hold(has('shot') ? 2 : false); let steer = 0 // steer: the camera is turned from the weapon button
-      L.addEventListener('pointerdown', e => { L.setPointerCapture(e.pointerId); const left = !has('left') && walks(e.clientX, e.clientY), shot = !left && (steer || has('look')) && !!this.armed?.(); T.set(e.pointerId, { left, shot, look: !left && !shot, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), m: 0 }); if (shot) { shots(); try { localStorage.setItem('erebos.fired', 1) } catch {} } if (left) { nub.style.display = 'block'; nub.style.left = e.clientX + 'px'; nub.style.top = e.clientY + 'px'; nub.firstChild.style.transform = '' } })
+      L.addEventListener('pointerdown', e => { L.setPointerCapture(e.pointerId); const left = !has('left') && walks(e.clientX, e.clientY, !!this.armed?.()), shot = !left && (steer || has('look')) && !!this.armed?.(); T.set(e.pointerId, { left, shot, look: !left && !shot, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), m: 0 }); if (shot) { shots(); try { localStorage.setItem('erebos.fired', 1) } catch {} } if (left) { nub.style.display = 'block'; nub.style.left = e.clientX + 'px'; nub.style.top = e.clientY + 'px'; nub.firstChild.style.transform = '' } })
       L.addEventListener('pointermove', e => { const t = T.get(e.pointerId); if (!t) return; const dx = e.clientX - t.x, dy = e.clientY - t.y; t.x = e.clientX; t.y = e.clientY; t.m += Math.abs(dx) + Math.abs(dy); if (t.left) { let a = (t.x - t.sx) / 50, b = (t.sy - t.y) / 50; const l = Math.hypot(a, b); this.run = l > 1.45; if (l > 1) { a /= l; b /= l } this.tm = [a, b]; nub.firstChild.style.transform = `translate(${a * 40}px,${-b * 40}px)` } else if (t.look) look(dx, dy, .0052 * this.sens) })
       const up = e => { const t = T.get(e.pointerId); if (!t) return; T.delete(e.pointerId); if (t.left) { this.tm = null; this.run = false; nub.style.display = 'none' } else if (t.shot) shots(); else if (e.type === 'pointerup' && t.m < 8 && performance.now() - t.t < 260) fire('use') }; L.addEventListener('pointerup', up); L.addEventListener('pointercancel', up)
       // f: at the first touch. With a second function the button knows two things: `tap` when it was short, `long` while it is held (true, then false)

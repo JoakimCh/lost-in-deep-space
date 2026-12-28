@@ -283,6 +283,7 @@ export class Game {
     if (u.t === 'pod') return { label: 'Read the pod plate', f: () => { const r = new Rng(hash(u.room.room.seed, u.n, 5)), k = r.f(); A.beep(520); say(`${person(r).toUpperCase()}. ADMITTED YEAR ${r.i(39, 62)}.\n` + (k < .55 ? 'NO SIGNAL.' : k < .85 ? 'SUSPENDED. VITALS FAINT.' : 'RELEASED. YEAR ILLEGIBLE. THE LINING IS STILL WARM.'), 8); if (k >= .85) s.hints++ } }
     if (u.t === 'tally') return { label: 'Tally marks', f: () => { const n = 30 + hash(u.room.room.seed, 4) % 900; say(`You count ${n} of them. The last ones are ${n % 3 ? 'shaky' : 'fresh. There is still dust from the scratching on the floor'}.`, 7); s.hints++ } }
     if (u.t === 'terminal' && u.dark && !u.off) return { label: 'Switch it on', sub: s.ship.power < 5 ? 'No power' : 'The screen is black', f: () => this.boots.start(u) }
+    if (u.t === 'terminal' && u.shot) return { label: 'A broken screen', f: () => say(['There is a hole where the words were.', 'You press a key. Something inside it ticks, once, and stops.', 'Whatever it wanted to tell somebody, it has stopped.'][u.sid % 3], 5) }
     if (u.t === 'terminal') return u.off ? { label: 'A dark screen', f: () => say(['It is as dark as a window. You wave. Somebody waves back.', 'No power. The glass is clean, as if somebody still dusts it.', 'You press a key out of politeness.'][u.sid % 3], 5) } : { label: s.ship.power < 5 ? 'Dead terminal' : 'Use terminal', f: () => this.terminal(u) }
   }
   condAt() { return COND[this.w.rooms.get(this.w.cur?.id)?.cond] || COND.worn }

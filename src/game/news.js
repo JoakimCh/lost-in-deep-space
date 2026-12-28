@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [280, 'Screens take a bullet', 'The first shot leaves a hole in a computer or wall screen, and now and then cracks it at once. The next one cracks it all over. It stays that way'],
+  [280, 'More room to shoot on an upright phone', 'The walking thumb has a lower area, and lower still with a weapon out. Settings, Controls: change its height and width yourself, one set for upright and one for the phone on its side'],
   [279, 'Steady hands', 'Drink, withdrawal, no sleep, illness, wounds, cold and walking all make shots go wider, and it adds up. Crouching helps, aiming helps more, both together are best'],
   [278, 'The crowbar leaves its own marks', 'A scrape in metal, a shallow dent in wood, tile and plaster, cracks in glass. Never a bullet hole'],
   [277, 'What he carries has a weight', 'The bag shows it: over 14 kilos he walks slower, over 22 nothing more goes in. Everything can be put down from the bag, lies where he left it and can be taken again'],
