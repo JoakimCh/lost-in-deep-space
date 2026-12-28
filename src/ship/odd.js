@@ -112,7 +112,7 @@ export const ODD = {
   phones(k) { // an exchange with nobody at it
     const { c, g, r, W, D, H, T } = k; let n = 0; const mine = r.i(0, 5); k.each(() => {
       g.set(TIMBER, [1.3, .85, .6], { rust: .1, grow: .1 }).slab(-1.3, .85, 0, 1.3, 2.05, .06, .012); g.solid = false; for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) { const x = -.96 + i * .64, y = 1.68 - j * .56, off = r.chance(.24) && j > 0, hot = !off && n === 0 && i === 1 && j === 0; phone(c, x, y, .06, { hot, off }); if (hot) c.use('phone', [x, y, .2]) }
-      g.solid = true; if (n++ % 2 === 0) c.lamp([0, 2.35, .7], [1, .8, .5], 1, 6); text(g, 'EXCHANGE ' + r.i(2, 9), 0, 2.2, .02, .13, [.05, .06, .05], { ink: 2 }); c.surf([.9, .02, .5])
+      g.solid = true; if (n++ % 2 === 0) c.lamp([0, 2.35, .7], [1, .8, .5], 1, 6); text(g, 'EXCHANGE ' + r.i(2, 9), 0, 2.2, .02, .13, [.05, .06, .05], { lamp: 1, ink: 2 }); c.surf([.9, .02, .5])
     }); spotlight(k, W / 2, H - .4, D / 2, [1, .75, .45], 9); if (W >= 7 && D >= 7) switchboard({ c, g, r }, W, D)
   },
   tank(k) { // a column of lit water, and what has grown round it

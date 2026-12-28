@@ -3,7 +3,7 @@ import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, 
 const gfxNumbers = g => { const n = g.numbers(), o = {}; for (const i of DIALS) if (i.live) for (const k in i.of[g.get(i.k)][1]) o[k] = n[k]; o.lamps = n.lamps; return o }
 import { DIALS } from './gfx.js'
 import { Pick } from './pick.js'
-import { LIB, FIELD, BRDF, PLAIN, FULL, BARE, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS } from './lib.js'
+import { LIB, FIELD, BRDF, PLAIN, FULL, BARE, SMALL, SIGHTS, GL_DRAW, G_SIZE, LAMP0, MAX_LAMPS, SLOTS } from './lib.js'
 import { bakeMaterials } from './bake.js'
 import { LightField } from './lightfield.js'
 import { Shade, reach } from './shade.js'
@@ -179,6 +179,7 @@ export class Renderer {
     const rw = Math.max(64, Math.round(w * d * this.scale)), rh = Math.max(64, Math.round(h * d * this.scale)); this.rt.setSize(rw, rh); for (const x of [this.b1, this.b1b]) x.setSize(rw >> 2, rh >> 2); for (const x of [this.b2, this.b2b]) x.setSize(rw >> 4, rh >> 4); this.size = [rw, rh]
     const a = w / h; this.camera.aspect = a; this.camera.fov = a > 1 ? 70 : 84; this.camera.updateProjectionMatrix()
   }
+  extra(...l) { const n = this.lamps.near ?? this.t.lamps; this.lamps.unshift(...l); this.lamps.near = Math.min(SLOTS, n + l.length) } // lights that live for a moment (a shot, a fire) come on top of the places given out: with no lamp in view there were none, and a shot lit nothing
   inView() { // a small glow whose whole reach is outside the picture lights nothing he can see, so it is not drawn. It keeps its place, or the others would change as he turns his head
     const L = this.lamps, n = L.near; if (n === undefined) return; const c = this.camera, F = this.sight ||= new THREE.Frustum(), B = this.ball ||= new THREE.Sphere(); c.updateMatrixWorld(); F.setFromProjectionMatrix(MX.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), c.coordinateSystem)
     const on = [], off = []; for (let i = 0; i < n; i++) { const l = L[i]; let ok = l.show !== false; /* set by collectLamps, which also knows doorways */ if (ok && l.r <= 5) { B.center.set(l.p[0] - this.O[0], l.p[1], l.p[2] - this.O[2]); B.radius = l.r + .1; ok = F.intersectsSphere(B) } (ok ? on : off).push(l) }

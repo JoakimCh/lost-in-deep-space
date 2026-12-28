@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [286, 'Every shot lights the room', 'Some shots lit nothing: close to a wall, or with no lamp in view. Rapid fire flickers now, no two flashes are alike'],
+  [286, 'Glowing digits go dark', 'Clocks with lit numbers, plan boards, room signs, cell numbers and post stations go out when hit, and keep the bullet hole'],
+  [286, 'Shards fall all the way', 'Bits of plates, glass and wood that fly past the edge of a table now land on the floor, and fall again when what they lie on is broken'],
   [285, 'Pod lights', 'The ring of light inside a lit pod is easier to hit, and a shot into the padding can put it out too. The submachine gun is down to 700 a minute'],
   [284, 'Change guns while testing', 'Settings, Test, Help: a button for each gun and the crowbar puts it in his hand, with full magazines'],
   [283, 'Slower guns', 'The submachine gun fires 800 a minute, the machine pistol 950'],

@@ -391,9 +391,9 @@ export const PROPS = {
     g.set(STEEL, [.9, .9, .9], { rust: .4 }).slab(-1.2, .98, 0, 1.2, 2.32, .05, .015); g.set(PANEL, [.08, .1, .09], { rust: 0, grow: .1 }).slab(-1.16, 1.02, .04, 1.16, 2.13, .058, .004); g.solid = false
     for (const [a, b, w, h, col, k] of c.plan.rooms) {
       const x0 = X + a * K, y1 = Y - b * K, x1 = x0 + w * K, y0 = y1 - h * K; g.set(GLOW, css(col), o).slab(x0, y0, .0582, x1, y1, .0595, .0003); g.set(GLOW, line, o); for (const [p, q, s, t] of [[x0, y0, x1, y0], [x0, y1, x1, y1], [x0, y0, x0, y1], [x1, y0, x1, y1]]) g.slab(p - .0015, q - .0015, .058, s + .0015, t + .0015, .061, .0005)
-      if (k >= 0) text(g, String(k + 1), (x0 + x1) / 2, (y0 + y1) / 2, .0612, .058, [.015, .02, .018], { ink: 2, pad: .06 })
+      if (k >= 0) text(g, String(k + 1), (x0 + x1) / 2, (y0 + y1) / 2, .0612, .058, [.015, .02, .018], { lamp: 1, ink: 2, pad: .06 })
     }
-    c.plan.names.forEach(([name, col], i) => { const y = Y - lh * (i + .5), t = String(i + 1).padStart(2, ' ') + ' ' + name; g.set(GLOW, css(col), o).slab(.0, y - lh * .36, .0582, .035, y + lh * .36, .0595, .0003); text(g, t, .05 + t.length * th * .26, y, .0594, th, [.015, .02, .018], { ink: 2, pad: 0 }) })
+    c.plan.names.forEach(([name, col], i) => { const y = Y - lh * (i + .5), t = String(i + 1).padStart(2, ' ') + ' ' + name; g.set(GLOW, css(col), o).slab(.0, y - lh * .36, .0582, .035, y + lh * .36, .0595, .0003); text(g, t, .05 + t.length * th * .26, y, .0594, th, [.015, .02, .018], { lamp: 1, ink: 2, pad: 0 }) })
     const [mx, mz] = c.plan.me; g.set(GLOW, [1, .08, .04], o).cyl([X + mx * K, Y - mz * K, .058], [X + mx * K, Y - mz * K, .0635], .015, .015, 14); g.solid = true; c.use('plan', [0, 1.55, .1])
   },
   pew,

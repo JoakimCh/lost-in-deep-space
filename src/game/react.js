@@ -91,7 +91,7 @@ export class React {
       if (first) light(at(k.p, n, .55 * f), [1, .52, .16], (2.6 + Math.sin(R.time * 31) * .4 + Math.sin(R.time * 47) * .3) * f, 9); first = false; const P = g.pl.p, v = [P[0] - k.p[0], P[1] + g.pl.h * .7 - k.p[1], P[2] - k.p[2]], a = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; if (a > 0 && a < 1.5 * f && Math.hypot(...v.map((x, i) => x - n[i] * a)) < .45 && (q.b = (q.b || 0) - dt) < 0) { q.b = .4; g.hurt(7, k.p, 'blast') } } }
     this.lamps = this.lamps.filter(q => (q.t += dt) < 1.1); for (const q of this.lamps) light(q.p, q.c || [1, .6, .26], (q.i || 38) * Math.max(0, 1 - q.t / 1.1) ** 4, 18)
   }
-  light() { if (this.lit.length) { this.g.R.lamps.unshift(...this.lit); if (!this.jets.length && !this.lamps.length) this.lit = [] } } // called by arms.js, once the lamps of this picture are known
+  light() { if (this.lit.length) { this.g.R.extra(...this.lit); if (!this.jets.length && !this.lamps.length) this.lit = [] } } // called by arms.js, once the lamps of this picture are known
   once(k, s) { const f = this.g.save.felt; if (!f['hit_' + k]) { f['hit_' + k] = 1; this.g.ui.say(s, 5) } }
   near(d, p) { let b = null, l = 1.15; for (const u of d.uses) if (u.t === 'bed' || u.t === 'piano' || u.t === 'organ' || u.t === 'radio' || u.t === 'water') { const w = u.w || at(u.p, d.org, 1), q = Math.hypot(w[0] - p[0], (w[1] - p[1]) * .8, w[2] - p[2]); if (q < l) { l = q; b = u } } return b }
   // Light things that come down slowly
