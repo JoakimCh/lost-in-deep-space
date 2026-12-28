@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [291, 'Darker from the start', 'Dark rooms are darker unless he has moved the slider himself. The old look is at two thirds of Settings, Game, Light in dark rooms'],
   [290, 'Darker rooms', 'Settings, Game, Light in dark rooms: how much he sees where no lamp is lit. All the way down only lamps and the flashlight help'],
   [289, 'No glow through walls', 'A lamp in the corridor lit the floor and the desk on the other side of the wall, and that shone back up on the wall beside the computer'],
   [289, 'Dark right after the last shot', 'Rapid fire in a dark room left it glowing for several seconds'],
