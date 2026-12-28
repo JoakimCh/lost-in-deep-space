@@ -38,8 +38,8 @@ fn walled(p: vec3f, d: vec3f, lo: vec2f, hi: vec2f) -> bool {
     let p = org + d * t;
     if (hit) {
       let ps = p + nn * .3; let q = dec(S[pi(vec3i(floor(ps * 2.)))]); var E = max(vec3f(dot(q[0], vec4f(1., nn * 2.)), dot(q[1], vec4f(1., nn * 2.)), dot(q[2], vec4f(1., nn * 2.))), vec3f(0.)); if (cut) { let w = ps + O; if (all(w > UB.lo.xyz - .3) && all(w < UB.hi.xyz + .3)) { E *= UB.lo.w; } }
-      for (var i = i32(U.w); i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr || walled(p, dl, lo.xz, hi.xz)) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
-      let fp = gl(1); if (fp.w > 0.) { let fd = gl(2); let dl = fp.xyz - p; let d2 = dot(dl, dl); let l = dl * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { E += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 2.2 + .4 * (1. - x)) * max(dot(nn, l), 0.) / (d2 + .35) * .5; } }
+      for (var i = i32(U.w & 255u); i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr || walled(p, dl, lo.xz, hi.xz)) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
+      let fp = gl(1); if (fp.w > 0. && U.w < 256u) { let fd = gl(2); let dl = fp.xyz - p; let d2 = dot(dl, dl); let l = dl * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { E += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 2.2 + .4 * (1. - x)) * max(dot(nn, l), 0.) / (d2 + .35) * .5; } }
       L = min(v.rgb, vec3f(.85)) * E;
     } else { ${BEYOND('p')} L = sky * (.55 + .6 * d.y); }
     L = min(L, vec3f(6.)); acc[0] += L.r * vec4f(1., d); acc[1] += L.g * vec4f(1., d); acc[2] += L.b * vec4f(1., d);
@@ -128,11 +128,12 @@ export class LightField {
   }
   // Lamps in a room went out or came on: left = how much light there is now against before. The average there is thrown away and the room worked out afresh in a few pictures, or it would go dark over seconds
   cut(id, lo, hi, left) { const c = this.cuts.find(c => c.id === id && c.n === undefined); left = Math.min(1, left); if (c) c.left *= left; else this.cuts.push({ id, lo, hi, left }) }
+  // `nobeam`: his flashlight is off or on its way out, and gives nothing to the average
   // `brief`: how many lights at the front of the list last only a moment (a shot, a blast). What bounces is averaged over many pictures, so they would pile up in there and leave the room glowing for seconds
   update(enc) {
     const S = this.q.slices, quick = Math.max(this.q.warm, Math.ceil(S / 8)), k = Math.min(8, this.cuts.length ? quick : this.warm > 0 ? this.q.warm : 1); if (this.warm > 0) this.warm--
     for (let i = 0; i < k; i++) { // interleaved z-slices
-      const s = (this.slice * 7) % S, c = this.cuts[0], b = new ArrayBuffer(48); new Uint32Array(b).set([s, S, Math.floor(this.slice / S), this.brief || 0]); const f = new Float32Array(b); f[7] = -1; if (c) { c.n = (c.n ?? S) - 1; f.set([...c.lo, c.left, ...c.hi], 4); if (!c.n) { this.cuts.shift(); this.warm = Math.max(this.warm, Math.ceil(S * 3 / this.q.warm)) } } /* every layer once */ this.device.queue.writeBuffer(this.ubs[i], 0, b); this.slice++
+      const s = (this.slice * 7) % S, c = this.cuts[0], b = new ArrayBuffer(48); new Uint32Array(b).set([s, S, Math.floor(this.slice / S), (this.brief || 0) + (this.nobeam ? 256 : 0)]); const f = new Float32Array(b); f[7] = -1; if (c) { c.n = (c.n ?? S) - 1; f.set([...c.lo, c.left, ...c.hi], 4); if (!c.n) { this.cuts.shift(); this.warm = Math.max(this.warm, Math.ceil(S * 3 / this.q.warm)) } } /* every layer once */ this.device.queue.writeBuffer(this.ubs[i], 0, b); this.slice++
       this.gi.go(enc, this.gb[i], NP[0] / 4, NP[1] / 4, Math.ceil(NP[2] / S / 2))
     }
     this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8)); this.frame++

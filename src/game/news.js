@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [297, 'Flashlight off means dark', 'In a dark room the light it threw back from walls and floor used to hang there for seconds after you switched it off'],
   [296, 'Darkness comes at once', 'Shoot out the last lamp, or use the light switch, and the room is dark straight away. The light from walls and floors used to linger for seconds'],
   [296, 'A dead television is dark', 'Its light goes out with the screen'],
   [294, 'Shoot out the section plan', 'Each hit puts out the field it lands in, with sparks, and sooner or later a wire goes and the whole board is dead'],

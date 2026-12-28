@@ -13,6 +13,7 @@ const POSE = pose(`fn posep(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -
 const chip = (seed, layer, tint, x, y, z, ex = 2) => { const g = start(seed); g.set(layer, tint, { rust: 0, grow: 0, ex }).slab(-x, -y, -z, x, y, z * .4, 0); g.push().rotY(.7).slab(-x * .6, -y * .9, -z * .3, x * .8, y * .9, z, 0).pop(); return inst(g, []) }
 const LOUD = { iron: 16, glass: 11, wood: 10, stone: 11, soft: 4 }
 const kindOf = l => l <= M.GRATE || l === M.SIGN ? 'iron' : l === M.TILE || l === M.CERAMIC || l === M.EYE ? 'stone' : l === M.LAMP || l === M.GLOW || l === M.SCREEN ? 'glass' : l === M.TIMBER || l === M.BARK || l === M.WALLPAPER ? 'wood' : 'soft'
+const TORCH = 1 // the flashlight's bounced light, on the scale of power(d)
 export class Parts {
   constructor(game) {
     const { R, w } = Object.assign(this, { game, R: game.R, w: game.w }); this.st = new Map(); this.live = new Map(); this.taps = []; this.ray = new THREE.Raycaster()
@@ -175,6 +176,11 @@ export class Parts {
   wake(p, r) { for (const k in this.h) for (const a of this.h[k].list) if (a.rest && Math.abs(a.p[0] - p[0]) < r && Math.abs(a.p[2] - p[2]) < r && Math.abs(a.p[1] - p[1]) < r) { a.rest = 0; a.u = [0, 0, 0]; a.w = 0 } } // what they lay on is gone
   burst(kind, d, p, v, n, spread) {
     if (kind === 'spark') return this.game.impacts.sparks(p, v, n, .8); const h = this.h[kind], [down] = this.w.ray([p[0], p[1] + .02, p[2]], [0, -1, 0], 6), floor = down < 5.9 ? p[1] + .02 - down : d.org[1], r = () => Math.random() * 2 - 1; for (let i = 0; i < n; i++) { if (h.list.length >= h.max) h.list.shift(); const s = kind === 'drop' ? 1.5 : 1.1; h.list.push({ d, p: p.map((q, j) => q + r() * spread * .5), u: [v[0] * s * .6 + r() * s, Math.random() * s + .7, v[2] * s * .6 + r() * s], yaw: r() * 3, ph: r() * 3, w: r() * 14, v: 0, id: 0, s: .55 + Math.random() * .9, t: kind === 'drop' ? .5 + Math.random() * .4 : 90, floor }) }
+  }
+  // His flashlight went out: what it threw back from walls and floor is still in the average, and has to go with it. Not where the room's own lamps give most of the light: nobody sees it there
+  unlit() {
+    const w = this.w, p = this.game.pl.p, far = d => Math.hypot(...[0, 1, 2].map(i => Math.max(d.lo[i] - p[i], 0, p[i] - d.hi[i])))
+    for (const d of [...w.rooms.values()].filter(d => (d.id === w.cur?.id || w.visible.has(d.id)) && far(d) < 12).sort((a, b) => far(a) - far(b)).slice(0, 4)) { const s = this.power(d), left = s / (s + TORCH); if (left < .7) this.R.light.cut(d.id, d.lo, d.hi, left) }
   }
   update(dt) {
     if (this.before?.size) { for (const [d, a] of this.before) { const b = this.power(d); if (this.w.rooms.get(d.id) === d && Math.abs(a - b) > .02 * a) this.R.light.cut(d.id, d.lo, d.hi, b / (a || b)) } this.before.clear() }
