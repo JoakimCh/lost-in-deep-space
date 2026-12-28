@@ -314,6 +314,9 @@ export class Game {
     if (f < 1) return; this.lg = w.deck = null; const o = w.doors.get(doorsOf(g.to)[0].key); if (o && o.target < .5) { w.toggle(o); this.audio.door(o.p) } const q = g.to.id.split(',').map(Number); this.ui.say(`Deck ${g.to.cy}. ${cap(sectionName(q[0], q[1], q[2]))}.`, 5); this.store()
   }
   // ---- transfer plates: anywhere it has already been, or somewhere it picks itself
+  magazines() { // for the test page: every gun he has is full, with four more for it. Hands back how many guns that were
+    const s = this.save, L = this.arms.owned().filter(k => !GUNS[k].melee); for (const k of L) { s.mag[k] = Math.max(s.mag[k], this.arms.cap(k)); s.inv['r_' + k] = Math.max(s.inv['r_' + k] || 0, GUNS[k].mag * 4) } this.arms.hud(); this.store(); return L.length
+  }
   supplies() { for (const k of ['fuse', 'filter', 'gasket', 'coil', 'battery', 'can', 'bottle', 'meds']) this.give(k, 2); for (const k of ['booze', 'seds', 'vits']) this.give(k, 1); for (const k of ['beretta', 'mp7']) if (!this.pack.rival(k)) this.arms.gain(k); this.arms.gain('crowbar'); for (const k of this.arms.owned()) if (!GUNS[k].melee) this.give('r_' + k, 60); this.save.tracker ||= { c: 100, on: 1 }; const s = this.save; Object.assign(s, { food: 100, water: 100, warmth: 90, rest: 100, health: 100, lamp: 100 }); for (const k in s.ship) s.ship[k] = 100 }
   async goto(r, at, how) { // put him in another room, wherever it is
     const { p, yaw } = at || standIn(r), pl = this.pl; this.going = 1; this.paused = true; if (!how) { this.fadeTo = 1; await new Promise(f => setTimeout(f, 500)) } pl.p = [...p]; pl.yaw = yaw; pl.pitch = 0; pl.v = [0, 0, 0]; this.w.cur = null
