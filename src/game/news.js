@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [296, 'Darkness comes at once', 'Shoot out the last lamp, or use the light switch, and the room is dark straight away. The light from walls and floors used to linger for seconds'],
+  [296, 'A dead television is dark', 'Its light goes out with the screen'],
   [294, 'Shoot out the section plan', 'Each hit puts out the field it lands in, with sparks, and sooner or later a wire goes and the whole board is dead'],
   [294, 'Longer lamps break too', 'Long tubes in armouries, grow bays, pools and engine rooms can be shot out, and so can the green lamps in the library. The light goes with the last of them'],
   [293, 'Glowing plants burst', 'Hit the bulbs of a glowing plant and they burst wet, not like glass. Each takes its share of the light with it, and the last one leaves the place dark'],

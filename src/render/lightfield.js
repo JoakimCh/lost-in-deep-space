@@ -9,7 +9,7 @@ const GI = steps => GL_COMPUTE + LIB + /* wgsl */`
 struct P { a: vec4u, b: vec4u };  // 3x4 half floats, tag, count
 @group(0) @binding(1) var vox: texture_3d<f32>; @group(0) @binding(2) var<storage, read_write> S: array<P>;
 @group(0) @binding(3) var o0: texture_storage_3d<rgba16float, write>; @group(0) @binding(4) var o1: texture_storage_3d<rgba16float, write>; @group(0) @binding(5) var o2: texture_storage_3d<rgba16float, write>;
-@group(0) @binding(6) var<uniform> U: vec4u;
+struct Q { a: vec4u, lo: vec4f, hi: vec4f }; @group(0) @binding(6) var<uniform> UB: Q; // lo, hi: a room whose lamps have just changed, lo.w: how much of its light is left, below 0 = no such room
 fn pi(c: vec3i) -> i32 { let n = vec3i(96, 24, 96); let w = ((c % n) + n) % n; return (w.z * 24 + w.y) * 96 + w.x; }
 fn dec(p: P) -> mat3x4f { return mat3x4f(vec4f(unpack2x16float(p.a.x), unpack2x16float(p.a.y)), vec4f(unpack2x16float(p.a.z), unpack2x16float(p.a.w)), vec4f(unpack2x16float(p.b.x), unpack2x16float(p.b.y))); }
 fn tag(c: vec3i) -> u32 { let O = vec3i(gl(19).xyz * 2.); let a = c + O; return ((bitcast<u32>(a.x) * 73856093u) ^ (bitcast<u32>(a.y) * 19349663u) ^ (bitcast<u32>(a.z) * 83492791u)) | 1u; }
@@ -20,8 +20,9 @@ fn walled(p: vec3f, d: vec3f, lo: vec2f, hi: vec2f) -> bool {
   return textureLoad(vox, voxI(q - s), 0).a > .5 || textureLoad(vox, voxI(q + s), 0).a > .5;
 }
 @compute @workgroup_size(4, 4, 2) fn main(@builtin(global_invocation_id) gid: vec3u) {
-  let wmin = gl(5).xyz; let c0 = vec3i(floor(wmin * 2. + .5)); let cell = c0 + vec3i(i32(gid.x), i32(gid.y), i32(gid.z * U.y + U.x)); let idx = pi(cell); let n = vec3i(96, 24, 96); let tx = ((cell % n) + n) % n;
+  let U = UB.a; let wmin = gl(5).xyz; let c0 = vec3i(floor(wmin * 2. + .5)); let cell = c0 + vec3i(i32(gid.x), i32(gid.y), i32(gid.z * U.y + U.x)); let idx = pi(cell); let n = vec3i(96, 24, 96); let tx = ((cell % n) + n) % n;
   let org = (vec3f(cell) + .5) * .5; var st = S[idx]; let tg = tag(cell); var prev = dec(st); var cnt = f32(st.b.w); if (st.b.z != tg) { prev = mat3x4f(); cnt = 0.; }
+  let cut = UB.lo.w >= 0.; if (cut) { let w = org + gl(19).xyz; let far = max(max(UB.lo.xyz - w, w - UB.hi.xyz), vec3f(0.)); let m = max(far.x, max(far.y * 4., far.z)); if (m < .3) { cnt = 0.; } else if (m < 3.) { cnt = min(cnt, 3.); } } // what was there before is forgotten
   // probes inside matter stay dark: that darkness is what makes creases read as creases
   if (textureLoad(vox, voxI(org), 0).a > .5) { textureStore(o0, tx, vec4f(0.)); textureStore(o1, tx, vec4f(0.)); textureStore(o2, tx, vec4f(0.)); st = P(); st.b.z = tg; S[idx] = st; return; }
   let NV = vec3i(192, 48, 192); let w0 = vec3i(round(wmin * 4.)); let ip0 = vec3i(floor(org * 4.)); let v0 = ip0 - w0; let b0 = ((w0 % NV) + NV) % NV; // a ray counts its cells from the corner of the window: no division at every step
@@ -36,7 +37,7 @@ fn walled(p: vec3f, d: vec3f, lo: vec2f, hi: vec2f) -> bool {
     }
     let p = org + d * t;
     if (hit) {
-      let ps = p + nn * .3; let q = dec(S[pi(vec3i(floor(ps * 2.)))]); var E = max(vec3f(dot(q[0], vec4f(1., nn * 2.)), dot(q[1], vec4f(1., nn * 2.)), dot(q[2], vec4f(1., nn * 2.))), vec3f(0.));
+      let ps = p + nn * .3; let q = dec(S[pi(vec3i(floor(ps * 2.)))]); var E = max(vec3f(dot(q[0], vec4f(1., nn * 2.)), dot(q[1], vec4f(1., nn * 2.)), dot(q[2], vec4f(1., nn * 2.))), vec3f(0.)); if (cut) { let w = ps + O; if (all(w > UB.lo.xyz - .3) && all(w < UB.hi.xyz + .3)) { E *= UB.lo.w; } }
       for (var i = i32(U.w); i < nl; i++) { let k = ${LAMP0} + i * 4; let lo = gl(k + 2).xyz; let hi = gl(k + 3).xyz; if (any(p < lo) || any(p > hi)) { continue; } let l0 = gl(k); let l1 = gl(k + 1); let dl = l0.xyz - p; let d2 = dot(dl, dl); let rr = l1.w * l1.w; if (d2 > rr || walled(p, dl, lo.xz, hi.xz)) { continue; } let w = 1. - d2 * d2 / (rr * rr); E += l1.rgb * l0.w * w * w * max(dot(nn, dl), 0.) * inverseSqrt(d2) / (d2 + .12); }
       let fp = gl(1); if (fp.w > 0.) { let fd = gl(2); let dl = fp.xyz - p; let d2 = dot(dl, dl); let l = dl * inverseSqrt(d2); let x = (1. - dot(-l, fd.xyz)) / (1. - fd.w); if (x < 1.) { E += vec3f(1., .93, .8) * fp.w * (exp(-x * 7.) * 2.2 + .4 * (1. - x)) * max(dot(nn, l), 0.) / (d2 + .35) * .5; } }
       L = min(v.rgb, vec3f(.85)) * E;
@@ -74,7 +75,7 @@ export class LightField {
     this.fog = device.createTexture({ size: fs, dimension: '3d', format: 'rgba16float', usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
     this.state = device.createBuffer({ size: NP[0] * NP[1] * NP[2] * 32, usage: GPUBufferUsage.STORAGE })
     this.ub = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
-    this.ubs = Array.from({ length: 8 }, () => device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
+    this.cuts = []; this.ubs = Array.from({ length: 8 }, () => device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
     this.gi = computePass(device, GI({ rays: q.rays, march: 72 }), 'gi'); this.fogp = computePass(device, FOG(...fs), 'fog')
     const S = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear' })
     this.gb = this.ubs.map(b => this.gi.bind([{ buffer: gBuf }, this.vox.createView(), { buffer: this.state }, ...this.sh.map(t => t.createView()), { buffer: b }]))
@@ -125,11 +126,13 @@ export class LightField {
     const md = (v, m) => ((v % m) + m) % m, seg = a => { const out = []; let p = b[a]; while (p < b[a + 3]) { const t = md(p, NV[a]), l = Math.min(b[a + 3] - p, NV[a] - t); out.push([p - b[a], t, l]); p += l } return out }
     for (const x of seg(0)) for (const y of seg(1)) for (const z of seg(2)) this.device.queue.writeTexture({ texture: this.vox, origin: [x[1], y[1], z[1]] }, data, { offset: ((z[0] * n[1] + y[0]) * n[0] + x[0]) * 4, bytesPerRow: n[0] * 4, rowsPerImage: n[1] }, [x[2], y[2], z[2]])
   }
+  // Lamps in a room went out or came on: left = how much light there is now against before. The average there is thrown away and the room worked out afresh in a few pictures, or it would go dark over seconds
+  cut(id, lo, hi, left) { const c = this.cuts.find(c => c.id === id && c.n === undefined); left = Math.min(1, left); if (c) c.left *= left; else this.cuts.push({ id, lo, hi, left }) }
   // `brief`: how many lights at the front of the list last only a moment (a shot, a blast). What bounces is averaged over many pictures, so they would pile up in there and leave the room glowing for seconds
   update(enc) {
-    const S = this.q.slices, k = Math.min(8, this.warm > 0 ? this.q.warm : 1); if (this.warm > 0) this.warm--
+    const S = this.q.slices, quick = Math.max(this.q.warm, Math.ceil(S / 8)), k = Math.min(8, this.cuts.length ? quick : this.warm > 0 ? this.q.warm : 1); if (this.warm > 0) this.warm--
     for (let i = 0; i < k; i++) { // interleaved z-slices
-      const s = (this.slice * 7) % S; this.device.queue.writeBuffer(this.ubs[i], 0, new Uint32Array([s, S, Math.floor(this.slice / S), this.brief || 0])); this.slice++
+      const s = (this.slice * 7) % S, c = this.cuts[0], b = new ArrayBuffer(48); new Uint32Array(b).set([s, S, Math.floor(this.slice / S), this.brief || 0]); const f = new Float32Array(b); f[7] = -1; if (c) { c.n = (c.n ?? S) - 1; f.set([...c.lo, c.left, ...c.hi], 4); if (!c.n) { this.cuts.shift(); this.warm = Math.max(this.warm, Math.ceil(S * 3 / this.q.warm)) } } /* every layer once */ this.device.queue.writeBuffer(this.ubs[i], 0, b); this.slice++
       this.gi.go(enc, this.gb[i], NP[0] / 4, NP[1] / 4, Math.ceil(NP[2] / S / 2))
     }
     this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8)); this.frame++
