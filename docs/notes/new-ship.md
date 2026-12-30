@@ -8,7 +8,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 
 1. The plan and its map. **Done.**
 2. A ship to walk through, with the rooms we have. **In progress:** rooms, doors, stairs, ladders, walkways, lifts and the map are there; the tram is not.
-3. Pipes, power and damp in the world follow the plan. **In progress:** pipes, cable trays and ducts do (`src/ship/pipes.js`), damp does room by room; burst pipes and power cuts do not yet.
+3. Pipes, power and damp in the world follow the plan: pipes, cable trays and ducts do (`src/ship/pipes.js`), damp, burst pipes and power cuts too. **Done.**
 4. Crawlways, robot bays and charging. Robots may mend each other there.
 5. What only our ship has: nests, hideouts, odd rooms, flooded decks. And replicators that slowly make supplies.
 
@@ -57,6 +57,8 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 - **No twins side by side.** The planner gives a room the kind whose nearest like is farthest away.
 - A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `rooms.js`).
 - `node tools/reach.mjs` checks every ninth room; `1` to `8` after it the others. `node tools/dice.mjs` works the same way.
+
+**Power.** `power.js` plans a grid: reactor, main switchboards, a board for each district, junction boxes along the corridors, a fuse for each room. About one room in five starts without power: a worn out or flooded box or board, or a blown fuse. `sections.js` turns that into `room.power` (on, emergency, off), and `mend(ids)` repairs parts of it. **The page and every worker each keep the grid**, so a repair is sent to all of them (`World.mend`), and rooms that look different now are built again. `save.mended` holds what he has mended. Whatever fails stands on a corridor wall where he can get at it: `gridBox` in `rooms.js` looks for the free piece of wall nearest to the planned place (455 of 457 found one, the other two are whole). Lifts, the reactor and the suspension bays always have power.
 
 **Ladders and stairs work as in the other project** (`src/game/climb.js`). The owner wanted to keep that.
 

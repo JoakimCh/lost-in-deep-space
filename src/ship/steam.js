@@ -4,7 +4,8 @@ import { hashf } from './core.js'
 import { pipe } from './props.js'
 const { STEEL, PANEL, RUBBER, CERAMIC } = M
 const DAMP = { utility: 2, shower: 2, washroom: 1.6, laundry: 2.4, hydro: 1.6, engine: 2, corridor: 1, shaftroom: 2.4, workshop: 1, storage: .7, closet: .7, mess: .7, server: .6 }
-export const burstIn = (room, cond, wet) => !wet && !room.start && !room.den && !room.nest && !room.main && !room.along?.air && hashf(room.seed, 240) < ({ green: .3, foul: .2, worn: .08 }[cond] || 0) * (DAMP[room.type] || 0)
+// In the planned ship: where the plan has a leak. A few more in rooms that are damp anyhow and have water laid on
+export const burstIn = (room, cond, wet) => !wet && !room.start && !!room.leak || !wet && !room.start && !room.den && !room.nest && !room.main && !room.along?.air && hashf(room.seed, 240) < (room.power ? .4 : 1) * ({ green: .3, foul: .2, worn: .08 }[cond] || 0) * (DAMP[room.type] || 0)
 export function burst(c, r) {
   const { g, H } = c, R = r.pick([.055, .07]), z = .1 + R, y = r.r(1.62, 1.85), col = r.pick([[.8, .8, .82], [1.3, .75, .45], [.55, .8, .75]]), was = g.solid, side = r.pick([-1, 1]), a = r.r(.25, .6) * side; g.solid = false
   pipe(c, [[0, 0, z], [0, H, z]], R, col); g.set(STEEL, [.7, .5, .35], { rust: 1 }); for (const q of [.12, y - .32, y + .34]) g.cyl([0, q - .02, z], [0, q + .02, z], R * 1.6, R * 1.6, 14)

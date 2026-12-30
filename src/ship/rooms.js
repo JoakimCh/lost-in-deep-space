@@ -67,7 +67,8 @@ Object.assign(PROPS, { aquawall, fishbowl, recycler, wares, crop: c => cropWall(
 import { tunnel, TUBE, collar, fanFrame, fanSwitch } from './tunnels.js'
 import { wallscreens } from './screens.js'
 import { stairs } from './stairs.js'
-import { P as SHIP } from './sections.js'
+import { P as SHIP, partAt } from './sections.js'
+import { junction, wide } from './junction.js'
 import { lanes, planned, plumb, risers } from './pipes.js'
 import { balcony, railing, around, RING, HALL } from './gallery.js'
 import { variantOf, cropWall, wares, CROPS } from './variants.js'
@@ -191,7 +192,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const isLift = room.type === 'lift', isTram = room.type === 'tram'; if (isLift || isTram) live = true // a cab looks the same on every deck
   const r = new Rng(room.seed), g = new Geo(r).fragile(); g.low = low; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const vary = room.den || room.start ? undefined : variantOf(room), base = STYLE[room.den ? 'den' : room.type], st = vary ? [base[0], base[1], vary.lamps || base[2], vary.wall || base[3], vary.centre || base[4]] : base, middle = !vary ? MIDDLE[room.type] : 'mid' in vary ? MIDDLE[vary.mid] : vary.centre ? undefined : vary.crop && room.type === 'hydro' ? (k, A, B) => CROPS[vary.crop](k, -A, A, B) : MIDDLE[room.type] // vary: how this one differs from others of its kind (variants.js)
-  const mood = moodOf(room); let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1, bare = room.type === 'core' // bare: nobody ever ran a pipe or hung a cable here
+  const mood = moodOf(room), cut = !live && (room.power || 'on') !== 'on'; /* no power gets here */ let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1, bare = room.type === 'core' // bare: nobody ever ran a pipe or hung a cable here
   const sx = secX(room.cx), sz = secZ(room.cz), condName = home ? 'kept' : conditionOf(room), cond = COND[condName], district = isLift || isTram ? DISTRICTS.cargo : lookOf(room), tide = levelAt(sx, room.cy, sz); g.place(cond)
   const keypads = [], runs = []; let switched = false, track = null, sheets = null; const duct = room.type === 'duct', T = duct ? .5 : room.air ? room.big ? .5 : .8 : room.main ? .42 : corr || room.type === 'bridge' ? .6 : room.type === 'ladder' ? .5 : .2, H = duct ? room.big ? 3.05 : 1.5 : room.type === 'fanroom' ? 3.7 : big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? WIDE ? 3.15 : 2.95 : room.type === 'ladder' || room.type === 'stairs' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
@@ -202,9 +203,9 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = lin ? (r.f(), r.f(), lin.tint) : room.type === 'hearth' ? [.78, .46, .28] : room.type === 'freezer' ? [1.05, 1.15, 1.22] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
   const lit = r.f()
   const c = {
-    crop: vary?.crop, wares: vary?.wares,
+    crop: vary?.crop, wares: vary?.wares, cut,
     g, r, H, timber: lin?.timber, tint2: accent, W, D, start: room.start && (hisBay(room) ? 2 : 1), live, spilt, airs: [], tubes: [], holds: [], drips: [], balls: [], type: room.type, seed: room.seed,
-    lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : q > p * cond.lit * OPT.light / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
+    lampState: (p = .6) => { const q = r.f(), f = r.f(), k = r.i(2, 250); return live ? (f < .06 ? k : 1) : cut ? 0 : q > p * cond.lit * OPT.light / .62 ? 0 : f < (condName === 'kept' ? .05 : .35) ? k : 1 },
     lamp(p, col, seed, range) { const q = g.pt(p); if (seed && (range > 6 || small++ < 8)) lamps.push([...q, ...col, seed, range]) },
     use(t, p, data = {}) { const q = { t, p: g.pt(p), n: uses.length, ...data }; if (data.f) { const a = g.pt([0, 0, 0]), b = g.pt(data.f); q.face = Math.atan2(a[0] - b[0], a[2] - b[2]) } uses.push(q) }, // f: which way somebody sitting here looks
     turning(p, f, ax = 'x', v = 1) { const i0 = g.ni, n0 = g.n; f(); if (g.n > n0 && (live || ax === 'y' || v === 'swing')) { const a = g.pt(p), b = g.pt(ax === 'z' ? [p[0], p[1], p[2] + 1] : [p[0] + 1, p[1], p[2]]); turns.push([i0, n0, g.ni, g.n, a, ax === 'y' ? 'y' : Math.abs(b[0] - a[0]) > .5 ? 'x' : 'z', v]) } }, // f draws something that goes round its x axis at p while the power is on, or round y always
@@ -410,7 +411,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     if (condName !== 'kept' && r.chance({ worn: .08, green: .25, foul: .3 }[condName])) return
     const osx = secX(h.ot[0]), osz = secZ(h.ot[2]); let s = h.kind === 'gate' && corr ? sectionName(osx, room.cy, osz) : h.to.type === 'corridor' ? (corr ? '' : 'EXIT') : nameOf(h.to), col = h.kind === 'gate' ? DISTRICTS[districtOf(osx, room.cy, osz)].col : h.to.type === 'corridor' ? [.05, .22, .1] : corr && WIDE ? lookOf(h.to).col : district.col; if (!s) return
     if (h.to.type !== 'corridor' && h.kind !== 'gate' && s.length < 9) s += ' ' + String(h.to.i).padStart(2, '0')
-    g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab(x - h.w / 2 - .1, h.h + .19, z - .01, x + h.w / 2 + .1, h.h + .43, z + .03, .006); text(g, s, x, h.h + .31, z + .032, .2, col, { lamp: 1, width: h.w + .14, ink: live || condName === 'kept' ? 2 : 0 })
+    g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab(x - h.w / 2 - .1, h.h + .19, z - .01, x + h.w / 2 + .1, h.h + .43, z + .03, .006); text(g, s, x, h.h + .31, z + .032, .2, col, { lamp: 1, width: h.w + .14, ink: live || !cut && condName === 'kept' ? 2 : 0 })
   }
   function windowWall(h, len) {
     const side0 = Object.values(sides).flat()
@@ -514,7 +515,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     } else furnish(); runLate()
     if (room.type === 'fanroom') for (const s in sides) for (const h of sides[s]) if (h.kind === 'fan') inWall(s, len => { fanFrame(c, h.u, T, h.w / 2, h.h); const e = h.w / 2 + .4, w = (h.w + .3) / 9; fanSwitch(c, h.u + (h.u + e + .25 < len ? e : -e), T, h.dead); const was = g.solid; g.solid = false; for (let i = 0; i < 9; i++) g.set(PANEL, i & 1 ? [.1, .1, .1] : [1.3, .9, .18], { rust: .4 }).slab(h.u - w * 4.5 + i * w, .002, T + .5, h.u - w * 3.5 + i * w, .008, T + .66, 0)
       if (room.web) { const q = g.rng, lr = g.rng = new Rng(hash(room.seed, 203)); for (let i = Math.ceil(room.web * 3); i--;) { g.push().move(h.u + lr.r(-1, 1) * (h.w / 2 + .3), .01, T + lr.r(.35, 1)).rotY(lr.r(0, 6.3)); litter(g, lr); g.pop() } g.rng = q } g.solid = was }) // somebody has been eating
-    if (corr) hangSigns(g, room, doors, W, D, H, condName, live || condName === 'kept', r, runs)
+    if (corr) hangSigns(g, room, doors, W, D, H, condName, live || !cut && condName === 'kept', r, runs)
   }
 
   function buildLadder() {
@@ -549,7 +550,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     text(g, 'LOAD 9 TONNES', 4.6, 2.3, T + .02, .14, [.03, .03, .03], { width: 1.5 }); g.push().move(0, .013, 0); debris(); g.pop()
   }
   function buildStation() { // the car hangs outside, behind the sliding door in the long wall towards the Hollow
-    g.push(); if (sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1)) g.move(W, 0, D).rotY(Math.PI); const on = condName === 'kept' || live || r.chance(.75), tr = district.col.map(v => .1 + v * 2), body = [.95, .9, .78] // now the car is at z = D
+    g.push(); if (sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1)) g.move(W, 0, D).rotY(Math.PI); const on = live || !cut && condName === 'kept' || r.chance(.75), tr = district.col.map(v => .1 + v * 2), body = [.95, .9, .78] // now the car is at z = D
     g.solid = false; g.set(CERAMIC, [.85, .83, .74], { rust: .2, grow: .1, ex: 4 }).slab(T, 0, D - T - .87, W - T, .008, D - T - .72, .002); g.set(STEEL, [1.1, 1.05, .95], { rust: .4 }); for (let i = 0; i < 9; i++) g.slab(W / 2 - .9, .002, D - T - .62 + i * .065, W / 2 + .9, .012, D - T - .59 + i * .065, .002)
     g.push().move(W / 2, 0, D - T).rotY(Math.PI); g.set(CERAMIC, [.92, .91, .86], { rust: .15, grow: .2, ex: 4 }); for (const s of [-1, 1]) g.slab(Math.min(s * 1.12, s * 1.6), 0, .0, Math.max(s * 1.12, s * 1.6), 2.75, .16, .04); g.slab(-1.6, 2.52, 0, 1.6, 2.98, .2, .04); g.set(GLOW, on ? [.15, .95, .42] : [.03, .05, .04], { ex: 1, rust: 0, grow: 0 }).cyl([1.36, 1.5, .16], [1.36, 1.5, .175], .05, .046, 16)
     text(g, 'TRAMS', 0, 2.75, .204, .24, tr, { lamp: 1, ink: on ? 2 : 0, width: 1.6 }); for (const s of [-1, 1]) { text(g, sectionName(sx, room.cy, sz), s * 4.4, 2.3, .03, .34, district.col, { lamp: 1, ink: on ? 2 : 0, width: 3 }); g.hit(s * 4.4, 2.3, .03, 3, .36, .05); g.hit(s * 7.4, 1.45, .03, 1.5, 1, .06) }
@@ -578,13 +579,20 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   }
   function ceilingLamp(x, z, p, y = H - (big ? .4 : .15), f = 1) {
     let col = LAMPCOL[r.pick(st[2])], s = c.lampState(p); const h = hashf(room.seed, lampN++, 61)
-    if (mood === 'amber' && h < .9) col = LAMPCOL.sodium; if (mood === 'bright') { col = LAMPCOL.cold; if (h < .85) s = 1 } if (!live) { if (mood === 'alarm') { col = LAMPCOL.red; s = h < .5 ? 1 : 0 } else if (mood === 'dying') s = s && h < .8 ? 2 + Math.floor(h * 300) : s; else if (mood === 'dark') s = h < .1 ? s : 0 } if (room.den) s = 0
+    if (mood === 'amber' && h < .9) col = LAMPCOL.sodium; if (mood === 'bright') { col = LAMPCOL.cold; if (h < .85) s = 1 } if (!live) { if (mood === 'alarm') { col = LAMPCOL.red; s = lampN === 1 || h < .3 ? 1 : 0; f *= .55 } else if (mood === 'dying') s = s && h < .8 ? 2 + Math.floor(h * 300) : s; else if (mood === 'dark') s = 0 } // alarm: a few on the battery of the district, red and weak if (room.den) s = 0
     const dead = [.95, .92, .82] /* glass without light is milky, not black */, q = big ? 4.5 : 1; g.push().move(x, y, z); if (room.along === 'z' || (!room.along && D > W)) g.rotY(1.5708); if (r.chance(.15) && !big) g.rotZ(r.r(.1, .5)).move(0, -.1, 0)
     const type = r.i(0, 2); g.solid = false
     if (lin && !corr && !big && !isLift) fitting(g, lin, s, s ? col : dead); else if (type < 2) { g.set(PANEL, [.9, .9, .85], { rust: .6 }).slab(-.65, -.05, -.12, .65, .03, .12, .012); for (const k of [-.055, .055]) g.set(LAMP, s ? col : dead, { ex: s }).cyl([-.6, -.075, k], [.6, -.075, k], .019, .019, 10); g.set(STEEL, [1, 1, 1]); for (const k of [-.62, .62]) g.slab(k - .02, -.1, -.09, k + .02, -.04, .09, .004) } else { g.set(STEEL, [.9, .85, .8], { rust: .8 }).lathe(0, -.06, 0, [[.05, 0], [.16, 0], [.15, .05], [.06, .1], [0, .1]], 18); g.set(LAMP, s ? col : dead, { ex: s }).blob(0, -.1, 0, .085, .09, .085, 14, 0); g.set(STEEL, [.8, .8, .8], { rust: .7 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; g.tube(curve([[Math.cos(a) * .13, -.06, Math.sin(a) * .13], [Math.cos(a) * .12, -.17, Math.sin(a) * .12], [0, -.21, 0]], 6), .005, 5) } }
     c.lamp([0, -.22, 0], col.map(v => v * q * f), s, big ? 16 : 9 * (.6 + .4 * f)); g.solid = true; g.pop()
   }
 
+  function gridBox(part) { // a junction box or district board, at the free piece of wall nearest to where the plan has it
+    const half = wide(part) / 2, X = room.along !== 'z', lx = (part.cx - room.cx + .5) * CELL, lz = (part.cz - room.cz + .5) * CELL; let best = null
+    for (const sd of ['z0', 'z1', 'x0', 'x1']) { const [fx, fz, fa, len] = frames[sd]; for (let u = T + half + .1; u < len - T - half - .1; u += .15) { const x = fx + Math.cos(fa) * u, z = fz - Math.sin(fa) * u, d = Math.hypot(x - lx, z - lz) + ((sd[0] === 'z') === X ? 0 : 4) + (hash(part.id, sd.charCodeAt(1)) % 100) * .003
+      if (best && d >= best.d || sides[sd].some(h => Math.abs(h.u - u) < h.w / 2 + half + .1) || nearFrame([x, 0, z], half + .25) || tears.some(t => Math.hypot(t.p[0] - x, t.p[2] - z) < t.w / 2 + half + .1) || mapsAt.some(o => Math.hypot(o[0] - x, o[2] - z) < half + .6) || plates.some(([o, l]) => part.kind === 'board' && Math.hypot(o[0] - x, o[2] - z) < l + half)) continue; best = { d, sd, u, x, z } } }
+    if (!best) return; const { sd, u } = best; for (const L of [slots, nooks]) for (let i = L.length; i--;) if (L[i][0] === sd && Math.abs(L[i][1] - u) < half + 1.05) L.splice(i, 1)
+    inWall(sd, () => { const p = g.pt([u, 0, T]); mapsAt.push(p); along.push(p); g.push().move(u, 0, T); junction(c, part); g.pop() })
+  }
   function furnish() {
     if (room.show) { c.who = [hash(room.seed, 132), hash(room.seed, 133)]; c.lampState = () => 1; room.show(c, { W, D, H, T }); const X = W >= D; for (const [a, b] of [[.5, .72], [.2, .4], [.8, .4]]) ceilingLamp(W * (X ? a : b), D * (X ? b : a), 1); return } // the model page (src/models.js): nothing but what is to be looked at. Three lamps: from four on they would wait for somebody to move
     const wallP = st[3], n = Object.keys(wallP).length; if (room.type === 'quarters') r.s = hash(room.seed, 6); r.shuffle(slots); if (room.lock) { const i = slots.findIndex(q => q[0] === room.lock); if (i > 0) slots.unshift(...slots.splice(i, 1)); c.lock = i >= 0 } // a cabin keeps its furniture when he moves in
@@ -598,11 +606,12 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
       const q = new Rng(hash(room.seed, 362)), was = [c.r, g.rng]; c.r = g.rng = q; const L = q.shuffle(bits) || bits; for (const f of corners(room.type)) for (let i = 0; i < L.length; i++) { const slot = L[i]; if (stand(slot, u => inWall(slot[0], () => { g.push().move(u, 0, T); f(c); g.pop() }))) { L.splice(i, 1); break } } ;[c.r, g.rng] = was
     }
     if (home && !settled) { const q = slots.find(q => !q[2]); if (q) settle(...q) }
+    if (corr) for (const id of room.parts || []) gridBox(partAt(id))
     if (room.main) { // structure you can count: a pressure frame every eight metres, numbered from the stern
       const X = room.along === 'x', L = X ? W : D, base = WIDE ? (X ? room.cx : room.cz) * CELL : (X ? room.cx + 83 * 12 : room.cz + 7 * 12) * CELL
       for (let s = 8; s < L - 3; s += 8) if (!doors.some(d => { const m = X ? (d.a[0] - room.cx + .5) * CELL : (d.a[2] - room.cz + .5) * CELL; return Math.abs(m - s) < 1.1 && (X ? d.a[0] === d.b[0] : d.a[2] === d.b[2]) }) && !signs.some(b => s + .2 > b[X ? 0 : 2] && s - .2 < b[X ? 3 : 5])) { g.push(); X ? g.move(s, 0, D / 2) : g.move(W / 2, 0, s).rotY(Math.PI / 2); const q = 2 - T; g.set(STEEL, [1, .98, .92], { rust: .6 }); for (const k of [-1, 1]) { g.slab(-.16, 0, k > 0 ? q - .14 : -q, .16, H, k > 0 ? q : -q + .14, .03); g.push().move(0, H - .2, k * (q - .2)).rotX(k * .785); g.box(0, 0, 0, .32, .12, .62, .03); g.pop() } g.slab(-.16, H - .16, -q, .16, H, q, .03); for (const k of [-1, 1]) { g.push().move(0, 1.62, k * (q - .142)); if (k > 0) g.rotY(Math.PI); text(g, 'FR' + (base + s), 0, 0, 0, .1, [.5, .34, .04], { ink: 1, pad: .1 }); g.pop() } g.pop() }
       const at = ([sd, u]) => { const [fx, fz, fa] = frames[sd]; return X ? fx + Math.cos(fa) * u : fz - Math.sin(fa) * u }; let first = null
-      const free = slots.findIndex(([sd, u]) => { const [fx, fz, fa] = frames[sd]; return (X ? sd[0] === 'z' : sd[0] === 'x') && !nearFrame([fx + Math.cos(fa) * u, 0, fz - Math.sin(fa) * u], 1.45) }); if (free >= 0 && condName !== 'foul') { const [sd, u] = first = slots.splice(free, 1)[0]; const rs = layout(sx, room.cy, sz).rooms, names = [...new Map(rs.filter(nameOf).map(q => [nameOf(q), catOf(q.type)[1]]))].sort((a, b) => a[0] < b[0] ? -1 : 1); inWall(sd, () => { g.push().move(u, 0, T + .035); const me = g.pt([0, 0, 0]); c.plan = WIDE ? nearby(g, room) : { names, me: [room.lx + me[0] / CELL, room.lz + me[2] / CELL], rooms: rs.map(q => [q.lx, q.lz, q.w, q.d, catOf(q.type)[1], names.findIndex(e => e[0] === nameOf(q))]) }; PROPS.directory(c, text); text(g, sectionName(sx, room.cy, sz), 0, 2.225, .056, .13, district.col, { width: 2.3, lamp: 1, ink: live || condName === 'kept' ? 2 : 0 }); g.pop() })
+      const free = slots.findIndex(([sd, u]) => { const [fx, fz, fa] = frames[sd]; return (X ? sd[0] === 'z' : sd[0] === 'x') && !nearFrame([fx + Math.cos(fa) * u, 0, fz - Math.sin(fa) * u], 1.45) }); if (free >= 0 && condName !== 'foul') { const [sd, u] = first = slots.splice(free, 1)[0]; const rs = layout(sx, room.cy, sz).rooms, names = [...new Map(rs.filter(nameOf).map(q => [nameOf(q), catOf(q.type)[1]]))].sort((a, b) => a[0] < b[0] ? -1 : 1); inWall(sd, () => { g.push().move(u, 0, T + .035); const me = g.pt([0, 0, 0]); c.plan = WIDE ? nearby(g, room) : { names, me: [room.lx + me[0] / CELL, room.lz + me[2] / CELL], rooms: rs.map(q => [q.lx, q.lz, q.w, q.d, catOf(q.type)[1], names.findIndex(e => e[0] === nameOf(q))]) }; PROPS.directory(c, text); text(g, sectionName(sx, room.cy, sz), 0, 2.225, .056, .13, district.col, { width: 2.3, lamp: 1, ink: live || !cut && condName === 'kept' ? 2 : 0 }); g.pop() })
         const near = doors.some(d => [d.a, d.b].some(q => ['lift', 'stairs', 'station'].includes(roomAt(...q)?.type))), ok = !WIDE || !near && hashf(room.seed, 401) > .3 ? [] : slots.filter(([sd, u]) => { const [fx, fz, fa] = frames[sd]; return (X ? sd[0] === 'z' : sd[0] === 'x') && sd !== first?.[0] && !nearFrame([fx + Math.cos(fa) * u, 0, fz - Math.sin(fa) * u], 1.45) }).sort((a, b) => first ? Math.abs(at(a) - at(first)) - Math.abs(at(b) - at(first)) : 0) // on the other wall, as nearly opposite as there is space
         if (ok.length) { const [sd, u] = slots.splice(slots.indexOf(ok[0]), 1)[0]; inWall(sd, () => { g.push().move(u, 0, T + .035); mapsAt.push(g.pt([0, 0, 0])); shipMap(c, room); g.pop() }) } }
     }

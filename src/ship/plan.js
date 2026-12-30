@@ -149,8 +149,9 @@ for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
 export const catOf = type => CATS[CAT[type]] || CATS.store
 // Every section wears its age differently. Rooms join in most of the time.
 export function moodOf(room) {
-  const sx = secX(room.cx), sz = secZ(room.cz), sy = room.cy; if (room.type === 'lift' || room.type === 'tram' || room.odd || nearStart(sx, sy, sz, 1, 0) || hashf(room.seed, 62) < .22) return 'plain'
-  const l = Math.max(.1, OPT.light); return new Rng(hash(sx, sy, sz, 63)).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 * l } : { plain: 5.2, amber: 1.3, bright: .7 * l, alarm: 1.1, dying: 1.6 / l, dark: 1.1 / l })
+  const sx = secX(room.cx), sz = secZ(room.cz), sy = room.cy; if (room.type === 'lift' || room.type === 'tram' || (room.power || 'on') === 'on' && (room.odd || nearStart(sx, sy, sz, 1, 0) || hashf(room.seed, 62) < .22)) return 'plain'
+  if (room.power === 'off') return 'dark'; if (room.power === 'emergency') return 'alarm'
+  const l = Math.max(.1, OPT.light); return new Rng(hash(sx, sy, sz, 63)).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 * l } : { plain: 5.2, amber: 1.3, bright: .7 * l, dying: 1.6 / l })
 }
 export const ROOMNAME = {
   stairs: 'STAIRS', atrium: 'GREAT HALL', corridor: '', quarters: 'BUNKS', washroom: 'WASHROOM', galley: 'GALLEY', kitchen: 'KITCHEN', freezer: 'FREEZER', lounge: 'LOUNGE', closet: 'LOCKER', shaftroom: 'SHAFT', storage: 'STORES', utility: 'UTILITY', medbay: 'MEDBAY', lab: 'LAB', office: 'OFFICE',

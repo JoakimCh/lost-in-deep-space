@@ -31,9 +31,9 @@ Ticked when it is in the game and on `main`. Keep it current: it is the one plac
 Best first within each group. Their design document was read from start to end for this on 30 December 2026.
 
 **Already worked out by our plan, but nothing in the world reads it yet**
-- [ ] Emergency lamps: `room.lamps` is on, emergency (dim red, on the ways out) or off
-- [ ] Power: `settle` in `power.js` knows what goes dark when a part fails. A junction box he sees should be one in the grid, say what is wrong and where, and take a few seconds to mend
-- [ ] Burst pipes and the damp that spreads from them
+- [x] Emergency lamps: dim red on the ways out, from the battery of the district
+- [x] Power: every junction box and district board he sees is one in the grid (`src/ship/junction.js`, `src/game/grid.js`), says what is wrong and where, and can be mended. It takes one press, not a few seconds as in the other project
+- [x] Burst pipes where the plan has them, and the damp that spreads from them. Shutting the valve stops the steam; the walls do not dry
 - [ ] Crawlways and their hatches
 - [ ] Air ducts to crawl in, with fans, dampers and grilles
 - [ ] How well people lived (`comfort`)
@@ -119,7 +119,7 @@ So: **their plan, our world.**
 
 Their planner is clever where it counts: every line is a way from a source (air plant, water treatment, coolant plant, reactor) to a room that needs it, and is as thick as the number of rooms behind it. Our plan has worked the same way from the start of the new ship, and adds large air tunnels with fans, which they do not have. But until 30 December 2026 the rooms ignored it: pipes were laid by dice, and stopped in the middle of nowhere. Now `pipes.js` draws what the plan says.
 
-What they thought of that we still lack: ducts to crawl in that are real spaces (our plan has them in `lofts` in `air.js`, not built yet), burst pipes in the place the plan gives them (the rooms still put theirs by dice), and a tool that compares what was built with the plan.
+What they thought of that we still lack: ducts to crawl in that are real spaces (our plan has them in `lofts` in `air.js`, not built yet), and a tool that compares what was built with the plan.
 
 
 

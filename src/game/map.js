@@ -3,15 +3,15 @@ import { CELL, DECK, SECT, secX, secZ } from '../ship/core.js'
 import { sectionName, catOf, CATS, ROOMNAME, levelAt } from '../ship/plan.js'
 import { roomById, roomAt, doorsOf, layout } from '../ship/layout.js'
 import { $, folds } from './ui.js'
-import { P as SHIP, roomIn } from '../ship/sections.js'
+import { P as SHIP, roomIn, partAt } from '../ship/sections.js'
 import { paintDeck, INK } from '../plan/draw.js'
 import { ZONES } from '../plan/aboard.js'
 
 export const MARKS = { // letter, name, colour
   power: ['P', 'Power machine', '#f2c14e'], air: ['A', 'Air scrubber', '#7fd6c8'], water: ['W', 'Water pump', '#7aa7ff'], heat: ['H', 'Heat exchanger', '#ff8a5c'],
-  plot: ['Y', 'Seed box', '#d9b27a'], drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], lift: ['E', 'Lift', '#ffffff'], pad: ['J', 'Transfer plate', '#6ff0d8'], sump: ['U', 'Bilge pump', '#6fc3e8'], tram: ['R', 'Tram stop', '#ffd9f0'], relay: ['F', 'Section board', '#ffe27a'], armory: ['!', 'Armoury', '#ff9d9d'], ladder: ['L', 'Ladder', '#ffffff'], chalk: ['*', 'Your chalk mark', '#ffffff'], post: ['M', 'Pneumatic post', '#d9a35a'], rods: ['Q', 'Fishing rods', '#a8d8ff'], booth: ['C', 'Photo booth', '#d9a35a'], piano: ['N', 'Piano', '#d9b27a'], billiards: ['O', 'Billiards', '#7fd38a'], reel: ['V', 'Film', '#ffd9a0'], wick: ['I', 'Candles', '#ffb36a']
+  plot: ['Y', 'Seed box', '#d9b27a'], drink: ['D', 'Drinking water', '#a8d8ff'], stove: ['S', 'Hot plate', '#ffb38a'], algae: ['G', 'Algae', '#9fd35a'], bed: ['B', 'Bunk', '#e6d9c0'], terminal: ['T', 'Terminal', '#8dffb0'], lift: ['E', 'Lift', '#ffffff'], pad: ['J', 'Transfer plate', '#6ff0d8'], sump: ['U', 'Bilge pump', '#6fc3e8'], tram: ['R', 'Tram stop', '#ffd9f0'], grid: ['F', 'Broken junction box', '#ffe27a'], armory: ['!', 'Armoury', '#ff9d9d'], ladder: ['L', 'Ladder', '#ffffff'], chalk: ['*', 'Your chalk mark', '#ffffff'], post: ['M', 'Pneumatic post', '#d9a35a'], rods: ['Q', 'Fishing rods', '#a8d8ff'], booth: ['C', 'Photo booth', '#d9a35a'], piano: ['N', 'Piano', '#d9b27a'], billiards: ['O', 'Billiards', '#7fd38a'], reel: ['V', 'Film', '#ffd9a0'], wick: ['I', 'Candles', '#ffb36a']
 }
-const KIND = u => u.t === 'machine' ? u.kind : u.t === 'water' ? 'drink' : MARKS[u.t] ? u.t : null
+const KIND = u => u.t === 'grid' ? partAt(u.part).fault ? 'grid' : null : u.t === 'machine' ? u.kind : u.t === 'water' ? 'drink' : MARKS[u.t] ? u.t : null
 
 export class ShipMap {
   constructor(save, player) {

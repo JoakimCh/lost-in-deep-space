@@ -73,7 +73,7 @@ It is worked out when a room is built, so it costs next to nothing while you wal
 
 Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). 
 
-**Finding your way.** Every deck has a straight main street with cross streets, and ladders sit at the crossings. Signs show the way to ladders, trams, medbays and more. Maps on the corridor walls show the rooms nearby and the whole deck. A fuse in a section board brings that section's lights back for good.
+**Finding your way.** Every deck has a straight main street with cross streets, and ladders sit at the crossings. Signs show the way to ladders, trams, medbays and more. Maps on the corridor walls show the rooms nearby and the whole deck. Where it is dark something failed: the junction boxes on the corridor walls say what and where, and a fuse there brings the light back for good.
 
 Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks. If you die, that life is over, and the next one begins in another suspension bay. Moths, beetles, cockroaches and spiders of all sizes are harmless, whatever they look like. Rats are food. Crouch to catch them and cook them on a hot plate.
 

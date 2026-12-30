@@ -3,6 +3,7 @@
 // water go by section. Everything is made once, when the ship is planned; layout.js and plan.js only look things up here.
 import { ROOMS } from '../plan/aboard.js'
 import { VOID } from '../plan/planner.js'
+import { settle } from '../plan/power.js'
 import { hash, hashf, setShip } from './core.js'
 import { VARIANTS } from './variants.js'
 
@@ -73,6 +74,7 @@ export function usePlan(plan) {
   for (const S of parts.values()) { // what a section is like: like most of its floor
     const n = {}; for (const q of S.rooms) n[q.cond] = (n[q.cond] || 0) + q.w * q.d; S.cond = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'worn'
   }
+  wireUp(); for (const n of P.power.nodes) n.was = n.live
 }
 // Where the lift of room r stops on deck k, if it does. One that got stuck stops nowhere
 export const liftOn = (r, k) => { const s = P.shafts[P.rooms[r.plan].shaft]; return s.stuck || k < s.from || k > s.to ? null : roomIn(r.cx, k, r.cz) }
@@ -88,5 +90,25 @@ export function landmarks(x, y, z, u, v) {
     if (n && u + v && !roomIn(a + u, y, b + v)) break
   }
   return out
+}
+// ---- power. What the grid (src/plan/power.js) says of each room: on, emergency or off. A piece of a corridor hangs on several fuses: most of them decide.
+const cellsOf = r => { const L = []; for (let x = r.cx; x < r.cx + r.w; x++) for (let z = r.cz; z < r.cz + r.d; z++) L.push(x + P.L * (z + P.W * r.cy)); return L }
+function powerOf(r) {
+  if (r.start || r.type === 'reactor') return 'on'; if (r.type !== 'corridor') return P.rooms[r.plan].lamps
+  const n = { on: 0, emergency: 0, off: 0 }; for (const a of cellsOf(r)) n[P.rooms[P.cell[a]].lamps]++; return n.on >= n.emergency + n.off ? 'on' : n.emergency >= n.off ? 'emergency' : 'off'
+}
+function wireUp() { // once, when the ship is planned
+  for (const r of allRooms()) r.power = r.power0 = powerOf(r)
+  for (const n of P.power.nodes) if (n.kind === 'box' || n.kind === 'board') { const r = home[n.cell]; if (r?.type === 'corridor') (r.parts ||= []).push(n.id) }
+  for (const a of P.leaks) if (home[a]) home[a].leak = 1
+}
+export const node = id => P.power.nodes[id]
+export const fuseOf = r => node(P.rooms[r.type === 'corridor' ? P.cell[cellsOf(r)[0]] : r.plan].fuse)
+export const under = id => P.power.nodes.filter(n => n.parent === id) // what hangs directly on it
+export const partAt = id => { const n = node(id), x = n.cell % P.L; return { id, kind: n.kind, name: n.name, fault: n.fault, live: n.live, blown: under(id).filter(q => q.kind === 'fuse' && q.fault).length, cx: x, cz: Math.floor(n.cell / P.L) % P.W, cy: Math.floor(n.cell / P.L / P.W) } }
+export const relit = r => r.power === 'on' && r.power0 !== undefined && r.power0 !== 'on' // dark until he mended something
+export function mend(ids) { // the page and every worker do the same. Returns the rooms that look different now
+  if (!P || !ids.length) return []; const out = new Set(); for (const id of ids) { const n = node(id); if (!n) continue; n.fault = null; for (const q of [n, node(n.parent)]) if (q && home[q.cell]) out.add(home[q.cell].id) }
+  settle(P); for (const r of allRooms()) { const now = powerOf(r); if (now !== r.power) { r.power = now; out.add(r.id) } } for (const n of P.power.nodes) if (n.kind !== 'fuse' && home[n.cell]?.parts && n.live !== n.was) { if (n.was !== undefined) out.add(home[n.cell].id); n.was = n.live } return [...out]
 }
 export const allRooms = () => [...(parts?.values() || [])].flatMap(S => S.rooms)

@@ -105,7 +105,7 @@ export class Cinema {
     const t = this.on.get(u.room.id), g = this.g, s = g.save; if (!t) return null
     if (t.t >= 0) return { label: 'Stop the film', f: () => { t.t = -1; t.gone = true; g.audio.clunk(u.w); g.ui.say('The picture shrinks to a point, and the hall is bigger than before.', 5) } }
     return { label: 'Start the film', sub: FILMS[t.i][0], f: () => {
-      g.audio.clunk(u.w); if (!u.on && !s.lit[u.room.id.split(',').slice(0, 3).join()]) return g.ui.say('The lever goes down and comes back up by itself. No power in this section.', 6)
+      g.audio.clunk(u.w); if (!u.on && !g.w.powered(u.room.id)) return g.ui.say('The lever goes down and comes back up by itself. No power in this section.', 6)
       t.t = 0; t.n = 0; t.gone = false; this.cards(t.i); g.ui.say(s.reels ? 'High up behind you, a reel begins to turn.' : 'High up behind you, a reel begins to turn. Any seat will do.', 6) } }
   }
   end(t) {

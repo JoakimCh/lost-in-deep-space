@@ -25,7 +25,7 @@ const OLD = [
   'The ring stopped turning on a Tuesday. We heard it for a week, slowing down.',
   'The caretakers still do their rounds on some decks. They mop around you. {n} says they only keep the places they can still get to, and the list is getting shorter.',
   'Do not take the wet corridor. The signs there are right, but the floor is not. I lost a boot and I did not go back for it.',
-  'Fused the section board on our level and every lamp in it came on at once. We had forgotten the walls were yellow.',
+  'Fused the district board on our level and every lamp in it came on at once. We had forgotten the walls were yellow.',
   'The streets run straight and the ladders are at the crossings. If you are lost, walk until you find a street. That is the whole trick.',
   'Trams still run. Nobody has worked the depot since year 40. I ride them end to end when I cannot sleep.',
   'If the shells are whole, walk softly. If they are open, count them, and then count the ways out.',

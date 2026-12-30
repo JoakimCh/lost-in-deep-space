@@ -21,7 +21,7 @@ export class Sky {
   target(u) {
     const t = this.on.get(u.room.id), g = this.g, s = g.save; if (!t) return null; const stop = () => { t.t = -1; t.loop = false; g.audio.clunk(u.w) }
     if (t.t >= 0) return { label: 'Bring up the lights', sub: SKIES[t.i].name, f: () => { stop(); t.i = (t.i + 1) % 3; g.ui.say('The stars go out from the edges in.', 5) } }
-    return { label: 'Start the star machine', sub: SKIES[t.i].name, f: () => { g.audio.clunk(u.w); if (!u.on && !s.lit[u.room.id.split(',').slice(0, 3).join()] || s.ship.power < 5) return g.ui.say('The buttons stay dark. There is no power for the stars.', 6); t.t = 0; t.n = 0; t.loop = false } }
+    return { label: 'Start the star machine', sub: SKIES[t.i].name, f: () => { g.audio.clunk(u.w); if (!u.on && !g.w.powered(u.room.id) || s.ship.power < 5) return g.ui.say('The buttons stay dark. There is no power for the stars.', 6); t.t = 0; t.n = 0; t.loop = false } }
   }
   update(dt) {
     let m = null; for (const t of this.on.values()) {

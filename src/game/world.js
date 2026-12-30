@@ -8,7 +8,7 @@ import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../s
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
 import { doorGeo } from '../ship/doors.js'
-import { P as SHIP, plain } from '../ship/sections.js'
+import { P as SHIP, plain, mend, relit } from '../ship/sections.js'
 import { floodAt, levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
@@ -22,20 +22,25 @@ const SPREAD = 4.5 // metres along a room over which a lamp's light fades to a t
 const GLOW = .9, HOLD = 4, SOFT = 7.5 // seconds a small light takes to fade in or out, how long a light keeps its place after its shine has left the picture, and how far a light may reach and still count as one: ceiling lamps reach 8 m and more
 export class World {
   constructor(R, save) {
+    this.again = new Set()
     this.R = R; this.save = save; this.rooms = new Map(); this.beside = [new Map(), new Map()]; this.close = []; this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
     this.group = new THREE.Group(); R.scene.add(this.group); R.preDraw = () => { this.cull(R.camera, true); this.herds() }; R.preLamp = cam => { const v = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; const L = this.beam !== false && this.cur ? this.through(cam, this.lampSeen ||= new Map()) : null; for (const d of this.rooms.values()) if (d.mesh.visible && d.mesh.runs) { const q = L ? L.get(d.id) : [-1, -1, 1, 1]; if (q) this.trim(d.mesh, q, v, 'lit'); else (d.mesh.lit ||= []).length = 0 } }; this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
     { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
     { const g = new Geo(new Rng(1)); g.solid = false; g.set(M.SCREEN, [1, 1, 1], { ex: 16 }).box(0, 0, 0, .001, .001, .001, 0); const m = this.first = new THREE.Mesh(toGeometry(g.finish()), R.mat); m.frustumCulled = false; m.position.y = -50; R.scene.add(m) } // drawn behind the title screen only, so that the big shader is ready before he meets his first mirror
-    const plan = SHIP && plain(SHIP); try { this.workers = Array.from({ length: Math.min(R.t.low ? 2 : 3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT }, bay: save.start, ship: plan }); w.onmessage = ({ data }) => { if (data.fence) return this.onFence?.(data.fence); if (data.plan) return adopt(data.plan); if (data.sheet) return this.onSheet?.(data); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
+    const plan = SHIP && plain(SHIP); try { this.workers = Array.from({ length: Math.min(R.t.low ? 2 : 3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT }, bay: save.start, ship: plan, mended: Object.keys(save.mended) }); w.onmessage = ({ data }) => { if (data.fence) return this.onFence?.(data.fence); if (data.plan) return adopt(data.plan); if (data.sheet) return this.onSheet?.(data); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
+    mend(Object.keys(save.mended)) // after the workers got the plan as it was
   }
   sheet(s) { if (this.workers) this.workers.at(-1).postMessage({ sheet: s }); else import('../ship/pictures.js').then(m => m.makeSheet(s)).then(o => this.onSheet?.(o), () => this.onSheet?.({ sheet: s.tag, failed: 1 })) } // a poster to be worn down
   live(id) { const v = this.lights(id); return this.save.glass?.['x:' + id] ? 'x:' + v : v } // x: the fish tank in there is broken
   lights(id) { // true: lit again. A string: his own cabin, and how much has come together there
     const s = this.save; if (s.home?.id === id) { const L = new Map(); for (const n of s.notes) if (n.life >= 0) L.set(n.life, (L.get(n.life) || 0) + 1); return ['home', s.tapes?.length || 0, [...L.values()].filter(n => n === 5).length, Math.min(12, s.notes.filter(n => !(n.life >= 0)).length), Math.min(9, s.home.nights)].join(':') }
-    return !!(this.save.lit?.[id.split(',').slice(0, 3).join()] || this.save.pads?.[id])
+    return relit(roomById(id))
   }
   homely() { const id = this.save.home?.id, d = id && this.rooms.get(id); if (d && d.live !== this.live(id)) d.stale = true }
-  relight(sec) { for (const [id, d] of this.rooms) if (id.startsWith(sec + ',') && !d.live) d.stale = true } // rebuilt one by one, swapped in place
+  powered(id) { return roomById(id)?.power === 'on' }
+  mend(ids) { // parts of the grid that work again. What looks different now is rebuilt one by one and swapped in place
+    for (const w of this.workers || []) w.postMessage({ mend: ids }); const L = mend(ids); for (const id of L) { const d = this.rooms.get(id); if (d) d.stale = true; else if (this.pending.has(id)) this.again.add(id) } return L.map(roomById)
+  }
   settled(sec) { return this.save.tide[sec] ?? levelAt(...sec.split(',').map(Number)) }
   depth(sec) { return this.lv.get(sec) ?? this.settled(sec) }
   surfAt(p) { // height of the water's surface over or under this place, if there is water
@@ -75,6 +80,7 @@ export class World {
   chore() { const L = this.later; if (!L?.length) return; const all = !(this.cur && this.rooms.has(this.cur.id)); do { const [d, f] = L.shift(); if (this.rooms.get(d.id) !== d) continue; f(); if (!all) return } while (L.length) }
   install(d) {
     const old = this.rooms.get(d.id); if (old) { if (!old.stale || (d.live || false) !== this.live(d.id)) return; this.remove(d.id) }
+    if (this.again.delete(d.id)) d.stale = true // the power came back while it was being built
     const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); if (room.type === 'tram') m.userData.rest = [700, 100, 0]; else if (room.type === 'lift') m.userData.rest = [d.org[0], 100, d.org[2]]; else m.userData.fixed = 1; m.boxes = d.geo.boxes || boxesOf(d.geo); m.fine = d.geo.fine || boxesOf(d.geo, FINE); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
     const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
