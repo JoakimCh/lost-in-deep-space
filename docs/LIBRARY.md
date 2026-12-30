@@ -80,9 +80,17 @@ Ours is cut together in JavaScript, in two sizes (`PLAIN`, `FULL`), each also in
 | Ours, plain | 18 200 | 47 | 27 | 36 |
 | Ours, full | 26 500 | 69 | 37 | 45 |
 
-`draw.js` should work with switches. Against it speaks the start: every further version has to be made, and our two large ones take the old tablet 2.6 to 2.8 s each. So the extra ones are made in the background after the start. Splitting by material has been tried and gained nothing.
+**What was tried on 30 December 2026** (numbers in `SLOW-DEVICES.md`, "What fills the store"):
 
-What a version without flashlight would give is open. With its code left out as a test, a picture took 3.6 ms less in the corridor and 3.3 in the kitchen on the old tablet, and 7 less on the phone, but it is not written down whether the lamp was lit. And on that tablet, taking out code that never ran made pictures 2 to 6 ms *slower* (`SLOW-DEVICES.md`). So: measure with the lamp off, before building anything on it.
+- 498 000 letters of shader text are sent on the preset Old. 285 000 are really used. The rest is comments and the toolbox (`LIB`), which every shader gets whole, twice.
+- Halving the text did not make the tablet start faster. What costs is each large shader made, about 3 s, however short its text.
+- So their four versions of the room shader are not for us: every further version of our large one costs the tablet about 3 s to make and room in the browser's store, and one without flashlight gave about 1 ms.
+
+**So in `draw.js`:**
+
+- One text with switches, because it is easier to read and to change, not because it is faster. The graphics settings can be switches. The flashlight stays a question asked in every dot.
+- A shader names the helpers it uses and gets only those.
+- As few large shaders as possible, and only what the first picture needs is made before the start menu.
 
 ## What it must not do
 
