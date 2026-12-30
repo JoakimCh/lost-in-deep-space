@@ -143,7 +143,7 @@ On the tablet's walk: 26.1 -> 24.5 ms a picture, but luck alone does that in 17%
 
 So they still cost about 2.6 ms there (37 instead of 41 pictures a second, and 13 instead of 8 late pictures a walk): the old preset stays without them. On the computer the change gained 0 to .4 ms.
 
-**WASM (Indy) against JavaScript**, in Node on the computer, `tools/indy/bench.mjs`: the function that feels for surfaces (`touch`) takes .60 to .63 of the time, with identical answers, both fully optimized, order swapped every round, six fresh starts. SIMD for the box tests added nothing. But that function is .3 ms of a picture on the tablet, so it would save .1. Building rooms (19 ms each, in workers) is spread thinly: no function over 10%, all shape helpers together a third. WASM pays for something new and heavy that stays inside one function, not here.
+**WASM (Indy) against JavaScript**, in Node on the computer (the test itself is no longer kept here): the function that feels for surfaces (`touch`) takes .60 to .63 of the time, with identical answers, both fully optimized, order swapped every round, six fresh starts. SIMD for the box tests added nothing. But that function is .3 ms of a picture on the tablet, so it would save .1. Building rooms (19 ms each, in workers) is spread thinly: no function over 10%, all shape helpers together a third. WASM pays for something new and heavy that stays inside one function, not here.
 
 ## Tricks for 3D models, not tried yet
 Thought through, **not measured**. The model page is the place to try them, with the old model beside the new one.
