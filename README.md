@@ -131,6 +131,6 @@ Built with [Three.js](https://threejs.org/) and WebGPU.
 - [docs/notes](docs/notes): notes by subject, for whoever changes something
 - [docs/IMPROVE.md](docs/IMPROVE.md): how we go about making the game better
 - [docs/IDEAS.md](docs/IDEAS.md): loose ideas
-- [Ship blueprints](https://joakimch.github.io/lost-in-deep-space/blueprint.html): proposed shapes for the whole ship, to choose between
+- [Ship map](https://joakimch.github.io/lost-in-deep-space/blueprint.html): the plan of the new ship that is being built, deck by deck, with settings for its size and what is aboard
 
 Every push to `main` is built and published by `.github/workflows/pages.yml`. The start menu shows the build number, says what is new, and offers to load a newer build when there is one. In a copy of your own, first choose *Settings → Pages → Source: GitHub Actions*.

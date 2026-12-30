@@ -2,6 +2,8 @@
 
 The idea of the game and how it is built, in broad strokes. Words such as section, kept and foul are explained in [notes/README.md](notes/README.md), and details stand in the notes there.
 
+> **A new ship is on its way.** The 8 km ship with the Hollow, described here, is what the game still has. It will be replaced by a smaller ship that is planned as a whole: see [notes/new-ship.md](notes/new-ship.md).
+
 ## The feeling
 
 Bleak, slow and strangely beautiful. There is no quest marker, only short aims that come when he needs something, and danger is local: it leaves traces, can be avoided, and can be ended. The pull is always the next doorway. Survival exists to give walking a rhythm: go out, find parts, come back, sleep.

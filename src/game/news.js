@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [307, 'The plan of a new ship', 'Not in the game yet. Its map is at blueprint.html, beside the game: every deck and room, the pipes, the power and what is behind the walls. Change its size and what is aboard'],
   [306, 'Two choices to try', 'Menu, Graphics. Edges has Calm: less flicker when you turn, slightly softer. Finished picture has Dot for dot: crisper, but rougher slanting lines. Nothing is changed unless you choose it'],
   [306, 'Explosions and the bridge run faster', 'And the distance no longer shows black patches when you walk out on a bridge'],
   [304, 'Faster on old tablets', 'Walking about, standing at a window and thick extinguisher clouds. With Surfaces on Simple, windows leave out the finest specks of dirt; everything else should look as before'],

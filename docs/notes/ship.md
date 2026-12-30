@@ -1,5 +1,7 @@
 # How the ship is laid out
 
+This is the ship the game has today. The one that will replace it is in [new-ship.md](new-ship.md).
+
 `src/ship/plan.js` decides what each part is, `src/ship/layout.js` places rooms and doors. The larger picture is in [DESIGN.md](../DESIGN.md).
 
 ## Rooms and doors

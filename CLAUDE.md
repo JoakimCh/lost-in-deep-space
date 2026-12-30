@@ -8,6 +8,7 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 |---|---|
 | a room, furniture, anything drawn | [building.md](docs/notes/building.md), and [rooms.md](docs/notes/rooms.md) for what exists |
 | layout, water, lifts, trams, windows | [ship.md](docs/notes/ship.md) |
+| the plan of the new ship, its map | [new-ship.md](docs/notes/new-ship.md) |
 | materials, moss, rust, dirt | [look.md](docs/notes/look.md) |
 | lamps, shadows, fog, glass, the dark | [light.md](docs/notes/light.md) |
 | shaders, speed, loading, memory | [renderer.md](docs/notes/renderer.md), [SLOW-DEVICES.md](docs/SLOW-DEVICES.md) |
@@ -18,7 +19,7 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 
 How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run goes: [IMPROVE.md](docs/IMPROVE.md). Loose ideas: [IDEAS.md](docs/IDEAS.md).
 
-`src/ship/` builds the ship (in workers), `src/game/` is play, `src/render/` is the picture, `tools/` is for testing.
+`src/ship/` builds the ship (in workers), `src/plan/` plans the new one, `src/game/` is play, `src/render/` is the picture, `tools/` is for testing.
 
 # Decided by the owner
 
@@ -38,7 +39,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - Bleak yet beautiful, mindful, immersive. It should feel like being on a real, planned ship.
 - The world must be one you can look at and believe. Ask of everything what it would do in the real world: moss needs damp and something rough, dirt gathers where hands, feet and water go, things stand on something and are the right size. Nothing stays spotless in an overgrown room. Things blend where they meet.
 - Variation: light, condition and rooms differ from place to place, from clean to disgusting. Some system in the layout, always with surprises.
-- The ship's own tech is white, smooth and modern. What people added is old and worn. Most computers are green, each with its own system. Robots are high tech and peaceful: no jokes, and they never visibly repair anything.
+- The ship's own tech is white, smooth and modern. What people added is old and worn. Most computers are green, each with its own system. Robots are high tech and peaceful: no jokes, and they never visibly repair the ship.
 - Everywhere he can see must be reachable where it looks reachable.
 - Light only comes from real lamps. Dark rooms are wanted. No lit fan discs on walls: big fans belong in real ventilation tunnels.
 - No day or night, no bells or chimes, no announcements.
@@ -63,9 +64,17 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - As little on it as possible. Bars show only when they matter. Anything new goes in the menu (`game.menu`).
 - Touch: no fire or aim button. With a weapon out, one finger turns and a second one outside the stick fires.
 
+## The new ship (decided 30 December 2026, being built)
+- The ship is planned once, as a whole, the way the owner's other project `procedural-webgpu-voxel-engine` does it. World, map and signs only read that plan. It replaces the 8 km ship.
+- About 396 m and five decks unless he chooses otherwise. Size, seed and what is aboard can be set.
+- The Hollow goes, and everything painted for it. Rooms are no larger than in that project. Larger halls are an experiment for later.
+- Robots may mend each other in their own bays. The ship itself they still never visibly repair.
+- A ship this size can run out, so replicators slowly make more ammunition and other supplies.
+- The grid stays 4 m. Crawlways for robots run in one wall of the main corridors; side corridors have none.
+- The map and minimap of that project are used in the game too, with our own additions.
+- The live game keeps the old ship until the new one can be walked through.
+
 ## Not settled yet
-- Today's 8 km is probably too long. Shapes are compared in `blueprint.html`; the owner leans towards the Long Hall. Nothing is written in stone, so do not detail the outer shape.
-- The great hall in the middle (the Hollow) stays.
 - `/v2renderer/` is parked. It may break; never test it or hold back for it.
 
 # How the work is done

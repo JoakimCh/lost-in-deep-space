@@ -6,6 +6,7 @@
 |---|---|---|
 | `node tools/names.mjs` | names used but never defined, or defined twice. The build does not notice a forgotten import | 1 s |
 | `node tools/dice.mjs` | rooms are the same on phone and computer. Must say 0 differ | about a minute |
+| `node tools/plan.mjs` | the plan of the new ship, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |
 | `node tools/reach.mjs low` | everything can be reached. Must list nothing | about a minute |
 | `npm run check` | the real page starts with sound, and every menu page opens | under a minute |
 

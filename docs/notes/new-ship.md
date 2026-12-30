@@ -1,0 +1,37 @@
+# The new ship
+
+The 8 km ship will be replaced by one of about 400 m that is **planned once, as a whole**. The way of planning comes from the owner's other project, `procedural-webgpu-voxel-engine`. The game does not use it yet. It can be seen at `blueprint.html`.
+
+## The steps
+
+1. The plan and its map. **Done.**
+2. A ship to walk through, with the rooms we have. The Hollow goes, `SAVE` is raised.
+3. Pipes, power and damp in the world follow the plan.
+4. Crawlways, robot bays and charging. Robots may mend each other there.
+5. What only our ship has: nests, hideouts, odd rooms, flooded decks. And replicators that slowly make supplies.
+
+## The files
+
+| File in `src/plan/` | |
+|---|---|
+| `aboard.js` | every kind of room: size, how many, where it likes to be, what it needs. New rooms go here |
+| `planner.js` | puts it all in place, from the hull inwards, and works out pipes, damp and decay |
+| `power.js` | the electricity, from the reactor to the fuse of each room. `settle` says what still has power after something broke |
+| `crawl.js` | the robots' ways inside the walls |
+| `draw.js` | paints a deck. Made for the page, the map in the game and the minimap alike. `know` tells it which rooms he has seen |
+
+`node tools/plan.mjs` checks 40 ships of different sizes in ten seconds.
+
+## What was decided, and why
+
+- **4 m cells, like the old ship** (the other project has 6 m). Our furnished rooms are made for 4 m. Room sizes are given in 4 m cells and stay close to the originals in metres.
+- **A crawlway on one side of a corridor.** The thick wall takes 1.25 m: 25 cm behind, 75 cm for the robots, 25 cm of panel. About 2.5 m is left to walk in; on both sides it would have been 1.5 m. Of the two sides the planner takes the one with the fewest rooms behind it, and a room that touches two corridors puts its door in the thin wall.
+- **Side corridors have no crawlway**, just two slim walls and 2.8 m between them. They are dug into deep blocks wherever they reach enough rooms, best of all where they join two corridors. The settings of the other project suit its 6 m cells: on ours they dug almost nothing, and 43 % of the rooms could only be reached through another room.
+- **Robots still come out at doorways.** About half of the cells with a crawlway have a door or a crossing in that wall. There the robot crosses the floor and goes in again.
+- **Every pipe and cable runs from a source to somebody who uses it**, along corridors and up the shafts.
+- **No burnt rooms unless asked for**, and nothing about people fleeing to the escape pods, which the other project has. Both would hint at what happened.
+- **At least one robot bay on every deck**, because crawlways do not go between decks.
+
+## Not planned yet
+
+Signs, air ducts to crawl in, what hangs on the walls, painted lines on the floor and locked doors. The other project has all of them. Water on the lowest decks is ours to add.
