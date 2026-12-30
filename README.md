@@ -26,7 +26,7 @@ It is a slow first-person game about exploring and staying alive: bleak, quiet a
 
 ## A world that behaves like one
 
-The engine is our own, on top of Three.js, and most of the work goes into one question: what would this do in the real world?
+The engine is our own, straight on WebGPU, and most of the work goes into one question: what would this do in the real world?
 
 - **Light comes from lamps.** Every bright spot has a lamp, a candle or a screen behind it. The light bounces off walls and floors and takes their colour with it, hangs in the haze, and spills through a door when you open it. Your eyes need a moment to get used to the dark.
 - **You hear the room you are in.** On entering, the game feels out how big the room is and what it is made of. Tiles ring, carpets and beds swallow the sound, and a shut door dulls what is behind it. Your steps sound like the floor you walk on.
@@ -123,7 +123,7 @@ These open a Brave, Chrome or Chromium window by themselves, and close it when t
 
 ## How it is made
 
-Built with [Three.js](https://threejs.org/) and WebGPU.
+Built with WebGPU and nothing else: no engine, no libraries.
 
 - [docs/DESIGN.md](docs/DESIGN.md): how the pictures, the light and the ship are made
 - [docs/notes](docs/notes): notes by subject, for whoever changes something

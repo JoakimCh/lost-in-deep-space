@@ -268,7 +268,7 @@ The long wait goes from about 10 s to between 3.5 and 5.6. It cannot go below th
 - Shorter text gains nothing: the browser throws out what is unused before it makes the shader, and then keeps the result.
 - The same text used in two pipelines (a pipeline is a shader for the corners and one for the dots, made together) is made twice.
 - **What counts is how many large pipelines there are.** Each costs about 3 s at every start and room in the store. So no more versions of the large shader at the start.
-- The first of the two is for things that stand still. The second is for animals and is made behind the loading screen on purpose (`src/game/warmup.js`). Making it after the start menu is up should save about 3 s. Not tried.
+- The first of the two is for things that stand still. The second is for animals and is made behind the loading screen on purpose (`many` in `src/render/renderer.js`). Making it after the start menu is up should save about 3 s. Not tried.
 - The flashlight's code left out while the lamp is off: 1.4 ms less of 28 in the long corridor, against .4 for the same shader compared with itself (24 rounds, 320x444). About 1 ms, for one more large pipeline.
 
 Single rooms, standing still, time of the graphics chip with a wait after every picture (dearer than while playing): long corridor 46 ms, nest 40, flooded room 37, replicator 32 (flashlight off), pump room 25.

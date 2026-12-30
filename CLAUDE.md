@@ -1,6 +1,6 @@
 # Lost in Deep Space
 
-A first-person exploration and survival game on a large, overgrown, derelict ship. Three.js with WebGPU, runs in the browser, also on phones. Everything is made by code from a seed.
+A first-person exploration and survival game on a large, overgrown, derelict ship. Straight on WebGPU with a small library of our own (`src/lib/`), runs in the browser, also on phones. Everything is made by code from a seed.
 
 This file holds what always applies. **New here? Read [docs/notes/README.md](docs/notes/README.md) first:** how the game hangs together, and the words used. Then read the page that fits before you change something.
 
@@ -20,7 +20,7 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 
 How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run goes: [IMPROVE.md](docs/IMPROVE.md). Loose ideas: [IDEAS.md](docs/IDEAS.md).
 
-`src/ship/` builds the ship (in workers), `src/plan/` plans the new one, `src/game/` is play, `src/render/` is the picture, `tools/` is for testing.
+`src/ship/` builds the ship (in workers), `src/plan/` plans the new one, `src/game/` is play, `src/render/` is the picture, `src/lib/` is our library (maths, shapes, materials, passes), `tools/` is for testing.
 
 # Decided by the owner
 

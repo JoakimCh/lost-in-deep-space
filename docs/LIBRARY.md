@@ -1,6 +1,6 @@
 # A library of our own
 
-A proposal, 30 December 2026. Nothing of it is decided. The work happens on the branch `own-library`, in the folder `lost-in-deep-space-library` beside the game.
+Begun on 30 December 2026. **Done, in build 336: the half that draws.** Three.js is gone, and `src/lib/` has taken its place: what is in it and how to use it stands in [renderer.md](notes/renderer.md#our-own-library). **Not begun: the half that builds and plays** (`shape.js`, `play.js`, `page.js`, `parts.js` below).
 
 ## What it is for
 
@@ -49,24 +49,23 @@ Lines are far too full: 72% of all letters stand in lines of more than 200 (the 
 
 ## What the library does
 
-Six small files in `src/lib/`, each with one job. Nothing goes in that is not used in at least three places.
+Small files, each with one job. Those marked *done* are in `src/lib/`. Nothing goes in that is not used in at least three places.
 
 | File | What it does | Instead of |
 |---|---|---|
-| `maths.js` | sin, max, clamp, ease, follow (come nearer smoothly), wrap an angle, vectors, turns, pick by chance | the same few lines written anew: smooth steps in 7 places, picking in 10, 82 kinds of "follow smoothly", 111 flat distances |
+| `maths.js`, *vectors and turns done* | sin, max, clamp, ease, follow (come nearer smoothly), wrap an angle, vectors, turns, pick by chance | the same few lines written anew: smooth steps in 7 places, picking in 10, 82 kinds of "follow smoothly", 111 flat distances |
 | `shape.js` | `Geo` as it is, with `at`, `both`, `times`, `loose` (own dice, nothing to bump into) and the named finishes | 831 pairs of push and pop, 790 times solid off and on, a dozen copies of `own` and `quiet` |
-| `draw.js` | meshes, groups, many of one kind, materials, passes, all straight on WebGPU. A thing is given its place in the ship; the library takes the camera off | Three.js, our six changes to its insides, 38 places that subtract the camera by hand |
+| `things.js`, `geometry.js`, `material.js`, `gpu.js`, *done* | meshes, groups, many of one kind, materials, passes, all straight on WebGPU | Three.js and our six changes to its insides. Still to do: 38 places subtract the camera by hand |
 | `play.js` | the nearest thing of a kind, what comes and goes with a room and cleans up after itself, small props | 60 times in and out of the scene, 23 hooks on rooms |
 | `page.js` | a button, a row, a paragraph, a bar | 46 buttons and 26 paragraphs built by hand |
 | `parts.js` | a cup, a bottle, a book, legs, a frame, a knob, a wheel | cups drawn in 6 files, books in 7, pots in 7, wheels in 6 |
 
-The five gains that count more than size:
+The four gains that count more than size:
 
 1. **Mistakes that cannot be made.** `at` always comes back, `loose` always gives the dice back, a prop always leaves the scene with its room. Forgotten dice have cost us the most time of all.
 2. **The camera is taken off in one place.**
-3. **Shaders can share their text**, which may make the old tablet start sooner. To be measured first.
-4. **Finishes have names.** "Worn steel" is the same worn steel everywhere, and can be mended everywhere at once.
-5. **One better cup makes every cup better.**
+3. **Finishes have names.** "Worn steel" is the same worn steel everywhere, and can be mended everywhere at once.
+4. **One better cup makes every cup better.**
 
 ## Shaders: one text, switches set when it is made
 
@@ -86,11 +85,7 @@ Ours is cut together in JavaScript, in two sizes (`PLAIN`, `FULL`), each also in
 - Halving the text did not make the tablet start faster. What costs is each large shader made, about 3 s, however short its text.
 - So their four versions of the room shader are not for us: every further version of our large one costs the tablet about 3 s to make and room in the browser's store, and one without flashlight gave about 1 ms.
 
-**So in `draw.js`:**
-
-- One text with switches, because it is easier to read and to change, not because it is faster. The graphics settings can be switches. The flashlight stays a question asked in every dot.
-- A shader names the helpers it uses and gets only those.
-- As few large shaders as possible, and only what the first picture needs is made before the start menu.
+So the shaders were left as they are: what is not used is compiled away anyway (owner).
 
 ## What it must not do
 
@@ -98,14 +93,12 @@ Ours is cut together in JavaScript, in two sizes (`PLAIN`, `FULL`), each also in
 - Change how anything looks without the owner seeing it. `parts.js` does change things (one kind of cup instead of six), so it comes last, with pictures, BEFORE and AFTER.
 - Level out variety. Shared parts take size, colour, wear and shape, or the ship gets duller.
 
-## In which order
-
-Every step is merged into the game as soon as it is proven. A copy that lives long drifts away from the game.
+## What is left, and how it is proven
 
 | Step | Proof |
 |---|---|
-| 1. `maths.js` and `shape.js`, file by file, breaking the lines on the way. The check (`standard.mjs`) starts here and grows with every step | the fingerprint of every room is the same |
-| 2. `play.js` and `page.js` | the page check, and the same pictures |
-| 3. Measure whether shared shader text makes the tablet start sooner | seconds, by turns |
-| 4. `draw.js`, and Three.js goes | `npm run bench` finds the same pictures, no slower |
-| 5. `parts.js` | the owner looks |
+| `shape.js`, file by file, breaking the lines on the way. The check (`standard.mjs`) starts here and grows with every step | the fingerprint of every room is the same |
+| `play.js` and `page.js` | the page check, and the same pictures |
+| `parts.js` | the owner looks |
+
+Each step is merged into the game as soon as it is proven. A copy that lives long drifts away from the game.

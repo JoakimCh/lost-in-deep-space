@@ -84,7 +84,7 @@ Best first within each group. Their design document was read from start to end f
 ### Unsure
 To be tried or measured first, or for the owner to decide.
 - [ ] **A lighter format for the large picture** (32 bits a point instead of 64). On the PC about 0.3 ms, which is within the noise. A phone is shorter of memory traffic and may gain more: not measured. Ours also keeps in the fourth number where windows are, which would need another place
-- [ ] **Fewer numbers from corners to points.** Gave their phone 1 ms. Ours is put together by Three.js, so it is harder to reach
+- [ ] **Fewer numbers from corners to points.** Gave their phone 1 ms. Ours stand in `SURFACE` in `src/render/renderer.js` and can be changed there now
 - [ ] **More shader variants**, for rooms without glass or screens. Helps phones; costs time at the first start
 - [ ] **A cost test in the menu**, one feature left out at a time
 - [ ] **Far rooms without geometry.** Cheap, but plain: a far corridor of ours has lamps, pipes and signs
@@ -173,6 +173,6 @@ How to read it:
 - **They are not the same rooms**, and ours hold far more things. It says what each way of drawing costs in its own world, not which is better made.
 - **They draw fewer points on medium**, 1792 x 840 against our 1920 x 900. For a million points the large pass takes 7.4 ms there and 9.1 here, so about a fifth less.
 - **Their time hardly changes from room to room**; ours goes from 17 to 25. But their single worst pictures are as slow as ours.
-- **The largest gap is the processor**: 3 to 7 ms against 0.4. Ours goes through Three.js and runs a whole game for each picture (the time includes the rules, not only the drawing). What exactly takes it has not been looked into. On a phone this is the first place to look.
+- **The largest gap is the processor**: 3 to 7 ms against 0.4. Ours went through Three.js until build 336 (our own drawing takes a quarter to a third less) and runs a whole game for each picture (the time includes the rules, not only the drawing). What exactly takes it has not been looked into. On a phone this is the first place to look.
 - Our last pass (sharpening, haze, grain) costs 1.9 ms, theirs 1.0.
 - Nothing here was measured on a phone or tablet.

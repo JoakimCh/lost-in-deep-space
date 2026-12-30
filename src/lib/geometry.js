@@ -1,16 +1,22 @@
 // The shape of a thing: lists of numbers, one entry per corner, and an index that ties three corners at a time to a triangle.
 // The lists stay here, for whoever asks what a shot hit, and are copied to the graphics chip before they are first drawn.
 import { Vec3, Ball } from './maths.js'
+import { openBuffer } from './gpu.js'
+
+const USE = () => GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST
 
 export class Attribute {
   constructor(array, size) { this.array = array; this.size = size; this.count = array.length / size; this.buffer = null; this.from = this.to = 0 } // buffer: the copy on the graphics chip. from, to: what has changed since
   // Call this after changing the numbers. Without a range everything is sent again
   touch(from = 0, to = this.array.length) { if (this.to > this.from) { this.from = Math.min(this.from, from); this.to = Math.max(this.to, to) } else { this.from = from; this.to = to } }
   get bytes() { return this.array.byteLength + 3 & ~3 } // the chip counts in fours
-  room(device, open = false) { return device.createBuffer({ size: this.bytes, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST, mappedAtCreation: open }) }
+  room(device) { return device.createBuffer({ size: this.bytes, usage: USE() }) }
   send(device) {
     const a = this.array
-    if (!this.buffer) { this.buffer = this.room(device, true); new Uint8Array(this.buffer.getMappedRange()).set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); this.buffer.unmap() }
+    if (!this.buffer) {
+      const all = new Uint8Array(a.buffer, a.byteOffset, a.byteLength), open = openBuffer(device, this.bytes, USE()); this.buffer = open || this.room(device)
+      if (open) { new Uint8Array(open.getMappedRange()).set(all); open.unmap() } else { const q = new Uint8Array(this.bytes); q.set(all); device.queue.writeBuffer(this.buffer, 0, q) }
+    }
     else if (this.to > this.from) { const n = 4 / a.BYTES_PER_ELEMENT || 1, from = Math.floor(this.from / n) * n, to = Math.min(a.length, Math.ceil(this.to / n) * n); device.queue.writeBuffer(this.buffer, from * a.BYTES_PER_ELEMENT, a, from, to - from) }
     this.from = this.to = 0
   }

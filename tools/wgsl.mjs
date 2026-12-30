@@ -1,7 +1,8 @@
 // Does the surface shader compile? Tried on the phone's own chip in the tab that is open there, in all kinds of number sizes: node tools/wgsl.mjs
 import { writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-const L = await import('../src/render/lib.js'), head = (h, l) => (h || l ? 'enable f16;\n' : '') + L.SMALL(h, l) + `\nstruct S { value: array<vec4f, ${L.G_SIZE}> } @group(0) @binding(0) var<uniform> GB: S;\n` + L.GL_DRAW + '\n' + L.FIELD + '\n' + L.LIB + L.BRDF
+const L = await import('../src/render/lib.js'), { given } = await import('../src/lib/gpu.js'), { EYE } = await import('../src/lib/material.js')
+const head = (h, l) => `${h || l ? 'enable f16;\n' : ''}diagnostic(off, derivative_uniformity);\n${[EYE, given(0, L.GIVEN), given(2, L.SHEET), L.GL_DRAW, L.LIB, L.SMALL(h, l), L.BRDF, L.FIELD].join('\n')}\n`
 const C = []; for (const [h, l] of [[0, 0], [1, 0], [1, 1]]) for (const [k, more, code] of [['PLAIN', '', L.PLAIN], ['FULL', L.SIGHTS, L.FULL], ['BARE', '', L.BARE[0]], ['BARE FULL', L.SIGHTS, L.BARE[1]], ['HOLE', L.HOLES, L.HOLE]]) C.push([`${k} ${h}${l}`, head(h, l) + more + code])
 writeFileSync('.bench/wgsl.js', `const d=await (await navigator.gpu.requestAdapter()).requestDevice({requiredFeatures:['shader-f16']}), R=[]; for(const [n,code] of ${JSON.stringify(C)}){ const i=(await d.createShaderModule({code}).getCompilationInfo()).messages.filter(x=>x.type==='error'); R.push(n+': '+(i.length?i[0].message.split('\\n')[0]+' @ '+code.split('\\n')[i[0].lineNum-1].slice(Math.max(0,i[0].linePos-90),i[0].linePos+60):'ok')) } d.destroy(); return R`)
 console.log(execFileSync('node', ['tools/phone/phone.mjs', 'eval', '.bench/wgsl.js']).toString())

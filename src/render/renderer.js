@@ -5,7 +5,7 @@ import { openDevice, pictureOf, repaint, sampler, Target, Given, Uniform, making
 import { Material } from '../lib/material.js'
 import { carry } from '../lib/carry.js'
 import { Sender } from '../lib/send.js'
-import { LIB, FIELD, BRDF, PLAIN, FULL, BARE, SMALL, SIGHTS, HOLES, HOLE, GL_DRAW, NUMBERS, SLOTS } from './lib.js'
+import { LIB, FIELD, BRDF, PLAIN, FULL, BARE, SMALL, SIGHTS, HOLES, HOLE, GL_DRAW, NUMBERS, GIVEN, SHEET, SLOTS } from './lib.js'
 import { DIALS } from './gfx.js'
 import { Pick } from './pick.js'
 import { bakeMaterials } from './bake.js'
@@ -19,7 +19,6 @@ import { poseAny } from './poses.js'
 import { noiseData, NOISE_N as N } from '../ship/core.js'
 import { drawAtlas } from './atlas.js'
 
-const VOLUME = 'texture_3d<f32>', LAYERS = 'texture_2d_array<f32>', FLAT = 'texture_2d<f32>'
 const liveNumbers = g => { const n = g.numbers(), o = {}; for (const i of DIALS) if (i.live) for (const k in i.of[g.get(i.k)][1]) o[k] = n[k]; o.lamps = n.lamps; return o } // of the graphics settings, those that take effect at once
 
 // What the builder (ship/geo.js) gives every corner
@@ -62,12 +61,12 @@ export class Renderer {
   stages() {
     const dev = this.dev, t = this.t, eye = () => dev.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); this.eyes = { scene: eye(), lamp: eye() }; this.hatch = [0, 0, 0, -99] // the opening a robot is climbing through (game/walkers.js, poses.js)
     this.rt = new Target(dev, { depth: 'depth24plus', samples: t.msaa || 1 }); this.shadowRT = new Target(dev, { format: 'r16float', depth: 'depth24plus', clear: [1, 1, 1, 1] }); this.shadowRT.resize(t.shadow || 8, t.shadow || 8)
-    const me = new Given(dev, 1, { me: 'moving Me' }), all = new Given(dev, 0, { GB: NUMBERS, eye: 'uniform Eye', A: LAYERS, B: LAYERS, C: LAYERS, As: 'sampler', N3: VOLUME, Vs: 'sampler', vox: VOLUME, shade: VOLUME, sh0: VOLUME, sh1: VOLUME, sh2: VOLUME, fog: VOLUME, Fs: 'sampler', shad: FLAT })
+    const me = new Given(dev, 1, { me: 'moving Me' }), all = new Given(dev, 0, GIVEN)
     const into = (rt, given) => ({ device: dev, format: rt.format, depth: rt.depth, samples: rt.samples, given: [given, me] }); this.stage = { me, scene: into(this.rt, all), lamp: into(this.shadowRT, new Given(dev, 0, { GB: NUMBERS, eye: 'uniform Eye' })) }
   }
   // Nearly everything in the ship is one material, told apart by a number in each corner (M in ship/geo.js)
   surfaces() {
-    const { t, stage } = this, small = this.half, code = (more, half = small) => [GL_DRAW, LIB, SMALL(half, half), BRDF, FIELD, ...more], [plain, full] = t.bare ? BARE : [PLAIN, FULL], own = this.sheets = new Given(this.dev, 2, { atlas: FLAT, Ats: 'sampler' }), base = { ...SURFACE, own, small }
+    const { t, stage } = this, small = this.half, code = (more, half = small) => [GL_DRAW, LIB, SMALL(half, half), BRDF, FIELD, ...more], [plain, full] = t.bare ? BARE : [PLAIN, FULL], own = this.sheets = new Given(this.dev, 2, SHEET), base = { ...SURFACE, own, small }
     const m = this.mat = new Material(stage, { ...base, name: 'surface', code: code([plain]) }); m.depth = m.depthWay(); m.full = m.way('back', { name: 'surface, full', code: code([SIGHTS, full]) }); m.hole = m.way('back', { name: 'hole', code: [GL_DRAW, LIB, FIELD, HOLES, HOLE], dot: IN_HOLE, small: false })
     this.otherHalf = () => m.way('back', { name: 'surface, other numbers', code: code([plain], !small), small: !small }) // pick.js tries it
     // What moves by a shader of its own is small: all of it takes the big one, or each kind of animal would need two to be made ready

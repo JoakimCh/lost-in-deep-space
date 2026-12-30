@@ -4,15 +4,43 @@ How a picture is made, and how rooms arrive without the game stopping. What was 
 
 | File in `src/render/` | What |
 |---|---|
-| `renderer.js` | the order of a picture, and most shortcuts |
-| `lib.js` | the shaders |
+| `renderer.js` | what is on the graphics chip, and the order of a picture |
+| `picture.js` | how the scene is drawn: depth first, then plain, then the rare surfaces, then glass |
+| `finish.js` | what is done to it afterwards: glow, outer space behind it, film grain, measuring how bright it is |
+| `numbers.js` | the list of numbers every shader can ask for with `gl(i)` |
+| `lib.js` | the text of the shaders |
+| `shape.js` | from what a builder made to a shape that can be drawn |
 | `bake.js`, `atlas.js`, `prints.js` | make the materials, screens, papers and prints at the start |
 | `lightfield.js`, `shade.js` | bounced light, haze, lamp shadows |
 | `farmemory.js` | outer space |
 | `poses.js` | how animals and robots move |
-| `glass.js`, `scar.js`, `glow.js` | clear glass, bullet marks, the glow round lamps |
+| `glass.js`, `scar.js` | clear glass, bullet marks and sparks |
 | `gfx.js`, `pick.js` | settings, and the choice between 16 and 32 bits |
-| `send.js`, `carry.js`, `gpu.js` | getting data to the graphics chip |
+
+## Our own library
+
+Everything stands on `src/lib/`. It knows nothing about the ship. Until build 336 this was Three.js, a large library for all kinds of 3D pages. We used a small part of it and changed six things inside it.
+
+| File in `src/lib/` | What |
+|---|---|
+| `maths.js` | points, turns, matrices, what lies in view |
+| `things.js` | a thing with a place, groups, meshes, the camera, a ray that asks what it meets |
+| `geometry.js` | the shape of a thing: lists of numbers for its corners |
+| `material.js` | what a surface looks like: a shader and how it goes into the picture |
+| `gpu.js` | WebGPU without the paperwork: pictures, passes, what a shader is given |
+| `send.js`, `carry.js` | sending large things to the graphics chip in pieces |
+
+What one needs to know to use it:
+
+- **Changed numbers have to be sent:** call `attribute.touch()` after changing a list.
+- **A shader is given its things in three groups.** 0 is the same for the whole picture (`GIVEN` in `lib.js`). 1 is the mesh: its place, `rest`, `number`. 2 belongs to one material or mesh: a poster, a film. Set `mesh.own` or `material.own` for it.
+- **A new kind of surface** is `R.material({...})`; what can stand in it is written at the top of `material.js`. `cinema.js` and `tram.js` in `src/game/` are short examples.
+- **Shaders are always made in the background.** Until one is ready, nothing is drawn with it and the game goes on. `R.wait` holds those still being made.
+- **Nobody gives his place back.** Each mesh has a slot in one long buffer (`Slots` in `picture.js`). Only what has moved is sent. A slot not used for ten seconds goes to another mesh.
+- A mesh that throws no shadow has `shadowless`, one that never moves has `fixed`, and `rest` is the spot in the ship its dirt belongs to.
+- A canvas must have been drawn on, or at least opened with `getContext`, before `R.picture2d` can copy it.
+
+What it gave, build 335 against 336, on the computer: the pictures are the same (0.03 to 0.18 of 255 apart), the graphics chip needs the same time, the processor 1.2 instead of 1.7 ms in the kitchen on Low and 2.3 instead of 3.2 in a corridor on Medium. The game's file went from 4.5 to 3.6 MB.
 
 ## The surface shader
 
@@ -40,7 +68,7 @@ Phones calculate much faster with 16-bit numbers, the owner's computer slightly 
 ### Other rules
 
 - The picture is stored squeezed. Anything that reads it goes through `hdr()`.
-- New materials for solid things come from `makeMaterial`, which makes all versions, also the one that draws depth first.
+- What is solid and large needs a way to draw only its depth first (`depthWay` in `material.js`), as `surfaces()` in `renderer.js` does for the ship.
 - Values that change every picture are read with `gl(i)`. The list of them stands at the top of `lib.js`.
 - Everything that moves in numbers (rats, insects, robots) shares one material. How each kind moves is a function in `src/render/poses.js`. Each kind having its own used to mean 47 shaders to make instead of 12.
 - In `poses.js`, mark a function that robots use to come out of a hatch with `/*hatch*/`.
@@ -64,13 +92,11 @@ Robot hatches and rat holes look as if there was a passage behind them. Nothing 
 - It runs once more just before drawing, when the camera has its final place.
 - A room's triangles are in blocks of 256, each with a box round it, so that only the visible blocks are drawn. This works because rooms are built thing by thing: keep it that way.
 - An opening whose far side is not loaded gets a dark board (`World.boards`), so that corridors end in haze and never in nothing.
-- To find out whether one of these shortcuts is to blame for a fault, turn it off in the console: `G.game.w.beam = false`, `G.game.w.few = false`, `G.R.calm = false`, `G.R.sure = false`, `G.R.glow = null`.
+- To find out whether one of these shortcuts is to blame for a fault, turn it off in the console: `G.game.w.beam = false`, `G.game.w.few = false`, `G.R.picture.once = true` (no depth first).
 
 Traps:
 
 - **Never give a mesh an empty geometry.** It causes an error in every picture and the view freezes. Take the mesh away instead.
-- A material with its own `positionNode`, or its own texture for each mesh, must not be marked `calm`.
-- If a material's blending or depth is changed while the game runs, raise `material.version` too.
 
 ## Loading without a stop
 
@@ -80,7 +106,7 @@ The rule: **the main thread builds nothing large.** Workers make rooms, doors an
 - `World.ahead()` and `World.outer` have the sections around the player planned in good time. Calling `layout()` on the main thread for an unplanned section makes a visible stop.
 - **Work that can wait** goes through `World.soon(d, f)`: one piece in each picture. Anything over a millisecond or two when a room loads belongs there. It runs later, so check first that the thing is still wanted.
 - Large rooms go to the graphics chip in pieces (`src/render/send.js`), and other large data through `src/render/carry.js`. A new texture format needs a line in `TEXEL` there.
-- **Shaders** are all made behind the loading screen, later ones in the background. A shape or shader that is first made when needed goes in the `later` list in `src/game/warmup.js`, or the first cat stops the game for a tenth of a second.
+- **Shaders** are all made behind the loading screen, later ones in the background. A shape that is first made when needed goes in the `later` list in `src/game/game.js`, or the first cat stops the game for a tenth of a second.
 - The first picture's shaders are made side by side (`R.together`), not one after the other. An older Brave on the phone did not remember shaders made in the background; 1.101 on the tablet does, as long as they fit in its store, and ours do not: see [SLOW-DEVICES.md](../SLOW-DEVICES.md), the new ship on the old tablet.
 - An animal kind that is not in view must have `mesh.visible` off, not only a count of 0.
 - Animals behind walls think only every fourth picture. A new animal that is heavy to work out should do the same.
@@ -89,11 +115,11 @@ The rule: **the main thread builds nothing large.** Workers make rooms, doors an
 
 ## Memory
 
-Three.js keeps a record of every mesh it ever drew until the *mesh* is disposed of. Throwing away the geometry is not enough. `forget` in `renderer.js` takes care of it. Check with `npm run leak`: on Low the numbers must stay the same from the second round on, and `lost` must be empty.
+When a shape goes for good, call `geometry.dispose()`: that takes it off the graphics chip. Meshes need nothing. Check with `npm run leak`: on Low the numbers must stay the same from the second round on.
 
 ## Outer space
 
-The ship's hull and the sky are painted onto a panorama around the player by `src/render/farmemory.js`, a few tiles in each picture. `recall` in `renderer.js` shifts it to where he stands.
+The ship's hull and the sky are painted onto a panorama around the player by `src/render/farmemory.js`, a few tiles in each picture. `RECALL` in `finish.js` shifts it to where he stands.
 
 - It is painted from where he will be, so that the shift stays small. Check changes while walking, not only standing still.
 - The bridge he stands on is real, and is left out of the painting for 40 m each way.
@@ -120,15 +146,3 @@ Do not try these again without a new reason. All were measured on the computer u
 - Animals in a worker, and WebAssembly. Numbers in [SLOW-DEVICES.md](../SLOW-DEVICES.md).
 
 The lookouts are the slowest places, 21 to 24 ms on the computer (Medium). There is no single cause: it is dots times lamps.
-
-## Doing without Three.js (looked into on 30 December 2026, not decided)
-
-The owner's other project talks to WebGPU directly. What it would take here, and give:
-
-- **How much hangs on it:** 41 of our files import it. Most only use a small part: meshes, groups, vectors, turns, a ray. The hard part is `renderer.js` and `world.js`. The shaders are nearly all our own WGSL already; Three only wraps them (15 `wgslFn`) and hands them their numbers and textures.
-- **We already work against it:** `ranges`, `calmly`, `settled`, `forget`, `softly` and `DepthFirst` in `renderer.js` all change how Three works inside. Any new version of Three can break them.
-- **Size:** 835 KB of 4.6 MB, 224 KB of 1.6 MB when packed for the download.
-- **Processor time per picture, computer, Medium:** 1.3 to 1.4 ms of 2.8 to 4.3. Part of that is WebGPU itself and would stay. Old tablet: about 8 of 36 ms, measured earlier (SLOW-DEVICES.md).
-- **Graphics chip:** nothing to win. The shaders stay the same.
-- **Start:** little by itself. The tablet's browser runs out of room for finished shaders, not for text, so sharing one text between them gains nothing ([SLOW-DEVICES.md](../SLOW-DEVICES.md), "What fills the store").
-- **How:** small classes of our own with the same names (mesh, group, vector), so the game files hardly change, then our own drawing under them. Beside the old one until `npm run bench` finds the same pictures.

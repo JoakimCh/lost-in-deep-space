@@ -4,6 +4,9 @@ export const G_SIZE = 296, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 20
 // The light grid ends 24 m from him. Beyond it every room in view brings a light of its own, worked out from its lamps (World.beyond): slots 256 up, four to a room (light at one end, box, box, light at the other end), how many in gl(21).w
 export const BEYOND = p => /* wgsl */`{ let az = abs(${p}.z + gl(19).z); if (az > 96.2 && az < 337.) { sky = vec3f(0.); let nb = i32(gl(21).w); for (var i = 0; i < nb; i++) { let k = 256 + i * 4; let a = gl(k + 1); let b = gl(k + 2); if (all(${p} > a.xyz) && all(${p} < b.xyz)) { let u = (${p} - a.xyz) / (b.xyz - a.xyz); sky = mix(gl(k).rgb, gl(k + 3).rgb, select(u.x, u.z, a.w > .5)); break; } } } }`
 export const NUMBERS = `uniform array<vec4f, ${G_SIZE}>`, GL_DRAW = 'fn gl(i: i32) -> vec4f { return GB[i]; }', GL_COMPUTE = `@group(0) @binding(0) var<uniform> GB: array<vec4f, ${G_SIZE}>; fn gl(i: i32) -> vec4f { return GB[i]; }\n`
+// What every shader of the scene is given, by the names it uses (stages() in renderer.js fills it in), and the picture a surface can carry: the atlas, or a poster
+const VOLUME = 'texture_3d<f32>', LAYERS = 'texture_2d_array<f32>', FLAT = 'texture_2d<f32>'
+export const GIVEN = { GB: NUMBERS, eye: 'uniform Eye', A: LAYERS, B: LAYERS, C: LAYERS, As: 'sampler', N3: VOLUME, Vs: 'sampler', vox: VOLUME, shade: VOLUME, sh0: VOLUME, sh1: VOLUME, sh2: VOLUME, fog: VOLUME, Fs: 'sampler', shad: FLAT }, SHEET = { atlas: FLAT, Ats: 'sampler' }
 export const LIB = /* wgsl */`
 const WIN = vec3f(48.0, 12.0, 48.0);
 fn crtHash(a: f32, b: f32, c: f32) -> f32 { return fract(sin(dot(vec3f(a, b, c), vec3f(12.9898, 78.233, 37.719))) * 43758.547); }

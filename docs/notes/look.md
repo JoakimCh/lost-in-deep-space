@@ -59,7 +59,7 @@ The owner's rules: moss grows where the water is, never changes abruptly, and ag
 
 - **Moss, rust, damp and grime are read in the corners of each triangle** and spread between them. A wide surface without corners in the middle loses them.
 - **Repeating stains:** a baked texture may not contain large soft patterns, because they come back about once a metre. Large variation belongs in the shader's noise.
-- **Things that move** remember where they were first seen (`userData.rest`), or stains would slide over them like shadows. Rooms and water use their real place (`userData.fixed`).
+- **Things that move** remember where they were first seen (`mesh.rest`), or stains would slide over them like shadows. Rooms and water use their real place (`mesh.fixed`).
 - **Planks:** tint them with `plank()`. For stones and wood, vary the brightness with one number, never each colour by itself: that looks like chewing gum.
 - **Stains on cloth and china** come in groups (`spots`). An even spread looks like leopard skin.
 - **Freezers:** `frost` in `rooms.js` whitens the finished room.

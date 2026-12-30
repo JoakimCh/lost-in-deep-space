@@ -6,6 +6,10 @@ export async function openDevice() {
   return adapter.requestDevice({ requiredFeatures: ['shader-f16'].filter(f => adapter.features.has(f)) })
 }
 
+// A buffer that can be filled at once, before the chip gets it: the quickest way in. Null when the browser has no room for more of them, which happens on a small device while
+// its graphics process is busy making shaders and collects nothing. Then the caller goes the slower way
+export function openBuffer(device, size, usage) { try { return device.createBuffer({ size, usage, mappedAtCreation: true }) } catch { return null } }
+
 // A shader that does not compile draws nothing and says nothing. This makes it say something
 export function compile(device, code, label) {
   const module = device.createShaderModule({ code, label })
@@ -54,13 +58,15 @@ export async function readBack(device, texture, bytes = 4) {
   const from = new Uint8Array(buffer.getMappedRange()), to = new Uint8Array(row * h); for (let y = 0; y < h; y++) to.set(from.subarray(y * step, y * step + row), y * row); buffer.destroy(); return to
 }
 
+// The same list as a shader writes it
+export const given = (group, kinds) => Object.entries(kinds).map(([n, kind], i) => { const [k, ...of] = kind.split(' '), t = of.join(' '); return `@group(${group}) @binding(${i}) var${t ? '<uniform>' : ''} ${n}: ${t || k};` }).join('\n')
 // ---- what a shader is given
 // One list says it all: { GB: 'uniform array<vec4f, 296>', A: 'texture_2d_array<f32>', As: 'sampler', me: 'moving Me' }. From it come the lines at the top of the shader and what the chip wants to know.
 // `moving` is a uniform of which every draw takes another piece
 export class Given {
   constructor(device, group, kinds) {
     this.device = device; this.names = Object.keys(kinds); this.kinds = Object.values(kinds); const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT
-    this.wgsl = this.names.map((n, i) => { const [k, ...of] = this.kinds[i].split(' '), t = of.join(' '); return `@group(${group}) @binding(${i}) var${t ? '<uniform>' : ''} ${n}: ${t || k};` }).join('\n')
+    this.wgsl = given(group, kinds)
     this.layout = device.createBindGroupLayout({ entries: this.kinds.map((k, binding) => ({ binding, visibility, ...k === 'sampler' ? { sampler: {} } : k.startsWith('texture') ? { texture: { viewDimension: dimension(k) } } : { buffer: { hasDynamicOffset: k.startsWith('moving') } } })) })
   }
   with(values) { // values by name: textures, views of them, samplers, buffers, { buffer, size }
