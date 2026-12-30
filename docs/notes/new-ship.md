@@ -32,6 +32,18 @@ The 8 km ship will be replaced by one of about 400 m that is **planned once, as 
 - **No burnt rooms unless asked for**, and nothing about people fleeing to the escape pods, which the other project has. Both would hint at what happened.
 - **At least one robot bay on every deck**, because crawlways do not go between decks.
 
+## For step 2
+
+**Ladders and stairs work as in the other project** (`js/climb.js` and `PATHS` in `js/deck.js` there). The owner wants to keep that.
+
+- He takes hold of a ladder with the action key, so he can walk past one. Stairs he just walks into.
+- Forward carries him along, back turns round, and he can look about freely meanwhile. Either end lets him off by itself.
+- The action key or a jump lets go. He drops a little to the side, onto the deck below.
+- The feet follow a line, and the ladder is built from the same line, so the two always agree.
+- He climbs through a real hole into a room he could see all along: the deck above or below is already loaded.
+
+In the old ship he climbs by looking up or down and walking, inside a ladder room of its own.
+
 ## Not planned yet
 
 Signs, air ducts to crawl in, what hangs on the walls, painted lines on the floor and locked doors. The other project has all of them. Water on the lowest decks is ours to add.

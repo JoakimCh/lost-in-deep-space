@@ -72,6 +72,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - A ship this size can run out, so replicators slowly make more ammunition and other supplies.
 - The grid stays 4 m. Crawlways for robots run in one wall of the main corridors; side corridors have none.
 - The map and minimap of that project are used in the game too, with our own additions.
+- Ladders are climbed as in that project: see [new-ship.md](docs/notes/new-ship.md#for-step-2).
 - The live game keeps the old ship until the new one can be walked through.
 
 ## Not settled yet
