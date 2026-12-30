@@ -228,7 +228,20 @@ It is another ship and so another walk than in the tables above: do not read it 
 | First start of a build | 16.4 | two starts. Planning the ship takes 3.2 s beside the page; the page waits 1.6 s of it |
 | Later starts | 15.1 | four starts. The kept plan is read in .2 to .3 s |
 
-About ten of these seconds are one wait: after the first picture has been sent off, for the graphics chip to be done with it (`onSubmittedWorkDone` in `src/main.js`). The page's own script is hardly busy then. Probably the shaders being made, and then the browser does not keep them as the comment there hopes; not proven.
+About ten of these seconds are one wait: after the first picture has been sent off, for the graphics chip to be done with it (`onSubmittedWorkDone` in `src/main.js`). **It is shaders being made, again at every start, because the browser's store for them is too small for ours.** How that was found (Brave 1.101 on the tablet):
+
+- A recording of the graphics process (Chrome's `Tracing`, categories `gpu`, `gpu.dawn`) shows it making one shader after another the whole time: 9.7 s for drawing, 2.1 s for computing. The two large surface shaders (`uber()` in `src/render/lib.js`, 57 KB of text each) take 2.8 and 2.6 s.
+- The text of all 33 pieces is the same from start to start, so the browser could know them again. It finds none, and stores 105 results anew every time.
+- On an empty page of the same site the store works: 48 ms instead of 475 on the second load. After one start of the game those shaders are gone from it.
+- The game started twice with its largest shaders left out (the picture is broken then, only the time counts):
+
+| Left out | Text left | Second start | Third, after 12 s of running |
+|---|---|---|---|
+| nothing | 375 KB | 15 s | |
+| one of the two large ones | 319 KB | 12.6 s | 12.9 s |
+| both | 263 KB | 4.0 to 4.2 s | 9.5 s |
+
+So about 260 KB of shader text fits and 320 does not. When it does not fit, nothing is kept that helps: each new one pushes out the one needed next. The last column says that fitting at the start is not enough, for what is made while the game runs pushes them out too (probably the 16 and 32-bit trial, `tryBoth`). The comment in `src/main.js` that the browser keeps shaders made straight out is true only as long as they fit. How large the store is on the phone or on a computer has not been measured.
 
 Single rooms, standing still, time of the graphics chip with a wait after every picture (dearer than while playing): long corridor 46 ms, nest 40, flooded room 37, replicator 32 (flashlight off), pump room 25.
 
