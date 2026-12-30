@@ -92,3 +92,5 @@ Rules:
 - The first round often lies. Never believe one or two walks.
 - For `shimmer`: only broken black lines matter to the owner. Moss and dirt that shimmer do not.
 - Write the result in [SLOW-DEVICES.md](../SLOW-DEVICES.md), also when nothing was gained.
+
+Comparing with build 335 or older (`npm run bench -- --ref ...`) needs Three.js, which is no longer installed with the rest: `npm install --no-save three@0.188.0` first.

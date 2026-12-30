@@ -273,6 +273,20 @@ The long wait goes from about 10 s to between 3.5 and 5.6. It cannot go below th
 
 Single rooms, standing still, time of the graphics chip with a wait after every picture (dearer than while playing): long corridor 46 ms, nest 40, flooded room 37, replicator 32 (flashlight off), pump room 25.
 
+## Without Three.js (build 336)
+
+Our own drawing (`src/lib/`, `src/render/picture.js`) against build 335 with Three.js, both served from the computer over adb, by turns. Old tablet, 31 December 2026.
+
+| | 335, Three.js | 336, our own |
+|---|---|---|
+| Seconds from address to playable, three starts each | 13.6, 13.7, 14.3 | 9.5, 9.8, 9.3 |
+| The fixed walk, preset Low, four walks each: ms a picture | 61.5 | 60.3 |
+| Processor, ms a picture | 23.8 | 22.3 |
+
+- **The start got faster because of when shaders are made, not because of less code.** All of them are asked for as the first thing, and are made while the surfaces are being baked. Before, they came when that was done.
+- **The walk gained less than hoped.** The graphics chip sets the pace there. Drawing, with the browser's part of it, is about 8 of the 29 ms the profiler counts (it slows things down itself). `src/game/world.js` alone is another 8: which rooms and triangles can be seen, and which lamps matter. That is the next place to look.
+- **A trap:** while the graphics process is busy making shaders it collects nothing, and a page that goes on sending data runs out of shared memory. `createBuffer` with `mappedAtCreation` then throws `RangeError ... too large for the implementation`. It happened once in the test page, which did not wait for the shaders. Now it waits, and both places that open such buffers fall back to the plain way (`openBuffer` in `src/lib/gpu.js`). Not seen in the ten walks after that.
+
 ## Taken over from ChatGPT's copy (build 306)
 ChatGPT worked on a copy of build 305. These numbers are its own, from the same tablet on the preset Old; they have not been measured again:
 
