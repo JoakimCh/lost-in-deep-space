@@ -3,6 +3,7 @@
 // A cell is one 4 x 4 m square of one deck. x runs from the stern (0) to the bow, z across the ship, deck from the lowest up.
 // In order: hull, corridors, shafts, districts, rooms, doors, lines, damp, condition. The rooms themselves are listed in aboard.js.
 // It follows the planner of the owner's project procedural-webgpu-voxel-engine (js/ship.js there).
+import { windowsOf } from './windows.js'
 import { ROOMS, ZONES, FEATURES, SOURCES } from './aboard.js'
 import { wire, wearOut } from './power.js'
 import { serviceWalls, crawlways } from './crawl.js'
@@ -362,5 +363,5 @@ export function planShip(options) {
     if (s.type === 'lift') s.car = s.stuck ? s.from + Math.floor(luck() * (s.to - s.from)) + .35 + .3 * luck() : s.from + Math.floor(luck() * (s.to - s.from + 1)) // where it stands, in decks: a stuck one hangs in between
   }
   P.climbable = climb(); if (P.climbable < rooms.length) { for (const s of shafts) s.blocked = []; P.climbable = climb() }
-  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.reached = walk().size; return P
+  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.windows = windowsOf(P, random(o.seed + 817), OUT); P.reached = walk().size; return P
 }

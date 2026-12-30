@@ -1,4 +1,5 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
+import { viewport, opening } from './viewports.js'
 import { fit } from './made.js'
 import { rescue } from './rescue.js'
 import { LAB } from './lab.js'
@@ -302,7 +303,8 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     const u = side === 'z0' ? lx : side === 'z1' ? W - lx : side === 'x0' ? D - lz : lz
     const [w, h] = holeSize(d.kind, d.big), e = me[1] - room.cy; if (e) { highs[side].push({ u, w, h, e, kind: d.kind }); continue } sides[side].push({ u, w, h: Math.min(h, H), kind: d.kind, dead: d.dead, key: d.key, lock: d.lock, to: roomAt(...ot), ot, ...d.kind === 'pane' && { kind: 'window', pane: 1, y0: .95 } }); if (d.kind !== 'pane') { crossing.push([lx, lz]); const n = side[0] === 'x' ? 0 : 2, s = side[1] === '0' ? 1 : -1, x = lx - (n ? 0 : s * (CELL / 2 - .55)), z = lz - (n ? s * (CELL / 2 - .55) : 0), a = n ? .4 : .4, b = [x - a, .2, z - a, x + a, 1.9, z + a]; fronts.push(b) } // nobody puts a cupboard in a doorway
   }
-  if (room.port) { const L = W; for (let q = 0; q < room.w; q++) { const f = hashf(room.seed, q, 151); if (room.w > 1 && f < .2) continue; const w = room.port === 2 ? 2.7 : 1.5; sides[room.open].push({ u: (q + .5) * CELL, w, h: 1.3, y0: 1, port: 1, shut: f > .88 ? .55 : f > .78 ? .3 : 0, kind: 'window' }) } } else if (room.giant) sides[room.open].push({ u: W / 2, w: W - 5, h: 9.8, y0: 1.7, kind: 'window' }); else if (room.open) sides[room.open].push({ u: W / 2, w: W - 1, h: H - .5, y0: room.space ? .8 : 0, kind: 'window' })
+  if (room.ports) for (const [s, x, z, style, cells, across] of room.ports) { const v = ((s[0] === 'x' ? z - room.cz : x - room.cx) + cells / 2) * CELL, f = corr ? 0 : hashf(room.seed, x - room.cx, z - room.cz, 151); sides[s].push({ u: s === 'z0' || s === 'x1' ? v : (s[0] === 'x' ? D : W) - v, w: across, ...opening(style, H), port: style, shut: f > .9 ? .55 : f > .82 ? .3 : 0, kind: 'window' }) }
+  else if (room.port) { const L = W; for (let q = 0; q < room.w; q++) { const f = hashf(room.seed, q, 151); if (room.w > 1 && f < .2) continue; const w = room.port === 2 ? 2.7 : 1.5; sides[room.open].push({ u: (q + .5) * CELL, w, h: 1.3, y0: 1, port: 'port', shut: f > .88 ? .55 : f > .78 ? .3 : 0, kind: 'window' }) } } else if (room.giant) sides[room.open].push({ u: W / 2, w: W - 5, h: 9.8, y0: 1.7, kind: 'window' }); else if (room.open) sides[room.open].push({ u: W / 2, w: W - 1, h: H - .5, y0: room.space ? .8 : 0, kind: 'window' })
   const frames = { z0: [0, 0, 0, W], z1: [W, D, Math.PI, W], x0: [0, D, Math.PI / 2, D], x1: [W, 0, -Math.PI / 2, D] }
   const service = corr ? serviceSide(room) : null; if (service) { const f = frames[service]; if (service[0] === 'z') f[1] += service === 'z0' ? BY : -BY; else f[0] += service === 'x0' ? BY : -BY } // the wall with the robots' passage in it stands further in
   const behind = (side, u) => { if (!service || side[0] === service[0]) return false; const x = side === 'x1' || side === 'z0' ? u : frames[side][3] - u; return service[1] === '0' ? x < BY + T - .05 : x > frames[side][3] - BY - T + .05 } // is this place on an end wall hidden behind it
@@ -431,13 +433,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
       g.set(RUBBER, [.2, .2, .2], { rust: 0 }); for (const y of [y0 + .008, y1 - .008]) g.slab(a + .04, y - .008, .02, b - .04, y + .008, .05, 0); for (const x of [a + .048, b - .048]) g.slab(x - .008, y0, .02, x + .008, y1, .05, 0); g.set(CERAMIC, [.93, .92, .88], E).slab(h.u - .018, y0, .015, h.u + .018, y1, .07, .006)
       if (!corr) { const f = q.f(), lo = f < .5 ? 0 : f < .8 ? q.r(.12, .45) : q.r(.6, 1), n = Math.round((y1 - y0) / .05), k = Math.max(2, Math.round(n * lo)), tilt = q.r(.2, 1.1), skew = q.chance(.25) ? q.r(-.05, .05) : 0, i0 = g.ni; g.set(STEEL, [1.25, 1.22, 1.1], { rust: .3 }).slab(a + .05, y1 - .035, T + .05, b - .05, y1 + .005, T + .09, .005); for (let i = 0; i < k; i++) { const y = y1 - .05 - i * (lo < .1 ? .009 : .05); g.push().move(h.u, y, T + .07).rotZ(skew * i / n * 2).rotX(lo < .1 ? 0 : tilt); g.quad([-h.w / 2 + .06, 0, -.022], [-h.w / 2 + .06, 0, .022], [h.w / 2 - .06, 0, .022], [h.w / 2 - .06, 0, -.022], [0, 1, 0]).quad([-h.w / 2 + .06, -.001, .022], [-h.w / 2 + .06, -.001, -.022], [h.w / 2 - .06, -.001, -.022], [h.w / 2 - .06, -.001, .022], [0, -1, 0]); g.pop() } if (lo > .3) glass.blind = [i0, g.ni]; g.solid = was; if (lo < .5) surfs.push(g.pt([h.u - .5, y0 + .005, T * .6])); return } g.solid = was; return
     }
-    if (h.port) { // a pane set deep in the hull: a heavy frame, rounded corners, and a shutter that may have jammed
-      const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, y1 = y0 + h.h, o = { rust: .6 }; g.hit(h.u, H / 2, T / 2, h.w, H, T); g.set(PANEL, wallTint, o).slab(a, 0, 0, b, y0, T, .02).slab(a, y1, 0, b, H, T, .02)
-      g.set(PANEL, accent, { rust: .7 }).slab(a - .1, y0 - .1, 0, b + .1, y0, T + .1, .02).slab(a - .1, y1, 0, b + .1, y1 + .1, T + .06, .02).slab(a - .1, y0, 0, a, y1, T + .06, .02).slab(b, y0, 0, b + .1, y1, T + .06, .02)
-      for (const [x, s] of [[a, 1], [b, -1]]) for (const [y, t] of [[y0, 1], [y1, -1]]) { g.push().move(x + s * .06, y + t * .06, T / 2).rotZ(s * t * -Math.PI / 4); g.box(0, 0, 0, .34, .12, T, .01); g.pop(); g.set(STEEL, [1, 1, 1], o).cyl([x + s * -.05, y - t * .05, T + .05], [x + s * -.05, y - t * .05, T + .075], .022, .018, 8); g.set(PANEL, accent, { rust: .7 }) }
-      if (h.w > 2) g.set(STEEL, [.9, .88, .85], o).slab(h.u - .04, y0, .02, h.u + .04, y1, T, .01); if (h.shut) for (let y = y1 - h.shut * h.h; y < y1; y += .1) g.set(STEEL, [.7, .7, .68], { rust: .9 }).slab(a, y, .06, b, y + .092, .1, .01)
-      surfs.push(g.pt([h.u + .3, y0 + .01, T * .6])); return
-    }
+    if (h.port) return viewport({ g, T, H, tint: wallTint, accent, surf: p => surfs.push(g.pt(p)) }, h)
     const a = h.u - h.w / 2, b = h.u + h.w / 2, y0 = h.y0, top = y0 + h.h - (y0 ? .6 : 0)
     if (y0) { g.set(PANEL, wallTint, { rust: .6 }).slab(a, 0, 0, b, y0, T + .25, .03); g.hit(h.u, H / 2, T / 2, h.w, H, T + .2) }
     g.set(PANEL, accent, { rust: .75 }).slab(a, top, 0, b, H, T + .1, .02); const n = Math.round(h.w / (room.giant ? 4 : room.space ? 1.7 : 3.6))
@@ -520,7 +516,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     thing0 = g.n
     g.kd = .16 // from here on it is things, not walls: metal and paint give moss little to hold on to
     if (isLadder) { if (room.air) for (const s in sides) for (const h of sides[s]) if (h.kind === 'duct') inWall(s, () => { const q = g.solid; g.solid = false; collar(g, h.u, .012, h.w / 2, h.h, TUBE[+!!room.big].R - .005, TUBE[+!!room.big].y); g.solid = q }); buildLadder() } else if (room.type === 'station') buildStation(); else if (isLift) buildLift(); else if (BUILD[room.type]) {
-      r.shuffle(slots); const free = side => (u, w, y) => !sides[side].some(h => Math.abs(h.u - u) < h.w / 2 + w && y < h.h + .25)
+      r.shuffle(slots); const free = side => (u, w, y) => !sides[side].some(h => Math.abs(h.u - u) < h.w / 2 + w && y < h.h + (h.port ? h.y0 : 0) + .25)
       BUILD[room.type]({ c, g, r, W, D, H, T, room, each: fn => slots.forEach((q, i) => stand(q, u => inWall(q[0], () => { g.push().move(u, 0, T); fn(u, i, q[0]); g.pop() }), i < 1 || room.giant)),
         hull: room.open, innerSide: room.open === 'z0' ? 'z1' : 'z0', inner: free(room.open === 'z0' ? 'z1' : 'z0'), turn: fn => { g.push(); if (room.open === 'z0') g.move(W, 0, D).rotY(Math.PI); fn(); g.pop() }, walls: fn => { for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, len => fn(len, free(s))) } }); if (room.type !== 'core' && room.type !== 'upside' && (room.type !== 'quiet' && condName !== 'kept' || room.odd && room.type !== 'quiet')) { debris(); grow(room.type === 'arbor' ? .07 : room.giant ? .3 : room.odd ? .4 : 1) }
     } else furnish(); runLate()

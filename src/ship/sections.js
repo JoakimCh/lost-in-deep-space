@@ -13,7 +13,6 @@ let home, parts, starts, stops // home: the game's room for each cell. parts: 's
 const LOOK = { living: 'habitat', medical: 'medical', life: 'farm', engineering: 'engineering', cargo: 'cargo', command: 'command' } // which of DISTRICTS (plan.js) a zone looks like
 const STATE = { dusty: 'kept', worn: 'worn', rusted: 'worn', mouldy: 'foul', overgrown: 'green', rotten: 'foul', flooded: 'green', burnt: 'foul' } // what the planner says of a room, as one of COND (plan.js)
 const LONG = 10 // no piece of a corridor is longer than this many cells
-const NOPORT = new Set(['ladder', 'lift', 'stairs', 'duct', 'fanroom', 'tram', 'station', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo', 'reactor', 'morgue', 'washroom', 'shower', 'valves', 'cinema', 'drift', 'planetarium', 'tank', 'core'])
 
 export const plain = plan => { const o = {}; for (const k in plan) if (typeof plan[k] !== 'function') o[k] = plan[k]; const { runs, hatches, used } = plan.crawl; o.crawl = { runs, hatches, used }; return o } // what can be sent to a worker
 export function revive(o) { const { L, W, D, cell, above, rooms } = o; o.at = (x, z, y) => x + L * (z + W * y); o.get = (x, z, y) => x < 0 || z < 0 || y < 0 || x >= L || z >= W || y >= D ? -1 : cell[o.at(x, z, y)]; o.own = (x, z, y) => { const c = o.get(x, z, y); return c === VOID ? above[o.at(x, z, y)] : c }; const dark = new Set(o.doors.map(q => o.at(q.x, q.z, q.deck) * 2 + q.axis)); o.crawl.over = a => { const k = o.service[a], x = a % L, z = Math.floor(a / L) % W, y = Math.floor(a / L / W); return dark.has(o.at(x - (k === 0), z - (k === 2), y) * 2 + (k >> 1)) }; return o }
@@ -59,8 +58,10 @@ export function usePlan(plan) {
     const q = make(type, r, r.x, r.z, r.w, r.h, more), lo = P.get(r.x, r.z - 1, r.deck) === -1, hi = P.get(r.x, r.z + r.h, r.deck) === -1, side = lo ? 'z0' : hi ? 'z1' : null
     if (r.type === 'suspension') { q.start = q.kept = 1; starts.push([...q.id.split(',').slice(0, 3).map(Number)]); q.cond = 'kept' }
     if (r.type === 'airlock' && side) q.lock = side
-    if (side && type === 'observation') { q.open = side; q.space = true } else if (side && !q.lock && q.h === 1 && !NOPORT.has(type) && hashf(q.seed, 150) < .75) { q.open = side; q.space = true; q.port = hashf(q.seed, 152) < .3 ? 2 : 1 }
+    if (side && type === 'observation') { q.open = side; q.space = true }
   }
+  // Windows in the hull, where the blueprint has them. out: which way one looks, for the sky that is painted behind (game.js): z0, z1, or all for bow, stern and rooms with windows on two sides
+  for (const w of P.windows) { const q = home[at(w.x, w.z, w.deck)], s = ['x0', 'x1', 'z0', 'z1'][w.side]; (q.ports ||= []).push([s, w.x, w.z, w.style, w.cells, w.across]); q.port = 1; q.out = q.out && q.out !== s || s[0] === 'x' ? 'all' : s }
   // The tram: a car stands at every stop, a room of its own in the tunnel beside the platform. What lies between is drawn by game/tram.js during a ride
   stops = []; if (P.tram) for (const s of P.tram.stops) { const r = rooms.find(r => r.type === 'tram'), st = home[at(s.x, P.tram.z + 1, P.tram.deck)]; if (st?.type === 'station') { const car = make('tram', r, s.x - 2, P.tram.z, 5, 1, { seed: 777, open: 'z0' }); stops.push({ station: st, car }) } }
   // Doors. The planner has five kinds more or less open; here a door may also have got stuck half way

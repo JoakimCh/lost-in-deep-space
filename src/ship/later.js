@@ -25,7 +25,7 @@ export function later(P, sections, starts, roomIn, link) {
   for (const S of all) {
     const r = new Rng(hash(S.sx, S.sy, S.sz, 83)), leaves = r.shuffle(S.rooms.filter(q => leaf(q) && PLAIN.includes(q.type) && q.w * q.d > 1 && q.w * q.d < 13)), used = new Set(), calm = S.nest === undefined && !near(S)
     // A plant room with a hatch behind the pipes, and each hatch leads on to something stranger. Or an odd room behind an ordinary door
-    const become = (q, n) => { const T = DEPTH[n].filter(t => !used.has(t) && (!ROOMY.includes(t) || q.w > 1 && q.d > 1)); q.type = r.pick(T.length ? T : ['quiet']); used.add(q.type); q.odd = n + 1; delete q.sort; delete q.name; delete q.port; delete q.open; delete q.space }
+    const become = (q, n) => { const T = DEPTH[n].filter(t => !used.has(t) && (!ROOMY.includes(t) || q.w > 1 && q.d > 1)); q.type = r.pick(T.length ? T : ['quiet']); used.add(q.type); q.odd = n + 1; delete q.sort; delete q.name; delete q.port; delete q.ports; delete q.out }
     const beside = q => { const out = []; for (let z = q.cz; z < q.cz + q.d; z++) for (let x = q.cx; x < q.cx + q.w; x++) for (const [a, b] of STEP) { const p = roomIn(x + a, q.cy, z + b); if (p && p !== q && leaves.includes(p) && leaf(p)) out.push([x, z, x + a, z + b, p]) } return out }
     if (calm && r.chance(Math.min(1, .3 * OPT.odd))) for (const q of leaves) {
       let near = beside(q), n = 1; if (!near.length) continue; q.type = 'valves'; q.odd = 1; delete q.sort; delete q.name

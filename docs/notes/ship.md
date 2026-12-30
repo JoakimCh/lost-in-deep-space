@@ -41,6 +41,7 @@ Both work by a trick: **the player is moved to another place while the door is s
 
 ## Windows and airlocks
 
-- Rooms against the hull may have a window (`room.port`), or be long halls with windows (`observation`).
+- Windows in the hull come from the blueprint (`src/plan/windows.js`, `room.ports`): most rooms along the hull and every corridor that ends there, on all four sides. Without: shafts, locks, cold and small wet rooms, stores of value, and machine halls. Long halls with windows are `observation`. The plan also gives each window its style and width, by what the room is for and whose district it is in; `src/ship/viewports.js` builds the styles.
+- `room.out` says which way one looks. `z0` and `z1` are painted as half a sphere, with what sticks out of the hull. `all` (bow, stern, corner rooms) is the whole sphere, painted from far outside so that no hull is in it.
 - About one hull section in four has an airlock (`room.lock`). `src/game/outside.js` opens it in two steps, which it takes back after 14 seconds, and then shows the player drifting outside. That view replaces the ship completely while it lasts.
 - The hull near the lock is real geometry (`src/ship/hull.js`). Everything further away is painted, see [renderer.md](renderer.md#the-hollow-and-space).

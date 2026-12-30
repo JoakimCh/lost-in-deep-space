@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [327, 'Windows in the hull', 'Most rooms along the hull have windows, and so has every corridor that ends there, now also at bow and stern. Portholes in cabins, white frames in the ship\'s own rooms, long slits in stores, and wide windows up to 11 metres in lounges, gardens and control rooms. They are where the blueprint has them, with the same sky all the way round'],
   [326, 'The ship is the one on the blueprint', 'Every door is where the plan has it, and nowhere else. A few cabins that nobody could get into have a way in now. A game in progress starts over'],
   [325, 'What nobody planned', 'Nests, hideouts in closets, doors without power, diaries and rooms that are on no plan are aboard the new ship too. Look for crawl hatches behind the pipes'],
   [325, 'Air comes out of the wall again', 'A room of its own at the end of a duct has a grille high on the wall. Ducts only cross a room on their way to others. Every grille now has a planned duct behind it'],

@@ -8,13 +8,11 @@ export const INK = { way: '#5b6f69', wall: '#17120e', window: '#8fd3ea', door: '
 const WAYS = new Set(['corridor', 'atrium', 'station', 'tram']), AIR = new Set(['duct', 'airwell'])
 export const roomColour = r => WAYS.has(r.type) ? INK.way : AIR.has(r.type) ? INK.air : ZONES[r.zone].colour
 const tables = new WeakMap(), doorsOf = P => { let t = tables.get(P); if (!t) tables.set(P, t = new Map(P.doors.map(q => [P.at(q.x, q.z, q.deck) * 2 + q.axis, q.kind]))); return t }
-// Which rooms show daylight where they touch the hull. Not the ones that must be dark, cold, private or strong
-const BLIND = new Set(['freezer', 'pantry', 'fuel', 'tank', 'reactor', 'server', 'cold', 'shelter', 'brig', 'armory', 'morgue', 'switchgear', 'washroom', 'wc', 'bath', 'duct', 'airwell', 'fanroom', 'plant', 'drift', 'lift', 'stairs', 'ladder', 'airlock', 'pods', 'service', 'closet', 'waste', 'cryo', 'cinema', 'bots', 'surgery', 'suspension', 'quarantine'])
-export const hasWindow = r => !BLIND.has(r.type)
+const glass = new WeakMap(), panesOf = P => { let t = glass.get(P); if (!t) glass.set(P, t = new Map(P.windows.flatMap(w => Array.from({ length: w.cells }, (_, i) => { const e = (w.cells * C - w.across) / 2; return [P.at(w.x + (w.side > 1 ? i : 0), w.z + (w.side > 1 ? 0 : i), w.deck) * 4 + w.side, [Math.max(0, e - i * C), Math.min(C, e + w.across - i * C)]] })))); return t } // the windows in the hull (windows.js)
 
 // area: [x0, z0, x1, z1] in cells. fill(room, cell): its colour. know(room): 0 he knows nothing of it, 1 its outline only, 2 all of it
 export function paintDeck(g, P, deck, { area = [0, 0, P.L, P.W], fill = roomColour, know = () => 2 } = {}) {
-  const doors = doorsOf(P), box = (x, z, w, h, c) => { g.fillStyle = c; g.fillRect(x, z, w, h) }, [x0, z0, x1, z1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(P.L, area[2]), Math.min(P.W, area[3])]
+  const doors = doorsOf(P), panes = panesOf(P), box = (x, z, w, h, c) => { g.fillStyle = c; g.fillRect(x, z, w, h) }, [x0, z0, x1, z1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(P.L, area[2]), Math.min(P.W, area[3])]
   const each = f => { for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { const c = P.own(x, z, deck); if (c >= 0 && know(P.rooms[c])) f(x, z, P.rooms[c], P.at(x, z, deck)) } }
   each((x, z, r, a) => {
     box(x * C, z * C, C + .15, C + .15, know(r) > 1 ? fill(r, a) : '#24312f')
@@ -30,7 +28,7 @@ export function paintDeck(g, P, deck, { area = [0, 0, P.L, P.W], fill = roomColo
     const X = x * C + (k === 1 ? C : 0), Z = z * C + (k === 3 ? C : 0), line = (p, q, w, c) => u ? box(X - w / 2, Z + p, w, q - p, c) : box(X + p, Z - w / 2, q - p, w, c)
     const t = c >= 0 ? doors.get(P.at(x - (k === 0), z - (k === 2), deck) * 2 + (k >> 1)) : null
     if (t === 'arch' && WAYS.has(r.type) && WAYS.has(P.rooms[c].type)) return // a corridor that goes on
-    line(-.2, C + .2, .4, INK.wall); if (c === OUT && hasWindow(r)) line(.7, C - .7, .45, INK.window); if (!t) return
+    line(-.2, C + .2, .4, INK.wall); if (c === OUT && panes.has(P.at(x, z, deck) * 4 + k)) line(...panes.get(P.at(x, z, deck) * 4 + k), .55, INK.window); if (!t) return
     if (t === 'arch' || t === 'gallery') line(.6, C - .6, .5, t === 'gallery' ? INK.gallery : INK.way); else line(C / 2 - .7, C / 2 + .7, .75, INK[t])
   }))
   each((x, z, r) => { // lifts, stairs and ladders
