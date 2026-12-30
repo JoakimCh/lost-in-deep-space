@@ -241,7 +241,16 @@ About ten of these seconds are one wait: after the first picture has been sent o
 | one of the two large ones | 319 KB | 12.6 s | 12.9 s |
 | both | 263 KB | 4.0 to 4.2 s | 9.5 s |
 
-So about 260 KB of shader text fits and 320 does not. When it does not fit, nothing is kept that helps: each new one pushes out the one needed next. The last column says that fitting at the start is not enough, for what is made while the game runs pushes them out too (probably the 16 and 32-bit trial, `tryBoth`). The comment in `src/main.js` that the browser keeps shaders made straight out is true only as long as they fit. How large the store is on the phone or on a computer has not been measured.
+So about 260 KB of shader text fits and 320 does not. When it does not fit, nothing is kept that helps: each new one pushes out the one needed next. The last column says that fitting at the start is not enough, for what is made while the game runs pushes them out too (probably the 16 and 32-bit trial, `tryBoth`). How large the store is on the phone or on a computer has not been measured.
+
+**Made side by side instead (after build 334).** `R.together` in `src/render/renderer.js` asks for the surface shaders with `createRenderPipelineAsync`, waits for all, and draws the first picture again. Both versions served from the computer over adb, by turns, seconds from address to playable:
+
+| | starts | average | |
+|---|---|---|---|
+| One after the other | 5 | 16.0 | 13.8 to 18.3 |
+| Side by side | 8 | 11.5 | 9.9 to 13.2 |
+
+The long wait goes from about 10 s to between 3.5 and 5.6. It cannot go below the slowest shader, 2.8 s by itself and up to 5.6 beside the others. With the two large shaders left out, so that the rest fits in the store, later starts are as quick either way (4.1 to 4.3 s): this browser keeps those made in the background too. Not measured on the phone or a computer.
 
 Single rooms, standing still, time of the graphics chip with a wait after every picture (dearer than while playing): long corridor 46 ms, nest 40, flooded room 37, replicator 32 (flashlight off), pump room 25.
 

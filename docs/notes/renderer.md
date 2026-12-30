@@ -81,7 +81,7 @@ The rule: **the main thread builds nothing large.** Workers make rooms, doors an
 - **Work that can wait** goes through `World.soon(d, f)`: one piece in each picture. Anything over a millisecond or two when a room loads belongs there. It runs later, so check first that the thing is still wanted.
 - Large rooms go to the graphics chip in pieces (`src/render/send.js`), and other large data through `src/render/carry.js`. A new texture format needs a line in `TEXEL` there.
 - **Shaders** are all made behind the loading screen, later ones in the background. A shape or shader that is first made when needed goes in the `later` list in `src/game/warmup.js`, or the first cat stops the game for a tenth of a second.
-- The phone's browser does not remember shaders that were made in the background. That is why the start makes them the plain way.
+- The first picture's shaders are made side by side (`R.together`), not one after the other. An older Brave on the phone did not remember shaders made in the background; 1.101 on the tablet does, as long as they fit in its store, and ours do not: see [SLOW-DEVICES.md](../SLOW-DEVICES.md), the new ship on the old tablet.
 - An animal kind that is not in view must have `mesh.visible` off, not only a count of 0.
 - Animals behind walls think only every fourth picture. A new animal that is heavy to work out should do the same.
 

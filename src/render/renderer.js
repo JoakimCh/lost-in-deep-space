@@ -111,6 +111,8 @@ function softly(r, R) {
     const L = [], m = of(o.material), t = !m.whole ? m : (m.full === o.material || m.hole === o.material) && m.full !== m ? null : o.geometry // who has to wait for it
     if (t) t.making = (t.making || 0) + 1; make.call(this, o, L); const p = Promise.all(L).then(() => { if (t && !--t.making && t === m) m.whole = true; R.wait.delete(p) }); R.wait.add(p)
   }
+  // The first picture: everything it asks for is made side by side, and the picture drawn again until nothing is missing. What is made then may ask for more, so a few rounds
+  R.together = async draw => { for (let i = 0; i < 6; i++) { draw(); if (!R.wait.size) break; await Promise.all([...R.wait]) } }
   B.draw = function (o, info) { if (o.group === NONE) return; const m = of(o.material); if (!m.whole && m.making || o.geometry.making || !this.get(o.pipeline).pipeline) return; return draw.call(this, o, info) }
 }
 // The first time a thing is drawn Three writes down a lot about it, close to a millisecond for each on a phone. Round a corner into a new corridor that came to thirty doors, drawers and papers in
