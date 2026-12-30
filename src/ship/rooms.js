@@ -9,7 +9,7 @@ import { OPT, SX, DECKS, CELL, DECK, VOX, Rng, hash, hashf, noise3, field, growt
 import { Geo, M, BULB, V, curve, LAYER_RGB, TILED as PITCH, plank } from './geo.js'
 import { PROPS, eggshell, cable, dangling, pipe, valve, rose } from './props.js'
 import { doorsOf, roomAt, layout, panesOf } from './layout.js'
-import { lookOf, hisBay, startAt, address, COAMING, bilgeTop, levelAt, wetRoom, coldRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME, isStation } from './plan.js'
+import { lookOf, hisBay, startAt, address, COAMING, bilgeTop, levelAt, wetRoom, coldRoom, nameOf, COND, catOf, moodOf, conditionOf, nestAt, DISTRICTS, districtOf, sectionName, ROOMNAME } from './plan.js'
 import { text, hangSigns } from './signs.js'
 import { ODD } from './odd.js'
 import { FOOD } from './food.js'
@@ -67,7 +67,7 @@ Object.assign(PROPS, { aquawall, fishbowl, recycler, wares, crop: c => cropWall(
 import { tunnel, TUBE, collar, fanFrame, fanSwitch } from './tunnels.js'
 import { wallscreens } from './screens.js'
 import { stairs } from './stairs.js'
-import { P as SHIP, partAt } from './sections.js'
+import { P as SHIP, P, partAt, line } from './sections.js'
 import { junction, wide } from './junction.js'
 import { lanes, planned, plumb, risers } from './pipes.js'
 import { balcony, railing, around, RING, HALL } from './gallery.js'
@@ -549,18 +549,19 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     cab({ c, g, W, D, H, T, inWall, seed: room.seed, accent })
     text(g, 'LOAD 9 TONNES', 4.6, 2.3, T + .02, .14, [.03, .03, .03], { width: 1.5 }); g.push().move(0, .013, 0); debris(); g.pop()
   }
-  function buildStation() { // the car hangs outside, behind the sliding door in the long wall towards the Hollow
+  function buildStation() { // the car stands behind the sliding door in the long wall, in its tunnel
     g.push(); if (sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1)) g.move(W, 0, D).rotY(Math.PI); const on = live || !cut && condName === 'kept' || r.chance(.75), tr = district.col.map(v => .1 + v * 2), body = [.95, .9, .78] // now the car is at z = D
     g.solid = false; g.set(CERAMIC, [.85, .83, .74], { rust: .2, grow: .1, ex: 4 }).slab(T, 0, D - T - .87, W - T, .008, D - T - .72, .002); g.set(STEEL, [1.1, 1.05, .95], { rust: .4 }); for (let i = 0; i < 9; i++) g.slab(W / 2 - .9, .002, D - T - .62 + i * .065, W / 2 + .9, .012, D - T - .59 + i * .065, .002)
     g.push().move(W / 2, 0, D - T).rotY(Math.PI); g.set(CERAMIC, [.92, .91, .86], { rust: .15, grow: .2, ex: 4 }); for (const s of [-1, 1]) g.slab(Math.min(s * 1.12, s * 1.6), 0, .0, Math.max(s * 1.12, s * 1.6), 2.75, .16, .04); g.slab(-1.6, 2.52, 0, 1.6, 2.98, .2, .04); g.set(GLOW, on ? [.15, .95, .42] : [.03, .05, .04], { ex: 1, rust: 0, grow: 0 }).cyl([1.36, 1.5, .16], [1.36, 1.5, .175], .05, .046, 16)
     text(g, 'TRAMS', 0, 2.75, .204, .24, tr, { lamp: 1, ink: on ? 2 : 0, width: 1.6 }); for (const s of [-1, 1]) { text(g, sectionName(sx, room.cy, sz), s * 4.4, 2.3, .03, .34, district.col, { lamp: 1, ink: on ? 2 : 0, width: 3 }); g.hit(s * 4.4, 2.3, .03, 3, .36, .05); g.hit(s * 7.4, 1.45, .03, 1.5, 1, .06) }
-    { const L = []; for (let i = 4; i >= -4; i--) if (isStation(sx + i * 4, room.cy, sz)) L.push([sectionName(sx + i * 4, room.cy, sz), i === 0]); for (const x of [-7.4, 7.4]) lineboard(g, x, { L, tint: tr, deck: room.cy, at: [(sx + SX) / (2 * SX), room.cy / DECKS] }) } g.pop()
+    const names = line().map(q => sectionName(secX(q.station.cx), q.station.cy, secZ(q.station.cz))), here = line().findIndex(q => q.station.id === room.id)
+    { const L = names.map((q, i) => [q, i === here]).reverse(); for (const x of [-7.4, 7.4]) lineboard(g, x, { L, tint: tr, deck: room.cy, at: [(room.cx + 2) / P.L, room.cy / DECKS] }) } g.pop()
     if (on) c.lamp([W / 2, 2.35, D - T - .7], LAMPCOL.warm, 1, 7); g.set(LAMP, on ? LAMPCOL.warm : [.09, .085, .08], { ex: on ? 1 : 0 }).slab(W / 2 - .7, 2.49, D - T - .19, W / 2 + .7, 2.52, D - T - .03, .006); g.solid = true
     for (const x of [4, W - 4]) ceilingLamp(x, 2.4, .9)
-    { const q = new Rng(hash(room.seed, 101)), was = [g.rng, c.r], L = []; for (let i = 1; L.length < 4 && i < 60; i++) for (const s of [1, -1]) if (L.length < 4 && isStation(sx + i * s, room.cy, sz)) L.push([sectionName(sx + i * s, room.cy, sz), q.pick(['HELD', 'DELAYED', 'BOARDING', 'BOARDING', 'NO CREW', 'BOARDING'])]); g.rng = c.r = q; platform({ c, g, r: q, H, on, lines: L, col: district.col }, W, 6.9); [g.rng, c.r] = was }
+    { const q = new Rng(hash(room.seed, 101)), was = [g.rng, c.r], L = []; for (let i = 1; i < names.length; i++) for (const s of [1, -1]) if (L.length < 4 && names[here + i * s]) L.push([names[here + i * s], q.pick(['HELD', 'DELAYED', 'BOARDING', 'BOARDING', 'NO CREW', 'BOARDING'])]); g.rng = c.r = q; platform({ c, g, r: q, H, on, lines: L, col: district.col }, W, 6.9); [g.rng, c.r] = was }
     stop({ c, seed: room.seed, H: lin ? H - .1 : H, on, tint: tr, tile: lin?.tile || [.95, .97, .95] }, W, D, T, 6.9 * .55); g.pop()
-    { const back = sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1) ? 'z1' : 'z0', way = back === 'z1' ? -1 : 1, names = []; let here = 0; for (let i = -4; i <= 4; i++) { const q = sx + i * 4 * way; if (isStation(q, room.cy, sz)) { if (!i) here = names.length; names.push(sectionName(q, room.cy, sz)) } }
-      if (names.length > 1) inWall(back, () => backwall({ c, seed: room.seed, on, tint: tr, names, here, free: (u, w, y) => !sides[back].some(h => Math.abs(h.u - u) < h.w / 2 + w) }, W, T)) }
+    { const back = sides.z0.some(h => h.kind === 'gate' && Math.abs(h.u - W / 2) < .1) ? 'z1' : 'z0', flip = back === 'z1', shown = flip ? [...names].reverse() : names
+      if (names.length > 1) inWall(back, () => backwall({ c, seed: room.seed, on, tint: tr, names: shown, here: flip ? names.length - 1 - here : here, free: (u, w, y) => !sides[back].some(h => Math.abs(h.u - u) < h.w / 2 + w) }, W, T)) }
     debris(); grow(.7)
   }
   function buildBridge() {

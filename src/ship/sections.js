@@ -8,7 +8,7 @@ import { hash, hashf, setShip } from './core.js'
 import { VARIANTS } from './variants.js'
 
 export let P = null // the plan, or null while he walks the old ship
-let home, parts, starts // home: the game's room for each cell. parts: 'sx,sy,sz' -> section
+let home, parts, starts, stops // home: the game's room for each cell. parts: 'sx,sy,sz' -> section
 const LOOK = { living: 'habitat', medical: 'medical', life: 'farm', engineering: 'engineering', cargo: 'cargo', command: 'command' } // which of DISTRICTS (plan.js) a zone looks like
 const STATE = { dusty: 'kept', worn: 'worn', rusted: 'worn', mouldy: 'foul', overgrown: 'green', rotten: 'foul', flooded: 'green', burnt: 'foul' } // what the planner says of a room, as one of COND (plan.js)
 const LONG = 10 // no piece of a corridor is longer than this many cells
@@ -20,6 +20,7 @@ export function revive(o) { const { L, W, D, cell, above, rooms } = o; o.at = (x
 export const sectionAt = (sx, sy, sz) => parts.get(sx + ',' + sy + ',' + sz)
 export const roomIn = (cx, cy, cz) => cx < 0 || cz < 0 || cy < 0 || cx >= P.L || cz >= P.W || cy >= P.D ? null : home[cx + P.L * (cz + P.W * cy)] || null
 export const bays = () => starts
+export const line = () => stops // { station, car } from the stern forward
 // What runs through a cell under the ceiling: { air: { side: [rooms served towards low x, high x, low z, high z], up, down }, water, coolant, power }
 let lines = new Map()
 export const linesAt = (cx, cz, cy) => P && lines.get(cx + P.L * (cz + P.W * cy))
@@ -60,11 +61,13 @@ export function usePlan(plan) {
     if (r.type === 'airlock' && side) q.lock = side
     if (side && type === 'observation') { q.open = side; q.space = true } else if (side && !q.lock && q.h === 1 && !NOPORT.has(type) && hashf(q.seed, 150) < .75) { q.open = side; q.space = true; q.port = hashf(q.seed, 152) < .3 ? 2 : 1 }
   }
+  // The tram: a car stands at every stop, a room of its own in the tunnel beside the platform. What lies between is drawn by game/tram.js during a ride
+  stops = []; if (P.tram) for (const s of P.tram.stops) { const r = rooms.find(r => r.type === 'tram'), st = home[at(s.x, P.tram.z + 1, P.tram.deck)]; if (st?.type === 'station') { const car = make('tram', r, s.x - 2, P.tram.z, 5, 1, { seed: 777, open: 'z0' }); stops.push({ station: st, car }) } }
   // Doors. The planner has five kinds more or less open; here a door may also have got stuck half way
   const KIND = { bulkhead: 'gate', hatch: 'vent', vent: 'vent', fan: 'fan', duct: 'duct', door: 'door' }, isWay = q => q.type === 'corridor' || q.type === 'station'
   const link = (a, b, axis, kind) => { // from cell a to the next one
-    const p = home[at(...a)], q = home[at(...b)]; if (!p || !q || p === q) return; const A = [a[0], a[2], a[1]], B = [b[0], b[2], b[1]], h = hash(a[0], a[2], a[1], axis, 71)
-    const d = { a: A, b: B, kind: kind || (isWay(p) && isWay(q) ? 'open' : 'open1'), key: `${A.join()},${axis ? 'z' : 'x'}` }; if (d.kind === 'door' && h % 100 < 7 && !p.start && !q.start) d.kind = 'stuck'; if (kind === 'fan') { d.big = 1; d.dead = h % 10 < 3 ? 1 : 0 } if (kind === 'duct') d.big = 1
+    const p = home[at(...a)], q = home[at(...b)]; if (!p || !q || p === q) return; const tram = p.type === 'tram' || q.type === 'tram'; if (tram) { if (p.type !== 'station' && q.type !== 'station') return; kind = 'gate' } /* the service doors into the tunnel are not built */ const A = [a[0], a[2], a[1]], B = [b[0], b[2], b[1]], h = hash(a[0], a[2], a[1], axis, 71)
+    const d = { a: A, b: B, kind: kind || (isWay(p) && isWay(q) ? 'open' : 'open1'), key: `${A.join()},${axis ? 'z' : 'x'}` }; if (d.kind === 'door' && h % 100 < 7 && !p.start && !q.start) d.kind = 'stuck'; if (kind === 'fan') { d.big = 1; d.dead = h % 10 < 3 ? 1 : 0 } if (kind === 'duct') d.big = 1; if (tram) d.tram = 1
     if (p._doors.some(o => o.key === d.key)) return; p._doors.push(d); q._doors.push(d); for (const S of new Set([p, q].map(r => section(...r.id.split(',').slice(0, 3).map(Number))))) S.doors.push(d)
   }
   const high = q => [[q.x, q.z], q.axis ? [q.x, q.z + 1] : [q.x + 1, q.z]].every(([x, z]) => { const r = home[at(x, z, q.deck)]; return !r || r.h < 2 || !BARE.has(r.type) }) // the walkway doors of halls that have none
