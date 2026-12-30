@@ -120,3 +120,15 @@ Do not try these again without a new reason. All were measured on the computer u
 - Animals in a worker, and WebAssembly. Numbers in [SLOW-DEVICES.md](../SLOW-DEVICES.md).
 
 The lookouts are the slowest places, 21 to 24 ms on the computer (Medium). There is no single cause: it is dots times lamps.
+
+## Doing without Three.js (looked into on 30 December 2026, not decided)
+
+The owner's other project talks to WebGPU directly. What it would take here, and give:
+
+- **How much hangs on it:** 41 of our files import it. Most only use a small part: meshes, groups, vectors, turns, a ray. The hard part is `renderer.js` and `world.js`. The shaders are nearly all our own WGSL already; Three only wraps them (15 `wgslFn`) and hands them their numbers and textures.
+- **We already work against it:** `ranges`, `calmly`, `settled`, `forget`, `softly` and `DepthFirst` in `renderer.js` all change how Three works inside. Any new version of Three can break them.
+- **Size:** 835 KB of 4.6 MB, 224 KB of 1.6 MB when packed for the download.
+- **Processor time per picture, computer, Medium:** 1.3 to 1.4 ms of 2.8 to 4.3. Part of that is WebGPU itself and would stay. Old tablet: about 8 of 36 ms, measured earlier (SLOW-DEVICES.md).
+- **Graphics chip:** nothing to win. The shaders stay the same.
+- **Start:** perhaps much on the tablet. The browser keeps about 260 KB of shader text and ours is over 320. With our own renderer several shaders can share one text. Not tried.
+- **How:** small classes of our own with the same names (mesh, group, vector), so the game files hardly change, then our own drawing under them. Beside the old one until `npm run bench` finds the same pictures.
