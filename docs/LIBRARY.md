@@ -2,6 +2,15 @@
 
 A proposal, 30 December 2026. Nothing of it is decided. The work happens on the branch `own-library`, in the folder `lost-in-deep-space-library` beside the game.
 
+## What it is for
+
+**One standard way of doing each thing, so the game is steadier.** The owner's goal. Now many files solve the same small problem anew, each a little differently, and a mistake mended in one stays in the others. Fewer letters are a bonus.
+
+- **One way for each job.** Going somewhere and drawing, own dice, finding the nearest thing, putting a mesh in the scene and taking it out again: each is written once, tested once, mended once.
+- **The old way goes at the same time.** A helper only counts as done when no file does it by hand any more. Two ways side by side are worse than one bad one.
+- **A check keeps it so.** `node tools/standard.mjs`, run before every push, lists code that does by hand what the library does: a bare `g.push()`, dice swapped by hand, `scene.add` outside the library, a second `pick` or `ease`. It must list nothing. What has good reason to differ says why in a comment.
+- **The library has tests of its own**, small and quick, for what everything else leans on: the way back after `at`, the dice after `loose`, nothing left in the scene when a room goes.
+
 ## What our code is made of
 
 3.3 million letters. Measured, not guessed:
@@ -71,7 +80,7 @@ Every step is merged into the game as soon as it is proven. A copy that lives lo
 
 | Step | Proof |
 |---|---|
-| 1. `maths.js` and `shape.js`, file by file, breaking the lines on the way | the fingerprint of every room is the same |
+| 1. `maths.js` and `shape.js`, file by file, breaking the lines on the way. The check (`standard.mjs`) starts here and grows with every step | the fingerprint of every room is the same |
 | 2. `play.js` and `page.js` | the page check, and the same pictures |
 | 3. Measure whether shared shader text makes the tablet start sooner | seconds, by turns |
 | 4. `draw.js`, and Three.js goes | `npm run bench` finds the same pictures, no slower |
