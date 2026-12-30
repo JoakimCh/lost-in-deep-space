@@ -28,16 +28,22 @@ Ticked when it is in the game and on `main`. Keep it current: it is the one plac
 - [x] `npm run duel`: is one version really faster, or was it luck?
 
 ### To take over
-Best first within each group.
+Best first within each group. Their design document was read from start to end for this on 30 December 2026.
+
+**Already worked out by our plan, but nothing in the world reads it yet**
+- [ ] Emergency lamps: `room.lamps` is on, emergency (dim red, on the ways out) or off
+- [ ] Power: `settle` in `power.js` knows what goes dark when a part fails. A junction box he sees should be one in the grid, say what is wrong and where, and take a few seconds to mend
+- [ ] Burst pipes and the damp that spreads from them
+- [ ] Crawlways and their hatches
+- [ ] Air ducts to crawl in, with fans, dampers and grilles
+- [ ] How well people lived (`comfort`)
 
 **The ship**
 - [ ] Painted strips on the floor that lead to the sickbay and the labs
-- [ ] Burst pipes where the plan has them, with the damp round them
-- [ ] Power that follows the plan: a blown fuse darkens what hangs on it, and he can mend it
 - [ ] Robot bays with charging docks and spare parts
-- [ ] Crawlways in the corridor walls, and robots that use them
+- [ ] Robots with errands: a battery that runs down, a way to the bay on foot or through the walls, and a real position all the time
+- [ ] Dead lifts and blocked stairs with a sign to the nearest ladder
 - [ ] An arm on a rail that mends robots; the same rail as a surgeon
-- [ ] Air ducts to crawl in, with fans, dampers and grilles
 - [ ] The tram in its tunnel through the ship
 - [ ] A lift car that really moves in a shaft one can look into
 - [ ] Kiosks in the great halls, machines at tram stops
@@ -48,6 +54,12 @@ Best first within each group.
 - [ ] `built`: is the ship one walks through the one that was planned?
 - [ ] `holes`: do the openings between decks fit?
 - [ ] Small play-throughs that climb, ride and roam by themselves
+
+**Rules for whoever adds something**
+- [ ] Plan it first: what takes up space, leads somewhere or has a name belongs in the plan, never in the building of one room
+- [ ] One place for each shape: builder, map, movement and check use the same function, so they cannot disagree
+- [ ] Every room can be reached without power, and whatever is stuck can be forced
+- [ ] Their list of nine steps, from planning a thing to the check that walks through it
 
 ### Unsure
 To be tried or measured first, or for the owner to decide.
