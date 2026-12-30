@@ -294,3 +294,5 @@ What each part cost, left out alone. They overlap, so do not add them up:
 - **Where it ended:** 28 to 35 pictures a second in the corridor from the last step alone. The kitchen went from 36 to 18 ms (not quite the same view) and the garden from 27 to 16.
 - **On the computer** the last step saved 0 to 1.5 ms.
 - **Nothing gained:** tables as constants, and reading the noise more coarsely.
+
+**A second, upside-down picture for wet floors** (tablet, 30 December 2026, Medium, 640 x 888). Only the least it could cost was measured: the scene once more from below the floor, a third as wide and high, with the flashlight's plain depth shader, no colours. About 8 ms in a long corridor (320 000 triangles) and 4 ms in a great hall (116 000). The rounds differ a lot (3 to 24 ms, and two in the hall came out below zero), so take it as several milliseconds and no more exact than that. Colours would come on top. Not built.

@@ -61,7 +61,7 @@ Best first within each group. Their design document was read from start to end f
 - [ ] Bedrooms by rank, from bunkroom to captain (the plan has them, the furniture only partly)
 
 **What the eye notices** (both games photographed on the tablet, 30 December 2026, their build 41 against our 334). Decided by the owner the same day
-- [ ] **Wet floors that mirror.** One small upside-down picture of the deck serves every puddle and glossy tile, because every floor is the same plane (`fsMirror` in their `js/shaders.js`). An experiment: only if it costs little, here and there, beside the puddles we have
+- **Wet floors that mirror: tried, too dear for old devices.** One small upside-down picture of the deck serves every puddle there, because every floor is the same plane (`fsMirror` in their `js/shaders.js`). Their rooms are few triangles, ours are not: numbers in [SLOW-DEVICES.md](../SLOW-DEVICES.md). Not built. On a computer it was not measured
 - [x] **The section's colour, old and chipped,** on the ribs of the corridors and on the door frames towards a corridor (`codeTint` in `src/ship/rooms.js`). The frame of a door in a corridor still wears the colour of what lies behind it
 - [x] **Shops and kiosks by the size of the ship** (`src/plan/kiosks.js`): a large ship has some shops and a few kiosks, a small one a single shop and several kiosks. The kiosks are our own design, containers cut open (`src/ship/kiosk.js`): theirs are not copied
 - [x] **Coloured lines on the floor of the medical decks** with boards that explain them (`src/plan/trails.js`, `src/ship/trails.js`). Sickbay, examination, wards and dentist: where patients go. Never red, which is the colour of the section
