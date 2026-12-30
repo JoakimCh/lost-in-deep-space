@@ -1,6 +1,6 @@
 // The plan of the ship: what each part was for, and what has become of it. Everything here is a pure function of position.
 import { hash, hashf, Rng, SX, VOID_Z, HULL_Z, DECKS, OPT, BAY, secX, secZ } from './core.js'
-import { P as SHIP, sectionAt, bays } from './sections.js'
+import { P as SHIP, sectionAt, bays, basinAt, basinLevel } from './sections.js'
 
 export const lookOf = room => DISTRICTS[room.district || districtOf(secX(room.cx), room.cy, secZ(room.cz))] // whose colours it wears
 export const DISTRICTS = { // sign colour (linear), wall paints
@@ -109,9 +109,9 @@ export const nestAt = (sx, sy, sz) => SHIP ? sectionAt(sx, sy, sz)?.nest !== und
 export const DEEP = 2.3 // over his head, and nearly up to the tops of the doors: he has to dive to get from room to room
 export const FLOOD = .28, COAMING = .34
 export const bilgeTop = () => SHIP ? 0 : OPT.water ? Math.max(1, Math.round(2 * OPT.water)) : 0 // decks below this one can hold water
-export const floodAt = (sx, sy, sz) => sy < bilgeTop() && sy >= 0 && rowOf(sz) > 0 && !(sz >= -VOID_Z && sz < VOID_Z) && sz >= -HULL_Z - 1 && sz <= HULL_Z && Math.abs(sx) <= SX
+export const floodAt = (sx, sy, sz) => SHIP ? basinAt(sx, sy) : sy < bilgeTop() && sy >= 0 && rowOf(sz) > 0 && !(sz >= -VOID_Z && sz < VOID_Z) && sz >= -HULL_Z - 1 && sz <= HULL_Z && Math.abs(sx) <= SX
 export function levelAt(sx, sy, sz) { // metres of water when he first comes there
-  if (!floodAt(sx, sy, sz)) return 0; const h = hashf(sx, sy, sz, 97); return sy ? h < .45 ? 0 : FLOOD : h < .2 ? 0 : h < .42 ? FLOOD : h < .66 ? .55 : h < .84 ? .95 : DEEP
+  if (!floodAt(sx, sy, sz)) return 0; if (SHIP) return basinLevel(); const h = hashf(sx, sy, sz, 97); return sy ? h < .45 ? 0 : FLOOD : h < .2 ? 0 : h < .42 ? FLOOD : h < .66 ? .55 : h < .84 ? .95 : DEEP
 }
 const DRY = ['ladder', 'bridge', 'station', 'tram', 'overlook', 'lift'] // above the lowest deck a sill keeps water out of the ladder shafts
 export const wetRoom = r => !!r && !r.den && (!DRY.includes(r.type) || r.type === 'ladder' && r.cy === 0) && floodAt(secX(r.cx), r.cy, secZ(r.cz))
@@ -119,7 +119,7 @@ export const wetRoom = r => !!r && !r.den && (!DRY.includes(r.type) || r.type ==
 export const liftAt = (sx, sz) => !SHIP && (sz === VOID_Z || sz === -VOID_Z - 1) && mod(sx, 6) === 1 && Math.abs(sx) <= SX
 export const liftStops = (sx, sy, sz) => SHIP ? !!sectionAt(sx, sy, sz)?.rooms.some(r => r.type === 'lift') : sy === 25 || sy < 2 || hashf(sx, sy, sz, 131) > .12
 export const coldRoom = r => r.type === 'freezer' && hashf(r.seed, 141) < .7 && !wetRoom(r) // seven in ten still run
-export const nameOf = r => r.odd > 1 ? 'UNLISTED' : r.pump ? 'PUMP ROOM' : r.name || ROOMNAME[r.type]
+export const nameOf = r => r.odd > 1 ? 'UNLISTED' : r.pump ? r.name || 'PUMP ROOM' : r.name || ROOMNAME[r.type]
 const NEXT = { kept: ['worn', 'worn', 'green'], worn: ['kept', 'kept', 'green', 'foul'], green: ['worn', 'worn', 'foul'], foul: ['green', 'worn', 'worn'] }
 export function conditionOf(room) { // single rooms can differ from the corridor outside: somebody sealed a door in time, or did not
   const sx = secX(room.cx), sz = secZ(room.cz), c = sectorCondition(sx, room.cy, sz); if (room.type === 'lift' || room.type === 'tram') return 'worn'; if (room.type === 'core') return 'kept'; if (room.odd) return hashf(room.seed, 92) < .5 ? 'kept' : 'worn'; if (room.kept && (!room.start || hisBay(room)) || room.sealed) return 'kept'; if (room.type === 'freezer') return coldRoom(room) ? 'kept' : 'foul'; if (room.den) return 'worn'; if (room.nest) return 'foul'

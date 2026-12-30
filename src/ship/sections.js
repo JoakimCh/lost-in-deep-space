@@ -33,7 +33,7 @@ function sortLines() {
 export function usePlan(plan) {
   P = plan; sortLines(); const { L, W, D, cell, above, rooms } = P, at = (x, z, y) => x + L * (z + W * y), middle = (W - 1) / 2, cuts = P.cross
   const secX = x => { let k = 0; while (k < cuts.length && x > cuts[k]) k++; return k }, secZ = z => z < middle ? 0 : 1, x0 = k => k ? cuts[k - 1] + 1 : 0
-  setShip({ secX, secZ, decks: D, long: cuts.length, wide: W }); parts = new Map(); home = new Array(L * W * D).fill(null); starts = []
+  basinX = P.basin ? secX(P.basin.x) : Infinity; setShip({ secX, secZ, decks: D, long: cuts.length, wide: W }); parts = new Map(); home = new Array(L * W * D).fill(null); starts = []
   const section = (sx, sy, sz) => { const k = sx + ',' + sy + ',' + sz; let S = parts.get(k); if (!S) parts.set(k, S = { sx, sy, sz, rooms: [], doors: [], panes: [], district: 'habitat', cond: 'worn' }); return S }
   for (const q of P.districts) for (const sz of [0, 1]) section(q.part, q.deck, sz).district = LOOK[q.zone]
   const make = (type, r, x, z, w, d, more) => {
@@ -62,7 +62,7 @@ export function usePlan(plan) {
     if (side && type === 'observation') { q.open = side; q.space = true }
   }
   // What the room asked for and got (src/plan/manifest.js), what hangs in the corridors against fire, and the windows between rooms and corridors
-  for (const S of parts.values()) for (const q of S.rooms) if (q.type !== 'corridor' && q.type !== 'tram') { const r = rooms[q.plan]; q.has = [...linesOf(r)]; q.sprinkler = r.asks.sprinkler; q.comfort = r.asks.comfort; q.must = r.asks.must; q.told = { damp: r.damp, rust: r.rust, growth: Math.max(r.growth, r.mould) } }
+  for (const S of parts.values()) for (const q of S.rooms) if (q.type !== 'corridor' && q.type !== 'tram') { const r = rooms[q.plan]; if (P.basin?.pump === r.id) q.pump = 1; q.has = [...linesOf(r)]; q.sprinkler = r.asks.sprinkler; q.comfort = r.asks.comfort; q.must = r.asks.must; q.told = { damp: r.damp, rust: r.rust, growth: Math.max(r.growth, r.mould) } }
   for (const e of P.ends) { const L = P.L, q = home[e.cell]; if (!q || q.type === 'corridor' || e.from < 0) continue; const x = e.cell % L, z = Math.floor(e.cell / L) % W, d = e.from - e.cell; (q.inputs ||= []).push([e.line, (x - q.cx + .5) * 4 + (d === 1 ? 2 : d === -1 ? -2 : 0), (z - q.cz + .5) * 4 + (d === L ? 2 : d === -L ? -2 : 0)]) } // where each line comes in, in metres from the room's corner
   for (const s of P.safety) (home[s.cell].mounts ||= []).push(s)
   for (const w of P.panes) { const a = [w.x, w.deck, w.z], b = w.axis ? [w.x, w.deck, w.z + 1] : [w.x + 1, w.deck, w.z], d = { a, b, kind: 'pane', key: `${a.join()},${w.axis ? 'z' : 'x'}` }, two = [home[at(w.x, w.z, w.deck)], home[at(b[0], b[2], w.deck)]]; for (const S of new Set(two.map(r => section(...r.id.split(',').slice(0, 3).map(Number))))) S.panes.push(d) }
@@ -74,7 +74,7 @@ export function usePlan(plan) {
   const KIND = { bulkhead: 'gate', hatch: 'vent', vent: 'vent', fan: 'fan', duct: 'duct', door: 'door' }, isWay = q => q.type === 'corridor' || q.type === 'station'
   const link = (a, b, axis, kind) => { // from cell a to the next one
     const p = home[at(...a)], q = home[at(...b)]; if (!p || !q || p === q) return; const tram = p.type === 'tram' || q.type === 'tram'; if (tram) { if (p.type !== 'station' && q.type !== 'station') return; kind = 'gate' } const A = [a[0], a[2], a[1]], B = [b[0], b[2], b[1]], h = hash(a[0], a[2], a[1], axis, 71)
-    const d = { a: A, b: B, kind: kind || (isWay(p) && isWay(q) ? 'open' : 'open1'), key: `${A.join()},${axis ? 'z' : 'x'}` }; if (d.kind === 'door' && h % 100 < 7 && !p.start && !q.start) d.kind = 'stuck'; if (kind === 'fan') { d.big = 1; d.dead = h % 10 < 3 ? 1 : 0 } if (kind === 'duct') d.big = 1; if (tram) d.tram = 1
+    const d = { a: A, b: B, kind: kind || (isWay(p) && isWay(q) ? 'open' : 'open1'), key: `${A.join()},${axis ? 'z' : 'x'}` }; if (d.kind === 'door' && h % 100 < 7 && !p.start && !q.start) d.kind = 'stuck'; if (kind === 'fan') { d.big = 1; d.dead = h % 10 < 3 ? 1 : 0 } if (kind === 'duct') d.big = 1; if (tram) d.tram = 1; if (d.kind === 'gate' && !tram && P.basin && basinAt(secX(a[0]), a[2]) !== basinAt(secX(b[0]), b[2])) d.lock = 1 // watertight
     if (p._doors.some(o => o.key === d.key)) return; p._doors.push(d); q._doors.push(d); for (const S of new Set([p, q].map(r => section(...r.id.split(',').slice(0, 3).map(Number))))) S.doors.push(d)
   }
   for (const q of P.doors) link([q.x, q.z, q.deck], q.axis ? [q.x, q.z + 1, q.deck] : [q.x + 1, q.z, q.deck], q.axis, KIND[q.kind] || (q.kind === 'gallery' ? 'open1' : undefined))
@@ -111,6 +111,11 @@ function wireUp() { // once, when the ship is planned
   for (const n of P.power.nodes) if (n.kind === 'box' || n.kind === 'board') { const r = home[n.cell]; if (r?.type === 'corridor') (r.parts ||= []).push(n.id) }
   for (const a of P.leaks) if (home[a]) home[a].leak = 1
 }
+// The compartment that stands under water (src/plan/basin.js). It is one body of water, however many sections it has
+let basinX = 0
+export const basinAt = (sx, sy) => !!P?.basin && sy === P.basin.deck && sx >= basinX
+export const basinLevel = () => P.basin.level
+export const basinParts = () => [...parts.keys()].filter(k => { const [x, y] = k.split(',').map(Number); return basinAt(x, y) })
 export const node = id => P.power.nodes[id]
 export const fuseOf = r => node(P.rooms[r.type === 'corridor' ? P.cell[cellsOf(r)[0]] : r.plan].fuse)
 export const under = id => P.power.nodes.filter(n => n.parent === id) // what hangs directly on it

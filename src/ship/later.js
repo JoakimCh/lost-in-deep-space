@@ -1,6 +1,7 @@
 // What came after the plan: nobody drew these on it. Something has moved into the foulest corners, somebody hid in a closet, some doors lost their power with
 // a room still behind them, and here and there lies a room that is on no list. Called once by usePlan() (sections.js), on the page and in every worker alike:
 // all dice come from the seed. Rooms keep their place and their number, only what they are and how one gets in changes.
+import { drowned } from '../plan/basin.js'
 import { Rng, hash, OPT } from './core.js'
 import { serviceSide } from './crawlway.js'
 import { DEPTH, ROOMY } from './odd.js'
@@ -12,7 +13,7 @@ const PAGES = [['quarters'], ['workshop', 'office', 'lab', 'utility', 'control',
 export function later(P, sections, starts, roomIn, link) {
   const all = [...sections], taken = new Set(P.crawl.hatches.map(h => h.room)), near = S => starts.some(([x, y, z]) => y === S.sy && Math.abs(x - S.sx) < 2), other = (d, q) => { const a = roomIn(...d.a); return a === q ? roomIn(...d.b) : a }
   const cut = (S, d) => { for (const c of [d.a, d.b]) { const q = roomIn(...c); q._doors.splice(q._doors.indexOf(d), 1) } for (const T of all) { const i = T.doors.indexOf(d); if (i >= 0) T.doors.splice(i, 1) } }
-  const free = q => q && q.h === 1 && !q.odd && !q.den && !q.sealed && !q.nest && !q.start && !q.first && !q.lock && !taken.has(q.plan) && !P.rooms[q.plan].vital, leaf = q => free(q) && q._doors.length === 1 && ['door', 'stuck', 'open1'].includes(q._doors[0].kind)
+  const free = q => q && q.h === 1 && !q.odd && !q.den && !q.sealed && !q.nest && !q.start && !q.first && !q.pump && !drowned(P, P.rooms[q.plan]) && !q.lock && !taken.has(q.plan) && !P.rooms[q.plan].vital, leaf = q => free(q) && q._doors.length === 1 && ['door', 'stuck', 'open1'].includes(q._doors[0].kind)
   // A crawl hatch does not fit in the thick wall the robots' passage runs in
   const thick = q => { const d = q._doors[0], n = other(d, q); if (n?.type !== 'corridor') return true; const a = roomIn(...d.a) === n, x = d.a[0] !== d.b[0]; return serviceSide(n) === (x ? 'x' : 'z') + (a ? 1 : 0) }
   // Nests: the foulest sections first, never beside one another or near where he wakes

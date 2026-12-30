@@ -2,6 +2,7 @@
 // Only the main corridors have them; in a side corridor (`lane`) robots drive on the floor. A corridor is one cell, 4 m, wide. A crawlway on both sides would leave 1.5 m to walk in, so it is on one side, the one with the fewest rooms
 // behind it. Where a doorway or a crossing is in the way, a robot comes out, crosses the open floor and goes in again on the other side.
 import { sideOf } from './planner.js'
+import { drowned } from './basin.js'
 const WORK = new Set(['life', 'garden', 'mess', 'kitchen', 'galley', 'laundry', 'station', 'atrium', 'lounge', 'library', 'ward', 'medbay']), PRIVATE = new Set(['suspension', 'wc', 'washroom', 'bath', 'shower', 'closet', 'cold', 'freezer', 'server', 'armory', 'brig', 'hearth']) // where they have something to do, and where they do not go
 
 // Metres from the edge of the cell. The wall of the corridor stands DEEP into it, the crawlway is the space from LANE[0] to LANE[1]
@@ -32,10 +33,11 @@ export function crawlways(P, dice) {
   const { L, W, D, rooms, service, get, at, districts } = P, pick = a => a[Math.floor(dice() * a.length)]
   const openings = new Set(P.doors.map(q => at(q.x, q.z, q.deck) * 2 + q.axis)), open = (x, z, deck, k) => openings.has(at(x - (k === 0), z - (k === 2), deck) * 2 + (k >> 1))
   const laddered = new Set(P.ladders.flatMap(l => { const [u, v] = NEXT[l.wall]; return [l.deck, l.deck + 1].map(deck => at(l.x + u, l.z + v, deck) * 4 + (l.wall ^ 1)) }))
+  // Robots do not go where the water stands, so nothing is planned there
   // A hatch leads out into the corridor (`out`), or through the back of the wall into the room behind it. One hatch to a cell
   const hatches = [], taken = new Set(), NOT = ['tram', 'lift', 'stairs', 'ladder', 'pods', 'airlock', 'reactor', 'fuel', 'atrium', 'station', 'duct', 'airwell', 'fanroom'], CREW = ['corridor', 'engine', 'closet', 'parts', 'stores', 'workshop', 'janitor', 'plant']
   const spots = r => {
-    const out = [], ok = (x, z) => { const a = at(x, z, r.deck), k = service[a]; return k >= 0 && !taken.has(a) && !open(x, z, r.deck, k) && !laddered.has(a * 4 + k) && rooms[get(x + NEXT[k][0], z + NEXT[k][1], r.deck)]?.type !== 'corridor' }
+    if (drowned(P, r)) return []; const out = [], ok = (x, z) => { const a = at(x, z, r.deck), k = service[a]; return k >= 0 && !taken.has(a) && !open(x, z, r.deck, k) && !laddered.has(a * 4 + k) && rooms[get(x + NEXT[k][0], z + NEXT[k][1], r.deck)]?.type !== 'corridor' }
     if (r.type === 'corridor') { if (ok(r.x, r.z)) out.push([r.x, r.z, true]); return out }
     for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) NEXT.forEach(([u, v], k) => { const a = x + u, b = z + v; if (a >= 0 && b >= 0 && a < L && b < W && ok(a, b) && service[at(a, b, r.deck)] === (k ^ 1)) out.push([a, b, false]) })
     return out
@@ -56,7 +58,7 @@ export function crawlways(P, dice) {
   const over = a => { const x = a % L, z = Math.floor(a / L) % W, deck = Math.floor(a / L / W), k = service[a]; return open(x, z, deck, k) }
   for (let c = 0; c < Q.length; c++) for (const a of Q[c] || []) {
     if (dist.get(a) !== c) continue; const x = a % L, z = Math.floor(a / L) % W, deck = Math.floor(a / L / W)
-    for (const [u, v] of NEXT) { const n = get(x + u, z + v, deck); if (n < 0 || rooms[n].type !== 'corridor' || rooms[n].lane) continue; const b = at(x + u, z + v, deck), w = service[a] !== service[b] || service[b] >> 1 === (u ? 0 : 1) ? 5 : over(b) ? 3 : 1; if (c + w < (dist.get(b) ?? 1e9)) { dist.set(b, c + w); back.set(b, a); (Q[c + w] ||= []).push(b) } }
+    for (const [u, v] of NEXT) { const n = get(x + u, z + v, deck); if (n < 0 || drowned(P, rooms[n]) || rooms[n].type !== 'corridor' || rooms[n].lane) continue; const b = at(x + u, z + v, deck), w = service[a] !== service[b] || service[b] >> 1 === (u ? 0 : 1) ? 5 : over(b) ? 3 : 1; if (c + w < (dist.get(b) ?? 1e9)) { dist.set(b, c + w); back.set(b, a); (Q[c + w] ||= []).push(b) } }
   }
   const load = new Map(), kept = hatches.filter(h => { if (!dist.has(h.cell)) return false; for (let a = h.cell; back.has(a); a = back.get(a)) load.set(a, (load.get(a) || 0) + 1); return true })
   const used = new Uint8Array(L * W * D); for (const h of kept) used[h.cell] = 1; for (const [a] of load) used[a] = used[back.get(a)] = 1

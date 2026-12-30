@@ -8,7 +8,7 @@ import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../s
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
 import { doorGeo } from '../ship/doors.js'
-import { P as SHIP, plain, mend, relit } from '../ship/sections.js'
+import { P as SHIP, plain, mend, relit, basinParts } from '../ship/sections.js'
 import { floodAt, levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
@@ -48,6 +48,7 @@ export class World {
   }
   level(d) { return d?.wet ? this.depth(secOf(d.id)) : 0 }
   joined(sec) { // sections that share their water through open watertight doors
+    if (SHIP) return basinParts()
     const all = new Set([sec]); for (const s of all) for (const d of layout(...s.split(',').map(Number)).doors) if (d.lock && this.save.doors[d.key] === 1) for (const c of [d.a, d.b]) { const q = [secX(c[0]), c[1], secZ(c[2])]; if (floodAt(...q)) all.add(q.join()) } return [...all]
   }
   pour(secs, to) { for (const s of secs) { if (!this.lv.has(s)) this.lv.set(s, this.depth(s)); this.save.tide[s] = to } } // the new level holds at once, the surface follows

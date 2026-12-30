@@ -9,6 +9,7 @@ import { wallsOf, sketch, allow, wayWindows } from './sketch.js'
 import { streetsOf } from './streets.js'
 import { ROOMS, ZONES, FEATURES, SOURCES } from './aboard.js'
 import { wire, wearOut } from './power.js'
+import { basinOf, drowned } from './basin.js'
 import { serviceWalls, crawlways } from './crawl.js'
 import { tunnels, tunnelDoors, lofts } from './air.js'
 
@@ -280,6 +281,7 @@ function layOut(options, turn, anyway) {
     seen = walk(); if (!done && k > 20) break
   }
   if (seen.size < rooms.length && !anyway) return null
+  const basin = lacks.has('bilge') ? null : basinOf({ rooms, doors, linked, key, near, join, get, walk, relinked: relink, dice: random(o.seed + 821) }); relink()
   // A bedroom that still lies behind another one is part of the same home
   for (const r of rooms) if ((r.type === 'cabin' || r.type === 'cabins') && next[r.id].length === 1) { const p = rooms[next[r.id][0]]; if (['cabin', 'cabins'].includes(p.type) && !p.kind) { r.kind = r.w * r.h > 2 ? 'second bedroom' : "children's room"; r.parent = p.id } }
   // In a tall room ladders lead from walkway to walkway and down to its floor, on a wall that is blank on both decks
@@ -322,7 +324,7 @@ function layOut(options, turn, anyway) {
     return { dist, back }
   }
   // ---- the rooms are asked. First the planner hangs up what the regulations want in the corridors; then every room sketches itself, knowing its walls, and says what it needs and where it wants windows
-  const safety = safetyOf({ rooms, doors, L, W, D, at, get, service, dice: random(o.seed + 819) }), early = { L, W, D, rooms, doors, safety, service, cross, at, get }
+  const safety = safetyOf({ rooms, doors, L, W, D, at, get, service, dice: random(o.seed + 819) }), early = { basin, L, W, D, rooms, doors, safety, service, cross, at, get }
   for (const r of rooms) if (r.type === 'corridor') r.asks = { lines: [], must: [], sprinkler: false }; else { r.asks = sketch(r, wallsOf(early, r, OUT), random(o.seed * 7919 + r.id), mustSprinkle(r)); r.asks.must = rulesFor(r) }
   const lines = {}, ends = [], power = wire({ rooms, W, at, get, districts, spread }); lines.power = power.edges
   for (const line of Object.keys(SOURCES)) {
@@ -342,6 +344,7 @@ function layOut(options, turn, anyway) {
   for (let k = lacks.has('leaks') ? 0 : Math.round(N / 450); k > 0 && level.length; k--) { const a = pick(level).a, wet = .8 + .25 * dice(); leaks.push(a); damp[a] = Math.max(damp[a], wet) }
   const cellsOf = (r, f) => { for (let z = r.z; z < r.z + r.h; z++) for (let x = r.x; x < r.x + r.w; x++) f(at(x, z, r.deck)) }
   for (const r of rooms) if (ROOMS[r.type].damp) { const wet = ROOMS[r.type].damp * (.55 + .7 * dice()); cellsOf(r, a => { damp[a] = Math.max(damp[a], wet) }) }
+  for (const r of rooms) if (drowned({ basin }, r)) cellsOf(r, a => { damp[a] = 1 })
   const between = new Map(doors.map(q => [at(q.x, q.z, q.deck) * 2 + q.axis, q.kind])), pass = (a, b, axis) => own(a) === own(b) ? .965 : { arch: .86, door: .65, gallery: .8, bulkhead: .45, hatch: .4 }[between.get(Math.min(a, b) * 2 + axis)] || .28
   for (let turn = 0, moved = true; moved && turn < 80; turn++) {
     moved = false
@@ -361,7 +364,7 @@ function layOut(options, turn, anyway) {
     r.state = burnt.has(r.id) && wet < .75 ? 'burnt' : wet > .78 ? 'flooded' : r.growth > .35 ? 'overgrown' : r.rot > .4 ? 'rotten' : r.mould > .4 ? 'mouldy' : wet > .3 ? 'rusted' : wet > .12 ? 'worn' : 'dusty'
     r.section = r.zone !== 'transit' ? r.zone : districts.find(q => q.deck === r.deck && r.x >= q.x0 && r.x <= q.x1)?.zone || 'transit' // whose colours it wears
   }
-  const P = { options: o, L, W, D, seed: o.seed, cell, above, rooms, doors, shafts, ladders, districts, lines, ends, safety, leaks, damp, power, tram, kiosks, service, trunks, floor, cross, at, get, own: (x, z, deck) => inside(x, z, deck) ? own(at(x, z, deck)) : OUT }
+  const P = { basin, options: o, L, W, D, seed: o.seed, cell, above, rooms, doors, shafts, ladders, districts, lines, ends, safety, leaks, damp, power, tram, kiosks, service, trunks, floor, cross, at, get, own: (x, z, deck) => inside(x, z, deck) ? own(at(x, z, deck)) : OUT }
   P.people = rooms.reduce((n, r) => n + (ROOMS[r.type].beds || 0), 0); P.sleepers = rooms.reduce((n, r) => n + Math.round((ROOMS[r.type].sleepers || 0) * r.w * r.h * r.tall / 2), 0)
   for (const r of rooms) r.code = codeOf(P, r); wearOut(P, dice, !lacks.has('faults'))
   if (tram) tram.stops.forEach((s, k) => { s.name = `T${k + 1} ${districts.find(q => q.deck === tram.deck + 1 && s.x >= q.x0 && s.x <= q.x1).zone}` })

@@ -136,6 +136,7 @@ export const ROOMS = {
   tools: { zone: 'engineering', name: 'tool store', size: [2, 1], inside: 1, as: 'storage' },
   bots: { zone: 'engineering', vital: 1, name: 'robot bay', size: [3, 2], per: 400, level: 1, front: 3, as: 'workshop' },
   fire: { zone: 'engineering', name: 'damage control', size: [2, 2], per: 700, as: 'storage' },
+  bilge: { zone: 'cargo', name: 'bilge pumps', size: [2, 2], damp: .3, uses: ['drain'], as: 'utility' }, // never placed by itself: basin.js makes one of a store above the water
   engine: { zone: 'engineering', name: 'machinery', size: [3, 2], fill: 3, kinds: ['generator room', 'compressor room', 'heat exchangers', 'gear room', 'flywheel room', 'condenser room', 'ballast pumps', 'hydraulics'] },
   batteries: { zone: 'engineering', name: 'battery room', size: [3, 2], fill: 1, most: 180, as: 'server' },
   gauges: { zone: 'engineering', name: 'gauge room', size: [2, 2], fill: 1, most: 250, as: 'control' },
@@ -200,6 +201,7 @@ export const FEATURES = {
   stairs: { name: 'Stairs (without them, ladder wells)' },
   broken: { name: 'Stuck lifts and blocked stairs' },
   leaks: { name: 'Burst water pipes' },
+  bilge: { name: 'Water on the lowest deck' },
   faults: { name: 'Power faults' },
   fires: { name: 'Burnt-out rooms', extra: true }                                              // off unless asked for: a fire looks like an accident, and why he was left is not decided
 }

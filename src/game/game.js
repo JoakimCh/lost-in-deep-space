@@ -86,13 +86,13 @@ import { Rain } from './rain.js'
 import { Birds } from './birds.js'
 import { Trams } from './tram.js'
 import { Boots } from './boot.js'
-import { P as SHIP, liftOn, line } from '../ship/sections.js'
+import { P as SHIP, liftOn, line, basinParts } from '../ship/sections.js'
 import { Grid } from './grid.js'
 const OLD = new URLSearchParams(location.search).get('ship') === 'old' // asked before the ship is planned
 export const saveKey = () => (OLD ? 'erebos.old.1' : 'erebos.save.1') + (SEED === seedOf(HOME) ? '' : '.' + (SEED >>> 0).toString(36)) // one save per ship
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v))
 const NEED = { power: 'fuse', air: 'filter', water: 'gasket', heat: 'coil' }, MACH = { power: 'Power regulator', air: 'Air scrubber', water: 'Water pump', heat: 'Heat exchanger' }
-const SAVE = 20 // goes up when an old save no longer fits
+const SAVE = 21 // goes up when an old save no longer fits
 const fresh = () => ({ v: SAVE, start: nextStart(), played: 0, asleep: 1, pads: {}, padT: 0, safe: 0, mended: {}, felt: {}, plans: {}, cleared: {}, crates: {}, tide: {}, dens: {}, mag: {}, gun: null, p: null, yaw: 0, food: 68, water: 60, warmth: 72, rest: 80, health: 100, lamp: 100, ship: { power: 58, air: 66, water: 52, heat: 49 }, inv: { battery: 1, can: 1 }, notes: [], doors: {}, taken: {}, hours: 7, seen: 0, dist: 0, bed: null, hints: 0, sent: 0 })
 export const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(saveKey())); return s?.v === SAVE && Object.keys(fresh()).every(k => k in s) ? s : null } catch { return null } } // the game is in development: an older save starts over, also when somebody added a field to fresh() and forgot to raise SAVE
 
@@ -144,11 +144,12 @@ export class Game {
     this.ui.say(v.was ? 'The can is gone, licked clean and stacked with the others. Something has been put in its place.' : ['The bedding has been folded since you were here.', 'There is one drawing more than last time.', 'The candle is new. It is already lit.', 'Everything is where it was, except that the crate now stands an arm’s length closer to the door.'][(v.n - 1) % 4], 9)
   }
   sump(u) {
-    const s = this.save, w = this.w, sec = secOf(u.room.id), name = cap(sectionName(...sec.split(',').map(Number))), lv = w.depth(sec), have = s.inv.gasket > 0
-    return { label: 'Bilge pump', sub: lv < .03 ? 'The sump is empty' : lv > .6 ? 'The motor is under water' : have ? `Fit a gasket and drain ${name}` : 'The shaft seal is gone. Needs a gasket', f: () => {
-      if (lv < .03) return this.ui.say('It turns over once, dry, and stops itself.'); if (lv > .6) { this.audio.slosh(1); return this.ui.say('Drowned to the terminals. The water has to come down before this can run.\nIf it had somewhere else to go, it would.', 8) }
+    const s = this.save, w = this.w, sec = SHIP && basinParts()[0] || secOf(u.room.id), name = SHIP ? 'the deck below' : cap(sectionName(...sec.split(',').map(Number))), lv = w.depth(sec), have = s.inv.gasket > 0
+    return { label: 'Bilge pump', sub: lv < .03 ? 'The sump is empty' : lv > .6 && !SHIP ? 'The motor is under water' : SHIP && !w.powered(u.room.id) ? 'There is no power in here' : have ? `Fit a gasket and drain ${name}` : 'The shaft seal is gone. Needs a gasket', f: () => {
+      if (lv < .03) return this.ui.say('It turns over once, dry, and stops itself.'); if (lv > .6 && !SHIP) { this.audio.slosh(1); return this.ui.say('Drowned to the terminals. The water has to come down before this can run.\nIf it had somewhere else to go, it would.', 8) }
+      if (SHIP && !w.powered(u.room.id)) { this.audio.clunk(u.w); return this.ui.say('The switch goes over and nothing happens. There is no power in here.\nSomewhere between this room and the reactor something has given up.', 7) }
       if (!have) { this.audio.clunk(u.w); return this.ui.say('The motor is willing. The seal is a ring of crumbs. A gasket would do it.') } if (s.ship.power < 10) return this.ui.say('The motor hums and does not turn. The ring main is too weak.')
-      const all = w.joined(sec); s.inv.gasket--; w.pour(all, 0); s.ship.power = clamp(s.ship.power - 3); s.ship.water = clamp(s.ship.water + 22); this.audio.pump(u.w); this.shake = Math.max(this.shake, .5); this.ui.say(all.length > 1 ? `The pump coughs, catches, and settles. The water goes down in all ${all.length} sections you have opened to each other.\nWhat sank here will be lying on the floor.` : `The pump coughs, catches, and settles. The water in ${name} begins to go down.\nWhat sank here will be lying on the floor.`, 10); this.store()
+      const all = w.joined(sec); s.inv.gasket--; w.pour(all, 0); s.ship.power = clamp(s.ship.power - 3); s.ship.water = clamp(s.ship.water + 22); this.audio.pump(u.w); this.shake = Math.max(this.shake, .5); this.ui.say(all.length > 1 && !SHIP ? `The pump coughs, catches, and settles. The water goes down in all ${all.length} sections you have opened to each other.\nWhat sank here will be lying on the floor.` : `The pump coughs, catches, and settles. The water in ${name} begins to go down.\nWhat sank here will be lying on the floor.`, 10); this.store()
     } }
   }
   watertight(o) { // watertight doors in the bilges: the lamp tells the truth, and what you open runs together
