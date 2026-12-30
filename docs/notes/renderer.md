@@ -130,5 +130,5 @@ The owner's other project talks to WebGPU directly. What it would take here, and
 - **Size:** 835 KB of 4.6 MB, 224 KB of 1.6 MB when packed for the download.
 - **Processor time per picture, computer, Medium:** 1.3 to 1.4 ms of 2.8 to 4.3. Part of that is WebGPU itself and would stay. Old tablet: about 8 of 36 ms, measured earlier (SLOW-DEVICES.md).
 - **Graphics chip:** nothing to win. The shaders stay the same.
-- **Start:** perhaps much on the tablet. The browser keeps about 260 KB of shader text and ours is over 320. With our own renderer several shaders can share one text. Not tried.
+- **Start:** little by itself. The tablet's browser runs out of room for finished shaders, not for text, so sharing one text between them gains nothing ([SLOW-DEVICES.md](../SLOW-DEVICES.md), "What fills the store").
 - **How:** small classes of our own with the same names (mesh, group, vector), so the game files hardly change, then our own drawing under them. Beside the old one until `npm run bench` finds the same pictures.
