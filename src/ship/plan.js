@@ -103,7 +103,7 @@ export function sectorCondition(sx, sy, sz) {
   return new Rng(hash(sx >> 1, sy >> 1, sz, 91)).weighted(w)
 }
 // Something has moved into some of the foul sections. A pure function too, so what they leave behind can spill into the next section.
-export const nestAt = (sx, sy, sz) => !nearStart(sx, sy, sz, 2, 1, 1) && !floodAt(sx, sy, sz) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6 * OPT.creatures
+export const nestAt = (sx, sy, sz) => SHIP ? sectionAt(sx, sy, sz)?.nest !== undefined : !nearStart(sx, sy, sz, 2, 1, 1) && !floodAt(sx, sy, sz) && sectorCondition(sx, sy, sz) === 'foul' && hashf(sx, sy, sz, 95) < .6 * OPT.creatures
 // Water has run down for a century and gathers in the bilges, the lowest decks. Every section there is walled off from the next by
 // watertight doors that shut by themselves when the water came, so each holds its own level. The rows along the Hollow stay dry.
 export const DEEP = 2.3 // over his head, and nearly up to the tops of the doors: he has to dive to get from room to room

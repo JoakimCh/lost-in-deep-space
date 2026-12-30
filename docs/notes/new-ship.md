@@ -49,7 +49,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 | `variants.js` | what makes a tailor different from a crate store: which things stand at the walls and in the middle, for each kind of room in the plan |
 | `crops.js` | what grows in the grow bays: tomatoes, wheat, lemons, herbs, flowers and so on |
 | `stairs.js` | the stairwells |
-| `pipes.js` | pipes, cable trays and air ducts, drawn from the plan. Every system has its own lane, and hangs at its own distance under the ceiling of the room it is in. At first all hung at one height, that of the lowest ceiling on the ship, and the ducts came down to 2.42 m |
+| `pipes.js` | pipes, cable trays and air ducts, drawn from the plan. The plan ends every line in the middle of a cell. Drawn like that, a duct stopped in mid-room and blew downwards: so air for one room alone ends in a grille on the wall, and only ducts that go on to others cross a room. There are no other outlets: no planned duct, no grille (`airInto`). The louvred plates in the walls are the way back, from a room to the corridor, and only sit in walls between the two. Every system has its own lane, and hangs at its own distance under the ceiling of the room it is in. At first all hung at one height, that of the lowest ceiling on the ship, and the ducts came down to 2.42 m |
 | `shipmap.js` | the two maps on the corridor walls |
 | `gallery.js` | high up in the halls: walkways all the way round, a balcony with a ladder where those do not fit, and the great hall |
 
@@ -89,3 +89,17 @@ Not taken over: the counted days on the walls and the notes about running to the
 ## Not planned yet
 
 Signs, what hangs on the walls, painted lines on the floor and locked doors. The other project has all of them. Water on the lowest decks is ours to add.
+
+## What came after the plan
+
+The planner knows nothing of what happened later. `src/ship/later.js` adds that, once, right after the plan is cut into rooms, on the page and in every worker alike:
+
+- **Nests:** about eight, in the foulest sections, never beside one another or in the sections round a bay he can wake up in. The room and those beside it turn foul.
+- **Hideouts:** a closet whose door became a crawl hatch. About one section in seven. Not in the thick wall of a main corridor: a hatch does not fit there.
+- **Odd rooms:** a plant room with a hatch behind the pipes, that leads on to one or two rooms nobody planned (`src/ship/odd.js`). A few sit behind an ordinary door. Rarer than on the old ship: there are about ten kinds, and met too often they stop being odd.
+- **Dead doors:** rooms that lost their power with something still in them.
+- **Diaries:** five pages by one person, spread over a section.
+
+It only takes rooms with a single door, that the ship has many of, and that no robot hatch leads into. Rooms keep their number and place.
+
+A room whose only door led to the walkway of a hall without one gets a door to a neighbour (`usePlan` in `sections.js`). `P.reached` of the planner does not see that case: it counts the walkway as there.

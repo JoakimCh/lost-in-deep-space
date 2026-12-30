@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [325, 'What nobody planned', 'Nests, hideouts in closets, doors without power, diaries and rooms that are on no plan are aboard the new ship too. Look for crawl hatches behind the pipes'],
+  [325, 'Air comes out of the wall again', 'A room of its own at the end of a duct has a grille high on the wall. Ducts only cross a room on their way to others. Every grille now has a planned duct behind it'],
   [324, 'Starts again', 'A game saved in build 318 kept the next builds from starting. Old saves now start over'],
   [323, 'Air ducts above the ceiling', 'Look up in the corridors: under some gratings a ladder is folded up. Pull it down and crawl on above the ceiling, over every shut door, with light coming up from the corridors below'],
   [322, 'Robot bays', 'On every deck the robots have a room of their own, with docks where they charge, spare parts on the wall and an arm that mends them. Every hatch now really leads into the passages in the walls'],

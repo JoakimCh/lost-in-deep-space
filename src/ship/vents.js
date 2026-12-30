@@ -4,8 +4,8 @@ import { M, curve } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { Rng, hash } from './core.js'
-import { planned } from './pipes.js'
-import { linesAt } from './sections.js'
+import { planned, airInto, outlet } from './pipes.js'
+import { P as SHIP } from './sections.js'
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC } = M, O = { rust: .5, grow: .36 }, SPUN = { rust: .5, grow: 0 }, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], S2 = { ...O, ex: 4 }, DARK = [.3, .31, .33], TAU = Math.PI * 2
 const RIBBON = [[.9, .2, .14], [.95, .72, .2], [.2, .5, .62], [.92, .9, .8]]
 
@@ -30,7 +30,7 @@ Object.assign(PROPS, alone({
 // Where the long duct under the ceiling goes, if this room has one: { s, lo, hi } across the room. Asked before the pipes are laid, which keep clear of it.
 export function ductLane({ room, W, D, H, T, big, fitted }, r = new Rng(hash(room.seed, 142))) {
   if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'core', 'upside', 'drift', 'bridge', 'station', 'duct', 'tram'].includes(room.type)) return null
-  if (planned(room)) return room.type === 'corridor' || linesAt(room.cx, room.cz, room.cy)?.air ? null : { r } // pipes.js draws it, from the plan
+  if (SHIP) return planned(room) ? null : { r, ins: airInto(room) } // pipes.js draws it, from the plan. Halls and the like only get their outlets here, where the plan brings air in
   const corr = room.type === 'corridor', X = room.along ? room.along === 'x' : W >= D, Q = X ? D : W, w = corr ? .36 : .46; if (r.f() >= (corr ? .42 : fitted || big ? 0 : .5)) return { r }
   const s = r.f() < .5 ? 1 : 0, a = s ? Q - T - .5 - w : T + .5, lo = X ? a : Q - a - w; return { r, s, w, lo, hi: lo + w }
 }
@@ -38,7 +38,7 @@ export function airways(k) {
   const { c, g, room, W, D, H, T, inWall, sides, cond } = k, lane = ductLane(k); if (!lane) return
   const corr = room.type === 'corridor', r = lane.r, was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false; const X = room.along ? room.along === 'x' : W >= D, L = X ? W : D, Q = X ? D : W, { s, w, lo } = lane, seen = lo !== undefined
   const ribbon = (p, n) => { if (r.f() < .75) c.airs.push({ t: 'ribbon', p: g.pt(p), n: g.pt(n).map((v, i) => v - g.pt(p)[i]), c: r.i(0, 3), on: 1 }) }
-  if (seen) { // one long duct, made of two metre lengths. Zinc keeps the rust off for a while: where everything rusts it is a step behind the pipes, and it goes at the joints first. A tint over 1.15 would count as stainless
+  if (lane.ins) { if (!k.wet) for (const [w, v] of lane.ins) outlet({ c, g, T, size: [W, D], sides, r }, w, v, Math.min(H - .42, 3)) } else if (seen) { // one long duct, made of two metre lengths. Zinc keeps the rust off for a while: where everything rusts it is a step behind the pipes, and it goes at the joints first. A tint over 1.15 would count as stainless
     g.push(); if (!X) g.move(W, 0, 0).rotY(-Math.PI / 2); const h = corr ? .27 : .36, t0 = s ? Q - T - .5 - w : T + .5, t1 = t0 + w, y1 = H - .03, y0 = y1 - h, a = T, b = L - T, n = Math.max(1, Math.round((b - a) / 2)), l = (b - a) / n, rusty = { kept: 0, worn: .5, green: .5, foul: .95 }[cond], old = { green: [1.04, 1.07, 1.09], foul: [.93, .95, .97] }[cond] || ZINC, gone = cond === 'foul' || cond === 'worn' ? r.i(0, n * 2) : -1
     for (let i = 0; i < n; i++) { const x = a + i * l; if (i === gone) { g.set(RUBBER, [.12, .12, .12], O).slab(x - .004, y0 + .015, t0 + .015, x + .004, y1, t1 - .015, 0).slab(x + l - .004, y0 + .015, t0 + .015, x + l + .004, y1, t1 - .015, 0); continue } (cond === 'kept' || cond === 'worn' ? g.set(CERAMIC, [.78, .81, .82], { rust: rusty, grow: rusty * .6, ex: 4 }) : g.set(STEEL, old, { rust: rusty, grow: rusty })).slab(x + .004, y0, t0, x + l - .004, y1, t1, .006); g.set(STEEL, old.map(v => v * .82), { rust: Math.min(1, rusty * 1.4), grow: rusty }).slab(x - .018, y0 - .018, t0 - .018, x + .018, y1, t1 + .018, .003)
       if (i % 2 === 1 - (n & 1) || n === 1) { const m = x + l / 2, z = s ? t0 : t1, d = s ? -1 : 1; g.set(CERAMIC, SHELL, S2).slab(m - .27, y0 + .04, Math.min(z, z + d * .025), m + .27, y1 - .05, Math.max(z, z + d * .025), .004); g.set(RUBBER, [.15, .15, .16], O); for (let q = 0; q < 4; q++) g.slab(m - .24, y0 + .06 + q * (h - .14) / 4, Math.min(z + d * .024, z + d * .028), m + .24, y0 + .06 + q * (h - .14) / 4 + .022, Math.max(z + d * .024, z + d * .028), 0); ribbon([m, y0 + .05, z + d * .035], [m, y0 + .05, z + d * 1.035]) } }

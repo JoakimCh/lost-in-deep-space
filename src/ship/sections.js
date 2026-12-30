@@ -6,6 +6,7 @@ import { VOID } from '../plan/planner.js'
 import { settle } from '../plan/power.js'
 import { hash, hashf, setShip } from './core.js'
 import { VARIANTS } from './variants.js'
+import { later } from './later.js'
 
 export let P = null // the plan, or null while he walks the old ship
 let home, parts, starts, stops // home: the game's room for each cell. parts: 'sx,sy,sz' -> section
@@ -72,12 +73,18 @@ export function usePlan(plan) {
   }
   const high = q => [[q.x, q.z], q.axis ? [q.x, q.z + 1] : [q.x + 1, q.z]].every(([x, z]) => { const r = home[at(x, z, q.deck)]; return !r || r.h < 2 || !BARE.has(r.type) }) // the walkway doors of halls that have none
   for (const q of P.doors) if (q.kind !== 'gallery' || high(q)) link([q.x, q.z, q.deck], q.axis ? [q.x, q.z + 1, q.deck] : [q.x + 1, q.z, q.deck], q.axis, KIND[q.kind] || (q.kind === 'gallery' ? 'open1' : undefined))
+  // A room whose only door led to the walkway of a hall that has none gets one to a neighbour instead, best of all a corridor
+  const all = [...parts.values()].flatMap(S => S.rooms), seen = new Set(), open = L => { for (const q of L) { if (seen.has(q)) continue; seen.add(q); for (const d of q._doors) L.push(roomIn(...d.a), roomIn(...d.b)); if (q.up) L.push(roomIn(q.cx, q.cy + 1, q.cz)); if (q.down) L.push(roomIn(q.cx, q.cy - 1, q.cz)) } }; open(all.filter(q => q.type === 'corridor' && q.main))
+  for (let more = true; more;) { more = false; for (const q of all) if (!seen.has(q)) { const W = []; for (let x = q.cx; x < q.cx + q.w; x++) for (let z = q.cz; z < q.cz + q.d; z++) for (const [u, v] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const n = roomIn(x + u, q.cy, z + v); if (n && n !== q && seen.has(n) && n.cy === q.cy && !['lift', 'ladder', 'stairs', 'tram', 'duct', 'freezer', 'reactor'].includes(n.type)) W.push([n.type === 'corridor' ? 0 : n.w * n.d < 3 ? 2 : 1, x, z, x + u, z + v]) }
+    const w = W.sort((a, b) => a[0] - b[0])[0]; if (w) { const [, x, z, a, b] = w, A = [x, z, q.cy], B = [a, b, q.cy], axis = +(b !== z); a < x || b < z ? link(B, A, axis, 'door') : link(A, B, axis, 'door'); open([q]); more = true } } }
+  // Nowhere to put a door (hull, a lift shaft and the air over a pool all round): then it is no room but solid ship
+  for (const S of parts.values()) if (S.rooms.some(q => !seen.has(q))) { for (const q of S.rooms) if (!seen.has(q)) for (let x = q.cx; x < q.cx + q.w; x++) for (let z = q.cz; z < q.cz + q.d; z++) for (let e = 0; e < q.h; e++) home[at(x, z, q.cy + e)] = null; S.rooms = S.rooms.filter(q => seen.has(q)); S.rooms.forEach((q, i) => { q.i = i; q.id = `${S.sx},${S.sy},${S.sz},${i}` }) }
   // Near every bay he can wake up in: a crowbar in the closest closet or store, and a tracker in the closest armoury
   for (const [x, y, z] of starts) { const s = section(x, y, z).rooms.find(q => q.start), Q = [s], seen = new Set(Q), want = [['closet', 'storage', 'utility'], ['armory']]; for (const q of Q) { for (const [i, L] of want.entries()) if (L && q !== s && L.includes(q.type)) { q.first = 1; want[i] = null } if (!want[0] && !want[1]) break; for (const d of q._doors) for (const c of [d.a, d.b]) { const n = home[at(c[0], c[2], c[1])]; if (n && !seen.has(n)) { seen.add(n); Q.push(n) } } if (q.type === 'stairs' || q.type === 'ladder') for (const e of [q.up && 1, q.down && -1]) if (e) { const n = home[at(q.cx, q.cz, q.cy + e)]; if (n && !seen.has(n)) { seen.add(n); Q.push(n) } } } }
   for (const S of parts.values()) { // what a section is like: like most of its floor
     const n = {}; for (const q of S.rooms) n[q.cond] = (n[q.cond] || 0) + q.w * q.d; S.cond = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'worn'
   }
-  wireUp(); for (const n of P.power.nodes) n.was = n.live
+  later(P, parts.values(), starts, roomIn, link); wireUp(); for (const n of P.power.nodes) n.was = n.live
 }
 // Where the lift of room r stops on deck k, if it does. One that got stuck stops nowhere
 export const liftOn = (r, k) => { const s = P.shafts[P.rooms[r.plan].shaft]; return s.stuck || k < s.from || k > s.to ? null : roomIn(r.cx, k, r.cz) }

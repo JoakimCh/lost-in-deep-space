@@ -239,7 +239,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
         } else g.leaf(p, d, L, kind === 'blade' ? L * .07 : L * .38, kind === 'blade' ? 1.1 : 1.6, kind === 'blade' ? 5 : 4, 1)
       }
     } else if (kind === 'shroom') {
-      const glow = glowBudget.n < 3 && r.chance(.35), col = r.pick([[.15, .8, .7], [.35, .9, .25], [.8, .45, .1]])
+      const glow = r.chance(.35) && glowBudget.n < 3, col = r.pick([[.15, .8, .7], [.35, .9, .25], [.8, .45, .1]])
       for (let i = r.i(4, 9); i--;) { const x = p[0] + r.r(-.5, .5) * s, z = p[2] + r.r(-.5, .5) * s, h = s * r.r(.12, .4), R = h * r.r(.35, .75), tx = r.r(-.05, .05); g.set(BARK, [2.6, 2.4, 2], { grow: 0, rust: 0 }).cyl([x, p[1] - .03, z], [x + tx, p[1] + h, z], h * .09 + .004, h * .06 + .003, 7, false); const juicy = bulb(); g.set(glow ? GLOW : FLESH, glow ? col.map(v => v * .5) : r.pick([[1.6, 1.1, .8], [1.3, .7, .5], [2, 1.9, 1.6]]), { grow: 0, rust: 0, ex: 1 }).lathe(x + tx, p[1] + h - R * .3, z, [[R * .1, R * .1], [R * .9, 0], [R, R * .06], [R * .82, R * .34], [R * .45, R * .55], [0, R * .62]], g.low ? R < .06 ? 6 : 8 : 12); juicy(glow) }
       if (glow) { glowBudget.n++; c.lamp([p[0], p[1] + s * .5, p[2]], col.map(v => v * .5), 1, 3.2) }
     } else if (kind === 'bulb') {
@@ -248,7 +248,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
       if (glow) { glowBudget.n++; c.lamp([p[0], p[1] + s * .8, p[2]], col.map(v => v * .5), 1, 3.5) }
     } else if (kind === 'tendril') for (let i = r.i(5, 9); i--;) { const a = r.r(0, 6.28), h = s * r.r(.7, 1.7); g.set(FLESH, [1.1, .8, .75], { grow: 0, rust: 0 }).tube(thinned(curve([[p[0], p[1] - .04, p[2]], [p[0] + Math.cos(a) * h * .2, p[1] + h * .5, p[2] + Math.sin(a) * h * .2], [p[0] + Math.cos(a) * h * .5, p[1] + h * r.r(.4, 1), p[2] + Math.sin(a) * h * .5], [p[0] + Math.cos(a + 1) * h * .5, p[1] + h * r.r(.3, 1.1), p[2] + Math.sin(a + 1) * h * .5]], 11)), t => .035 * s * (1.1 - t), 6) }
     else if (kind === 'polyp') for (let i = r.i(7, 16); i--;) { const R = s * r.r(.05, .16), a = r.r(0, 6.28), q = s * r.f() * .5; g.set(FLESH, r.pick([[1.5, 1.05, .8], [1.2, .7, .65], [1, .9, .5]]), { grow: 0, rust: 0 }).blob(p[0] + Math.cos(a) * q, p[1] + R * .4, p[2] + Math.sin(a) * q, R, R * r.r(.7, 1.4), R, g.low ? 6 : 9, .1) }
-    else if (kind === 'sac') { const glow = glowBudget.n < 3 && r.chance(.5), col = [.9, .3, .06], juicy = bulb(); g.set(glow ? GLOW : FLESH, glow ? col.map(v => v * .35) : [1.2, .8, .6], { ex: 1, grow: 0 }).blob(p[0], p[1] + s * .22, p[2], s * .24, s * .32, s * .24, 14, .12); juicy(); g.set(FLESH, [1, .7, .6], { grow: 0 }); for (let i = 0; i < 6; i++) { const a = i * 1.05 + r.r(-.3, .3); g.tube(curve([[p[0] + Math.cos(a) * s * .8, p[1] - .02, p[2] + Math.sin(a) * s * .8], [p[0] + Math.cos(a) * s * .35, p[1] + s * .06, p[2] + Math.sin(a) * s * .35], [p[0] + Math.cos(a) * s * .2, p[1] + s * .35, p[2] + Math.sin(a) * s * .2]], 7), t => s * (.025 + .02 * t), 6) } if (glow) { glowBudget.n++; c.lamp([p[0], p[1] + s * .6, p[2]], col.map(v => v * .5), 1, 3.5) } }
+    else if (kind === 'sac') { const glow = r.chance(.5) && glowBudget.n < 3, col = [.9, .3, .06], juicy = bulb(); g.set(glow ? GLOW : FLESH, glow ? col.map(v => v * .35) : [1.2, .8, .6], { ex: 1, grow: 0 }).blob(p[0], p[1] + s * .22, p[2], s * .24, s * .32, s * .24, 14, .12); juicy(); g.set(FLESH, [1, .7, .6], { grow: 0 }); for (let i = 0; i < 6; i++) { const a = i * 1.05 + r.r(-.3, .3); g.tube(curve([[p[0] + Math.cos(a) * s * .8, p[1] - .02, p[2] + Math.sin(a) * s * .8], [p[0] + Math.cos(a) * s * .35, p[1] + s * .06, p[2] + Math.sin(a) * s * .35], [p[0] + Math.cos(a) * s * .2, p[1] + s * .35, p[2] + Math.sin(a) * s * .2]], 7), t => s * (.025 + .02 * t), 6) } if (glow) { glowBudget.n++; c.lamp([p[0], p[1] + s * .6, p[2]], col.map(v => v * .5), 1, 3.5) } }
     g.solid = was; g.far = false
   }
   const thinned = P => g.low && P.length > 6 ? P.filter((_, i) => !(i & 1) || i === P.length - 1) : P // stems on a phone: every second point
@@ -380,6 +380,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
             const s = hash(room.seed, 98, x0 * 8 | 0, side.charCodeAt(1)), q = ((s >> 8) % 100) / 100; free([(x0 + x1) / 2 - .3, 1.4, T, (x0 + x1) / 2 + .3, 2.2, T + .2], () => { const at = g.pt([(x0 + x1) / 2, 0, T]); if (along.some(q => Math.hypot(q[0] - at[0], q[2] - at[2]) < 1.05)) return; hung.push(at); g.solid = false; g.push().move((x0 + x1) / 2 + (q - .5) * .08, 1.78 + ((s >> 4) % 10) * .008, z).rotZ((q - .5) * .07); const ex = pc[1][s % pc[1].length], name = PICTURED[ex], seed = hash(room.seed, 99, s & 255); if (name) prints.push({ name, seed, level: condName === 'kept' ? 'kept' : condName === 'worn' ? 'worn' : 'foul', m: g.m.slice() }); else g.set(PAPER, [1, .97, .88], { ex, rust: .5, grow: .5 }).slab(-.24, -.32, 0, .24, .32, .004, .001); const [pw, ph] = name ? [.205, .325] : [.22, .3]; g.set(STEEL, [1.6, 1.6, 1.6], { rust: .4 }); for (const [u, v] of [[-pw, ph], [pw, ph], [-pw, -ph]]) g.slab(u - .012, v - .012, .003, u + .012, v + .012, .007, .001); g.hit(0, 0, .03, .46, .66, .06); g.pop(); g.solid = true }, posters); for (let i = 0; i < 4; i++) r.f() // unless something came to stand there
           }
   }
+  const spill = x => { const p = g.pt([x, 0, -1]), n = roomAt(room.cx + Math.floor(p[0] / CELL), room.cy, room.cz + Math.floor(p[2] / CELL)); return !!n && n !== room && (n.type === 'corridor') !== corr && !['lift', 'ladder', 'stairs', 'duct', 'tram', 'freezer'].includes(corr ? n.type : room.type) }
   function bays(a, b, side, inner) {
     const L = b - a, tone = st[1] === TILE && TILED ? TILED.wall : wallTint; if (L < .08) return
     const n = Math.max(1, Math.round(L / (H > 9 ? 2 : 1.15))), w = L / n, layer = st[1] === TILE ? TILE : PANEL
@@ -395,7 +396,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
           torn(x0, x1, y0, y1, w); continue
         }
         const kind = r.f(); const lay = layer === TILE || !top || duo ? layer : STEEL, wallTint = duo ? duo[y1 < (big ? 2.4 : 1.3) ? 0 : 1] : tone
-        if (kind < .1 && w > .6 && lay === PANEL) { // louvred vent
+        if (kind < .1 && w > .6 && lay === PANEL && spill((x0 + x1) / 2)) { // louvred: used air goes back through it, from the room to the corridor
           g.set(STEEL, [.7, .7, .7], { ao: .5 }).slab(x0 + .01, y0 + .01, T - .1, x1 - .01, y1 - .01, T - .06, .004); g.set(PANEL, wallTint, { rust: .7 }); for (let y = y0 + .05; y < y1 - .05; y += .06) { g.push().move((x0 + x1) / 2, y, T - .02).rotX(.6); g.box(0, 0, 0, w - .06, .05, .008, .003); g.pop() }
           for (const x of [x0 + .02, x1 - .02]) g.slab(x - .02, y0 + .01, T - .1, x + .02, y1 - .01, T + .01, .004)
         } else {
