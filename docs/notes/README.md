@@ -13,6 +13,8 @@ These notes are for whoever changes the game. Read this page once, then only the
 | [creatures.md](creatures.md) | animals, monsters, robots |
 | [play.md](play.md) | body, items, weapons, damage, controls, menu |
 | [sound.md](sound.md) | sound |
+| [new-ship.md](new-ship.md) | the planned ship that replaces the old one |
+| [best-of-both.md](best-of-both.md) | what comes from the owner's other project, and what we made of it |
 | [testing.md](testing.md) | tools, and how to trust a measurement |
 
 The notes say **why** things are as they are, and what goes wrong. What a file draws or does stands in the comment at its top, so read that too.

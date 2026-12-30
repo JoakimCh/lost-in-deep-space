@@ -6,7 +6,7 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 
 1. The plan and its map. **Done.**
 2. A ship to walk through, with the rooms we have. **In progress:** rooms, doors, stairs, ladders, walkways, lifts and the map are there; the tram is not. When it is done the Hollow goes and `SAVE` is raised.
-3. Pipes, power and damp in the world follow the plan.
+3. Pipes, power and damp in the world follow the plan. **In progress:** pipes, cable trays and ducts do (`src/ship/pipes.js`), damp does room by room; burst pipes and power cuts do not yet.
 4. Crawlways, robot bays and charging. Robots may mend each other there.
 5. What only our ship has: nests, hideouts, odd rooms, flooded decks. And replicators that slowly make supplies.
 
@@ -46,8 +46,11 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 | `variants.js` | what makes a tailor different from a crate store: which things stand at the walls and in the middle, for each kind of room in the plan |
 | `crops.js` | what grows in the grow bays: tomatoes, wheat, lemons, herbs, flowers and so on |
 | `stairs.js` | the stairwells |
+| `pipes.js` | pipes, cable trays and air ducts, drawn from the plan. Every system has its own lane and height |
 | `gallery.js` | high up in the halls: walkways all the way round, a balcony with a ladder where those do not fit, and the great hall |
 
+- **Lookouts and observation lounges lie with their whole long side at the hull** (`view` in `aboard.js`), as deep as it takes to reach a corridor. Turned the other way the benches faced a wall. The old overlooks on the Hollow are not planned any more.
+- **What one sees outside is this ship's own hull** (`small` in `farmemory.js`): housings, masts and handrails of a few metres. The old picture has a ring 640 m wide, which hung over a ship of 90 m like a black wall.
 - **No twins side by side.** The planner gives a room the kind whose nearest like is farthest away.
 - A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `rooms.js`).
 - `node tools/reach.mjs new` checks every ninth room of it; `new 1` to `new 8` the others.

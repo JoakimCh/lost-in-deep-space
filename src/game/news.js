@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [314, 'The ship behind the menu', 'Behind the start menu somebody walks the ship: through the doors, from one room worth seeing to the next. It touches nothing of yours. In the new ship (?ship=new) pipes, cables and air ducts run from their plant to the rooms that need them, and the lookouts look out into space'],
   [313, 'Surfaces close up', 'Every material has its own fine detail when you stand close: hair cracks in the glaze, threads in the cloth, brushed and scuffed steel, fibres in the wallpaper. Needs Surfaces on Fine, so not on phones as they are set'],
   [312, 'Aquariums leak', 'A bullet hole in an aquarium lets out a jet, and the water sinks until it is down to the lowest hole. The fish flee, and go down with it. The fourth hole, or a second blow with the crowbar, breaks it'],
   [311, 'The new ship: map, lifts and walkways', 'Still behind ?ship=new. The map shows the ship as planned, with colours by district. The lifts run, unless they are stuck. The engine rooms, reactor, cryo halls and gardens have walkways all the way round'],

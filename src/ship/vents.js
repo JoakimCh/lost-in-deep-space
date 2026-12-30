@@ -4,6 +4,8 @@ import { M, curve } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { Rng, hash } from './core.js'
+import { planned } from './pipes.js'
+import { linesAt } from './sections.js'
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC } = M, O = { rust: .5, grow: .36 }, SPUN = { rust: .5, grow: 0 }, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], S2 = { ...O, ex: 4 }, DARK = [.3, .31, .33], TAU = Math.PI * 2
 const RIBBON = [[.9, .2, .14], [.95, .72, .2], [.2, .5, .62], [.92, .9, .8]]
 
@@ -28,6 +30,7 @@ Object.assign(PROPS, alone({
 // Where the long duct under the ceiling goes, if this room has one: { s, lo, hi } across the room. Asked before the pipes are laid, which keep clear of it.
 export function ductLane({ room, W, D, H, T, big, fitted }, r = new Rng(hash(room.seed, 142))) {
   if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'core', 'upside', 'drift', 'bridge', 'station', 'duct', 'tram'].includes(room.type)) return null
+  if (planned(room)) return room.type === 'corridor' || linesAt(room.cx, room.cz, room.cy)?.air ? null : { r } // pipes.js draws it, from the plan
   const corr = room.type === 'corridor', X = room.along ? room.along === 'x' : W >= D, Q = X ? D : W, w = corr ? .36 : .46; if (r.f() >= (corr ? .42 : fitted || big ? 0 : .5)) return { r }
   const s = r.f() < .5 ? 1 : 0, a = s ? Q - T - .5 - w : T + .5, lo = X ? a : Q - a - w; return { r, s, w, lo, hi: lo + w }
 }

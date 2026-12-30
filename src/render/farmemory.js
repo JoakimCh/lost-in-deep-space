@@ -38,6 +38,13 @@ fn hollow(p: vec3f) -> vec2f { // distance, material
   let gy = p.y - ground(p.xz); if (gy < 30.) { let d = (gy - canopy(p)) * .5; if (d < r.x) { r = vec2f(d, 7.); } }
   return r;
 }
+fn small(p: vec3f) -> vec2f { // the planned ship from outside: one plain wall with plates and trunks on it, now and then a housing, a mast or a rail of handholds. Nothing larger than a deck or two
+  let az = abs(p.z); let s = select(0., 100., p.z > 0.); let c1 = hash2(floor(p.xy / vec2f(12., 9.)) + s); let c2 = hash2(floor(p.xy / vec2f(4., 4.5)) + s + 31.); var r = vec2f((az - 335.6 - .3 * step(.6, c1) - .22 * step(.75, c2)) * .8, 1.); r.x = max(r.x, max(p.y - 42., -p.y - 3.));
+  let c = floor(p.x / 34.); let h = hash2(vec2f(c, s)); let g = hash2(vec2f(c, s + 9.)); let l = vec3f(md(p.x, 34.) - 17. - (g - .5) * 12., p.y - 3. - g * 34., az - 336.); let b = min(box3(l, vec3f(2. + 3. * h, 1.1 + g, .8 + 1.9 * h)) - .15, box3(l - vec3f(0., 2.2, 0.), vec3f(6. + 5. * g, .22, .55))); if (b < r.x) { r = vec2f(b, 2.); }
+  if (h > .45) { let m = max(length(vec2f(l.x - 6., l.y - 1.)) - .09, az - 336. - 7. * h); let d = min(m, length(vec3f(l.x - 6., l.y - 1., l.z - 7. * h)) - .22); if (d < r.x) { r = vec2f(d, 2.); } }
+  { let q = vec3f(md(p.x, 1.5) - .75, md(p.y, 13.5) - 1.1, az - 336.55); let d = min(length(q.yz) - .035, box3(q - vec3f(0., 0., -.25), vec3f(.03, .03, .28))); if (d < r.x) { r = vec2f(max(d, abs(p.y - 20.) - 21.), 2.); } }
+  return r;
+}
 fn hull(p: vec3f) -> vec2f {
   let az = abs(p.z); let s = select(0., 100., p.z > 0.); var r = vec2f(az - 336., 1.); if (r.x < 14.) { r.x = (az - 329. - relief(p.xy, s)) * .7; } else { r.x -= 9.; }
   r.x = max(r.x, max(p.y - 278., -p.y - 12.)); 
@@ -48,7 +55,7 @@ fn hull(p: vec3f) -> vec2f {
   { let xm = md(p.x + 333., 900.) - 450.; let v = vec3f(xm, p.y - 300., az - 200.); let d = max(box3(v, vec3f(60., 120., 1.2)), -box3(vec3f(md(v.x, 12.) - 6., v.y, v.z), vec3f(.4, 200., 5.))); if (d < r.x) { r = vec2f(d * .8, 2.); } } // radiator fins
   return r;
 }
-fn mp(p: vec3f, mode: f32) -> vec2f { if (mode < .5) { return hollow(p); } return hull(p); }
+fn mp(p: vec3f, mode: f32) -> vec2f { if (mode < .5) { return hollow(p); } if (mode > 1.5) { return small(p); } return hull(p); }
 // what a telescope finds behind a lit pane: light from a lamp, curtains, a blind, a plant on the sill. Once in a long while a coat on a hook, or what looks like one
 fn room(u: vec2f, c: vec2f) -> vec3f {
   let a = hash2(c + 3.7); let b = hash2(c + 8.1); let e = hash2(c + 15.3); let l = u - vec2f(.2 + .6 * a, .25 + .6 * b); var k = vec3f(.45 + 1.5 * exp(-dot(l, l) * 7.)); k *= mix(.72, 1., step(.30, u.y)) ; 
@@ -123,10 +130,11 @@ export class FarMemory {
     this.pass = computePass(device, FAR, 'far'); const s = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' })
     this.ub = Array.from({ length: 16 }, () => device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
     this.bg = this.tex.map((t, i) => this.ub.map(b => this.pass.bind([{ buffer: b }, noiseTex.createView(), s, arrA.createView(), t.createView(), this.tex[1 - i].createView()]))); this.looks = 0; this.k = 0
-    this.front = 0; this.org = [null, null]; this.next = 0; this.blend = 1; this.active = false; this.mode = 0; this.hemi = 0; this.order = [...Array(this.nt * this.nt).keys()].sort((a, b) => this.dc(a) - this.dc(b)); this.busy = false
+    this.front = 0; this.org = [null, null]; this.next = 0; this.blend = 1; this.active = false; this.mode = 0; this.hemi = 0; this.off = 0; this.order = [...Array(this.nt * this.nt).keys()].sort((a, b) => this.dc(a) - this.dc(b)); this.busy = false
   }
   dc(i) { const n = this.nt, c = (n - 1) / 2; return Math.hypot(i % n - c, (i / n | 0) - c) } // centre tiles first
-  set(active, mode, hemi) { if (active && (!this.active || mode !== this.mode || hemi !== this.hemi)) { this.org = [null, null]; this.next = 0; this.busy = false } this.active = active; this.mode = mode; this.hemi = hemi }
+  // off: added to z, so that the wall he looks out through lies where the painted hull has its wall (336)
+  set(active, mode, hemi, off = 0) { if (active && (!this.active || mode !== this.mode || hemi !== this.hemi || off !== this.off)) { this.org = [null, null]; this.next = 0; this.busy = false } this.active = active; this.mode = mode; this.hemi = hemi; this.off = off }
   get pieces() { const n = this.tpf * (128 / this.T) ** 2; return n < 1 ? n : Math.min(16, n) } // in one picture. tpf counts pieces of 128 dots, whatever size they have here
   // Through a telescope: the spare picture is spent on the small piece he looks at, so it starts soft and comes into focus. aim = { d: direction, half: half the opening, as a tangent }
   peek(enc, p, dt) {
@@ -134,7 +142,7 @@ export class FarMemory {
     if (!W.c || off(W.c) > half * (W.n < this.order.length ? 1 : .55) && fast < half * 1.2) { W.next = e }
     if (W.next) { W.w = Math.max(0, W.w - dt * 6); if (W.w > 0) return; W.c = W.next; W.next = null; W.k = k; W.n = 0; W.org = [...p] }
     if (W.n >= this.order.length) { W.w = Math.min(1, W.w + dt * 2); return }
-    const back = 1 - this.front; for (let i = 0; i < Math.min(16, Math.max(1, this.pieces * 2)) && W.n < this.order.length; i++) { const q = this.order[W.n++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...W.org, this.hemi, (q % this.nt) * this.T, (q / this.nt | 0) * this.T, this.size, W.k, this.mode, 0, ...W.c])); this.pass.go(enc, this.bg[back][i], this.T / 8, this.T / 8) }
+    const back = 1 - this.front; for (let i = 0; i < Math.min(16, Math.max(1, this.pieces * 2)) && W.n < this.order.length; i++) { const q = this.order[W.n++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([W.org[0], W.org[1], W.org[2] + this.off, this.hemi, (q % this.nt) * this.T, (q / this.nt | 0) * this.T, this.size, W.k, this.mode, 0, ...W.c])); this.pass.go(enc, this.bg[back][i], this.T / 8, this.T / 8) }
   }
   // While he walks, the picture is painted from the spot he will have reached by the time it is halfway through being shown. Along the ship only, or on a bridge also across it
   ahead(p) {
@@ -152,7 +160,7 @@ export class FarMemory {
     if (this.rest && cur && !(this.busy && !this.k) && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < 6) { this.busy = false; return } // nobody sees it: old, but near enough
     if (!this.busy) { if (still && this.looks >= LOOKS) return; this.busy = true; this.next = 0; this.k = still ? this.looks : 0; this.org[back] = still ? [...cur] : this.ahead(p); const q = this.k; this.j = q ? [(q * .754878) % 1 - .5, (q * .56984) % 1 - .5] : [0, 0] }
     const o = this.org[back]
-    this.due = Math.min(16, this.due % 1 + this.pieces); for (let i = 0; i < Math.floor(this.due) && this.next < this.order.length; i++) { const k = this.order[this.next++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([...o, this.hemi, (k % this.nt) * this.T, (k / this.nt | 0) * this.T, this.size, 0, this.mode, this.k, ...this.j])); this.pass.go(enc, this.bg[back][i], this.T / 8, this.T / 8) }
+    this.due = Math.min(16, this.due % 1 + this.pieces); for (let i = 0; i < Math.floor(this.due) && this.next < this.order.length; i++) { const k = this.order[this.next++]; this.device.queue.writeBuffer(this.ub[i], 0, new Float32Array([o[0], o[1], o[2] + this.off, this.hemi, (k % this.nt) * this.T, (k / this.nt | 0) * this.T, this.size, 0, this.mode, this.k, ...this.j])); this.pass.go(enc, this.bg[back][i], this.T / 8, this.T / 8) }
     if (this.next >= this.order.length) { this.busy = false; this.looks = this.k + 1; this.front = back; this.blend = cur ? 0 : 1 }
   }
   get ready() { return !!this.org[this.front] }

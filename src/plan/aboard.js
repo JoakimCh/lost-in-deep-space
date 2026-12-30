@@ -20,7 +20,7 @@ export const ZONES = {
 // optional: a ship with fewer cells of floor than this does without it. The usual ship has about 14,000, one of 60 m by 15 with two decks 1,300.
 //   kinds: what sort of it, never the same as one nearby. The furniture follows: src/ship/variants.js
 // Where: likes is atrium, window, inner, stern, bow, stack (above its like on the deck below) or a room to be next to. hull: needs an outer wall.
-//   front: so many cells must lie along a corridor. with: rooms that belong to it. inside: opens only onto the room it belongs to. open: no door between.
+//   view: its whole long side lies along the outer wall, and nowhere else will do. It is as deep as it takes to reach a corridor (2 to 4). front: so many cells must lie along a corridor. with: rooms that belong to it. inside: opens only onto the room it belongs to. open: no door between.
 // What: beds, comfort (0 bunkroom to 4 captain), sleepers (frozen, per cell and deck), wood (rots), damp (how wet it is by its own doing),
 //   light (grows things), uses (lines it needs besides air and power), feeds (the line it is the source of), fire (may have burnt)
 export const ROOMS = {
@@ -56,7 +56,8 @@ export const ROOMS = {
   chapel: { zone: 'living', size: [3, 2], per: 1200, optional: 1500, likes: 'window', wood: 1 },
   lounge: { zone: 'living', size: [3, 3], per: 220, likes: 'window', wood: 1 },
   hearth: { zone: 'living', name: 'living room', size: [3, 3], per: 900, optional: 6000, wood: 1 },
-  observation: { zone: 'living', name: 'observation lounge', size: [4, 2], hull: 1, per: 700, optional: 1500, likes: 'window', wood: 1 },
+  observation: { zone: 'living', name: 'observation lounge', size: [4, 2], hull: 1, view: 1, per: 700, optional: 1500, likes: 'window', wood: 1 },
+  lookout: { zone: 'living', size: [5, 2], hull: 1, view: 1, per: 700, optional: 3000, likes: 'window', as: 'observation' }, // benches, planters and coin viewers, all facing space
   planetarium: { zone: 'living', size: [4, 4], tall: 2, once: 1, optional: 9000 },
   aquarium: { zone: 'living', size: [3, 3], once: 1, optional: 6000, damp: .4, uses: ['water'] },
   pool: { zone: 'living', name: 'baths', size: [5, 3], tall: 2, once: 1, optional: 6000, with: ['shower'], damp: .7, uses: ['water'] },
@@ -190,7 +191,7 @@ for (const [id, t] of Object.entries(ROOMS)) { t.id = id; t.name ??= id; t.as ??
 export const FEATURES = {
   school: { name: 'School and nursery', rooms: ['school'] },
   shops: { name: 'Shops and kiosks', rooms: ['shop', 'mall', 'diner'] },
-  leisure: { name: 'Cinema, baths, gym, library', rooms: ['cinema', 'pool', 'gym', 'library', 'chapel', 'observation', 'planetarium', 'aquarium', 'drift'] },
+  leisure: { name: 'Cinema, baths, gym, library', rooms: ['cinema', 'pool', 'gym', 'library', 'chapel', 'observation', 'lookout', 'planetarium', 'aquarium', 'drift'] },
   hangar: { name: 'Hangar', rooms: ['dock'] },
   tram: { name: 'Tram (ships of 360 m or more)' },
   tunnels: { name: 'Large air tunnels' },

@@ -9,6 +9,7 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 | a room, furniture, anything drawn | [building.md](docs/notes/building.md), and [rooms.md](docs/notes/rooms.md) for what exists |
 | layout, water, lifts, trams, windows | [ship.md](docs/notes/ship.md) |
 | the plan of the new ship, its map | [new-ship.md](docs/notes/new-ship.md) |
+| anything taken from the owner's other project | [best-of-both.md](docs/notes/best-of-both.md) |
 | materials, moss, rust, dirt | [look.md](docs/notes/look.md) |
 | lamps, shadows, fog, glass, the dark | [light.md](docs/notes/light.md) |
 | shaders, speed, loading, memory | [renderer.md](docs/notes/renderer.md), [SLOW-DEVICES.md](docs/SLOW-DEVICES.md) |
@@ -66,6 +67,8 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 ## The new ship (decided 30 December 2026, being built)
 - The ship is planned once, as a whole, the way the owner's other project `procedural-webgpu-voxel-engine` does it. World, map and signs only read that plan. It replaces the 8 km ship.
+- **Best of both is the rule:** take what that project does better, keep what is more real here, and make it better on the way where there is need.
+- Overlooks on the Hollow go. Lookouts lie at the hull and look out into space.
 - Longer, wider and with a few more decks than the 396 m and five decks of that project, so that most of our own rooms fit. Size, seed and what is aboard can be set. What is optional is marked, and a smaller ship does without it.
 - Air tunnels with fans: large ones to walk in, small ones to crawl in between the decks.
 - The Hollow goes, and everything painted for it. Rooms are no larger than in that project. Larger halls are an experiment for later.

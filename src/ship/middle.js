@@ -53,7 +53,7 @@ export function homeWall(c, h) {
   g.set(CERAMIC, [.85, .9, .95], o).lathe(.42, .776, .3, [[0, 0], [.036, 0], [.04, .09], [.036, .09], [.032, .01], [0, .01]], 14); g.set(STEEL, [1.6, 1.2, .7], o).cyl([.82, .776, .24], [.82, .79, .24], .08, .075, 18).cyl([.82, .79, .24], [.82, 1.02, .24], .01, .01, 8); g.set(LAMP, [1, .66, .34], { ex: 1 }).lathe(.82, .99, .24, [[.13, 0], [.08, .17], [.078, .17], [.128, 0]], 20); seedbox(c, .13, .776, .37); g.solid = true; c.lamp([.82, 1.2, .5], [1.5, .9, .42], 1, 7); c.surf([.62, .778, .32])
 }
 const scopes = (k, A, B, at = [-A * .8, -A * .34, A * .34, A * .8]) => { const { c, g, r, out, bridge } = k
-  for (const x of at) { if (r.chance(.2) || bridge && x < 0) continue; g.push().move(x, 0, out * (B + 1.05)).rotY((out > 0 ? 0 : Math.PI) + r.r(-.5, .5)); viewer(c, r.r(-.12, .25)); c.use('scope', [0, 1.24, 0], { f: [0, 0, 1] }); g.pop() }
+  for (const x of at) { if (r.chance(.2) || bridge && x < 0) continue; g.push().move(x, 0, out * (B + 1.05)).rotY((out > 0 ? 0 : Math.PI) + r.r(-.5, .5)); viewer(c, r.r(-.12, .25)); c.use('scope', [0, 1.24, 0], { f: [0, 0, 1], ...k.space && { stars: 1 } }); g.pop() }
 }
 // Long chairs in front of the dark: moulded shells from the ship, cushions somebody chose, a small table between two
 function lounger(k, x, z, tint) {
@@ -63,9 +63,15 @@ function lounger(k, x, z, tint) {
   g.set(FABRIC, tint, { rust: .3, grow: .2 }).sheet(12, 20, (u, v) => { const e = Math.min(1, Math.min(u, 1 - u) * 9) * Math.min(1, Math.min(v, 1 - v) * 14), p = F(u, .03 + v * .93, .004 + .045 * Math.sqrt(e) * (.72 + .28 * Math.abs(Math.sin(v * Math.PI * 5)) ** .5), W2); return p })
   g.solid = true; g.hit(0, .2, .1, .7, .4, 1.1); g.hit(0, .55, -.45, .7, .6, .4); c.use('seat', [0, .52, -.1], { what: 'stargaze', f: [0, 0, 1] }); g.pop()
 }
+// Rows of benches towards space, with planters behind them, viewers at the glass and one board that explains the sky
+const lookout = (k, A, B) => { const { c, g, r, out } = k, turn = out > 0 ? 0 : Math.PI, rows = Math.max(1, Math.min(3, Math.floor(B / 1.7))), n = Math.max(2, Math.floor((A * 2 + 1.6) / 4.6))
+  for (let q = 0; q < rows; q++) for (let i = 0; i < n; i++) { if (q && r.chance(.15)) continue; g.push().move((i - (n - 1) / 2) * 4.6, 0, out * (B - .7 - q * 3)).rotY(turn); bench(c, 3); c.surf([r.r(-.9, .9), .47, .05]); g.move(0, 0, -.72); planter(c, 3); g.pop() }
+  g.push().move(0, 0, out * (B + 1.2)).rotY(turn); board(c, 1); g.pop(); scopes({ ...k, bridge: 0 }, A, B, Array.from({ length: n * 2 }, (_, i) => (i - n + .5) * 2.7).filter(x => Math.abs(x) > 1.1 && Math.abs(x) < A + 1))
+}
 export const MIDDLE = {
   fanroom(k, A) { fanroom(k, k.H, A) },
   observation(k, A, B) { // nobody walks this far to stand
+    if (k.sort === 'lookout') return lookout(k, A, B)
     const { c, g, r, out } = k, n = Math.max(1, Math.round(A * 2 / 4.4)), tint = r.pick(CLOTH).map(v => v * 1.5), z0 = Math.min(B * .5, .7); g.push(); if (out < 0) g.rotY(Math.PI); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 4.4; if (n > 2 && r.chance(.14)) continue; lounger(k, x - .72, z0 + r.r(-.12, .12), tint); if (r.chance(.85)) lounger(k, x + .72, z0 + r.r(-.12, .12), tint)
       g.push().move(x, 0, z0 - .1); g.set(CERAMIC, [.93, .93, .9], { rust: .4, grow: .22, ex: 4 }).lathe(0, 0, 0, [[.16, 0], [.16, .015], [.035, .05], [.03, .4], [.2, .42], [.205, .435], [0, .44]], 24); g.hit(0, .22, 0, .3, .44, .3); c.surf([0, .445, 0]); if (r.chance(.4)) c.surf([.1, .445, .08]); g.pop() }
     { const X = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * 4.4); evening(k, A, B, X.slice(1).map(x => x - 2.2), X, z0, tint) }
@@ -75,7 +81,7 @@ export const MIDDLE = {
   overlook(k, A, B) { // benches for the view, and scopes on posts that once took a token
     const { c, g, r, out, bridge } = k, turn = out > 0 ? 0 : Math.PI; for (const x of bridge ? [1.75, 4.75] : [-A * .62, A * .62]) { // by a bridge door half the view is wall
       const L = bridge ? 2.5 : 3; g.push().move(x, 0, out * .9).rotY(turn); bench(c, L); c.surf([r.r(-.9, .9), .47, .05]); g.move(0, 0, -.72); planter(c, L); g.pop() }
-    g.push().move(bridge ? 3.25 : 0, 0, out * (B + 1.5)).rotY(turn); board(c); g.pop()
+    g.push().move(bridge ? 3.25 : 0, 0, out * (B + 1.5)).rotY(turn); board(c, k.space); g.pop()
     scopes(k, A, B)
   },
   storage,

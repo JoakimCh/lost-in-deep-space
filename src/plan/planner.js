@@ -119,19 +119,19 @@ export function planShip(options) {
   // must: at a corridor. to: beside this room. apart: cells from its like. high: decks it must have. hull: at an outer wall. ban: spots already tried
   const place = (t, q, { must = false, to = -1, apart = 0, high = 1, hull = false, ban = null } = {}) => {
     let best = null
-    for (const [w, h] of t.size[0] === t.size[1] ? [t.size] : [t.size, [t.size[1], t.size[0]]]) for (let x = q.x0; x <= q.x1 - w + 1; x++) for (let z = 0; z <= W - h; z++) {
+    for (const [w, h] of t.view ? [2, 3, 4].map(h => [t.size[0], h]) : t.size[0] === t.size[1] ? [t.size] : [t.size, [t.size[1], t.size[0]]]) for (let x = q.x0; x <= q.x1 - w + 1; x++) for (let z = 0; z <= W - h; z++) {
       if (!empty(x, z, w, h, q.deck, q.x0, q.x1)) continue
-      let ways = 0, windows = 0, outer = 0, mates = 0, tight = 0
+      let ways = 0, windows = 0, outer = 0, mates = 0, tight = 0, sky = 0
       around(x, z, w, h, (a, b) => {
         const c = get(a, b, q.deck); if (isWay(c)) { ways++; return } if (c === FREE) return
-        if (c === OUT) { outer++; windows++; return } if (c === VOID) windows++; else tight++
+        if (c === OUT) { outer++; windows++; if (a >= x && a < x + w) sky++; return } if (c === VOID) windows++; else tight++
         if (to < 0 ? rooms[own(at(a, b, q.deck))].type === t.likes : c === to) mates++
       })
-      if (must && !ways || (t.front || 0) > ways || to >= 0 && !mates || hull && !outer || ban?.has(x + ',' + z + ',' + w)) continue
+      if (must && !ways || (t.front || 0) > ways || to >= 0 && !mates || hull && !outer || t.view && sky < w || ban?.has(x + ',' + z + ',' + w)) continue
       let tall = 1; while (tall < (t.tall || 1) && empty(x, z, w, h, q.deck + tall, q.x0, q.x1)) tall++; if (tall < high) continue
       const far = apart ? gap(t, x + w / 2, z + h / 2, q.deck) : 0; if (apart && far < apart) continue
       const score = (ways ? t.inside ? -6 : 4 : 0) + tall * 5 + (mates ? 5 : 0) + tight * .12 + Math.min(far, 36) * .2 + dice() * .8
-        + (t.likes === 'window' ? Math.min(windows, 4) : t.likes === 'inner' ? -windows : t.likes === 'stern' ? -x * 2 : t.likes === 'bow' ? x * 2 - Math.abs(z + h / 2 - W / 2) : t.likes === 'stack' && typeAt(x, z, q.deck - 1) === t.id ? 9 : 0)
+        - (t.view ? h * 2 : 0) + (t.likes === 'window' ? Math.min(windows, 4) : t.likes === 'inner' ? -windows : t.likes === 'stern' ? -x * 2 : t.likes === 'bow' ? x * 2 - Math.abs(z + h / 2 - W / 2) : t.likes === 'stack' && typeAt(x, z, q.deck - 1) === t.id ? 9 : 0)
       if (!best || score > best.score) best = { score, x, z, w, h, tall }
     }
     return best && add(t.id, q.deck, best.x, best.z, best.w, best.h, { tall: best.tall, ...(to < 0 ? {} : { parent: to }) })

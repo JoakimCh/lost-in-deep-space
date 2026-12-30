@@ -19,11 +19,19 @@ export function revive(o) { const { L, W, D, cell, above, rooms } = o; o.at = (x
 export const sectionAt = (sx, sy, sz) => parts.get(sx + ',' + sy + ',' + sz)
 export const roomIn = (cx, cy, cz) => cx < 0 || cz < 0 || cy < 0 || cx >= P.L || cz >= P.W || cy >= P.D ? null : home[cx + P.L * (cz + P.W * cy)] || null
 export const bays = () => starts
+// What runs through a cell under the ceiling: { air: { side: [rooms served towards low x, high x, low z, high z], up, down }, water, coolant, power }
+let lines = new Map()
+export const linesAt = (cx, cz, cy) => P && lines.get(cx + P.L * (cz + P.W * cy))
+function sortLines() {
+  const { L, W } = P, sideOf = d => d === -1 ? 0 : d === 1 ? 1 : d === -L ? 2 : d === L ? 3 : d < 0 ? 5 : 4; lines = new Map()
+  const put = (a, d, sys, n) => { const q = lines.get(a) || lines.set(a, {}).get(a), s = q[sys] ||= { side: [0, 0, 0, 0], up: 0, down: 0 }, k = sideOf(d); if (k < 4) s.side[k] = Math.max(s.side[k], n); else s[k === 4 ? 'up' : 'down'] = n }
+  for (const sys in P.lines) for (const e of P.lines[sys]) { put(e.a, e.b - e.a, sys, e.n); put(e.b, e.a - e.b, sys, e.n) }
+}
 
 export function usePlan(plan) {
-  P = plan; const { L, W, D, cell, above, rooms } = P, at = (x, z, y) => x + L * (z + W * y), middle = (W - 1) / 2, cuts = P.cross
+  P = plan; sortLines(); const { L, W, D, cell, above, rooms } = P, at = (x, z, y) => x + L * (z + W * y), middle = (W - 1) / 2, cuts = P.cross
   const secX = x => { let k = 0; while (k < cuts.length && x > cuts[k]) k++; return k }, secZ = z => z < middle ? 0 : 1, x0 = k => k ? cuts[k - 1] + 1 : 0
-  setShip({ secX, secZ, decks: D, long: cuts.length }); parts = new Map(); home = new Array(L * W * D).fill(null); starts = []
+  setShip({ secX, secZ, decks: D, long: cuts.length, wide: W }); parts = new Map(); home = new Array(L * W * D).fill(null); starts = []
   const section = (sx, sy, sz) => { const k = sx + ',' + sy + ',' + sz; let S = parts.get(k); if (!S) parts.set(k, S = { sx, sy, sz, rooms: [], doors: [], panes: [], district: 'habitat', cond: 'worn' }); return S }
   for (const q of P.districts) for (const sz of [0, 1]) section(q.part, q.deck, sz).district = LOOK[q.zone]
   const make = (type, r, x, z, w, d, more) => {
