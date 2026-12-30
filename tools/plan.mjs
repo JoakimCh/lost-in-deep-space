@@ -18,6 +18,7 @@ for (let k = 0; k < count; k++) {
   const goal = new Set(P.crawl.runs.map(q => q.a)); for (const h of P.crawl.hatches) if (h.kind !== 'bay' && !goal.has(h.cell) && !P.crawl.runs.some(q => q.b === h.cell)) tell(`hatch ${h.name} leads nowhere`)
   P.crawl.used.forEach((u, a) => { if (u) { cells++; if (P.crawl.over(a)) over++ } })
   for (const n of P.power.nodes) if (n.kind !== 'reactor' && n.parent < 0) tell(`${n.kind} ${n.name} hangs on nothing`)
+  const wired = new Set(P.ends.filter(e => e.line === 'network').map(e => e.room)); for (const r of P.rooms) if (r.type !== 'corridor' && r.type !== 'server' && r.shaft === undefined && !wired.has(r.id)) tell(`${r.type} ${r.id} has no network`)
 }
 const same = JSON.stringify(planShip({ seed: first }).rooms) === JSON.stringify(planShip({ seed: first }).rooms); if (!same) bad.push('the same seed gives two ships')
 console.log(`${rooms} rooms, slowest ship ${Math.round(slowest)} ms, all in ${Date.now() - start} ms. ${trams} with a tram. ${tunnels} large air tunnels, ${lofts * 4} m of small ones. ${bays} robot bays, ${away} of them on the other side of the corridor from the crawlway. The crawlway is cut by a doorway in ${Math.round(100 * over / cells)} % of its cells.`)

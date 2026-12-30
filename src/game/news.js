@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [330, 'Plugged in', 'Every room has power and network. The cables come from the reactor and the server rooms on trays along the corridors, and end in outlets on the wall. The blueprint shows both'],
   [329, 'Two hands', 'The robot on the ceiling rail has two arms with tools where there is work for them: a welder and a gripper in the robot bays, a blade and forceps in surgery. It folds them when you come near'],
   [329, 'Rooms with a will of their own', 'Every room now plans itself and tells the ship what it needs and where it wants its windows. First aid boxes, eye washes, extinguishers and drains in the floor hang where the regulations want them, or did once. Corridors take after the rooms along them: wallpaper by the cabins, tiles by the sickbay, bolted plates by the engines'],
   [328, 'The blueprint, in the game', 'Settings, Test, Ship: the whole blueprint of the ship you are in, deck by deck, with pipes, power, air tunnels and robot passages, where you stand, and a button that takes you to any room'],

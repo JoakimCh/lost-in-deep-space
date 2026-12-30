@@ -30,7 +30,7 @@ export const ROOMS = {
   comms: { zone: 'command', name: 'radio room', size: [2, 2], once: 1, as: 'control' },
   captain: { zone: 'command', name: "captain's suite", size: [3, 3], once: 1, likes: 'window', with: ['bath'], wood: 1, beds: 1, comfort: 4, as: 'hearth' },
   bath: { zone: 'command', name: 'private bathroom', size: [2, 1], inside: 1, damp: .35, uses: ['water'], comfort: 4, as: 'washroom' },
-  server: { zone: 'command', name: 'server room', size: [3, 3], per: 700, likes: 'inner', uses: ['coolant'] },
+  server: { zone: 'command', name: 'server room', size: [3, 3], per: 700, likes: 'inner', uses: ['coolant'], feeds: 'network' },
   datahall: { zone: 'command', name: 'data hall', size: [5, 3], tall: 2, once: 1, optional: 9000, likes: 'inner', uses: ['coolant'] },
   phones: { zone: 'command', name: 'exchange', size: [3, 2], once: 1, optional: 7000 },
   security: { zone: 'command', size: [3, 2], per: 700, with: ['brig', 'armory'], as: 'office' },
@@ -203,4 +203,4 @@ export const FEATURES = {
   faults: { name: 'Power faults' },
   fires: { name: 'Burnt-out rooms', extra: true }                                              // off unless asked for: a fire looks like an accident, and why he was left is not decided
 }
-export const SOURCES = { air: 'airplant', water: 'treatment', power: 'reactor', coolant: 'coolant', drain: 'treatment', fire: 'treatment' } // drain: used water, sucked back to be cleaned. fire: to the sprinklers and hoses
+export const SOURCES = { air: 'airplant', water: 'treatment', power: 'reactor', coolant: 'coolant', drain: 'treatment', fire: 'treatment', network: 'server' } // drain: used water, sucked back to be cleaned. fire: to the sprinklers and hoses

@@ -35,9 +35,11 @@ export function fit(options = {}) { // options as they can be built
   return o
 }
 
-export function planShip(options) {
+// Two tall halls without walkways can wall in a few rooms on the deck above. It happens on one ship in some twenty: then it is laid out anew with other dice
+export function planShip(options) { let P; for (let turn = 0; turn < 8; turn++) if ((P = layOut(options, turn))) return P; return layOut(options, 0, true) }
+function layOut(options, turn, anyway) {
   const o = fit(options), lacks = new Set(o.without), gone = new Set(o.without.flatMap(k => FEATURES[k].rooms || [])), possible = Object.values(ROOMS).filter(t => !gone.has(t.id))
-  const L = o.length, W = o.width, D = o.decks, N = L * W * D, dice = random(o.seed), pick = a => a[Math.floor(dice() * a.length)], middle = (W - 1) / 2
+  const L = o.length, W = o.width, D = o.decks, N = L * W * D, dice = random(o.seed + turn * 104729), pick = a => a[Math.floor(dice() * a.length)], middle = (W - 1) / 2
   const at = (x, z, deck) => x + L * (z + W * deck), inside = (x, z, deck) => x >= 0 && z >= 0 && deck >= 0 && x < L && z < W && deck < D
   const cell = new Int32Array(N).fill(OUT), above = new Int32Array(N).fill(-1) // the room of each cell; and which tall room a VOID belongs to
   const get = (x, z, deck) => inside(x, z, deck) ? cell[at(x, z, deck)] : OUT, own = a => cell[a] === VOID ? above[a] : cell[a]
@@ -277,6 +279,7 @@ export function planShip(options) {
     }
     seen = walk(); if (!done && k > 20) break
   }
+  if (seen.size < rooms.length && !anyway) return null
   // A bedroom that still lies behind another one is part of the same home
   for (const r of rooms) if ((r.type === 'cabin' || r.type === 'cabins') && next[r.id].length === 1) { const p = rooms[next[r.id][0]]; if (['cabin', 'cabins'].includes(p.type) && !p.kind) { r.kind = r.w * r.h > 2 ? 'second bedroom' : "children's room"; r.parent = p.id } }
   // In a tall room ladders lead from walkway to walkway and down to its floor, on a wall that is blank on both decks

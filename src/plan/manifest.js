@@ -122,9 +122,10 @@ export const VARIANTS = {
   'general store': wall({ wares: 3, tins: 2, shelf: 2, counter: 1 }, { wares: ['SWEETS', 'RECORDS', 'REPAIRS', 'CLOCKS'] }), 'clothes shop': wall({ wares: 4, wardrobe: 1.4, vanity: 1.4, linen: 1 }, { wares: ['TAILOR', 'HATS', 'SHOES'] }), bakery: wall({ galley: 3, counter: 2, sacks: 2, mugs: 1 }), bar: wall({ bar: 4, eggs: 2, mugs: 1.4, telly: 1 }, { centre: { table: 1 } }), barber: wall({ wares: 1, vanity: 4, sink: 1.4, eggs: 1.4 }, { wares: ['BARBER'] }), tailor: wall({ wares: 3, ironing: 1.4, rolls: 3, wardrobe: 1 }, { wares: ['TAILOR', 'HATS'] }), bookshop: wall({ wares: 2, bookshelf: 5, letters: 1, eggs: 1 }, { wares: ['BOOKS', 'RECORDS'] }), 'toy shop': wall({ wares: 4, cubbies: 1.4, gallery: 1.4, hobby: 1 }, { wares: ['TOYS'] }), 'tool hire': wall({ toolchest: 3, workbench: 1.4, shelf: 2, coils: 1.4 }), 'plant shop': wall({ wares: 3, crop: 4, sacks: 1 }, { crop: 'flowers', wares: ['FLOWERS', 'SEEDS'] })
 }
 
-// What a thing must be connected to. any: something that flows, water or coolant, whichever fits the room. What is not listed here needs nothing but power
-const WET = ['water', 'drain'], NEED = {
+// What a thing must be connected to. any: something that flows, water or coolant, whichever fits the room. Power and network reach every room, so they never decide what may stand there: they are listed for things with a cable of their own (branches in src/ship/pipes.js)
+const WET = ['water', 'drain'], WIRED = ['power', 'network'], NEED = {
   sink: WET, vanity: WET, toilet: WET, loo: WET, tub: WET, stall: WET, washers: WET, galley: WET, recycler: WET, hydro: WET, hydro2: WET, crop: WET, water: WET, aquawall: ['water'], printer: ['water'],
+  terminal: WIRED, console: WIRED, rack: WIRED, scanner: WIRED, telly: WIRED, breaker: ['power'], machine: ['power'], fridge: ['power'], medbed: ['power'], xray: ['power'],
   airbox: ['air'], handler: ['air'], pipes: ['any'], tank: ['any'], sump: ['drain']
 }
 const OWN = { closet: 1, corridor: 1, tram: 1, duct: 1, airwell: 1 } // no air of their own: too small, or it is the way the air comes
@@ -132,8 +133,8 @@ const flows = r => ['engineering', 'cargo'].includes(r.zone) ? 'coolant' : 'wate
 const lists = r => { const v = VARIANTS[r.kind || r.type], as = v?.as || ROOMS[r.type].as, base = FURNITURE[as] || [{}, {}]; return [v?.wall || base[0], v?.centre || base[1]] }
 // The lines a room of the plan asks for. Something that seldom stands there (an aquarium wall in a lounge) is decided here, once, by the planner's dice
 function linesFor(r, dice) {
-  const t = ROOMS[r.type], out = new Set(t.uses), ask = new Map(); if (!OWN[r.type]) out.add('air'); if (t.uses?.includes('water')) out.add('drain')
-  for (const list of lists(r)) { const sum = Object.values(list).reduce((a, b) => a + b, 0); for (const n in list) for (const k of NEED[n] || []) ask.set(k, (ask.get(k) || 0) + list[n] / sum) }
+  const t = ROOMS[r.type], out = new Set(t.uses), ask = new Map(); out.add('network'); if (!OWN[r.type]) out.add('air'); if (t.uses?.includes('water')) out.add('drain')
+  for (const list of lists(r)) { const sum = Object.values(list).reduce((a, b) => a + b, 0); for (const n in list) for (const k of NEED[n] || []) if (!WIRED.includes(k)) ask.set(k, (ask.get(k) || 0) + list[n] / sum) }
   const any = ask.get('any'); ask.delete('any'); if (any && !out.has('water') && !out.has('coolant')) ask.set(flows(r), Math.max(any, ask.get(flows(r)) || 0))
   for (const [k, share] of ask) if (!out.has(k) && (share > .12 || dice() < share * 4)) out.add(k); if (out.has('water') && ask.has('drain')) out.add('drain')
   out.delete(t.feeds); if (t.feeds === 'water') out.delete('drain'); return [...out]
@@ -141,7 +142,7 @@ function linesFor(r, dice) {
 // Can this stand in a room that has these lines? has: a set, or nothing where there is no plan
 export const supplied = (name, has) => !has || !NEED[name] || NEED[name].every(k => k === 'any' ? has.has('water') || has.has('coolant') : has.has(k))
 // What a room really has: what was laid, and what it makes itself
-export const linesOf = r => new Set([...r.asks.lines, ...ROOMS[r.type].feeds === 'water' ? ['water', 'drain', 'fire'] : ROOMS[r.type].feeds ? [ROOMS[r.type].feeds] : []])
+export const linesOf = r => new Set(['power', ...r.asks.lines, ...ROOMS[r.type].feeds === 'water' ? ['water', 'drain', 'fire'] : ROOMS[r.type].feeds ? [ROOMS[r.type].feeds] : []])
 export const needs = name => NEED[name]
 
 // Windows between a room and the corridor, and how often: where one shows what goes on inside, or keeps an eye on it. Never where people sleep, wash or store things

@@ -7,8 +7,8 @@ import { pipe, valve, cable } from './props.js'
 import { P as SHIP, linesAt, roomIn } from './sections.js'
 const { PANEL, STEEL, RUBBER, CERAMIC } = M, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], O = { rust: .5, grow: .36 }
 // lane: metres from the edge of the cell. y: the middle of the pipe under a ceiling of LOW metres with beams 14 cm deep; under a higher one everything hangs that much higher (heightIn)
-const LOW = 2.95, LANE = { water: .96, drain: 1.1, coolant: 1.26, fire: 1.38, power: 1.52 }, Y0 = { water: 2.75, drain: 2.75, fire: 2.7, coolant: 2.655, power: 2.585 }, AIR0 = { edge: 2.96, top: 2.565, h: .15 }
-const BAND = { water: [.12, .5, .95], drain: [.25, .75, .45], coolant: [1.1, .25, .6], fire: [1, .98, .9], power: [1.3, .85, .1] }, COAT = { water: [.72, .74, .76], drain: [.66, .68, .66], coolant: [.95, .93, .86], fire: [.72, .07, .05] } // the coloured ring that says what is in it, and the pipe itself
+const LOW = 2.95, LANE = { water: .96, drain: 1.1, coolant: 1.26, fire: 1.38, power: 1.52, network: 1.665 }, Y0 = { water: 2.75, drain: 2.75, fire: 2.7, coolant: 2.655, power: 2.585, network: 2.585 }, AIR0 = { edge: 2.96, top: 2.565, h: .15 }
+const BAND = { water: [.12, .5, .95], drain: [.25, .75, .45], coolant: [1.1, .25, .6], fire: [1, .98, .9], power: [1.3, .85, .1], network: [.75, .5, 1.6] }, COAT = { water: [.72, .74, .76], drain: [.66, .68, .66], coolant: [.95, .93, .86], fire: [.72, .07, .05] } // the coloured ring that says what is in it, and the pipe itself
 const NONE = new Set(['ladder', 'lift', 'stairs', 'duct', 'tram', 'drift', 'core', 'quiet', 'upside', 'planetarium', 'pool', 'station'])
 const radius = (n, sys) => sys === 'fire' ? n >= 40 ? .024 : .018 : n >= 40 ? .05 : n >= 14 ? .04 : n >= 4 ? .03 : .022, width = n => n >= 40 ? .46 : n >= 14 ? .38 : n >= 4 ? .3 : .22
 
@@ -17,7 +17,7 @@ export const planned = room => !!SHIP && !NONE.has(room.type) && room.h === 1
 export function lanes(room) {
   const out = []; if (!planned(room)) return out; const X = room.along !== 'z', seen = {}
   for (let i = 0; i < (X ? room.w : room.d); i++) { const L = linesAt(room.cx + (X ? i : 0), room.cz + (X ? 0 : i), room.cy); for (const k in L) if (L[k].side[X ? 0 : 2] || L[k].side[X ? 1 : 3]) seen[k] = Math.max(seen[k] || 0, ...L[k].side) }
-  for (const k in seen) k === 'air' ? out.push([AIR0.edge - width(seen[k]) / 2, width(seen[k]) / 2]) : out.push([LANE[k], k === 'power' ? .1 : radius(seen[k], k)]); return out
+  for (const k in seen) k === 'air' ? out.push([AIR0.edge - width(seen[k]) / 2, width(seen[k]) / 2]) : out.push([LANE[k], k === 'power' ? .1 : k === 'network' ? .04 : radius(seen[k], k)]); return out
 }
 // Where the plan brings air into a room: [[wall (0 to 3: x0, x1, z0, z1), metres along it]]. No planned duct, no outlet: there are no others on the ship
 export function airInto(room) {
@@ -38,7 +38,7 @@ export function plumb({ c, g, room, W, D, H, T, corr, cond, sides, foot }) { // 
   const open = (k, u) => { const s = ['x0', 'x1', 'z0', 'z1'][k], v = s === 'z0' || s === 'x1' ? u : (k < 2 ? D : W) - u; return sides[s].some(h => h.kind === 'open' && Math.abs(h.u - v) < h.w / 2) } // is there a passage and no wall here
   const lower = k => (u => { const [dx, dz] = [[-1, 0], [1, 0], [0, -1], [0, 1]][k], q = roomIn(room.cx + (k === 1 ? room.w : k ? u : 0) + (k ? 0 : dx), room.cy, room.cz + (k === 3 ? room.d : k === 2 ? 0 : u) + (k === 2 ? dz : 0)); return room.main && q?.type === 'corridor' && !q.main ? H - 3.15 : 0 }) // a side corridor has a lower ceiling: what goes in there steps down first
   const grille = (k, v) => outlet({ c, g, T, size, sides, r }, k, v, AIR.top - AIR.h / 2)
-  for (const sys of ['air', 'water', 'drain', 'coolant', 'fire', 'power']) {
+  for (const sys of ['air', 'water', 'drain', 'coolant', 'fire', 'power', 'network']) {
     // every stretch in this room: from node to node, or from a node out through the wall
     const cells = [], runs = [new Map(), new Map()], air = sys === 'air', lane = LANE[sys]
     for (let j = 0; j < room.d; j++) for (let i = 0; i < room.w; i++) { const q = linesAt(room.cx + i, room.cz + j, room.cy)?.[sys]; if (q) cells.push({ q, i, j, most: Math.max(...q.side) }) }
@@ -63,6 +63,12 @@ export function plumb({ c, g, room, W, D, H, T, corr, cond, sides, foot }) { // 
           const many = Math.min(5, 2 + Math.floor(Math.log2(n) / 1.5)); for (let e = 0; e < many; e++) { const a = v - h + .035 + e * .032; cable(c, F(lo, y + .018, a), F(hi, y + .018, a), r.r(-.004, .004), .009, [[1, 1, 1], [5, 1, .7], [1, 2, 4], [1, 1, 1], [4, 3.2, .7]][e], g.low ? 3 : 5) }
           for (const [u, s, d] of steps(v)) { g.set(STEEL, [.75, .74, .7], { rust: rusty * .8, grow: .1 }); box(s - .012, y - d, v - h, s + .012, y + .03, v + h); box(Math.min(u, s), y - d, v - h, Math.max(u, s), y - d + .03, v + h) }
           for (const [u, k] of walls(v)) { const s = k & 1 ? u - T : u + T, d = k & 1 ? -.025 : .025; g.set(STEEL, [.5, .5, .5], O); box(Math.min(s, s + d), y - .03, v - h - .03, Math.max(s, s + d), y + .08, v + h + .03) }
+        } else if (sys === 'network') { // a narrow basket beside the power tray, with violet cables in it
+          const v = +key, y = Y.network, h = .035; g.set(STEEL, [.95, .95, .95], { rust: rusty * .8, grow: .1 }); for (const q of [-h, h - .004]) box(lo, y, v + q, hi, y + .022, v + q + .004, 0); for (let u = lo + .3; u < hi; u += .6) box(u - .004, y - .002, v - h, u + .004, y + .003, v + h, 0)
+          g.set(STEEL, [.6, .6, .6], { rust: .7, grow: .1 }); for (let u = lo + .9; u < hi; u += 2) g.cyl(F(u, y + .02, v + h), F(u, H, v + h), .004, .004, 5, false)
+          const many = Math.min(3, 1 + Math.floor(Math.log2(n) / 2)); for (let e = 0; e < many; e++) { const a = v - .018 + e * .018; cable(c, F(lo, y + .012, a), F(hi, y + .012, a), r.r(-.003, .003), .0065, [[1.7, 1.2, 4.2], [1.2, 1.2, 1.3], [1.7, 1.2, 4.2]][e], 3) }
+          for (const [u, s, d] of steps(v)) { g.set(STEEL, [.95, .95, .95], { rust: rusty * .8, grow: .1 }); box(s - .006, y - d, v - h, s + .006, y + .02, v + h); box(Math.min(u, s), y - d, v - h, Math.max(u, s), y - d + .02, v + h) }
+          for (const [u, k] of walls(v)) { const s = k & 1 ? u - T : u + T, d = k & 1 ? -.02 : .02; g.set(STEEL, [.5, .5, .5], O); box(Math.min(s, s + d), y - .02, v - h - .02, Math.max(s, s + d), y + .045, v + h + .02) }
         } else { const v = +key, y = Y[sys], R = radius(n, sys); pipe(c, [F(lo, y, v), F(hi, y, v)], R, COAT[sys], PANEL)
           g.set(PANEL, BAND[sys], { rust: .3, grow: .1 }); const m = Math.max(1, Math.round((hi - lo) / 5)); for (let i = 0; i < m; i++) { const u = lo + (hi - lo) * (i + .5) / m; g.cyl(F(u - .06, y, v), F(u + .06, y, v), R + .002, R + .002, 12, false) }
           g.set(STEEL, [.6, .6, .6], { rust: .7, grow: .1 }); for (let u = lo + .7; u < hi - .2; u += 2.4) g.cyl(F(u, y + R, v), F(u, H, v), .006, .006, 5, false)
@@ -76,6 +82,7 @@ export function plumb({ c, g, room, W, D, H, T, corr, cond, sides, foot }) { // 
       if (air) { if (straight && !q.up && !q.down) continue; const h = width(most) / 2 + .008; if (cond === 'kept' || cond === 'worn') g.set(CERAMIC, [.72, .75, .76], { rust: rusty, grow: rusty * .6, ex: 4 }); else g.set(STEEL, old, { rust: rusty, grow: rusty }); g.slab(x - h, AIR.top - AIR.h - .008, z - h, x + h, AIR.top + .006, z + h, .008)
         if (q.up) { g.set(STEEL, old, { rust: rusty, grow: rusty }).slab(x - .13, AIR.top, z - .13, x + .13, H + .02, z + .13, .006) } continue }
       const y = Y[sys], R = sys === 'power' ? .1 : radius(most, sys)
+      if (sys === 'network') { if (straight && !q.up && !q.down) continue; g.set(PANEL, [.82, .8, .92], { rust: rusty * .5, grow: .1 }).slab(x - .05, y - .008, z - .05, x + .05, y + .045, z + .05, .006); if (q.up) g.set(STEEL, [.7, .7, .7], O).cyl([x, y + .04, z], [x, H + .02, z], .014, .014, 8, false); continue }
       if (sys === 'power') { if (straight && !q.up && !q.down) continue; g.set(PANEL, [.8, .8, .76], { rust: rusty * .6, grow: .1 }).slab(x - .13, y - .012, z - .13, x + .13, y + .075, z + .13, .01); if (ways === 1 || q.up) g.set(STEEL, [.7, .7, .7], O).cyl([x, y + .07, z], [x, H + .02, z], .022, .022, 10, false) }
       else { if (!straight) g.set(STEEL, [.62, .62, .62], { rust: .75, grow: .1 }).blob(x, y, z, R * 1.5, R * 1.5, R * 1.5, 12, 0)
         if (q.up || ways === 1 && corr && sys !== 'fire') { pipe(c, [[x, y, z], [x, H + .02, z]], R * .9, COAT[sys], PANEL); if (sys !== 'drain' && sys !== 'fire') { g.push().move(x, y - R - .015, z).rotX(Math.PI / 2); valve(c, 0, 0, .1, .07); g.pop() } } }
@@ -86,7 +93,7 @@ export function plumb({ c, g, room, W, D, H, T, corr, cond, sides, foot }) { // 
   [g.rng, g.solid, c.r] = was
 }
 // What runs up and down a shaft: [[colour, radius]]
-export function risers(room) { const L = linesAt(room.cx, room.cz, room.cy), out = []; for (const k of ['water', 'drain', 'coolant', 'fire', 'power']) if (L?.[k] && (L[k].up || L[k].down)) out.push([COAT[k] || [.8, .78, .7], k === 'power' ? .035 : radius(Math.max(L[k].up, L[k].down), k), BAND[k]]); return out }
+export function risers(room) { const L = linesAt(room.cx, room.cz, room.cy), out = []; for (const k of ['water', 'drain', 'coolant', 'fire', 'power', 'network']) if (L?.[k] && (L[k].up || L[k].down)) out.push([COAT[k] || [.8, .78, .7], k === 'power' ? .035 : k === 'network' ? .018 : radius(Math.max(L[k].up, L[k].down), k), BAND[k]]); return out }
 
 // Which systems pass through the cells of a room
 export function carries(room) { const out = new Set(); for (let i = 0; i < room.w; i++) for (let j = 0; j < room.d; j++) for (const k in linesAt(room.cx + i, room.cz + j, room.cy) || {}) out.add(k); return out }
@@ -114,6 +121,25 @@ export function branches({ c, g, room, W, D, H, T, sides, lamps, fitted, kept = 
       for (const [v, low, t] of stops) { joint(...F(v, y)); if (low === y) { P(F(v, y), F(v, H)); continue } const into = v > t.at ? t.hi - .1 : t.lo + .1, d = T + .03, B = ax ? [into, low, wall & 1 ? D - d : d] : [wall & 1 ? W - d : d, low, into]; P(F(v, y), F(v, low), ax ? [into, low, deep] : [deep, low, into]); P(ax ? [into, low, deep] : [deep, low, into], B)
         g.set(PANEL, BAND[sys], { rust: .3, grow: .1 }).cyl(F(v, 1.5), F(v, 1.6), R + .002, R + .002, 12, false); g.set(STEEL, [.6, .6, .6], { rust: .7, grow: .1 }); for (const h of [.9, 2.05]) { const w = wall & 1 ? size[ax] - T : T; g.cyl(F(v, h), ax ? [v, h, w] : [w, h, v], .008, .008, 5, false) }
         if (sys === 'water') { g.push().move(...F(v, .75)); g.rotY([Math.PI / 2, -Math.PI / 2, 0, Math.PI][wall]); valve(c, 0, 0, .05, .045); g.pop() } }
+    }
+  }
+  // Power and network share a conduit: from the tray up to the ceiling, along the wall, and down to every thing with a cable of its own. A room without one still has its outlet
+  const feed = ends('power'), net = ends('network'), start = feed || net
+  if (start) {
+    const y = H - .07, R = .011, [x0, z0] = start, mine = taps.filter(t => t.need.includes('power')), clip = [.62, .62, .6], tube = (...p) => pipe(c, p, R, [.86, .86, .83], PANEL), box = (p, s) => g.set(PANEL, [.86, .86, .83], { rust: .3, grow: .1 }).slab(p[0] - s, p[1] - s, p[2] - s, p[0] + s, p[1] + s, p[2] + s, .005)
+    if (feed && net) tube([net[0], Y0.network + lift + .03, net[1]], [net[0], y, net[1]], [x0, y, z0]); tube([x0, Y0.power + lift + .05, z0], [x0, y, z0]); box([x0, y, z0], .035)
+    const stops = mine.map(t => { const v = [t.hi + .24, t.lo - .24, t.hi + .1, t.lo - .1].find(v => clear(t.wall, v)); return v === undefined ? null : [t.wall, v, .32, t] }).filter(Boolean)
+    if (!stops.length) { const at = [0, 1, 2, 3].flatMap(wall => { const ax = wall >> 1, out = []; for (let v = T + .3; v < size[1 - ax] - T - .3; v += .2) if (clear(wall, v) && clear(wall, v - .1) && clear(wall, v + .1)) out.push([Math.hypot(...ax ? [v - x0, (wall & 1 ? D : 0) - z0] : [(wall & 1 ? W : 0) - x0, v - z0]), wall, v]); return out }).sort((a, b) => a[0] - b[0])[0]; if (at) stops.push([at[1], at[2], 1.12, null]) }
+    for (let wall = 0; wall < 4; wall++) {
+      const L = stops.filter(s => s[0] === wall); if (!L.length) continue; const ax = wall >> 1, inner = wall & 1 ? size[ax] - T : T, s = wall & 1 ? -1 : 1, deep = inner + s * .022, F = (v, h, d = deep) => ax ? [v, h, d] : [d, h, v], n0 = ax ? z0 : x0, v0 = ax ? x0 : z0
+      let v1 = v0; for (let k = 0; k < 24; k++) { const v = v0 + (k >> 1) * .15 * (k & 1 ? 1 : -1); let hit = v < T + .1 || v > size[1 - ax] - T - .1; for (let q = Math.min(n0, deep); !hit && q < Math.max(n0, deep); q += .3) hit = lit(...ax ? [v, q] : [q, v]); if (!hit) { v1 = v; break } }
+      if (Math.abs(v1 - v0) > .01) tube(F(v0, y, n0), F(v1, y, n0)); tube(F(v1, y, n0), F(v1, y)); box(F(v1, y), .026); const a = Math.min(v1, ...L.map(q => q[1])), b = Math.max(v1, ...L.map(q => q[1])); if (b - a > .02) tube(F(a, y), F(b, y))
+      for (const [, v, low, t] of L) {
+        tube(F(v, y), F(v, low)); g.set(STEEL, clip, { rust: .6, grow: .1 }); for (const h of [.8, 1.6, 2.3]) if (h > low + .1 && h < y - .1) { const p = F(v - .02, h - .008, inner), q = F(v + .02, h + .008, inner + s * .036); g.slab(Math.min(p[0], q[0]), p[1], Math.min(p[2], q[2]), Math.max(p[0], q[0]), q[1], Math.max(p[2], q[2]), .002) }
+        const w = .075, face = (u0, h0, u1, h1, d0, d1, e = .001) => { const p = F(u0, h0, inner + s * d0), q = F(u1, h1, inner + s * d1); g.slab(Math.min(p[0], q[0]), h0, Math.min(p[2], q[2]), Math.max(p[0], q[0]), h1, Math.max(p[2], q[2]), e) }
+        g.set(CERAMIC, SHELL, { ...O, ex: 4 }); face(v - w, low - .045, v + w, low + .045, 0, .032, .005); g.set(RUBBER, [.12, .12, .13], O); face(v - .058, low - .024, v - .01, low + .024, .0315, .0335); if (net) { g.set(RUBBER, [1.3, .9, 3], O); face(v + .02, low - .014, v + .05, low + .014, .0315, .0335) } // power to the left, network to the right
+        if (t) { const into = v > t.at ? t.hi - .08 : t.lo + .08; cable(c, F(v - .034, low, inner + s * .036), F(into, .12, inner + s * .05), .03, .006, [1, 1, 1], 5); if (t.need.includes('network') && net) cable(c, F(v + .035, low, inner + s * .036), F(into, .16, inner + s * .06), .05, .0045, [1.7, 1.2, 4.2], 5) }
+      }
     }
   }
   if (room.sprinkler) { // the room decides how: over every four metres of floor, staggered in two rows, or one row down the middle of a narrow one. Under a ceiling that somebody lined the pipe is hidden above it
