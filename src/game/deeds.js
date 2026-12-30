@@ -78,9 +78,7 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
   plates: ['Straighten one', (g, u, s) => { click(g.audio, u.w, 2800); return 'There. Now all the others are crooked.' }],
   gallery: ['Hang one straight', (g, u, s) => { click(g.audio, u.w, 1600); return turn(['A blue animal with five legs, or four and a tail. You step back. Yes.', 'You find the one you would have been proud of.'], count(s, 'gal')) }],
   fountain: ['Throw in a button', (g, u, s) => { click(g.audio, u.w, 3400); return turn(['One from your cuff. It clicks among the others. You do not say what you wished.', 'You have fewer buttons now, and the same wish.'], count(s, 'wish')) }],
-  tub: ['Lie down in it', (g, u, s) => { const k = g.t > (u.busy || 0); u.busy = g.t + 200; if (k) s.rest = clamp(s.rest + 5); return turn(['It is cold for a minute, and then it is only you and a tap. You nearly fall asleep.', 'You cross your boots on the rim. The ship hums in the iron, right through your back.'], count(s, 'tub')) }],
-  coreseat: null
-}
+  tub: ['Lie down in it', (g, u, s) => { const k = g.t > (u.busy || 0); u.busy = g.t + 200; if (k) s.rest = clamp(s.rest + 5); return turn(['It is cold for a minute, and then it is only you and a tap. You nearly fall asleep.', 'You cross your boots on the rim. The ship hums in the iron, right through your back.'], count(s, 'tub')) }]}
 ACT.bathscale = ACT.scales
 for (const k in ACT) if (!ACT[k]) delete ACT[k]
 function pick(L) { return L[Math.random() * L.length | 0] }

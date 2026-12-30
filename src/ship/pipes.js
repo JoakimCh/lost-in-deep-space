@@ -9,7 +9,7 @@ const { PANEL, STEEL, RUBBER, CERAMIC } = M, ZINC = [1.35, 1.38, 1.4], SHELL = [
 // lane: metres from the edge of the cell. y: the middle of the pipe under a ceiling of LOW metres with beams 14 cm deep; under a higher one everything hangs that much higher (heightIn)
 const LOW = 2.95, LANE = { water: .96, drain: 1.1, coolant: 1.26, fire: 1.38, power: 1.52, network: 1.665 }, Y0 = { water: 2.75, drain: 2.75, fire: 2.7, coolant: 2.655, power: 2.585, network: 2.585 }, AIR0 = { edge: 2.96, top: 2.565, h: .15 }
 const BAND = { water: [.12, .5, .95], drain: [.25, .75, .45], coolant: [1.1, .25, .6], fire: [1, .98, .9], power: [1.3, .85, .1], network: [.75, .5, 1.6] }, COAT = { water: [.72, .74, .76], drain: [.66, .68, .66], coolant: [.95, .93, .86], fire: [.72, .07, .05] } // the coloured ring that says what is in it, and the pipe itself
-const NONE = new Set(['ladder', 'lift', 'stairs', 'duct', 'tram', 'drift', 'core', 'quiet', 'upside', 'planetarium', 'pool', 'station'])
+const NONE = new Set(['ladder', 'lift', 'stairs', 'duct', 'tram', 'drift', 'quiet', 'upside', 'planetarium', 'pool', 'station'])
 const radius = (n, sys) => sys === 'fire' ? n >= 40 ? .024 : .018 : n >= 40 ? .05 : n >= 14 ? .04 : n >= 4 ? .03 : .022, width = n => n >= 40 ? .46 : n >= 14 ? .38 : n >= 4 ? .3 : .22
 
 export const planned = room => !NONE.has(room.type) && room.h === 1

@@ -126,7 +126,6 @@ const STYLE = { // floor, wall, lamp colour. What stands along the walls and in 
   modelroom: [PANEL, PANEL, ['warm'], ...FURNITURE.modelroom],
   clockroom: [PANEL, PANEL, ['warm'], ...FURNITURE.clockroom],
   quiet: [GRATE, PANEL, ['cold'], ...FURNITURE.quiet],
-  core: [PANEL, PANEL, ['cold'], ...FURNITURE.core],
   specimens: [TILE, TILE, ['green'], ...FURNITURE.specimens],
   upside: [PANEL, PANEL, ['warm'], ...FURNITURE.upside],
   phones: [PANEL, PANEL, ['warm'], ...FURNITURE.phones],
@@ -202,7 +201,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const isLift = room.type === 'lift', isTram = room.type === 'tram'; if (isLift || isTram) live = true // a cab looks the same on every deck
   const r = new Rng(room.seed), g = new Geo(r).fragile(); g.low = low; const W = room.w * CELL, D = room.d * CELL, org = [room.cx * CELL, room.cy * DECK, room.cz * CELL]
   const vary = room.den || room.start ? undefined : variantOf(room), base = STYLE[room.den ? 'den' : room.type], st = vary ? [base[0], base[1], vary.lamps || base[2], vary.wall || base[3], vary.centre || base[4]] : base, middle = !vary ? MIDDLE[room.type] : 'mid' in vary ? MIDDLE[vary.mid] : vary.centre ? undefined : vary.crop && room.type === 'hydro' ? (k, A, B) => CROPS[vary.crop](k, -A, A, B) : MIDDLE[room.type] // vary: how this one differs from others of its kind (variants.js)
-  const mood = moodOf(room), cut = !live && (room.power || 'on') !== 'on'; /* no power gets here */ let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1, bare = room.type === 'core' // bare: nobody ever ran a pipe or hung a cable here
+  const mood = moodOf(room), cut = !live && (room.power || 'on') !== 'on'; /* no power gets here */ let lampN = 0; const corr = room.type === 'corridor', big = room.h > 1
   const sx = secX(room.cx), sz = secZ(room.cz), condName = home ? 'kept' : conditionOf(room), told = room.told, C0 = COND[condName], cond = !told || home || room.nest ? C0 : { ...C0, rust: C0.rust * (.75 + .5 * told.rust), grow: C0.grow * (.7 + .8 * told.growth), plants: C0.plants * (.7 + .8 * told.growth), wet: C0.wet * (.7 + .7 * told.damp) }, /* the plan knows how damp, rusty and overgrown it is; the word for its state is only the rough of it */ district = isLift || isTram ? DISTRICTS.cargo : lookOf(room), tide = levelAt(sx, room.cy, sz); g.place(cond)
   const keypads = [], runs = []; let switched = false, track = null, sheets = null; const duct = room.type === 'duct', T = duct ? .5 : room.air ? room.big ? .5 : .8 : room.main ? .42 : corr ? .6 : room.type === 'ladder' ? .5 : .2, H = duct ? room.big ? 3.05 : 1.5 : room.type === 'fanroom' ? 3.7 : big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 3.15 : room.type === 'ladder' || room.type === 'stairs' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
@@ -286,7 +285,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const nearFrame = (p, e) => { const s = room.along === 'x' ? p[0] : p[2]; return room.main && s > 6 && Math.abs(s - Math.round(s / 8) * 8) < e }
   c.whole = p => !nearFrame(p, .4) && !tears.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < o.w / 2 + .1) && !plates.some(([o, l]) => Math.hypot(o[0] - p[0], o[2] - p[2]) < l + .1) // wall one can write on
   const plates = [], nooks = [], bits = [], slots = [] // free wall positions for props
-  const duo = !lin && st[1] !== TILE && !['hearth', 'freezer', 'lift', 'den', 'quiet', 'core', 'cryo', 'drift', 'arbor', 'garden'].includes(room.type) && !room.den && !home ? DUO[hash(corr ? hash(sx, room.cy, sz, 42) : room.seed, 117) % DUO.length] : null // gloss paint to the shoulder, cream above it
+  const duo = !lin && st[1] !== TILE && !['hearth', 'freezer', 'lift', 'den', 'quiet', 'cryo', 'drift', 'arbor', 'garden'].includes(room.type) && !room.den && !home ? DUO[hash(corr ? hash(sx, room.cy, sz, 42) : room.seed, 117) % DUO.length] : null // gloss paint to the shoulder, cream above it
   const over = lin?.over ? lin.over : duo ? [PANEL, duo[1]] : !lin ? [PANEL, wallTint] : lin.timber && (lin.kind !== 'papered' || lin.flip) ? [M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood] : [PANEL, [1.05, 1, .88]] // above the doors
   const tr = new Rng(hash(room.seed, 119)), TILED = st[0] === TILE ? { floor: tr.pick([[.9, .92, .9], [.9, .92, .9], [.95, .5, .34], [.5, .72, .62], [.52, .64, .78], [.9, .82, .62]]), ex: tr.pick([0, 1, 1, 2, 2, 3]), wall: tr.pick([[1, 1, 1], [1, 1, 1], [.74, .95, .84], [.76, .9, 1], [1.05, .97, .78], [1.05, .82, .78]]) } : null; if (room.type === 'hydro') { TILED.floor = tr.pick([[.62, .3, .2], [.5, .56, .5], [.72, .66, .52], [.4, .44, .46]]); TILED.ex = 0 } // each washroom had its own tiler; grow bays were done in plain quarry tiles
   const GLAZE = .27 // moss gets no hold on glazed tiles: it stays in the joints and comes in patches
@@ -305,10 +304,10 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
         g.set(STEEL, [.9, .9, .9], { rust: .6 }) // jambs + lintel
         if (h.kind === 'open') { for (const x of [a, b]) if (!behind(side, x)) jamb(x - .07, x + .07, -.005, h.h, .012); g.set(...over, { rust: .6 }).slab(a, h.h - .02, Z, b, lid(h) + (lid(h) < H ? 0 : .05), T, .01) } else {
           const yel = room.type !== 'medbay' && r.chance(.4)
-          lin?.timber && h.kind !== 'gate' && !corr ? g.set(M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood, { rust: .1 }) : g.set(PANEL, bare ? [1.5, 1.5, 1.45] : corr && h.to ? doorTint(h.to) : h.to?.type === 'corridor' ? codeTint(lookOf(h.to).col) : yel ? [1.2, .8, .2] : accent, { rust: .8 }); jamb(a - .16, a, 0, h.h + .16, .02); jamb(b, b + .16, 0, h.h + .16, .02); g.slab(a, h.h, Z, b, h.h + .16, T + .06, .02)
+          lin?.timber && h.kind !== 'gate' && !corr ? g.set(M.TIMBER, lin.kind === 'boards' ? lin.wash : lin.wood, { rust: .1 }) : g.set(PANEL, corr && h.to ? doorTint(h.to) : h.to?.type === 'corridor' ? codeTint(lookOf(h.to).col) : yel ? [1.2, .8, .2] : accent, { rust: .8 }); jamb(a - .16, a, 0, h.h + .16, .02); jamb(b, b + .16, 0, h.h + .16, .02); g.slab(a, h.h, Z, b, h.h + .16, T + .06, .02)
           if (H > h.h + .16) { g.set(...over, { rust: .55 }).slab(a - .16, h.h + .16, 0, b + .16, lid(h), T, .01)
             if (over[0] === M.TIMBER) { const was = g.rng, q = g.rng = new Rng(hash(room.seed, 386, h.u * 4 | 0, side.charCodeAt(0) * 2 + +side[1])), y0 = h.h + .16, m = Math.max(1, Math.round((Math.min(H, 9) - y0) / .17)), d = (Math.min(H, 9) - y0) / m, solid = g.solid; g.solid = false; for (let i = 0; i < m; i++) { g.set(M.TIMBER, plank(q, over[1], .6, .98)).slab(a - .16, y0 + i * d + .002, T - .02, b + .16, y0 + (i + 1) * d - .003, T + .008 + (i & 1) * .004, .004) } g.rng = was; g.solid = solid } } // boards, not one wide sheet that looks bought yesterday
-          if (!corr && !bare && h.kind === 'door' && !switched && !wet && !room.den && !room.nest && room.type !== 'lift') { switched = true; lightSwitch(c, a - .08, T + .06) }
+          if (!corr && h.kind === 'door' && !switched && !wet && !room.den && !room.nest && room.type !== 'lift') { switched = true; lightSwitch(c, a - .08, T + .06) }
           if ((h.kind === 'door' || h.kind === 'gate' || h.kind === 'dead') && !h.lock && !wet && !(lin?.timber && h.kind !== 'gate' && !corr) && hashf(room.seed, 206, h.u * 4 | 0, side.charCodeAt(0) * 2 + +side[1]) < .72) keypads.push(doorPlate(g, b + .08, T + .06, h.key))
           g.set(TREAD, [.8, .8, .8], { rust: .7 }).slab(a, -.02, Z, b, .012, T + .1, .005)
           if (H > h.h + .42 && h.to && h.kind !== 'vent') nameplate(h, (a + b) / 2, T + .012)
@@ -359,12 +358,12 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     const tiled = !lin && layer === TILE, joint = x => tiled && x > a + .1 && x < b - .1 ? Math.round(x / PITCH) * PITCH : x // panels meet in a joint
     let from = null; const strip = to => { if (from === null) return; const m = Math.ceil((to - from) / 4.5), q = lin.line || [.75, .7, .6]; for (let j = 0; j < m; j++) { const p = g.pt([from + (to - from) * (j + .5) / m, 1.17, T + .65]); if (lamps.some(l => l[8] && Math.hypot(l[0] - p[0], l[2] - p[2]) < 3.4)) continue; lamps.push([...p, ...q.map(v => Math.min(1, v) * .42), 1, 3.9, 1]) } from = null } // the line of light along a moulded wall: a soft lamp for every few metres that are lit. It only shines where no ceiling lamp does (collectLamps)
     for (let i = 0; i < n; i++) {
-      const x0 = joint(a + i * w) - (i === 0 && a === T ? .02 : 0), x1 = joint(a + (i + 1) * w) + (i === n - 1 && b === inner ? .02 : 0) /* into the corner, or a black line shows where two walls do not quite meet */, missing = !bare && w > .5 && r.chance(.13 * cond.broken), lh = big ? 4.2 : H, hs = lin ? (big ? [0, 2.2, 4.2, 6.3, H] : [0, H]) : H > 9 ? [0, .3, 2.2, 5.2, 9, 13, H] : big ? [0, .3, 2.2, 4.2, 6.3, H] : tiled ? [0, PITCH * 2, PITCH * 7, PITCH * 15, H] : [0, .28, 1.12, 2.35, H]
+      const x0 = joint(a + i * w) - (i === 0 && a === T ? .02 : 0), x1 = joint(a + (i + 1) * w) + (i === n - 1 && b === inner ? .02 : 0) /* into the corner, or a black line shows where two walls do not quite meet */, missing = w > .5 && r.chance(.13 * cond.broken), lh = big ? 4.2 : H, hs = lin ? (big ? [0, 2.2, 4.2, 6.3, H] : [0, H]) : H > 9 ? [0, .3, 2.2, 5.2, 9, 13, H] : big ? [0, .3, 2.2, 4.2, 6.3, H] : tiled ? [0, PITCH * 2, PITCH * 7, PITCH * 15, H] : [0, .28, 1.12, 2.35, H]
       if (!lin || missing) strip(x0); if (lin && !missing) { if (bay(g, ln, lin, x0, x1, T, lh, i)) { from ??= x0; if (i === n - 1) strip(x1) } else strip(x0); hang(x0, x1, T + (lin.kind === 'moulded' ? .018 : lin.kind === 'boards' || lin.kind === 'panelled' ? .004 : lin.kind === 'tiled' && !lin.line ? .016 : 0), a, b, side) } else if (lin) torn(x0, x1, .02, lh, w)
       for (let k = lin ? big ? 2 : 9 : 0; k < hs.length - 1; k++) {
         const y0 = hs[k], y1 = hs[k + 1], z = T - r.r(0, .012), top = k === hs.length - 2
         if (k === 0) { g.set(STEEL, [.8, .8, .8], { rust: .8, grow: .8 }).slab(x0 + .004, y0, T - .1, x1 - .004, y1 - .006, T + .015, .012); continue }
-        if (missing && k === (i % 2) + 1 || !bare && r.chance(.035 * cond.broken)) { // torn-off panel: guts of the ship
+        if (missing && k === (i % 2) + 1 || r.chance(.035 * cond.broken)) { // torn-off panel: guts of the ship
           torn(x0, x1, y0, y1, w); continue
         }
         const kind = r.f(); const lay = layer === TILE || !top || duo ? layer : STEEL, wallTint = duo ? duo[y1 < (big ? 2.4 : 1.3) ? 0 : 1] : tone
@@ -378,11 +377,10 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
           if (kind > .6 && kind < .66 && !top && (corr || k > 1)) { g.solid = false; g.set(PAPER, [1, .95, .8], { ex: 4 + r.i(0, 3), rust: .5 }).slab(x0 + .1, y1 - .42, z, x0 + .42, y1 - .12, z + .004, .001); g.solid = true }
         }
       }
-      if (!lin && !bare && i > 0 && r.chance(corr || big ? .5 : .25)) { r.f(); ribs.push([g.m.slice(), x0]) }
+      if (!lin && i > 0 && r.chance(corr || big ? .5 : .25)) { r.f(); ribs.push([g.m.slice(), x0]) }
     }
     if (corr && !lin && L > .5 && r.chance(condName === 'foul' ? .5 : .9)) g.set(PANEL, district.col.map(v => v * 1.9), { rust: .6 }).slab(a + .02, 1.24, T, b - .02, 1.36, T + .031, .003) // district stripe
     if (room.main && L > 3.2 && condName !== 'foul' && r.chance(.45)) { const s = `DECK ${room.cy}  ${sectionName(sx, room.cy, sz)}`; plates.push([g.pt([(a + b) / 2, 0, T]), s.length * .052 + .85]); signs.push(g.aabb((a + b) / 2, 1.83, T + .05, s.length * .104 + .28, .32, .1)); g.set(STEEL, [.8, .8, .8], { rust: .5 }).slab((a + b) / 2 - s.length * .052 - .12, 1.68, T, (a + b) / 2 + s.length * .052 + .12, 1.98, T + .05, .008); text(g, s, (a + b) / 2, 1.83, T + .052, .2, [.03, .035, .03], { width: s.length * .104 + .16 }) }
-    if (bare) return
     // conduits
     if (room.type === 'ladder' || room.type === 'drift') return; // nothing runs across the deck signs, or over the padding of the flying hall
     const COATS = [[.7, .7, .72]] /* cables, everywhere */; if (!planned(room) || flow.has('water')) COATS.push([1.5, .85, .55]); if (!planned(room) || flow.has('coolant')) COATS.push([.55, .85, .8]) // water and coolant only where the plan brings them
@@ -457,7 +455,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     for (const q of ch) flat(H - (isLadder && room.up ? .25 : 0), 0, ...q, corr || big ? STEEL : PANEL, corr || big ? [.8, .8, .8] : [.55, .55, .52], { ao: .85, rust: .75 })
     const fitted = lin && !corr && !big && !isLadder && !isLift; if (fitted) ceiling(g, new Rng(hash(room.seed, 113)), lin, W, D, H, T)
     // beams, ducts, broken ceiling panels
-    if (!isLadder && !bare) {
+    if (!isLadder) {
       if (!fitted) for (let x = 2; x < W; x += big ? 2 : 2) if (room.along !== 'z') g.set(STEEL, [.8, .78, .75], { rust: .85 }).slab(x - .06, H - (big ? .35 : .14), T, x + .06, H, D - T, .015)
       if (!fitted && room.along === 'z') for (let z = 2; z < D; z += 2) g.set(STEEL, [.8, .78, .75], { rust: .85 }).slab(T, H - .14, z - .06, W - T, H, z + .06, .015)
       const alongX = room.along ? room.along === 'x' : W >= D, L = alongX ? W : D, Q = alongX ? D : W, P = (s, y, t) => alongX ? [s, y, t] : [t, y, s]
@@ -475,7 +473,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     if (isLadder) { if (room.air) for (const s in sides) for (const h of sides[s]) if (h.kind === 'duct') inWall(s, () => { const q = g.solid; g.solid = false; collar(g, h.u, .012, h.w / 2, h.h, TUBE[+!!room.big].R - .005, TUBE[+!!room.big].y); g.solid = q }); buildLadder() } else if (room.type === 'station') buildStation(); else if (isLift) buildLift(); else if (BUILD[room.type]) {
       r.shuffle(slots); const free = side => (u, w, y) => !sides[side].some(h => Math.abs(h.u - u) < h.w / 2 + w && y < h.h + (h.port ? h.y0 : 0) + .25)
       BUILD[room.type]({ c, g, r, W, D, H, T, room, each: fn => slots.forEach((q, i) => stand(q, u => inWall(q[0], () => { g.push().move(u, 0, T); fn(u, i, q[0]); g.pop() }), i < 1 || room.giant)),
-        hull: room.open, innerSide: room.open === 'z0' ? 'z1' : 'z0', inner: free(room.open === 'z0' ? 'z1' : 'z0'), turn: fn => { g.push(); if (room.open === 'z0') g.move(W, 0, D).rotY(Math.PI); fn(); g.pop() }, walls: fn => { for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, len => fn(len, free(s))) } }); if (room.type !== 'core' && room.type !== 'upside' && (room.type !== 'quiet' && condName !== 'kept' || room.odd && room.type !== 'quiet')) { debris(); grow(room.type === 'arbor' ? .07 : room.giant ? .3 : room.odd ? .4 : 1) }
+        hull: room.open, innerSide: room.open === 'z0' ? 'z1' : 'z0', inner: free(room.open === 'z0' ? 'z1' : 'z0'), turn: fn => { g.push(); if (room.open === 'z0') g.move(W, 0, D).rotY(Math.PI); fn(); g.pop() }, walls: fn => { for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, len => fn(len, free(s))) } }); if (room.type !== 'upside' && (room.type !== 'quiet' && condName !== 'kept' || room.odd && room.type !== 'quiet')) { debris(); grow(room.type === 'arbor' ? .07 : room.giant ? .3 : room.odd ? .4 : 1) }
       if (!room.den) { kit(); if (room.must?.includes('floordrain') && !room.nest) grate() }
     } else furnish(); runLate()
     if (room.type === 'fanroom') for (const s in sides) for (const h of sides[s]) if (h.kind === 'fan') inWall(s, len => { fanFrame(c, h.u, T, h.w / 2, h.h); const e = h.w / 2 + .4, w = (h.w + .3) / 9; fanSwitch(c, h.u + (h.u + e + .25 < len ? e : -e), T, h.dead); const was = g.solid; g.solid = false; for (let i = 0; i < 9; i++) g.set(PANEL, i & 1 ? [.1, .1, .1] : [1.3, .9, .18], { rust: .4 }).slab(h.u - w * 4.5 + i * w, .002, T + .5, h.u - w * 3.5 + i * w, .008, T + .66, 0)
@@ -650,7 +648,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const gone = tears.slice(); { const ok = tears.filter(t => !plates.some(([o, l]) => Math.hypot(o[0] - t.p[0], o[2] - t.p[2]) < l + .1) && !uses.some(u => Math.hypot(u.p[0] - t.p[0], u.p[2] - t.p[2]) < 1.3)); tears.length = 0; tears.push(...ok) } // a welder does not climb about on the signs
   if (!isTram) guides({ c, g, room, T, sides, inWall, wet, cond: condName, live })
   if (!duct && !isTram) airways({ c, g, room, W, D, H, T, big, fitted: lin && !corr && !big, inWall, sides, wet, cond: condName, plates })
-  if (!duct && !isTram && room.type !== 'core' && room.type !== 'quiet') wallscreens({ nearFrame, c, g, room, W, D, T, inWall, wet, sides, cond: condName, tears: gone, uses, hung, maps: mapsAt, plates, slots })
+  if (!duct && !isTram && room.type !== 'quiet') wallscreens({ nearFrame, c, g, room, W, D, T, inWall, wet, sides, cond: condName, tears: gone, uses, hung, maps: mapsAt, plates, slots })
   { // now the ribs, but never through a sign, a board, a shelf or anything else that came to hang or stand there
     const N = [], skip = new Set([M.LEAF, M.FUR, M.WATER, M.BARK]), P = g.pos, I = g.idx; g.rng = new Rng(hash(room.seed, 245)); g.solid = true
     const B = ribs.map(([m, x]) => { g.push(); g.m = m; const b = g.aabb(x, 1.3, T + .035, .1, 2.1, .07); g.pop(); return b })

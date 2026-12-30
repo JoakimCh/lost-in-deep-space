@@ -39,8 +39,6 @@ All in `src/ship/` unless a path is given. The comment at the top of each file s
 | Rooms that do not belong | `odd.js`, `over.js`, `ingle.js`, `maker.js`, `clockmaker.js` | found behind hatches. Plan boards call them UNLISTED |
 | Small rooms without a free wall | `corner.js` | one thing in each corner, under .95 m wide |
 
-The white room (`core` in `odd.js`) is always kept, silent, and only reached by a crawl hatch. Two green lights in its column show his own deck and somebody else's. Never explain them.
-
 ## Walls, doors and passages
 
 | What | File | Good to know |

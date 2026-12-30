@@ -8,7 +8,7 @@ import { ROOMS } from './aboard.js'
 import { manifest } from './manifest.js'
 const NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
 const BLIND = new Set(['lift', 'stairs', 'ladder', 'duct', 'airwell', 'tram', 'station', 'airlock', 'reactor', 'service', 'suspension']) // shafts, tunnels, locks, and where people slept in the cold
-const SHUT = new Set(['closet', 'freezer', 'armory', 'brig', 'morgue', 'shaftroom', 'cryo', 'tank', 'core', 'washroom', 'shower', 'server']) // what the game builds without a view: stores of value, cold rooms, small wet ones
+const SHUT = new Set(['closet', 'freezer', 'armory', 'brig', 'morgue', 'shaftroom', 'cryo', 'tank', 'washroom', 'shower', 'server']) // what the game builds without a view: stores of value, cold rooms, small wet ones
 const SOME = new Set(['storage', 'utility', 'engine', 'valves']), HIGH = new Set(['garden', 'arbor', 'mess', 'library', 'gym']) // work rooms have fewer. Of the tall halls only those where people spend time
 const COMFORT = new Set(['lounge', 'library', 'hearth', 'chapel', 'mess', 'gym', 'school', 'garden', 'arbor', 'aquarium', 'diner']), WORK = new Set(['engineering', 'cargo', 'life'])
 const LIVED = new Set(['homes', 'social', 'command', 'care']) // stretches of corridor where people pass their time

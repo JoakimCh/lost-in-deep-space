@@ -39,7 +39,6 @@ export const FURNITURE = {
   modelroom: [{}, {}],
   clockroom: [{}, {}],
   quiet: [{}, {}],
-  core: [{}, {}],
   specimens: [{}, {}],
   upside: [{}, {}],
   phones: [{}, {}],

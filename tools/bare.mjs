@@ -3,7 +3,7 @@
 import { layout, doorsOf } from '../src/ship/layout.js'
 import { buildRoom } from '../src/ship/rooms.js'
 const Q=[[0, 25, 2], [0, 25, 3], [1, 25, 2], [0, 24, 2], [1, 24, 2], [0, 26, 2], [0, 23, 2], [1, 25, 6], [0, 24, 6], [-1, 26, 6], [0, 24, 4], [4,38,-7],[2,20,3],[-3,33,-4]]
-const T={}; for (const r of Q.flatMap(q=>layout(...q).rooms)) { if (r.h>2||['corridor','ladder','lift','duct','bridge','drift','tram','arbor','overlook','station','fanroom','core'].includes(r.type)) continue; const d=buildRoom(r),C=d.colliders,[W,,D]=d.size,nd=doorsOf(r)
+const T={}; for (const r of Q.flatMap(q=>layout(...q).rooms)) { if (r.h>2||['corridor','ladder','lift','duct','bridge','drift','tram','arbor','overlook','station','fanroom'].includes(r.type)) continue; const d=buildRoom(r),C=d.colliders,[W,,D]=d.size,nd=doorsOf(r)
   for (const s of ['x0','x1','z0','z1']) { const L=s[0]==='x'?D:W, busy=new Uint8Array(L*10); for(let i=0;i<C.length;i+=6){ if(C[i+4]<.4||C[i+1]>1.6)continue; const [a0,a1,b0,b1]=s[0]==='x'?[C[i],C[i+3],C[i+2],C[i+5]]:[C[i+2],C[i+5],C[i],C[i+3]]; const lim=s[0]==='x'?W:D; const lo=s[1]==='0'?.21:lim-.75, hi=s[1]==='0'?.75:lim-.21; if(a1>lo&&a0<hi&&!(b1-b0>L-.5)) for(let k=Math.max(0,Math.floor(b0*10));k<Math.min(L*10,b1*10);k++)busy[k]=1 }
     // doors
     for(const q of nd){ const ina=q.a[0]>=r.cx&&q.a[0]<r.cx+r.w&&q.a[2]>=r.cz&&q.a[2]<r.cz+r.d,me=ina?q.a:q.b,ot=ina?q.b:q.a; const side=ot[0]>me[0]?'x1':ot[0]<me[0]?'x0':ot[2]>me[2]?'z1':'z0'; if(side!==s||ot[1]!==me[1])continue; const m=s[0]==='x'?(me[2]-r.cz+.5)*4:(me[0]-r.cx+.5)*4; for(let k=Math.max(0,(m-.9)*10|0);k<Math.min(L*10,(m+.9)*10);k++)busy[k]=1 }

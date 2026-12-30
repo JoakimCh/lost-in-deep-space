@@ -27,7 +27,7 @@ Object.assign(PROPS, alone({
 // k: as for homes() in bots.js. Ducts and outlets, after everything else, above everybody's head
 // Where the long duct under the ceiling goes, if this room has one: { s, lo, hi } across the room. Asked before the pipes are laid, which keep clear of it.
 export function ductLane({ room, W, D, H, T, big, fitted }, r = new Rng(hash(room.seed, 142))) {
-  if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'core', 'upside', 'drift', 'station', 'duct', 'tram'].includes(room.type)) return null
+  if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'upside', 'drift', 'station', 'duct', 'tram'].includes(room.type)) return null
   return planned(room) ? null : { r, ins: airInto(room) } // pipes.js draws it, from the plan. Halls and the like only get their outlets here, where the plan brings air in
   const corr = room.type === 'corridor', X = room.along ? room.along === 'x' : W >= D, Q = X ? D : W, w = corr ? .36 : .46; if (r.f() >= (corr ? .42 : fitted || big ? 0 : .5)) return { r }
   const s = r.f() < .5 ? 1 : 0, a = s ? Q - T - .5 - w : T + .5, lo = X ? a : Q - a - w; return { r, s, w, lo, hi: lo + w }
