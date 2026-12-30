@@ -1,9 +1,10 @@
 // All the glass that is not in a window frame (that is panes.js). Three sorts. Lids of the pods: a crack first, then gone, with teeth left in the rim. The fish tanks: a crack,
-// then everything in them is on the floor. And glass that only takes a star: mirrors, columns, what is set in the hull, which is thicker than anything he can carry.
-// Small glassware is in parts.js. What he broke is in save.glass under the room and the number of the piece; stars last as long as the game runs.
+// then a jet from every bullet hole until the water is down to the lowest one, and with one hole too many everything in them is on the floor. And glass that only takes a star: mirrors, columns, what is set in the hull, which is thicker than anything he can carry.
+// Small glassware is in parts.js. What he broke is in save.glass under the room and the number of the piece (a leaking tank: 'w:' and the room); stars last as long as the game runs.
 import * as THREE from 'three/webgpu'
 import { glassMat } from '../render/glass.js'
 import { M } from '../ship/geo.js'
+import { Y0, Y1 } from '../ship/aqua.js'
 import { Rng, hash } from '../ship/core.js'
 import { toGeometry } from './world.js'
 import { touch } from './crawl.js'
@@ -33,8 +34,8 @@ export class Shards {
   get S() { return this.g.save.glass ||= {} }
   get thin() { return this.R.t.low > 1 ? .007 : this.R.t.low ? .0034 : .002 }
   lids(d) { return d.lids ||= d.turns.filter(t => t.v === 'glass').map((t, i) => ({ t, d, i, key: d.id + ':c' + i })) }
-  load(d) { for (const k in this.S) if (k.startsWith('c:' + d.id + ':')) for (const q of this.S[k]) this.w.soon(d, () => this.w.rooms.get(d.id) === d && this.scratch(d, q)); for (const q of this.lids(d)) if (this.S[q.key]) this.w.soon(d, () => this.shape(q)); for (const s of this.stars) if (s.id === d.id) this.w.group.add(s.m) }
-  unload(d) { for (const m of d.scratches || []) { this.w.group.remove(m); m.geometry.dispose() } for (const q of d.lids || []) if (q.m) { this.w.group.remove(q.m); q.m.geometry.dispose() } for (const s of this.stars) if (s.id === d.id) this.w.group.remove(s.m) }
+  load(d) { for (const k in this.S) if (k.startsWith('c:' + d.id + ':')) for (const q of this.S[k]) this.w.soon(d, () => this.w.rooms.get(d.id) === d && this.scratch(d, q)); this.tap(d); for (const q of this.lids(d)) if (this.S[q.key]) this.w.soon(d, () => this.shape(q)); for (const s of this.stars) if (s.id === d.id) this.w.group.add(s.m) }
+  unload(d) { d.leak = null; for (const m of d.scratches || []) { this.w.group.remove(m); m.geometry.dispose() } for (const q of d.lids || []) if (q.m) { this.w.group.remove(q.m); q.m.geometry.dispose() } for (const s of this.stars) if (s.id === d.id) this.w.group.remove(s.m) }
   // the lid as it was made, in the room's own coordinates
   whole(q) {
     if (q.g) return q.g; const G = q.t.mesh.geometry, A = G.attributes, e = new THREE.Vector3(), n = A.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { e.fromBufferAttribute(A.position, i); P.set([e.x + q.t.p[0], e.y + q.t.p[1], e.z + q.t.p[2]], i * 3); e.fromBufferAttribute(A.normal, i).normalize(); N.set([e.x, e.y, e.z], i * 3) }
@@ -74,9 +75,23 @@ export class Shards {
   // Everything else that is glass. h: what Impacts.find found, or nothing at all (then it is a pane in the hull, which has only the dark behind it)
   other(h, v, bar) {
     const g = this.g, A = g.audio, d = h.d; if (!d) return null; if (h.l === M.SCREEN) return this.screen(h, v, bar); const ex = h.l === M.WATER ? h.g.attributes.mat.array[h.i * 4 + 3] : 0
-    if (ex >= 132 && ex < 252) { const k = 'x:' + d.id; if ((d.tank = (d.tank || 0) + 1) < 2) { this.mark(h, .5, bar); A.clang(h.p, 2.4, .7); g.parts.burst('glass', d, h.p, h.n, 3, .04); return { loud: 14 } }
-      this.S[k] = [2]; this.trim(); A.shatter(h.p); A.noise(h.p, .8, 2.6, 420, .6, 'lowpass', .8, .05, 160); A.noise(h.p, .4, 1.8, 1900, .5, 'bandpass', .6, .1, 700); for (let i = 0; i < 6; i++) { g.parts.burst('drop', d, at(h.p, h.n, .05 + i * .06), at(h.n.map(x => x * 2), [0, 1, 0], .4), 9, .5); g.parts.burst('glass', d, h.p, h.n, 5, .5) } g.uproar = 1; g.shake = Math.max(g.shake, .25); for (const s of this.stars) if (s.id === d.id && s.tank) this.w.group.remove(s.m); this.stars = this.stars.filter(s => !(s.id === d.id && s.tank)); d.stale = true; g.tally('panes'); g.ui.say('It comes out all at once, over your boots and away under the furniture. Then the small sounds, and then none.', 9); return { loud: 24 } }
+    if (ex >= 132 && ex < 252) { const k = 'x:' + d.id; if (this.S[k]) return null; const w = this.S['w:' + d.id] ||= this.fill(h, ex - 132); if ((w.hits += bar ? 2 : 1) < 4) { this.pierce(h, w, bar); A.clang(h.p, 2.4, .7); g.parts.burst('glass', d, h.p, h.n, 3, .04); return { loud: 14 } }
+      const full = w.level > .25; this.S[k] = [2]; delete this.S['w:' + d.id]; delete this.S['c:' + d.id + ':tank']; if (d.leak) d.leak.gone = 1; d.leak = null; for (const m of d.scratches || []) if (m.tank) m.visible = false; d.scratches = d.scratches?.filter(m => !m.tank || (this.w.group.remove(m), m.geometry.dispose(), false)); this.trim(); A.shatter(h.p); if (full) { A.noise(h.p, .8, 2.6, 420, .6, 'lowpass', .8, .05, 160); A.noise(h.p, .4, 1.8, 1900, .5, 'bandpass', .6, .1, 700) } for (let i = 0; i < 6; i++) { if (full) g.parts.burst('drop', d, at(h.p, h.n, .05 + i * .06), at(h.n.map(x => x * 2), [0, 1, 0], .4), 9, .5); g.parts.burst('glass', d, h.p, h.n, 5, .5) } g.uproar = 1; g.shake = Math.max(g.shake, .25); d.stale = true; g.tally('panes'); g.ui.say(full ? 'It comes out all at once, over your boots and away under the furniture. Then the small sounds, and then none.' : 'There was only the glass left to break.', 9); return { loud: 24 } }
     this.mark(h, bar ? .26 : .2, bar); A.clang(h.p, 3.6, .9); g.parts.burst('glass', d, h.p, h.n, 3, .03); return { loud: 13 }
+  }
+  // A tank as it was before the first hit: where its middle is, how big, how full. The uv of its glass counts metres from the middle, plus ten
+  fill(h, k) { const U = h.g.attributes.uv.array, P = h.g.attributes.position.array, i = h.i, sw = k >= 60, q = k % 60, a = .5 + q % 12 * .25, b = .3 + (q / 12 | 0) * .2; return { hits: 0, level: 1, c: [P[i * 3] - U[i * 2] + 10, P[i * 3 + 2] - U[i * 2 + 1] + 10].map(v => +v.toFixed(3)), area: +(4 * a * b).toFixed(2), sw, holes: [] } }
+  pierce(h, w, bar) {
+    const d = h.d, p = h.p.map((x, i) => +(x - d.org[i]).toFixed(3)), n = h.n.map(x => +x.toFixed(3)), q = [...p, ...n, Math.random() * 1e6 | 0, bar ? .5 : .16, bar ? 1 : 0, M.WATER]; (this.S['c:' + d.id + ':tank'] ||= []).push(q); if (!bar) w.holes.push([p, n]); this.trim(); this.scratch(d, q); this.tap(d, bar ? 0 : 1); d.leak.slosh = Math.min(1, d.leak.slosh + (bar ? .8 : .4)); d.leak.fear = 1
+    if (!bar && p[1] < d.leak.top - d.org[1]) this.g.react.once('leak', 'It will run until it is down to the hole.')
+  }
+  tap(d, last) { // opens the holes of a tank: all of them when the room is loaded, or only the last one
+    const w = this.S['w:' + d.id]; if (!w) return; const L = d.leak ||= { w, d, c: [w.c[0] + d.org[0], w.c[1] + d.org[2]], low: d.org[1] + Y0, slosh: 0, fear: 0, fish: this.R.time, top: 0 }; L.top = L.low + w.level * (Y1 - Y0); if (last === 0) return
+    for (const [p, n] of last ? w.holes.slice(-1) : w.holes) { const v = p.map((x, i) => x + d.org[i]); if (v[1] < L.top - .01) this.g.react.runs.push({ d, i: -1, o: { k: 'water' }, of: L, p: at(v, n, .006), n, y: v[1], top: L.top, t: 0, c: 0 }) }
+  }
+  leaks(dt) { // the water sinks, the fish go down with it and stop
+    const T = []; for (const d of this.w.rooms.values()) { const L = d.leak; if (!L) continue; const w = L.w, H = Y1 - Y0; let flow = 0; for (const [p] of w.holes) flow += Math.sqrt(19.6 * Math.max(0, L.top - d.org[1] - p[1])); w.level = Math.max(.02, w.level - flow * .0032 * dt / Math.min(1.6, w.area) / H); L.top = L.low + w.level * H
+      L.slosh = Math.max(flow > .3 ? .1 : 0, L.slosh * Math.exp(-dt * .9)); L.fear *= Math.exp(-dt * .7); L.fish += dt * (1 + 4 * L.fear) * Math.min(1, Math.max(0, (w.level - .06) / .12)); if (d.mesh.visible) T.push(L) } this.R.env.tanks = T
   }
   // Computers and wall screens. The first bullet leaves a hole, one time in three it cracks at once; the next one cracks it all over. The bar only ever cracks it.
   // save.glass['c:' + room + place] = the marks on it: [x, y, z, normal, seed, how far the cracks run, 1 = the bar]
@@ -85,14 +100,14 @@ export class Shards {
     const L = this.S['c:' + d.id + ':' + c.map(x => x.toFixed(2))] ||= [], was = L.some(q => q[7]), R = was ? bar ? .12 : 0 : bar || L.length || Math.random() < .35 ? .5 : 0; if (L.length < 8) { const q = [...p.map(x => +x.toFixed(3)), ...h.n.map(x => +x.toFixed(3)), Math.random() * 1e6 | 0, R, bar ? 1 : 0]; L.push(q); if (!h.on) this.scratch(d, q, h.l) } this.trim()
     g.audio.clang(h.p, R ? 3.1 : 3.8, .8); if (R > .2) g.audio.noise(h.p, .4, .1, 4200, .7, 'highpass', .5, .001); g.parts.burst('glass', d, h.p, h.n, R > .2 ? 6 : 3, .03); return { loud: 13 }
   }
-  scratch(d, q, l = M.SCREEN) {
+  scratch(d, q, l = q[9] ?? M.SCREEN) {
     const S = new Sheet(), p = q.slice(0, 3), n = q.slice(3, 6), r = new Rng(q[6]); if (!q[8]) hole(S, p, n, r, this.thin); if (q[7]) star(S, at(p, n, .002), n, r, q[7], this.thin, (o, m) => { const t = touch(d, at(o, m, .05), m.map(x => -x), .1, true); return t && t[2] === l && dot(t[1], m) > .4 ? [at(at(o, m, .05), m, -t[0] + .002), t[1]] : null }, true)
-    if (!S.i.length) return; const m = S.mesh(this.R); (d.scratches ||= []).push(m); this.w.group.add(m); this.set(m, d)
+    if (!S.i.length) return; const m = S.mesh(this.R); m.tank = q[9] === M.WATER; (d.scratches ||= []).push(m); this.w.group.add(m); this.set(m, d)
   }
   hull(p, n, d) { const h = { p, n, d, l: 0, flat: 1 }; this.mark(h, .3); this.g.audio.clang(p, 1.4, .8); if (!this.g.save.felt.hullpane) { this.g.save.felt.hullpane = 1; this.g.ui.say('A star the size of a hand, in the first of seven layers. Whoever built this had thought about somebody like you.', 8) } return { loud: 15 } }
   mark(h, R, bar) {
     const d = h.d, S = new Sheet(), p = h.p.map((x, i) => x - d.org[i]), r = new Rng(Math.random() * 1e9 | 0); star(S, at(p, h.n, .002), h.n, r, R, this.thin, (q, n) => { if (h.flat) return [q, n]; const t = touch(d, at(q, n, .05), n.map(x => -x), .1, true); return t && (t[2] === h.l) && dot(t[1], n) > .4 ? [at(at(q, n, .05), n, -t[0] + .002), t[1]] : null }, bar)
-    const s = { id: d.id, m: S.mesh(this.R), tank: h.l === M.WATER }; if (this.stars.length > 30) this.w.group.remove(this.stars.shift().m); this.stars.push(s); this.w.group.add(s.m); this.set(s.m, d)
+    const s = { id: d.id, m: S.mesh(this.R) }; if (this.stars.length > 30) this.w.group.remove(this.stars.shift().m); this.stars.push(s); this.w.group.add(s.m); this.set(s.m, d)
   }
-  update() { for (const d of this.w.rooms.values()) if (d.scratches) for (const m of d.scratches) this.set(m, d); for (const s of this.stars) { const d = this.w.rooms.get(s.id); if (d) this.set(s.m, d) } for (const id of this.w.visible) for (const q of this.w.rooms.get(id)?.lids || []) if (q.m) this.set(q.m, q.d); for (const d of this.w.rooms.values()) if (d.lids && !d.mesh.visible) for (const q of d.lids) if (q.m) q.m.visible = false }
+  update(dt) { this.leaks(dt); for (const d of this.w.rooms.values()) if (d.scratches) for (const m of d.scratches) this.set(m, d); for (const s of this.stars) { const d = this.w.rooms.get(s.id); if (d) this.set(s.m, d) } for (const id of this.w.visible) for (const q of this.w.rooms.get(id)?.lids || []) if (q.m) this.set(q.m, q.d); for (const d of this.w.rooms.values()) if (d.lids && !d.mesh.visible) for (const q of d.lids) if (q.m) q.m.visible = false }
 }

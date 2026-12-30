@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [312, 'Aquariums leak', 'A bullet hole in an aquarium lets out a jet, and the water sinks until it is down to the lowest hole. The fish flee, and go down with it. The fourth hole, or a second blow with the crowbar, breaks it'],
   [311, 'The new ship: map, lifts and walkways', 'Still behind ?ship=new. The map shows the ship as planned, with colours by district. The lifts run, unless they are stuck. The engine rooms, reactor, cryo halls and gardens have walkways all the way round'],
   [310, 'Ladders are climbed by hand', 'Look at one and press the use key or button, then walk forward to climb and back to turn round. You can walk past a ladder now without falling into its hole, and there is a railing round it'],
   [310, 'A first look at the new ship', 'Not finished: no lifts, tram or map yet. Put ?ship=new after the game’s address to walk about in it. It has its own save'],

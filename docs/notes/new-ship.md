@@ -68,7 +68,7 @@ Seen on 30 December 2026, in its build 41. Worth taking over, best first:
 - **Corridors that show where one is:** dark plates by the engines, concrete by the holds, white tiles by the wards, cream walls and floorboards among the homes. The door frame wears the colour of what lies behind it.
 - **Boards over the corridor with distances** (CRYO HALL 72 M), painted strips on the floor to the sickbay and the labs, and the name and place code over every door.
 - **The robot bay:** a row of charging docks, shelves of spare parts, and an arm on a rail under the ceiling that welds the robot on the stand. The same rail over an operating table is a surgeon.
-- **An aquarium that leaks:** a jet from each hole, stronger the deeper it sits, until the water stands at the lowest hole.
+- **An aquarium that leaks:** a jet from each hole, stronger the deeper it sits, until the water stands at the lowest hole. **Done** (`leaks` in `src/game/shards.js`, `aqua` in `lib.js`).
 - **Lifts whose car really moves** through a shaft one can look into. The tram one can walk behind.
 - **Kiosks in the great hall**, each with its own goods and one lamp over the counter.
 - **Name plates beside the cabins**, with the family's name and first names.

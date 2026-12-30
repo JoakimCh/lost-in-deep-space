@@ -115,9 +115,9 @@ export class React {
   }
   update(dt) {
     if (this.clouds.length) this.fog(dt)
-    if (this.jets.length || this.lamps.length) this.burn(dt); const g = this.g, P = g.pl.p; if (!this.runs.length) return; this.runs = this.runs.filter(q => this.w.rooms.get(q.d.id) === q.d && q.top > q.y + .004); this.tick -= dt; const now = this.tick < 0; if (now) this.tick = .02
+    if (this.jets.length || this.lamps.length) this.burn(dt); const g = this.g, P = g.pl.p; if (!this.runs.length) return; this.runs = this.runs.filter(q => this.w.rooms.get(q.d.id) === q.d && !q.of?.gone && (q.of?.top ?? q.top) > q.y + .004); this.tick -= dt; const now = this.tick < 0; if (now) this.tick = .02
     for (const q of this.runs) {
-      const wet = q.o.k === 'water', head = q.top - q.y, sp = wet ? Math.sqrt(19.6 * head) * .75 : .35; q.top -= dt * (wet ? .012 + .03 * Math.sqrt(head) : .02); if ((q.t -= dt) < 0) { q.t = 1; this.low(q.d, q.i, q.top) }
+      const wet = q.o.k === 'water', head = q.top - q.y, sp = wet ? Math.sqrt(19.6 * head) * .75 : .35; if (q.of) q.top = q.of.top; else q.top -= dt * (wet ? .012 + .03 * Math.sqrt(head) : .02); if (!q.of && (q.t -= dt) < 0) { q.t = 1; this.low(q.d, q.i, q.top) }
       if (!now || Math.hypot(P[0] - q.p[0], P[2] - q.p[2]) > 16) continue; const h = g.parts.h[wet ? 'drop' : 'grain']; q.floor ??= this.under(at(q.p, q.n, .12), q.d)
       const fall = Math.sqrt(Math.max(.02, q.p[1] - q.floor) / 4.9); g.impacts.run([...q.p], [q.n[0] * sp + r() * .02, .03, q.n[2] * sp + r() * .02], fall, wet ? [.62, .72, .76] : [1.05, .8, .42], (wet ? .009 : .008) * (.6 + Math.min(.6, head * 2)), wet ? .62 : .9)
       if (q.c % 2 === 0) for (let i = 0; i < 1; i++) { if (h.list.length >= h.max) h.list.shift(); h.list.push({ d: q.d, p: at(q.p, q.n, i * .012), u: [q.n[0] * sp + r() * .05, .05 + r() * .04, q.n[2] * sp + r() * .05], yaw: r() * 3, ph: 0, w: r() * 4, v: 0, id: 0, s: wet ? .8 + Math.random() * .8 : .8 + Math.random() * .5, t: wet ? .1 + Math.sqrt(Math.max(.02, q.p[1] - q.floor) / 4.9) : 60, floor: q.floor }) }
