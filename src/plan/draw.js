@@ -4,7 +4,7 @@ import { ROOMS, ZONES } from './aboard.js'
 import { CELL as C, OUT, VOID } from './planner.js'
 import { DEEP, SLIM, LANE, NEXT } from './crawl.js'
 
-export const INK = { way: '#5b6f69', wall: '#17120e', window: '#8fd3ea', pane: '#b9d8c4', fire: '#e2382a', door: '#f3ede2', bulkhead: '#f08347', hatch: '#e86aa6', gallery: '#7fe0f5', climb: '#f3ede2', broken: '#ff5a3c', crawl: '#e0803f', across: 'rgba(224,128,63,.55)', robot: '#4fb3e0', crew: '#ffffff', bay: '#8ff0a4', kiosk: '#f2c53d', air: '#cfe3dc', loft: 'rgba(207,227,220,.8)', fan: '#f2c53d', vent: '#e86aa6', duct: '#cfe3dc' }
+export const INK = { way: '#5b6f69', wall: '#17120e', window: '#8fd3ea', pane: '#b9d8c4', fire: '#e2382a', sprinkler: '#a9c4d6', door: '#f3ede2', bulkhead: '#f08347', hatch: '#e86aa6', gallery: '#7fe0f5', climb: '#f3ede2', broken: '#ff5a3c', crawl: '#e0803f', across: 'rgba(224,128,63,.55)', robot: '#4fb3e0', crew: '#ffffff', bay: '#8ff0a4', kiosk: '#f2c53d', air: '#cfe3dc', loft: 'rgba(207,227,220,.8)', fan: '#f2c53d', vent: '#e86aa6', duct: '#cfe3dc' }
 const WAYS = new Set(['corridor', 'atrium', 'station', 'tram']), AIR = new Set(['duct', 'airwell'])
 export const roomColour = r => WAYS.has(r.type) ? INK.way : AIR.has(r.type) ? INK.air : ZONES[r.zone].colour
 const tables = new WeakMap(), doorsOf = P => { let t = tables.get(P); if (!t) tables.set(P, t = new Map([...P.panes.map(q => [q, 'pane']), ...P.doors.map(q => [q, q.kind])].map(([q, kind]) => [P.at(q.x, q.z, q.deck) * 2 + q.axis, kind])) /* doors, and the windows between a room and a corridor */); return t }
@@ -59,9 +59,9 @@ export function paintLofts(g, P, deck) {
   for (const q of grilles) if (q.deck === deck) mark((q.x + .5) * C, (q.z + .5) * C, .6, q.state === 'screwed' ? INK.broken : INK.vent)
 }
 export const nameOf = r => r.kind || ROOMS[r.type].name
-// What hangs in the corridors against fire: a square for a hose, a dot for an extinguisher, and a small cross for every sprinkler
+// What hangs in the corridors against fire: a square for a hose, a triangle for an extinguisher. A drop in the corner of every room that has sprinklers: where they hang is the room's own affair
 export function paintSafety(g, P, deck) {
-  g.fillStyle = INK.fire; g.strokeStyle = INK.fire; g.lineWidth = .18
-  for (const s of P.safety) if (s.deck === deck) { const [u, v] = NEXT[s.side], X = (s.x + .5 + u * .36) * C, Z = (s.z + .5 + v * .36) * C; if (s.kind === 'hose') g.fillRect(X - .6, Z - .6, 1.2, 1.2); else { g.beginPath(); g.arc(X, Z, .42, 0, 7); g.fill() } }
-  g.beginPath(); for (const r of P.rooms) if (r.deck === deck && r.asks.sprinkler) for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) { const X = (x + .5) * C, Z = (z + .5) * C; g.moveTo(X - .3, Z); g.lineTo(X + .3, Z); g.moveTo(X, Z - .3); g.lineTo(X, Z + .3) } g.stroke()
+  g.fillStyle = INK.fire; g.strokeStyle = INK.sprinkler; g.lineWidth = .16
+  for (const s of P.safety) if (s.deck === deck) { const [u, v] = NEXT[s.side], X = (s.x + .5 + u * .36) * C, Z = (s.z + .5 + v * .36) * C; if (s.kind === 'hose') g.fillRect(X - .6, Z - .6, 1.2, 1.2); else { g.beginPath(); g.moveTo(X, Z - .75); g.lineTo(X + .65, Z + .5); g.lineTo(X - .65, Z + .5); g.fill() } }
+  for (const r of P.rooms) if (r.deck === deck && r.asks.sprinkler) { const X = (r.x + r.w) * C - .95, Z = r.z * C + .95; g.beginPath(); g.moveTo(X, Z - .5); g.quadraticCurveTo(X + .7, Z + .5, X, Z + .5); g.quadraticCurveTo(X - .7, Z + .5, X, Z - .5); g.stroke() }
 }

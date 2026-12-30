@@ -13,13 +13,13 @@ const BY = { // chances by kind of room; metal: as the yard left it
   pad: { moulded: 1 }, upside: { papered: 1 }, mall: { tiled: 2, slats: 1, metal: 1 }, workshop: { boards: 1, metal: 4 }
 }, STREET = { habitat: { papered: 2, boards: 2, moulded: 1.4, metal: 2.4 }, command: { moulded: 3, slats: 2, metal: 2 }, science: { moulded: 4, metal: 2 }, medical: { moulded: 4, tiled: 1, metal: 1 }, farm: { boards: 4, metal: 3 } }
 
-// The planned ship: a corridor tells which part of the ship one is in. Plated: dark steel bolted on in sheets, where the engines are. Poured: concrete, with the marks of its boards, where the cargo went.
+// The planned ship: the lining of a corridor stands in the plan (src/plan/streets.js), and these are for ships without one. A corridor tells which part of the ship one is in. Plated: dark steel bolted on in sheets, where the engines are. Poured: concrete, with the marks of its boards, where the cargo went.
 const WAYS = { habitat: { papered: 3, boards: 2 }, command: { moulded: 3, slats: 2 }, medical: { tiled: 4, moulded: 1 }, farm: { boards: 3, moulded: 1 }, engineering: { plated: 1 }, cargo: { poured: 1 } }
 
 const RANK = [{ metal: 5, moulded: 1 }, { metal: 2, moulded: 3, boards: 2 }, { papered: 4, boards: 3 }, { panelled: 4, slats: 2, papered: 2 }] // cabins by how well people lived there (comfort in src/plan/aboard.js): bunkroom, crew, family, officer
 export function liningOf(room, sx, sz, district, col) { // null: bare metal
-  const corr = room.type === 'corridor', W = corr ? (WIDE ? WAYS : STREET)[district] : room.type === 'quarters' && room.comfort !== undefined ? RANK[Math.min(3, room.comfort)] : BY[room.type]; if (!W || room.den) return null
-  const r = new Rng(hash(corr ? hash(sx, room.cy, sz, 41) : room.seed, 111)), kind = r.weighted(W); if (kind === 'metal') return null
+  const corr = room.type === 'corridor', W = corr ? room.street ? { [room.street.lining]: 1 } : (WIDE ? WAYS : STREET)[district] : room.type === 'quarters' && room.comfort !== undefined ? RANK[Math.min(3, room.comfort)] : BY[room.type]; if (!W || room.den) return null
+  const r = new Rng(hash(corr ? room.street ? hash(room.street.id, 41) : hash(sx, room.cy, sz, 41) : room.seed, 111)), kind = r.weighted(W); if (kind === 'metal') return null
   const [paper, pat] = r.pick(ROLL), wood = r.pick(OAK), wash = r.pick(WASH), tile = r.pick([[.4, .62, .58], [1.05, .95, .7], [.75, .35, .24], [.45, .55, .7], [.95, .97, .95]]), line = corr ? col.map(v => .15 + v * 1.9) : null
   const tint = { papered: paper, boards: wash.map((v, i) => v * [.47, .34, .25][i]), panelled: wood.map((v, i) => v * [.47, .34, .25][i]), slats: wood.map((v, i) => v * [.42, .3, .22][i]), moulded: [1.15, 1.15, 1.1], tiled: [1, .97, .85], plated: [.4, .43, .46], poured: [.62, .6, .56] }[kind]
   const floor = kind === 'papered' ? r.pick([[CARPET, r.pick([[.8, .3, .22], [.42, .52, .4], [.8, .62, .36], [.4, .44, .6]])], [TIMBER, wood]]) : kind === 'panelled' || kind === 'slats' ? r.pick([[TIMBER, wood], [CARPET, [.5, .42, .36]]]) : kind === 'boards' ? [TIMBER, OAK[0]] : room.type === 'station' ? [TILE, TILES[room.seed % 4][0]] : null

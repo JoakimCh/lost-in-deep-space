@@ -109,8 +109,8 @@ export const MIDDLE = {
     k.c.balls.push({ k: 'leather', p: g.pt([r.r(-.5, 1), .05, r.r(-.6, .6)]), s: r.f() * 30 })
   },
   lab(k, A) { const { c, r } = k, a = Math.min(A, 2.6); island(c, a); c.surf([r.r(-.8, .2), .9, .5]); c.surf([r.r(-.8, .2), .9, -.5]); pendant(k, -a * .4, 0, 2.05, [.85, .95, 1], 1.8) },
-  medbay(k, A) { // an operating table in some of the smaller ones, a row of beds in the others
-    return A < 2.5 && k.r.chance(.45) ? surgery(k) : ward(k, A)
+  medbay(k, A) { // an operating table where the plan has a surgery, a row of beds in the others
+    const roll = k.r.chance(.45); return k.sort === 'surgery' || A < 2.5 && !k.sort && roll ? surgery(k) : ward(k, A)
   },
   hydro(k, A, B) { // the potting bench: three boxes under a lamp, and everything one needs to begin again
     const { c, g, r, H } = k, a = .95; if (A > 3) { farm(k, -A + 2.95, A, B); g.push().move(-A + .95, 0, 0).rotY(Math.PI / 2); this.hydro(k, 0, 0); g.pop(); return } const on = c.lampState(.9); g.set(TIMBER, [1.4, 1.15, .85], { rust: 0, grow: .3 }); for (let i = 0; i < 4; i++) g.slab(-a, .8, -.36 + i * .182, a, .835, -.186 + i * .182, .006); g.slab(-a + .1, .22, -.28, a - .1, .245, .28, .006); legs(g, a - .07, .3, .8, [.85, .95, .85]); g.hit(0, .42, 0, a * 2, .84, .74); g.solid = false

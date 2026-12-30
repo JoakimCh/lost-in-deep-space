@@ -3,9 +3,10 @@
 // A cell is one 4 x 4 m square of one deck. x runs from the stern (0) to the bow, z across the ship, deck from the lowest up.
 // In order: hull, corridors, shafts, districts, rooms, doors, lines, damp, condition. The rooms themselves are listed in aboard.js.
 // It follows the planner of the owner's project procedural-webgpu-voxel-engine (js/ship.js there).
-import { manifest } from './manifest.js'
+import { rulesFor, mustSprinkle } from './rules.js'
 import { safetyOf } from './safety.js'
-import { windowsOf, panesOf } from './windows.js'
+import { wallsOf, sketch, allow, wayWindows } from './sketch.js'
+import { streetsOf } from './streets.js'
 import { ROOMS, ZONES, FEATURES, SOURCES } from './aboard.js'
 import { wire, wearOut } from './power.js'
 import { serviceWalls, crawlways } from './crawl.js'
@@ -317,8 +318,9 @@ export function planShip(options) {
     }
     return { dist, back }
   }
-  const asks = random(o.seed + 818); for (const r of rooms) r.asks = manifest(r, asks)
-  const safety = safetyOf({ rooms, doors, L, W, D, at, get, service, dice: random(o.seed + 819) })
+  // ---- the rooms are asked. First the planner hangs up what the regulations want in the corridors; then every room sketches itself, knowing its walls, and says what it needs and where it wants windows
+  const safety = safetyOf({ rooms, doors, L, W, D, at, get, service, dice: random(o.seed + 819) }), early = { L, W, D, rooms, doors, safety, service, cross, at, get }
+  for (const r of rooms) if (r.type === 'corridor') r.asks = { lines: [], must: [], sprinkler: false }; else { r.asks = sketch(r, wallsOf(early, r, OUT), random(o.seed * 7919 + r.id), mustSprinkle(r)); r.asks.must = rulesFor(r) }
   const lines = {}, ends = [], power = wire({ rooms, W, at, get, districts, spread }); lines.power = power.edges
   for (const line of Object.keys(SOURCES)) {
     if (line === 'power') continue
@@ -326,7 +328,7 @@ export function planShip(options) {
     for (const r of rooms) {
       if (r.shaft !== undefined || r.type === SOURCES[line] || !r.asks.lines.includes(line)) continue
       let b = -1; for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) { const a = at(x, z, r.deck); if (b < 0 || dist[a] < dist[b]) b = a }
-      if (dist[b] > 1e8) continue; ends.push({ line, room: r.id, cell: b }); while (back[b] >= 0) { load.set(b, (load.get(b) || 0) + 1); b = back[b] }
+      if (dist[b] > 1e8) continue; ends.push({ line, room: r.id, cell: b, from: back[b] }); while (back[b] >= 0) { load.set(b, (load.get(b) || 0) + 1); b = back[b] }
     }
     if (line === 'fire') for (const h of safety) { let b = h.cell; if (h.kind !== 'hose' || dist[b] > 1e8) continue; ends.push({ line, room: cell[b], cell: b, hose: 1 }); while (back[b] >= 0) { load.set(b, (load.get(b) || 0) + 1); b = back[b] } }
     lines[line] = [...load].map(([a, n]) => ({ a, b: back[a], n })) // n: how many rooms it serves
@@ -368,5 +370,5 @@ export function planShip(options) {
     if (s.type === 'lift') s.car = s.stuck ? s.from + Math.floor(luck() * (s.to - s.from)) + .35 + .3 * luck() : s.from + Math.floor(luck() * (s.to - s.from + 1)) // where it stands, in decks: a stuck one hangs in between
   }
   P.climbable = climb(); if (P.climbable < rooms.length) { for (const s of shafts) s.blocked = []; P.climbable = climb() }
-  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.windows = windowsOf(P, random(o.seed + 817), OUT); P.panes = panesOf(P, random(o.seed + 820)); P.reached = walk().size; return P
+  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.doorAt = early.doorAt; P.hungAt = early.hungAt; P.streets = streetsOf(P, random(o.seed + 820)); P.windows = [...rooms.flatMap(r => r.asks.windows || []), ...wayWindows(P, OUT)]; P.panes = allow(P, rooms.flatMap(r => r.asks.panes || [])); delete P.doorAt; delete P.hungAt; for (const r of rooms) { delete r.asks.windows; delete r.asks.panes } P.reached = walk().size; return P
 }

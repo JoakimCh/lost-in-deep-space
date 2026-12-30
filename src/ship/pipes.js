@@ -97,11 +97,11 @@ function head(g, x, y, z, rose = false) {
 }
 // The way from where a line enters the room to everything in it that asked for one: along the ceiling to that wall, along the wall, and down beside the thing.
 // taps: { need, wall (0 to 3), at: metres along the wall, lo, hi: how far the thing reaches, deep: false if it only wants to be met at the ceiling }. Runs after the room is furnished
-export function branches({ c, g, room, W, D, H, T, sides, lamps, fitted }, taps) {
+export function branches({ c, g, room, W, D, H, T, sides, lamps, fitted, kept = [] }, taps) { // kept: pieces of wall that must stay clear: { wall, lo, hi }
   if (!planned(room)) return; const r = new Rng(hash(room.seed, 412)), was = [g.rng, g.solid, c.r], lift = H - LOW; g.rng = c.r = r; g.solid = false
   const ends = sys => { const out = []; for (let i = 0; i < room.w; i++) for (let j = 0; j < room.d; j++) { const q = linesAt(room.cx + i, room.cz + j, room.cy)?.[sys]; if (q) out.push([i * CELL + LANE[sys], j * CELL + LANE[sys], q.side.filter(Boolean).length, Math.max(...q.side)]) } return out.sort((a, b) => a[2] - b[2])[0] }
   const lit = (x, z) => lamps.some(l => l[1] > H - .8 && Math.abs(l[0] - x) < .75 && Math.abs(l[2] - z) < .75), size = [W, D]
-  const clear = (wall, v) => { const s = ['x0', 'x1', 'z0', 'z1'][wall], len = wall < 2 ? D : W; return v > T + .04 && v < len - T - .04 && !sides[s].some(h => Math.abs((s === 'z0' || s === 'x1' ? h.u : len - h.u) - v) < h.w / 2 + .12) && !taps.some(t => t.wall === wall && v > t.lo - .03 && v < t.hi + .03) }
+  const clear = (wall, v) => { const s = ['x0', 'x1', 'z0', 'z1'][wall], len = wall < 2 ? D : W; return v > T + .04 && v < len - T - .04 && !sides[s].some(h => Math.abs((s === 'z0' || s === 'x1' ? h.u : len - h.u) - v) < h.w / 2 + .12) && !taps.some(t => t.wall === wall && v > t.lo - .03 && v < t.hi + .03) && !kept.some(t => t.wall === wall && v > t.lo - .06 && v < t.hi + .06) }
   for (const sys of ['water', 'drain', 'coolant']) {
     const from = ends(sys); if (!from) continue; const y = Y0[sys] + lift - (sys === 'drain' ? .1 : 0), R = sys === 'drain' ? .034 : .02, far = sys === 'drain' ? .17 : .075, [x0, z0] = from, mine = taps.filter(t => t.need.includes(sys) || t.need.includes('any') && (sys === 'coolant' || !room.has.includes('coolant')) && sys !== 'drain'), P = (...p) => pipe(c, p, R, COAT[sys], PANEL), joint = (x, y, z) => g.set(STEEL, [.62, .62, .62], { rust: .6, grow: .1 }).blob(x, y, z, R * 1.5, R * 1.5, R * 1.5, 10, 0)
     if (sys === 'drain') P([x0, Y0.drain + lift, z0], [x0, y, z0]); if (!mine.length) { P([x0, y, z0], [x0, H + .02, z0]); if (sys !== 'drain') { g.push().move(x0, y - R - .015, z0).rotX(Math.PI / 2); valve(c, 0, 0, .09, .06); g.pop() } continue }
@@ -116,11 +116,12 @@ export function branches({ c, g, room, W, D, H, T, sides, lamps, fitted }, taps)
         if (sys === 'water') { g.push().move(...F(v, .75)); g.rotY([Math.PI / 2, -Math.PI / 2, 0, Math.PI][wall]); valve(c, 0, 0, .05, .045); g.pop() } }
     }
   }
-  if (room.sprinkler) { // one to a cell. Under a ceiling that somebody lined the pipe is hidden above it
-    const from = ends('fire'), y = H - .055, at = []; for (let i = 0; i < room.w; i++) for (let j = 0; j < room.d; j++) { let x = (i + .5) * CELL, z = (j + .5) * CELL + .001; for (const [u, v] of [[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]]) if (!lit(x + u, z + v)) { x += u; z += v; break } at.push([x, z]) }
-    if (from) { const [x0, z0] = from, long = W >= D, P = (...p) => pipe(c, p, .016, COAT.fire, PANEL); P([x0, Y0.fire + lift, z0], [x0, fitted ? H + .02 : y, z0])
-      if (!fitted) { const U = at.map(p => p[long ? 0 : 1]), u0 = long ? x0 : z0, v0 = long ? z0 : x0, a = Math.min(u0, ...U), b = Math.max(u0, ...U), Q = (u, v) => long ? [u, y, v] : [v, y, u]; if (b - a > .05) P(Q(a, v0), Q(b, v0)); for (const p of at) P(Q(p[long ? 0 : 1], v0), Q(p[long ? 0 : 1], p[long ? 1 : 0])) }
-      for (const [x, z] of at) head(g, x, fitted ? H : y - .012, z, fitted) } }
+  if (room.sprinkler) { // the room decides how: over every four metres of floor, staggered in two rows, or one row down the middle of a narrow one. Under a ceiling that somebody lined the pipe is hidden above it
+    const from = ends('fire'), y = H - .055, long = W >= D, L = long ? W : D, B = long ? D : W, q = new Rng(hash(room.seed, 418)), rows = B < 5 || B < 9 && q.chance(.55) ? [B / 2] : Array(Math.round(B / 4)).fill(B / Math.round(B / 4)).map((d, i) => (i + .5) * d), step = rows.length > 1 ? 4 : q.pick([3, 3.6, 4]), shift = rows.length > 1 && q.chance(.4), at = []
+    rows.forEach((v, k) => { const n = Math.max(1, Math.round((L - (shift && k & 1 ? step : 0)) / step)); for (let i = 0; i < n; i++) { let u = (i + .5) * L / n, w = v; for (const [a, b] of [[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]]) if (!(long ? lit(u + a, w + b) : lit(w + b, u + a))) { u += a; w += b; break } at.push([u, w]) } })
+    if (from) { const [x0, z0] = from, P = (...p) => pipe(c, p, .016, COAT.fire, PANEL), Q = (u, v) => long ? [u, y, v] : [v, y, u], u0 = long ? x0 : z0, v0 = long ? z0 : x0; P([x0, Y0.fire + lift, z0], [x0, fitted ? H + .02 : y, z0])
+      if (!fitted) { const a = Math.min(u0, ...at.map(p => p[0])), b = Math.max(u0, ...at.map(p => p[0])); if (b - a > .05) P(Q(a, v0), Q(b, v0)); for (const [u, v] of at) if (Math.abs(v - v0) > .02) P(Q(u, v0), Q(u, v)) }
+      for (const [u, v] of at) { const p = Q(u, v); head(g, p[0], fitted ? H : y - .012, p[2], fitted) } } }
   [g.rng, g.solid, c.r] = was
 }
 // From the main in the corridor to the hose cabinet at p, whose wall looks along n

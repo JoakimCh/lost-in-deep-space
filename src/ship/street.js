@@ -46,8 +46,10 @@ export const LEFT = {
 }
 const BY = {
   habitat: { post: 1.1, bench: 2, shoes: 4, trike: 1, umbrellas: 1, pigeonholes: 1.2, planter: 2, coats: 2.5 }, command: { post: 1.3, bust: 1.4, chairs: 2, planter: 1.5, coats: 1.5, umbrellas: .5, pigeonholes: 1 }, medical: { post: 1, gurney: 3, wheelchair: 1.5, chairs: 3, trolley: 2, planter: .7 },
-  science: { post: 1, bottles: 2, trolley: 3, coats: 1.5, chairs: 1, planter: .7 }, farm: { post: .5, crates: 3, sacks: 2, boots: 3, churns: 2, planter: 1, bench: .7 }, engineering: { post: .5, drum: 2, bottles: 2, buckets: 2, crates: 1, bench: .7 }, cargo: { post: .7, crates: 4, drum: 1.4, sacks: 1, buckets: 1, trolley: .8 }
+  science: { post: 1, bottles: 2, trolley: 3, coats: 1.5, chairs: 1, planter: .7 }, farm: { post: .5, crates: 3, sacks: 2, boots: 3, churns: 2, planter: 1, bench: .7 }, engineering: { post: .5, drum: 2, bottles: 2, buckets: 2, crates: 1, bench: .7 }, cargo: { post: .7, crates: 4, drum: 1.4, sacks: 1, buckets: 1, trolley: .8 },
+  social: { post: 1, bench: 3, chairs: 2, planter: 3, umbrellas: 1, coats: 2, bust: .4, trike: .5 }
 }
+Object.assign(BY, { homes: BY.habitat, care: BY.medical, grow: BY.farm, plant: BY.engineering, store: BY.cargo }) // the names the plan has for the rooms along a corridor (src/plan/streets.js)
 export function street(c, r, district) { const { g } = c, was = [c.r, g.rng, g.solid]; c.r = g.rng = r; g.solid = false; if (c.rods && !c.rodded) { c.rodded = 1; LEFT.rods(c, g, r) } else LEFT[r.weighted(BY[district] || BY.cargo)](c, g, r); [c.r, g.rng, g.solid] = was }
 // The floor between the walls: what was laid over the steel, along x if X.
 export const underfoot = l => !l ? null : { papered: [M.CARPET, l.paper.map(v => v * .7)], boards: [TIMBER, [1.25, 1.05, .85]], panelled: [M.CARPET, [.5, .2, .18]], slats: [M.CARPET, [.36, .36, .4]], moulded: [M.TILE, [.85, .87, .88]], tiled: [M.TILE, [1, .95, .85]], poured: [M.WALLPAPER, [.5, .48, .45], { ex: 11 }] }[l.kind]

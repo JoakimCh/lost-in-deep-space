@@ -148,7 +148,8 @@ export const needs = name => NEED[name]
 const GLASS = { mess: .95, diner: 1, shop: .9, aquarium: .9, library: .7, school: .8, playroom: .7, gym: .7, kitchen: .5, lounge: .3, games: .5, music: .4, sickbay: .7, ward: .5, waiting: .6, lab: .7, study: .5, security: .8, watch: .6, control: .8, comms: .5, flight: .8, cryocontrol: .8, server: .6, hydro: .6, fish: .6, workshop: .5, bots: .6, briefing: .5, tally: .5, bayoffice: .7 }
 // Water overhead. Not over electrics, records or cold stores, where it does more harm than the fire
 const DRY = new Set(['server', 'datahall', 'switchgear', 'batteries', 'control', 'comms', 'cryocontrol', 'archive', 'phones', 'armory', 'freezer', 'cold', 'reactor', 'fuel'])
-export function manifest(r, dice) {
-  const t = ROOMS[r.type], sprinkler = !DRY.has(r.type) && r.shaft === undefined && (r.tall || 1) === 1 && !!(t.fire || t.wood || t.beds)
+// must: the regulations want sprinklers here (rules.js). A room that is not asked decides by what it is made of
+export function manifest(r, dice, must) {
+  const t = ROOMS[r.type], sprinkler = !DRY.has(r.type) && r.shaft === undefined && (r.tall || 1) === 1 && (dice() < (t.wood ? .7 : .12) || must)
   return { lines: [...linesFor(r, dice), ...sprinkler ? ['fire'] : []], sprinkler, glass: (GLASS[r.type] || 0) > dice(), comfort: t.comfort }
 }

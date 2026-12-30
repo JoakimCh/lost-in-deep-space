@@ -37,5 +37,5 @@ export function mendTable(k) { // in the middle of the floor. c.mend tells the a
   g.push().move(-.3, .74, .02).rotZ(1.32).move(0, -.14, 0); scrubber(g, 0); g.pop() // on its side, its lid off beside it
   g.push().move(.42, .637, -.16).rotY(.4); g.set(CERAMIC, SHELL, S2).lathe(0, 0, 0, [[.25, 0], [.264, .02], [.25, .09], [.2, .125], [0, .138]], 32); g.pop(); for (let i = 0; i < 5; i++) { const a = r.r(-.5, .6), b = r.r(.18, .34); if (i & 1) g.set(STEEL, [1.2, 1.2, 1.2], O).cyl([a, .637, b], [a, .65, b], .016, .016, 10); else g.set(CERAMIC, BLACK, S2).slab(a, .637, b, a + .05, .652, b + .03, .003) }
   g.set(RUBBER, [.55, .2, .08], O).tube(curve([[-.3, .8, .1], [-.05, .9, .16], [.1, .66, .24], [.3, .645, .2]], 14), .006, 6); g.set(RUBBER, [.12, .3, .5], O).tube(curve([[-.3, .82, .04], [0, .86, .1], [.12, .655, .1], [.2, .645, .02]], 14), .005, 6)
-  g.solid = was; g.hit(0, .32, 0, 1.44, .64, .88); g.hit(-.25, .78, 0, .5, .3, .5); c.mend = g.pt([-.12, .84, 0]); c.use('look', [0, .7, 0], { what: 'mending', label: 'A robot being mended' }); if (on) c.lamp([0, 2.3, 0], [.62, .68, .72], 1, 5)
+  g.solid = was; g.hit(0, .32, 0, 1.44, .64, .88); g.hit(-.25, .78, 0, .5, .3, .5); c.mend = g.pt([-.12, .84, 0]); c.job = 'bots'; c.use('look', [0, .7, 0], { what: 'mending', label: 'A robot being mended' }); if (on) c.lamp([0, 2.3, 0], [.62, .68, .72], 1, 5)
 }
