@@ -169,10 +169,12 @@ export function planShip(options) {
   // They have slim walls and no crawlway. One that comes out in another corridor is worth more than a dead end
   const REACH = 2, GAIN = .5, PRICE = .6, WORTH = 1, LOOP = 1.5
   for (let deck = 0; deck < D; deck++) {
-    const open = (x, z) => get(x, z, deck) === FREE, way = (x, z) => isWay(get(x, z, deck))
-    const cutOff = (x, z) => open(x, z) && !SIDES.some(([a, b]) => { for (let k = 1; k <= REACH; k++) { if (way(x + a * k, z + b * k)) return true; if (!open(x + a * k, z + b * k)) return false } return false })
+    const what = new Uint8Array(L * W), look = (x, z) => x >= 0 && z >= 0 && x < L && z < W ? what[x + L * z] : 0, open = (x, z) => look(x, z) === 1, way = (x, z) => look(x, z) === 2 // this deck in short: 1 free, 2 corridor
+    for (let z = 0; z < W; z++) for (let x = 0; x < L; x++) { const c = get(x, z, deck); what[x + L * z] = c === FREE ? 1 : isWay(c) ? 2 : 0 }
+    const isCut = (x, z) => open(x, z) && !SIDES.some(([a, b]) => { for (let k = 1; k <= REACH; k++) { if (way(x + a * k, z + b * k)) return true; if (!open(x + a * k, z + b * k)) return false } return false })
+    const cut = new Uint8Array(L * W), cutOff = (x, z) => x >= 0 && z >= 0 && x < L && z < W && cut[x + L * z] // worked out once for each corridor dug: it was a quarter of the whole planning
     for (;;) {
-      let best = null
+      let best = null; for (let z = 0; z < W; z++) for (let x = 0; x < L; x++) cut[x + L * z] = isCut(x, z) ? 1 : 0
       for (let z = 0; z < W; z++) for (let x = 0; x < L; x++) if (way(x, z)) for (const [u, v] of SIDES) {
         const won = new Set()
         for (let k = 1; k <= 10; k++) {
@@ -184,7 +186,7 @@ export function planShip(options) {
         }
       }
       if (!best) break
-      for (let k = 1; k <= best.k; k++) add('corridor', deck, best.x + best.u * k, best.z + best.v * k, 1, 1, { lane: true })
+      for (let k = 1; k <= best.k; k++) { const x = best.x + best.u * k, z = best.z + best.v * k; add('corridor', deck, x, z, 1, 1, { lane: true }); what[x + L * z] = 2 }
     }
   }
   // Escape pods for everyone aboard, 30 people to a room, along the hull of every deck: one per district in turn until all have a seat

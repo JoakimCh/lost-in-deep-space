@@ -21,12 +21,12 @@ const BACK = { // what comes of each. A line in quotes is written on something. 
 }
 const GIFT = { thanks: { 1: 'can' }, good: { 2: 'bottle' } }, ODD = { any: 2, here: 2, thanks: 2, where: 1, good: 1 } // from this answer on it counts as a sign of somebody
 const LOST = [ // letters that went round and round
-  ['Dear Ode, by the time this reaches you I will have walked over and told you myself. Laugh when I come in as if you had not read it.', 'Halvard, deck 14', 61], ['To the laundry. The blue one was not mine. I have grown fond of it. Please consider the matter closed.', 'Cabin 9', 112],
+  ['Dear Ode, by the time this reaches you I will have walked over and told you myself. Laugh when I come in as if you had not read it.', 'Halvard, deck 4', 61], ['To the laundry. The blue one was not mine. I have grown fond of it. Please consider the matter closed.', 'Cabin 9', 112],
   ['To whom it may concern: it does not seem to concern anybody. I shall go on writing every week all the same.', 'Station 31', 148], ['Papa. I am sending you the tooth. Put it under your own pillow and tell me what happens.', 'Ines, six years old', 87],
   ['Knight to f3. I know you have been waiting. The pipe took this one through the kitchens, by the smell of it.', 'Teodor', 93], ['Knight to f3 noted. I moved my bishop in the spring. Did you not get it? Teodor? I will leave the board standing.', 'Wen', 95],
-  ['Send no more oranges. We are thankful, but there is no more floor.', 'Mess hall, deck 22', 120], ['I heard you singing through the pipe. You must have left the hatch open. Please leave the hatch open.', 'no name', 131],
+  ['Send no more oranges. We are thankful, but there is no more floor.', 'Mess hall, deck 5', 120], ['I heard you singing through the pipe. You must have left the hatch open. Please leave the hatch open.', 'no name', 131],
   ['This is a test of the line. This is a test of the line. Lunch was good. This is a test of the line.', 'Post office, forward', 12], ['I have put your name down for the window on the ninth. You need not talk to me. We could just both be there.', 'M., Records', 104],
-  ['Whoever finds this: the third pipe from the left sings in F when the pumps start. I have never been able to tell anybody without sounding mad.', 'Post office, night watch', 139], ['Enclosed: one button. You lost it on the stairs, and you were in such a good mood that I did not like to run after you.', 'Somebody on deck 17', 76],
+  ['Whoever finds this: the third pipe from the left sings in F when the pumps start. I have never been able to tell anybody without sounding mad.', 'Post office, night watch', 139], ['Enclosed: one button. You lost it on the stairs, and you were in such a good mood that I did not like to run after you.', 'Somebody on deck 2', 76],
   ['We were eleven in the post office when I started. Now I sort the letters, carry them to the other end of the room, and open them there.', 'Post office, the last of us', 163]
 ]
 const secOf = r => r.id.split(',').slice(0, 3).map(Number), addrOf = u => address(...secOf(u.room.room)), LETTERS = 'ABCDEVWXYZ'

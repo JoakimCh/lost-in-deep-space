@@ -2,7 +2,8 @@
 import { OPT, HOME, configure, seedOf, SX, DECKS, HULL_Z, SECT, secX, secZ } from '../ship/core.js'
 import { layout, doorsOf } from '../ship/layout.js'
 import { planShip } from '../plan/planner.js'
-import { usePlan } from '../ship/sections.js'
+import { usePlan, plain, revive } from '../ship/sections.js'
+import PlanWorker from '../plan/worker.js?worker&inline'
 import { sensed } from './sensors.js'
 import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, bilgeTop, nestAt, walkersAt, beatOf } from '../ship/plan.js'
 import { buildRoom } from '../ship/rooms.js'
@@ -14,8 +15,12 @@ const get = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { re
 const DEV = 'erebos.dev', VOTES = 'erebos.votes'
 let cfg = { seed: HOME, opt: {} }
 export function loadConfig() { const P = new URLSearchParams(location.search) // before anything is generated
-  const s = get(DEV), q = new URLSearchParams(location.search).get('seed'); cfg = { seed: q || s?.seed || HOME, opt: s?.opt || {} }; configure({ seed: seedOf(cfg.seed), opt: cfg.opt }); if (P.get('ship') === 'new') usePlan(planShip({ seed: cfg.seed === HOME ? undefined : seedOf(cfg.seed) >>> 8, ...['length', 'width', 'decks'].reduce((o, k) => P.get(k) ? { ...o, [k]: +P.get(k) } : o, {}) })); return cfg
+  const s = get(DEV), q = new URLSearchParams(location.search).get('seed'); cfg = { seed: q || s?.seed || HOME, opt: s?.opt || {} }; configure({ seed: seedOf(cfg.seed), opt: cfg.opt }); if (P.get('ship') !== 'old') planning = plan({ seed: cfg.seed === HOME ? undefined : seedOf(cfg.seed) >>> 8, ...['length', 'width', 'decks'].reduce((o, k) => P.get(k) ? { ...o, [k]: +P.get(k) } : o, {}) }); return cfg
 }
+export let planning = null // done when the ship is planned. Nothing may be asked about the ship before that. ?ship=old: the earlier ship, until its code goes
+export const planTime = { ms: 0 }
+const plan = o => new Promise(done => { const here = () => { const t = performance.now(), p = planShip(o); planTime.ms = performance.now() - t; return plain(p) }, use = p => { usePlan(revive(p)); done() }
+  try { const w = new PlanWorker(); w.onmessage = ({ data }) => { if (data.done || data.kept) w.terminate(); if (data.plan) { planTime.ms = data.ms; use(data.plan) } }; w.onerror = () => { w.terminate(); use(here()) }; w.postMessage(o) } catch { use(here()) } })
 export const shipName = () => cfg.seed
 export const cap = t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase().replace(/\d+[a-z]\b/g, c => c.toUpperCase())
 const DIAL = { water: 'Flooded decks', creatures: 'Nests and vermin', decay: 'Rust and overgrowth', light: 'Working lights', dens: 'Hideouts', pads: 'Teleporters', odd: 'Strange rooms', walkers: 'What walks the ship' }, STEPS = [[0, 'None'], [.5, 'Less'], [1, 'Normal'], [2, 'More'], [4, 'A lot']]

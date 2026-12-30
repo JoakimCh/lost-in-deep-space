@@ -9,17 +9,17 @@ const OLD = [
   'If you find this: the tap on the utility side runs clean for the first ten seconds after a gasket change. After that, boil it.',
   'Counted the rats by the galley again. Two hundred and six. They have a kind of queue. I am fairly sure they know the cook\'s shift.',
   'We voted. Forty stayed awake, the rest went under. I drew awake. I keep telling people that I volunteered.',
-  'The light in the Hollow came on by itself today, the big strip over frame sixty. All of us stood on the walkway and looked up like children. Then it went out and {n} started crying and could not say why.',
+  'The lights in the atrium came on by themselves today, all of them. All of us stood on the walkway and looked up like children. Then it went out and {n} started crying and could not say why.',
   'Moss is good insulation. Do not let maintenance strip it from the heat runs. It is doing their job.',
   'My daughter\'s drawing was still on the wall of 12-C. The mould has grown around it, not over it. I have no explanation. I moved my bunk in there.',
   'The cats came from the officers\' deck. Nobody ever admitted to bringing them aboard. Eleven generations now, and they still sit outside the captain\'s door at six.',
   'Fuse, filter, gasket, coil. Four things. Keep four things working and the ship keeps you. I have scratched it into every door I pass.',
   'Someone has been watering the plants on this deck. It is not me.',
-  'I went eighteen decks down. There are still lights there. I did not go to them. I want to write that I was being careful.',
+  'I went all the way down. There are still lights there. I did not go to them. I want to write that I was being careful.',
   'You can eat the pale caps. You cannot eat the ones that glow. {n} learned this for all of us.',
   'Long-range is dead, short-range is dead, but the carrier tone is still up. Something is keeping it up. A tone means: I am here. That is all it means.',
   'Year 61, or so. I shaved today. I wanted to see who it was.',
-  'There is a bridge across the Hollow on every tenth deck. Stand in the middle of one with your lamp off and wait. It takes about four minutes before you can see how big it is.',
+  'There is a lookout at the hull on most decks. Stand in the middle of one with your lamp off and wait. It takes about four minutes before you can see how big it is.',
   'Do not cut the red vines by the reactor hall. They are warm. The wall behind them is not there any more.',
   'I have started leaving a cup out. It is stupid. But this morning it was washed.',
   'The ring stopped turning on a Tuesday. We heard it for a week, slowing down.',
@@ -50,7 +50,7 @@ const CH = { corridor: '.', tram: 't', quarters: 'q', washroom: 'w', galley: 'G'
 export function map(room, p) { // the section he is in
   const sx = secX(room.cx), sz = secZ(room.cz), L = layout(sx, room.cy, sz), out = [], R = L.rooms, x0 = Math.min(...R.map(r => r.cx)), x1 = Math.max(...R.map(r => r.cx + r.w)), z0 = Math.min(...R.map(r => r.cz)), z1 = Math.max(...R.map(r => r.cz + r.d)), px = Math.floor(p[0] / 4), pz = Math.floor(p[2] / 4)
   for (let z = z0; z < z1; z++) { let s = '  '; for (let x = x0; x < x1; x++) { const q = roomAt(x, room.cy, z); s += (x === px && z === pz ? '@' : !q || !R.includes(q) ? q && q.cy < room.cy ? 'H' : ' ' : CH[q.type] || '?') + ' ' } out.push(s) }
-  return [`FRAME ${x0}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G/K food', 'M medical   q bunks   O window      H hall   T tram   ! armoury', 'Your position: @']
+  return [`FRAME ${x0}  DECK ${room.cy}  ROW ${sz}   ${sectionName(sx, room.cy, sz)}`, '', ...out, '', '. corridor  # ladder  U/E machines  G/K food', 'M medical   q bunks   O window      H hall   T tram   ! armoury', 'Your position: @']
 }
 
 // Shown in this order over the whole game, whichever hideout they hang in.
@@ -94,7 +94,7 @@ export const LOOKS = {
   leak: ['Nearly full. It has a ring round the inside for every time somebody let it get that far.', 'You move it a hand’s breadth to the left. Better.', 'One drop, and you catch yourself waiting for the next.', 'The water is clear. Somebody has rinsed it out, and put it back exactly here.', 'Tape on the side, in pencil: MONDAYS: ANNA. OTHER DAYS: WHOEVER HEARS IT.'],
   eyechart: ['You can read all of it. You read the bottom line twice, to be certain.', 'E. That one everybody gets.', 'On the bottom line somebody has made a small cross in pencil under the letter they always missed.'],
   plates: ['Names, in brass, each with two dates. You do the sums. Eighty-one. Ninety. Eighty-eight. Good long lives, most of them.', 'The last two rows are empty plates. Somebody polished those too.', 'You look for one you know. You are not sure which name you would be looking for.'],
-  holoship: ['The whole ship, as long as your arm. An orange speck near the middle. It moves when you move.', 'You put your hand through it. For a moment nine hundred decks run over your knuckles.', 'From out there it looks like something that knows where it is going.'],
+  holoship: ['The whole ship, as long as your arm. An orange speck near the middle. It moves when you move.', 'You put your hand through it. For a moment seven decks run over your knuckles.', 'From out there it looks like something that knows where it is going.'],
   aquarium: ['They come to the glass and look you over, and then they go back to what they were doing, which is going round.', 'A tube in the lid clicks. A pinch of something falls. So that is who feeds them.', 'The two big ones never hurry. They were on the first list of passengers, under F.', 'You put a finger on the glass. One of them puts its mouth there, on the other side.', 'No current, no weather, no other side. They do not seem to have been told either.'],
   filters: ['Every frame has a date pencilled on it, and a name. The last eleven are the same name.', 'You wipe a finger down the paper. White underneath. Somebody kept this up for a very long time.'],
   tarp: ['You lift a corner. A child’s bed, taken apart and tied together, with the screws in a bag.', 'You lift a corner. Chairs, stacked, all of them the same. Enough for a wedding.', 'You lift a corner, and put it back. It is only somebody’s furniture.', 'You lift a corner. Boxes, and on every box the same word: LATER.'],
@@ -120,7 +120,7 @@ export const LOOKS = {
   cubbies: ['The hooks are at the height of your hip.', 'One of the boots has a smaller boot inside it. Somebody was going to grow into them.', 'You read the names out loud, like a register. Nobody says yes.'],
   nature: ['Beans in jars, each with a name. One of them has gone up the wall and along the pipe and out of the room.', 'A label in crooked letters: a stone from outside. It is a piece of slag. You would have written the same.', 'You water the beans.'],
   gallery: ['Houses. All of them have a sun. None of the ones who drew them had ever seen a house.', 'The ship, from the outside, with a face in every window.', 'A family of three, and to the left, not quite finished, a fourth.'],
-  madeboat: ['A rowing boat, planked by eye. The nearest water is forty decks down. Somebody was going to carry it.', 'You run a hand along the ribs. Not one of them is quite like the next, and all of them are right.', 'Under the seat, in pencil: room for three, if she sits still.'],
+  madeboat: ['A rowing boat, planked by eye. The nearest water is four decks down. Somebody was going to carry it.', 'You run a hand along the ribs. Not one of them is quite like the next, and all of them are right.', 'Under the seat, in pencil: room for three, if she sits still.'],
   horse: ['It was going to go round and up and down. One half is painted. The other half is waiting for a second coat, and for somebody.', 'The saddle is worn already. The work had to be tested.', 'You turn its head a little towards the door.'],
   lathe: ['A table leg. Three others lie finished underneath, and one more in case.', 'The shavings still smell of a tree that somebody knew by name.', 'You take your sleeve out of the way without thinking about it. So you have done this before.'],
   darkroom: ['A corridor, a cat, somebody laughing at whoever held the camera. All of them dry, long since.', 'The picture in the tray never got any further. You wait a little, in case.', 'You look for your own face among them. You are not sure you would know it.'],

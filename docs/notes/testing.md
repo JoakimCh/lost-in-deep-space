@@ -5,9 +5,10 @@
 | Command | Checks | Time |
 |---|---|---|
 | `node tools/names.mjs` | names used but never defined, or defined twice. The build does not notice a forgotten import | 1 s |
-| `node tools/dice.mjs` | rooms are the same on phone and computer. Must say 0 differ | about a minute |
+| `node tools/dice.mjs 0` | rooms are the same on phone and computer: every ninth room, 0 to 8 says which. Must say 0 differ | about a minute |
 | `node tools/plan.mjs` | the plan of the new ship, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |
-| `node tools/reach.mjs low` | everything can be reached. Must list nothing | about a minute |
+| `node tools/reach.mjs 0 low` | everything can be reached, every ninth room in the same way. Must list nothing | about a minute |
+| `node tools/bench/start.mjs` | how long a start takes, and how long it waits for the ship to be planned | half a minute |
 | `npm run check` | the real page starts with sound, and every menu page opens | under a minute |
 
 The two middle ones can run at the same time. `far` or `more` instead of `low` checks other sections.

@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [318, 'The new ship is the ship', 'Half a kilometre long, seven decks, planned as a whole. A new life begins, the record of earlier lives stays. No tram and no flooded decks yet: they come next. The tally marks on the walls are gone'],
   [316, 'Corridors with a face, and maps on their walls', 'In the new ship (?ship=new) each part has corridors of its own: dark plates by the engines, concrete by the holds, tiles by the wards. Signs tell how far it is to the next hall. A map of the rooms nearby hangs on one wall, and on the other one of the whole deck, with the ship seen from the side'],
   [314, 'The ship behind the menu', 'Behind the start menu somebody walks the ship: through the doors, from one room worth seeing to the next. It touches nothing of yours. In the new ship (?ship=new) pipes, cables and air ducts run from their plant to the rooms that need them, and the lookouts look out into space'],
   [313, 'Surfaces close up', 'Every material has its own fine detail when you stand close: hair cracks in the glaze, threads in the cloth, brushed and scuffed steel, fibres in the wallpaper. Needs Surfaces on Fine, so not on phones as they are set'],

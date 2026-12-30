@@ -5,7 +5,7 @@ const MODE = { major: [0, 2, 4, 5, 7, 9, 11], lydian: [0, 2, 4, 6, 7, 9, 11], do
 // key: midi note, bpm: beats a minute, bar: beats in a bar, prog: chord roots as scale steps, voices: who plays, rest: how often the melody is silent
 export const TAPES = [
   { name: 'For the night shift', by: 'Sunniva', key: 50, mode: 'dorian', bpm: 58, bar: 4, prog: [0, 3, 6, 4, 0, 5, 3, 4], lead: 'keys', pad: 'air', rest: .42 },
-  { name: 'Slow dance, deck 25', by: 'Halvard and Wren', key: 53, mode: 'major', bpm: 78, bar: 3, prog: [0, 5, 3, 4, 0, 2, 3, 4], lead: 'reed', pad: 'keys', rest: .3, waltz: 1 },
+  { name: 'Slow dance, deck 5', by: 'Halvard and Wren', key: 53, mode: 'major', bpm: 78, bar: 3, prog: [0, 5, 3, 4, 0, 2, 3, 4], lead: 'reed', pad: 'keys', rest: .3, waltz: 1 },
   { name: 'Rain, as I remember it', by: 'nobody wrote a name', key: 57, mode: 'lydian', bpm: 92, bar: 4, prog: [0, 1, 0, 5, 3, 1, 4, 1], lead: 'box', pad: 'air', rest: .22, drops: 1 },
   { name: 'Leila\'s class, year 34', by: 'twenty children and one teacher', key: 60, mode: 'major', bpm: 96, bar: 4, prog: [0, 4, 5, 3, 0, 3, 4, 0], lead: 'box', pad: 'keys', rest: .35 },
   { name: 'Two spoons and a valve', by: 'the pipe fitter\'s boy', key: 45, mode: 'minor', bpm: 84, bar: 4, prog: [0, 0, 3, 0, 5, 3, 4, 0], lead: 'pluck', pad: 'air', rest: .38, knock: 1 },

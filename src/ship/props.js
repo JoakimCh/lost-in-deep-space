@@ -409,10 +409,6 @@ export const PROPS = {
     g.set(STEEL, [2.2, 1.6, .7], { rust: .2 }); const ring = []; for (let i = 0; i <= 26; i++) ring.push([Math.cos(i * .2417) * .5, 1.85 + Math.sin(i * .2417) * .5, .05]); g.tube(ring, .025, 8); g.cyl([0, 1.2, .05], [0, 2.5, .05], .018, .018, 8)
     for (let i = 0; i < 13; i++) { const x = -.95 + i * .158, h = r.r(.04, .17), z = r.r(.2, .5); g.set(CERAMIC, [1.1, 1, .75], { rust: 0 }).cyl([x, .96, z], [x, .96 + h, z], .024, .022, 9); if (on && r.chance(.55)) g.set(LAMP, [1, .55, .2], { ex: 1 }).blob(x, .98 + h, z, .007, .018, .007, 6, 0) } if (on) c.lamp([0, 1.35, .5], [1.3, .65, .23], 60, 5); c.surf([.7, .97, .3])
   },
-  mural(c) { // tally marks: someone was counting
-    const { g, r } = c; g.solid = false; for (let k = 0; k < 3; k++) for (let i = 0; i < r.i(4, 9); i++) { const x = -1 + i * .28, y = c.street ? 1.88 - k * .2 : 1.75 - k * .25; if (c.whole && !c.whole(g.pt([x + .06, y, 0]))) continue; for (let j = 0; j < 5; j++) { g.push().move(x + (j < 4 ? j * .04 : .06), y, .012).rotZ(j < 4 ? r.r(-.1, .1) : -1); g.set(PAPER, [.05, .04, .04], { ex: 3, rust: 0, grow: .2 }).box(0, 0, 0, .009, j < 4 ? .15 : .24, .004, .001); g.pop() } } g.solid = true
-    c.use('tally', [0, 1.5, .1])
-  }
 }
 // ---- what the creatures leave. half: hatched, open and dry
 export function eggshell(...a) { return made('soft', eggshell_, a) }

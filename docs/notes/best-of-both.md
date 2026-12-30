@@ -6,7 +6,7 @@ The owner has two projects that ask the same question: what is it like to be alo
 
 ## Checklist
 
-Ticked when it is in the game and on `main`. Keep it current: it is the one place that says how far this has come. "New ship" means it can so far only be seen with `?ship=new`.
+Ticked when it is in the game and on `main`. Keep it current: it is the one place that says how far this has come.
 
 ### Done
 - [x] The ship planned once, as a whole, larger and with more decks (new ship)
@@ -121,7 +121,7 @@ Their planner is clever where it counts: every line is a way from a source (air 
 
 What they thought of that we still lack: ducts to crawl in that are real spaces (our plan has them in `lofts` in `air.js`, not built yet), burst pipes in the place the plan gives them (the rooms still put theirs by dice), and a tool that compares what was built with the plan.
 
-The old ship still lays its pipes by dice. It goes when the new one is ready.
+
 
 ## Their shaders against ours
 

@@ -82,10 +82,10 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   atrium: [TILE, PANEL, ['warm'], {}, {}],
   stairs: [TREAD, PANEL, ['cold', 'warm', 'sodium'], {}, {}],
   corridor: [TREAD, PANEL, ['warm', 'cold', 'sodium', 'warm', 'cold', 'red'], {}, {}],
-  quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 2.4, pegs: 2.4, terminal: 2, shelf: 1, sofa: 1, mural: .5 }, { table: 1 }],
+  quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 2.4, pegs: 2.4, terminal: 2, shelf: 1, sofa: 1 }, { table: 1 }],
   washroom: [TILE, TILE, ['cold', 'green'], { sink: 1.2, vanity: 1.4, toilet: 1.6, tub: 1.8, hamper: 2.4, water: .3, pipes: .4 }, {}],
   galley: [TILE, PANEL, ['warm', 'cold'], { galley: 3, nook: 3.2, mugs: 3, cabinet: 1.6, fridge: 2.4, water: 1.6, shelf: .8, printer: 1.4 }, { table: 3 }],
-  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, aquawall: .7, bookshelf: .8, terminal: .4, shelf: .5, mural: .5 }, { table: 2 }],
+  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, aquawall: .7, bookshelf: .8, terminal: .4, shelf: .5 }, { table: 2 }],
   closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
   shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], { pipes: 5, breaker: 2, tank: 1 }, {}],
   storage: [TREAD, STEEL, ['sodium', 'cold'], { crates: 3, shelf: 3, lockers: 1, sacks: 2, rolls: 1.5, tins: 2, tarp: 1.6, drums: 1.7, panes: 1.4, tubes: 1.5, coils: 1.6 }, { crates: 3 }],
@@ -94,14 +94,14 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], { machine: 5, pipes: 4, tank: 3, breaker: 2, water: 1, airbox: 3 }, { engine: 1, handler: 1.6 }],
   medbay: [TILE, TILE, ['cold', 'cold', 'green'], { medbed: 3, scanner: 2, cabinet: 2.4, sink: 1, terminal: .8, xray: 1.1, bones: 1, dressings: 1.6 }, {}],
   lab: [TILE, PANEL, ['cold', 'green'], { labbench: 5, fumehood: 1.6, incubator: 1.6, terminal: 1.6, cabinet: .5, rack: .7, tank: .5, hydro: .6, scanner: .7 }, { table: 2 }],
-  office: [PANEL, PANEL, ['warm', 'cold'], { cooler: 1.8, filing: 4, typist: 3.4, terminal: 2.6, planner: 2.6, shelf: .5, bookshelf: .8, pegs: .8, sofa: .6, eggs: .8, mural: .3 }, { table: 1, holo: 1 }],
+  office: [PANEL, PANEL, ['warm', 'cold'], { cooler: 1.8, filing: 4, typist: 3.4, terminal: 2.6, planner: 2.6, shelf: .5, bookshelf: .8, pegs: .8, sofa: .6, eggs: .8 }, { table: 1, holo: 1 }],
   engine: [GRATE, STEEL, ['sodium', 'red', 'warm'], { airbox: 1, machine: 4, pipes: 4, tank: 3, console: 1, breaker: 1 }, { engine: 5 }],
   workshop: [TREAD, PANEL, ['warm', 'cold'], { workbench: 5, shelf: 2, lockers: 1, crates: 2, breaker: 1 }, { table: 1, crates: 1 }],
   control: [PANEL, PANEL, ['green', 'cold', 'red'], { console: 6, rack: 3, terminal: 1 }, { holo: 1 }],
   server: [GRATE, STEEL, ['cold', 'green', 'red'], { airbox: 1.2, rack: 7, console: 1, breaker: 1 }, { rack: 3 }],
   hydro: [TILE, PANEL, ['cold', 'green', 'warm'], { hydro: 7, tank: 1, water: 1, pipes: 1 }, { hydro2: 3 }],
   ladder: [GRATE, STEEL, ['red', 'sodium', 'green'], {}, {}],
-  overlook: [TREAD, PANEL, ['sodium', 'warm'], { sofa: 2, eggs: 2, mural: 1, crates: .5, console: .3 }, {}],
+  overlook: [TREAD, PANEL, ['sodium', 'warm'], { sofa: 2, eggs: 2, crates: .5, console: .3 }, {}],
   observation: [PANEL, PANEL, ['sodium', 'green'], { sofa: 2, eggs: 2, console: 1, bookshelf: .5 }, {}],
   bridge: [GRATE, STEEL, ['sodium', 'warm'], {}, {}],
   reactor: [GRATE, STEEL, ['green', 'red'], { machine: 3, pipes: 4, console: 2, tank: 2 }, { reactor: 1 }],
@@ -137,7 +137,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
   lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
   pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
   chapel: [PANEL, PANEL, ['warm', 'sodium'], { plates: 1, bookshelf: .4, sofa: .15, organ: .9, wishes: .9 }, { pew: 1 }],
-  mess: [TILE, PANEL, ['warm', 'cold'], { water: .7, printer: 1, fridge: 1, frames: 1, trolley: .8, cabinet: .5, mural: .3 }, {}],
+  mess: [TILE, PANEL, ['warm', 'cold'], { water: .7, printer: 1, fridge: 1, frames: 1, trolley: .8, cabinet: .5 }, {}],
   den: [TREAD, STEEL, ['warm'], { shelf: 2, crates: 1 }, {}],
   school: [PANEL, PANEL, ['warm', 'cold'], { cubbies: 1.2, nature: 1.2, gallery: 1.3, nookbooks: 1.8, letters: 1.8, bookshelf: .6, shelf: .3 }, { schooldesk: 1 }],
   library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bookshelf: 8, sofa: .6, eggs: .8, terminal: 1 }, { table: 2, sofa: 1 }],
@@ -154,7 +154,7 @@ const STYLE = { // floor, wall, lamp colour, wall props, centre props
 const POSTERS = { corridor: [.045, [9, 10, 11, 12, 13, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 25]], quarters: [.12, [10, 11, 13, 15, 15, 17, 20, 23]], lounge: [.1, [8, 9, 10, 11, 13, 16, 19, 23, 25]], mess: [.15, [9, 10, 11, 16, 17, 22, 25, 25]], galley: [.08, [11, 14, 25]], kitchen: [.06, [11, 14, 20, 25]], diner: [.13, [10, 11, 9, 25, 25]], school: [.16, [15, 15, 13, 14, 18, 20, 21, 22, 22]], gym: [.08, [11, 14, 17, 17, 18]], laundry: [.1, [9, 9, 11, 14, 24, 16]], office: [.1, [8, 12, 13, 15, 23, 25]], washroom: [.08, [14, 14, 18]], shower: [.08, [14, 18]], station: [.15, [12, 12, 10, 13, 9, 17, 23]], cinema: [.12, [10, 10, 22]], workshop: [.1, [10, 24, 24, 15]], medbay: [.08, [14, 15, 25]], library: [.08, [8, 19, 19, 22]], hydro: [.08, [20, 21]], garden: [.08, [21, 20]], storage: [.03, [24, 17]], armory: [.05, [24, 25]], lab: [.05, [21, 24, 25]] }
 const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55, .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]] // below, above
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
-const HUNG = new Set(['wallbars', 'kit', 'wishes', 'dressings', 'coils', 'mugs', 'letters', 'warden', 'planner', 'pegs', 'vests', 'frames', 'mural', 'hobby', 'mirror', 'bones']) // these need a whole wall behind them
+const HUNG = new Set(['wallbars', 'kit', 'wishes', 'dressings', 'coils', 'mugs', 'letters', 'warden', 'planner', 'pegs', 'vests', 'frames', 'hobby', 'mirror', 'bones']) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack', typist: 'bookshelf' } // these reach far into the room: in a narrow one never two face to face
 const ONCE = new Set(['recycler', 'winder', 'treadmill', 'bicycle', 'kit', 'weights', 'organ', 'wishes', 'dressings', 'cooler', 'hamper', 'loo', 'mugs', 'nookbooks', 'letters', 'warden', 'planner', 'pegs', 'bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
@@ -608,7 +608,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     }
     if (corr && burstIn(room, condName, wet)) leak()
     const st5 = new Rng(hash(room.seed, 115)); if (corr) for (const q of [...slots, ...nooks]) { if (q[2] === 'burst') continue; const [side, u] = q; if (condName !== 'foul' && !room.nest && !wet && st5.chance(room.main ? .62 : .5)) inWall(side, () => { const p = g.pt([u, 0, T]), s = room.along === 'x' ? p[0] : p[2]; if (room.main && Math.abs(s - Math.round(s / 8) * 8) < 1 || uses.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < (WIDE && o.t === 'plan' ? 1.75 : 1.5)) || mapsAt.some(o => Math.hypot(o[0] - p[0], o[2] - p[2]) < 1.75)) return; q[2] = 1; c.rods = room.cy === bilgeTop() && hash(room.seed, 127) % 3 === 0; c.addr = address(sx, room.cy, sz); c.busy = plates.some(([o, l]) => Math.hypot(o[0] - p[0], o[2] - p[2]) < l); g.push().move(u, 0, T); along.push(p); street(c, new Rng(hash(room.seed, 116, s * 10 | 0, side.charCodeAt(1))), districtOf(sx, room.cy, sz)); g.pop() }) }
-    if (corr) for (const [side, u, taken] of slots) if (!taken && r.chance(.16)) inWall(side, () => { along.push(g.pt([u, 0, T])); g.push().move(u, 0, T); c.street = 1; r.pick([() => pipe(c, [[-.6, 0, .1], [-.6, H, .1]], .06), () => valve(c, 0, 1.3, .12), () => PROPS.mural(c)])(); c.street = 0; g.pop() })
+    if (corr) for (const [side, u, taken] of slots) if (!taken && r.chance(.16)) inWall(side, () => { along.push(g.pt([u, 0, T])); g.push().move(u, 0, T); c.street = 1; r.pick([() => pipe(c, [[-.6, 0, .1], [-.6, H, .1]], .06), () => valve(c, 0, 1.3, .12)])(); c.street = 0; g.pop() })
     if (corr) pinUp()
     // centre pieces, kept off the straight line between doors where possible
     if (home) { const X = W >= D, L = (X ? W : D) / 2 - .5, y = H - .16, P = q => X ? [W / 2 + q * L, y, D / 2 + Math.sin(q * 3) * .5] : [W / 2 + Math.sin(q * 3) * .5, y, D / 2 + q * L]; if (Math.min(W, D) < 8) rug({ g, r: new Rng(hash(room.seed, 90)) }, W / 2, D / 2, X ? 2.4 : 1.3, X ? 1.3 : 2.4, [.6, .28, .16]); for (let i = 0; i < 4; i++) { const a = P(-1 + i / 2), b = P(-.5 + i / 2), m = P(-.75 + i / 2); cable(c, a, b, .16, .005, [1, 1, 1], 9); g.solid = false; for (const [p, d] of [[a, .03], [m, .19]]) { g.set(LAMP, [[1, .6, .25], [1, .8, .5]][i & 1], { ex: 1 }).blob(p[0], y - d, p[2], .024, .034, .024, 9, 0) } g.solid = true } c.lamp([W / 2, H - .5, D / 2], [1.1, .62, .28], 1, 7.5) } // a string of small lamps

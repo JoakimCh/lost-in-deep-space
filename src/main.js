@@ -8,7 +8,7 @@ import { Game, loadSave, saveKey } from './game/game.js'
 import { Tour } from './game/tour.js'
 import { leaveLife } from './game/death.js'
 import { burn } from './game/sketch.js'
-import { loadConfig, devPanel, findRoom } from './game/dev.js'
+import { loadConfig, planning, planTime, devPanel, findRoom } from './game/dev.js'
 import { allRooms } from './ship/sections.js'
 import { HOME } from './ship/core.js'
 
@@ -51,6 +51,7 @@ async function boot() {
   try {
     const Cls = document.documentElement.dataset.renderer === 'v2' ? (await import('./v2/renderer.js')).Renderer2 : Renderer, R = picture = new Cls(canvas, gfx); const byHand = Q.get('half') ?? store.get('erebos.half'); R.halves = (byHand ?? picked(store)?.half ?? (mobile ? 1 : 0)) == 1; if (byHand === null && !test) R.picks = store; /* pick.js finds out which is faster here */ // the page says which: /v2renderer/ is the experiment
     ; await R.init((s, p) => ui.progress('Growing surfaces', p * .7)); R.onLost = m => { running = false; ui.tt.classList.remove('hide'); ui.fail('The graphics device was lost. Reload to continue from your last save. ' + m) }
+    const waited = performance.now(); await planning; if (planning) console.log(`ship planned in ${Math.round(planTime.ms)} ms, waited ${Math.round(performance.now() - waited)} ms for it`)
     game = window.erebos = new Game(R, ui, audio, test) /* a test page neither reads nor writes a save: every run starts from the same */; input = new Input(ui, canvas, game.pl); game.input = input; input.armed = () => game.save.gun; game.arms.hud(); input.ev = { use: () => game.use(), jump: () => { if (!game.paused && !game.sit) game.pl.jump() }, gun: () => game.arms.cycle(), reload: () => game.arms.reload(), aim: () => game.arms.aim(), raise: v => game.arms.raise(v), track: () => game.tracker.toggle(), fire: v => { game.arms.held = v }, lamp: () => game.toggleLamp(), bag: () => game.bag(), map: () => game.openMap(), full: () => fullscreen.ok && fullscreen.toggle(), esc: () => { ui.crtClose?.(); ui.close() } }; input.sens = +(store.get('erebos.sens') ?? 1)
     addEventListener('resize', () => R.resize()); addEventListener('visibilitychange', () => { if (document.hidden && input.enabled) game.store(); audio.away(document.hidden); last = performance.now() }); R.env.fade = 1
     const frameTest = dt => game.update(dt); if (test) { game.warmup.off = true /* or it gets into the measurements */; window.G = { R, Tour, get w() { return game.w }, get pl() { return game.pl }, game, input, ui, frame: frameTest, find: findRoom, all: allRooms }; if (models) (await import('./models.js')).start(window.G, gfx); return }

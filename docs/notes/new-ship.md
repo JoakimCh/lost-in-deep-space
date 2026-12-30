@@ -1,11 +1,13 @@
 # The new ship
 
-The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **planned once, as a whole**. The way of planning comes from the owner's other project, `procedural-webgpu-voxel-engine`. The map of it is at `blueprint.html`, and the ship itself can be tried with `?ship=new` after the game's address (`&length=`, `&width=` and `&decks=` too). The game as everybody gets it still has the old ship.
+The ship is 480 x 92 m with seven decks. It replaced one of 8 km with a canyon through the middle in build 318. It is **planned once, as a whole**. The way of planning comes from the owner's other project, `procedural-webgpu-voxel-engine`. The map of it is at `blueprint.html`. `?length=`, `&width=` and `&decks=` after the game's address give another size. `?ship=old` still shows the old one until its code is gone; nobody tests it any more.
+
+Planning takes about a second on a computer. It is done in a worker (`src/plan/worker.js`) while the graphics are made ready, and the console says how long it took and whether the game had to wait.
 
 ## The steps
 
 1. The plan and its map. **Done.**
-2. A ship to walk through, with the rooms we have. **In progress:** rooms, doors, stairs, ladders, walkways, lifts and the map are there; the tram is not. When it is done the Hollow goes and `SAVE` is raised.
+2. A ship to walk through, with the rooms we have. **In progress:** rooms, doors, stairs, ladders, walkways, lifts and the map are there; the tram is not.
 3. Pipes, power and damp in the world follow the plan. **In progress:** pipes, cable trays and ducts do (`src/ship/pipes.js`), damp does room by room; burst pipes and power cuts do not yet.
 4. Crawlways, robot bays and charging. Robots may mend each other there.
 5. What only our ship has: nests, hideouts, odd rooms, flooded decks. And replicators that slowly make supplies.
@@ -54,7 +56,7 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 - **What one sees outside is this ship's own hull** (`small` in `farmemory.js`): housings, masts and handrails of a few metres. The old picture has a ring 640 m wide, which hung over a ship of 90 m like a black wall.
 - **No twins side by side.** The planner gives a room the kind whose nearest like is farthest away.
 - A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `rooms.js`).
-- `node tools/reach.mjs new` checks every ninth room of it; `new 1` to `new 8` the others. `node tools/dice.mjs new` works the same way.
+- `node tools/reach.mjs` checks every ninth room; `1` to `8` after it the others. `node tools/dice.mjs` works the same way.
 
 **Ladders and stairs work as in the other project** (`src/game/climb.js`). The owner wanted to keep that.
 

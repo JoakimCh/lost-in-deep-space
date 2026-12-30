@@ -106,7 +106,7 @@ export const NOTES = {
     'We came here on our first evening. We ran out of things to say and it was the best part.',
     'I looked out for so long that when I turned round, the ship was the strange thing.',
     'One of them is where we came from. {n} says the third to the left of the rail. {n} has said a different one each year.',
-    'I counted lit windows across the Hollow. Nine tonight. I do not know nine people any more.'
+    'I counted lit windows across the atrium. Nine tonight. I do not know nine people any more.'
   ],
   town: [
     'I am seventy-one and I went through the top ring today. {n} timed it. I will not say how long. I will say that I waved.',

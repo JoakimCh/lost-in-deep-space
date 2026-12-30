@@ -1,6 +1,6 @@
 # Lost in Deep Space
 
-A first-person exploration and survival game on a vast, overgrown, derelict ship. Three.js with WebGPU, runs in the browser, also on phones. Everything is made by code from a seed.
+A first-person exploration and survival game on a large, overgrown, derelict ship. Three.js with WebGPU, runs in the browser, also on phones. Everything is made by code from a seed.
 
 This file holds what always applies. **New here? Read [docs/notes/README.md](docs/notes/README.md) first:** how the game hangs together, and the words used. Then read the page that fits before you change something.
 
@@ -65,7 +65,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - As little on it as possible. Bars show only when they matter. Anything new goes in the menu (`game.menu`).
 - Touch: no fire or aim button. With a weapon out, one finger turns and a second one outside the stick fires.
 
-## The new ship (decided 30 December 2026, being built)
+## The new ship (decided 30 December 2026)
 - The ship is planned once, as a whole, the way the owner's other project `procedural-webgpu-voxel-engine` does it. World, map and signs only read that plan. It replaces the 8 km ship.
 - **Best of both is the rule:** take what that project does better, keep what is more real here, and make it better on the way where there is need.
 - Overlooks on the Hollow go. Lookouts lie at the hull and look out into space.
@@ -77,7 +77,8 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - The grid stays 4 m. Crawlways for robots run in one wall of the main corridors; side corridors have none.
 - The map and minimap of that project are used in the game too, with our own additions.
 - Ladders are climbed as in that project: see [new-ship.md](docs/notes/new-ship.md#for-step-2).
-- The live game keeps the old ship until the new one can be walked through.
+- It is the game's own ship since build 318. The old one is being taken out of the code.
+- No tally marks on the walls.
 
 ## Not settled yet
 - `/v2renderer/` is parked. It may break; never test it or hold back for it.
@@ -86,7 +87,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 Habits that have paid off. Change them when something better turns up.
 
-- **Before every push:** `node tools/names.mjs`, `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs low` (must list nothing), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
+- **Before every push:** `node tools/names.mjs`, `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
 - **Before and after a change to the picture:** `npm run bench -- --ref HEAD`. Under half a millisecond is noise.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.

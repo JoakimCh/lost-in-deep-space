@@ -45,7 +45,7 @@ export const LIVES = [
     [25, 'It flowers for one night a year. Small, white, not much to look at. My whole corridor sat on the floor in the dark in their socks to smell it. Nobody has asked where it came from.'],
     [63, 'I counted cuttings today. It is in every cabin on this deck and in four hundred others. The archive still lists it as lost. I update the archive every year: still lost.']] },
   { who: 'Halvard Sethi', job: 'tram driver', pages: [
-    [20, 'Out and back, out and back. Four kilometres each way. My brother says it is no life for a man. My brother works in an office the size of a cupboard.'],
+    [20, 'Out and back, out and back. Half a kilometre each way. My brother says it is no life for a man. My brother works in an office the size of a cupboard.'],
     [24, 'There is a woman who rides to the last stop and does not get off. I asked where she was going. She said: I like it when it slows down.'],
     [24, 'I have learned to slow down very well. It takes from frame thirty to the platform if you do it right. Today she closed her eyes.'],
     [39, 'Told the grandchildren that I have driven to the Moon and back, by distance. The small one asked what was there. I said: your grandmother, mostly.'],

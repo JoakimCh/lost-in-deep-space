@@ -4,10 +4,11 @@ import { PROPS } from './ship/props.js'
 import { BEFORE } from './ship/before.js'
 import { buildRoom } from './ship/rooms.js'
 import { layout } from './ship/layout.js'
+import { starts } from './ship/plan.js'
 import { Rng, hash } from './ship/core.js'
 
 const $ = (t, a = {}, ...c) => { const e = Object.assign(document.createElement(t), a); e.append(...c); return e }
-const LEVEL = { full: ['Full (computer)', 0], simple: ['Simple (phone)', 1], simplest: ['Simplest (old devices)', 2] }, NOT = ['directory', 'mural'] // these need a wall and a section round them
+const LEVEL = { full: ['Full (computer)', 0], simple: ['Simple (phone)', 1], simplest: ['Simplest (old devices)', 2] }, NOT = ['directory'] // these need a wall and a section round them
 const CSS = `body{overflow:hidden}#c{touch-action:none}#mod{position:fixed;inset:auto 0 0 0;max-height:52%;overflow:auto;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(5,6,5,.86);color:#e8e2d0;font:15px/1.4 "Roboto Condensed",system-ui,sans-serif;touch-action:pan-y}
 #mod .r{display:flex;flex-wrap:wrap;gap:8px;align-items:end}#mod label{display:grid;gap:2px;font-size:13px;color:#b5b1a2}#mod select,#mod button{font:inherit;font-size:15px;color:#e8e2d0;background:#141713;border:1px solid #5d6153;padding:9px 10px;min-height:42px;max-width:46vw}#mod button:disabled{opacity:.5}
 #mod table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}#mod td,#mod th{padding:3px 14px 3px 0;text-align:right;font-weight:400}#mod th{color:#b5b1a2;font-size:13px}#mod td:first-child,#mod th:first-child{text-align:left}#mod p{margin:8px 0 0;color:#b5b1a2;font-size:13px;max-width:70ch}
@@ -17,7 +18,7 @@ export async function start(G, gfx) {
   const g = G.game, w = g.w, R = G.R, wait = () => R.dev.queue.onSubmittedWorkDone(), Q = new URLSearchParams(location.search)
   document.head.append($('style', { textContent: CSS })); G.ui.tt.classList.add('hide'); G.ui.hud.classList.add('hide'); g.save.safe = 1; g.save.asleep = 0; g.paused = false; g.lampOn = false; g.walkers.look = () => {}; R.t.auto = 0; R.t.scale = R.scale
   // the biggest plain room near where he wakes
-  let home = null; for (const q of [[0, 25, 2], [1, 25, 2], [0, 24, 2], [1, 24, 2]]) for (const r of layout(...q).rooms) if (r.h === 1 && Math.min(r.w, r.d) >= 2 && r.w * r.d <= 24 && !['corridor', 'ladder', 'cryo', 'pool', 'planetarium', 'drift', 'lift'].includes(r.type) && !r.odd && (!home || r.w * r.d > home.w * home.d)) home = r
+  let home = null; const [hx, hy, hz] = starts()[0]; for (const q of [0, 1, -1].flatMap(x => [0, 1].map(z => [hx + x, hy, z]))) for (const r of layout(...q).rooms) if (r.h === 1 && Math.min(r.w, r.d) >= 2 && r.w * r.d <= 24 && !['corridor', 'ladder', 'cryo', 'pool', 'planetarium', 'drift', 'lift'].includes(r.type) && !r.odd && (!home || r.w * r.d > home.w * home.d)) home = r
   const names = Object.keys(PROPS).filter(k => !NOT.includes(k)).sort(), versions = k => [...Object.keys(LEVEL), ...Object.keys(BEFORE[k] || {})], label = v => LEVEL[v]?.[0] || v
   const st = { k: names.includes(Q.get('m')) ? Q.get('m') : 'shelf', a: Q.get('a') || 'full', b: Q.get('b') || 'simplest', turn: .5, up: 0, far: 3.4, spin: true }; let last = null, tris = {}, busy = false
   // one piece, the same dice every time, so only the version differs

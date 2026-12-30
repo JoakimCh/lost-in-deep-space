@@ -1,27 +1,27 @@
 # Lost in Deep Space
 
-![A footbridge across the Hollow, overgrown, with lit windows in the mist](docs/pictures/hollow.webp)
+![A lounge at the hull with planters and a row of windows onto the stars](docs/pictures/viewport.webp)
 
 **[▶ Play it in your browser](https://joakimch.github.io/lost-in-deep-space/)** on a phone or a computer. Nothing to install; it needs [WebGPU](#what-you-need).
 
-You went into cryo-sleep with everyone else aboard the *Erebos*. You wake 118 years after them, and the pod can give you no reason for it. The ship is eight kilometres long, mostly dark, and something has been growing in it ever since. Keep four things running, eat what you can catch, and see how far the corridors go.
+You went into cryo-sleep with everyone else aboard the *Erebos*. You wake 118 years after them, and the pod can give you no reason for it. The ship is half a kilometre long and seven decks high, mostly dark, and something has been growing in it ever since. Keep four things running, eat what you can catch, and see how far the corridors go.
 
 It is a slow first-person game about exploring and staying alive: bleak, quiet and, in places, beautiful. There are no quests, and nobody tells you where to go.
 
 | | |
 |---|---|
-| ![Trees and a boardwalk under a wall of stars](docs/pictures/garden.webp) | ![The view from the front of a moving tram](docs/pictures/tram.webp) |
-| **Gardens** that got loose, four decks high, against the hull | **A tram** that rides along the wall of the Hollow |
+| ![Trees and a boardwalk under a wall of stars](docs/pictures/garden.webp) | ![A long corridor](docs/pictures/street.webp) |
+| **Gardens** that got loose | **Corridors** that look like the part of the ship they run through |
 | ![A row of white suspension pods](docs/pictures/pods.webp) | ![Red diner seats in front of an overgrown wall](docs/pictures/diner.webp) |
 | **The suspension bay** where you wake up | **Diners, cinemas and shops** where people used to live |
-| ![A dark lookout with a glowing star table](docs/pictures/viewport.webp) | ![A submachine gun held in a rusty armoury](docs/pictures/armoury.webp) |
-| **Lookouts** onto deep space | **Armouries**, for the sections that are not empty |
+| ![The atrium, with trees and walkways](docs/pictures/atrium.webp) | ![A submachine gun held in a rusty armoury](docs/pictures/armoury.webp) |
+| **Halls** several decks high, with walkways round them | **Armouries**, for the sections that are not empty |
 
 ## What is special about it
 
 - **Everything is generated.** Apart from a few posters on the walls there is not one image, model or sound file in the game. Every surface, room, plant, creature and noise is made by code when you play. (The pictures on this page are screenshots.)
-- **It is enormous.** Sixty decks and over four million rooms, and you walk from one to the next without a loading screen. The same ship name always gives the same ship.
-- **It is planned like a real ship.** Homes near the middle, then farms and laboratories, then freight and engines. Signs and plan boards tell the truth, so you can find your way by reading them.
+- **It is large, and one piece.** Seven decks and about three thousand rooms, and you walk from one to the next without a loading screen. The same ship name always gives the same ship.
+- **It is planned like a real ship.** Engines at the stern, then freight, homes, wards and farms, and the bridge at the bow. Pipes and cables run from the machines to the rooms that need them. Signs and maps on the walls tell the truth, so you can find your way by reading them.
 - **It aims to be believable.** Light, sound, damp and decay follow from what is really there, worked out live, also on a phone. [More about that below](#a-world-that-behaves-like-one).
 
 ## A world that behaves like one
@@ -31,7 +31,7 @@ The engine is our own, on top of Three.js, and most of the work goes into one qu
 - **Light comes from lamps.** Every bright spot has a lamp, a candle or a screen behind it. The light bounces off walls and floors and takes their colour with it, hangs in the haze, and spills through a door when you open it. Your eyes need a moment to get used to the dark.
 - **You hear the room you are in.** On entering, the game feels out how big the room is and what it is made of. Tiles ring, carpets and beds swallow the sound, and a shut door dulls what is behind it. Your steps sound like the floor you walk on.
 - **Decay has a cause.** Moss, rust and rot follow the water. [How that works](#moss-rust-and-rot).
-- **Water finds its level.** Open a watertight door and two flooded sections even out. Swim and dive, come out wet, and you freeze until you are dry.
+- **Water behaves like water.** Shoot a hole in an aquarium and it runs out down to the hole. Swim and dive, come out wet, and you freeze until you are dry.
 - **Things can be used, moved and broken.** Drawers slide, taps run, lamps smash, and window panes crack before they shatter. What you broke is still broken when you come back.
 - **Animals walk on what is there.** Cockroaches, spiders and welding robots feel for the surface under each foot, over pipes and round corners. Rats run for their holes.
 - **You have a body.** Hunger, thirst, cold, sleep, illness and drink follow from what you did, and death is final.
@@ -73,17 +73,15 @@ It is worked out when a room is built, so it costs next to nothing while you wal
 
 Power, air, water and heat run down slowly. Any matching machine on the ship restores them if you have the part: **fuse** (power), **filter** (air), **gasket** (water), **coil** (heat). 
 
-**Finding your way.** Every deck has a straight main street with cross streets, and ladders sit at the crossings. Signs show the way to ladders, trams, medbays and more. Trams run along the Hollow. A fuse in a section board brings that section's lights back for good.
+**Finding your way.** Every deck has a straight main street with cross streets, and ladders sit at the crossings. Signs show the way to ladders, trams, medbays and more. Maps on the corridor walls show the rooms nearby and the whole deck. A fuse in a section board brings that section's lights back for good.
 
 Terminals show levels and a plan of the whole sector; your own map fills in as you enter rooms and marks machines, water, bunks and other useful things. Sleep in bunks. If you die, that life is over, and the next one begins in another suspension bay. Moths, beetles, cockroaches and spiders of all sizes are harmless, whatever they look like. Rats are food. Crouch to catch them and cook them on a hot plate.
 
-**Water.** A century of leaks has run down into the bilges, the two lowest decks. Ride a lift down along the Hollow, walk outwards and climb the last ladder into it. Every section down there is shut off by watertight doors: a red lamp means water behind, green means dry. Open one and the two levels even out. A pump room drains a section (it needs a gasket) and everything opened to it, but not while its motor is under water. What sank there is worth finding.
-
-**Getting about.** Trams run along the Hollow, lifts run from deck 0 to 59 in every sixth section beside it, and here and there stands a transfer plate. Give a plate a fuse and a battery cell and it will send you to any plate you have woken, or somewhere of its own choosing. The nearest is one deck above where you wake.
+**Getting about.** Lifts, stairs and ladders join the decks. Some lifts are stuck and some stairs are blocked, so learn more than one way.
 
 **Rooms that are on no plan.** Some plant rooms have a hatch behind the pipes, and some of those rooms have another. Terminals can show a camera elsewhere on the ship, point to the nearest lift or bunk, or let go of a door that has been held shut.
 
-**Bigger places.** Against the hull there are docks, cargo bays and machine halls four decks high, with stars behind the glass. Closer to the middle there are neighbourhoods with a diner, a cinema and an arcade of shops.
+**Bigger places.** Engine rooms, reactor, cargo holds, gardens and the atrium are several decks high, with walkways round them. There is a diner, a cinema and an arcade of shops.
 
 **Test panel.** Under Settings, while the game is being made: name a ship, change how much there is of things, jump to any kind of room, and note what is fun or boring.
 
@@ -131,6 +129,6 @@ Built with [Three.js](https://threejs.org/) and WebGPU.
 - [docs/notes](docs/notes): notes by subject, for whoever changes something
 - [docs/IMPROVE.md](docs/IMPROVE.md): how we go about making the game better
 - [docs/IDEAS.md](docs/IDEAS.md): loose ideas
-- [Ship map](https://joakimch.github.io/lost-in-deep-space/blueprint.html): the plan of the new ship that is being built, deck by deck, with settings for its size and what is aboard
+- [Ship map](https://joakimch.github.io/lost-in-deep-space/blueprint.html): the plan of the ship, deck by deck (it gives everything away), with settings for its size and what is aboard
 
 Every push to `main` is built and published by `.github/workflows/pages.yml`. The start menu shows the build number, says what is new, and offers to load a newer build when there is one. In a copy of your own, first choose *Settings → Pages → Source: GitHub Actions*.
