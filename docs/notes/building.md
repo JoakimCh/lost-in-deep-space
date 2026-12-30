@@ -4,7 +4,7 @@ Read this before adding or changing anything that is drawn in a room. To find an
 
 ## How a room is made
 
-`buildRoom` in `src/ship/rooms.js` draws the walls, floor and ceiling, then furniture along the walls, then the middle of the room, then loose things and wall decorations. Everything ends up in one mesh.
+`buildRoom` in `src/ship/rooms.js` draws the walls, floor and ceiling, then furniture along the walls, then the middle of the room, then loose things and wall decorations. Everything ends up in one mesh. What grows is in `growth.js`, cobwebs and nests in `nest.js`.
 
 A piece of furniture is a function. Pieces along a wall are listed in `PROPS` (`props.js`), pieces in the middle of a room in `MIDDLE` (`middle.js`). A wall piece is drawn as if it stood at the origin: `x` along the wall, `y` up, `z` out into the room.
 

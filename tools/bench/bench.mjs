@@ -1,22 +1,20 @@
 // Measures the renderer in a real Brave or Chrome, on the real graphics chip. One window, one tab, never two at once.
 //   npm run bench                              the code as it is now: graphics time per room, then a walk
 //   npm run bench -- --ref HEAD~1              the same for an earlier commit, side by side, and how much the pictures differ (.bench/*.png)
-//   npm run bench -- --rooms kitchen,arbor*    which rooms (a star: with the flashlight)   --tier low|medium|high|old, or old,sharp:50   --walk 0   --page v2renderer/
-//   npm run bench -- --vs v2renderer/         today's renderer against the one on that page, from the same code
+//   npm run bench -- --rooms kitchen,arbor*    which rooms (a star: with the flashlight)   --tier low|medium|high|old, or old,sharp:50   --walk 0
 // Everything lands in .bench, which git ignores. The browser profile there is kept; only its old tabs are thrown away. A ref must know G.find (build 88 or later).
 import { route } from './route.mjs'
 import { readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { ROOT, B, arg, sh, site, open } from './browser.mjs'
-const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), secs = +arg('walk', 10), vs = arg('vs'), page = arg('page', '')
+const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), secs = +arg('walk', 10)
 
 const runs = [{ name: 'now', dir: B + 'now' }]; sh(`npx vite build --logLevel error --outDir ${B}now --emptyOutDir`)
 if (ref) { const src = B + 'src'; rmSync(src, { recursive: true, force: true }); mkdirSync(src); sh(`git archive ${JSON.stringify(ref)} | tar -x -C ${src}`); symlinkSync(ROOT + 'node_modules', src + '/node_modules'); sh(`npx vite build --logLevel error --outDir ${B}ref --emptyOutDir`, src); runs.unshift({ name: 'ref', dir: B + 'ref' }) }
 
-if (vs) { runs.length = 0; runs.push({ name: 'ref', dir: B + 'now', page: '' }, { name: 'now', dir: B + 'now', page: vs }) }
 const b = await open(), out = {}
 try {
   for (const r of runs) {
-    Object.assign(site, { dir: r.dir, page: r.page ?? page, tier }); const o = out[r.name] = { rooms: {} }; await b.go('&test&ship=new', '!!window.G')
+    Object.assign(site, { dir: r.dir, page: '', tier }); const o = out[r.name] = { rooms: {} }; await b.go('&test&ship=new', '!!window.G')
     await b.ev(`const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; if(g.walkers) g.walkers.look=()=>{}; window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.run=async n=>{for(let i=0;i<n;i++){g.fade=g.fadeTo=0;G.frame(.016);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}; window.size=s=>{G.R.scale=s;G.R.resize()}; window.full=G.R.scale; await run(60); window.home=G.w.cur.id.split(',').slice(0, 3).map(Number)`)
     for (const k of rooms) {
       const lamp = k.endsWith('*'), found = await b.ev(`const g=G.game, r=await G.find(${JSON.stringify(k.replace('*', ''))},home); if(!r) return 0; size(.15); g.goto(r); g.paused=false; g.lampOn=${lamp}; g.save.lamp=100; await run(40); for(let i=0;i<150&&(G.w.pending.size||G.w.finished.length||G.w.todo.length||G.w.cold.length||i<30);i++) await run(4); await run(120); size(full); await run(8); return r.id`); if (!found) continue // settled small, measured at full size
@@ -26,7 +24,7 @@ try {
     }
     if (secs) { await b.go('&test&ship=new', '!!window.G'); await b.ev("G.ui.tt.classList.add('hide');" + readFileSync(ROOT + 'tools/bench/walk.js', 'utf8') + ';return 1'); o.walk = await b.ev(`return await __walk(${JSON.stringify(route())}, true)`) }
   }
-  const two2 = ref || vs, [x, y] = two2 ? [out.ref, out.now] : [null, out.now], pad = (s, n) => String(s ?? '').padEnd(n); console.log(`\n${tier}, 1536x720 window${vs ? `, today's -> ${vs}` : ref ? `, ${ref} -> now` : ''}\n` + pad('room', 13) + pad('graphics ms', 18) + pad('scene ms', 16) + pad('cpu ms', 14) + (two2 ? 'picture differs by (of 255)' : ''))
+  const two2 = ref, [x, y] = two2 ? [out.ref, out.now] : [null, out.now], pad = (s, n) => String(s ?? '').padEnd(n); console.log(`\n${tier}, 1536x720 window${ref ? `, ${ref} -> now` : ''}\n` + pad('room', 13) + pad('graphics ms', 18) + pad('scene ms', 16) + pad('cpu ms', 14) + (two2 ? 'picture differs by (of 255)' : ''))
   for (const k in y.rooms) { const n = y.rooms[k], o = x?.rooms[k], two = f => (o ? o[f] + ' -> ' : '') + n[f]; let diff = ''
     if (o) diff = await b.ev(`const px=async s=>{const i=await createImageBitmap(await (await fetch('data:image/png;base64,'+s)).blob()),c=new OffscreenCanvas(i.width>>2,i.height>>2),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);return x.getImageData(0,0,c.width,c.height).data}; const p=await px(${JSON.stringify(o.png)}),q=await px(${JSON.stringify(n.png)}); if(p.length!==q.length) return 'other size'; const h=[]; let s=0; for(let i=0;i<p.length;i+=4){const d=(Math.abs(p[i]-q[i])+Math.abs(p[i+1]-q[i+1])+Math.abs(p[i+2]-q[i+2]))/3;s+=d;h.push(d)} h.sort((a,b)=>a-b); return (s/h.length).toFixed(2)+' on average, '+h[h.length*.999|0].toFixed(0)+' at worst'`)
     console.log(pad(k, 13) + pad(two('gpu'), 18) + pad(two('scene'), 16) + pad(two('cpu'), 14) + diff + (n.err ? '  ERROR ' + n.err[0] : '')) }
