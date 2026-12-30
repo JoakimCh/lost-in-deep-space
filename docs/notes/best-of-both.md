@@ -60,6 +60,16 @@ Best first within each group. Their design document was read from start to end f
 - [ ] Name plates beside the cabins
 - [ ] Bedrooms by rank, from bunkroom to captain (the plan has them, the furniture only partly)
 
+**What the eye notices** (both games photographed on the tablet, 30 December 2026, their build 41 against our 334). Nothing here is decided yet
+- [ ] **Wet floors that mirror.** One small upside-down picture of the deck serves every puddle and glossy tile, because every floor is the same plane (`fsMirror` in their `js/shaders.js`). Lamps and door frames stand in the water down the whole corridor. Our puddles only take the coarse bounced light. Costs a second, small drawing of the scene: measure first
+- [ ] **Coloured ribs.** Thick frames across the corridor, painted in the colour of the district: they divide a long corridor and say where he is. Ours are thin and dark
+- [ ] **Paint that differs by district and comes off in large flakes**, with rust running from the edges. Ours is nearer to one grey-brown, and its flakes are small
+- [ ] **A side corridor that ends in a window**, with a carpet leading up to it. Our plan has windows at such ends; whether carpet and lamps lead the eye there has not been looked at
+- [ ] Kiosks with a striped roof and a lit counter, and drinks machines (see The ship)
+- [ ] Family names beside the cabin doors (see The ship)
+- [ ] **Hard light from a near star through the windows**, in patches on the floor. The strongest picture they have. Goes against *light only comes from real lamps* and the calm deep space. *Owner decides*
+- Not taken: their nebula in blue and violet (ours is meant to be realistic), one bright lamp in every room, writing that counts days
+
 **Behind the scenes**
 - [ ] `built`: is the ship one walks through the one that was planned?
 - [ ] `holes`: do the openings between decks fit?
