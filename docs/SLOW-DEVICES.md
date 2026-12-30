@@ -241,7 +241,7 @@ About ten of these seconds are one wait: after the first picture has been sent o
 | one of the two large ones | 319 KB | 12.6 s | 12.9 s |
 | both | 263 KB | 4.0 to 4.2 s | 9.5 s |
 
-So about 260 KB of shader text fits and 320 does not. When it does not fit, nothing is kept that helps: each new one pushes out the one needed next. The last column says that fitting at the start is not enough, for what is made while the game runs pushes them out too (probably the 16 and 32-bit trial, `tryBoth`). How large the store is on the phone or on a computer has not been measured.
+The store is full of finished shaders, not of text: see "What fills the store" below. When they do not fit, nothing is kept that helps: each new one pushes out the one needed next. The last column says that fitting at the start is not enough, for what is made while the game runs pushes them out too (probably the 16 and 32-bit trial, `tryBoth`). How large the store is on the phone or on a computer has not been measured.
 
 **Made side by side instead (after build 334).** `R.together` in `src/render/renderer.js` asks for the surface shaders with `createRenderPipelineAsync`, waits for all, and draws the first picture again. Both versions served from the computer over adb, by turns, seconds from address to playable:
 
@@ -251,6 +251,25 @@ So about 260 KB of shader text fits and 320 does not. When it does not fit, noth
 | Side by side | 8 | 11.5 | 9.9 to 13.2 |
 
 The long wait goes from about 10 s to between 3.5 and 5.6. It cannot go below the slowest shader, 2.8 s by itself and up to 5.6 beside the others. With the two large shaders left out, so that the rest fits in the store, later starts are as quick either way (4.1 to 4.3 s): this browser keeps those made in the background too. Not measured on the phone or a computer.
+
+**What fills the store (30 December 2026, build 335).** It was first believed that the length of the text decides, about 260 KB. That was wrong. Tried on the tablet with builds served over adb, 16-bit; seconds from "Waking the ship" to playable, which is nearly all shaders being made (another 5 to 7 s go before it):
+
+| | text at the start | starts | seconds |
+|---|---|---|---|
+| As it is | 475 KB | 11 | 6.3 (4.2 to 8.1) |
+| Text halved: comments and every function nobody calls taken out | 243 KB | 11 | 6.3 (3.7 to 7.8) |
+| As it is, measured again beside the next | 475 KB | 6 | 7.0 (5.4 to 8.2) |
+| Halved, and the two large shaders made the same text | 240 KB | 6 | 6.5 (5.5 to 8.1) |
+| One of the two large ones replaced by a flat colour | 504 KB | 3 | 3.7 |
+| The same with halved text | 261 KB | 3 | 3.5 |
+| Both replaced, once they are in the store | 532 KB | 3 | .6 to .7 |
+| Both replaced and 180 KB of unused text added | 713 KB | 3 | .6 to .8 |
+
+- Shorter text gains nothing: the browser throws out what is unused before it makes the shader, and then keeps the result.
+- The same text used in two pipelines (a pipeline is a shader for the corners and one for the dots, made together) is made twice.
+- **What counts is how many large pipelines there are.** Each costs about 3 s at every start and room in the store. So no more versions of the large shader at the start.
+- The first of the two is for things that stand still. The second is for animals and is made behind the loading screen on purpose (`src/game/warmup.js`). Making it after the start menu is up should save about 3 s. Not tried.
+- The flashlight's code left out while the lamp is off: 1.4 ms less of 28 in the long corridor, against .4 for the same shader compared with itself (24 rounds, 320x444). About 1 ms, for one more large pipeline.
 
 Single rooms, standing still, time of the graphics chip with a wait after every picture (dearer than while playing): long corridor 46 ms, nest 40, flooded room 37, replicator 32 (flashlight off), pump room 25.
 
