@@ -1,5 +1,8 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [335, 'Stalls in the great halls', 'Old containers, cut open and turned into kiosks: coffee, noodles, magazines, small repairs. They stand where the blueprint has them. There are fewer shops now, and even a small ship has one'],
+  [335, 'Follow the line', 'Coloured lines on the floor of the medical decks lead from the lifts and stairs to the sickbay, the examination rooms, the wards and the dentist. A board on the wall says which is which'],
+  [335, 'Colours that tell where you are', 'The ribs of the corridors wear the colour of their section, old and chipped. And mushrooms on a wall now turn upwards'],
   [335, 'A quicker start', 'On old tablets the ship wakes about five seconds sooner'],
   [334, 'Rooms and their neighbours', 'What lies next door shows: a wheelchair in the laboratory beside the sickbay, gas bottles beside the machines. The brood settles where it is damp and dark with food near, and its traces thin out door by door'],
   [333, 'The old ship is gone', 'What was left of the earlier ship has been taken out of the code. The camera on the computers shows rooms again, and the wind that still blew at the windows, out in space, is gone'],

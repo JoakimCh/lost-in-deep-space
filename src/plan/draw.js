@@ -1,5 +1,6 @@
 // Paints one deck of the plan. The map page uses it, and the map and minimap in the game will too, so that no map can show another ship than the one he
 // walks through. Units are metres: the caller scales and turns the canvas. Nothing here knows about screens or fingers.
+import { TRAILS, sidesOf } from './trails.js'
 import { ROOMS, ZONES } from './aboard.js'
 import { CELL as C, OUT, VOID } from './planner.js'
 import { DEEP, SLIM, LANE, NEXT } from './crawl.js'
@@ -60,6 +61,10 @@ export function paintLofts(g, P, deck) {
 }
 export const nameOf = r => r.kind || ROOMS[r.type].name
 // What hangs in the corridors against fire: a square for a hose, a triangle for an extinguisher. A drop in the corner of every room that has sprinklers: where they hang is the room's own affair
+export function paintTrails(g, P, deck) { // the coloured lines on the floor of the medical decks, drawn wider than they are, and a dot for each board
+  for (const [a, bits] of P.trails.cells) { if (Math.floor(a / P.L / P.W) !== deck) continue; const X = a % P.L * C, Z = Math.floor(a / P.L) % P.W * C, w = .32; TRAILS.forEach(({ ink }, k) => { const s = sidesOf(bits, k), c = 2 + (k - (TRAILS.length - 1) / 2) * .42; g.fillStyle = ink; if (s & 1) g.fillRect(X, Z + c - w / 2, c, w); if (s & 2) g.fillRect(X + c, Z + c - w / 2, C - c, w); if (s & 4) g.fillRect(X + c - w / 2, Z, w, c); if (s & 8) g.fillRect(X + c - w / 2, Z + c, w, C - c) }) }
+  for (const b of P.trails.boards) if (b.deck === deck) { g.fillStyle = '#fff'; g.fillRect(b.x * C + [.1, C - .7, C / 2 - .7, C / 2 - .7][b.side], b.z * C + [C / 2 - .7, C / 2 - .7, .1, C - .7][b.side], b.side < 2 ? .6 : 1.4, b.side < 2 ? 1.4 : .6) }
+}
 export function paintSafety(g, P, deck) {
   g.fillStyle = INK.fire; g.strokeStyle = INK.sprinkler; g.lineWidth = .16
   for (const s of P.safety) if (s.deck === deck) { const [u, v] = NEXT[s.side], X = (s.x + .5 + u * .36) * C, Z = (s.z + .5 + v * .36) * C; if (s.kind === 'hose') g.fillRect(X - .6, Z - .6, 1.2, 1.2); else { g.beginPath(); g.moveTo(X, Z - .75); g.lineTo(X + .65, Z + .5); g.lineTo(X - .65, Z + .5); g.fill() } }

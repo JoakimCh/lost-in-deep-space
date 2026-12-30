@@ -69,7 +69,7 @@ export const ROOMS = {
   playroom: { zone: 'living', size: [2, 2], wood: 1, as: 'lounge' },
   modelroom: { zone: 'living', name: 'model room', size: [3, 2], once: 1, optional: 11000, wood: 1 },
   clockroom: { zone: 'living', name: 'clock room', size: [2, 2], once: 1, optional: 11000, wood: 1 },
-  shop: { zone: 'living', size: [2, 2], per: 130, optional: 4000, likes: 'atrium', wood: 1, kinds: ['general store', 'clothes shop', 'bakery', 'bar', 'barber', 'tailor', 'bookshop', 'toy shop', 'tool hire', 'plant shop'], as: 'storage' },
+  shop: { zone: 'living', size: [2, 2], per: 1 /* how many: kiosks.js */, likes: 'atrium', wood: 1, kinds: ['general store', 'clothes shop', 'bakery', 'bar', 'barber', 'tailor', 'bookshop', 'toy shop', 'tool hire', 'plant shop'], as: 'storage' },
   washroom: { zone: 'living', size: [2, 1], per: 60, damp: .5, uses: ['water'] },
   laundry: { zone: 'living', size: [2, 2], per: 250, damp: .45, uses: ['water'] },
   cabins: { zone: 'living', name: 'family cabin', size: [2, 2], fill: 4, wood: 1, beds: 4, comfort: 2, as: 'quarters' },

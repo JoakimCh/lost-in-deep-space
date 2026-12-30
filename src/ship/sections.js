@@ -62,9 +62,10 @@ export function usePlan(plan) {
     if (side && type === 'observation') { q.open = side; q.space = true }
   }
   // What the room asked for and got (src/plan/manifest.js), what hangs in the corridors against fire, and the windows between rooms and corridors
-  for (const S of parts.values()) for (const q of S.rooms) if (q.type !== 'corridor' && q.type !== 'tram') { const r = rooms[q.plan]; if (P.basin?.pump === r.id) q.pump = 1; q.has = [...linesOf(r)]; q.sprinkler = r.asks.sprinkler; q.comfort = r.asks.comfort; q.beside = r.beside; q.must = r.asks.must; q.told = { damp: r.damp, rust: r.rust, growth: Math.max(r.growth, r.mould) } }
+  for (const S of parts.values()) for (const q of S.rooms) if (q.type !== 'corridor' && q.type !== 'tram') { const r = rooms[q.plan]; if (P.basin?.pump === r.id) q.pump = 1; q.has = [...linesOf(r)]; q.sprinkler = r.asks.sprinkler; q.comfort = r.asks.comfort; q.beside = r.beside; if (r.type === 'atrium') q.kiosks = P.kiosks.filter(k => k.room === r.id); q.must = r.asks.must; q.told = { damp: r.damp, rust: r.rust, growth: Math.max(r.growth, r.mould) } }
   for (const e of P.ends) { const L = P.L, q = home[e.cell]; if (!q || q.type === 'corridor' || e.from < 0) continue; const x = e.cell % L, z = Math.floor(e.cell / L) % W, d = e.from - e.cell; (q.inputs ||= []).push([e.line, (x - q.cx + .5) * 4 + (d === 1 ? 2 : d === -1 ? -2 : 0), (z - q.cz + .5) * 4 + (d === L ? 2 : d === -L ? -2 : 0)]) } // where each line comes in, in metres from the room's corner
-  for (const s of P.safety) (home[s.cell].mounts ||= []).push(s)
+  for (const s of [...P.trails.boards, ...P.safety]) (home[s.cell].mounts ||= []).push(s)
+  for (const [a, bits] of P.trails.cells) (home[a].trails ||= []).push([a % L, Math.floor(a / L) % W, bits])
   for (const w of P.panes) { const a = [w.x, w.deck, w.z], b = w.axis ? [w.x, w.deck, w.z + 1] : [w.x + 1, w.deck, w.z], d = { a, b, kind: 'pane', key: `${a.join()},${w.axis ? 'z' : 'x'}` }, two = [home[at(w.x, w.z, w.deck)], home[at(b[0], b[2], w.deck)]]; for (const S of new Set(two.map(r => section(...r.id.split(',').slice(0, 3).map(Number))))) S.panes.push(d) }
   // Windows in the hull, where the blueprint has them. out: which way one looks, for the sky that is painted behind (game.js): z0, z1, or all for bow, stern and rooms with windows on two sides
   for (const w of P.windows) { const q = home[at(w.x, w.z, w.deck)], s = ['x0', 'x1', 'z0', 'z1'][w.side]; (q.ports ||= []).push([s, w.x, w.z, w.style, w.cells, w.across]); q.port = 1; q.out = q.out && q.out !== s || s[0] === 'x' ? 'all' : s }

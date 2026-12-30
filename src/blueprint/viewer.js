@@ -8,7 +8,7 @@ import { ROOMS, ZONES } from '../plan/aboard.js'
 import { KIT } from '../plan/rules.js'
 import { PARTS, settle } from '../plan/power.js'
 import { drowned } from '../plan/basin.js'
-import { paintDeck, paintCrawl, paintLofts, paintSafety, roomColour, nameOf, INK } from '../plan/draw.js'
+import { paintDeck, paintCrawl, paintLofts, paintSafety, paintTrails, roomColour, nameOf, INK } from '../plan/draw.js'
 export const el = (tag, a = {}, ...kids) => { const e = Object.assign(document.createElement(tag), a); e.append(...kids); return e }
 const NEXTDOOR = { homes: 'cabins', social: 'common rooms', care: 'the sickbay', science: 'laboratories', grow: 'grow bays', plant: 'machines', store: 'stores', command: 'command' }
 const VIEWS = { rooms: 'Rooms', damp: 'Damp', wear: 'Condition', pipes: 'Pipes', power: 'Power', crawl: 'Behind walls', air: 'Air tunnels' }
@@ -46,7 +46,7 @@ const mid = (a, o = .5) => { const [x, z] = place(a), [X, Y] = spot(x, z); retur
 function plan() {
   const room = width($.wrap); tall = room < 760; size = tall ? Math.max(18, room / P.W) : Math.max(20, room / P.L); const g = sheet($.deck, (tall ? P.W : P.L) * size, (tall ? P.L : P.W) * size), u = size / CELL, seen = P.rooms.filter(r => r.deck <= deck && r.deck + r.tall > deck)
   const fill = (r, a) => view === 'damp' ? wet(P.damp[a]) : view === 'wear' ? STATE[r.state] : view === 'power' ? r.live ? r.type === 'corridor' ? '#a3935c' : LIVE['has power'] : r.lamps === 'emergency' ? LIVE['emergency light'] : LIVE.dark : view === 'rooms' ? roomColour(r) : mix(roomColour(r), '#16211f', .62)
-  g.save(); tall ? g.transform(0, -u, u, 0, 0, P.L * size) : g.scale(u, u); paintDeck(g, P, deck, { fill }); if (view === 'crawl') paintCrawl(g, P, deck); if (view === 'air') paintLofts(g, P, deck); if (view === 'pipes') paintSafety(g, P, deck); g.restore()
+  g.save(); tall ? g.transform(0, -u, u, 0, 0, P.L * size) : g.scale(u, u); paintDeck(g, P, deck, { fill }); if (view === 'crawl') paintCrawl(g, P, deck); if (view === 'air') paintLofts(g, P, deck); if (view === 'pipes') paintSafety(g, P, deck); if (view === 'rooms') paintTrails(g, P, deck); g.restore()
   if (deck === P.basin?.deck) for (const r of seen) if (drowned(P, r)) { const q = spot(r.x, r.z, r.w, r.h); g.fillStyle = 'rgba(40,120,200,.42)'; g.fillRect(...q) }
   if (view === 'pipes') pipes(g); if (view === 'power') cables(g); const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
   if (view === 'rooms') for (const k of P.kiosks) if (k.deck === deck) { const [X, Y] = spot(k.x, k.z); dot(X + size / 2, Y + size / 2, size * .24, INK.kiosk) } if (view === 'wear') for (const id of P.nests.rooms.slice(0, P.nests.usual)) { const r = P.rooms[id]; if (r.deck === deck) dot(...mid(P.at(r.x, r.z, deck)), size * .3, '#e0402a') } if (view === 'damp') for (const a of P.leaks) if (place(a)[2] === deck) dot(...mid(a), size * .24, '#fff')
@@ -87,7 +87,7 @@ function info() {
 function key() {
   const n = {}; for (const r of P.rooms) if (r.deck === deck) n[r.state] = (n[r.state] || 0) + 1
   const list = view === 'rooms' ? Object.entries(ZONES).filter(([, z]) => z.share).map(([k, z]) => [z.name || k, z.colour]) : view === 'wear' ? Object.entries(STATE).filter(([k]) => n[k]).map(([k, c]) => [`${k} ${n[k]}`, c]) : view === 'pipes' ? [...Object.entries(LINE), ['fire hose: red square', LINE.fire], ['extinguisher: red triangle', LINE.fire], ['room with sprinklers: drop in the corner', INK.sprinkler]] : view === 'power' ? Object.entries(LIVE) : view === 'damp' ? [['dry', wet(0)], ['damp', wet(.5)], ['soaked', wet(1)], ['burst pipe', '#fff']] : view === 'air' ? [['tunnel to walk in', INK.air], ['tunnel to crawl in, above the ceiling', '#a8bab4'], ['fan', INK.fan], ['grille or hatch', INK.vent], ['stuck', INK.broken]] : [['crawlway in the wall', INK.crawl], ['over the open floor', '#9a5f38'], ['robot hatch', INK.robot], ['crew hatch', INK.crew], ['robot bay', INK.bay], ['jammed', INK.broken]]
-  const more = { rooms: 'Orange door: bulkhead. Light blue: walkway above a tall room. Pink: hatch. Yellow dot: kiosk. Red: stuck or blocked', pipes: 'Thicker: serves more rooms. Ring: goes up or down', power: 'Dashed: second feed' }[view]
+  const more = { rooms: 'Orange door: bulkhead. Light blue: walkway above a tall room. Pink: hatch. Yellow dot: kiosk. Coloured lines: painted on the floor, to follow; white: the board that explains them. Red: stuck or blocked', pipes: 'Thicker: serves more rooms. Ring: goes up or down', power: 'Dashed: second feed' }[view]
   $.key.replaceChildren(...list.map(([t, c]) => { const i = el('i'); i.style.background = c; return el('span', {}, i, t) }), ...(more ? [el('span', { className: 'dim', textContent: more })] : []))
 }
 function draw() {

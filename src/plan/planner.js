@@ -8,6 +8,8 @@ import { safetyOf } from './safety.js'
 import { wallsOf, sketch, allow, wayWindows } from './sketch.js'
 import { streetsOf, besides } from './streets.js'
 import { nestsOf } from './infest.js'
+import { shopsFor, kiosksOf } from './kiosks.js'
+import { trailsOf } from './trails.js'
 import { ROOMS, ZONES, FEATURES, SOURCES } from './aboard.js'
 import { wire, wearOut } from './power.js'
 import { basinOf, drowned } from './basin.js'
@@ -162,7 +164,7 @@ function layOut(options, turn, anyway) {
   for (const q of districts) if (q.part === 0 && q.zone === 'engineering' && !rooms.some(r => r.type === 'engines' && r.deck + r.tall > q.deck)) for (let k = 0; k < 2; k++) group(ROOMS.engines, q, { apart: 4 })
   if (!rooms.some(r => r.type === 'engines')) for (const q of homes(ROOMS.engines)) if (group(ROOMS.engines, q)) break
   const vital = t => t.feeds || t.level || t.id === 'switchgear' || t.id === 'cryo' || t.once && t.zone !== 'medical' && area(t) > 9 ? 1 : 0
-  for (const t of TYPES.filter(t => (t.once || t.per)).sort((a, b) => vital(b) - vital(a) || area(b) - area(a))) for (let n = 0, all = t.once || Math.max(t.level ? D : 1, Math.round(people / t.per)); n < all; n++) {
+  for (const t of TYPES.filter(t => (t.once || t.per)).sort((a, b) => vital(b) - vital(a) || area(b) - area(a))) for (let n = 0, all = t.once || (t.id === 'shop' ? shopsFor(people) : Math.max(t.level ? D : 1, Math.round(people / t.per))); n < all; n++) {
     // The best first: the whole group, full height, at the hull, far from its like. Then less and less.
     const high = t.tall || 1, hull = !!t.hull, apart = n ? { washroom: 6, shop: 1.5 }[t.id] ?? 13 : 0, first = !n, forced = vital(t) && first; let done = false
     for (const how of [{ apart, high, hull, whole: 1 }, { apart, hull, whole: 1 }, { apart, hull }, ...(first ? [{}] : [])]) {
@@ -303,12 +305,7 @@ function layOut(options, turn, anyway) {
   const sorts = new Map(); for (const r of rooms) { const K = ROOMS[r.type].kinds; if (!K) continue
     let best = -1; for (const k of K) { let far = 60; for (const q of sorts.get(k) || []) far = Math.min(far, Math.abs(q.x - r.x) + Math.abs(q.z - r.z) + Math.abs(q.deck - r.deck) * 3); far += dice() * 6; if (far > best) { best = far; r.kind = k } }
     sorts.has(r.kind) ? sorts.get(r.kind).push(r) : sorts.set(r.kind, [r]) }
-  // Kiosks stand in the open: in the great halls, and at the crossings of ships that have none
-  const kiosks = []
-  if (!lacks.has('shops')) {
-    const halls = rooms.filter(r => r.type === 'atrium'), spots = (halls.length ? halls : rooms.filter(r => r.type === 'corridor' && cross.includes(r.x))).flatMap(r => Array.from({ length: r.w }, (_, k) => ({ x: r.x + k, z: r.z + (r.h >> 1), deck: r.deck, room: r.id })))
-    for (let n = Math.max(2, Math.round(people / 110)); n > 0 && spots.length;) { const s = spots.splice(Math.floor(dice() * spots.length), 1)[0]; if (kiosks.some(q => q.deck === s.deck && Math.hypot(q.x - s.x, q.z - s.z) < 3)) continue; kiosks.push({ ...s, sells: pick(['coffee', 'noodles', 'snacks', 'drinks', 'flowers', 'small repairs', 'magazines', 'fruit']) }); n-- }
-  }
+  const kiosks = lacks.has('shops') ? [] : kiosksOf(rooms, people, CELL, random(o.seed + 823))
 
   // ---- lines: air, water, coolant and power, each from its source to every room that needs it, along corridors, up and down in shafts
   // (straight through the floor of a corridor only where a deck has no shaft).
@@ -377,5 +374,5 @@ function layOut(options, turn, anyway) {
     if (s.type === 'lift') s.car = s.stuck ? s.from + Math.floor(luck() * (s.to - s.from)) + .35 + .3 * luck() : s.from + Math.floor(luck() * (s.to - s.from + 1)) // where it stands, in decks: a stuck one hangs in between
   }
   P.climbable = climb(); if (P.climbable < rooms.length) { for (const s of shafts) s.blocked = []; P.climbable = climb() }
-  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.doorAt = early.doorAt; P.hungAt = early.hungAt; P.streets = streetsOf(P, random(o.seed + 820)); P.windows = [...rooms.flatMap(r => r.asks.windows || []), ...wayWindows(P, OUT)]; P.panes = allow(P, rooms.flatMap(r => r.asks.panes || [])); besides(P); P.nests = nestsOf(P); delete P.doorAt; delete P.hungAt; for (const r of rooms) { delete r.asks.windows; delete r.asks.panes } P.reached = walk().size; return P
+  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.doorAt = early.doorAt; P.hungAt = early.hungAt; P.streets = streetsOf(P, random(o.seed + 820)); P.windows = [...rooms.flatMap(r => r.asks.windows || []), ...wayWindows(P, OUT)]; P.panes = allow(P, rooms.flatMap(r => r.asks.panes || [])); besides(P); P.nests = nestsOf(P); P.trails = trailsOf(P); delete P.doorAt; delete P.hungAt; for (const r of rooms) { delete r.asks.windows; delete r.asks.panes } P.reached = walk().size; return P
 }

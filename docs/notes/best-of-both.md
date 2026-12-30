@@ -60,15 +60,15 @@ Best first within each group. Their design document was read from start to end f
 - [ ] Name plates beside the cabins
 - [ ] Bedrooms by rank, from bunkroom to captain (the plan has them, the furniture only partly)
 
-**What the eye notices** (both games photographed on the tablet, 30 December 2026, their build 41 against our 334). Nothing here is decided yet
-- [ ] **Wet floors that mirror.** One small upside-down picture of the deck serves every puddle and glossy tile, because every floor is the same plane (`fsMirror` in their `js/shaders.js`). Lamps and door frames stand in the water down the whole corridor. Our puddles only take the coarse bounced light. Costs a second, small drawing of the scene: measure first
-- [ ] **Coloured ribs.** Thick frames across the corridor, painted in the colour of the district: they divide a long corridor and say where he is. Ours are thin and dark
-- [ ] **Paint that differs by district and comes off in large flakes**, with rust running from the edges. Ours is nearer to one grey-brown, and its flakes are small
+**What the eye notices** (both games photographed on the tablet, 30 December 2026, their build 41 against our 334). Decided by the owner the same day
+- [ ] **Wet floors that mirror.** One small upside-down picture of the deck serves every puddle and glossy tile, because every floor is the same plane (`fsMirror` in their `js/shaders.js`). An experiment: only if it costs little, here and there, beside the puddles we have
+- [x] **The section's colour, old and chipped,** on the ribs of the corridors and on the door frames towards a corridor (`codeTint` in `src/ship/rooms.js`). The frame of a door in a corridor still wears the colour of what lies behind it
+- [x] **Shops and kiosks by the size of the ship** (`src/plan/kiosks.js`): a large ship has some shops and a few kiosks, a small one a single shop and several kiosks. The kiosks are our own design, containers cut open (`src/ship/kiosk.js`): theirs are not copied
+- [x] **Coloured lines on the floor of the medical decks** with boards that explain them (`src/plan/trails.js`, `src/ship/trails.js`). Sickbay, examination, wards and dentist: where patients go. Never red, which is the colour of the section
+- [x] **Mushrooms on a wall turn upwards.** Ours stuck straight out
 - [ ] **A side corridor that ends in a window**, with a carpet leading up to it. Our plan has windows at such ends; whether carpet and lamps lead the eye there has not been looked at
-- [ ] Kiosks with a striped roof and a lit counter, and drinks machines (see The ship)
 - [ ] Family names beside the cabin doors (see The ship)
-- [ ] **Hard light from a near star through the windows**, in patches on the floor. The strongest picture they have. Goes against *light only comes from real lamps* and the calm deep space. *Owner decides*
-- Not taken: their nebula in blue and violet (ours is meant to be realistic), one bright lamp in every room, writing that counts days
+- Not taken: hard light from a near star (we are in deep space, and starlight is too weak for it), their bright and perfect halls and rooms (our own mood stays), their nebula in blue and violet, writing that counts days
 
 **Behind the scenes**
 - [ ] `built`: is the ship one walks through the one that was planned?

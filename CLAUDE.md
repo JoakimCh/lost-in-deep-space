@@ -79,6 +79,9 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - Ladders are climbed as in that project: see [new-ship.md](docs/notes/new-ship.md#for-step-2).
 - It is the game's own ship since build 318. The old one is out of the code since build 333.
 - No tally marks on the walls.
+- No sunlight and no hard starlight: this is deep space. No bright, perfect halls or rooms.
+- A large ship has some shops and a few kiosks, a small one a single shop and several kiosks. Our kiosks are our own design.
+- The colour of a section shows on some things, such as ribs and door frames, always worn.
 - **The ship matches the blueprint.** Where the blueprint is flawed, the blueprint is mended (`src/plan/`), not the ship. No door leads to anything that does not exist, locked or not, and no grille is without a duct.
 
 ## Not settled yet

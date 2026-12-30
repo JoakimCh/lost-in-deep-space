@@ -1,6 +1,8 @@
 // High up in the big halls of the planned ship. Most have a walkway all the way round on every deck, with a ladder down (around). Where a crane, a
 // screen or a window as high as the hall is in the way, a doorway up there opens onto a balcony with a ladder instead (balcony). The great hall is a
 // street with trees in it (HALL).
+import { placesIn } from '../plan/kiosks.js'
+import { kiosk } from './kiosk.js'
 import { DECK, Rng, hash } from './core.js'
 import { M } from './geo.js'
 import { elder, grass } from './giant.js'
@@ -55,7 +57,7 @@ function bed(k, x0, x1, z0, z1) {
   const { c, g, r } = k, h = .48, t = .16; g.set(CERAMIC, [.92, .92, .88], { rust: .1, grow: .35, ex: 4 }); g.slab(x0, 0, z0, x1, h, z0 + t, .03).slab(x0, 0, z1 - t, x1, h, z1, .03).slab(x0, 0, z0 + t, x0 + t, h, z1 - t, .03).slab(x1 - t, 0, z0 + t, x1, h, z1 - t, .03); g.set(DIRT, [.8, .75, .65], { rust: 0, grow: 1 }).slab(x0 + t, .1, z0 + t, x1 - t, h - .08, z1 - t, .03); g.hit((x0 + x1) / 2, h / 2, (z0 + z1) / 2, x1 - x0, h, z1 - z0)
   g.solid = false; for (let i = Math.round((x1 - x0) * (z1 - z0) * 2.2); i--;) { const x = r.r(x0 + .3, x1 - .3), z = r.r(z0 + .3, z1 - .3), s = r.r(.25, .6), q = r.f(); q < .8 ? grass(k, x, h - .1, z, 11, s) : c.plant([x, h - .1, z], s, r.pick(['fern', 'broad', 'blade'])) } g.solid = true; for (const s of [-1, 1]) c.use('seat', [(x0 + x1) / 2, h + .12, s < 0 ? z0 + .1 : z1 - .1], { what: 'gardenseat', f: [0, 0, s] })
 }
-export const HALL = {
+export const HALL = { // the places down the middle: placesIn() in src/plan/kiosks.js
   atrium(k) {
     const { c, g, W, D, H, T, room } = k, r = c.r = g.rng = new Rng(hash(room.seed, 401)), n = Math.round(H / DECK), way = 1.7, along = W >= D, L = along ? W : D, Q = along ? D : W; g.push(); if (!along) g.move(0, 0, D).rotY(Math.PI / 2)
     // Walkways
@@ -65,7 +67,7 @@ export const HALL = {
       for (let x = 5; x < L - 3; x += 8) for (const s of [0, 1]) { const on = c.lampState(.72), z = s ? Q - T - way / 2 : T + way / 2; g.solid = false; g.set(LAMP, on ? [1, .86, .62] : [.09, .085, .075], { rust: 0, grow: 0, ex: on }).slab(x - .5, y - .265, z - .06, x + .5, y - .24, z + .06, 0); g.solid = true; if (on && ((x - 5) / 8 + e + s) % 2 === 0) c.lamp([x, y - .4, z], [3.4, 2.8, 1.9], on, 10) } }
     for (let x = 8; x < L - 4; x += 8) for (const z of [T + way - .1, Q - T - way + .1]) { g.set(PANEL, [1, .98, .92], { rust: .35, grow: .35 }).cyl([x, 0, z], [x, H, z], .13, .13, g.low ? 10 : 16); g.hit(x, H / 2, z, .28, H, .28) } // posts that carry it all
     // Beds and trees down the middle, with ways across between them
-    const m = Math.max(1, Math.round((L - 10) / 9)), step = (L - 8) / m; for (let i = 0; i < m; i++) { const x = 4 + step * (i + .5), w = Math.min(4.2, step / 2 - 1.6), z = Q / 2; bed(k, x - w, x + w, z - 1.35, z + 1.35); g.solid = false; if (!(i & 1)) { elder(k, x, z, Math.min(H - 5, r.r(9, 13)), 0); g.hit(x, 1.2, z, .5, 2.4, .5) } g.solid = true }
+    const { n: m, step, at } = placesIn(L); for (let i = 0; i < m; i++) { const x = at[i], w = Math.min(4.2, step / 2 - 1.6), z = Q / 2, sold = room.kiosks?.find(q => q.place === i); if (sold) { kiosk(k, sold.sells, x, z, hash(room.seed, 423, i)); continue } bed(k, x - w, x + w, z - 1.35, z + 1.35); g.solid = false; if (!(i & 1)) { elder(k, x, z, Math.min(H - 5, r.r(9, 13)), 0); g.hit(x, 1.2, z, .5, 2.4, .5) } g.solid = true }
     for (let i = 0; i <= m; i++) { const x = 4 + step * i, on = c.lampState(.85); if (i === 0 || i === m) continue; g.set(STEEL, DARK, O).cyl([x, 0, Q / 2], [x, 2.9, Q / 2], .05, .035, 10); g.hit(x, 1, Q / 2, .16, 2, .16); g.solid = false; g.lathe(x, 3.32, Q / 2, [[.03, .16], [.26, 0], [.27, .02], [.03, .2]], 16); g.set(LAMP, on ? [1, .8, .5] : [.09, .09, .09], { ex: on }).blob(x, 3.12, Q / 2, .15, .19, .15, 14, 0); g.solid = true; if (on) c.lamp([x, 3, Q / 2], [5.2, 4, 2.3], on, 15) }
     // Light from above: long fittings under the ceiling
     for (let i = 0; i < m; i++) { const x = 4 + step * (i + .5), on = i === m >> 1 ? 1 : c.lampState(.7), y = H - .9; g.solid = false; g.set(STEEL, DARK, O); for (const a of [-1.6, 1.6]) g.cyl([x + a, y + .1, Q / 2], [x + a, H, Q / 2], .015, .015, 6); g.set(PANEL, [1, 1, .95], { rust: .2 }).slab(x - 2.2, y, Q / 2 - .3, x + 2.2, y + .12, Q / 2 + .3, .03); g.set(LAMP, on ? [1, .93, .78] : [.09, .09, .085], { rust: 0, grow: 0, ex: on }).slab(x - 2.1, y - .015, Q / 2 - .22, x + 2.1, y, Q / 2 + .22, 0); g.solid = true; if (on) c.lamp([x, y - .6, Q / 2], [52, 46, 34], on, 26) }
