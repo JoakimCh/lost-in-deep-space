@@ -6,8 +6,8 @@ import { CELL, Rng, hash } from './core.js'
 import { pipe, valve, cable } from './props.js'
 import { P as SHIP, linesAt, roomIn } from './sections.js'
 const { PANEL, STEEL, RUBBER, CERAMIC } = M, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], O = { rust: .5, grow: .36 }
-// lane: metres from the edge of the cell. y: the middle of the pipe. The lowest ceiling (side corridors) is at 2.95 and has beams 14 cm deep; a door is 2.25 high
-const LANE = { water: .96, back: 1.1, coolant: 1.26, power: 1.52 }, Y = { water: 2.75, back: 2.75, coolant: 2.655, power: 2.585 }, AIR = { edge: 2.96, top: 2.565, h: .15 }
+// lane: metres from the edge of the cell. y: the middle of the pipe under a ceiling of LOW metres with beams 14 cm deep; under a higher one everything hangs that much higher (heightIn)
+const LOW = 2.95, LANE = { water: .96, back: 1.1, coolant: 1.26, power: 1.52 }, Y0 = { water: 2.75, back: 2.75, coolant: 2.655, power: 2.585 }, AIR0 = { edge: 2.96, top: 2.565, h: .15 }
 const BAND = { water: [.12, .5, .95], back: [.25, .75, .45], coolant: [1.1, .25, .6], power: [1.3, .85, .1] }, COAT = { water: [.72, .74, .76], back: [.66, .68, .66], coolant: [.95, .93, .86] } // the coloured ring that says what is in it, and the pipe itself
 const NONE = new Set(['ladder', 'lift', 'stairs', 'duct', 'tram', 'drift', 'core', 'quiet', 'upside', 'planetarium', 'pool', 'station'])
 const radius = n => n >= 40 ? .05 : n >= 14 ? .04 : n >= 4 ? .03 : .022, width = n => n >= 40 ? .46 : n >= 14 ? .38 : n >= 4 ? .3 : .22
@@ -17,13 +17,15 @@ export const planned = room => !!SHIP && !NONE.has(room.type) && room.h === 1
 export function lanes(room) {
   const out = []; if (!planned(room)) return out; const X = room.along !== 'z', seen = {}
   for (let i = 0; i < (X ? room.w : room.d); i++) { const L = linesAt(room.cx + (X ? i : 0), room.cz + (X ? 0 : i), room.cy); for (const k in L) if (L[k].side[X ? 0 : 2] || L[k].side[X ? 1 : 3]) seen[k] = Math.max(seen[k] || 0, ...L[k].side) }
-  for (const k in seen) k === 'air' ? out.push([AIR.edge - width(seen[k]) / 2, width(seen[k]) / 2]) : out.push([LANE[k], k === 'power' ? .1 : radius(seen[k])]); return out
+  for (const k in seen) k === 'air' ? out.push([AIR0.edge - width(seen[k]) / 2, width(seen[k]) / 2]) : out.push([LANE[k], k === 'power' ? .1 : radius(seen[k])]); return out
 }
 export function plumb({ c, g, room, W, D, H, T, corr, cond, sides }) {
   if (!planned(room)) return
+  const lift = H - LOW, Y = Object.fromEntries(Object.entries(Y0).map(([k, y]) => [k, y + lift])), AIR = { ...AIR0, top: AIR0.top + lift }
   const r = new Rng(hash(room.seed, 411)), was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false
   const rusty = { kept: 0, worn: .5, green: .5, foul: .95 }[cond] ?? .5, old = { green: [1.04, 1.07, 1.09], foul: [.93, .95, .97] }[cond] || ZINC, size = [W, D]
   const open = (k, u) => { const s = ['x0', 'x1', 'z0', 'z1'][k], v = s === 'z0' || s === 'x1' ? u : (k < 2 ? D : W) - u; return sides[s].some(h => h.kind === 'open' && Math.abs(h.u - v) < h.w / 2) } // is there a passage and no wall here
+  const lower = k => (u => { const [dx, dz] = [[-1, 0], [1, 0], [0, -1], [0, 1]][k], q = roomIn(room.cx + (k === 1 ? room.w : k ? u : 0) + (k ? 0 : dx), room.cy, room.cz + (k === 3 ? room.d : k === 2 ? 0 : u) + (k === 2 ? dz : 0)); return room.main && q?.type === 'corridor' && !q.main ? H - 3.15 : 0 }) // a side corridor has a lower ceiling: what goes in there steps down first
   for (const sys of ['air', 'water', 'back', 'coolant', 'power']) {
     // every stretch in this room: from node to node, or from a node out through the wall
     const cells = [], runs = [new Map(), new Map()], air = sys === 'air', lane = LANE[sys]
@@ -34,19 +36,22 @@ export function plumb({ c, g, room, W, D, H, T, corr, cond, sides }) {
       const ax = k >> 1, a = air ? AIR.edge - width(most) / 2 : lane, u = (ax ? j : i) * CELL + a, v = (ax ? i : j) * CELL + a, end = (ax ? j : i) * CELL + (k & 1 ? CELL : 0); add(ax, air ? (ax ? i : j) * CELL : v, Math.min(u, end), Math.max(u, end), n) }
     for (const ax of [0, 1]) for (const [key, L] of runs[ax]) { // stretches that meet and are equally thick become one
       L.sort((a, b) => a[0] - b[0]); const J = []; for (const s of L) { const p = J.at(-1); if (p && s[0] - p[1] < .02 && (air ? width(p[2]) === width(s[2]) : radius(p[2]) === radius(s[2]))) p[1] = Math.max(p[1], s[1]); else J.push([...s]) }
-      for (const [lo, hi, n] of J) { const F = (u, y, v) => ax ? [v, y, u] : [u, y, v], box = (u0, y0, v0, u1, y1, v1, b = .004) => { const p = F(u0, y0, v0), q = F(u1, y1, v1); g.slab(...p, ...q, b) }, ends = [[lo, ax * 2], [hi, ax * 2 + 1]].filter(([u]) => u < .01 || u > size[ax] - .01), walls = v => ends.filter(([, k]) => !open(k, v))
+      for (const [lo, hi, n] of J) { const F = (u, y, v) => ax ? [v, y, u] : [u, y, v], box = (u0, y0, v0, u1, y1, v1, b = .004) => { const p = F(u0, y0, v0), q = F(u1, y1, v1); g.slab(...p, ...q, b) }, ends = [[lo, ax * 2], [hi, ax * 2 + 1]].filter(([u]) => u < .01 || u > size[ax] - .01), walls = v => ends.filter(([, k]) => !open(k, v)), steps = v => ends.filter(([, k]) => open(k, v)).map(([u, k]) => [u, k & 1 ? u - T - .12 : u + T + .12, lower(k)(Math.floor(v / CELL))]).filter(q => q[2] > .01)
         if (air) { const w = width(n), v1 = +key + AIR.edge, v0 = v1 - w, y1 = AIR.top, y0 = y1 - AIR.h, m = Math.max(1, Math.round((hi - lo) / 2)), l = (hi - lo) / m, gone = m > 2 && (cond === 'foul' || cond === 'worn') && r.chance(.35) ? r.i(1, m - 2) : -1
           for (let i = 0; i < m; i++) { const x = lo + i * l; if (i !== gone) (cond === 'kept' || cond === 'worn' ? g.set(CERAMIC, [.78, .81, .82], { rust: rusty, grow: rusty * .6, ex: 4 }) : g.set(STEEL, old, { rust: rusty, grow: rusty })), box(x + .004, y0, v0, x + l - .004, y1, v1, .006); else { g.set(RUBBER, [.12, .12, .12], O); box(x - .004, y0 + .012, v0 + .012, x + .004, y1 - .012, v1 - .012, 0); box(x + l - .004, y0 + .012, v0 + .012, x + l + .004, y1 - .012, v1 - .012, 0) }
             if (i || lo > .01) { g.set(STEEL, old.map(v => v * .82), { rust: Math.min(1, rusty * 1.4), grow: rusty }); box(x - .016, y0 - .016, v0 - .016, x + .016, y1 + .016, v1 + .016, .003); g.set(STEEL, [.6, .6, .6], { rust: .7, grow: .1 }); for (const v of [v0 + .02, v1 - .02]) g.cyl(F(x, y1 + .01, v), F(x, H, v), .005, .005, 5, false) }
             if (corr && i % 3 === 1 && i !== gone && l > 1.2) { const u = x + l / 2, z = v0; g.set(CERAMIC, SHELL, { ...O, ex: 4 }); box(u - .22, y0 + .02, z - .02, u + .22, y1 - .02, z + .002); g.set(RUBBER, [.15, .15, .16], O); for (let q = 0; q < 3; q++) box(u - .19, y0 + .035 + q * .034, z - .0225, u + .19, y0 + .055 + q * .034, z - .019, 0); if (r.f() < .5) { const a = F(u, y0 + .03, z - .03), b = F(u, y0 + .03, z - 1.03); c.airs.push({ t: 'ribbon', p: g.pt(a), n: g.pt(b).map((v, i) => v - g.pt(a)[i]), c: r.i(0, 3), on: 1 }) } } }
+          for (const [u, s, d] of steps((v0 + v1) / 2)) { g.set(STEEL, old, { rust: rusty, grow: rusty }); box(s - .12, y0 - d - .006, v0 - .006, s + .12, y1 + .006, v1 + .006); box(Math.min(u, s), y0 - d, v0, Math.max(u, s), y1 - d, v1) }
           for (const [u, k] of walls((v0 + v1) / 2)) { const s = k & 1 ? u - T : u + T, d = k & 1 ? -.03 : .03; g.set(STEEL, [.6, .62, .62], O); box(Math.min(s, s + d), y0 - .05, v0 - .05, Math.max(s, s + d), y1 + .05, v1 + .05) }
         } else if (sys === 'power') { const v = +key, y = Y.power, h = .1; g.set(STEEL, [.75, .74, .7], { rust: rusty * .8, grow: .1 }); box(lo, y, v - h, hi, y + .03, v - h + .012, 0); box(lo, y, v + h - .012, hi, y + .03, v + h, 0); for (let u = lo + .2; u < hi; u += .4) box(u - .012, y, v - h, u + .012, y + .006, v + h, 0)
           g.set(STEEL, [.6, .6, .6], { rust: .7, grow: .1 }); for (let u = lo + .5; u < hi; u += 2) for (const q of [v - h, v + h]) g.cyl(F(u, y + .02, q), F(u, H, q), .005, .005, 5, false)
           const many = Math.min(5, 2 + Math.floor(Math.log2(n) / 1.5)); for (let e = 0; e < many; e++) { const a = v - h + .035 + e * .032; cable(c, F(lo, y + .018, a), F(hi, y + .018, a), r.r(-.004, .004), .009, [[1, 1, 1], [5, 1, .7], [1, 2, 4], [1, 1, 1], [4, 3.2, .7]][e], g.low ? 3 : 5) }
+          for (const [u, s, d] of steps(v)) { g.set(STEEL, [.75, .74, .7], { rust: rusty * .8, grow: .1 }); box(s - .012, y - d, v - h, s + .012, y + .03, v + h); box(Math.min(u, s), y - d, v - h, Math.max(u, s), y - d + .03, v + h) }
           for (const [u, k] of walls(v)) { const s = k & 1 ? u - T : u + T, d = k & 1 ? -.025 : .025; g.set(STEEL, [.5, .5, .5], O); box(Math.min(s, s + d), y - .03, v - h - .03, Math.max(s, s + d), y + .08, v + h + .03) }
         } else { const v = +key, y = Y[sys], R = radius(n) * (sys === 'back' ? .8 : 1); pipe(c, [F(lo, y, v), F(hi, y, v)], R, COAT[sys], PANEL)
           g.set(PANEL, BAND[sys], { rust: .3, grow: .1 }); const m = Math.max(1, Math.round((hi - lo) / 5)); for (let i = 0; i < m; i++) { const u = lo + (hi - lo) * (i + .5) / m; g.cyl(F(u - .06, y, v), F(u + .06, y, v), R + .002, R + .002, 12, false) }
           g.set(STEEL, [.6, .6, .6], { rust: .7, grow: .1 }); for (let u = lo + .7; u < hi - .2; u += 2.4) g.cyl(F(u, y + R, v), F(u, H, v), .006, .006, 5, false)
+          for (const [u, s, d] of steps(v)) pipe(c, [F(s, y, v), F(s, y - d, v), F(u, y - d, v)], R, COAT[sys], PANEL)
           for (const [u, k] of walls(v)) { const s = k & 1 ? u - T : u + T, d = k & 1 ? -.03 : .03; g.set(STEEL, [.55, .55, .55], O).cyl(F(s, y, v), F(s + d, y, v), R + .035, R + .03, 14) }
         } }
     }

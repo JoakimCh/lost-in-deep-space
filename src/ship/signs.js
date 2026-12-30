@@ -1,8 +1,9 @@
 // Wayfinding. Every sign is computed from the real doors, so an arrow always tells the truth.
 import { SECT, CELL, secX, secZ } from './core.js'
+import { P as SHIP, landmarks } from './sections.js'
 import { M } from './geo.js'
 import { layout, roomAt } from './layout.js'
-import { nameOf, sectionName, districtOf, DISTRICTS } from './plan.js'
+import { nameOf, lookOf, sectionName, districtOf, DISTRICTS } from './plan.js'
 
 export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:\'?!+ ←→↑↓' // 16 per row in the atlas
 const AT_W = 1024, AT_H = 2560, GW = 64, GH = 128, GY = 2048
@@ -38,7 +39,10 @@ export function hangSigns(g, room, doors, W, D, H, cond, lit, r, runs = []) {
   for (let k = 0; k < n; k++) {
     const s = L * (n === 1 ? .5 : k ? .74 : .26), gone = r.chance({ kept: 0, worn: .06, green: .15, foul: .22 }[cond]), tilt = r.chance({ kept: 0, worn: .1, green: .3, foul: .4 }[cond]) ? r.r(-.16, .16) : 0; if (gone) continue
     for (const face of [1, -1]) { // face: the viewer walks towards +s (1) or -s (-1)
-      const rows = []; for (const t of R) {
+      const rows = []; if (SHIP && room.main) { // what lies ahead along the whole corridor, with the distance: a hall is worth a sign long before one sees its door
+        const at = Math.floor(s / CELL), names = new Set(), right = (X ? 1 : -1) * face; for (const [q, m, t] of landmarks(room.cx + (X ? at : 0), room.cy, room.cz + (X ? 0 : at), X ? face : 0, X ? 0 : face)) { const name = nameOf(q); if (!name || m < 4 || names.has(name) || rows.length > 2) continue; names.add(name); rows.push([t && m < 9 ? t * right > 0 ? '→' : '←' : '↑', `${name} ${m} M`, lookOf(q).col]) }
+      }
+      if (rows.length < 2) for (const t of R) {
         const d = t.d, ax = d.a[0] !== d.b[0] ? 0 : 2, end = ax === (X ? 0 : 2), c = X ? 0 : 2, p = (end ? Math.max(d.a[c], d.b[c]) : d.a[c] + .5) * CELL - off, ahead = (p - s) * face; if (ahead < .8 || rows.length >= 3) continue
         let a = '↑'; if (!end && ahead < 9) { const o = Math.floor(d.a[side]) === Math.floor(mid) ? d.b : d.a, right = (X ? 1 : -1) * face; a = (o[side] + .5 - mid) * right > 0 ? '→' : '←' }
         rows.push([a, t.name])
@@ -46,7 +50,7 @@ export function hangSigns(g, room, doors, W, D, H, cond, lit, r, runs = []) {
       if (!rows.length) continue
       g.push(); X ? g.move(s, 0, D / 2).rotY(-face * Math.PI / 2) : g.move(W / 2, 0, s).rotY(face > 0 ? Math.PI : 0); g.rotZ(tilt); const h = .2, w = Math.max(...rows.map(q => q[1].length + 2)) * h * .52 + .16, under = runs.reduce((y, [t, R]) => Math.abs(t - (X ? D : W) / 2) < w / 2 + R + .03 ? Math.min(y, H - .2 - R * 2.3) : y, H), top = Math.min(H - .15, 2.82, Math.max(under, 2 + rows.length * h)) // below the pipes it would otherwise be cut by, but never where one walks into it
       const was = g.solid; g.solid = false; g.set(M.STEEL, [.9, .9, .9], { rust: .6 }).slab(-w / 2 - .02, top - rows.length * h - .03, 0, w / 2 + .02, top + .03, .025, .006); for (const q of [-w * .36, w * .36]) g.cyl([q, top, .01], [q, H + .02, .01], .008, .008, 5, false); g.solid = was
-      rows.forEach((q, i) => { const y = top - h * (i + .5); text(g, q[0] + ' ' + q[1].padEnd(Math.round((w - .16) / h / .52) - 2), 0, y, .028, h, i === 0 ? col : col.map(v => v * .75), { ink: lit ? 2 : 0, width: w, lamp: 1 }) }); g.pop()
+      rows.forEach((q, i) => { const y = top - h * (i + .5); text(g, q[0] + ' ' + q[1].padEnd(Math.round((w - .16) / h / .52) - 2), 0, y, .028, h, q[2] || (i === 0 ? col : col.map(v => v * .75)), { ink: lit ? 2 : 0, width: w, lamp: 1 }) }); g.pop()
     }
   }
 }

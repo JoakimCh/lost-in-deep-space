@@ -18,6 +18,9 @@ Ticked when it is in the game and on `main`. Keep it current: it is the one plac
 - [x] Lifts that go where the plan says, some of them stuck (new ship)
 - [x] Pipes, cable trays and air ducts from their plant to who needs them (new ship)
 - [x] Lookouts and observation lounges at the hull, facing space (new ship)
+- [x] Corridors that differ by district: dark plates by the engines, concrete by the holds, tiles by the wards, papered walls and floorboards among the homes. Door frames and name plates in the colour of what lies behind (new ship)
+- [x] Boards with distances: halls, lifts and stairs along the whole corridor, not only this piece of it (new ship)
+- [x] Maps on the corridor walls. Theirs, the whole deck, with the ship seen from the side under it; ours, the rooms nearby, on the opposite wall (new ship)
 - [x] Aquariums that leak
 - [x] Fine detail close up
 - [x] A camera that explores by itself, behind the start menu
@@ -28,8 +31,7 @@ Ticked when it is in the game and on `main`. Keep it current: it is the one plac
 Best first within each group.
 
 **The ship**
-- [ ] Corridors that differ by district, door frames in the colour of what lies behind
-- [ ] Boards with distances, painted strips on the floor, name and place code over the doors
+- [ ] Painted strips on the floor that lead to the sickbay and the labs
 - [ ] Burst pipes where the plan has them, with the damp round them
 - [ ] Power that follows the plan: a blown fuse darkens what hangs on it, and he can mend it
 - [ ] Robot bays with charging docks and spare parts
@@ -91,6 +93,8 @@ So: **their plan, our world.**
 | Fine detail close up | a picture for every material | the same idea, painted anew; brushed steel only where feet polish it | [look.md](look.md#close-up) |
 | Pipes, ducts and cables that follow the plan | yes, plain shapes with one colour for each system | their lanes; our metal, rust, flanges, missing lengths, ribbons at the outlets, and marking bands in place of all-over paint, as in a real plant | `src/ship/pipes.js` |
 | A camera that explores by itself | a tour from cell to cell | behind the start menu. It finds its way round furniture, looks ahead of its feet, lights the lamp when the picture is dark, and leaves no trace in the save | `src/game/tour.js` |
+| Plan of the deck on the wall | one plate with the whole deck | an enamel plate with the deck, and under it the ship from the side with this deck marked. On the opposite wall hangs our own lit and numbered board of the rooms nearby, turned so that what is to his right is on the right | `src/ship/shipmap.js` |
+| Corridors by district | plates, concrete, tiles, cream paint | the same idea in our materials: bolts, straps, marks of the formwork, a plank against trolleys | `WAYS` in `src/ship/walls.js` |
 | Observation rooms at the hull | a lounge | lookouts too: benches, planters, coin viewers and a chart of the sky. They took the place of the overlooks on the Hollow | `lookout` in `src/ship/middle.js` |
 
 ## What we kept, because ours was better

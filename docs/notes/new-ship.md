@@ -46,14 +46,15 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 | `variants.js` | what makes a tailor different from a crate store: which things stand at the walls and in the middle, for each kind of room in the plan |
 | `crops.js` | what grows in the grow bays: tomatoes, wheat, lemons, herbs, flowers and so on |
 | `stairs.js` | the stairwells |
-| `pipes.js` | pipes, cable trays and air ducts, drawn from the plan. Every system has its own lane and height |
+| `pipes.js` | pipes, cable trays and air ducts, drawn from the plan. Every system has its own lane, and hangs at its own distance under the ceiling of the room it is in. At first all hung at one height, that of the lowest ceiling on the ship, and the ducts came down to 2.42 m |
+| `shipmap.js` | the two maps on the corridor walls |
 | `gallery.js` | high up in the halls: walkways all the way round, a balcony with a ladder where those do not fit, and the great hall |
 
 - **Lookouts and observation lounges lie with their whole long side at the hull** (`view` in `aboard.js`), as deep as it takes to reach a corridor. Turned the other way the benches faced a wall. The old overlooks on the Hollow are not planned any more.
 - **What one sees outside is this ship's own hull** (`small` in `farmemory.js`): housings, masts and handrails of a few metres. The old picture has a ring 640 m wide, which hung over a ship of 90 m like a black wall.
 - **No twins side by side.** The planner gives a room the kind whose nearest like is farthest away.
 - A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `rooms.js`).
-- `node tools/reach.mjs new` checks every ninth room of it; `new 1` to `new 8` the others.
+- `node tools/reach.mjs new` checks every ninth room of it; `new 1` to `new 8` the others. `node tools/dice.mjs new` works the same way.
 
 **Ladders and stairs work as in the other project** (`src/game/climb.js`). The owner wanted to keep that.
 
@@ -68,8 +69,8 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 Seen on 30 December 2026, in its build 41. Worth taking over, best first:
 
 - **Walkways round every tall hall**, on each deck. One walks round the cryo hall or the engines and looks down into them. This is what makes that ship feel large. **Done** (`around` in `gallery.js`), except where a crane, a screen or a window as high as the hall is in the way.
-- **Corridors that show where one is:** dark plates by the engines, concrete by the holds, white tiles by the wards, cream walls and floorboards among the homes. The door frame wears the colour of what lies behind it.
-- **Boards over the corridor with distances** (CRYO HALL 72 M), painted strips on the floor to the sickbay and the labs, and the name and place code over every door.
+- **Corridors that show where one is:** dark plates by the engines, concrete by the holds, white tiles by the wards, papered walls and floorboards among the homes. The door frame wears the colour of what lies behind it. **Done** (`WAYS` in `walls.js`).
+- **Boards over the corridor with distances** (CRYO HALL 72 M), painted strips on the floor to the sickbay and the labs, and the name and place code over every door. **Done:** the boards (`landmarks` in `sections.js`) and the names. Not the strips.
 - **The robot bay:** a row of charging docks, shelves of spare parts, and an arm on a rail under the ceiling that welds the robot on the stand. The same rail over an operating table is a surgeon.
 - **An aquarium that leaks:** a jet from each hole, stronger the deeper it sits, until the water stands at the lowest hole. **Done** (`leaks` in `src/game/shards.js`, `aqua` in `lib.js`).
 - **Lifts whose car really moves** through a shaft one can look into. The tram one can walk behind.

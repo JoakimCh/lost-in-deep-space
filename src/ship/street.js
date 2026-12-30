@@ -52,4 +52,4 @@ const BY = {
 }
 export function street(c, r, district) { const { g } = c, was = [c.r, g.rng, g.solid]; c.r = g.rng = r; g.solid = false; if (c.rods && !c.rodded) { c.rodded = 1; LEFT.rods(c, g, r) } else LEFT[r.weighted(BY[district] || BY.cargo)](c, g, r); [c.r, g.rng, g.solid] = was }
 // The floor between the walls: what was laid over the steel, along x if X.
-export const underfoot = l => !l ? null : { papered: [M.CARPET, l.paper.map(v => v * .7)], boards: [TIMBER, [1.25, 1.05, .85]], panelled: [M.CARPET, [.5, .2, .18]], slats: [M.CARPET, [.36, .36, .4]], moulded: [M.TILE, [.85, .87, .88]], tiled: [M.TILE, [1, .95, .85]] }[l.kind]
+export const underfoot = l => !l ? null : { papered: [M.CARPET, l.paper.map(v => v * .7)], boards: [TIMBER, [1.25, 1.05, .85]], panelled: [M.CARPET, [.5, .2, .18]], slats: [M.CARPET, [.36, .36, .4]], moulded: [M.TILE, [.85, .87, .88]], tiled: [M.TILE, [1, .95, .85]], poured: [M.WALLPAPER, [.5, .48, .45], { ex: 11 }] }[l.kind]
