@@ -35,7 +35,8 @@ Best first within each group. Their design document was read from start to end f
 - [x] Power: every junction box and district board he sees is one in the grid (`src/ship/junction.js`, `src/game/grid.js`), says what is wrong and where, and can be mended. It takes one press, not a few seconds as in the other project
 - [x] Burst pipes where the plan has them, and the damp that spreads from them. Shutting the valve stops the steam; the walls do not dry
 - [x] Crawlways and their hatches, inside a thicker wall, also those into the rooms behind it
-- [ ] Air ducts to crawl in, with fans, dampers and grilles
+- [x] Air ducts to crawl in, with gratings one can see and climb through
+- [ ] Fans and dampers in them, and the way in from a plant room
 - [ ] How well people lived (`comfort`)
 
 **The ship**

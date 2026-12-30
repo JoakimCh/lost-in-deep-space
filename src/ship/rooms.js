@@ -30,6 +30,7 @@ import './closet.js'
 import './craft.js'
 import './mess.js'
 import { homes } from './bots.js'
+import { gratings, loft, LOFT } from './loft.js'
 import { serviceSide, goesOn, passage, hatchesOf, backHatches, BY, IN, HIGH } from './crawlway.js'
 import { airways, ductLane } from './vents.js'
 import './goods.js'
@@ -306,6 +307,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const service = corr ? serviceSide(room) : null; if (service) { const f = frames[service]; if (service[0] === 'z') f[1] += service === 'z0' ? BY : -BY; else f[0] += service === 'x0' ? BY : -BY } // the wall with the robots' passage in it stands further in
   const behind = (side, u) => { if (!service || side[0] === service[0]) return false; const x = side === 'x1' || side === 'z0' ? u : frames[side][3] - u; return service[1] === '0' ? x < BY + T - .05 : x > frames[side][3] - BY - T + .05 } // is this place on an end wall hidden behind it
   const ways = service && [true, false].map(out => hatchesOf(room, service, W, D, out)), back = SHIP && !corr ? backHatches(room, W, D) : null; if (back) for (const u of back[1]) { const [fx, fz, fa] = frames[back[0]], x = fx + Math.cos(fa) * u + Math.sin(fa) * .75, z = fz - Math.sin(fa) * u + Math.cos(fa) * .75; fronts.push([x - .5, .05, z - .5, x + .5, 1, z + .5]) } // nor before a robots' hatch
+  const grates = gratings(room, W, D); loft({ g, room, cond: condName, H, c }, grates) // the air duct above the ceiling
   const inWall = (side, fn) => { const [x, z, a, len] = frames[side]; g.push().move(x, 0, z).rotY(a); fn(len); g.pop() }
 
   const ribs = [], signs = [], pipes = []; let shell = 0 // steel ribs down the walls wait until everything else is in place
@@ -496,7 +498,8 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
       g.hit(W / 2, -.15, D / 2, W, .3, D)
     }
     if (patchy) for (let i = floor0; i < g.n; i++) if (g.nor[i * 4 + 1] > 100) g.mat[i * 4 + 2] = 255 // how much there really is: dampen(), at the end
-    const ch = isLadder && room.up ? [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]] : [[0, 0, W, D]]
+    const ch = isLadder && room.up ? [[0, 0, W, hole[1]], [0, hole[3], W, D], [0, hole[1], hole[0], hole[3]], [hole[2], hole[1], W, hole[3]]] 
+      : grates.reduce((L, o) => { const h = LOFT.hole, [a, b, e, f] = [o.x - h, o.z - h, o.x + h, o.z + h]; return L.flatMap(q => a >= q[2] || e <= q[0] || b >= q[3] || f <= q[1] ? [q] : [[q[0], q[1], q[2], b], [q[0], f, q[2], q[3]], [q[0], b, a, f], [e, b, q[2], f]].filter(q => q[2] - q[0] > .01 && q[3] - q[1] > .01)) }, [[0, 0, W, D]])
     for (const q of ch) flat(H - (isLadder && room.up ? .25 : 0), 0, ...q, corr || big ? STEEL : PANEL, corr || big ? [.8, .8, .8] : [.55, .55, .52], { ao: .85, rust: .75 })
     const fitted = lin && !corr && !big && !isLadder && !isLift; if (fitted) ceiling(g, new Rng(hash(room.seed, 113)), lin, W, D, H, T)
     // beams, ducts, broken ceiling panels
@@ -771,6 +774,6 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     }
     const S = g.solids; for (let i = 0; i < S.length; i += 10) { const l = LAYER_RGB[S[i + 9]], t = [S[i + 6], S[i + 7], S[i + 8]]; const ext = Math.min(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]); if (ext < .1) continue; fill(S.slice(i, i + 6), l.map((v, k) => Math.min(1, v * t[k])), 255) }
     const skin = wet ? waterGeo({ seed: room.seed, cond: condName, size: [W, H, D], T }, g.low) : null
-    const frag = g.shards(); return { stood, mapsAt, prints, ribs: g.ribs, frag, made: g.made, parts, crates, panes, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, tubes: c.tubes, holds: c.holds, drips: c.drips, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
+    const frag = g.shards(); return { stood, gratings: grates, mapsAt, prints, ribs: g.ribs, frag, made: g.made, parts, crates, panes, turns: turns.map(t => ({ geo: g.cut(...t), p: t[4], ax: t[5], v: t[6] })), skin, id: room.id, cond: condName, live: raw, hatches, tears, pots, airs: c.airs, tubes: c.tubes, holds: c.holds, drips: c.drips, hush: laid ? laid[0] : 0, geo: g.finish(), org, size: [W, H, D], dims: [nx, ny, nz], vox, colliders: new Float32Array(g.colliders), rounds: g.rounds(), lamps, uses, items, eggs, spots, wet, nest: !!room.nest, brood: nestHere, sheets, keypads, rail: track, pool: c.pool, dome: c.dome, perch: c.perch, balls: c.balls, holes, T, doors, facade: room.open && !room.space && !isTram }
   }
 }

@@ -14,8 +14,8 @@ export function drop(pl) { // to a place beside the opening, on the deck below
   const q = pl.rung, a = q.pts[0]; pl.rung = null; pl.onLadder = false; pl.p[0] = a[0]; pl.p[2] = a[2]; pl.v = [0, 0, 0]; pl.gnd = false; pl.base = pl.p[1]
 }
 export function climb(pl, dt, inp, k) { // instead of walking, as long as he holds on
-  const q = pl.rung, p = pl.p, f = inp.y, w = pl.w; pl.onLadder = true; pl.gnd = false; pl.v = [0, 0, 0]; pl.h += (1.68 - pl.h) * Math.min(1, dt * 9); pl.stepped = null; pl.moving = 0; pl.hurdle = false; q.ease = Math.min(1, q.ease + dt * 3)
+  const q = pl.rung, p = pl.p, f = inp.y, w = pl.w; pl.onLadder = true; pl.gnd = false; pl.v = [0, 0, 0]; pl.h += ((q.low && p[1] > q.low ? .9 : 1.68) - pl.h) * Math.min(1, dt * (q.low ? 5 : 9)); if ((q.hold = (q.hold || 0) - dt) > 0) return; pl.stepped = null; pl.moving = 0; pl.hurdle = false; q.ease = Math.min(1, q.ease + dt * 3)
   const was = q.s; if (Math.abs(f) > .1) { q.s = Math.max(0, Math.min(q.end, q.s + q.way * f * SPEED * (inp.run ? 1.35 : 1) * k * dt)); const y = along(q, q.s)[1] + .6, r = w.roomAtPos(p[0], y, p[2]); if (r && !w.rooms.has(r.id)) q.s = was } // the deck he is climbing to is still being built
   const a = along(q, q.s), e = Math.min(1, dt * (4 + 10 * q.ease)); for (let i = 0; i < 3; i++) p[i] += (a[i] - p[i]) * e; const d = Math.abs(q.s - was); if (d) { pl.moving = .5; pl.bob += dt * 5; if ((pl.step += d * 1.55) > 1) { pl.step = 0; pl.stepped = 'ladder' } }
-  if (was !== q.s && (q.s <= 0 || q.s >= q.end)) { p[0] = a[0]; p[1] = a[1]; p[2] = a[2]; pl.rung = null; pl.onLadder = false; pl.gnd = true; pl.base = p[1] }
+  if (was !== q.s && (q.s <= 0 || q.s >= q.end)) { p[0] = a[0]; p[1] = a[1]; p[2] = a[2]; pl.rung = null; pl.onLadder = false; pl.gnd = true; pl.base = p[1]; if (q.low && p[1] > q.low) pl.h = Math.min(pl.h, .95) }
 }
