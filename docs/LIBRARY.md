@@ -68,6 +68,20 @@ The five gains that count more than size:
 4. **Finishes have names.** "Worn steel" is the same worn steel everywhere, and can be mended everywhere at once.
 5. **One better cup makes every cup better.**
 
+## Shaders: one text, switches set when it is made
+
+Looked at in the owner's other project on 30 December 2026. It does not cut its shaders together in JavaScript: there is one text for everything drawn in the ship, with switches in it (`override`, part of WebGPU). They are set when a shader is made, and what is switched off is compiled out. The room shader is made four times: with everything, without flashlight, without sun, without both, and each picture takes the one it needs. Graphics settings are switches too.
+
+Ours is cut together in JavaScript, in two sizes (`PLAIN`, `FULL`), each also in a simpler version for old devices (`uber()` in `src/render/lib.js`). The flashlight is not a switch: it is asked for in every dot of every picture. Counted in the text, not in what runs, and theirs without the helpers it calls:
+
+| | letters | if | texture reads | tests for a material |
+|---|---|---|---|---|
+| Theirs, room | 11 000 | 30 | 12 | 7 |
+| Ours, plain | 18 200 | 47 | 27 | 36 |
+| Ours, full | 26 500 | 69 | 37 | 45 |
+
+`draw.js` should work with switches. Against it speaks the start: every further version has to be made, and our two large ones take the old tablet 2.6 to 2.8 s each. So the extra ones are made in the background after the start. Splitting by material has been tried and gained nothing; without flashlight has not been tried.
+
 ## What it must not do
 
 - Become a framework. If a helper needs explaining, the plain code was better.
