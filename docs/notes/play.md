@@ -109,7 +109,7 @@ Diaries and notes tell of ordinary lives. Dreams and notes never say why he was 
 - **Touch:** each finger is given its job where it lands: walking stick, looking around, or firing. The stick is only low on the left, and there is only ever one. Everything else turns the camera.
 - **Buttons:** lamp and jump in the corner. Jump held is crouch. The hand shows only when something can be used, the weapon button only once he owns a weapon.
 - **The size of the stick's area** can be set by the player (`setZone`), upright and sideways separately.
-- **Ladders:** he moves by where he looks, times forwards or backwards. The end of a ladder is judged by which way he moves, not by where he looks.
+- **Ladders:** the action key takes hold, forward carries him along, back turns round (`src/game/climb.js`). He used to climb by looking up or down and walking, which nobody found out by themselves.
 
 ## The menu
 

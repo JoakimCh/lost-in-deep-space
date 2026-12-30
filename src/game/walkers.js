@@ -2,7 +2,7 @@
 // and does not close. It listens and looks: what makes it stop is worth one long look, what it is sure of it comes for. Hurt badly it runs, hides and mends, but
 // never quite all the way. Killed is killed. They move by the plan of the ship, so they are somewhere also while their rooms are not loaded.
 import { M } from '../ship/geo.js'
-import { CELL, DECK } from '../ship/core.js'
+import { CELL, DECK, secX, secZ } from '../ship/core.js'
 import { beatOf, walkersAt, wetRoom, sectionName } from '../ship/plan.js'
 import { roomAt, doorsOf, layout, planned } from '../ship/layout.js'
 import { KINDS, poseFor, walkerGeo } from '../ship/walker.js'
@@ -18,7 +18,7 @@ export class Walkers {
   get saved() { return this.g.save.walk ||= {} }
   // ---- which rooms it goes to, and how it gets there
   ready(sx, sy, sz) { return planned([sx, sy, sz].join()) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) => planned([sx + x, sy, sz + z].join())) }
-  mine(a, r) { if (!r || NEVER.includes(r.type) || r.odd || r.den || r.sealed || r.nest || r.lair || r.start || r.id === this.g.save.home?.id || wetRoom(r)) return false; const s = [fd(r.cx / 12), r.cy, fd(r.cz / 12)]; return this.ready(...s) && beatOf(...s).join() === a.beat }
+  mine(a, r) { if (!r || NEVER.includes(r.type) || r.odd || r.den || r.sealed || r.nest || r.lair || r.start || r.id === this.g.save.home?.id || wetRoom(r)) return false; const s = [secX(r.cx), r.cy, secZ(r.cz)]; return this.ready(...s) && beatOf(...s).join() === a.beat }
   next(a, r) { const out = []; for (const k of doorsOf(r)) { if (!THROUGH.includes(k.kind) || k.lock) continue; const p = roomAt(...k.a), q = roomAt(...k.b), n = p?.id === r.id ? q : p; if (n && this.mine(a, n)) out.push([k, n]) } return out }
   route(a, ok, far = 60) { // breadth first: the doors to go through to the first room that will do
     const q = [[a.room, null, 0]], seen = new Set([a.room.id]); for (let i = 0; i < q.length; i++) { const e = q[i]; if (ok(e[0], e[2])) { const L = []; for (let n = e; n[1]; n = n[3]) L.unshift({ k: n[1], to: n[0] }); return L } if (e[2] < far) for (const [k, n] of this.next(a, e[0])) if (!seen.has(n.id)) { seen.add(n.id); q.push([n, k, e[2] + 1, e]) } } return null
@@ -33,7 +33,7 @@ export class Walkers {
   }
   // ---- coming and going
   look() { // who should be about
-    const r = this.w.cur; if (!r || this.R.ride || !this.w.workers) return; const s = [fd(r.cx / 12), r.cy, fd(r.cz / 12)], B = new Set(); for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.ready(s[0] + x, s[1], s[2] + z)) B.add(beatOf(s[0] + x, s[1], s[2] + z).join())
+    const r = this.w.cur; if (!r || this.R.ride || !this.w.workers) return; const s = [secX(r.cx), r.cy, secZ(r.cz)], B = new Set(); for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.ready(s[0] + x, s[1], s[2] + z)) B.add(beatOf(s[0] + x, s[1], s[2] + z).join())
     for (const b of B) { walkersAt(...b.split(',').map(Number)).forEach((kind, i) => { const key = b + ':' + i; if (this.saved[key] === 0 || this.list.some(a => a.key === key)) return; const S = s.join() , [x, y, z] = s; const secs = []; for (let X = x - 1; X <= x + 1; X++) for (let Z = z - 1; Z <= z + 1; Z++) if (beatOf(X, y, Z).join() === b && this.ready(X, y, Z)) secs.push([X, y, Z]); this.wake(key, b, kind, secs) }) }
   }
   wake(key, beat, kind, secs, near = 26) {
@@ -100,7 +100,7 @@ export class Walkers {
   }
   hurt(a, dmg, from, head) {
     if (a.st === 'dead') return; const g = this.g, A = g.audio; a.hp -= dmg; a.show = this.t + 5; a.flinch = Math.min(.5, dmg * .006); g.ui.foe(a.hp / a.K.hp); if (head) A.thud(a.p)
-    if (a.hp <= 0) { a.st = 'dead'; a.t = 0; a.hp = 0; A.fall(a.p); g.save.walked = (g.save.walked || 0) + 1; this.keep(a); const B = a.beat.split(',').map(Number), left = walkersAt(...B).some((_, i) => this.saved[a.beat + ':' + i] !== 0); g.ui.say(left ? 'It lies down slowly, the way a tired person would. Its eyes take a while to go out.' : `It lies down slowly, the way a tired person would. Its eyes take a while to go out.\nNothing else walks in ${sectionName(fd(a.room.cx / 12), a.room.cy, fd(a.room.cz / 12))}, or in the sections beside it.`, 9); g.store(); return }
+    if (a.hp <= 0) { a.st = 'dead'; a.t = 0; a.hp = 0; A.fall(a.p); g.save.walked = (g.save.walked || 0) + 1; this.keep(a); const B = a.beat.split(',').map(Number), left = walkersAt(...B).some((_, i) => this.saved[a.beat + ':' + i] !== 0); g.ui.say(left ? 'It lies down slowly, the way a tired person would. Its eyes take a while to go out.' : `It lies down slowly, the way a tired person would. Its eyes take a while to go out.\nNothing else walks in ${sectionName(secX(a.room.cx), a.room.cy, secZ(a.room.cz))}, or in the sections beside it.`, 9); g.store(); return }
     this.keep(a); a.sus = 2; this.at(a, from); if (a.hp < a.K.hp * .3 && a.d > 2 && !a.cornered) { if (a.st !== 'flee') this.flee(a) } else if (a.st !== 'hunt') { a.st = 'hunt'; a.plan = 0; A.roar(a.p) } else if (dmg > 25 || Math.random() < .3) A.croak(a.p, 1)
   }
   aim(e, d, max, assist = 0) { // head, chest, belly, legs. The head counts for more
@@ -112,7 +112,7 @@ export class Walkers {
   update(dt, noise) {
     const g = this.g, A = g.audio; this.t += dt; if ((this.lt = (this.lt || 0) - dt) < 0) { this.lt = 1; this.look() } let danger = 0; const s = g.save
     this.list = this.list.filter(a => {
-      const P = g.pl.p, sec = [fd(a.room.cx / 12), a.room.cy, fd(a.room.cz / 12)]; if (this.R.ride || !this.ready(...sec) || a.d > 110) { this.leave(a); return false } if (a.st === 'dead') { a.t += dt; a.up = -Math.min(1, a.t / 1.15); a.v = 0; a.gait *= .9; if (!a.lay && a.t > 1) { a.lay = 1; A.thud(a.p); g.shake = Math.max(g.shake, .12) } return a.t < 240 || a.d < 25 && (a.d = Math.hypot(P[0] - a.p[0], P[2] - a.p[2])) }
+      const P = g.pl.p, sec = [secX(a.room.cx), a.room.cy, secZ(a.room.cz)]; if (this.R.ride || !this.ready(...sec) || a.d > 110) { this.leave(a); return false } if (a.st === 'dead') { a.t += dt; a.up = -Math.min(1, a.t / 1.15); a.v = 0; a.gait *= .9; if (!a.lay && a.t > 1) { a.lay = 1; A.thud(a.p); g.shake = Math.max(g.shake, .12) } return a.t < 240 || a.d < 25 && (a.d = Math.hypot(P[0] - a.p[0], P[2] - a.p[2])) }
       a.hp = Math.min(a.cap, a.hp + dt / 150 * a.K.hp * .1); this.sense(a, dt, noise); this.act(a, dt)
       a.gait += (Math.min(1, a.v / 3) - a.gait) * Math.min(1, dt * 6); if (a.v > .1 && a.gait < .3) a.gait += (.3 - a.gait) * Math.min(1, dt * 6); const was = Math.floor(a.ph / Math.PI); a.ph += a.v * dt * (a.v > 2 ? 2.1 : 2.7) / a.K.s; const near = a.level && a.d < 40; if (near && Math.floor(a.ph / Math.PI) !== was) { A.tread(a.p, a.v > 2 ? 1 : .6, a.way ? 1 : .55); if (a.d < 7) g.shake = Math.max(g.shake, .09) }
       if (near && (a.br -= dt) < 0) { a.br = a.v > 2 ? 1.1 : 3.4 + Math.random(); if (a.d < 13 && a.way) A.breath(a.p, a.st === 'rest' ? 1.4 : 1) }

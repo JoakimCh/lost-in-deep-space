@@ -1,6 +1,6 @@
 // What a terminal can do besides showing text: look through a camera elsewhere, point the way, let go of a dead door.
 import { SECT, SX, DECKS, CELL, DECK } from '../ship/core.js'
-import { layout, doorsOf } from '../ship/layout.js'
+import { layout, doorsOf, roomAt } from '../ship/layout.js'
 import { buildRoom, holeSize } from '../ship/rooms.js'
 import { sectionName, ROOMNAME, nameOf } from '../ship/plan.js'
 
@@ -42,6 +42,6 @@ export const held = (from, save) => layout(...secOf(from)).doors.filter(d => d.k
 export function specials(game, u) {
   const from = game.w.cur, s = game.save, out = [], cam = u.ctl || u.sid % 2, D = held(from, s)
   if (cam) out.push(['CAMERA', () => camera(game, from)]); if (!cam || u.ctl) out.push(['FIND', () => locate(from, game.pl.p)])
-  if (D.length) out.push(['DOORS', () => { const d = held(from, s)[0]; if (!d) return ['ALL BULKHEADS IN THIS SECTION ANSWER.']; if (s.ship.power < 12) return ['BULKHEAD HELD CLOSED.', '', 'NOT ENOUGH POWER ON THE RING TO MOVE IT.']; s.ship.power -= 4; s.doors[d.key] = 0; const o = game.w.doors.get(d.key); if (o) { game.w.toggle(o); game.audio.door(o.p) } else s.doors[d.key] = 1; const r = [d.a, d.b].map(c => layout(...secOf(from)).rooms[layout(...secOf(from)).grid[(c[2] - secOf(from)[2] * SECT) * SECT + c[0] - secOf(from)[0] * SECT]]).find(r => r.sealed); return ['BULKHEAD RELEASED.', '', `  ${ROOMNAME[r?.type] || 'ROOM'} ${String(r?.i ?? 0).padStart(2, '0')}, THIS SECTION`, '', 'CLOSED SINCE YEAR ' + (54 + r?.seed % 20) + '.', D.length > 1 ? `${D.length - 1} MORE HELD CLOSED.` : ''] }])
+  if (D.length) out.push(['DOORS', () => { const d = held(from, s)[0]; if (!d) return ['ALL BULKHEADS IN THIS SECTION ANSWER.']; if (s.ship.power < 12) return ['BULKHEAD HELD CLOSED.', '', 'NOT ENOUGH POWER ON THE RING TO MOVE IT.']; s.ship.power -= 4; s.doors[d.key] = 0; const o = game.w.doors.get(d.key); if (o) { game.w.toggle(o); game.audio.door(o.p) } else s.doors[d.key] = 1; const r = [d.a, d.b].map(c => roomAt(...c)).find(r => r?.sealed); return ['BULKHEAD RELEASED.', '', `  ${ROOMNAME[r?.type] || 'ROOM'} ${String(r?.i ?? 0).padStart(2, '0')}, THIS SECTION`, '', 'CLOSED SINCE YEAR ' + (54 + r?.seed % 20) + '.', D.length > 1 ? `${D.length - 1} MORE HELD CLOSED.` : ''] }])
   return out
 }

@@ -1,7 +1,7 @@
 // The big air: round tunnels, some to walk in and some to crawl in (airBig() in plan.js), running past several sections at the edge of the streets, and the fans that stand in them.
 // Where they run is ductAt() in plan.js; the fan blades themselves are doors of kind 'fan' (doors.js, world.js), so that one can stop them. A small one then swings aside; a big one is stepped through.
 import { M } from './geo.js'
-import { Rng, hash } from './core.js'
+import { Rng, hash, secX, secZ } from './core.js'
 import { text } from './signs.js'
 import { nameOf, sectionName, sectionCode, ductAt } from './plan.js'
 import { rim, guard } from './vents.js'
@@ -37,7 +37,7 @@ export function fanSwitch(c, u, z, dead, y = 1.3) { // the box on the wall besid
 // k: { c, g, room, W, D, sides, inWall, wall, cond, live }. A length of tunnel along x; the hull of the section is behind z1.
 export function tunnel(k) {
   const { c, g, room, W, D, sides, inWall, wall, cond } = k, r = new Rng(hash(room.seed, 191)), was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false
-  const big = room.big, z = (a, b) => big ? b : a, { R, y: Y, top } = TUBE[+!!big], m = D / 2, a0 = Math.asin(-Y / R), aV = Math.asin((1.16 - Y) / R), at = (x, a) => [x, Y + Math.sin(a) * R, m + Math.cos(a) * R], sx = Math.floor(room.cx / 12), sz = Math.floor(room.cz / 12), trunk = ductAt(sx, room.cy, sz)
+  const big = room.big, z = (a, b) => big ? b : a, { R, y: Y, top } = TUBE[+!!big], m = D / 2, a0 = Math.asin(-Y / R), aV = Math.asin((1.16 - Y) / R), at = (x, a) => [x, Y + Math.sin(a) * R, m + Math.cos(a) * R], sx = secX(room.cx), sz = secZ(room.cz), trunk = ductAt(sx, room.cy, sz)
   const grime = { kept: 0, worn: .35, green: .5, foul: .9 }[cond], skin = { rust: .15 + grime * .8, grow: grime }, clean = cond === 'kept' || cond === 'worn', through = s => sides[s].find(h => h.kind === 'duct' || h.kind === 'fan')
   const x0 = through('x0') ? 0 : .5, x1 = through('x1') ? W : W - .5, holes = sides.z0.map(h => ({ ...h, a: h.u - h.w / 2, b: h.u + h.w / 2, y: Math.min(h.h, top - .001) }))
   const left = r.f() < .55 ? [r.r(x0 + 1.5, x1 - 1.5), .02, m + r.pick([-1, 1]) * z(.2, .5)] : null, n = g.low ? 10 : 12, right = Array.from({ length: n + 1 }, (_, i) => a0 + (Math.PI / 2 - a0) * i / n), A = [...right, ...right.map(a => Math.PI - a), Math.PI - aV].sort((a, b) => a - b).filter((a, i, L) => !i || a - L[i - 1] > 1e-3)

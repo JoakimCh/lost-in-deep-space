@@ -8,6 +8,7 @@ import { Game, loadSave, saveKey } from './game/game.js'
 import { leaveLife } from './game/death.js'
 import { burn } from './game/sketch.js'
 import { loadConfig, devPanel, findRoom } from './game/dev.js'
+import { allRooms } from './ship/sections.js'
 import { HOME } from './ship/core.js'
 
 const cfg = loadConfig()
@@ -51,7 +52,7 @@ async function boot() {
     ; await R.init((s, p) => ui.progress('Growing surfaces', p * .7)); R.onLost = m => { running = false; ui.tt.classList.remove('hide'); ui.fail('The graphics device was lost. Reload to continue from your last save. ' + m) }
     game = window.erebos = new Game(R, ui, audio, test) /* a test page neither reads nor writes a save: every run starts from the same */; input = new Input(ui, canvas, game.pl); game.input = input; input.armed = () => game.save.gun; game.arms.hud(); input.ev = { use: () => game.use(), jump: () => { if (!game.paused && !game.sit) game.pl.jump() }, gun: () => game.arms.cycle(), reload: () => game.arms.reload(), aim: () => game.arms.aim(), raise: v => game.arms.raise(v), track: () => game.tracker.toggle(), fire: v => { game.arms.held = v }, lamp: () => game.toggleLamp(), bag: () => game.bag(), map: () => game.openMap(), full: () => fullscreen.ok && fullscreen.toggle(), esc: () => { ui.crtClose?.(); ui.close() } }; input.sens = +(store.get('erebos.sens') ?? 1)
     addEventListener('resize', () => R.resize()); addEventListener('visibilitychange', () => { if (document.hidden && input.enabled) game.store(); audio.away(document.hidden); last = performance.now() }); R.env.fade = 1
-    const frameTest = dt => game.update(dt); if (test) { game.warmup.off = true /* or it gets into the measurements */; window.G = { R, get w() { return game.w }, get pl() { return game.pl }, game, input, ui, frame: frameTest, find: findRoom }; if (models) (await import('./models.js')).start(window.G, gfx); return }
+    const frameTest = dt => game.update(dt); if (test) { game.warmup.off = true /* or it gets into the measurements */; window.G = { R, get w() { return game.w }, get pl() { return game.pl }, game, input, ui, frame: frameTest, find: findRoom, all: allRooms }; if (models) (await import('./models.js')).start(window.G, gfx); return }
     ui.progress('Waking the ship', .75); for (let i = 0; i < 400; i++) { game.w.update(game.pl.p, .016, R.camera); game.warmup.later.shift()?.(); await new Promise(r => setTimeout(r, 12)); if (game.w.rooms.has(game.w.cur?.id) && game.w.rooms.size >= 3) break; ui.progress('Waking the ship', .75 + Math.min(.2, i / 400)) }
     // Everything the first pictures need is made straight out, behind the loading screen. New shaders take a phone some seconds, once for every build: after that the browser has them. Those made
     // in the background (R.soft, from here on) never stop the picture, but the browser does not keep them: used here, the second start took twenty seconds

@@ -199,7 +199,7 @@ export function planShip(options) {
       for (const t of fill.filter(more)) for (const [w, h] of [t.size, [t.size[1], t.size[0]]]) for (let a = x - w + 1; a <= x; a++) for (let b = z - h + 1; b <= z; b++) if (empty(a, b, w, h, q.deck, q.x0, q.x1) && touches(a, b, w, h)) can.push([t.id, q.deck, a, b, w, h])
       if (can.length) add(...pick(can))
     }
-    for (let miss = 0; miss < 12;) if (place(pick(bag()), q, { must: true })) miss = 0; else miss++
+    for (let miss = 0, was = null; miss < 14;) { let t = pick(bag()); if (t === was && !t.beds) t = pick(bag()); if (place(t, q, { must: true })) { miss = 0; was = t } else miss++ }
     // What is left over goes to the rooms beside it, where a whole side can move out. So few corners end as closets
     const grow = () => { for (let on = true; on;) { on = false; for (const r of rooms) if (r.deck === q.deck && r.x >= q.x0 && r.x <= q.x1 && r.tall === 1 && r.shaft === undefined && r.type !== 'corridor' && !PRIVATE.includes(r.type)) for (const [u, v] of SIDES) {
       const x = u < 0 ? r.x - 1 : u > 0 ? r.x + r.w : r.x, z = v < 0 ? r.z - 1 : v > 0 ? r.z + r.h : r.z, w = u ? 1 : r.w, h = v ? 1 : r.h; if ((r.w + (u ? 1 : 0)) * (r.h + (v ? 1 : 0)) > 12 || Math.max(r.w + Math.abs(u), r.h + Math.abs(v)) > 5 || !empty(x, z, w, h, q.deck, q.x0, q.x1)) continue
@@ -295,7 +295,10 @@ export function planShip(options) {
   for (const r of viewFirst(part(single, .3)).slice(0, Math.ceil(single.length * .15))) r.type = 'officer'
   for (const r of viewFirst(part(family, .12)).slice(0, Math.ceil(family.length * .05))) r.type = 'senior'
   for (const r of [...family].reverse().filter(r => r.type === 'cabins' && !outer(r)).slice(0, Math.floor(family.length * .15))) r.type = 'bunks'
-  for (const r of rooms) if (ROOMS[r.type].kinds) r.kind = pick(ROOMS[r.type].kinds)
+  // What sort of store, laboratory or grow bay: the one whose like is farthest away, a deck counted as three cells, so that no two neighbours are the same
+  const sorts = new Map(); for (const r of rooms) { const K = ROOMS[r.type].kinds; if (!K) continue
+    let best = -1; for (const k of K) { let far = 60; for (const q of sorts.get(k) || []) far = Math.min(far, Math.abs(q.x - r.x) + Math.abs(q.z - r.z) + Math.abs(q.deck - r.deck) * 3); far += dice() * 6; if (far > best) { best = far; r.kind = k } }
+    sorts.has(r.kind) ? sorts.get(r.kind).push(r) : sorts.set(r.kind, [r]) }
   // Kiosks stand in the open: in the great halls, and at the crossings of ships that have none
   const kiosks = []
   if (!lacks.has('shops')) {

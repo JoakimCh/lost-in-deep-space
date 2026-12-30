@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [310, 'Ladders are climbed by hand', 'Look at one and press the use key or button, then walk forward to climb and back to turn round. You can walk past a ladder now without falling into its hole, and there is a railing round it'],
+  [310, 'A first look at the new ship', 'Not finished: no lifts, tram or map yet. Put ?ship=new after the game’s address to walk about in it. It has its own save'],
   [309, 'The new ship is planned larger', 'Still only a map, at blueprint.html: 480 m long, seven decks, with our baths, planetarium, great garden and flying hall in it, and air tunnels to walk and crawl in. Small ships leave some of it out'],
   [307, 'The plan of a new ship', 'Not in the game yet. Its map is at blueprint.html, beside the game: every deck and room, the pipes, the power and what is behind the walls. Change its size and what is aboard'],
   [306, 'Two choices to try', 'Menu, Graphics. Edges has Calm: less flicker when you turn, slightly softer. Finished picture has Dot for dot: crisper, but rougher slanting lines. Nothing is changed unless you choose it'],

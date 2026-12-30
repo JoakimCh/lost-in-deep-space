@@ -1,6 +1,8 @@
 // The test panel: which ship, how much of everything, jump to any kind of room, and a list of what was fun. For development.
-import { OPT, HOME, configure, seedOf, SX, DECKS, HULL_Z, SECT } from '../ship/core.js'
+import { OPT, HOME, configure, seedOf, SX, DECKS, HULL_Z, SECT, secX, secZ } from '../ship/core.js'
 import { layout, doorsOf } from '../ship/layout.js'
+import { planShip } from '../plan/planner.js'
+import { usePlan } from '../ship/sections.js'
 import { sensed } from './sensors.js'
 import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, bilgeTop, nestAt, walkersAt, beatOf } from '../ship/plan.js'
 import { buildRoom } from '../ship/rooms.js'
@@ -11,8 +13,8 @@ import { GUNS } from '../ship/guns.js'
 const get = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 const DEV = 'erebos.dev', VOTES = 'erebos.votes'
 let cfg = { seed: HOME, opt: {} }
-export function loadConfig() { // before anything is generated
-  const s = get(DEV), q = new URLSearchParams(location.search).get('seed'); cfg = { seed: q || s?.seed || HOME, opt: s?.opt || {} }; configure({ seed: seedOf(cfg.seed), opt: cfg.opt }); return cfg
+export function loadConfig() { const P = new URLSearchParams(location.search) // before anything is generated
+  const s = get(DEV), q = new URLSearchParams(location.search).get('seed'); cfg = { seed: q || s?.seed || HOME, opt: s?.opt || {} }; configure({ seed: seedOf(cfg.seed), opt: cfg.opt }); if (P.get('ship') === 'new') usePlan(planShip({ seed: cfg.seed === HOME ? undefined : seedOf(cfg.seed) >>> 8, ...['length', 'width', 'decks'].reduce((o, k) => P.get(k) ? { ...o, [k]: +P.get(k) } : o, {}) })); return cfg
 }
 export const shipName = () => cfg.seed
 export const cap = t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase().replace(/\d+[a-z]\b/g, c => c.toUpperCase())
@@ -20,10 +22,10 @@ const DIAL = { water: 'Flooded decks', creatures: 'Nests and vermin', decay: 'Ru
 const A = 'amber ashen black brass cobalt cold copper dim dusty faint far grey hollow iron late low mute old pale quiet rusted salt silent slow still sunken'.split(' '), B = 'anchor bell crow dawn ember gull harbour heron keel lantern lark mast moth needle orchard owl raven reed river sparrow tide well wharf winter wren'.split(' ')
 const roll = () => { const p = a => a[Math.random() * a.length | 0]; return p(A) + '-' + p(B) }
 
-const lvl = r => levelAt(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))
+const lvl = r => levelAt(secX(r.cx), r.cy, secZ(r.cz))
 // What can be jumped to: every room type, and the special ones that are not a type of their own.
 const has = t => r => r.type === 'corridor' && buildRoom(r, .3, false).uses.some(u => u.t === t)
-export const SPECIAL = { recycler: ['Water recycler', r => r.type === 'lab' && buildRoom(r, .3, false).uses.some(u => u.t === 'recycler')], bobble: ['Bobblehead', r => r.type !== 'corridor' && buildRoom(r, .3, false).items.some(i => i.t === 'bobble' && i.shut === undefined)], walker: ['Something that walks', r => r.type === 'corridor' && walkersAt(...beatOf(Math.floor(r.cx / 12), r.cy, Math.floor(r.cz / 12))).length > 0], hatch: ['Robot hatch', r => r.type === 'corridor' && buildRoom(r, .3, false).hatches.length > 0], poster: ['Poster', r => ['corridor', 'lounge', 'laundry', 'office'].includes(r.type) && buildRoom(r, .3, false).prints.length > 0], post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], lockout: ['Airlock to the outside', r => !!r.lock], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > 2, 1], sealed: ['Sealed room', r => r.sealed], sensor: ['Lamps with sensors', r => r.w * r.d >= 6 && sensed(r, 4) && sensed(r, buildRoom(r, .3, false).lamps.filter(l => l[7] > 7.5 && l[6] > 0).length)] }
+export const SPECIAL = { recycler: ['Water recycler', r => r.type === 'lab' && buildRoom(r, .3, false).uses.some(u => u.t === 'recycler')], bobble: ['Bobblehead', r => r.type !== 'corridor' && buildRoom(r, .3, false).items.some(i => i.t === 'bobble' && i.shut === undefined)], walker: ['Something that walks', r => r.type === 'corridor' && walkersAt(...beatOf(secX(r.cx), r.cy, secZ(r.cz))).length > 0], hatch: ['Robot hatch', r => r.type === 'corridor' && buildRoom(r, .3, false).hatches.length > 0], poster: ['Poster', r => ['corridor', 'lounge', 'laundry', 'office'].includes(r.type) && buildRoom(r, .3, false).prints.length > 0], post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], lockout: ['Airlock to the outside', r => !!r.lock], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > 2, 1], sealed: ['Sealed room', r => r.sealed], sensor: ['Lamps with sensors', r => r.w * r.d >= 6 && sensed(r, 4) && sensed(r, buildRoom(r, .3, false).lamps.filter(l => l[7] > 7.5 && l[6] > 0).length)] }
 const want = k => SPECIAL[k]?.[1] || (r => r.type === k && !r.den)
 const seen = new Set()
 export async function findRoom(kind, from) { // the nearest one not jumped to before, searching outwards
@@ -48,7 +50,7 @@ export function devPanel(ui, g, close) { // g: the running game, or null on the 
     const copy = $('button', { className: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(txt.value); copy.textContent = 'Copied' } catch { txt.focus(); txt.select(); copy.textContent = 'Selected, copy it now' } setTimeout(() => copy.textContent = 'Copy the list', 2500) } }, 'Copy the list')
     const tools = $('div', { className: 'row' }, copy, $('button', { className: 'btn', onclick: () => { votes.length = 0; set(VOTES, votes); show() } }, 'Clear'))
     if (f) box.append($('h3', {}, 'Where you stand'), $('p', {}, `${f.what}, ${f.where}. ${cap(f.state)}.`), say, $('div', { className: 'row' }, $('button', { className: 'btn pri', onclick: () => vote(1) }, 'Fun'), $('button', { className: 'btn', onclick: () => vote(-1) }, 'Boring')), n, txt, tools); show()
-    const kinds = $('div', { className: 'chips' }), at = [Math.floor(g.w.cur.cx / SECT), g.w.cur.cy, Math.floor(g.w.cur.cz / SECT)], st = $('p', { role: 'status' }, 'Goes to the nearest one. Press the same one again for another.')
+    const kinds = $('div', { className: 'chips' }), at = [secX(g.w.cur.cx), g.w.cur.cy, secZ(g.w.cur.cz)], st = $('p', { role: 'status' }, 'Goes to the nearest one. Press the same one again for another.')
     let busy = false; for (const [k, t] of [...Object.entries(SPECIAL).map(([k, v]) => [k, v[0]]), ...Object.entries(ROOMNAME).filter(([k]) => k !== 'corridor' && !SPECIAL[k]).map(([k, v]) => [k, cap(v)]).sort((a, b) => a[1] < b[1] ? -1 : 1)]) kinds.append($('button', { className: 'btn', onclick: async () => { if (busy) return; busy = true; st.textContent = `Looking for: ${t}`; const r = await findRoom(k, at); busy = false; if (!r) { st.textContent = `This ship has none within reach: ${t}`; return } ui.close(); g.goto(r) } }, t))
     const seek = $('input', { className: 'find', placeholder: 'Find a kind of room', ariaLabel: 'Find a kind of room', oninput: () => { const q = seek.value.trim().toLowerCase(); for (const e of kinds.children) e.classList.toggle('hide', !e.textContent.toLowerCase().includes(q)) } }); box.append($('h3', {}, 'Jump to'), seek, st, kinds)
     let cur = g.save.gun; const guns = $('div', { className: 'row' }), arms = () => guns.replaceChildren(...Object.keys(GUNS).map(k => $('button', { className: 'btn', ariaPressed: cur === k ? 'true' : null, onclick: () => { g.arm(k); cur = k; arms() } }, GUNS[k].name))); arms()

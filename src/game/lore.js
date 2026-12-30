@@ -1,5 +1,5 @@
-import { Rng, hash, SECT } from '../ship/core.js'
-import { layout } from '../ship/layout.js'
+import { Rng, hash, SECT, secX, secZ } from '../ship/core.js'
+import { layout, roomAt } from '../ship/layout.js'
 import { sectionName } from '../ship/plan.js'
 import { NOTES, PLACE } from './notes.js'
 import { FIRST, LAST } from '../ship/names.js'
@@ -47,10 +47,10 @@ export function note(seed, used = [], type = '') {
 }
 export const lastLogin = seed => { const r = new Rng(hash(seed, 8)); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
 const CH = { corridor: '.', tram: 't', quarters: 'q', washroom: 'w', galley: 'G', kitchen: 'K', freezer: 'f', dock: 'D', arbor: 'Y', cargobay: 'B', works: 'W', diner: 'd', cinema: 'c', pool: 'p', planetarium: '*', aquarium: 'e', mall: 'A', drift: '~', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', overlook: 'O', observation: 'O', bridge: '=', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', hold: 'S', garden: 'H' }
-export function map(room, p) { // the player's sector, drawn from the same function that builds it
-  const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), out = [], px = Math.floor(p[0] / 4) - sx * SECT, pz = Math.floor(p[2] / 4) - sz * SECT
-  for (let z = 0; z < SECT; z++) { let s = '  '; for (let x = 0; x < SECT; x++) { const i = L.grid[z * SECT + x]; s += (x === px && z === pz ? '@' : i === -2 ? 'H' : i < 0 ? ' ' : CH[L.rooms[i].type] || '?') + ' ' } out.push(s) }
-  return [`FRAME ${sx + 84}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G/K food', 'M medical   q bunks   O window      H hall   T tram   ! armoury', 'Your position: @']
+export function map(room, p) { // the section he is in
+  const sx = secX(room.cx), sz = secZ(room.cz), L = layout(sx, room.cy, sz), out = [], R = L.rooms, x0 = Math.min(...R.map(r => r.cx)), x1 = Math.max(...R.map(r => r.cx + r.w)), z0 = Math.min(...R.map(r => r.cz)), z1 = Math.max(...R.map(r => r.cz + r.d)), px = Math.floor(p[0] / 4), pz = Math.floor(p[2] / 4)
+  for (let z = z0; z < z1; z++) { let s = '  '; for (let x = x0; x < x1; x++) { const q = roomAt(x, room.cy, z); s += (x === px && z === pz ? '@' : !q || !R.includes(q) ? q && q.cy < room.cy ? 'H' : ' ' : CH[q.type] || '?') + ' ' } out.push(s) }
+  return [`FRAME ${x0}  DECK ${room.cy}  ROW ${sz}   ${L.district ? sectionName(sx, room.cy, sz) : 'THE HOLLOW'}`, '', ...out, '', '. corridor  # ladder  U/E machines  G/K food', 'M medical   q bunks   O window      H hall   T tram   ! armoury', 'Your position: @']
 }
 
 // Shown in this order over the whole game, whichever hideout they hang in.
@@ -80,6 +80,14 @@ export const LOOKS = {
   drum: ['A garden rolled into a drum. It stopped with half of it upside down. The plants up there grew toward the floor for a while, then thought better of it.', 'You lean on it. It gives a finger’s width and rolls back. It would still turn, if it had power.', 'Lettuce, once. Some of it still is.'],
   drumon: ['It goes round once a minute. Every plant in it spends half its life upside down and none of them has noticed.', 'You follow one leaf with your eyes, all the way over the top and down again. That was a minute well spent.', 'The motor ticks. Water drips from the top row onto the bottom one, and later the other way about.'],
   beans: ['Beans, still climbing. They ran out of wire long ago and are holding on to each other.', 'You tuck a loose shoot back behind its wire. It takes hold of your finger first.', 'There is a card on the end of the bed. The name of the bean, a date, and then in another hand: Good year.'],
+  tomato: ['Tomatoes, on strings that somebody tied with great patience. The knots are all the same.', 'You rub a leaf and smell your fingers. That is a smell you had forgotten.', 'The lowest ones have fallen and come up again as new plants.'],
+  wheat: ['Wheat, under lamps. It has sown itself so many times that it no longer stands in rows.', 'You run your hand over the tops. It makes the sound you hoped it would.', 'Enough for perhaps six loaves. Somebody has worked it out in pencil on the edge of the box.'],
+  citrus: ['A lemon tree in a barrel. The barrel has given up. The tree has not.', 'You scratch the skin of one with your nail and stand there a while, breathing in.', 'Every tree has a name on a tin tag. This one is called Aunt.'],
+  herbs: ['Thyme, mint, and something you cannot place. The mint is winning.', 'You break off a leaf and chew it. Your whole head wakes up.', 'The labels have faded. Whoever worked here did not need them.'],
+  flowers: ['Flowers. Nobody can eat them. Somebody gave them a whole room all the same.', 'You count the colours, lose your place, and are glad to begin again.', 'A pair of scissors on a hook, and a list of names with dates. Birthdays.'],
+  seedlings: ['Rows of small green things, all leaning toward the lamp.', 'You turn one of the trays round. By tomorrow they will all be leaning back.', 'One tray has nothing in it but a card: GIVE IT ANOTHER WEEK.'],
+  mushroombed: ['They like it here. Dark, damp, and nobody to disturb them.', 'You touch a cap. It is cold, and softer than you thought.', 'A sign on the shelf says which ones are for eating. The mushrooms have moved since.'],
+  berries: ['Strawberries, hanging over the edge as if they wanted to see who came in.', 'You find a red one under a leaf. It is small and tastes of a good deal more than its size.', 'Runners everywhere. They have started on the next gutter.'],
   lettuce: ['Lettuce in pipes. The water still finds its way down through every one of them.', 'You put your ear to the pipe. A small stream, going home.', 'Somebody numbered the holes in pencil, up to two hundred and twelve.'],
   washing: ['Dry. It has been dry for longer than it was ever worn.', 'One sock. You look for the other one for longer than you would admit.', 'A shirt your size. You hold it up, and put the pegs back exactly where they were.'],
   wishes: ['‘A window seat.’ The one behind it is five years older, in the same hand: ‘A window seat, please.’', '‘That she says yes.’ And tied to the same twig, on the back of a ration card: ‘He never asked. I did.’', '‘To see a horse.’ Somebody has drawn one underneath, to be helpful.', '‘Let my bread rise.’ ‘Let my brother snore less.’ ‘Nothing this year, thank you. I have what I need.’', 'One is quite blank. It has been hung with as much care as the others.'],

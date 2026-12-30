@@ -46,7 +46,7 @@ function trestle(k, x0, x1) { // white pipes with a hole for every plant, water 
 }
 
 export function farm(k, x0, x1, B) {
-  const { g, r } = k, kind = r.i(0, 2), at = (z, f) => { g.push().move(0, 0, z); f(); g.pop() }
+  const { g, r } = k, roll = r.i(0, 2), kind = k.farm ?? roll, at = (z, f) => { g.push().move(0, 0, z); f(); g.pop() }
   if (kind === 0) for (const z of rows(B, 3.5)) at(z, () => { const L = Math.min(3.4, x1 - x0 - .4); g.move((x0 + x1) / 2, 0, 0); drum(k, L) })
   else if (kind === 1) for (const z of rows(B, 1.9)) at(z, () => bed(k, x0, x1))
   else for (const z of rows(B, 2.6)) at(z, () => trestle(k, x0, x1))

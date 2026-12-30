@@ -2,12 +2,13 @@
 import { glassMat } from '../render/glass.js'
 import * as THREE from 'three/webgpu'
 import { needle } from '../ship/cab.js'
-import { SEED, OPT, CELL, DECK, SM, VOX, hash, flick, Rng, FLAME } from '../ship/core.js'
+import { SEED, OPT, CELL, DECK, SM, VOX, hash, flick, Rng, FLAME, secX, secZ } from '../ship/core.js'
 import { Geo, M, rareOf, boxesOf, BLOCK, FINE } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
 import { doorGeo } from '../ship/doors.js'
+import { P as SHIP, plain } from '../ship/sections.js'
 import { floodAt, levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
@@ -15,6 +16,7 @@ export function toGeometry(g) {
   const b = new THREE.BufferGeometry(); b.rare = g.rare || rareOf(g); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 4, true)); b.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2))
   b.setAttribute('color', new THREE.BufferAttribute(g.col, 4, true)); b.setAttribute('mat', new THREE.BufferAttribute(g.mat, 4, true)); b.setIndex(new THREE.BufferAttribute(g.idx, 1)); if (g.ball) b.boundingSphere = new THREE.Sphere(new THREE.Vector3(...g.ball), g.ball[3]); else b.computeBoundingSphere(); return b
 }
+const well = r => r.type === 'ladder' || r.type === 'stairs' // goes on through the decks
 export const secOf = id => id.split(',').slice(0, 3).join()
 const SPREAD = 4.5 // metres along a room over which a lamp's light fades to a third
 const GLOW = .9, HOLD = 4, SOFT = 7.5 // seconds a small light takes to fade in or out, how long a light keeps its place after its shine has left the picture, and how far a light may reach and still count as one: ceiling lamps reach 8 m and more
@@ -24,7 +26,7 @@ export class World {
     this.group = new THREE.Group(); R.scene.add(this.group); R.preDraw = () => { this.cull(R.camera, true); this.herds() }; R.preLamp = cam => { const v = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; const L = this.beam !== false && this.cur ? this.through(cam, this.lampSeen ||= new Map()) : null; for (const d of this.rooms.values()) if (d.mesh.visible && d.mesh.runs) { const q = L ? L.get(d.id) : [-1, -1, 1, 1]; if (q) this.trim(d.mesh, q, v, 'lit'); else (d.mesh.lit ||= []).length = 0 } }; this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
     { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
     { const g = new Geo(new Rng(1)); g.solid = false; g.set(M.SCREEN, [1, 1, 1], { ex: 16 }).box(0, 0, 0, .001, .001, .001, 0); const m = this.first = new THREE.Mesh(toGeometry(g.finish()), R.mat); m.frustumCulled = false; m.position.y = -50; R.scene.add(m) } // drawn behind the title screen only, so that the big shader is ready before he meets his first mirror
-    try { this.workers = Array.from({ length: Math.min(R.t.low ? 2 : 3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT }, bay: save.start }); w.onmessage = ({ data }) => { if (data.fence) return this.onFence?.(data.fence); if (data.plan) return adopt(data.plan); if (data.sheet) return this.onSheet?.(data); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
+    const plan = SHIP && plain(SHIP); try { this.workers = Array.from({ length: Math.min(R.t.low ? 2 : 3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT }, bay: save.start, ship: plan }); w.onmessage = ({ data }) => { if (data.fence) return this.onFence?.(data.fence); if (data.plan) return adopt(data.plan); if (data.sheet) return this.onSheet?.(data); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
   }
   sheet(s) { if (this.workers) this.workers.at(-1).postMessage({ sheet: s }); else import('../ship/pictures.js').then(m => m.makeSheet(s)).then(o => this.onSheet?.(o), () => this.onSheet?.({ sheet: s.tag, failed: 1 })) } // a poster to be worn down
   live(id) { const v = this.lights(id); return this.save.glass?.['x:' + id] ? 'x:' + v : v } // x: the fish tank in there is broken
@@ -41,7 +43,7 @@ export class World {
   }
   level(d) { return d?.wet ? this.depth(secOf(d.id)) : 0 }
   joined(sec) { // sections that share their water through open watertight doors
-    const all = new Set([sec]); for (const s of all) for (const d of layout(...s.split(',').map(Number)).doors) if (d.lock && this.save.doors[d.key] === 1) for (const c of [d.a, d.b]) { const q = [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)]; if (floodAt(...q)) all.add(q.join()) } return [...all]
+    const all = new Set([sec]); for (const s of all) for (const d of layout(...s.split(',').map(Number)).doors) if (d.lock && this.save.doors[d.key] === 1) for (const c of [d.a, d.b]) { const q = [secX(c[0]), c[1], secZ(c[2])]; if (floodAt(...q)) all.add(q.join()) } return [...all]
   }
   pour(secs, to) { for (const s of secs) { if (!this.lv.has(s)) this.lv.set(s, this.depth(s)); this.save.tide[s] = to } } // the new level holds at once, the surface follows
   mix(sec) { const q = this.joined(sec), m = q.reduce((a, s) => a + this.settled(s), 0) / q.length, d = q.reduce((a, s) => Math.max(a, Math.abs(this.settled(s) - m)), 0); if (d > .01) this.pour(q, m); return d }
@@ -53,7 +55,7 @@ export class World {
     const w = this.workers.find(w => !w.busy); if (!w) return; w.busy = true; this.pending.set(id, 1); w.postMessage([id, this.R.t.density, this.live(id), this.R.t.low])
   }
   ahead() { // have the sections around planned before anything asks for them
-    const r = this.cur, a = r && Math.floor(this.at[0] / SM), c = r && Math.floor(this.at[2] / SM), k = r && a + ',' + r.cy + ',' + c; if (!r || !this.workers || k === this.planAt) return; this.planAt = k; const L = []
+    if (SHIP) return;    const r = this.cur, a = r && Math.floor(this.at[0] / SM), c = r && Math.floor(this.at[2] / SM), k = r && a + ',' + r.cy + ',' + c; if (!r || !this.workers || k === this.planAt) return; this.planAt = k; const L = []
     for (let y = -1; y <= 1; y++) for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) <= (y ? 1 : 2) && !planned([a + x, r.cy + y, c + z].join())) L.push([a + x, r.cy + y, c + z]); if (L.length) this.workers.at(-1).postMessage({ plan: L })
     this.outer = []; for (let y = -1; y <= 1; y += 2) for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) === 2) this.outer.push([a + x, r.cy + y, c + z]) // the rooms one deck up or down ask who their neighbours are, too
   }
@@ -94,7 +96,7 @@ export class World {
     if (o.kind === 'fan') o.ang = k.dead ? (k.a[0] & 3) * .11 : 0
     if (o.leaf) {
       const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.std = k.kind === 'fan' ? +!!k.dead : k.kind === 'stuck' ? .52 : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 || k.tram ? 1 : 0; o.t = o.target = k.kind === 'fan' || k.kind === 'stuck' || s === undefined ? o.std : s; o.seed = hs // std: how it stood before anybody touched it
-      if (o.lock) { o.sides = [k.a, k.b].sort((p, q) => p[0] - q[0] || p[2] - q[2]).map(c => [Math.floor(c[0] / 12), c[1], Math.floor(c[2] / 12)].join()); o.sig = this.sig(o) }
+      if (o.lock) { o.sides = [k.a, k.b].sort((p, q) => p[0] - q[0] || p[2] - q[2]).map(c => [secX(c[0]), c[1], secZ(c[2])].join()); o.sig = this.sig(o) }
       if (this.workers) this.workers[0].postMessage({ key: o.key, kind: o.kind, tram: o.tram, lock: o.lock, seed: hs, w, h, a: k.a, b: k.b, sig: o.sig, low: this.R.t.low }); else this.todo.push(o)
     }
     this.doors.set(k.key, o); this.stamp(o)
@@ -119,7 +121,7 @@ export class World {
   }
   meet(r, see) {
     const out = []; for (const k of see ? [...doorsOf(r), ...panesOf(r)] : doorsOf(r)) { const a = roomAt(...k.a), b = roomAt(...k.b), o = a?.id === r.id ? b : a; if (o) out.push([k.key, o]) }
-    if (r.type === 'ladder') { if (r.up) out.push([null, roomAt(r.cx, r.cy + 1, r.cz)]); if (r.down) out.push([null, roomAt(r.cx, r.cy - 1, r.cz)]) } return out
+    if (well(r)) { if (r.up) out.push([null, roomAt(r.cx, r.cy + 1, r.cz)]); if (r.down) out.push([null, roomAt(r.cx, r.cy - 1, r.cz)]) } return out
   }
   update(p, dt, cam) { // p absolute feet position
     const R = this.R, room = this.roomAtPos(p[0], p[1], p[2]) || this.cur; if (room) this.cur = room
@@ -132,7 +134,7 @@ export class World {
     if (this.tick++ % 6 === 0 && this.cur) { // breadth-first by walking distance
       const T = this.R.t, want = new Map([[this.cur.id, 0]]), q = [[this.cur, 0, 0]]
       while (q.length) { const [r, dep, dist] = q.shift(); const deep = dep >= T.deep; if (dep >= 7 || deep && r.type !== 'corridor') continue; for (const [key, n] of this.others(r, 1)) { if (!n || want.has(n.id) || deep && n.type !== 'corridor') continue; /* corridors run on far ahead, the rooms beside them do not */ const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'bridge' || n.type === 'duct'; if (d > (dep < 1 ? 60 : corr ? T.hall : (dep < 2 ? 22 : 13) * T.side)) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
-      if (this.cur.type === 'ladder') for (const s of [1, -1]) for (let i = 1, r = this.cur; i < 5 && r; i++) { r = this.others(r).find(([k, n]) => !k && n.type === 'ladder' && Math.sign(n.cy - r.cy) === s)?.[1]; if (r && !want.has(r.id)) want.set(r.id, 3) } // the wells above and below, small as they are
+      if (well(this.cur)) for (const s of [1, -1]) for (let i = 1, r = this.cur; i < 5 && r; i++) { r = this.others(r).find(([k, n]) => !k && well(n) && Math.sign(n.cy - r.cy) === s)?.[1]; if (r && !want.has(r.id)) want.set(r.id, 3) } // the wells above and below, small as they are
       if (this.hold) want.set(this.hold, 1)
       this.want = want; for (const id of want.keys()) this.request(id)
       for (const d of this.rooms.values()) if (!want.has(d.id)) { d.idle = (d.idle || 0) + 1; if (d.idle > 60 || this.rooms.size > T.rooms) this.remove(d.id) } else d.idle = 0
@@ -154,7 +156,7 @@ export class World {
       return b }
     const walk = (r, rect, dep, from) => {
       see(r.id, rect); if (dep > 7) return
-      for (const [key, n] of this.others(r, 1)) { if (n.id === from?.id) continue; if (!key) { for (let a = r, b = n, i = 0; b; i++) { /* up and down a ladder well: four decks, then a board across the hole */ if (i > 3 || !this.rooms.has(b.id)) { stop?.(null, b, a); break } see(b.id, rect); if (b.type !== 'ladder' || dep > 2) break; const c = this.others(b).find(([k, q]) => !k && q.id !== a.id && q.type === 'ladder')?.[1]; a = b; b = c } continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02 && o.kind !== 'fan' && o.kind !== 'vent') continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { see(n.id, c); stop?.(o, n); continue } if (stop && !this.rooms.has(n.id) && (n.open || n.type === 'bridge') && !n.space) this.halled = true /* a lookout too far off to be loaded: the light of the Hollow stands in its door */; walk(n, c, dep + 1, r) }
+      for (const [key, n] of this.others(r, 1)) { if (n.id === from?.id) continue; if (!key) { for (let a = r, b = n, i = 0; b; i++) { /* up and down a ladder well: four decks, then a board across the hole */ if (i > 3 || !this.rooms.has(b.id)) { stop?.(null, b, a); break } see(b.id, rect); if (!well(b) || dep > 2) break; const c = this.others(b).find(([k, q]) => !k && q.id !== a.id && well(q))?.[1]; a = b; b = c } continue } const o = this.doors.get(key); if (!o || o.leaf && o.t < .02 && o.kind !== 'fan' && o.kind !== 'vent') continue; const b = project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { see(n.id, c); stop?.(o, n); continue } if (stop && !this.rooms.has(n.id) && (n.open || n.type === 'bridge') && !n.space) this.halled = true /* a lookout too far off to be loaded: the light of the Hollow stands in its door */; walk(n, c, dep + 1, r) }
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null)
     if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') see(d.id, ALL)

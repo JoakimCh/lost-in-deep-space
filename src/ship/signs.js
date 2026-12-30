@@ -1,5 +1,5 @@
 // Wayfinding. Every sign is computed from the real doors, so an arrow always tells the truth.
-import { SECT, CELL } from './core.js'
+import { SECT, CELL, secX, secZ } from './core.js'
 import { M } from './geo.js'
 import { layout, roomAt } from './layout.js'
 import { nameOf, sectionName, districtOf, DISTRICTS } from './plan.js'
@@ -19,12 +19,12 @@ export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0, gro
 const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'planetarium', 'mall', 'diner', 'ladder', 'pad', 'medbay', 'kitchen', 'galley', 'garden', 'overlook', 'reactor', 'machinehall', 'hold', 'mess', 'library', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
 // For one corridor: what can be reached through each of its doors, nearest first.
 export function routes(room, doors) {
-  const sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), L = layout(sx, room.cy, sz), adj = new Map(), here = districtOf(sx, room.cy, sz)
-  const idx = c => { const x = c[0] - sx * SECT, z = c[2] - sz * SECT; return x < 0 || z < 0 || x >= SECT || z >= SECT ? -1 : L.grid[z * SECT + x] }
+  const sx = secX(room.cx), sz = secZ(room.cz), L = layout(sx, room.cy, sz), adj = new Map(), here = districtOf(sx, room.cy, sz)
+  const idx = c => { const q = roomAt(...c), i = q ? L.rooms.indexOf(q) : -1; return i }
   const link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b) }
-  for (const d of L.doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b); if (a >= 0 && b >= 0) { link(a, b); link(b, a) } else { const i = a >= 0 ? a : b, o = a >= 0 ? d.b : d.a, n = roomAt(...o); if (n && i >= 0) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); link(i, n.type === 'bridge' ? 'BRIDGE' : n.type === 'tram' ? '' : districtOf(ox, room.cy, oz) !== here || ox >> 1 !== sx >> 1 || oz !== sz ? sectionName(ox, room.cy, oz) : '') } } }
+  for (const d of L.doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b); if (a >= 0 && b >= 0) { link(a, b); link(b, a) } else { const i = a >= 0 ? a : b, o = a >= 0 ? d.b : d.a, n = roomAt(...o); if (n && i >= 0) { const ox = secX(o[0]), oz = secZ(o[2]); link(i, n.type === 'bridge' ? 'BRIDGE' : n.type === 'tram' ? '' : districtOf(ox, room.cy, oz) !== here || ox >> 1 !== sx >> 1 || oz !== sz ? sectionName(ox, room.cy, oz) : '') } } }
   const best = new Map(), dist = new Map([[room.i, 0]]), q = [] // breadth first from every door at once keeps "nearest door" right
-  for (const d of doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b), n = a === room.i ? b : a, o = a === room.i ? d.b : d.a; if (n >= 0) q.push([n, d, 1]); else for (const s of adj.get(room.i) || []) if (typeof s === 'string' && s) { const ox = Math.floor(o[0] / SECT), oz = Math.floor(o[2] / SECT); if (s === 'BRIDGE' ? roomAt(...o)?.type === 'bridge' : s === sectionName(ox, room.cy, oz)) if (!best.has(s)) best.set(s, { d, n: 1, far: 1 }) } }
+  for (const d of doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b), n = a === room.i ? b : a, o = a === room.i ? d.b : d.a; if (n >= 0) q.push([n, d, 1]); else for (const s of adj.get(room.i) || []) if (typeof s === 'string' && s) { const ox = secX(o[0]), oz = secZ(o[2]); if (s === 'BRIDGE' ? roomAt(...o)?.type === 'bridge' : s === sectionName(ox, room.cy, oz)) if (!best.has(s)) best.set(s, { d, n: 1, far: 1 }) } }
   while (q.length) {
     const [i, d, n] = q.shift(); if (dist.has(i)) continue; dist.set(i, n); const t = L.rooms[i].pump ? 'ladder' : L.rooms[i].type, nm = nameOf(L.rooms[i]); if (nm && !best.has(nm)) best.set(nm, { d, n, t })
     for (const k of adj.get(i) || []) if (typeof k === 'string') { if (k && !best.has(k)) best.set(k, { d, n: n + 1, far: 1 }) } else if (!dist.has(k)) q.push([k, d, n + 1])
@@ -34,7 +34,7 @@ export function routes(room, doors) {
 // Hanging boards along a corridor, a different list on each face.
 export function hangSigns(g, room, doors, W, D, H, cond, lit, r, runs = []) {
   const X = room.along === 'x', L = X ? W : D, n = L >= 20 ? 2 : L >= 10 ? 1 : 0; if (!n) return
-  const R = routes(room, doors), sx = Math.floor(room.cx / SECT), sz = Math.floor(room.cz / SECT), col = DISTRICTS[districtOf(sx, room.cy, sz)].col, off = X ? room.cx * CELL : room.cz * CELL, side = X ? 2 : 0, mid = (X ? room.cz : room.cx) + .5
+  const R = routes(room, doors), sx = secX(room.cx), sz = secZ(room.cz), col = DISTRICTS[districtOf(sx, room.cy, sz)].col, off = X ? room.cx * CELL : room.cz * CELL, side = X ? 2 : 0, mid = (X ? room.cz : room.cx) + .5
   for (let k = 0; k < n; k++) {
     const s = L * (n === 1 ? .5 : k ? .74 : .26), gone = r.chance({ kept: 0, worn: .06, green: .15, foul: .22 }[cond]), tilt = r.chance({ kept: 0, worn: .1, green: .3, foul: .4 }[cond]) ? r.r(-.16, .16) : 0; if (gone) continue
     for (const face of [1, -1]) { // face: the viewer walks towards +s (1) or -s (-1)

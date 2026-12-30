@@ -1,0 +1,67 @@
+// Cuts the plan of the ship (src/plan) into what the game builds and walks through: rooms, doors and sections.
+// A section is half a district: from one crossing to the next, port (sz 0) or starboard (sz 1) of the middle, on one deck. Names, lamps, nests and
+// water go by section. Everything is made once, when the ship is planned; layout.js and plan.js only look things up here.
+import { ROOMS } from '../plan/aboard.js'
+import { VOID } from '../plan/planner.js'
+import { hash, hashf, setShip } from './core.js'
+import { VARIANTS } from './variants.js'
+
+export let P = null // the plan, or null while he walks the old ship
+let home, parts, starts // home: the game's room for each cell. parts: 'sx,sy,sz' -> section
+const LOOK = { living: 'habitat', medical: 'medical', life: 'farm', engineering: 'engineering', cargo: 'cargo', command: 'command' } // which of DISTRICTS (plan.js) a zone looks like
+const STATE = { dusty: 'kept', worn: 'worn', rusted: 'worn', mouldy: 'foul', overgrown: 'green', rotten: 'foul', flooded: 'green', burnt: 'foul' } // what the planner says of a room, as one of COND (plan.js)
+const LONG = 10 // no piece of a corridor is longer than this many cells
+const BARE = new Set(['drift', 'planetarium', 'cinema', 'pool']) // tall, but nothing hangs from their walls
+const NOPORT = new Set(['ladder', 'lift', 'stairs', 'duct', 'fanroom', 'tram', 'station', 'armory', 'brig', 'freezer', 'closet', 'shaftroom', 'cryo', 'reactor', 'morgue', 'washroom', 'shower', 'valves', 'cinema', 'drift', 'planetarium', 'tank', 'core'])
+
+export const plain = plan => { const o = {}; for (const k in plan) if (typeof plan[k] !== 'function') o[k] = plan[k]; const { runs, hatches, used } = plan.crawl; o.crawl = { runs, hatches, used }; return o } // what can be sent to a worker
+export function revive(o) { const { L, W, D, cell, above, rooms } = o; o.at = (x, z, y) => x + L * (z + W * y); o.get = (x, z, y) => x < 0 || z < 0 || y < 0 || x >= L || z >= W || y >= D ? -1 : cell[o.at(x, z, y)]; o.own = (x, z, y) => { const c = o.get(x, z, y); return c === VOID ? above[o.at(x, z, y)] : c }; const dark = new Set(o.doors.map(q => o.at(q.x, q.z, q.deck) * 2 + q.axis)); o.crawl.over = a => { const k = o.service[a], x = a % L, z = Math.floor(a / L) % W, y = Math.floor(a / L / W); return dark.has(o.at(x - (k === 0), z - (k === 2), y) * 2 + (k >> 1)) }; return o }
+export const sectionAt = (sx, sy, sz) => parts.get(sx + ',' + sy + ',' + sz)
+export const roomIn = (cx, cy, cz) => cx < 0 || cz < 0 || cy < 0 || cx >= P.L || cz >= P.W || cy >= P.D ? null : home[cx + P.L * (cz + P.W * cy)] || null
+export const bays = () => starts
+
+export function usePlan(plan) {
+  P = plan; const { L, W, D, cell, above, rooms } = P, at = (x, z, y) => x + L * (z + W * y), middle = (W - 1) / 2, cuts = P.cross
+  const secX = x => { let k = 0; while (k < cuts.length && x > cuts[k]) k++; return k }, secZ = z => z < middle ? 0 : 1, x0 = k => k ? cuts[k - 1] + 1 : 0
+  setShip({ secX, secZ, decks: D, long: cuts.length }); parts = new Map(); home = new Array(L * W * D).fill(null); starts = []
+  const section = (sx, sy, sz) => { const k = sx + ',' + sy + ',' + sz; let S = parts.get(k); if (!S) parts.set(k, S = { sx, sy, sz, rooms: [], doors: [], panes: [], district: 'habitat', cond: 'worn' }); return S }
+  for (const q of P.districts) for (const sz of [0, 1]) section(q.part, q.deck, sz).district = LOOK[q.zone]
+  const make = (type, r, x, z, w, d, more) => {
+    const S = section(secX(x), r.deck, secZ(z)), i = S.rooms.length
+    const q = { id: `${S.sx},${S.sy},${S.sz},${i}`, i, type, w, d, h: r.tall || 1, cx: x, cz: z, cy: r.deck, lx: x - x0(S.sx), lz: z - (S.sz ? middle : 0), seed: hash(x, r.deck, z, 5), doors: [], _doors: [], plan: r.id, cond: STATE[r.state], district: LOOK[r.section] || S.district, ...more }
+    S.rooms.push(q); for (let a = x; a < x + w; a++) for (let b = z; b < z + d; b++) for (let e = 0; e < q.h; e++) home[at(a, b, r.deck + e)] = q
+    return q
+  }
+  // Corridors are planned a cell at a time: here they become straight pieces, cut at the bulkheads and between sections
+  const way = (x, z, y) => { const r = rooms[P.get(x, z, y)]; return r?.type === 'corridor' ? r : null }, bulk = new Set(P.doors.filter(q => q.kind === 'bulkhead').map(q => at(q.x, q.z, q.deck) * 2 + q.axis))
+  for (let y = 0; y < D; y++) for (const main of [true, false]) for (let z = 0; z < W; z++) for (let x = 0; x < L; x++) {
+    const r = way(x, z, y); if (!r || home[at(x, z, y)] || !r.lane !== main) continue
+    const run = (u, v) => { let n = 1; for (; n < LONG; n++) { const a = x + u * n, b = z + v * n, q = way(a, b, y); if (!q || home[at(a, b, y)] || !q.lane !== main || secX(a) !== secX(x) || secZ(b) !== secZ(z) || bulk.has(at(a - u, b - v, y) * 2 + v)) break } return n }
+    let w = run(1, 0), d = run(0, 1); const street = !r.lane && (way(x + 1, z, y) || way(x - 1, z, y)) && !P.cross.includes(x); if (w >= d || street && w > 1) d = 1; else w = 1
+    make('corridor', r, x, z, w, d, { along: w > d ? 'x' : d > w ? 'z' : way(x, z - 1, y) || way(x, z + 1, y) ? 'z' : 'x', main: main && Math.max(w, d) > 2 })
+  }
+  for (const r of rooms) if (!['corridor', 'tram'].includes(r.type)) {
+    const t = ROOMS[r.type], sort = r.kind || r.type, type = VARIANTS[sort]?.as || t.as, more = { sort, name: (r.kind || t.name).toUpperCase() }
+    if (r.type === 'ladder' || r.type === 'airwell') { const s = r.type === 'ladder' ? P.shafts[r.shaft] : null, W = s ? null : P.trunks.flatMap(t => t.wells); more.up = +(s ? r.deck < s.to : W.some(w => w.x === r.x && w.z === r.z && w.deck === r.deck)); more.down = +(s ? r.deck > s.from : W.some(w => w.x === r.x && w.z === r.z && w.deck === r.deck - 1)); if (!s) more.air = more.big = 1 }
+    if (type === 'stairs') { const s = P.shafts[r.shaft]; more.up = +(r.deck < s.to && !s.blocked.includes(r.deck)); more.down = +(r.deck > s.from); more.buried = +(r.deck < s.to && !more.up) }
+    if (type === 'duct') { more.along = 'x'; more.big = 1 }
+    if (type === 'lift') more.seed = hash(r.x, r.z, 777)
+    const q = make(type, r, r.x, r.z, r.w, r.h, more), lo = P.get(r.x, r.z - 1, r.deck) === -1, hi = P.get(r.x, r.z + r.h, r.deck) === -1, side = lo ? 'z0' : hi ? 'z1' : null
+    if (r.type === 'suspension') { q.start = q.kept = 1; starts.push([...q.id.split(',').slice(0, 3).map(Number)]); q.cond = 'kept' }
+    if (r.type === 'airlock' && side) q.lock = side
+    if (side && type === 'observation') { q.open = side; q.space = true } else if (side && !q.lock && q.h === 1 && !NOPORT.has(type) && hashf(q.seed, 150) < .75) { q.open = side; q.space = true; q.port = hashf(q.seed, 152) < .3 ? 2 : 1 }
+  }
+  // Doors. The planner has five kinds more or less open; here a door may also have got stuck half way
+  const KIND = { bulkhead: 'gate', hatch: 'vent', vent: 'vent', fan: 'fan', duct: 'duct', door: 'door' }, isWay = q => q.type === 'corridor' || q.type === 'station'
+  const link = (a, b, axis, kind) => { // from cell a to the next one
+    const p = home[at(...a)], q = home[at(...b)]; if (!p || !q || p === q) return; const A = [a[0], a[2], a[1]], B = [b[0], b[2], b[1]], h = hash(a[0], a[2], a[1], axis, 71)
+    const d = { a: A, b: B, kind: kind || (isWay(p) && isWay(q) ? 'open' : 'open1'), key: `${A.join()},${axis ? 'z' : 'x'}` }; if (d.kind === 'door' && h % 100 < 7 && !p.start && !q.start) d.kind = 'stuck'; if (kind === 'fan') { d.big = 1; d.dead = h % 10 < 3 ? 1 : 0 } if (kind === 'duct') d.big = 1
+    if (p._doors.some(o => o.key === d.key)) return; p._doors.push(d); q._doors.push(d); for (const S of new Set([p, q].map(r => section(...r.id.split(',').slice(0, 3).map(Number))))) S.doors.push(d)
+  }
+  const high = q => [[q.x, q.z], q.axis ? [q.x, q.z + 1] : [q.x + 1, q.z]].every(([x, z]) => { const r = home[at(x, z, q.deck)]; return !r || r.h < 2 || !BARE.has(r.type) }) // the walkway doors of halls that have none
+  for (const q of P.doors) if (q.kind !== 'gallery' || high(q)) link([q.x, q.z, q.deck], q.axis ? [q.x, q.z + 1, q.deck] : [q.x + 1, q.z, q.deck], q.axis, KIND[q.kind] || (q.kind === 'gallery' ? 'open1' : undefined))
+  for (const S of parts.values()) { // what a section is like: like most of its floor
+    const n = {}; for (const q of S.rooms) n[q.cond] = (n[q.cond] || 0) + q.w * q.d; S.cond = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'worn'
+  }
+}
+export const allRooms = () => [...(parts?.values() || [])].flatMap(S => S.rooms)

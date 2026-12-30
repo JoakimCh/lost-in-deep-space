@@ -1,25 +1,13 @@
+import { climb, drop } from './climb.js'
 import { DECK, CELL } from '../ship/core.js'
 export class Player {
   constructor(world) { this.w = world; this.p = [0, 0, 0]; this.v = [0, 0, 0]; this.yaw = 0; this.pitch = 0; this.h = 1.68; this.crouch = false; this.bob = 0; this.step = 0; this.buf = []; this.onLadder = false; this.lean = 0; this.moving = 0 }
   update(dt, inp, speedMul = 1) {
-    this.up2 = Math.max(0, (this.up2 || 0) - dt); if (this.climb) return this.haul(dt); if (this.surf !== undefined && this.swims(dt, inp, speedMul)) return; this.swim = 0
+    this.up2 = Math.max(0, (this.up2 || 0) - dt); if (this.climb) return this.haul(dt); if (this.rung) return climb(this, dt, inp, speedMul); if (this.surf !== undefined && this.swims(dt, inp, speedMul)) return; this.swim = 0
     this.air = this.w.cur?.type === 'duct' && !this.w.cur.big; const w = this.w, p = this.p, r = .27, f = inp.y, s = inp.x, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw); let sp = (this.air && this.h < 1.3 ? inp.run ? 2.7 : 1.9 : this.crouch ? 1.1 : inp.run ? 3.7 : 2.05) * speedMul
     const low = !this.crouch && (this.h < 1.3 || this.air) && w.solid(p, r * .9, p[1] + 1.12, p[1] + 1.76, this.buf).length > 0 // no room to stand up
     this.h += (Math.max(this.crouch || low ? .95 : 1.68, this.minH || 0) - this.h) * Math.min(1, dt * ((this.rise = Math.max(0, (this.rise || 0) - dt)) ? 3 : 9)); let vx = (-sy * f + cy * s) * sp, vz = (-cy * f - sy * s) * sp
     const room = w.cur; this.onLadder = false; if (room?.type === 'drift' && w.rooms.has(room.id)) return this.fly(dt, f, s, inp.run ? 1.7 : 1, w.rooms.get(room.id)); this.aloft = 0
-    if (room?.type === 'ladder') { // look up or down and walk to climb
-      const cx = (room.cx + .5) * CELL, cz = (room.cz + .5) * CELL, rel = p[1] - Math.round(p[1] / DECK) * DECK, inHole = Math.abs(p[0] - cx) < .62 && Math.abs(p[2] - cz) < .62
-      if (inHole) {
-        const floor = Math.round(p[1] / DECK), R = w.roomAtPos(p[0], floor * DECK, p[2]) || room, near = Math.abs(rel) < .06, up = this.pitch > .3, dn = this.pitch < -.35, mid = !near, dir = mid ? (this.pitch > -.25 ? 1 : -1) : up ? 1 : dn ? -1 : 0, go = Math.sign(dir * f) // go: which way he really moves, backwards too
-        this.onLadder = (R.down || mid || up && R.up)
-        if (this.onLadder && Math.abs(f) > .1 && (mid || go > 0 && R.up || go < 0 && R.down)) {
-          let ny = p[1] + dir * f * 1.5 * speedMul * dt; const lv = Math.round(ny / DECK) * DECK; const cross = (p[1] - lv) * (ny - lv) <= 0 && Math.abs(p[1] - lv) > .001
-          if (cross) { const L = w.roomAtPos(p[0], lv, p[2]); if (!(up || dn) || L?.type !== 'ladder' || !(go > 0 ? L.up : L.down)) ny = lv } // the well ends here: never through its floor or its ceiling
-          p[1] = ny; p[0] += (cx - p[0]) * dt * 3; p[2] += (cz - .12 - p[2]) * dt * 3; vx = vz = 0; this.bob += dt * 5; this.stepped = (this.step += dt * 1.6) > 1 ? (this.step = 0, 'ladder') : null; this.moving = .5; this.v[1] = 0; return
-        }
-        if (mid) { vx = vz = 0 }
-      }
-    }
     const D = w.rooms.get(room?.id), top = D && D.size[1] < 4 ? D.org[1] + D.size[1] - 1.78 : 1e9, a = Math.min(1, dt * (this.gnd ? 10 : 4)); this.top = top; this.base ??= p[1]; this.v[0] += (vx - this.v[0]) * a; this.v[2] += (vz - this.v[2]) * a
     for (const ax of [0, 2]) { // slide along boxes
       p[ax] += this.v[ax] * dt; for (const b of w.solid(p, r, p[1] + .05, p[1] + this.h + .08, this.buf)) { if (b[6] || !this.bars(b, top)) continue; const c = p[ax]; const lo = b[ax] - r, hi = b[ax + 3] + r; const q = c - lo < hi - c ? lo : hi; if (Math.abs(q - c) < .35) { p[ax] = q; this.v[ax] = 0 } }
@@ -27,15 +15,14 @@ export class Player {
     let ground = -1e9; for (const b of w.solid(p, r * .6, p[1] - 1.2, p[1] + .42, this.buf)) if (b[4] <= p[1] + .42) ground = Math.max(ground, b[4])
     if (this.v[1] > 0 && !this.gnd && (D && p[1] + this.h + .12 > D.org[1] + D.size[1] || w.solid(p, r * .8, p[1] + this.h - .1, p[1] + this.h + .1, this.buf).length)) this.v[1] = 0
     const was = this.gnd, fell = this.v[1]
-    if (this.onLadder) { this.v[1] = 0; if (ground > -1e8 && ground >= p[1] - .02) p[1] = ground } else if (p[1] > ground + .02) { if (ground < -1e8 && !w.rooms.has(w.cur?.id)) { this.v[1] = 0 } else { this.v[1] -= 9 * dt; p[1] = Math.max(ground, p[1] + this.v[1] * dt); if (p[1] === ground) this.v[1] = 0 } } else { p[1] += (ground - p[1]) * Math.min(1, dt * 14); this.v[1] = 0 } this.gnd = p[1] <= ground + .03; if (this.gnd) this.base = ground
+    if (p[1] > ground + .02) { if (ground < -1e8 && !w.rooms.has(w.cur?.id)) { this.v[1] = 0 } else { this.v[1] -= 9 * dt; p[1] = Math.max(ground, p[1] + this.v[1] * dt); if (p[1] === ground) this.v[1] = 0 } } else { p[1] += (ground - p[1]) * Math.min(1, dt * 14); this.v[1] = 0 } this.gnd = p[1] <= ground + .03; if (this.gnd) this.base = ground
     const sv = Math.hypot(this.v[0], this.v[2]); this.moving = sv; this.bob += sv * dt * 2.1; this.step += sv * dt / (this.crouch ? .9 : .78); this.stepped = null; if (!this.gnd) this.step = .3; if (this.step > 1 || !was && this.gnd && fell < -1.2) { this.step %= 1; this.stepped = 'walk' }
-    if ((this.look = (this.look || 0) - dt) < 0) { this.look = .12; const q = [p[0] - sy * .5, p[1], p[2] - cy * .5]; let hi = 0; if (this.gnd && this.h > 1.5 && !this.onLadder) for (const b of w.solid(q, .2, p[1] + .43, p[1] + 1.7, this.buf)) hi = Math.max(hi, b[4]); this.hurdle = hi > 0 && hi < Math.min(p[1] + .98, top) }
+    if ((this.look = (this.look || 0) - dt) < 0) { this.look = .12; const q = [p[0] - sy * .5, p[1], p[2] - cy * .5]; let hi = 0; if (this.gnd && this.h > 1.5) for (const b of w.solid(q, .2, p[1] + .43, p[1] + 1.7, this.buf)) hi = Math.max(hi, b[4]); this.hurdle = hi > 0 && hi < Math.min(p[1] + .98, top) }
   }
   // ---- deep water. surf is the height of the surface where he is, set by the game; undefined where there is none. His body lies flat then: p is just under him, h the short way up to his eyes
   swims(dt, inp, k) {
     const p = this.p, v = this.v, w = this.w, S = this.surf, f = inp.y, s = inp.x, up = this.pitch, r = .27; let g = -1e9; for (const b of w.solid(p, r * .6, p[1] - 2.6, p[1] + .3, this.buf)) if (b[4] <= p[1] + .32) g = Math.max(g, b[4])
     const room = w.cur, D = w.rooms.get(room?.id), eye = p[1] + this.h, duck = this.crouch
-    if (room?.type === 'ladder' && (this.onLadder ? !(up < -.35 && f > .1) || S - p[1] < 1.4 : this.swim && up > .3 && f > .1 && Math.hypot(p[0] - (room.cx + .5) * CELL, p[2] - (room.cz + .5) * CELL) < .8)) { if (this.swim) { this.swim = 0; const y = Math.max(D ? D.org[1] : p[1], eye - 1.68); this.h = eye - y; p[1] = y; p[0] = (room.cx + .5) * CELL; p[2] = (room.cz + .5) * CELL - .12 } return false } // out by the ladder
     if (!this.swim) { if (!(S - p[1] > 1.42 || duck && S - p[1] > .5 && this.gnd)) return false; const e = Math.min(eye, S + .5); this.swim = 1; this.h = .34; p[1] = e - .34; this.onLadder = false; v[1] = Math.min(0, v[1]) * .4; this.dip = 1 }
     else if (!duck && g > -1e8 && S - g < 1.28 && eye > S - .35 && !w.solid(p, r * .8, g + .45, g + 1.5, this.buf).length) { this.swim = 0; this.h = eye - g; p[1] = g; v[1] = 0; this.gnd = true; return false } // it is shallow enough to stand
     this.aloft = 0; this.gnd = false; this.h = .34; const d = this.dir(), c = Math.cos(this.yaw), n = Math.sin(this.yaw), a = (inp.run ? 5.4 : 3.6) * k * dt, under = S + .1 - eye, top = under < .12, flat = top && up > -.42 && !duck // at the surface he stays there, unless he looks well down
@@ -53,7 +40,7 @@ export class Player {
     }
     const q = this.climb, p = this.p; q.t = Math.min(1, q.t + dt / .75); const t = q.t * q.t * (3 - 2 * q.t), e = q.e + (q.b[1] + .8 - q.e) * Math.min(1, t * 1.35); p[0] = q.a[0] + (q.b[0] - q.a[0]) * t; p[2] = q.a[2] + (q.b[2] - q.a[2]) * t; p[1] = q.a[1] + (q.b[1] - q.a[1]) * t; this.h = e - p[1]; this.v = [0, 0, 0]; this.moving = .4; this.stepped = null; if (q.t === 1) { this.climb = null; this.gnd = true; this.base = p[1]; this.crouch = false; this.rise = 1.4 }
   }
-  jump() { if (this.swim) { this.up2 = .5; return } if (!this.gnd || this.onLadder || this.aloft || this.h < 1.3 || this.minH > .3) return; this.v[1] = 3.35; this.p[1] += .025; this.gnd = false; this.stepped = 'walk' }
+  jump() { if (this.rung) return drop(this); if (this.swim) { this.up2 = .5; return } if (!this.gnd || this.onLadder || this.aloft || this.h < 1.3 || this.minH > .3) return; this.v[1] = 3.35; this.p[1] += .025; this.gnd = false; this.stepped = 'walk' }
   // what he cannot get over: anything too high to step on from where his feet are, and thin things (railings, glass), and whatever is too near the ceiling to stand on
   bars(b, top) { const y = this.p[1]; return b[4] > y + .38 || b[4] > top || b[4] > this.base + .85 && b[4] > y + .05 && (b[6] ? b[6] * 2 : Math.min(b[3] - b[0], b[5] - b[2])) < .2 }
   round(r, a, b) { // slide around what is round

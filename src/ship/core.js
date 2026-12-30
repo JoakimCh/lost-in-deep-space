@@ -1,7 +1,9 @@
 // Shared constants + deterministic randomness. The whole ship is a pure function of SEED.
 export const CELL = 4, DECK = 4.5, SECT = 12, SM = CELL * SECT   // metres; a sector is 12x12 cells, 48x48 m
 export const VOX = 0.25, WIN = [48, 12, 48]                      // light-field window around the player (metres)
-export const DECKS = 60, SX = 83                                 // 60 decks, 2*83+1 sectors (8 km) long
+export let DECKS = 60, SX = 83                                   // 60 decks, 2*83+1 sectors (8 km) long
+export let secX = cx => Math.floor(cx / SECT), secZ = cz => Math.floor(cz / SECT) // in which section a cell lies
+export const setShip = s => { ({ secX, secZ, decks: DECKS, long: SX } = s) } // the planned ship (sections.js) has its own
 export const VOID_Z = 2, HULL_Z = 6                              // |sector z|: void inside, hull outside
 export const HOME = 'erebos'                                     // the usual ship
 export const seedOf = s => { if (s === HOME) return 0x51DE2A7; let h = 0x811C9DC5; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 0x01000193); return h | 0 }

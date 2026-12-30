@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu'
 import { start } from './insects.js'
 import { toGeometry } from './world.js'
 import { man, LIE } from '../ship/man.js'
-import { coldRoom, STARTS } from '../ship/plan.js'
+import { coldRoom, starts } from '../ship/plan.js'
 import { saveKey } from './game.js'
 import { burn } from './sketch.js'
 import { touch } from './crawl.js'
@@ -13,7 +13,7 @@ import { Outside } from './outside.js'
 const key = () => saveKey() + '.lives', pick = L => L[Math.random() * L.length | 0]
 export const lives = () => { try { return { n: 0, best: 0, ...JSON.parse(localStorage.getItem(key())) } } catch { return { n: 0, best: 0 } } }
 export const keepLives = L => { try { localStorage.setItem(key(), JSON.stringify(L)) } catch {} }
-export const nextStart = () => { const { last } = lives(), L = STARTS.map((_, i) => i).filter(i => i !== last); return last === undefined ? 0 : pick(L) } // the very first life begins where it always has
+export const nextStart = () => { const { last } = lives(), L = starts().map((_, i) => i).filter(i => i !== last); return last === undefined ? 0 : pick(L) } // the very first life begins where it always has
 export const leaveLife = s => keepLives({ ...lives(), ...closing(s), last: s.start || 0 }) // begun again without dying
 export const hours = t => (Math.floor(t / 360) / 10).toFixed(1) + 'h' // of play, with one decimal
 

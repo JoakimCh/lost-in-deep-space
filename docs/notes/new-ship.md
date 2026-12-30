@@ -1,11 +1,11 @@
 # The new ship
 
-The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **planned once, as a whole**. The way of planning comes from the owner's other project, `procedural-webgpu-voxel-engine`. The game does not use it yet. It can be seen at `blueprint.html`.
+The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **planned once, as a whole**. The way of planning comes from the owner's other project, `procedural-webgpu-voxel-engine`. The map of it is at `blueprint.html`, and the ship itself can be tried with `?ship=new` after the game's address (`&length=`, `&width=` and `&decks=` too). The game as everybody gets it still has the old ship.
 
 ## The steps
 
 1. The plan and its map. **Done.**
-2. A ship to walk through, with the rooms we have. The Hollow goes, `SAVE` is raised.
+2. A ship to walk through, with the rooms we have. **In progress:** rooms, doors, stairs, ladders and walkways are there; lifts, tram, map and start are not. When it is done the Hollow goes and `SAVE` is raised.
 3. Pipes, power and damp in the world follow the plan.
 4. Crawlways, robot bays and charging. Robots may mend each other there.
 5. What only our ship has: nests, hideouts, odd rooms, flooded decks. And replicators that slowly make supplies.
@@ -38,17 +38,42 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 - **No burnt rooms unless asked for**, and nothing about people fleeing to the escape pods, which the other project has. Both would hint at what happened.
 - **At least one robot bay on every deck**, because crawlways do not go between decks.
 
-## For step 2
+## How the plan becomes rooms
 
-**Ladders and stairs work as in the other project** (`js/climb.js` and `PATHS` in `js/deck.js` there). The owner wants to keep that.
+| File in `src/ship/` | |
+|---|---|
+| `sections.js` | turns the plan into the rooms and doors the game knows. Everything else in `src/ship/` is used as it was |
+| `variants.js` | what makes a tailor different from a crate store: which things stand at the walls and in the middle, for each kind of room in the plan |
+| `crops.js` | what grows in the grow bays: tomatoes, wheat, lemons, herbs, flowers and so on |
+| `stairs.js` | the stairwells |
+| `gallery.js` | high up in the halls: a balcony with a ladder where a door opens onto nothing, and the great hall with walkways on every deck |
 
-- He takes hold of a ladder with the action key, so he can walk past one. Stairs he just walks into.
+- **No twins side by side.** The planner gives a room the kind whose nearest like is farthest away.
+- A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `rooms.js`).
+- `node tools/reach.mjs new` checks every ninth room of it; `new 1` to `new 8` the others.
+
+**Ladders and stairs work as in the other project** (`src/game/climb.js`). The owner wanted to keep that.
+
+- He takes hold of a ladder with the action key, so he can walk past one. Stairs he just walks up.
 - Forward carries him along, back turns round, and he can look about freely meanwhile. Either end lets him off by itself.
-- The action key or a jump lets go. He drops a little to the side, onto the deck below.
-- The feet follow a line, and the ladder is built from the same line, so the two always agree.
+- The action key or a jump lets go.
+- The feet follow a line (`ups` and `downs` of the ladder's use), and the ladder is built from the same line, so the two always agree.
 - He climbs through a real hole into a room he could see all along: the deck above or below is already loaded.
 
-In the old ship he climbs by looking up or down and walking, inside a ladder room of its own.
+## What a walk through the other project showed
+
+Seen on 30 December 2026, in its build 41. Worth taking over, best first:
+
+- **Walkways round every tall hall**, on each deck, not only a balcony at the door. One walks round the cryo hall or the engines and looks down into them. This is what makes that ship feel large.
+- **Corridors that show where one is:** dark plates by the engines, concrete by the holds, white tiles by the wards, cream walls and floorboards among the homes. The door frame wears the colour of what lies behind it.
+- **Boards over the corridor with distances** (CRYO HALL 72 M), painted strips on the floor to the sickbay and the labs, and the name and place code over every door.
+- **The robot bay:** a row of charging docks, shelves of spare parts, and an arm on a rail under the ceiling that welds the robot on the stand. The same rail over an operating table is a surgeon.
+- **An aquarium that leaks:** a jet from each hole, stronger the deeper it sits, until the water stands at the lowest hole.
+- **Lifts whose car really moves** through a shaft one can look into. The tram one can walk behind.
+- **Kiosks in the great hall**, each with its own goods and one lamp over the counter.
+- **Name plates beside the cabins**, with the family's name and first names.
+
+Not taken over: the counted days on the walls and the notes about running to the pods (they hint at what happened), and one lamp in the middle of every room.
 
 ## Not planned yet
 

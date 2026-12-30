@@ -18,10 +18,11 @@ export const ZONES = {
 //   `fill` takes what is left over, a higher number more often, but no more than one for `most` people. level: at least one on every deck.
 // vital: no ship is without it, however small. Another room gives way if need be.
 // optional: a ship with fewer cells of floor than this does without it. The usual ship has about 14,000, one of 60 m by 15 with two decks 1,300.
+//   kinds: what sort of it, never the same as one nearby. The furniture follows: src/ship/variants.js
 // Where: likes is atrium, window, inner, stern, bow, stack (above its like on the deck below) or a room to be next to. hull: needs an outer wall.
 //   front: so many cells must lie along a corridor. with: rooms that belong to it. inside: opens only onto the room it belongs to. open: no door between.
 // What: beds, comfort (0 bunkroom to 4 captain), sleepers (frozen, per cell and deck), wood (rots), damp (how wet it is by its own doing),
-//   light (grows things), uses (lines it needs besides air and power), feeds (the line it is the source of), kinds, fire (may have burnt)
+//   light (grows things), uses (lines it needs besides air and power), feeds (the line it is the source of), fire (may have burnt)
 export const ROOMS = {
   // command
   bridge: { zone: 'command', vital: 1, size: [5, 3], once: 1, likes: 'bow', as: 'control' },
@@ -35,7 +36,10 @@ export const ROOMS = {
   armory: { zone: 'command', vital: 1, name: 'armoury', size: [2, 2], inside: 1 },
   brig: { zone: 'command', size: [3, 2], inside: 1 },
   briefing: { zone: 'command', name: 'briefing room', size: [3, 2], fill: 1, most: 300, wood: 1, as: 'office' },
-  office: { zone: 'command', size: [2, 2], fill: 2, wood: 1 },
+  plotting: { zone: 'command', name: 'chart room', size: [3, 2], fill: 1, most: 400, as: 'control' },
+  mail: { zone: 'command', name: 'mail room', size: [2, 2], fill: 1, most: 900, wood: 1, as: 'storage' },
+  watch: { zone: 'command', name: 'watch room', size: [2, 2], fill: 1, most: 350, wood: 1, as: 'lounge' },
+  office: { zone: 'command', size: [2, 2], fill: 2, wood: 1, kinds: ['purser', 'navigation office', 'crew office', 'supply office', 'council office', 'duty office', 'survey office', 'school office', 'works office'] },
   archive: { zone: 'command', size: [2, 2], fill: 1, wood: 1, as: 'storage' },
 
   // living
@@ -67,6 +71,10 @@ export const ROOMS = {
   washroom: { zone: 'living', size: [2, 1], per: 60, damp: .5, uses: ['water'] },
   laundry: { zone: 'living', size: [2, 2], per: 250, damp: .45, uses: ['water'] },
   cabins: { zone: 'living', name: 'family cabin', size: [2, 2], fill: 4, wood: 1, beds: 4, comfort: 2, as: 'quarters' },
+  music: { zone: 'living', name: 'music room', size: [2, 2], fill: 1, most: 700, wood: 1, as: 'lounge' },
+  hobby: { zone: 'living', name: 'hobby room', size: [2, 2], fill: 1, most: 450, wood: 1, as: 'workshop' },
+  games: { zone: 'living', name: 'games room', size: [3, 2], fill: 1, most: 500, wood: 1, as: 'lounge' },
+  nook: { zone: 'living', name: 'book corner', size: [2, 1], fill: 1, most: 500, wood: 1, as: 'library' },
   cabin: { zone: 'living', name: 'crew cabin', size: [2, 1], fill: 2, beds: 2, comfort: 1, as: 'quarters' },
   bunks: { zone: 'living', name: 'bunkroom', size: [2, 2], beds: 8, comfort: 0, as: 'quarters' },             // these three are made out of cabins, by rank
   officer: { zone: 'living', name: "officer's cabin", size: [2, 1], wood: 1, beds: 1, comfort: 3, as: 'quarters' },
@@ -84,10 +92,14 @@ export const ROOMS = {
   specimens: { zone: 'medical', name: 'specimen tanks', size: [3, 2], once: 1, optional: 4000, damp: .5, uses: ['water'] },
   suspension: { zone: 'medical', vital: 1, name: 'suspension bay', size: [4, 2], per: 400, level: 1, uses: ['coolant'], sleepers: 1, as: 'cryo' }, // he wakes in one of these
   ward: { zone: 'medical', size: [3, 2], fill: 2, most: 150, as: 'medbay' },
-  study: { zone: 'medical', name: 'small laboratory', size: [2, 2], fill: 2, uses: ['water'], as: 'lab' },
+  study: { zone: 'medical', name: 'small laboratory', size: [2, 2], fill: 2, uses: ['water'], kinds: ['water laboratory', 'soil laboratory', 'blood laboratory', 'food laboratory', 'air laboratory', 'plant laboratory', 'metal laboratory', 'optics laboratory', 'insect laboratory'], as: 'lab' },
+  dentist: { zone: 'medical', size: [2, 2], fill: 1, most: 500, uses: ['water'], as: 'medbay' },
+  physio: { zone: 'medical', name: 'exercise clinic', size: [3, 2], fill: 1, most: 500, as: 'gym' },
+  waiting: { zone: 'medical', name: 'waiting room', size: [2, 2], fill: 1, most: 250, wood: 1, as: 'lounge' },
+  prints: { zone: 'medical', name: 'reading room', size: [2, 2], fill: 1, most: 500, wood: 1, as: 'library' },
   exam: { zone: 'medical', name: 'examination room', size: [2, 2], fill: 1, most: 120, as: 'medbay' },
   doctor: { zone: 'medical', name: "doctor's office", size: [2, 1], fill: 1, most: 150, as: 'office' },
-  supplies: { zone: 'medical', name: 'medical supplies', size: [2, 2], fill: 1, as: 'storage' },
+  supplies: { zone: 'medical', name: 'medical supplies', size: [2, 2], fill: 1, most: 120, kinds: ['medical supplies', 'linen store', 'glassware store', 'equipment store'], as: 'storage' },
 
   // life support
   arbor: { zone: 'life', name: 'great garden', size: [8, 5], tall: 3, once: 1, optional: 9000, hull: 1, likes: 'window', damp: .75, light: 1, uses: ['water'] },
@@ -97,8 +109,14 @@ export const ROOMS = {
   tank: { zone: 'life', name: 'water tank', size: [3, 2], per: 500, likes: 'treatment', damp: .5, uses: ['water'] },
   airplant: { zone: 'life', vital: 1, name: 'air plant', size: [3, 3], per: 500, feeds: 'air', as: 'fanroom' },
   recycling: { zone: 'life', size: [3, 2], per: 600, damp: .35, uses: ['water'], as: 'utility' },
-  hydro: { zone: 'life', name: 'grow bay', size: [3, 2], fill: 3, kinds: ['grow bay', 'grow bay', 'vegetable bay', 'herb bay', 'mushroom house', 'seedling bay', 'bean bay', 'fruit bay'], damp: .55, light: .8, uses: ['water'] },
-  drying: { zone: 'life', name: 'drying room', size: [2, 2], fill: 1, most: 150, wood: 1, as: 'storage' },
+  hydro: { zone: 'life', name: 'grow bay', size: [3, 2], fill: 3, damp: .55, light: .8, uses: ['water'], kinds: ['lettuce bay', 'growing drums', 'bean bay', 'tomato house', 'wheat bay', 'citrus house', 'herb bay', 'flower house', 'seedling bay', 'berry bay'] },
+  mushrooms: { zone: 'life', name: 'mushroom house', size: [3, 2], fill: 1, most: 180, damp: .62, light: .1, wood: 1, uses: ['water'], as: 'hydro' },
+  fish: { zone: 'life', name: 'fish farm', size: [4, 3], fill: 1, most: 300, damp: .6, light: .3, uses: ['water'], as: 'hydro' },
+  potting: { zone: 'life', name: 'potting shed', size: [2, 2], fill: 1, most: 300, wood: 1, damp: .4, uses: ['water'], as: 'workshop' },
+  compost: { zone: 'life', name: 'compost room', size: [2, 2], fill: 1, most: 350, damp: .55, wood: 1, as: 'storage' },
+  packing: { zone: 'life', name: 'packing room', size: [3, 2], fill: 1, most: 350, wood: 1, as: 'storage' },
+  hands: { zone: 'life', name: "gardeners' room", size: [2, 2], fill: 1, most: 350, wood: 1, as: 'lounge' },
+  drying: { zone: 'life', name: 'drying room', size: [2, 2], fill: 1, most: 300, wood: 1, as: 'storage' },
   seeds: { zone: 'life', name: 'seed store', size: [2, 1], fill: 1, most: 150, wood: 1, as: 'storage' },
 
   // engineering
@@ -116,12 +134,19 @@ export const ROOMS = {
   tools: { zone: 'engineering', name: 'tool store', size: [2, 1], inside: 1, as: 'storage' },
   bots: { zone: 'engineering', vital: 1, name: 'robot bay', size: [3, 2], per: 400, level: 1, front: 3, as: 'workshop' },
   fire: { zone: 'engineering', name: 'damage control', size: [2, 2], per: 700, as: 'storage' },
-  engine: { zone: 'engineering', name: 'machinery', size: [3, 2], fill: 3 },
-  parts: { zone: 'engineering', name: 'parts store', size: [2, 2], fill: 1, as: 'storage' },
-  plant: { zone: 'engineering', name: 'plant room', size: [2, 2], every: 170, uses: ['water'], as: 'valves' },   // air, heat and water of the district, behind one door
-  janitor: { zone: 'engineering', name: "janitor's closet", size: [1, 1], every: 330, damp: .35, uses: ['water'], as: 'closet' },
-  waste: { zone: 'engineering', name: 'waste room', size: [2, 1], every: 450, likes: 'stack', damp: .25, as: 'utility' },
-  closet: { zone: 'engineering', size: [1, 1] },                                               // the odd corners nothing else fits into
+  engine: { zone: 'engineering', name: 'machinery', size: [3, 2], fill: 3, kinds: ['generator room', 'compressor room', 'heat exchangers', 'gear room', 'flywheel room', 'condenser room', 'ballast pumps', 'hydraulics'] },
+  batteries: { zone: 'engineering', name: 'battery room', size: [3, 2], fill: 1, most: 180, as: 'server' },
+  gauges: { zone: 'engineering', name: 'gauge room', size: [2, 2], fill: 1, most: 250, as: 'control' },
+  smithy: { zone: 'engineering', name: 'metal shop', size: [3, 2], fill: 1, most: 300, fire: 1, as: 'workshop' },
+  joinery: { zone: 'engineering', size: [3, 2], fill: 1, most: 500, wood: 1, fire: 1, as: 'workshop' },
+  electrics: { zone: 'engineering', name: 'electrical shop', size: [2, 2], fill: 1, most: 300, as: 'workshop' },
+  crewroom: { zone: 'engineering', name: 'crew room', size: [2, 2], fill: 1, most: 250, wood: 1, as: 'lounge' },
+  changing: { zone: 'engineering', name: 'changing room', size: [3, 2], fill: 1, most: 350, damp: .3, uses: ['water'], as: 'shower' },
+  parts: { zone: 'engineering', name: 'parts store', size: [2, 2], fill: 1, kinds: ['parts store', 'pipe store', 'cable store', 'paint store', 'valve store', 'glass store', 'oil store', 'bearing store'], as: 'storage' },
+  plant: { zone: 'engineering', name: 'plant room', size: [2, 2], every: 260, uses: ['water'], kinds: ['valve room', 'filter room', 'heating plant', 'power distribution', 'telephone room'], as: 'valves' },   // air, heat and water of the district, behind one door
+  janitor: { zone: 'engineering', name: "janitor's closet", size: [1, 1], every: 500, damp: .35, uses: ['water'], as: 'closet' },
+  waste: { zone: 'engineering', name: 'waste room', size: [2, 1], every: 900, likes: 'stack', damp: .25, as: 'utility' },
+  closet: { zone: 'engineering', size: [1, 1], kinds: ['broom cupboard', 'linen cupboard', 'fuse cupboard', 'tool cupboard', 'pipe cupboard', 'gas cupboard', 'junk cupboard', 'filter cupboard'] },                                               // the odd corners nothing else fits into
 
   // cargo
   cryo: { zone: 'cargo', vital: 1, name: 'cryo hall', size: [5, 4], tall: 2, per: 1000, likes: 'inner', with: ['revival', 'cryocontrol'], uses: ['coolant'], sleepers: 9 },
@@ -135,13 +160,18 @@ export const ROOMS = {
   vehicles: { zone: 'cargo', name: 'vehicle bay', size: [4, 3], per: 900, fire: 1, as: 'workshop' },
   shelter: { zone: 'cargo', name: 'storm shelter', size: [3, 3], per: 700, likes: 'inner', as: 'storage' },
   cold: { zone: 'cargo', name: 'cold store', size: [3, 2], per: 400, likes: 'inner', damp: .35, uses: ['coolant'], as: 'storage' },
-  storage: { zone: 'cargo', size: [3, 3], fill: 3, wood: 1 },
-  crates: { zone: 'cargo', name: 'crate store', size: [3, 2], fill: 2, wood: 1, as: 'storage' },
-  stores: { zone: 'cargo', name: 'small store', size: [2, 1], fill: 1, as: 'storage' },
+  storage: { zone: 'cargo', size: [3, 3], fill: 3, wood: 1, kinds: ['dry goods', 'furniture store', 'crate store', 'cloth store', 'timber store', 'sheet store'] },
+  bonded: { zone: 'cargo', name: 'bonded store', size: [3, 2], fill: 1, most: 500, as: 'brig' },
+  sorting: { zone: 'cargo', name: 'sorting room', size: [3, 2], fill: 1, most: 400, as: 'storage' },
+  repairs: { zone: 'cargo', name: 'repair shop', size: [3, 2], fill: 1, most: 400, fire: 1, as: 'workshop' },
+  loaders: { zone: 'cargo', name: "loaders' room", size: [2, 2], fill: 1, most: 400, wood: 1, as: 'lounge' },
+  tally: { zone: 'cargo', name: 'tally office', size: [2, 2], fill: 1, most: 300, wood: 1, as: 'office' },
+  crates: { zone: 'cargo', name: 'crate store', size: [3, 2], fill: 2, wood: 1, kinds: ['crate store', 'tinned food', 'grain store', 'drum store', 'rope store', 'spare parts', 'glass store', 'household goods'], as: 'storage' },
+  stores: { zone: 'cargo', name: 'small store', size: [2, 1], fill: 1, kinds: ['tool cage', 'linen store', 'paper store', 'lamp store', 'soap store', 'tinned food', 'rope locker', 'cable store'], as: 'storage' },
 
   // ways, and what belongs to no zone
   corridor: { zone: 'transit', size: [1, 1] },
-  atrium: { zone: 'transit', name: 'great hall', size: [1, 3], light: .7, as: 'garden' },
+  atrium: { zone: 'transit', name: 'great hall', size: [1, 3], light: .7 },
   lift: { zone: 'transit', size: [2, 2] },
   stairs: { zone: 'transit', size: [1, 2] },
   ladder: { zone: 'transit', size: [1, 1] },

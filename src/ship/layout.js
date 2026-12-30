@@ -1,12 +1,13 @@
 // Ship topology: sector -> rooms, corridors, ladders, doors. No geometry here.
-import { OPT, hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z } from './core.js'
-import { STARTS, startAt, districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt, airDrop, airBig, weaverAt } from './plan.js'
+import { OPT, hash, hashf, Rng, SECT, DECKS, SX, VOID_Z, HULL_Z, secX, secZ } from './core.js'
+import { starts, startAt, districtOf, isStation, nestAt, floodAt, liftAt, padAt, programsFor, SIZE, isTown, giantAt, ductAt, airDrop, airBig, weaverAt } from './plan.js'
 import { DEPTH, ROOMY } from './odd.js'
+import { P as SHIP, sectionAt, roomIn } from './sections.js'
 
-export const inVoid = sz => sz >= -VOID_Z && sz < VOID_Z
-export const sectorExists = (sx, sy, sz) =>
+export const inVoid = sz => !SHIP && sz >= -VOID_Z && sz < VOID_Z
+export const sectorExists = (sx, sy, sz) => SHIP ? !!sectionAt(sx, sy, sz) :
   sy >= 0 && sy < DECKS && Math.abs(sx) <= SX && sz >= -HULL_Z - 1 && sz <= HULL_Z
-export const isBridge = (sx, sy) => ((sx % 8) + 8) % 8 === 0 && sy % 10 === 5
+export const isBridge = (sx, sy) => !SHIP && ((sx % 8) + 8) % 8 === 0 && sy % 10 === 5
 export const BRIDGE_CX = 5
 
 export const MAIN = 5 // every deck has a main street along the ship at z cell 5, crossed by streets at x cell 5
@@ -40,7 +41,9 @@ function edge(sx, sy, sz, axis) {
 
 const cache = new Map()
 let last = null // the same section is asked for again and again: no need to spell out its name each time
+const NONE = { rooms: [], doors: [], panes: [] }
 export function layout(sx, sy, sz) {
+  if (SHIP) return sectionAt(sx, sy, sz) || NONE
   if (last && last.sx === sx && last.sy === sy && last.sz === sz) return last
   const key = sx + ',' + sy + ',' + sz
   let L = cache.get(key)
@@ -51,7 +54,7 @@ export function layout(sx, sy, sz) {
 }
 
 // Sections planned ahead in a worker are handed over here, so walking up to one costs nothing.
-export const planned = key => cache.has(key)
+export const planned = key => !!SHIP || cache.has(key)
 export function adopt(L) { const key = L.sx + ',' + L.sy + ',' + L.sz; if (!cache.has(key)) cache.set(key, L) }
 
 function makeLayout(sx, sy, sz) {
@@ -286,7 +289,7 @@ function windows(L, r) {
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) for (const [a, b] of [[1, 0], [0, 1]]) { const p = g(x, z), q = g(x + a, z + b); if (!p || !q || p === q) continue; const c = p.type === 'corridor' ? p : q.type === 'corridor' ? q : null, m = c === p ? q : p, k = `${L.sx * N + x},${L.sy},${L.sz * N + z},${a ? 'x' : 'z'}`; if (!c || c.h > 1 || !GLAZED[m.type] || m.odd || m.den || m.nest || m.pump || m.kept || m.start || shut.has(k)) continue; by.set(m, [...(by.get(m) || []), { a: [L.sx * N + x, L.sy, L.sz * N + z], b: [L.sx * N + x + a, L.sy, L.sz * N + z + b], kind: 'pane', key: k + 'w' }]) }
   for (const [m, C] of by) { if (!r.chance(m.sealed ? .8 : GLAZED[m.type]) || L.panes.length > 9) continue; const n = Math.min(C.length, r.i(1, m.w * m.d > 5 ? 3 : 2)), s = r.i(0, C.length - n); L.panes.push(...C.slice(s, s + n)) }
 }
-export const panesOf = q => q._panes ||= (layout(fd(q.cx / SECT), q.cy, fd(q.cz / SECT)).panes || []).filter(d => [d.a, d.b].some(c => c[0] >= q.cx && c[0] < q.cx + q.w && c[2] >= q.cz && c[2] < q.cz + q.d))
+export const panesOf = q => q._panes ||= (layout(secX(q.cx), q.cy, secZ(q.cz)).panes || []).filter(d => [d.a, d.b].some(c => c[0] >= q.cx && c[0] < q.cx + q.w && c[2] >= q.cz && c[2] < q.cz + q.d))
 function secrets(L, r, door) {
   const N = SECT, g = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? undefined : L.rooms[L.grid[z * N + x]], ends = d => [g(d.a[0] - L.sx * N, d.a[2] - L.sz * N), g(d.b[0] - L.sx * N, d.b[2] - L.sz * N)].filter(Boolean), by = new Map(); for (const d of L.doors) for (const q of ends(d)) by.set(q, [...(by.get(q) || []), d])
   const leaf = L.rooms.filter(q => by.get(q)?.length === 1 && !q.odd && !q.nest && !q.pump && q.h === 1); let n = 0
@@ -300,7 +303,8 @@ function secrets(L, r, door) {
 const ENDS = ['freezer', 'washroom', 'shower', 'closet', 'shaftroom', 'armory', 'brig', 'morgue'] // nobody walks through these to get somewhere else, if there is any other way
 const fd = Math.floor
 export function roomAt(cx, cy, cz) {
-  const L = layout(fd(cx / SECT), cy, fd(cz / SECT))
+  if (SHIP) return roomIn(cx, cy, cz)
+  const L = layout(secX(cx), cy, secZ(cz))
   if (!L.rooms.length) return null
   const i = L.grid[(cz - L.sz * SECT) * SECT + (cx - L.sx * SECT)]
   if (i >= 0) return L.rooms[i]
@@ -311,10 +315,10 @@ export function roomById(id) { const [a, b, c, i] = id.split(',').map(Number); r
 // All doors touching a room (including ones listed by neighbouring sectors), deduplicated by key.
 export function doorsOf(room) {
   if (room._doors) return room._doors
-  const out = new Map(), sx = fd(room.cx / SECT), sz = fd(room.cz / SECT)
+  const out = new Map(), sx = secX(room.cx), sz = secZ(room.cz)
   const inside = c => c[0] >= room.cx && c[0] < room.cx + room.w && c[2] >= room.cz && c[2] < room.cz + room.d && c[1] === room.cy
   for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]])
     for (const d of layout(sx + dx, room.cy, sz + dz).doors) if (inside(d.a) || inside(d.b)) if (!out.has(d.key)) out.set(d.key, d)
   return room._doors = [...out.values()]
 }
-export const startRoom = (n = 0) => layout(...STARTS[n] || STARTS[0]).rooms.find(r => r.start) // the suspension bay of this life
+export const startRoom = (n = 0) => layout(...starts()[n] || starts()[0]).rooms.find(r => r.start) // the suspension bay of this life
