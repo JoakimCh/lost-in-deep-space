@@ -19,7 +19,7 @@ export function lanes(room) {
   for (let i = 0; i < (X ? room.w : room.d); i++) { const L = linesAt(room.cx + (X ? i : 0), room.cz + (X ? 0 : i), room.cy); for (const k in L) if (L[k].side[X ? 0 : 2] || L[k].side[X ? 1 : 3]) seen[k] = Math.max(seen[k] || 0, ...L[k].side) }
   for (const k in seen) k === 'air' ? out.push([AIR0.edge - width(seen[k]) / 2, width(seen[k]) / 2]) : out.push([LANE[k], k === 'power' ? .1 : radius(seen[k])]); return out
 }
-export function plumb({ c, g, room, W, D, H, T, corr, cond, sides }) {
+export function plumb({ c, g, room, W, D, H, T, corr, cond, sides, foot }) { // foot: metres from the edge of the cell to a pipe that goes down at the wall
   if (!planned(room)) return
   const lift = H - LOW, Y = Object.fromEntries(Object.entries(Y0).map(([k, y]) => [k, y + lift])), AIR = { ...AIR0, top: AIR0.top + lift }
   const r = new Rng(hash(room.seed, 411)), was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false
@@ -65,7 +65,7 @@ export function plumb({ c, g, room, W, D, H, T, corr, cond, sides }) {
       else { if (!straight) g.set(STEEL, [.62, .62, .62], { rust: .75, grow: .1 }).blob(x, y, z, R * 1.5, R * 1.5, R * 1.5, 12, 0)
         if (ways === 1 || q.up) { pipe(c, [[x, y, z], [x, H + .02, z]], R * .9, COAT[sys], PANEL); if (sys !== 'back') { g.push().move(x, y - R - .015, z).rotX(Math.PI / 2); valve(c, 0, 0, .1, .07); g.pop() } } }
       if (q.down && corr) { // straight down through the floor, at the wall, where a deck has no shaft
-        const X = room.along !== 'z', p = y => X ? [x, y, T + .1] : [T + .1, y, z]; if (sys !== 'power') { pipe(c, [[x, y, z], p(y), p(0)], R, COAT[sys], PANEL); g.solid = true; g.hit(...p(1.2), .1, 2.4, .1); g.solid = false } }
+        const X = room.along !== 'z', p = y => X ? [x, y, foot] : [foot, y, z]; if (sys !== 'power') { pipe(c, [[x, y, z], p(y), p(0)], R, COAT[sys], PANEL); g.solid = true; g.hit(...p(1.2), .1, 2.4, .1); g.solid = false } }
     }
   }
   [g.rng, g.solid, c.r] = was

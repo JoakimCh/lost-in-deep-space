@@ -27,7 +27,7 @@ export class Robots {
     w.listeners.push((e, d) => e === 'load' ? this.load(d) : this.unload(d))
   }
   load(d) {
-    for (const h of d.hatches || []) { const pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, tag: h.tag, pots, n: h.n, side: h.side, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + Math.random() * 25, fresh: Math.random() < .5, s: 1, v: 0, id: 0 }) }
+    for (const h of d.hatches || []) { const pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, tag: h.tag, pots, n: h.n, side: h.side, deep: h.deep, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + Math.random() * 25, fresh: Math.random() < .5, s: 1, v: 0, id: 0 }) }
     this.weld.load(d)
   }
   unload(d) { this.homes = this.homes.filter(h => h.d !== d); this.crew = this.crew.filter(b => b.d !== d && b.h.d !== d || this.empty(b)); this.weld.unload(d) }
@@ -56,7 +56,7 @@ export class Robots {
       const { b, nx } = this.grid(it.room), F = this.front(h); let best = null, m = 1e9; for (let i = 0; i < b.length; i++) { if (b[i]) continue; const q = this.mid(it.room, i), l = Math.hypot(q[0] - it.w[0], q[2] - it.w[2]), e = Math.abs(l - .72) + Math.hypot(q[0] - F[0], q[2] - F[2]) * .02; if (l > .56 && l < .95 && e < m) { m = e; best = q } } if (!best) continue; const way = this.route(h.d, F, it.room, best); if (way) return { it, at: best, way } } return null
   }
   fetch(h) { // send it out, if there is something to fetch. true: it is on its way
-    if (this.crew.some(b => b.kind === 'sweep')) return false; const job = this.dead(h); if (!job) return false; job.it.claimed = 1; const b = { kind: 'sweep', h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 1, s: 1, id: 0, st: 'out', path: [...job.way], job, left: [], t: 0, snd: 0 }; this.servo(h.p); h.bot = b; this.crew.push(b); return true
+    if (this.crew.some(b => b.kind === 'sweep') || this.peeks(h)) return false; const job = this.dead(h); if (!job) return false; job.it.claimed = 1; const b = { kind: 'sweep', h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 1, s: 1, id: 0, st: 'out', path: [...job.way], job, left: [], t: 0, snd: 0 }; this.servo(h.p); h.bot = b; this.crew.push(b); return true
   }
   empty(b) { b.h.bot = null; b.h.t = 30; if (b.cargo) this.R.scene.remove(b.cargo); if (b.job && !b.cargo) b.job.it.claimed = 0; b.cargo = null; return false } // it is gone, and what it carried with it
   carry(b) { // the rat lies across the scoop and goes where that goes
@@ -80,14 +80,17 @@ export class Robots {
     if (!out.length) for (let i = 0; i < 5; i++) out.push({ p: this.mid(d, far[Math.random() * far.length | 0]) }); return out
   }
   // Inside the wall: just behind the hatch, and further along to the side its passage goes (k metres)
-  inside(h, k = 0) { const r = h.side; return [h.p[0] - h.n[0] * .3 + h.n[1] * r * k, h.d.org[1], h.p[2] - h.n[1] * .3 - h.n[0] * r * k] }
+  inside(h, k = 0) { const r = h.side; return [h.p[0] - h.n[0] * h.deep + h.n[1] * r * k, h.d.org[1], h.p[2] - h.n[1] * h.deep - h.n[0] * r * k] }
+  peeks(h) { // is he in the passage behind this hatch, where he would see it come from nowhere?
+    if (h.deep < .4) return false; const P = this.pl.p, a = (P[0] - h.p[0]) * h.n[0] + (P[2] - h.p[2]) * h.n[1], b = (P[0] - h.p[0]) * h.n[1] - (P[2] - h.p[2]) * h.n[0]; return Math.abs(P[1] - h.p[1]) < 1 && a < -.1 && a > -.95 && Math.abs(b) < 16
+  }
   front(h) { return [h.p[0] + h.n[0] * .62, h.d.org[1], h.p[2] + h.n[1] * .62] }
   say(b, d) { if (b.met || d > 1.7) { if (d > 4) b.met = 0; return } b.met = 1; this.audio.chirp(b.p) }
   update(dt) {
     const P = this.pl.p, A = this.audio, near = (d, p, r) => Math.hypot(p[0] - P[0], p[2] - P[2]) < r && Math.abs(d.org[1] - P[1]) < 4; if (!dt) return
     for (const h of this.homes) {
       if (!h.bot && !h.peek && (h.look = (h.look ?? Math.random() * 4) - dt) < 0) { h.look = 4; if (near(h.d, h.p, 26)) this.fetch(h) } if (h.bot) { h.open = Math.max(0, Math.min(1, h.open + (h.bot.st === 'out' || h.bot.st === 'in' ? dt : -dt) * 1.4)); continue } h.open = h.peek ? Math.min(.85, h.open + dt * 1.6) : Math.max(0, h.open - dt * 1.4); if (h.peek || !near(h.d, h.p, 26) || (h.t -= dt) > 0 && !h.fresh) continue
-      if (!h.fresh && this.fetch(h)) continue; const seen = this.w.visible.has(h.d.id), busy = this.crew.filter(b => b.kind === h.kind).length > 1; if (busy) { h.t = 10; continue } if (h.fresh && seen) { h.fresh = false; continue }
+      if (!h.fresh && this.fetch(h)) continue; if (this.peeks(h)) { h.t = 5; h.fresh = false; continue } const seen = this.w.visible.has(h.d.id), busy = this.crew.filter(b => b.kind === h.kind).length > 1; if (busy) { h.t = 10; continue } if (h.fresh && seen) { h.fresh = false; continue }
       const b = { kind: h.kind, h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 0, s: 1, id: h.kind === 'water' ? TUCK : 0, st: 'out', path: null, gift: h.kind === 'scrub', left: this.jobs(h), t: 0, snd: 0 }; if (!b.left.length) { h.t = 1e9; h.fresh = false; continue }
       if (h.fresh) { b.p = [...b.left[0].p]; b.yaw = Math.random() * TAU; b.st = 'work'; b.id = 0; h.fresh = false } else { A.door && this.servo(h.p); } h.bot = b; this.crew.push(b)
     }
@@ -121,7 +124,7 @@ export class Robots {
     const A = this.audio, h = b.h, dp = Math.hypot(P[0] - b.p[0], P[2] - b.p[2]); if (dp > 40 || Math.abs(P[1] - b.p[1]) > 6) return false; this.say(b, dp); if (b.leak > 0) this.pour(b, dt); if (b.dizzy > 0) { this.reel(b, dt); return true }
     const go = (q, sp) => { const dx = q[0] - b.p[0], dz = q[2] - b.p[2], l = Math.hypot(dx, dz); if (l < .05) return true; const y = Math.atan2(dx, dz), e = turn(b, y, dt * 5), near1 = b.st !== 'in' && dp < 1.05 && (P[0] - b.p[0]) * dx + (P[2] - b.p[2]) * dz > 0; b.wait = near1 ? (b.wait || 0) + dt : 0; const ahead = near1 && !(b.kind === 'sweep' && b.wait > 1.5 && dp > .42); /* that one is in a hurry, and squeezes by */ b.v += ((ahead || e > .5 ? 0 : sp) - b.v) * Math.min(1, dt * 7); const m = Math.min(l, b.v * dt); b.p[0] += dx / l * m; b.p[2] += dz / l * m; if ((b.snd -= dt) < 0 && b.v > .1 && dp < 14) { b.snd = .5; A.noise(b.p, b.kind === 'scrub' ? .05 : .022, .55, b.kind === 'scrub' ? 1900 : b.kind === 'sweep' ? 1200 : 700, .9, 'bandpass', .4, .2) } return false }
     if (b.st === 'out') { if (h.open < .95) return true; if (!b.round) { b.round = go(this.inside(h), .35); return true } if (go(this.front(h), .35)) { b.st = 'work'; b.round = false; this.servo(h.p) } return true }
-    if (b.st === 'in') { if (b.kind === 'water') b.id = Math.max(TUCK, b.id - dt * .45); if (h.open < .95 || b.kind === 'water' && b.id > TUCK + .01) { b.v = 0; turn(b, h.yaw + Math.PI, dt * 4); return true } if (!b.round) { b.round = go(this.inside(h), .35); return true } return !go(this.inside(h, 1.15), .35) } // in, round the corner, and gone
+    if (b.st === 'in') { if (b.kind === 'water') b.id = Math.max(TUCK, b.id - dt * .45); if (h.open < .95 || b.kind === 'water' && b.id > TUCK + .01) { b.v = 0; turn(b, h.yaw + Math.PI, dt * 4); return true } if (!b.round) { b.round = go(this.inside(h), .35); return true } return !go(this.inside(h, 1.15), .35) || this.peeks(h) } // in, round the corner, and gone
     if (b.kind === 'sweep') return this.collect(b, dt, go)
     if (b.st === 'pour') { // nod, pour, and a little pause to look at it
       const q = b.pot; b.v = 0; turn(b, Math.atan2(q[0] - b.p[0], q[2] - b.p[2]), dt * 4); b.t += dt; const up = Math.max(0, Math.min(.62, q[1] - b.p[1] - .52)), k = b.t < 1 ? b.t : b.t < 4.2 ? 1 : Math.max(0, 5 - b.t); b.id += Math.max(-dt * .5, Math.min(dt * .5, (b.t < 5 ? up : 0) - b.id)); b.ph = k * k * (3 - 2 * k)

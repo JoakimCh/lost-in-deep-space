@@ -9,7 +9,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 1. The plan and its map. **Done.**
 2. A ship to walk through, with the rooms we have: rooms, doors, stairs, ladders, walkways, lifts, the tram and the map are there. **Done.** Not built: the service doors along the tram tunnel, and walking in it.
 3. Pipes, power and damp in the world follow the plan: pipes, cable trays and ducts do (`src/ship/pipes.js`), damp, burst pipes and power cuts too. **Done.**
-4. Crawlways, robot bays and charging. Robots may mend each other there.
+4. Crawlways (**done**), robot bays and charging. Robots may mend each other there.
 5. What only our ship has: nests, hideouts, odd rooms, flooded decks. And replicators that slowly make supplies.
 
 ## The files
@@ -28,7 +28,8 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 ## What was decided, and why
 
 - **4 m cells, like the old ship** (the other project has 6 m). Our furnished rooms are made for 4 m. Room sizes are given in 4 m cells and stay close to the originals in metres.
-- **A crawlway on one side of a corridor.** The thick wall takes 1.25 m: 25 cm behind, 75 cm for the robots, 25 cm of panel. About 2.5 m is left to walk in; on both sides it would have been 1.5 m. Of the two sides the planner takes the one with the fewest rooms behind it, and a room that touches two corridors puts its door in the thin wall.
+- **A crawlway inside one wall of a main corridor** (`src/ship/crawlway.js`). That wall stands 48 cm further in than the other one: 73 cm for the robots, 13 cm of wall, and 2.7 m left to walk in. Of the two sides the planner takes the one with the fewest rooms behind it. A doorway in this wall is a deep recess, and the passage opens into it on both sides: the robot crosses there, and there a crouched person gets in. Pressure doors end it. A first try put the passage in a low white casing in front of the wall; the owner wanted it inside the wall, and that is better. More than 48 cm would cover part of the pressure doors and the pipes. `node tools/crawl.mjs [0-4] [low]` measures how much of it a person can get through (98 %).
+- **The space above the crawlway is empty**: about 80 cm deep and 2 m high, cut by every doorway. No air mains there for that reason. Ideas are in [IDEAS.md](../IDEAS.md).
 - **Side corridors have no crawlway**, just two slim walls and 2.8 m between them. They are dug into deep blocks wherever they reach enough rooms, best of all where they join two corridors. The settings of the other project suit its 6 m cells: on ours they dug almost nothing, and 43 % of the rooms could only be reached through another room.
 - **Optional rooms.** `optional` in `aboard.js` is how many cells of floor a ship must have before it carries that room. The page lists what a small ship leaves out. `vital` is the opposite: if there was no space, an ordinary room gives way.
 - **`as`** says which of the furnished rooms in `src/ship/rooms.js` a planned room will use. A tailor and a crate store are both a `storage` until somebody makes them their own.
