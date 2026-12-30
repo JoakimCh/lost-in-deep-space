@@ -60,8 +60,12 @@ export function usePlan(plan) {
   }
   const high = q => [[q.x, q.z], q.axis ? [q.x, q.z + 1] : [q.x + 1, q.z]].every(([x, z]) => { const r = home[at(x, z, q.deck)]; return !r || r.h < 2 || !BARE.has(r.type) }) // the walkway doors of halls that have none
   for (const q of P.doors) if (q.kind !== 'gallery' || high(q)) link([q.x, q.z, q.deck], q.axis ? [q.x, q.z + 1, q.deck] : [q.x + 1, q.z, q.deck], q.axis, KIND[q.kind] || (q.kind === 'gallery' ? 'open1' : undefined))
+  // Near every bay he can wake up in: a crowbar in the closest closet or store, and a tracker in the closest armoury
+  for (const [x, y, z] of starts) { const s = section(x, y, z).rooms.find(q => q.start), Q = [s], seen = new Set(Q), want = [['closet', 'storage', 'utility'], ['armory']]; for (const q of Q) { for (const [i, L] of want.entries()) if (L && q !== s && L.includes(q.type)) { q.first = 1; want[i] = null } if (!want[0] && !want[1]) break; for (const d of q._doors) for (const c of [d.a, d.b]) { const n = home[at(c[0], c[2], c[1])]; if (n && !seen.has(n)) { seen.add(n); Q.push(n) } } if (q.type === 'stairs' || q.type === 'ladder') for (const e of [q.up && 1, q.down && -1]) if (e) { const n = home[at(q.cx, q.cz, q.cy + e)]; if (n && !seen.has(n)) { seen.add(n); Q.push(n) } } } }
   for (const S of parts.values()) { // what a section is like: like most of its floor
     const n = {}; for (const q of S.rooms) n[q.cond] = (n[q.cond] || 0) + q.w * q.d; S.cond = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'worn'
   }
 }
+// Where the lift of room r stops on deck k, if it does. One that got stuck stops nowhere
+export const liftOn = (r, k) => { const s = P.shafts[P.rooms[r.plan].shaft]; return s.stuck || k < s.from || k > s.to ? null : roomIn(r.cx, k, r.cz) }
 export const allRooms = () => [...(parts?.values() || [])].flatMap(S => S.rooms)

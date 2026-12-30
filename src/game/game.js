@@ -85,7 +85,7 @@ import { Rain } from './rain.js'
 import { Birds } from './birds.js'
 import { Trams, carAt } from './tram.js'
 import { Boots } from './boot.js'
-import { P as SHIP } from '../ship/sections.js'
+import { P as SHIP, liftOn } from '../ship/sections.js'
 export const saveKey = () => (SHIP ? 'erebos.ship.1' : 'erebos.save.1') + (SEED === seedOf(HOME) ? '' : '.' + (SEED >>> 0).toString(36)) // one save per ship
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v))
 const NEED = { power: 'fuse', air: 'filter', water: 'gasket', heat: 'coil' }, MACH = { power: 'Power regulator', air: 'Air scrubber', water: 'Water pump', heat: 'Heat exchanger' }
@@ -300,10 +300,11 @@ export class Game {
   // ---- the lift: the cab is the same room on every deck, so he is moved while the gate is shut and the lamps are out
   liftMenu(u) {
     const s = this.save, r = u.room.room, [sx, sy, sz] = r.id.split(',').map(Number); if (this.lg) return; if (s.ship.power < 6) { this.audio.clunk(u.w); return this.ui.say('You press, and press harder. Nothing in the shaft answers.') }
+    if (SHIP && !Array.from({ length: DECKS }).some((_, k) => liftOn(r, k))) { this.audio.clunk(u.w); return this.ui.say('It hangs a little askew between two decks, and there it stays. The stairs, then.') } const stop = k => SHIP ? liftOn(r, k) : liftStops(sx, k, sz) && layout(sx, k, sz).rooms.find(q => q.type === 'lift')
     const box = document.createElement('div'), grid = document.createElement('div'), note = document.createElement('p'); let pick = null; grid.className = 'decks'; note.textContent = `Deck ${sy}. The top of the ship is ${DECKS - 1}, the bilges are 0.`; this.freeze()
-    for (let k = DECKS - 1; k >= 0; k--) { const b = document.createElement('button'), ok = liftStops(sx, k, sz), been = this.map.decks.has(k); b.className = 'btn' + (been ? ' been' : '') + (k === sy ? ' here' : ''); b.textContent = k; b.disabled = !ok || k === sy; b.title = !ok ? 'Gate jammed' : been ? 'You have been on this deck' : ''; b.onclick = () => { pick = k; this.ui.close() }; grid.append(b) }
+    for (let k = DECKS - 1; k >= 0; k--) { const b = document.createElement('button'), ok = !!stop(k), been = this.map.decks.has(k); b.className = 'btn' + (been ? ' been' : '') + (k === sy ? ' here' : ''); b.textContent = k; b.disabled = !ok || k === sy; b.title = !ok ? 'Gate jammed' : been ? 'You have been on this deck' : ''; b.onclick = () => { pick = k; this.ui.close() }; grid.append(b) }
     const key = document.createElement('p'); key.textContent = 'Bright numbers are decks you have set foot on. Faded ones do not answer.'; box.append(note, grid, key)
-    this.ui.panel('Which deck?', box, () => { this.resume(); if (pick !== null) this.liftGo(r, layout(sx, pick, sz).rooms.find(q => q.type === 'lift')) })
+    this.ui.panel('Which deck?', box, () => { this.resume(); if (pick !== null) this.liftGo(r, stop(pick)) })
   }
   liftGo(from, to) {
     const w = this.w, dn = to.cy - from.cy, gate = r => doorsOf(r)[0].key; this.lg = { from, to, dn, t: 0, T: Math.min(13, 4 + Math.abs(dn) * .3), at: from.cy, dark: 1 }; const o = w.doors.get(gate(from)); if (o && o.target > .5) { w.toggle(o); this.audio.door(o.p) } this.save.doors[gate(to)] = 0; w.hold = to.id; this.save.ship.power = clamp(this.save.ship.power - 1)

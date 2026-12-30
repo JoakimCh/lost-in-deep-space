@@ -5,7 +5,7 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 ## The steps
 
 1. The plan and its map. **Done.**
-2. A ship to walk through, with the rooms we have. **In progress:** rooms, doors, stairs, ladders and walkways are there; lifts, tram, map and start are not. When it is done the Hollow goes and `SAVE` is raised.
+2. A ship to walk through, with the rooms we have. **In progress:** rooms, doors, stairs, ladders, walkways, lifts and the map are there; the tram is not. When it is done the Hollow goes and `SAVE` is raised.
 3. Pipes, power and damp in the world follow the plan.
 4. Crawlways, robot bays and charging. Robots may mend each other there.
 5. What only our ship has: nests, hideouts, odd rooms, flooded decks. And replicators that slowly make supplies.
@@ -46,7 +46,7 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 | `variants.js` | what makes a tailor different from a crate store: which things stand at the walls and in the middle, for each kind of room in the plan |
 | `crops.js` | what grows in the grow bays: tomatoes, wheat, lemons, herbs, flowers and so on |
 | `stairs.js` | the stairwells |
-| `gallery.js` | high up in the halls: a balcony with a ladder where a door opens onto nothing, and the great hall with walkways on every deck |
+| `gallery.js` | high up in the halls: walkways all the way round, a balcony with a ladder where those do not fit, and the great hall |
 
 - **No twins side by side.** The planner gives a room the kind whose nearest like is farthest away.
 - A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `rooms.js`).
@@ -64,7 +64,7 @@ The 8 km ship will be replaced by one of 480 x 92 m and seven decks that is **pl
 
 Seen on 30 December 2026, in its build 41. Worth taking over, best first:
 
-- **Walkways round every tall hall**, on each deck, not only a balcony at the door. One walks round the cryo hall or the engines and looks down into them. This is what makes that ship feel large.
+- **Walkways round every tall hall**, on each deck. One walks round the cryo hall or the engines and looks down into them. This is what makes that ship feel large. **Done** (`around` in `gallery.js`), except where a crane, a screen or a window as high as the hall is in the way.
 - **Corridors that show where one is:** dark plates by the engines, concrete by the holds, white tiles by the wards, cream walls and floorboards among the homes. The door frame wears the colour of what lies behind it.
 - **Boards over the corridor with distances** (CRYO HALL 72 M), painted strips on the floor to the sickbay and the labs, and the name and place code over every door.
 - **The robot bay:** a row of charging docks, shelves of spare parts, and an arm on a rail under the ceiling that welds the robot on the stand. The same rail over an operating table is a surgeon.
