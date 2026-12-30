@@ -9,7 +9,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 1. The plan and its map. **Done.**
 2. A ship to walk through, with the rooms we have: rooms, doors, stairs, ladders, walkways, lifts, the tram and the map are there. **Done.** Not built: the service doors along the tram tunnel, and walking in it.
 3. Pipes, power and damp in the world follow the plan: pipes, cable trays and ducts do (`src/ship/pipes.js`), damp, burst pipes and power cuts too. **Done.**
-4. Crawlways (**done**), robot bays and charging. Robots may mend each other there.
+4. Crawlways, robot bays and charging, with an arm that mends robots. **Done**, but robots have no errands of their own yet.
 5. What only our ship has: nests, hideouts, odd rooms, flooded decks. And replicators that slowly make supplies.
 
 ## The files
@@ -28,7 +28,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 ## What was decided, and why
 
 - **4 m cells, like the old ship** (the other project has 6 m). Our furnished rooms are made for 4 m. Room sizes are given in 4 m cells and stay close to the originals in metres.
-- **A crawlway inside one wall of a main corridor** (`src/ship/crawlway.js`). That wall stands 48 cm further in than the other one: 73 cm for the robots, 13 cm of wall, and 2.7 m left to walk in. Of the two sides the planner takes the one with the fewest rooms behind it. A doorway in this wall is a deep recess, and the passage opens into it on both sides: the robot crosses there, and there a crouched person gets in. Pressure doors end it. A first try put the passage in a low white casing in front of the wall; the owner wanted it inside the wall, and that is better. More than 48 cm would cover part of the pressure doors and the pipes. `node tools/crawl.mjs [0-4] [low]` measures how much of it a person can get through (98 %).
+- **A crawlway inside one wall of a main corridor** (`src/ship/crawlway.js`). That wall stands 48 cm further in than the other one: 73 cm for the robots, 13 cm of wall, and 2.7 m left to walk in. Of the two sides the planner takes the one with the fewest rooms behind it. A doorway in this wall is a deep recess, and the passage opens into it on both sides: the robot crosses there, and there a crouched person gets in. Pressure doors end it. A first try put the passage in a low white casing in front of the wall; the owner wanted it inside the wall, and that is better. The passage is 1.06 m high, as low as somebody crouching fits. Every robot hatch on the ship, in corridors and in rooms, is one from the plan and opens into a passage; furniture keeps clear of it. More than 48 cm would cover part of the pressure doors and the pipes. `node tools/crawl.mjs [0-4] [low]` measures how much of it a person can get through (98 %).
 - **The space above the crawlway is empty**: about 80 cm deep and 2 m high, cut by every doorway. No air mains there for that reason. Ideas are in [IDEAS.md](../IDEAS.md).
 - **Side corridors have no crawlway**, just two slim walls and 2.8 m between them. They are dug into deep blocks wherever they reach enough rooms, best of all where they join two corridors. The settings of the other project suit its 6 m cells: on ours they dug almost nothing, and 43 % of the rooms could only be reached through another room.
 - **Optional rooms.** `optional` in `aboard.js` is how many cells of floor a ship must have before it carries that room. The page lists what a small ship leaves out. `vital` is the opposite: if there was no space, an ordinary room gives way.

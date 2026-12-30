@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [322, 'Robot bays', 'On every deck the robots have a room of their own, with docks where they charge, spare parts on the wall and an arm that mends them. Every hatch now really leads into the passages in the walls'],
   [321, 'The robots have their own way inside the walls', 'One wall of every main corridor is thicker now, with a low passage in it. The robots drive there and come out of its hatches. Look for the openings in the deep doorways: crouch, and you can crawl through as well'],
   [320, 'The tram runs again', 'In a tunnel on the lowest deck, under the great halls, with six stops from the engines to the holds. Walk on board, press STOPS on the red post and sit down. The tunnel, its lamps and the shut gates of other stops go past the windows'],
   [319, 'Power goes out where something failed', 'Dark corridors now have a cause: a dead junction box, a district board or a blown fuse. The boxes hang on the corridor walls and say what is wrong and where. A fuse in the right place lights everything behind it, up to sixty rooms. Where the battery of a district still holds there is red emergency light. Pipes burst where the plan says so'],

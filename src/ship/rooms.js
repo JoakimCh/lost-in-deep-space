@@ -30,7 +30,7 @@ import './closet.js'
 import './craft.js'
 import './mess.js'
 import { homes } from './bots.js'
-import { serviceSide, goesOn, passage, hatchesOf, BY, IN, HIGH } from './crawlway.js'
+import { serviceSide, goesOn, passage, hatchesOf, backHatches, BY, IN, HIGH } from './crawlway.js'
 import { airways, ductLane } from './vents.js'
 import './goods.js'
 import './washer.js'
@@ -305,6 +305,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const frames = { z0: [0, 0, 0, W], z1: [W, D, Math.PI, W], x0: [0, D, Math.PI / 2, D], x1: [W, 0, -Math.PI / 2, D] }
   const service = corr ? serviceSide(room) : null; if (service) { const f = frames[service]; if (service[0] === 'z') f[1] += service === 'z0' ? BY : -BY; else f[0] += service === 'x0' ? BY : -BY } // the wall with the robots' passage in it stands further in
   const behind = (side, u) => { if (!service || side[0] === service[0]) return false; const x = side === 'x1' || side === 'z0' ? u : frames[side][3] - u; return service[1] === '0' ? x < BY + T - .05 : x > frames[side][3] - BY - T + .05 } // is this place on an end wall hidden behind it
+  const ways = service && [true, false].map(out => hatchesOf(room, service, W, D, out)), back = SHIP && !corr ? backHatches(room, W, D) : null; if (back) for (const u of back[1]) { const [fx, fz, fa] = frames[back[0]], x = fx + Math.cos(fa) * u + Math.sin(fa) * .75, z = fz - Math.sin(fa) * u + Math.cos(fa) * .75; fronts.push([x - .5, .05, z - .5, x + .5, 1, z + .5]) } // nor before a robots' hatch
   const inWall = (side, fn) => { const [x, z, a, len] = frames[side]; g.push().move(x, 0, z).rotY(a); fn(len); g.pop() }
 
   const ribs = [], signs = [], pipes = []; let shell = 0 // steel ribs down the walls wait until everything else is in place
@@ -344,7 +345,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
         const a = h.u - h.w / 2, b = h.u + h.w / 2; g.set(PANEL, [1.2, .8, .2], { rust: .9 }).slab(a, 0, .075, b, COAMING, T + .04, .025).set(STEEL, [1.1, 1.05, 1], { rust: .5 }).slab(a, COAMING - .012, .07, b, COAMING, T + .045, .005); g.hit(h.u, COAMING / 2, (T + .115) / 2, h.w, COAMING, T - .035)
       }
       for (const [a, b] of segs) if (b - a > .05 && !(behind(side, a) && behind(side, b))) {
-        if (side === service) { const low = side === 'z0' || side === 'x1', end = e => goesOn(room, low === !!e ? 1 : 0); const shut = [a === 0 && !end(0), b === len && !end(1)]; passage({ c, g, room, T, live, cond: condName }, a, b, shut); shut.forEach((q, i) => { if (q) g.set(...over, { rust: .6 }).slab(i ? b - .06 : a, 0, -BY, i ? b : a + .06, H, T - .012, .004) }); /* what one sees of its end from a corridor without one */ g.hit((a + b) / 2, H / 2, (T + IN) / 2, b - a, H, T - IN) }
+        if (side === service) { const low = side === 'z0' || side === 'x1', end = e => goesOn(room, low === !!e ? 1 : 0); const shut = [a === 0 && !end(0), b === len && !end(1)]; passage({ c, g, room, T, live: live || !cut, cond: condName, doors: ways }, a, b, shut); shut.forEach((q, i) => { if (q) g.set(...over, { rust: .6 }).slab(i ? b - .06 : a, 0, -BY, i ? b : a + .06, H, T - .012, .004) }); /* what one sees of its end from a corridor without one */ g.hit((a + b) / 2, H / 2, (T + IN) / 2, b - a, H, T - IN) }
         if (wet && tide) { g.solid = false; g.set(DIRT, [.75, .8, .55], { grow: .9 }).slab(a + .02, tide - .03, T, b - .02, tide + .045, T + .02, .004); g.solid = true } // tide line
         if (side !== service) g.hit((a + b) / 2, H / 2, T / 2, b - a, H, T); g.set(STEEL, [.55, .55, .55], { ao: .45, rust: .7 }).quad([a, 0, T - .13], [b, 0, T - .13], [b, H, T - .13], [a, H, T - .13])
         const a0 = a === 0 ? T : a + .16 * (a > 0), b0 = b === len ? len - T : b - .16; bays(a0, b0, side, len - T)
@@ -725,10 +726,10 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     ribs.forEach(([m, x], k) => { const e = B[k]; if (N[k] || signs.some(b => [0, 1, 2].every(j => b[j] < e[j + 3] && b[j + 3] > e[j]))) return; if (c.keep) { g.push(); g.m = m; const f = g.aabb(x, H / 2, T, .1, H, .3); g.pop(); if (c.keep.some(b => [0, 1, 2].every(j => b[j] < f[j + 3] && b[j + 3] > f[j]))) return } g.push(); g.m = m; g.set(STEEL, [.75, .73, .7], { rust: .85, grow: .5 }).slab(x - .05, 0, T - .05, x + .05, H, T + .09, .018); g.pop() })
     g.ribs = [ribs.length, N.filter(Boolean).length]
   }
-  if (['workshop', 'storage', 'lab', 'server', 'medbay', 'laundry', 'hold', 'armory', 'suitroom'].includes(room.type) && room.h === 1 && Math.max(W, D) >= 8 && Math.min(W, D) >= 4 && !wet && !room.nest && !room.pump && condName !== 'foul') { const q = new Rng(hash(room.seed, 217)); if (q.chance(condName === 'kept' ? .5 : .28)) track = rail({ g, H, T, W, D, r: q, runs, alongX: room.along ? room.along === 'x' : W >= D }) }
+  if (['workshop', 'storage', 'lab', 'server', 'medbay', 'laundry', 'hold', 'armory', 'suitroom'].includes(room.type) && room.h === 1 && Math.max(W, D) >= 8 && Math.min(W, D) >= 4 && !wet && !room.nest && !room.pump && (condName !== 'foul' || c.mend)) { const q = new Rng(hash(room.seed, 217)); if (c.mend || q.chance(condName === 'kept' ? .5 : .28)) track = rail({ over: c.mend, g, H, T, W, D, r: q, runs, alongX: room.along ? room.along === 'x' : W >= D }) }
   { const k = { school: .75, quarters: .07, lounge: .06, mall: .8, library: .06, laundry: .08, washroom: .02 }[room.type], q = new Rng(hash(room.seed, 229)); if (k && !wet && !room.nest && q.chance(k)) { const kind = q.chance(.55) ? 'tin' : 'duck'; c.balls.push({ k: kind, ps: Array.from({ length: 14 }, () => [T + .4 + q.f() * (W - 2 * T - .8), T + .4 + q.f() * (D - 2 * T - .8)]), s: q.f() * 30 }) } } // a wind-up toy left on the floor
   if (corr && !duct && Math.max(W, D) >= 16 && !wet && !room.nest) { const q = new Rng(hash(room.seed, 221)); if (q.chance(.16)) c.balls.push({ k: 'red', p: [T + .5 + q.f() * (W - 2 * T - 1), 0, T + .5 + q.f() * (D - 2 * T - 1)], s: q.f() * 30 }) }
-  const hatches = duct || isTram || room.type === 'quiet' ? [] : homes({ nearFrame, service: service && [service, hatchesOf(room, service, W, D)], c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears: gone, uses, floors, uvo, grow: patchy && (() => 1) })
+  const hatches = duct || isTram || room.type === 'quiet' ? [] : homes({ nearFrame, service: SHIP ? service ? [service, ways[0]] : back || ['z0', []] : null, c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears: gone, uses, floors, uvo, grow: patchy && (() => 1) })
   if (!duct && !isTram) leaks({ c, g, room, W, D, H, T, corr, wet, cond: condName, meets, crossing, floors, uvo, grow: patchy && (() => 1) })
 
   // ---- loot & hints --------------------------------------------------------------------------

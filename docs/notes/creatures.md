@@ -36,7 +36,8 @@ Shapes are in `src/ship/`, behaviour in `src/game/`.
 | Scrubber, gardener | `bots.js`, `robots.js` | come out of hatches, clean and water |
 | Collector | the same | fetches dead rats, about 25 seconds after they die |
 | Welders | `welders.js` | six legs, on walls and ceilings |
-| Rail arm | `rail.js`, `railarm.js` | goes along a rail and looks at things |
+| Rail arm | `rail.js`, `railarm.js` | goes along a rail and looks at things. In a robot bay it works on the robot on the table |
+| Robot bay | `botbay.js` | docks, spare parts, the mending table. The robots standing in the docks are part of the furniture |
 
 The owner's rules: robots are high tech and peaceful, with a white shell, dark glass and a line of light. No faces, hats or jokes. They never visibly repair anything, and stay peaceful when hit. Welders never stay long in one place, and only weld inside a torn wall.
 

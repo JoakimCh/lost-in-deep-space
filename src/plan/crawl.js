@@ -2,6 +2,7 @@
 // Only the main corridors have them; in a side corridor (`lane`) robots drive on the floor. A corridor is one cell, 4 m, wide. A crawlway on both sides would leave 1.5 m to walk in, so it is on one side, the one with the fewest rooms
 // behind it. Where a doorway or a crossing is in the way, a robot comes out, crosses the open floor and goes in again on the other side.
 import { sideOf } from './planner.js'
+const WORK = new Set(['life', 'garden', 'mess', 'kitchen', 'galley', 'laundry', 'station', 'atrium', 'lounge', 'library', 'ward', 'medbay']), PRIVATE = new Set(['suspension', 'wc', 'washroom', 'bath', 'shower', 'closet', 'cold', 'freezer', 'server', 'armory', 'brig', 'hearth']) // where they have something to do, and where they do not go
 
 // Metres from the edge of the cell. The wall of the corridor stands DEEP into it, the crawlway is the space from LANE[0] to LANE[1]
 export const DEEP = 1.25, LANE = [.25, 1], THIN = .25, SLIM = .6 // SLIM: both walls of a side corridor
@@ -45,8 +46,8 @@ export function crawlways(P, dice) {
     if (h) { h.bay = r.id; homes.push(h) }
   }
   for (const q of districts) {
-    const pool = rooms.filter(r => r.deck === q.deck && r.x >= q.x0 && r.x <= q.x1 && !NOT.includes(r.type) && r.type !== 'bots'), crew = pool.filter(r => CREW.includes(r.type))
-    for (const [list, kind, n] of [[crew, 'crew', Math.max(1, Math.round(q.cells / 110))], [pool, 'robot', Math.max(2, Math.round(q.cells / 27))]]) for (let k = 0, m = 0; m < n && k < n * 8 && list.length; k++) if (hatch(pick(list), kind)) m++
+    const pool = rooms.filter(r => r.deck === q.deck && r.x >= q.x0 && r.x <= q.x1 && !NOT.includes(r.type) && r.type !== 'bots'), crew = pool.filter(r => CREW.includes(r.type)), busy = pool.filter(r => (r.type === 'corridor' || r.w * r.h > 1) && !PRIVATE.has(r.type)).flatMap(r => Array(WORK.has(r.zone || r.section) || WORK.has(r.type) ? 4 : 1).fill(r)) // nobody drives a scrubber into a broom cupboard
+    for (const [list, kind, n] of [[crew, 'crew', Math.max(1, Math.round(q.cells / 110))], [busy, 'robot', Math.max(2, Math.round(q.cells / 27))]]) for (let k = 0, m = 0; m < n && k < n * 8 && list.length; k++) if (hatch(pick(list), kind)) m++
   }
   for (const h of hatches) if (!homes.some(q => q.deck === h.deck)) homes.push(h) // a deck without a bay: all ways lead to one of its hatches
 

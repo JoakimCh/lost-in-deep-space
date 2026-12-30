@@ -1,5 +1,6 @@
 // What stands in the middle of ordinary rooms. Origin at the centre of the floor, x along the longer side. A: half the usable length, B: half the usable
 // width; outside that there is always room to walk round. Own random stream, so changing this never moves the furniture along the walls.
+import { mendTable } from './botbay.js'
 import { bench, board, planter, viewer } from './lookout.js'
 import { globe } from './home.js'
 import { evening } from './evening.js'
@@ -69,6 +70,7 @@ const lookout = (k, A, B) => { const { c, g, r, out } = k, turn = out > 0 ? 0 : 
   g.push().move(0, 0, out * (B + 1.2)).rotY(turn); board(c, 1); g.pop(); scopes({ ...k, bridge: 0 }, A, B, Array.from({ length: n * 2 }, (_, i) => (i - n + .5) * 2.7).filter(x => Math.abs(x) > 1.1 && Math.abs(x) < A + 1))
 }
 export const MIDDLE = {
+  bots: mendTable,
   fanroom(k, A) { fanroom(k, k.H, A) },
   observation(k, A, B) { // nobody walks this far to stand
     if (k.sort === 'lookout') return lookout(k, A, B)

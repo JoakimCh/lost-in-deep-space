@@ -34,16 +34,17 @@ Best first within each group. Their design document was read from start to end f
 - [x] Emergency lamps: dim red on the ways out, from the battery of the district
 - [x] Power: every junction box and district board he sees is one in the grid (`src/ship/junction.js`, `src/game/grid.js`), says what is wrong and where, and can be mended. It takes one press, not a few seconds as in the other project
 - [x] Burst pipes where the plan has them, and the damp that spreads from them. Shutting the valve stops the steam; the walls do not dry
-- [x] Crawlways and their hatches, inside a thicker wall. The hatches that lead through to the room behind are not built
+- [x] Crawlways and their hatches, inside a thicker wall, also those into the rooms behind it
 - [ ] Air ducts to crawl in, with fans, dampers and grilles
 - [ ] How well people lived (`comfort`)
 
 **The ship**
 - [ ] Painted strips on the floor that lead to the sickbay and the labs
-- [ ] Robot bays with charging docks and spare parts
+- [x] Robot bays with charging docks and spare parts (`src/ship/botbay.js`)
 - [ ] Robots with errands: a battery that runs down, a way to the bay on foot or through the walls, and a real position all the time
 - [ ] Dead lifts and blocked stairs with a sign to the nearest ladder
-- [ ] An arm on a rail that mends robots; the same rail as a surgeon
+- [x] An arm on a rail that mends robots
+- [ ] The same rail as a surgeon
 - [x] The tram in its tunnel through the ship. The service doors into the tunnel are not built
 - [ ] A lift car that really moves in a shaft one can look into
 - [ ] Kiosks in the great halls, machines at tram stops
