@@ -45,6 +45,10 @@ Tests run in Brave, Chrome or Chromium without a window. Add `--window` to see i
 
 `npm run bench -- --ref HEAD` compares with an earlier version: graphics time in some rooms, a walk, and how much the pictures differ. It takes about a minute. Use it before and after every change to the picture.
 
+`npm run duel -- --ref HEAD` answers a harder question: is one version really faster, or was it luck? It runs both four times by turns (A B B A) and works out how often chance alone would give the difference. `--a medium --b medium,surf:0` compares two sets of settings instead. Use it when `bench` shows less than a millisecond. The same room varied by 2 ms from run to run on the PC, so a single run says little. First answer, 30 December 2026: the fine detail close up (`surf`) costs nothing that can be measured on the PC in a corridor and a kitchen.
+
+`npm run versus -- --dir <the voxel engine>` times our renderer against that of the owner's other project: see [best-of-both.md](best-of-both.md#the-duel).
+
 How far to trust it:
 
 - The same build against itself differs by up to half a millisecond. Repeat three times before believing less.

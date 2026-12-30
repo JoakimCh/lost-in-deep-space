@@ -4,6 +4,70 @@ The owner has two projects that ask the same question: what is it like to be alo
 
 **The rule (owner's decision, 30 December 2026): best of both.** Take over what they do better. Keep what is more real here. Where neither is good enough, make it better while it is being moved. Both projects are his, so code may be copied. The other project is only read, never changed.
 
+## Checklist
+
+Ticked when it is in the game and on `main`. Keep it current: it is the one place that says how far this has come. "New ship" means it can so far only be seen with `?ship=new`.
+
+### Done
+- [x] The ship planned once, as a whole, larger and with more decks (new ship)
+- [x] Optional rooms, so that a small ship leaves some out (new ship)
+- [x] Side corridors (new ship)
+- [x] The map and the minimap (new ship)
+- [x] Climbing ladders by hand, stairs to walk up (new ship)
+- [x] Walkways round tall halls (new ship)
+- [x] Lifts that go where the plan says, some of them stuck (new ship)
+- [x] Pipes, cable trays and air ducts from their plant to who needs them (new ship)
+- [x] Lookouts and observation lounges at the hull, facing space (new ship)
+- [x] Aquariums that leak
+- [x] Fine detail close up
+- [x] A camera that explores by itself, behind the start menu
+- [x] The two renderers measured against each other: `npm run versus`, [results](#the-duel)
+- [x] `npm run duel`: is one version really faster, or was it luck?
+
+### To take over
+Best first within each group.
+
+**The ship**
+- [ ] Corridors that differ by district, door frames in the colour of what lies behind
+- [ ] Boards with distances, painted strips on the floor, name and place code over the doors
+- [ ] Burst pipes where the plan has them, with the damp round them
+- [ ] Power that follows the plan: a blown fuse darkens what hangs on it, and he can mend it
+- [ ] Robot bays with charging docks and spare parts
+- [ ] Crawlways in the corridor walls, and robots that use them
+- [ ] An arm on a rail that mends robots; the same rail as a surgeon
+- [ ] Air ducts to crawl in, with fans, dampers and grilles
+- [ ] The tram in its tunnel through the ship
+- [ ] A lift car that really moves in a shaft one can look into
+- [ ] Kiosks in the great halls, machines at tram stops
+- [ ] Name plates beside the cabins
+- [ ] Bedrooms by rank, from bunkroom to captain (the plan has them, the furniture only partly)
+
+**Behind the scenes**
+- [ ] `built`: is the ship one walks through the one that was planned?
+- [ ] `holes`: do the openings between decks fit?
+- [ ] Small play-throughs that climb, ride and roam by themselves
+
+### Unsure
+To be tried or measured first, or for the owner to decide.
+- [ ] **A lighter format for the large picture** (32 bits a point instead of 64). On the PC about 0.3 ms, which is within the noise. A phone is shorter of memory traffic and may gain more: not measured. Ours also keeps in the fourth number where windows are, which would need another place
+- [ ] **Fewer numbers from corners to points.** Gave their phone 1 ms. Ours is put together by Three.js, so it is harder to reach
+- [ ] **More shader variants**, for rooms without glass or screens. Helps phones; costs time at the first start
+- [ ] **A cost test in the menu**, one feature left out at a time
+- [ ] **Far rooms without geometry.** Cheap, but plain: a far corridor of ours has lamps, pipes and signs
+- [ ] **True mirrors** that break into pieces. 1 ms on the phone, 1.9 on the tablet. Perhaps as a setting. *Owner decides*
+- [ ] **Locked doors and key cards.** They have them as an option of the ship. *Owner decides*
+- [ ] **Bullet marks that wrap round an edge.** Nice, small, not urgent
+
+### Skipped, and why
+- **Counted days on the walls, notes about running to the pods, burnt rooms:** they hint at what happened. The owner has decided that nothing does
+- **Robots that mend the ship.** They may mend each other in their bays, never visibly the ship
+- **One lamp in the middle of every room.** Ours differ, and dark rooms are wanted
+- **Colour over a whole pipe.** Real plants mark a pipe with bands
+- **Their light, from voxels.** Ours has the softer shadows and the dark we want
+- **Their furniture, creatures and guns.** Ours are further along
+- **6 m cells.** Our rooms are made for 4 m
+- **Reading one stored size of a picture instead of blending two; lamp shadows worked out per corner.** They tried both: no gain, or slower
+
 ## The two in one glance
 
 | | The voxel engine | This game |
@@ -39,22 +103,9 @@ So: **their plan, our world.**
 
 Their planner is clever where it counts: every line is a way from a source (air plant, water treatment, coolant plant, reactor) to a room that needs it, and is as thick as the number of rooms behind it. Our plan has worked the same way from the start of the new ship, and adds large air tunnels with fans, which they do not have. But until 30 December 2026 the rooms ignored it: pipes were laid by dice, and stopped in the middle of nowhere. Now `pipes.js` draws what the plan says.
 
-What they thought of that we still lack:
-- **Ducts to crawl in are real spaces** with fans, dampers and grilles one kicks out. In our plan (`lofts` in `air.js`), not built yet.
-- **A burst pipe is planned**, and the damp comes from it. Our plan knows the leaks too; the rooms still put theirs by dice.
-- **`tools/built.mjs`**, which walks through what was built and compares it with the plan.
+What they thought of that we still lack: ducts to crawl in that are real spaces (our plan has them in `lofts` in `air.js`, not built yet), burst pipes in the place the plan gives them (the rooms still put theirs by dice), and a tool that compares what was built with the plan.
 
 The old ship still lays its pipes by dice. It goes when the new one is ready.
-
-## Tools worth having
-
-| Theirs | What it does | Here |
-|---|---|---|
-| `duel.mjs` | runs two versions A B B A and works out how likely the difference is luck | not yet: `bench.mjs` compares once |
-| `built.mjs` | is the ship one walks through the one that was planned? | partly `reach.mjs` |
-| `holes.mjs` | do the openings between decks fit? | not yet |
-| `device.mjs` | the same check on several devices at once | `tools/phone` does one |
-| `checks/` | small play-throughs: climb, lift, roam | the best way to test what a player does. Not yet |
 
 ## Their shaders against ours
 
@@ -65,3 +116,27 @@ See [the duel](#the-duel). How they are organised:
 - **A cost test in the menu** replays the same pictures with one feature left out at a time. We have nothing like it.
 - **Far rooms have no geometry**: a ray walks through a small table and asks only "wall, floor or doorway?".
 
+## The duel
+
+`npm run versus -- --dir ../procedural-webgpu-voxel-engine` runs both in the same test browser and times them the same way: eight kinds of room, two rooms of each kind, turning round once, by turns (ours, theirs, theirs, ours). It puts the pictures side by side in `.bench/versus.jpg`.
+
+PC with Intel Iris Plus 655, medium, window 1920 x 900, 30 December 2026. Our side is the new ship. Milliseconds a picture:
+
+| Room | Ours, graphics | Theirs, graphics | Ours, processor | Theirs, processor |
+|---|---|---|---|---|
+| corridor | 17.4 | 15.7 | 4.4 | 0.4 |
+| cabin | 20.8 | 14.8 | 3.5 | 0.4 |
+| lab | 19.4 | 15.4 | 3.1 | 0.4 |
+| library | 16.6 | 14.7 | 3.0 | 0.4 |
+| garden | 24.7 | 15.5 | 5.4 | 0.4 |
+| great hall | 23.7 | 14.6 | 7.5 | 0.4 |
+| server room | 18.0 | 15.4 | 2.9 | 0.3 |
+| medbay | 22.9 | 14.4 | 6.0 | 0.4 |
+
+How to read it:
+- **They are not the same rooms**, and ours hold far more things. It says what each way of drawing costs in its own world, not which is better made.
+- **They draw fewer points on medium**, 1792 x 840 against our 1920 x 900. For a million points the large pass takes 7.4 ms there and 9.1 here, so about a fifth less.
+- **Their time hardly changes from room to room**; ours goes from 17 to 25. But their single worst pictures are as slow as ours.
+- **The largest gap is the processor**: 3 to 7 ms against 0.4. Ours goes through Three.js and runs a whole game for each picture (the time includes the rules, not only the drawing). What exactly takes it has not been looked into. On a phone this is the first place to look.
+- Our last pass (sharpening, haze, grain) costs 1.9 ms, theirs 1.0.
+- Nothing here was measured on a phone or tablet.
