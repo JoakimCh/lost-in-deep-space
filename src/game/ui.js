@@ -90,7 +90,7 @@ export const ITEMS = {
 // The menu: tabs, and the pages under two of them. A new page gets a line here and a case in game.menu (or `options` for settings)
 export const OPTIONS = [['set', 'Game'], ['gfx', 'Graphics'], ['keys', 'Controls'], ['dev', 'Test']]
 export const TABS = [['map', 'Map'], ['bag', 'Bag'], ['book', 'Journal', [['now', 'Today'], ['notes', 'Notes'], ['sketch', 'Sketches'], ['record', 'Record']]], ['opt', 'Settings', OPTIONS], ['help', 'Help']]
-const PARTS = { Picture: ['sharp', 'auto', 'edge', 'surf', 'tex', 'slant'], 'Light and shadow': ['lights', 'glow', 'beam', 'shade', 'bounce', 'rays', 'fog'], 'The ship': ['ahead', 'view', 'paint', 'shape', 'plants', 'life'] } // the groups on the graphics page
+const PARTS = { Picture: ['sharp', 'auto', 'edge', 'last', 'surf', 'tex', 'slant'], 'Light and shadow': ['lights', 'glow', 'beam', 'shade', 'bounce', 'rays', 'fog'], 'The ship': ['ahead', 'view', 'paint', 'shape', 'plants', 'life'] } // the groups on the graphics page
 const tag = () => $('small', { className: 'tag' }, 'restarts'), opened = new Map()
 export function fold(name, open, small, body) { // a section that opens and closes, and remembers which while the game runs
   const d = $('details', { className: 'fold', open: opened.get(name) ?? open }, $('summary', {}, name, small || ''), $('div', {}, body)); d.addEventListener('toggle', () => opened.set(name, d.open)); return d

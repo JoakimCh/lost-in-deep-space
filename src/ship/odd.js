@@ -3,7 +3,7 @@
 import { phone } from './phone.js'
 import { M, curve } from './geo.js'
 import { manifold, vessel, column } from './manifold.js'
-import { PROPS, pipe, valve, gauge, cable, rose } from './props.js'
+import { PROPS, pipe, valve, gauge, cable } from './props.js'
 import { switchboard } from './wait.js'
 import { front } from './mainframe.js'
 import { wallOf, tall } from './clocks.js'
@@ -12,7 +12,7 @@ import { upside } from './over.js'
 import { maker, slab as examine } from './maker.js'
 import { text } from './signs.js'
 import { fireplace, dresser, fireside } from './ingle.js'
-import { SX, DECKS, HULL_Z, hashf } from './core.js'
+import { DECKS, hashf } from './core.js'
 const { PANEL, STEEL, GRATE, RUBBER, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW, PAPER, SCREEN } = M, NEAT = { rust: .1, grow: .05 }, LIT = { rust: 0, grow: 0, ex: 1 }
 
 const spotlight = ({ c, g }, x, y, z, col, range = 8) => { g.solid = false; g.set(STEEL, [.3, .3, .3], NEAT).lathe(x, y, z, [[.16, 0], [.15, .1], [.05, .16], [.02, .3], [0, .3]], 18); g.set(LAMP, col, { ex: 1 }).cyl([x, y + .02, z], [x, y + .012, z], .13, .13, 18); c.lamp([x, y - .1, z], col, 1, range); g.solid = true }

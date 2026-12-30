@@ -2,7 +2,7 @@
 import { SECT, CELL } from './core.js'
 import { M } from './geo.js'
 import { layout, roomAt } from './layout.js'
-import { nameOf, ROOMNAME, sectionName, districtOf, DISTRICTS } from './plan.js'
+import { nameOf, sectionName, districtOf, DISTRICTS } from './plan.js'
 
 export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:\'?!+ ←→↑↓' // 16 per row in the atlas
 const AT_W = 1024, AT_H = 2560, GW = 64, GH = 128, GY = 2048

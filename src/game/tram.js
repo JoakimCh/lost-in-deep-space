@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu'
 import { wgslFn, positionLocal, normalLocal, uniform, uv } from 'three/tsl'
 import { Geo } from '../ship/geo.js'
-import { Rng, hash, CELL, DECK, VOID_Z } from '../ship/core.js'
+import { Rng, hash, CELL, VOID_Z } from '../ship/core.js'
 import { layout, doorsOf, isBridge } from '../ship/layout.js'
 import { sectionName } from '../ship/plan.js'
 import { car, belly, tube, rail, post, bridge, facade, hatch, PANES, TUBELAMPS, POSTLAMP } from '../ship/tram.js'

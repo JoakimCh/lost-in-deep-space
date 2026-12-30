@@ -7,7 +7,7 @@
 import { pose } from '../render/poses.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
-import { M, curve } from '../ship/geo.js'
+import { M } from '../ship/geo.js'
 import { hashf, VOX } from '../ship/core.js'
 import { welder } from '../ship/bots.js'
 import { touch, facing, FACE } from './crawl.js'

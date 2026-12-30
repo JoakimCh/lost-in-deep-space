@@ -1,6 +1,6 @@
 // The big air: round tunnels, some to walk in and some to crawl in (airBig() in plan.js), running past several sections at the edge of the streets, and the fans that stand in them.
 // Where they run is ductAt() in plan.js; the fan blades themselves are doors of kind 'fan' (doors.js, world.js), so that one can stop them. A small one then swings aside; a big one is stepped through.
-import { M, V } from './geo.js'
+import { M } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
 import { nameOf, sectionName, sectionCode, ductAt } from './plan.js'

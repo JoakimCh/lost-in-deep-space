@@ -1,5 +1,5 @@
 // Aquariums. The glass is four quads of WATER; everything behind it (fish, weed, sand, light) is drawn in the shader, see id 21 in render/lib.js.
-import { M, curve } from './geo.js'
+import { M } from './geo.js'
 import { cushion } from './cushion.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'

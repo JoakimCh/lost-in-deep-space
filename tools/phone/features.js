@@ -1,4 +1,4 @@
-// What single things cost, on the phone or tablet: `npm run phone -- features glass,pods,cloud,holes,hatch,shot`. phone.mjs puts WHAT (one name) in front and runs it in a fresh test page.
+// What single things cost, on the phone or tablet: `npm run phone -- features glass,pods,cloud,holes,hatch,blast,bridge,shot`. phone.mjs puts WHAT (one name) in front and runs it in a fresh test page.
 // Each is looked at from close by and drawn with and without, by turns, eight times each: the number that counts is `costs`, the middle one of the eight differences.
 const g = G.game, R = G.R, w = G.w, P = G.pl, out = []; let D // the room he is in
 const mid = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(1), max = a => Math.max(...a).toFixed(1)
@@ -52,6 +52,21 @@ const TESTS = {
       }
     }
     if (!did.size) out.push('no hatch or hole found')
+  },
+  async blast() { // two explosions fading side by side. Compare this number between builds: it says nothing by itself
+    await enter('corridor'); await run(40); const L = [], still = [], e = eye(), d = P.dir(), batch = async () => { await idle(); const t = performance.now(); for (let i = 0; i < 8; i++) { g.fade = g.fadeTo = 0; G.frame(1 / 30) } await idle(); return (performance.now() - t) / 8 }
+    for (let k = 0; k < 8; k++) {
+      for (let i = 0; i < 3; i++) still.push(await batch())
+      for (const side of [-.5, .5]) g.react.lamps.push({ p: [e[0] + d[0] * 3 + d[2] * side, e[1] - .6, e[2] + d[2] * 3 - d[0] * side], t: 0 })
+      for (let i = 0; i < 3; i++) L.push(await batch()); await run(20)
+    }
+    out.push(`two blasts: ${mid(L)} ms a picture, the same place without ${mid(still)}`)
+  },
+  async bridge() { // the painted distance, still and on the move. Also only for comparing builds
+    if (!await enter('bridge')) return out.push('no bridge found'); await run(60); const L = [], still = [], p0 = [...P.p], d = P.dir()
+    for (let i = 0; i < 16; i++) still.push(await flat())
+    for (let k = 0; k < 24; k++) { await idle(); const t = performance.now(); for (let i = 0; i < 8; i++) { const x = Math.sin((k * 8 + i) * .03) * 2.5; P.p = [p0[0] - d[2] * x, p0[1], p0[2] + d[0] * x]; P.v = [0, 0, 0]; g.fade = g.fadeTo = 0; G.frame(1 / 30) } await idle(); L.push((performance.now() - t) / 8) }
+    out.push(`bridge: standing ${mid(still)} ms a picture, moving ${mid(L)}`)
   },
   async shot() { // the processor's side of one shot. The first two or three are slower: the browser has not met that code before
     await enter('corridor'); const A = g.arms, S = []; if (!A.owned().includes('beretta')) A.gain('beretta'); g.save.gun = 'beretta'; g.save.mag.beretta = 15; await run(60)

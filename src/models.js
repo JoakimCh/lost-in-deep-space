@@ -3,7 +3,7 @@
 import { PROPS } from './ship/props.js'
 import { BEFORE } from './ship/before.js'
 import { buildRoom } from './ship/rooms.js'
-import { roomById, layout } from './ship/layout.js'
+import { layout } from './ship/layout.js'
 import { Rng, hash } from './ship/core.js'
 
 const $ = (t, a = {}, ...c) => { const e = Object.assign(document.createElement(t), a); e.append(...c); return e }

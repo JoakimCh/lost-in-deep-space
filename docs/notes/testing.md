@@ -67,7 +67,7 @@ How far to trust it:
 | `walk`, `route` | the length of a corridor, or the same walk every time |
 | `duel "edge:on" ""` | is there really a difference? Five walks each, and it works out whether it could be luck |
 | `rally "a;b;c"` | several builds (addresses) or settings on the same walk by turns: which of several changes costs what |
-| `features glass,cloud` | what single things cost close up: `glass`, `pods`, `cloud`, `holes`, `hatch`, `shot`. A new effect gets a test of its own in `tools/phone/features.js` |
+| `features glass,cloud` | what single things cost close up: `glass`, `pods`, `cloud`, `holes`, `hatch`, `shot`; `blast` and `bridge` only give a time, for comparing builds. A new effect gets a test of its own in `tools/phone/features.js` |
 | `try file.js` | runs a piece of code of your own in a fresh test page |
 | `shader`, `look`, `compile` | versions of the surface shader from `tools/phone/edits.js` |
 | `hitches` | the slowest pictures of a walk, and why |

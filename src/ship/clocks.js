@@ -1,5 +1,5 @@
 // Every clock that was ever taken off a wall. Each is drawn round its own middle (x, y) with its back at z = 0.
-import { M, V } from './geo.js'
+import { M } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
 const { STEEL, CERAMIC, TIMBER, RUBBER } = M, TAU = Math.PI * 2, N = { rust: .1, grow: .05 }, W = { rust: 0, grow: .05 }, C = { rust: .05, grow: .05, ex: 4 }, BRASS = [2.1, 1.45, .6], INK = [.04, .035, .03], WOOD = [[.62, .36, .19], [.36, .19, .1], [.85, .56, .3], [.24, .14, .09]], FACE = [[1.3, 1.24, 1.08], [1.2, 1.2, 1.15], [1.15, 1.02, .76]], PAINT = [[.5, .1, .06], [.13, .32, .3], [.62, .5, .16], [.7, .68, .6], [.16, .24, .36]]

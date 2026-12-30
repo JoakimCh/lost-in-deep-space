@@ -15,11 +15,11 @@ import { M, PLAN, V, curve, plank } from './geo.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
 import { bones } from './lair.js'
-import { suit, body } from './shops.js'
+import { body } from './shops.js'
 import { ARM } from './guns.js'
 import { turbine } from './turbine.js'
 import { cushion } from './cushion.js'
-import { bedding, pillow, blanket, mattress, folded } from './bedding.js'
+import { pillow, blanket, mattress } from './bedding.js'
 const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER, TIMBER } = M
 const DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], RED = [.9, .25, .18], YEL = [1.2, .85, .25], TEAL = [.55, .85, .8], OLIVE = [.8, .85, .55], COPPER = [1.5, .85, .55]
 

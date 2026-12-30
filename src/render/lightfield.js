@@ -2,7 +2,7 @@
 // path-traced a slice at a time into L1 spherical harmonics. It drives indirect light, fog, soft shadows and reflections.
 import { LIB, LAMP0, GL_COMPUTE, BEYOND } from './lib.js'
 import { computePass } from './gpu.js'
-import { WIN, VOX, DECK, VOID_Z, HULL_Z, SM } from '../ship/core.js'
+import { WIN, VOX, VOID_Z, HULL_Z, SM } from '../ship/core.js'
 const NV = [WIN[0] / VOX, WIN[1] / VOX, WIN[2] / VOX], NP = [96, 24, 96]
 
 const GI = steps => GL_COMPUTE + LIB + /* wgsl */`
@@ -133,8 +133,8 @@ export class LightField {
   update(enc) {
     const S = this.q.slices, quick = Math.max(this.q.warm, Math.ceil(S / 8)), k = Math.min(8, this.cuts.length ? quick : this.warm > 0 ? this.q.warm : 1); if (this.warm > 0) this.warm--
     for (let i = 0; i < k; i++) { // interleaved z-slices
-      const s = (this.slice * 7) % S, c = this.cuts[0], b = new ArrayBuffer(48); new Uint32Array(b).set([s, S, Math.floor(this.slice / S), (this.brief || 0) + (this.nobeam ? 256 : 0)]); const f = new Float32Array(b); f[7] = -1; if (c) { c.n = (c.n ?? S) - 1; f.set([...c.lo, c.left, ...c.hi], 4); if (!c.n) { this.cuts.shift(); this.warm = Math.max(this.warm, Math.ceil(S * 3 / this.q.warm)) } } /* every layer once */ this.device.queue.writeBuffer(this.ubs[i], 0, b); this.slice++
-      this.gi.go(enc, this.gb[i], NP[0] / 4, NP[1] / 4, Math.ceil(NP[2] / S / 2))
+      const c = this.cuts[0], N = c ? c.slices ??= S : S, /* a reset that has begun keeps its number of slices, or changing the setting meanwhile leaves layers out */ s = (this.slice * 7) % N, b = new ArrayBuffer(48); new Uint32Array(b).set([s, N, Math.floor(this.slice / N), (this.brief || 0) + (this.nobeam ? 256 : 0)]); const f = new Float32Array(b); f[7] = -1; if (c) { c.n = (c.n ?? N) - 1; f.set([...c.lo, c.left, ...c.hi], 4); if (!c.n) { this.cuts.shift(); this.warm = Math.max(this.warm, Math.ceil(S * 3 / this.q.warm)) } } /* every layer once */ this.device.queue.writeBuffer(this.ubs[i], 0, b); this.slice++
+      this.gi.go(enc, this.gb[i], NP[0] / 4, NP[1] / 4, Math.ceil(NP[2] / N / 2))
     }
     this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8)); this.frame++
   }

@@ -1,7 +1,7 @@
 // The brood: egg layers and their young. They keep to infested sections, hear better than they see, and cannot work a door.
 import * as THREE from 'three/webgpu'
 import { Geo, M, curve } from '../ship/geo.js'
-import { Rng, DECK } from '../ship/core.js'
+import { Rng } from '../ship/core.js'
 import { eggshell } from '../ship/props.js'
 import { wetRoom, sectionName } from '../ship/plan.js'
 import { toGeometry } from './world.js'

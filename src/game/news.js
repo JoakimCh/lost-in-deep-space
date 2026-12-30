@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [306, 'Two choices to try', 'Menu, Graphics. Edges has Calm: less flicker when you turn, slightly softer. Finished picture has Dot for dot: crisper, but rougher slanting lines. Nothing is changed unless you choose it'],
+  [306, 'Explosions and the bridge run faster', 'And the distance no longer shows black patches when you walk out on a bridge'],
   [304, 'Faster on old tablets', 'Walking about, standing at a window and thick extinguisher clouds. With Surfaces on Simple, windows leave out the finest specks of dirt; everything else should look as before'],
   [301, 'Robot hatches have an inside', 'An open hatch shows the passage behind it. The robot drives in, turns away from the door and disappears inside the wall'],
   [301, 'Rat holes have an inside', 'Shine a light into one. Now and then something looks back'],

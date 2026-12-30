@@ -1,7 +1,7 @@
 // Chapels, laundries and workshops: what people made with their hands, or lit, or hung up to dry.
 // Wall pieces: origin at the wall, z out into the room. Middle pieces: origin on the floor in the middle, the long side along x.
 import { M, V, curve, plank } from './geo.js'
-import { PROPS, clutter } from './props.js'
+import { PROPS } from './props.js'
 import { MIDDLE } from './middle.js'
 import { horse, post } from './carve.js'
 import { turner } from './turner.js'

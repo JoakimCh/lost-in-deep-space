@@ -1,9 +1,9 @@
 // Rats. The cats are in cats.js, which puts itself in `cats` here so that the rats know. One instanced draw each; the skeleton is a few lines in the vertex shader.
 import { pose, poseAny, poseNo } from '../render/poses.js'
 import * as THREE from 'three/webgpu'
-import { wgslFn, attribute, positionGeometry, normalGeometry, uniform, cameraPosition } from 'three/tsl'
-import { Geo, M, curve, V } from '../ship/geo.js'
-import { Rng, DECK } from '../ship/core.js'
+import { attribute, positionGeometry, normalGeometry, uniform, cameraPosition } from 'three/tsl'
+import { Geo, M, curve } from '../ship/geo.js'
+import { Rng } from '../ship/core.js'
 import { toGeometry } from './world.js'
 import { touch } from './crawl.js'
 

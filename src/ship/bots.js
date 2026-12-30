@@ -1,6 +1,6 @@
 // The ship's own hands: a floor scrubber, a gardener, a welder that lives on the wall, and the hatches they come out of.
 // Shapes only, and where they belong. They move in game/robots.js. Unlike everything people brought along they are white, smooth and looked after.
-import { M, Geo, curve } from './geo.js'
+import { M, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC, LEAF, DIRT } = M, TAU = Math.PI * 2, O = { rust: .04, grow: .02 }, SHELL = [.93, .93, .9], S2 = { ...O, ex: 2 }, GREY = [.62, .64, .66]

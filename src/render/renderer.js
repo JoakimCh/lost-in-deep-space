@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec3, vec4, positionLocal, cameraPosition, float, varying, context, buffer, renderGroup, uniform, select, positionGeometry } from 'three/tsl'
+import { wgslFn, wgsl, texture, texture3D, sampler, positionWorld, normalWorld, attribute, uv, screenCoordinate, vec4, cameraPosition, float, varying, context, buffer, renderGroup, uniform, select, positionGeometry } from 'three/tsl'
 const gfxNumbers = g => { const n = g.numbers(), o = {}; for (const i of DIALS) if (i.live) for (const k in i.of[g.get(i.k)][1]) o[k] = n[k]; o.lamps = n.lamps; return o }
 import { DIALS } from './gfx.js'
 import { Pick } from './pick.js'
@@ -13,25 +13,30 @@ import { carry } from './carry.js'
 import { Sender } from './send.js'
 import { wrap } from './gpu.js'
 import { rareOf } from '../ship/geo.js'
-import { noiseData, NOISE_N, WIN, VOX } from '../ship/core.js'
+import { noiseData, NOISE_N, VOX } from '../ship/core.js'
 import { drawAtlas } from './atlas.js'
 
 // How many lights the surfaces see at once, for phone, laptop, desktop: all of them, and how many of those are kept for small glows. reach: from how many metres a glow counts.
 const MX = new THREE.Matrix4()
 // Smoothing without extra samples: where neighbours differ, the picture is averaged along the edge, never across it. Takes the place of the sharpening there
 const SOFT = `let W = vec3f(.3, .6, .1); let g = vec2f(dot(n1 - n2, W), dot(n3 - n4, W)); let m = length(g); if (m > .035) { let t = vec2f(-g.y, g.x) / m / vec2f(textureDimensions(t)); let e = (textureSampleLevel(t0, s, uv + t * .55, 0.).rgb + textureSampleLevel(t0, s, uv - t * .55, 0.).rgb) * .3 + (textureSampleLevel(t0, s, uv + t * 1.6, 0.).rgb + textureSampleLevel(t0, s, uv - t * 1.6, 0.).rgb) * .2; c = mix(c, hdr(e), smoothstep(.035, .1, m)); }`.replace(/\bt\b/g, 'k9').replace(/\bt0\b/g, 't').replace('textureDimensions(k9)', 'textureDimensions(t)')
+// Edges: Calm. Less sharpening, no colour fringe, and a wider reach along the edge from a smaller difference on. Fewer dots blink when he turns, for a slightly softer picture
+const CALM = `let W = vec3f(.3, .6, .1); let g = vec2f(dot(n1 - n2, W), dot(n3 - n4, W)); let m = length(g); if (m > .025) { let along = vec2f(-g.y, g.x) * (.95 / m) / vec2f(textureDimensions(t)); let e = (textureSampleLevel(t, s, uv + along, 0.).rgb + textureSampleLevel(t, s, uv - along, 0.).rgb) * .5; c = mix(c, hdr(e), smoothstep(.025, .085, m)); }`
 const HDR = `fn hdr(c: vec3f) -> vec3f { return c / max(1. - max(c.r, max(c.g, c.b)), .016); }`
 export const DOWN = `fn down(t: texture_2d<f32>, s: sampler, uv: vec2f, k: f32) -> vec4f { let p = 1. / vec2f(textureDimensions(t)); var c = vec3f(0.); for (var y = -1.5; y < 2.; y += 1.) { for (var x = -1.5; x < 2.; x += 1.) { var v = textureSampleLevel(t, s, uv + vec2f(x, y) * p * 1.6, 0.).rgb; if (k > .5) { v = min(hdr(v), vec3f(24.)); } c += v; } } c /= 16.; let l = max(c.r, max(c.g, c.b)); return vec4f(c * mix(1., max(l - .55, 0.) / max(l, 1e-4), k), 1.); }`
 export const METER = `fn meter(t: texture_2d<f32>, s: sampler, uv: vec2f) -> vec4f { var m = 0.; for (var y = 0; y < 4; y++) { for (var x = 0; x < 4; x++) { let c = hdr(textureSampleLevel(t, s, uv + (vec2f(f32(x), f32(y)) - 1.5) / vec2f(64., 32.), 0.).rgb); m += log2(dot(c, vec3f(.2126, .7152, .0722)) + .0002); } } return vec4f(m / 16.); }` // how bright is it really: a handful of numbers, read back a few times a second
 const BLUR = `fn blur(t: texture_2d<f32>, s: sampler, uv: vec2f, d: vec2f) -> vec4f { let p = d / vec2f(textureDimensions(t)); var c = textureSampleLevel(t, s, uv, 0.).rgb * .16; var w = array<f32, 5>(.15, .12, .08, .045, .025); for (var i = 1; i < 6; i++) { let o = p * f32(i) * 1.5; c += (textureSampleLevel(t, s, uv + o, 0.).rgb + textureSampleLevel(t, s, uv - o, 0.).rgb) * w[i - 1]; } return vec4f(c, 1.); }`
 const HOLLOW = '.2, .215, .16' // what the great hall comes to on average, seen from its edge
+const FRINGE = 'vec3f(textureSampleLevel(t, s, uv + ca, 0.).r, a.g, textureSampleLevel(t, s, uv - ca, 0.).b)' // red and blue drift apart towards the corners, as in a lens
 export const FINAL = `fn fin(t: texture_2d<f32>, s: sampler, b1: texture_2d<f32>, b2: texture_2d<f32>, state0: vec4f, f0: texture_2d<f32>, f1: texture_2d<f32>, fog: texture_3d<f32>, fs: sampler, uv0: vec2f) -> vec4f {
-  let q = uv0 - .5; let un = gl(21).z; let uv = uv0 + un * vec2f(sin(uv0.y * 9. + gl(0).w * 1.1), cos(uv0.x * 7. + gl(0).w * .9)) * .0045 * smoothstep(.5, .4, max(abs(q.x), abs(q.y))); let ca = q * dot(q, q) * .010; let a = textureSampleLevel(t, s, uv, 0.); var c = vec3f(textureSampleLevel(t, s, uv + ca, 0.).r, a.g, textureSampleLevel(t, s, uv - ca, 0.).b);
+  let q = uv0 - .5; let un = gl(21).z; let uv = uv0 + un * vec2f(sin(uv0.y * 9. + gl(0).w * 1.1), cos(uv0.x * 7. + gl(0).w * .9)) * .0045 * smoothstep(.5, .4, max(abs(q.x), abs(q.y))); let ca = q * dot(q, q) * .010; let a = textureSampleLevel(t, s, uv, 0.); var c = ${FRINGE};
   { let p = .8 / vec2f(textureDimensions(t)); let n1 = textureSampleLevel(t, s, uv + vec2f(p.x, 0.), 0.).rgb; let n2 = textureSampleLevel(t, s, uv - vec2f(p.x, 0.), 0.).rgb; let n3 = textureSampleLevel(t, s, uv + vec2f(0., p.y), 0.).rgb; let n4 = textureSampleLevel(t, s, uv - vec2f(0., p.y), 0.).rgb; // crisper, never beyond what is already there
     let lo = min(a.rgb, min(min(n1, n2), min(n3, n4))); let hi = max(a.rgb, max(max(n1, n2), max(n3, n4))); c = hdr(clamp(c + (a.rgb - (n1 + n2 + n3 + n4) * .25) * .9, lo, hi)); /*soft*/ }
   let g12 = gl(12); let g13 = gl(13); let g14 = gl(14); let time = gl(0).w;
   let mist = gl(18).w; if (a.a < .999 && (g14.x > .5 || mist > 0.)) { let e = uv * 2. - 1.; let d = normalize(gl(18).xyz + gl(16).xyz * e.x - gl(17).xyz * e.y); let cam = gl(0).xyz;
-    var far = vec3f(0.); if (g14.x > .5 && g14.y > .5 && mist < 1.) { let fa = recall(f0, s, cam - g12.xyz, d, g14.z, time, g14.w); far = fa.rgb; if (g13.w < 1.) { let fb = recall(f1, s, cam - g13.xyz, d, g14.z, time, g14.w); let same = smoothstep(.3, .1, abs(log((fa.a + .1) / (fb.a + .1)))); far = mix(fb.rgb, fa.rgb, mix(step(.5, g13.w), g13.w, same)); } // from one painting to the next: softly where both show the same thing, in one step where one has a near edge and the other what is behind it, or he sees it twice
+    var far = vec3f(0.); if (g14.x > .5 && g14.y > .5 && mist < 1.) {
+      var fa = vec4f(0.); if (g13.w > 0.) { fa = recall(f0, s, cam - g12.xyz, d, g14.z, time, g14.w); far = fa.rgb; } // at either end only one painting counts, and the other may be half made: reading it cost a fifth of a picture on the bridge and left black patches
+      if (g13.w < 1.) { let fb = recall(f1, s, cam - g13.xyz, d, g14.z, time, g14.w); far = fb.rgb; if (g13.w > 0.) { let same = smoothstep(.3, .1, abs(log((fa.a + .1) / (fb.a + .1)))); far = mix(fb.rgb, fa.rgb, mix(step(.5, g13.w), g13.w, same)); } } // from one painting to the next: softly where both show the same thing, in one step where one has a near edge and the other what is behind it, or he sees it twice
       let g23 = gl(23); if (g23.w > 0.) { var q: vec4f; if (g12.w > .5) { q = narrow(f0, s, d, g14.z, time, g14.w, g23); } else { q = narrow(f1, s, d, g14.z, time, g14.w, g23); } far = mix(far, q.rgb, q.a); } }
     far = mix(far, vec3f(${HOLLOW}), mist); let g15 = gl(15); if (g15.w > 0.) { let L = g15.xyz - cam; let ld = length(L); let x = dot(d, L / ld); far += vec3f(1., .85, .6) * g15.w * (smoothstep(.0000022, 0., 1. - x) * 9. + exp(-(1. - x) * 90000.) * .8); } // a light. moving.
     let fg = textureSampleLevel(fog, fs, vec3f(uv, .97), 0.); c = mix(far * mix(fg.a, 1., .35) + fg.rgb * .4, c, a.a); }
@@ -133,7 +138,7 @@ class DepthFirst extends THREE.StandardDrawingPipeline {
 const half = (d, i) => { if (!(d instanceof Uint16Array)) return d[i]; return THREE.DataUtils.fromHalfFloat(d[i]) }
 export class Renderer {
   constructor(canvas, gfx) { this.canvas = canvas; this.gfx = gfx; this.t = gfx.numbers(); /* gfx.js: what the player has chosen */ this.scale = this.t.scale; this.lamps = []; this.O = [0, 0, 0] }
-  tune() { const t = gfxNumbers(this.gfx), s = t.scale !== this.t.scale; Object.assign(this.t, t); if (this.far) this.far.tpf = t.tpf; if (s) { this.scale = t.scale; this.resize() } } // a setting that takes effect at once
+  tune() { const t = gfxNumbers(this.gfx), s = t.scale !== this.t.scale, o = t.over !== this.t.over; Object.assign(this.t, t); if (this.far) this.far.tpf = t.tpf; if (s || !t.auto && this.scale !== t.scale) { this.scale = t.scale; this.resize() } else if (o) this.resize() } // a setting that takes effect at once
   surface(code) { return code } // src/v2 makes a small change here
   async init(progress) {
     const r = this.r = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false })
@@ -168,16 +173,16 @@ export class Renderer {
     this.shadowMat = new THREE.NodeMaterial(); this.shadowMat.fragmentNode = vec4(positionWorld.sub(cameraPosition).length(), 0, 0, 1); this.shadowMat.side = THREE.DoubleSide; this.shadowMat.blending = THREE.NoBlending; this.shadowMat.calm = true
     const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.rt = rt(8, 8, { depthBuffer: true, samples: t.msaa, storeMultisampledColorBuffer: false, storeMultisampledDepthBuffer: false }); /* only the finished pixels are kept: sending all four samples of each to memory is what costs a phone most */ if (!t.msaa) this.rt.depthTexture = new THREE.DepthTexture(8, 8, THREE.FloatType); this.b1 = rt(4, 4); this.b1b = rt(4, 4); this.b2 = rt(2, 2); this.b2b = rt(2, 2)
     const hdrFn = wgsl(HDR), quad = (code, args, inc = []) => { const m = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(code, [hdrFn, ...inc])(args); m.depthTest = m.depthWrite = false; m.now = true; return new THREE.QuadMesh(m) }
-    const T = x => texture(x.texture), s0 = T(this.rt), v = (x, y) => new THREE.Vector2(x, y), UV = uv(); const U2 = (x, y) => vec4(x, y, 0, 0).xy
+    const T = x => texture(x.texture), s0 = T(this.rt), UV = uv(); const U2 = (x, y) => vec4(x, y, 0, 0).xy
     this.qDown1 = quad(DOWN, { t: s0, s: sampler(s0), uv: UV, k: float(1) }); const b1 = T(this.b1), b1b = T(this.b1b), b2 = T(this.b2), b2b = T(this.b2b)
     this.qH1 = quad(BLUR, { t: b1, s: sampler(b1), uv: UV, d: U2(1, 0) }); this.qV1 = quad(BLUR, { t: b1b, s: sampler(b1b), uv: UV, d: U2(0, 1) }); this.qDown2 = quad(DOWN, { t: b1, s: sampler(b1), uv: UV, k: float(0) }); this.qH2 = quad(BLUR, { t: b2, s: sampler(b2), uv: UV, d: U2(1, 0) }); this.qV2 = quad(BLUR, { t: b2b, s: sampler(b2b), uv: UV, d: U2(0, 1) })
     this.glow = new Glow(r, this.dev, { HDR, DOWN, BLUR }); this.lumRT = rt(16, 8); this.qLum = quad(METER, { t: s0, s: sampler(s0), uv: UV })
-    const F = this.far.tex.map(x => texture(wrap(x, { half: true }))); this.qFin = quad(t.soft ? FINAL.replace('/*soft*/', SOFT) : FINAL, { t: s0, s: sampler(s0), b1, b2, state0, f0: F[0], f1: F[1], fog, fs: sampler(fog), uv0: UV }, [gl, lib, wgsl(RECALL)]); this.kit = { shade: sm, Vs: sampler(sm), O: state.element(19).xyz, quad, b1, b2, state0, F, fog, inc: [gl, lib, wgsl(RECALL)] }
+    const F = this.far.tex.map(x => texture(wrap(x, { half: true }))); this.qFin = quad(t.soft > 1 ? FINAL.replace(FRINGE, 'a.rgb').replace('* .25) * .9, lo, hi)', '* .25) * .55, lo, hi)').replace('/*soft*/', CALM) : t.soft ? FINAL.replace('/*soft*/', SOFT) : FINAL, { t: s0, s: sampler(s0), b1, b2, state0, f0: F[0], f1: F[1], fog, fs: sampler(fog), uv0: UV }, [gl, lib, wgsl(RECALL)]); this.kit = { shade: sm, Vs: sampler(sm), O: state.element(19).xyz, quad, b1, b2, state0, F, fog, inc: [gl, lib, wgsl(RECALL)] }
     this.flash = { on: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), power: 0 }; this.bounce = { p: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0), i: 0 }
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(72, 1, .04, 260); this.env = { fog: .028, amb: .0015, exposure: 1.5, sky: [0, 0, 0], power: 1, desat: 0, fade: 0, walker: [0, 0, 0, 0] }; this.time = 0; this.frame = 0; this.resize()
   }
   resize() {
-    const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2); this.r.setPixelRatio(1); const W = Math.max(64, Math.round(w * d * Math.min(1, this.scale * 1.15))), H = Math.max(64, Math.round(h * d * Math.min(1, this.scale * 1.15))); this.r.setSize(W, H, false)
+    const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2); this.r.setPixelRatio(1); const W = Math.max(64, Math.round(w * d * Math.min(1, this.scale * this.t.over))), H = Math.max(64, Math.round(h * d * Math.min(1, this.scale * this.t.over))); this.r.setSize(W, H, false)
     const rw = Math.max(64, Math.round(w * d * this.scale)), rh = Math.max(64, Math.round(h * d * this.scale)); this.rt.setSize(rw, rh); for (const x of [this.b1, this.b1b]) x.setSize(rw >> 2, rh >> 2); for (const x of [this.b2, this.b2b]) x.setSize(rw >> 4, rh >> 4); this.size = [rw, rh]
     const a = w / h; this.camera.aspect = a; this.camera.fov = a > 1 ? 70 : 84; this.camera.updateProjectionMatrix()
   }

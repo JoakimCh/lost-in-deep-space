@@ -1,7 +1,7 @@
 // A pipe that has burst, and the handwheel below the burst that still shuts it. Behind it: src/game/steam.js. It is most of the reason these places are damp.
 import { M } from './geo.js'
 import { hashf } from './core.js'
-import { pipe, rose } from './props.js'
+import { pipe } from './props.js'
 const { STEEL, PANEL, RUBBER, CERAMIC } = M
 const DAMP = { utility: 2, shower: 2, washroom: 1.6, laundry: 2.4, hydro: 1.6, engine: 2, corridor: 1, shaftroom: 2.4, workshop: 1, storage: .7, closet: .7, mess: .7, server: .6 }
 export const burstIn = (room, cond, wet) => !wet && !room.start && !room.den && !room.nest && !room.main && !room.along?.air && hashf(room.seed, 240) < ({ green: .3, foul: .2, worn: .08 }[cond] || 0) * (DAMP[room.type] || 0)

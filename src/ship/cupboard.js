@@ -2,7 +2,7 @@
 // Each is called by SECRET in closet.js: origin at the wall, z out into the room, about 2.1 wide.
 import { M, curve, BLANK } from './geo.js'
 import { pipe, rose } from './props.js'
-import { basin, shoe } from './home.js'
+import { shoe } from './home.js'
 import { suitcase } from './seats.js'
 import { rabbit } from './playroom.js'
 import { satchel } from './berth.js'

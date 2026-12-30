@@ -1,7 +1,7 @@
 // What is behind the small doors. The first wall of a closet is a throw of the dice: mops, linen, tins, and one time in three something somebody kept there.
 // Also the better half of the washrooms. Wall pieces: origin at the wall, z out into the room.
 import { M, curve } from './geo.js'
-import { PROPS, clutter } from './props.js'
+import { PROPS } from './props.js'
 import { hash } from './core.js'
 import { towel } from './bedding.js'
 import { CUPBOARD } from './cupboard.js'

@@ -212,6 +212,21 @@ Glass and clouds take the even light of lamps from the corners of their mesh now
 
 **A shot** takes the processor 5 to 15 ms, the first two or three up to 40. Running the search for what was hit 150 times beforehand made shots two and three shorter (30 to 39 -> 17 to 24 ms) and nothing after that, so it is not done. The search itself is .2 to .4 ms, which is also why WASM would not help. Skipping rooms the bullet cannot reach gained nothing.
 
+## Taken over from ChatGPT's copy (build 306)
+ChatGPT worked on a copy of build 305. These numbers are its own, from the same tablet on the preset Old; they have not been measured again:
+
+| | before | after |
+|---|---|---|
+| An explosion and an electric arc at once | 52.5 ms | 35.7 ms |
+| Walking across the bridge | 29.8 ms | 24.2 ms |
+| The ordinary walk, its whole version | 37.3 pictures a second | 36.9, chance |
+| Standing in a corridor, its whole version | 32.5 ms | 33.7 ms, cause not found |
+
+- A light that only fades must stay the same object from picture to picture. `Shade` knows lamps by the object, so a new one each time had its shadows worked out again every time.
+- The distance is mixed from two paintings. When only one counts, the other must not be read: it costs time and may be half made.
+- Graphics, Edges, Calm: 17% fewer blinking dots in the corridor and 26% at the pool, no faster.
+- Graphics, Finished picture, Dot for dot: 0 to .5 ms on the computer, rougher slanting lines. Not measured on the tablet.
+
 ## The phone, and 16-bit numbers (builds 243 to 245)
 
 Galaxy A26, preset Phone at full size (476x800), power saving on, looking down a long corridor. It began at 15 pictures a second, 71 to 75 ms for the scene and 15 ms for the processor.

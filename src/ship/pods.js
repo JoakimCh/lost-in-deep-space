@@ -1,6 +1,6 @@
 // The suspension pods: a rounded shell on a plinth, a padded hollow, a lid on one hinge. Origin at the wall, z out into the room.
 import { M, HOOP, curve, V } from './geo.js'
-import { PROPS, lights, pipe, cable } from './props.js'
+import { PROPS, pipe } from './props.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
 const { STEEL, RUBBER, FABRIC, LAMP, CERAMIC, GLOW } = M, NO = { rust: 0, grow: 0 }, WHITE = [.98, .99, .95], CY = 1.33, COPPER = [1.9, .95, .5]

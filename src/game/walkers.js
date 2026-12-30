@@ -5,7 +5,7 @@ import { M } from '../ship/geo.js'
 import { CELL, DECK } from '../ship/core.js'
 import { beatOf, walkersAt, wetRoom, sectionName } from '../ship/plan.js'
 import { roomAt, doorsOf, layout, planned } from '../ship/layout.js'
-import { KINDS, POSE, poseFor, walkerGeo } from '../ship/walker.js'
+import { KINDS, poseFor, walkerGeo } from '../ship/walker.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 const NEVER = ['ladder', 'lift', 'pad', 'bridge', 'tram', 'duct', 'fanroom', 'core', 'drift', 'pool', 'overlook'], THROUGH = ['open', 'door', 'gate'], fd = Math.floor, turned = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = L => L[Math.random() * L.length | 0]

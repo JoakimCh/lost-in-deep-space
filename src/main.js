@@ -17,6 +17,17 @@ const mobile = matchMedia('(pointer:coarse)').matches, gfx = Gfx.read(Q.get('gfx
 const canvas = document.getElementById('c'), ui = new UI(), audio = new Audio(), models = document.documentElement.dataset.page === 'models', test = Q.has('test') || models // models.html: the same game with nobody in it, and the page for looking at single models on top
 let game, input, running = false, held = false, last = 0, slow = 0, fast = 0, drawn = 0, since = 0, lid = 9, lidT = 0, perf = store.get('erebos.perf') === '1'; const times = []
 
+function applyGraphics() {
+  store.set('erebos.gfx', String(gfx))
+  if (!picture) return
+  const { scale, auto } = picture.t
+  picture.tune()
+  if (scale === picture.t.scale && auto === picture.t.auto) return
+  // A new resolution choice starts fresh. The old ceiling could even lower sharpness during fast frames.
+  times.length = slow = fast = lidT = 0
+  lid = 9
+}
+
 function frame(t) {
   if (!running) return; requestAnimationFrame(frame); if (held) return; const raw = (t - last) / 1000; last = t; if (document.hidden) return; const dt = Math.min(.05, Math.max(.001, raw)); if (game.still && ui.shut()) { if (t - drawn < 1000 || t - since < 250 && t - drawn < 100) return; drawn = t; times.length = 0; return game.update(.001) } since = drawn = t; game.update(dt)
   // dynamic resolution. Every change rebuilds the picture buffers, a hitch of its own: so it follows the typical frame, never single hitches, and does not climb back to a size that proved too much
@@ -32,7 +43,7 @@ async function tryBoth(R) { // behind the start menu, or the bag, map and settin
   }
 }
 async function boot() {
-  audio.vol = +(store.get('erebos.vol') ?? 1); audio.phone = mobile; audio.simple = (store.get('erebos.sound') ?? (mobile ? 'simple' : 'full')) === 'simple'; ui.opts = { gfx, started: String(gfx), onGfx: () => { store.set('erebos.gfx', String(gfx)); picture?.tune() }, restart: () => Q.has('q') || Q.has('gfx') ? location.search = '' : location.reload(), shaders: R => { const q = picked(store); return `${R.half ? 16 : 32}-bit shaders` + (q?.ms ? `, tested: 16 took ${q.was ? q.ms : q.other} ms, 32 took ${q.was ? q.other : q.ms}` : '') }, sound: audio.simple ? 'simple' : 'full', onSound: v => { store.set('erebos.sound', v); location.reload() }, get sens() { return +(store.get('erebos.sens') ?? 1) }, set sens(v) { store.set('erebos.sens', v); if (input) input.sens = v }, get dusk() { return +(store.get('erebos.dusk') ?? .4) }, set dusk(v) { store.set('erebos.dusk', v) }, get vol() { return audio.vol }, set vol(v) { store.set('erebos.vol', v); audio.volume(v) }, get perf() { return perf }, set perf(v) { perf = v; store.set('erebos.perf', v ? '1' : '0'); if (!v) ui.perf() }, dev: () => game && ui.tt.classList.contains('hide') ? game.dev() : devPanel(ui, null) }
+  audio.vol = +(store.get('erebos.vol') ?? 1); audio.phone = mobile; audio.simple = (store.get('erebos.sound') ?? (mobile ? 'simple' : 'full')) === 'simple'; ui.opts = { gfx, started: String(gfx), onGfx: applyGraphics, restart: () => Q.has('q') || Q.has('gfx') ? location.search = '' : location.reload(), shaders: R => { const q = picked(store); return `${R.half ? 16 : 32}-bit shaders` + (q?.ms ? `, tested: 16 took ${q.was ? q.ms : q.other} ms, 32 took ${q.was ? q.other : q.ms}` : '') }, sound: audio.simple ? 'simple' : 'full', onSound: v => { store.set('erebos.sound', v); location.reload() }, get sens() { return +(store.get('erebos.sens') ?? 1) }, set sens(v) { store.set('erebos.sens', v); if (input) input.sens = v }, get dusk() { return +(store.get('erebos.dusk') ?? .4) }, set dusk(v) { store.set('erebos.dusk', v) }, get vol() { return audio.vol }, set vol(v) { store.set('erebos.vol', v); audio.volume(v) }, get perf() { return perf }, set perf(v) { perf = v; store.set('erebos.perf', v ? '1' : '0'); if (!v) ui.perf() }, dev: () => game && ui.tt.classList.contains('hide') ? game.dev() : devPanel(ui, null) }
   ui.title({ ship: cfg.seed === HOME ? '' : cfg.seed, has: !!loadSave(), onStart: isNew => { audio.start(); if (isNew) { game.pl.p = [0, 0, 0]; leaveLife(game.save); try { localStorage.removeItem(saveKey()); burn() } catch {} location.reload(); return } ui.play(); game.paused = false; game.fadeTo = 0; input.enabled = true; if (!ui.touch) input.lock(canvas) } })
   if (!navigator.gpu) return ui.fail('This game needs WebGPU. Use a recent Chrome, Edge or Safari (iOS 26 or Android 12 and later).')
   try {

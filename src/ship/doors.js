@@ -1,5 +1,5 @@
 // Door leaves. Built in the background like rooms; o is plain data: kind, lock, seed, w, h, a, b (the cells on either side), sig (which side is flooded).
-import { DECK, SECT, Rng } from './core.js'
+import { SECT, Rng } from './core.js'
 import { Geo, M, plank } from './geo.js'
 import { LAST } from './names.js'
 import { text } from './signs.js'

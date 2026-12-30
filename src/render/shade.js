@@ -26,6 +26,7 @@ export class Shade {
   update(enc, lamps, n, O, frame) {
     const todo = []; for (let i = 0; i < n; i++) {
       const l = lamps[i]; let s = this.slots.find(s => s.lamp === l); if (!s) { s = this.slots.reduce((a, b) => b.used < a.used ? b : a); s.lamp = l; s.at = -1 } s.used = frame; l.wait = false; l.slot = this.slots.indexOf(s)
+      if (s.dirty && l.brief) s.at = -1 // a blast is over before its turn would come
       if (s.at < 0 || s.dirty || s.lo !== l.lo || l.p.some((v, a) => Math.abs(v - s.p[a]) > .01)) todo.push(s)
     }
     todo.sort((a, b) => a.at - b.at); this.done = 0

@@ -1,6 +1,6 @@
 // The test panel: which ship, how much of everything, jump to any kind of room, and a list of what was fun. For development.
-import { SEED, OPT, HOME, configure, seedOf, hashf, SX, DECKS, VOID_Z, HULL_Z, SECT } from '../ship/core.js'
-import { layout, roomAt, doorsOf } from '../ship/layout.js'
+import { OPT, HOME, configure, seedOf, SX, DECKS, HULL_Z, SECT } from '../ship/core.js'
+import { layout, doorsOf } from '../ship/layout.js'
 import { sensed } from './sensors.js'
 import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, bilgeTop, nestAt, walkersAt, beatOf } from '../ship/plan.js'
 import { buildRoom } from '../ship/rooms.js'

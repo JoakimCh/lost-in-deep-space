@@ -2,7 +2,7 @@
 import { glassMat } from '../render/glass.js'
 import * as THREE from 'three/webgpu'
 import { needle } from '../ship/cab.js'
-import { SEED, OPT, CELL, DECK, SECT, SM, VOX, hash, flick, Rng, FLAME } from '../ship/core.js'
+import { SEED, OPT, CELL, DECK, SM, VOX, hash, flick, Rng, FLAME } from '../ship/core.js'
 import { Geo, M, rareOf, boxesOf, BLOCK, FINE } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'

@@ -1,7 +1,7 @@
 // Drink, and what it does when it has become a habit. save.dr: { d 0-100 how much his body counts on it, t ship hours since it last had any, n withdrawals behind him, at hour of the fit, seds and vits: until which hour they work }
 // The hours are the real ones (hands from 6 h, fits 12 to 48, delirium on the second or third day, over after about four), and so are the ways out: smaller and rarer drinks, or sedatives, vitamins, water, warmth and sleep.
 // Each withdrawal is worse than the one before. Drinking can kill him at one end, stopping at the other, and there is always a warning first.
-import { KINDS, poseFor, walkerGeo } from '../ship/walker.js'
+import { poseFor, walkerGeo } from '../ship/walker.js'
 import { Herd } from './fauna.js'
 const cl = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), pick = a => a[Math.random() * a.length | 0], ramp = (t, a, b) => cl((t - a) / (b - a), 0, 1), HOOK = 45, OVER = 100
 export class Drink {

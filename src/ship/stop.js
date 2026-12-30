@@ -1,6 +1,6 @@
 // What makes a deck a tram stop: the dotted strip along the edge, columns, a clock seen from both ends, light over the edge, and on the back wall the machines and the map.
 // Called in the frame of the platform: the car is at z = D, the back wall at z = 0. Own stream (294), and nothing here depends on the power for how much is drawn.
-import { M, curve } from './geo.js'
+import { M } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
 import { dial } from './clocks.js'
