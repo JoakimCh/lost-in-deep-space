@@ -1,10 +1,10 @@
 // Wet footprints. Now and then somebody has just come through a corridor that the player has not looked into yet. They dry while he follows them.
 // Laid only where nobody can see it happen; nothing is said until he looks at them.
-import * as THREE from 'three/webgpu'
+import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
 import { doorsOf } from '../ship/layout.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 const EVERY = 5, DRY = 110 // ship hours between two trails; seconds from the first look until the last one is gone
 const TEXT = [
   'Bare feet, smaller than yours. The water has not had time to dry.', 'The same feet. Whoever it is does not run.', 'You put your own foot beside one. It is still wet at the edges.',
@@ -27,7 +27,7 @@ export class Prints {
   lay(d) {
     const W = this.path(d); if (!W) return false; const stop = Math.random() < .3, cat = Math.random() < .25; this.id = d.id; this.stop = stop; this.cat = cat; this.age = this.seen = 0; const t = d.hush === M.TIMBER ? M.CARPET : d.hush, G = (this.geos ||= {})[t] ||= [foot(1, WET[t]), foot(-1, WET[t]), paw(WET[t])]
     const L = W.slice(1).map((q, i) => Math.hypot(q[0] - W[i][0], q[1] - W[i][1])), all = L.reduce((a, b) => a + b), end = all * (stop ? .6 : 1), at = t => { let i = 0; while (i < L.length - 1 && t > L[i]) t -= L[i++]; const a = W[i], b = W[i + 1], f = L[i] ? t / L[i] : 0; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] }
-    const add = (g, x, z, a, o) => { const m = new THREE.Mesh(G[g], this.R.mat); m.rotation.y = a; this.R.scene.add(m); this.list.push({ m, o, w: [d.org[0] + x, d.org[1] + .013, d.org[2] + z] }) }
+    const add = (g, x, z, a, o) => { const m = new Mesh(G[g], this.R.mat); m.rotation.y = a; this.R.scene.add(m); this.list.push({ m, o, w: [d.org[0] + x, d.org[1] + .013, d.org[2] + z] }) }
     let n = 0; const put = (t, s, turn = 0) => { const p = at(Math.min(t, all)), q = at(Math.min(all, t + .25)), b = at(Math.max(0, t - .25)), a = Math.atan2(q[0] - b[0], q[1] - b[1]), e = .075; add(s > 0 ? 0 : 1, p[0] - Math.cos(a) * e * s, p[1] + Math.sin(a) * e * s, a - s * .1 + turn, t / end) }
     for (let t = .1; t < end; t += .56) put(t, n++ % 2 ? 1 : -1); if (stop) put(end - .02, n % 2 ? 1 : -1), put(end - .02, n % 2 ? -1 : 1)
     if (cat) for (let t = .2, i = 0; t < end - .5; t += .16, i++) { const p = at(t), q = at(Math.min(all, t + .25)), a = Math.atan2(q[0] - p[0], q[1] - p[1]), e = .34 + (i % 2) * .05; add(2, p[0] + Math.cos(a) * e, p[1] - Math.sin(a) * e, a, t / end) }

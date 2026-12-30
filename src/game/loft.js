@@ -1,9 +1,9 @@
 // The gratings in the corridor ceilings that lead up into the small air ducts, and the ladder folded up under each. It comes down when he takes hold,
 // the grating swings up, and both close again behind him. The ducts themselves are built in src/ship/loft.js.
-import * as THREE from 'three/webgpu'
+import { Mesh, Group } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { LOFT } from '../ship/loft.js'
 import { grab } from './climb.js'
 const N = 5, PART = .66, TOP = LOFT.floor - .1, S = { rust: .06, grow: 0, ex: 2 }, SHELL = [.9, .9, .87]
@@ -18,7 +18,7 @@ export class Lofts {
     // No lamp of the corridor shines through the floor of the duct. What comes up through a grating is a small lamp of its own there, in the colour of the nearest one
     const real = [...d.lampsW]
     for (const q of d.gratings) { const p = [q.x + d.org[0], y + .12, q.z + d.org[2]], l = real.filter(l => l.s && l.c[0] + l.c[1] + l.c[2] > .1).map(l => [Math.hypot(l.p[0] - p[0], l.p[2] - p[2]), l]).sort((a, b) => a[0] - b[0])[0]; if (!l || l[0] > 6) continue; const k = .2 / (1 + l[0] * l[0] * .12), [u, v] = q.dir.map(Math.abs); d.lampsW.push({ p, c: l[1].c.map(e => e * k), s: l[1].s, r: 3, lo: [p[0] - .42 - u * 3, y, p[2] - .42 - v * 3], hi: [p[0] + .42 + u * 3, y + 1.2, p[2] + .42 + v * 3], i: 0 }) }
-    for (const q of d.gratings) { const m = new THREE.Mesh(this.shut, this.g.R.mat); m.rotation.y = Math.atan2(-q.dir[1], q.dir[0]); m.matrixAutoUpdate = false; m.visible = false; this.g.R.scene.add(m); this.list.push({ d, q, m, p: [q.x + d.org[0], d.org[1], q.z + d.org[2]] }) }
+    for (const q of d.gratings) { const m = new Mesh(this.shut, this.g.R.mat); m.rotation.y = Math.atan2(-q.dir[1], q.dir[0]); m.visible = false; this.g.R.scene.add(m); this.list.push({ d, q, m, p: [q.x + d.org[0], d.org[1], q.z + d.org[2]] }) }
   }
   line(a) { const [x, y, z] = a.p, [u, v] = a.q.dir, at = (k, h) => [x + u * k, y + h, z + v * k]; return [at(.62, 0), at(.3, .3), at(.24, LOFT.floor - .3), at(.62, LOFT.floor)] } // it hangs nearer the middle of the cell, he climbs on the other side
   see(see) {
@@ -27,13 +27,13 @@ export class Lofts {
   }
   // One grating and ladder that move, for the one he is using. All others are a single piece, drawn shut
   open(a) {
-    if (!this.group) { const m = this.g.R.mat, G = this.group = new THREE.Group(); this.leaf = new THREE.Mesh(mesh(leaf), m); this.R = Array.from({ length: N }, (_, i) => new THREE.Mesh(mesh(rung(i)), m)); this.leaf.position.set(-LOFT.hole + .008, LOFT.floor, 0); this.R.forEach(o => { o.rotation.y = Math.PI / 2 }); G.add(this.leaf, ...this.R) }
+    if (!this.group) { const m = this.g.R.mat, G = this.group = new Group(); this.leaf = new Mesh(mesh(leaf), m); this.R = Array.from({ length: N }, (_, i) => new Mesh(mesh(rung(i)), m)); this.leaf.position.set(-LOFT.hole + .008, LOFT.floor, 0); this.R.forEach(o => { o.rotation.y = Math.PI / 2 }); G.add(this.leaf, ...this.R) }
     this.at = a; this.t = 0; this.group.rotation.y = a.m.rotation.y; this.g.R.scene.add(this.group)
   }
   stow() { this.at = null; this.group.removeFromParent() }
   update(dt) {
     const g = this.g, O = g.R.O, A = this.at; for (const a of this.list) {
-      a.m.visible = a !== A && g.w.visible.has(a.d.id); const x = a.p[0] - O[0], z = a.p[2] - O[2]; if (a.x !== x || a.z !== z) { a.x = x; a.z = z; a.m.position.set(x, a.p[1], z); a.m.updateMatrix() }
+      a.m.visible = a !== A && g.w.visible.has(a.d.id); const x = a.p[0] - O[0], z = a.p[2] - O[2]; if (a.x !== x || a.z !== z) { a.x = x; a.z = z; a.m.position.set(x, a.p[1], z) }
     }
     if (!A) return; const to = g.pl.rung?.low ? 1 : 0; if (!to && this.to) g.audio.clunk([A.p[0], A.p[1] + LOFT.floor, A.p[2]]); this.to = to; this.t += Math.sign(to - this.t) * Math.min(Math.abs(to - this.t), dt * 1.7); if (!to && !this.t) { A.m.visible = true; return this.stow() }
     const k = this.t * this.t * (3 - 2 * this.t); this.group.position.set(A.p[0] - O[0], A.p[1], A.p[2] - O[2]); this.leaf.rotation.z = k * 1.75; this.R.forEach((o, i) => o.position.set(.12 - i * .001, TOP - i * (PART - .05) * k, 0))

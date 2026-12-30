@@ -1,16 +1,16 @@
 // The stream, when he pees. Every bit of it is thrown with a speed, falls, and lands on whatever is really drawn there: in the bowl, in the funnel of the recycler, on the rim, on the wall, on his boots.
 // He aims with his eyes: it is thrown so that it comes down where he looks, as far as the pressure goes. The pressure falls towards the end. Sober his aim sways a little, drunk a lot.
 import { pose } from '../render/poses.js'
-import * as THREE from 'three/webgpu'
+import { Mesh } from '../lib/things.js'
 import { M } from '../ship/geo.js'
 import { Herd } from './fauna.js'
 import { Bits } from './drips.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 import { touch } from './crawl.js'
 const TINT = [.95, .66, .08], C = { rust: 0, grow: 0, ex: 2 }, EVERY = 1 / 45, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), pick = a => a[Math.random() * a.length | 0]
 const POSE = pose(`fn posestream(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let L = max(length(a.xyz), .0001); let y = a.xyz / L; let u = select(vec3f(0., 0., 1.), vec3f(1., 0., 0.), abs(y.z) > .8); let x = normalize(cross(y, u)); let z = cross(x, y); return mix(ip.xyz + (x * p.x + z * p.z) * ip.w + y * p.y * L, x * p.x + y * p.y + z * p.z, isN); }`) // ip: from where, how thick. a: to where
-const inst = g => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4), 4)); return I }
+const inst = g => toGeometry(g.finish(), new Float32Array(g.n * 4))
 const HERE = ['Ah.', 'The deck slopes a little here. You learn that now.', 'You write half your name.', 'You write your whole name. Somebody will want to know who that was.'], BOWL = [[.97, ['Every drop. Nobody saw it. That is how it always goes.', 'Not a drop beside it. Your mother would be proud.']], [.75, ['Nearly all of it. The rest is between you and the floor.', 'Good enough for a ship with no inspections.']], [.35, ['About half. You look for something to wipe with, and then you stop looking.', 'The toilet got some of it. The room got the rest.']], [.03, ['Some of it went in. You will take that.', 'You blame the ship for moving.']], [-1, ['Not a drop went in. The toilet is now the cleanest thing in here.', 'You missed a toilet. It was standing still.']]]
 export class Stream {
   constructor(game) { this.g = game; this.on = null; this.L = []; this.fly = []; this.T = 0; this.snd = 0; const g = start(356); g.set(M.CERAMIC, TINT, C).lathe(0, 0, 0, [[0, -.08], [.75, -.02], [1, .14], [1, .86], [.75, 1.02], [0, 1.08]], 8); this.herd = new Herd(game.R, 'd', 70, inst(g), POSE); this.drops = new Bits(game.R, 90, q => q.set(M.CERAMIC, TINT, C).blob(0, 0, 0, 1, 1, 1, 8, 0)) }
@@ -30,7 +30,7 @@ export class Stream {
   }
   bowls() { // the water in a toilet turns, a little at a time, until somebody flushes
     const g = this.g, O = g.R.O, W = this.W ||= new Map(); for (const [q, b] of W) if (g.w.rooms.get(b.d.id) !== b.d || !q.yel) { g.R.scene.remove(b.m); W.delete(q) }
-    const a = this.on?.aim; if (a?.q?.yel > .03 && !W.has(a.q)) { const d = this.room([a.at[0], a.at[1] + .1, a.at[2]]); if (d) { const m = new THREE.Mesh(this.water(0), g.R.mat); m.userData.rest = a.at; m.scale.setScalar(a.q.wide || 1); g.R.scene.add(m); W.set(a.q, { d, m, at: a.at }) } }
+    const a = this.on?.aim; if (a?.q?.yel > .03 && !W.has(a.q)) { const d = this.room([a.at[0], a.at[1] + .1, a.at[2]]); if (d) { const m = new Mesh(this.water(0), g.R.mat); m.rest = a.at; m.scale.setScalar(a.q.wide || 1); g.R.scene.add(m); W.set(a.q, { d, m, at: a.at }) } }
     for (const [q, b] of W) { q.show = (q.show || 0) + (q.yel - (q.show || 0)) * .03; b.m.geometry = this.water(Math.round(q.show * 14)); b.m.visible = g.w.visible.has(b.d.id); b.m.position.set(b.at[0] - q.mv[0] * (q.back || 0) - O[0], b.d.org[1] + (q.sea || .2735), b.at[2] - q.mv[2] * (q.back || 0) - O[2]) }
   }
   water(k) { const L = this.shades ||= []; if (L[k]) return L[k]; const f = (k / 14) ** .8, g = start(357); g.set(M.CERAMIC, [.12 + f * .34, .16 + f * .19, .15 - f * .12], C).sheet(20, 1, (u, v) => { const t = -u * 6.28319; return [Math.sin(t) * v * .0905, 0, Math.cos(t) * v * .0905] }); for (let j = 0; j < g.n; j++) { g.nor[j * 4] = g.nor[j * 4 + 2] = 0; g.nor[j * 4 + 1] = 127 } return L[k] = toGeometry(g.finish()) }
@@ -72,7 +72,7 @@ export class Stream {
     this.bowls()
     // drawn: whole near him, in drops further down
     const H = this.herd, N = []; const line = this.L.filter(q => !q.gen).sort((a, b) => b.id - a.id); line.forEach((q, i) => { const b = i ? line[i - 1] : o?.from ? { p: o.from, id: q.id + 1 } : null; let to = b && b.id - q.id === 1 ? b.p : q.p.map((v, k) => v - q.v[k] * .008), w = [0, 1, 2].map(k => to[k] - q.p[k]); if (Math.hypot(...w) > .25) w = q.v.map(v => v * -.008); const broke = cl((q.t - .2) / .16), f = 1 - .45 * broke; if (N.length < 70) N.push([q.p, w.map(v => v * f), (.0034 + .0008 * broke) * (q.thin || 1)]) })
-    N.forEach(([p, w, r], i) => { H.ip.array.set([p[0] - O[0], p[1], p[2] - O[2], r], i * 4); H.ia.array.set([...w, 0], i * 4) }); H.g.instanceCount = N.length; H.mesh.visible = N.length > 0; if (N.length) H.ip.needsUpdate = H.ia.needsUpdate = true
+    N.forEach(([p, w, r], i) => { H.ip.array.set([p[0] - O[0], p[1], p[2] - O[2], r], i * 4); H.ia.array.set([...w, 0], i * 4) }); H.g.instanceCount = N.length; H.mesh.visible = N.length > 0; if (N.length) { H.ip.touch(); H.ia.touch() }
     if (dt) this.fly = this.fly.filter(f => { f[4] -= 9.8 * dt; for (let i = 0; i < 3; i++) f[i] += f[3 + i] * dt; return (f[6] -= dt) > 0 && f[1] > P.p[1] - .5 }); const B = this.drops; B.list.length = 0; for (const f of this.fly) B.list.push([f[0], f[1], f[2], .0017, .0017]); for (const q of this.L) if (q.gen && B.list.length < 88) B.list.push([...q.p, .003, .0045]); if (B.list.length || B.g.instanceCount) B.sync(O)
   }
 }

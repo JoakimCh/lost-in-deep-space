@@ -1,9 +1,11 @@
 // Streams rooms around the player, owns doors, colliders and visibility. There are no levels and no loading screens.
 import { glassMat } from '../render/glass.js'
-import * as THREE from 'three/webgpu'
+import { toGeometry } from '../render/shape.js'
+import { Vec3, Mat4 } from '../lib/maths.js'
+import { Mesh, Group } from '../lib/things.js'
 import { needle } from '../ship/cab.js'
 import { SEED, OPT, CELL, DECK, SM, VOX, hash, flick, Rng, FLAME, secX, secZ } from '../ship/core.js'
-import { Geo, M, rareOf, boxesOf, BLOCK, FINE } from '../ship/geo.js'
+import { Geo, M, boxesOf, BLOCK, FINE } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
@@ -12,10 +14,6 @@ import { P as SHIP, plain, mend, relit, basinParts } from '../ship/sections.js'
 import { levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
-export function toGeometry(g) {
-  const b = new THREE.BufferGeometry(); b.rare = g.rare || rareOf(g); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 4, true)); b.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2))
-  b.setAttribute('color', new THREE.BufferAttribute(g.col, 4, true)); b.setAttribute('mat', new THREE.BufferAttribute(g.mat, 4, true)); b.setIndex(new THREE.BufferAttribute(g.idx, 1)); if (g.ball) b.boundingSphere = new THREE.Sphere(new THREE.Vector3(...g.ball), g.ball[3]); else b.computeBoundingSphere(); return b
-}
 const well = r => r.type === 'ladder' || r.type === 'stairs' // goes on through the decks
 export const secOf = id => id.split(',').slice(0, 3).join()
 const SPREAD = 4.5 // metres along a room over which a lamp's light fades to a third
@@ -24,9 +22,8 @@ export class World {
   constructor(R, save) {
     this.again = new Set()
     this.R = R; this.save = save; this.rooms = new Map(); this.beside = [new Map(), new Map()]; this.close = []; this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
-    this.group = new THREE.Group(); R.scene.add(this.group); R.preDraw = () => { this.cull(R.camera, true); this.herds() }; R.preLamp = cam => { const v = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; const L = this.beam !== false && this.cur ? this.through(cam, this.lampSeen ||= new Map()) : null; for (const d of this.rooms.values()) if (d.mesh.visible && d.mesh.runs) { const q = L ? L.get(d.id) : [-1, -1, 1, 1]; if (q) this.trim(d.mesh, q, v, 'lit'); else (d.mesh.lit ||= []).length = 0 } }; this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
-    { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
-    { const g = new Geo(new Rng(1)); g.solid = false; g.set(M.SCREEN, [1, 1, 1], { ex: 16 }).box(0, 0, 0, .001, .001, .001, 0); const m = this.first = new THREE.Mesh(toGeometry(g.finish()), R.mat); m.frustumCulled = false; m.position.y = -50; R.scene.add(m) } // drawn behind the title screen only, so that the big shader is ready before he meets his first mirror
+    this.group = new Group(); R.scene.add(this.group); R.preDraw = () => { this.cull(R.camera, true); this.herds() }; R.preLamp = cam => { const v = new Mat4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; const L = this.beam !== false && this.cur ? this.through(cam, this.lampSeen ||= new Map()) : null; for (const d of this.rooms.values()) if (d.mesh.visible && d.mesh.runs) { const q = L ? L.get(d.id) : [-1, -1, 1, 1]; if (q) this.trim(d.mesh, q, v, 'lit'); else (d.mesh.lit ||= []).length = 0 } }; this.listeners = []; this.todo = []; this.cold = []; // work spread over frames: door meshes to build, rooms not yet on the graphics chip
+    { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
     const plan = plain(SHIP); try { this.workers = Array.from({ length: Math.min(R.t.low ? 2 : 3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT }, bay: save.start, ship: plan, mended: Object.keys(save.mended) }); w.onmessage = ({ data }) => { if (data.fence) return this.onFence?.(data.fence); if (data.sheet) return this.onSheet?.(data); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
     mend(Object.keys(save.mended)) // after the workers got the plan as it was
   }
@@ -57,15 +54,14 @@ export class World {
     if (!this.workers) { if (this.inline) return; this.inline = true; const o = buildRoom(roomById(id), this.R.t.density, this.live(id), this.R.t.low); this.receive(o); return }
     const w = this.workers.find(w => !w.busy); if (!w) return; w.busy = true; this.pending.set(id, 1); w.postMessage([id, this.R.t.density, this.live(id), this.R.t.low])
   }
-  // At most one heavy thing per frame. Every room is sent to the graphics chip before it can be seen, drawn with nothing in it.
+  // At most one heavy thing per frame. Every room is sent to the graphics chip before it can be seen.
   work() {
-    if (this.warming) { const m = this.warming; this.warming = null; m.geometry.setDrawRange(0, Infinity); m.frustumCulled = true }
-    const here = this.cur && this.rooms.has(this.cur.id), S = this.R.send; if (this.going) { const d = this.going; if (this.rooms.get(d.id) !== d || d.mesh.shown) this.going = null; else if (S.go(here ? undefined : Infinity)) { this.going = null; this.heat = d; return } } // a room on its way to the graphics chip, a piece in every picture
+    const here = this.cur && this.rooms.has(this.cur.id), S = this.R.send; if (this.going) { const d = this.going; if (this.rooms.get(d.id) !== d || d.mesh.shown) this.going = null; else if (S.go(here ? undefined : Infinity)) { this.going = null; return } } // a room on its way to the graphics chip, a piece in every picture
     this.step = (this.step || 0) + 1
     for (let i = here ? 1 : 4; i--;) {
       if (this.finished.length && (!this.todo.length || this.step & 1 || !here)) { let k = 0, b = 99; this.finished.forEach((d, j) => { const w = this.want?.get(d.id) ?? 50; if (w < b) { b = w; k = j } }); const d = this.finished.splice(k, 1)[0]; if (!this.want || this.want.has(d.id) || this.rooms.has(d.id)) this.install(d) }
       else if (this.todo.length) { let k = 0, b = 1e9; this.todo.forEach((o, j) => { const q = Math.hypot(o.p[0] - this.at[0], (o.p[1] - this.at[1]) * 3, o.p[2] - this.at[2]); if (q < b) { b = q; k = j } }); const o = this.todo.splice(k, 1)[0]; if (this.doors.get(o.key) === o) this.doorMesh(o) }
-      else { while (this.cold.length && !this.going) { const d = this.cold.shift(); if (this.rooms.get(d.id) !== d || d.mesh.shown) continue; if (S.on && here) { S.begin(d.mesh.geometry); this.going = d } else this.heat = d; break } break }
+      else { while (this.cold.length && !this.going) { const d = this.cold.shift(); if (this.rooms.get(d.id) !== d || d.mesh.shown) continue; S.begin(d.mesh.geometry); if (S.on && here) this.going = d; else S.go(Infinity); break } break }
     }
   }
   // What a room needs but not at once: one thing in every picture, so that nothing holds up the picture in which the room arrives. Straight away while nothing is loaded around him
@@ -74,13 +70,13 @@ export class World {
   install(d) {
     const old = this.rooms.get(d.id); if (old) { if (!old.stale || (d.live || false) !== this.live(d.id)) return; this.remove(d.id) }
     if (this.again.delete(d.id)) d.stale = true // the power came back while it was being built
-    const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); if (room.type === 'tram') m.userData.rest = [700, 100, 0]; else if (room.type === 'lift') m.userData.rest = [d.org[0], 100, d.org[2]]; else m.userData.fixed = 1; m.boxes = d.geo.boxes || boxesOf(d.geo); m.fine = d.geo.fine || boxesOf(d.geo, FINE); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
+    const room = roomById(d.id), O = this.R.O, m = new Mesh(toGeometry(d.geo), this.R.mat); if (room.type === 'tram') m.rest = [700, 100, 0]; else if (room.type === 'lift') m.rest = [d.org[0], 100, d.org[2]]; else m.fixed = true; m.boxes = d.geo.boxes || boxesOf(d.geo); m.fine = d.geo.fine || boxesOf(d.geo, FINE); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
     const [W, , D] = d.size, x = d.org, pad = .5
     d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad]
     d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0, ...l[8] && { strip: 1 } }))
     const wp = p => [p[0] + x[0], p[1] + x[1], p[2] + x[2]]; for (const u of d.uses) { u.w = wp(u.p); u.room = d } for (const u of d.items) { u.w = wp(u.p); u.room = d; u.key = d.id + ':' + u.n } d.holesW = d.holes.map(wp)
-    for (const t of d.turns) { t.mesh = new THREE.Mesh(toGeometry(t.geo), t.v === 'glass' ? glassMat(this.R) : this.R.mat); if (t.v === 'glass') { t.mesh.layers.set(1); t.mesh.renderOrder = 6; const u = t.mesh.geometry.attributes.uv.array; for (let i = 0; i < u.length; i += 2) u[i] *= .66 /* from 2 up it would mean dirt */ } t.geo = null; t.mesh.position.set(d.org[0] + t.p[0] - O[0], d.org[1] + t.p[1], d.org[2] + t.p[2] - O[2]); t.mesh.visible = false; this.group.add(t.mesh) }
-    if (d.wet) { d.water = new THREE.Mesh(toGeometry(d.skin), this.R.mat); d.water.userData.fixed = 1; d.skin = null; this.group.add(d.water); this.float(d) }
+    for (const t of d.turns) { t.mesh = new Mesh(toGeometry(t.geo), t.v === 'glass' ? glassMat(this.R) : this.R.mat); if (t.v === 'glass') { t.mesh.shadowless = true; t.mesh.renderOrder = 6; const u = t.mesh.geometry.attributes.uv.array; for (let i = 0; i < u.length; i += 2) u[i] *= .66 /* from 2 up it would mean dirt */ } t.geo = null; t.mesh.position.set(d.org[0] + t.p[0] - O[0], d.org[1] + t.p[1], d.org[2] + t.p[2] - O[2]); t.mesh.visible = false; this.group.add(t.mesh) }
+    if (d.wet) { d.water = new Mesh(toGeometry(d.skin), this.R.mat); d.water.fixed = true; d.skin = null; this.group.add(d.water); this.float(d) }
     this.rooms.set(d.id, d); this.R.light.writeRoom(d, !this.visible.size || this.visible.has(d.id)); for (const k of [...doorsOf(room), ...panesOf(room)]) this.addDoor(k); this.walls(d); for (const f of this.listeners) f('load', d)
   }
   remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); this.R.send.drop(d.mesh.geometry); for (const t of d.turns) { this.group.remove(t.mesh); t.mesh.geometry.dispose() } if (d.water) { this.group.remove(d.water); d.water.geometry.dispose() } this.rooms.delete(id); for (const k of [...doorsOf(d.room), ...panesOf(d.room)]) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
@@ -101,7 +97,7 @@ export class World {
     this.doors.set(k.key, o); this.stamp(o)
   }
   doorMesh(o) {
-    o.mesh = new THREE.Mesh(toGeometry(o.geo && o.geo.sig === o.sig ? o.geo : doorGeo(o, this.R.t.low)), this.R.mat); o.mesh.userData.rest = o.tram ? [710, 100, 4] : [...o.p]; o.geo = null; if (o.ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
+    o.mesh = new Mesh(toGeometry(o.geo && o.geo.sig === o.sig ? o.geo : doorGeo(o, this.R.t.low)), this.R.mat); o.mesh.rest = o.tram ? [710, 100, 4] : [...o.p]; o.geo = null; if (o.ax === 'x') o.mesh.rotation.y = Math.PI / 2; this.group.add(o.mesh); this.place(o)
   }
   sig(o) { return o.sides.map(s => this.depth(s) > .03 ? 1 : 0).join('') }
   lamps(o) { const s = this.sig(o); if (s === o.sig || !o.mesh) return; o.sig = s; o.mesh.geometry.dispose(); o.mesh.geometry = toGeometry(doorGeo(o, this.R.t.low)) }
@@ -125,7 +121,6 @@ export class World {
   update(p, dt, cam) { // p absolute feet position
     const R = this.R, room = this.roomAtPos(p[0], p[1], p[2]) || this.cur; if (room) this.cur = room
     if (R.O[0] === undefined || Math.abs(p[0] - R.O[0]) > 300 || Math.abs(p[2] - R.O[2]) > 300) this.reorigin(p)
-    if (this.first && R.frame > 4) { R.scene.remove(this.first); this.first.geometry.dispose(); this.first = null }
     this.inline = false; this.at = p; this.work(); this.chore()
     const fresh = R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values()); if (fresh) for (const o of this.doors.values()) if (o.leaf && fresh.some(b => [0, 1, 2].every(a => o.p[a] > b[a] * VOX - 3 && o.p[a] < b[a + 3] * VOX + 3))) this.stamp(o)
     for (const o of this.doors.values()) if (o.kind === 'fan') this.spin(o, dt, p)
@@ -141,12 +136,12 @@ export class World {
     if (this.lv.size) { for (const [sec, v] of this.lv) { const t = this.settled(sec), n = v + Math.sign(t - v) * Math.min(Math.abs(t - v), dt * .035); n === t ? this.lv.delete(sec) : this.lv.set(sec, n) } for (const d of this.rooms.values()) if (d.water) this.float(d); for (const o of this.doors.values()) if (o.lock) this.lamps(o) }
     this.cull(cam); this.collectLamps(p)
   }
-  reorigin(p) { const R = this.R, N = [Math.round(p[0] / SM) * SM, 0, Math.round(p[2] / SM) * SM], d = [N[0] - R.O[0], 0, N[2] - R.O[2]]; R.O = N; for (const r of this.rooms.values()) { r.mesh.position.set(r.org[0] - N[0], r.org[1], r.org[2] - N[2]); r.mesh.updateMatrix(); for (const t of r.turns) t.mesh.position.set(r.org[0] + t.p[0] - N[0], r.org[1] + t.p[1], r.org[2] + t.p[2] - N[2]); if (r.water) this.float(r) } for (const o of this.doors.values()) if (o.mesh) this.place(o); for (const f of this.listeners) f('origin', d) }
+  reorigin(p) { const R = this.R, N = [Math.round(p[0] / SM) * SM, 0, Math.round(p[2] / SM) * SM], d = [N[0] - R.O[0], 0, N[2] - R.O[2]]; R.O = N; for (const r of this.rooms.values()) { r.mesh.position.set(r.org[0] - N[0], r.org[1], r.org[2] - N[2]); for (const t of r.turns) t.mesh.position.set(r.org[0] + t.p[0] - N[0], r.org[1] + t.p[1], r.org[2] + t.p[2] - N[2]); if (r.water) this.float(r) } for (const o of this.doors.values()) if (o.mesh) this.place(o); for (const f of this.listeners) f('origin', d) }
   // Portal visibility: walk through open doorways, shrinking a screen rectangle at each one.
   // Which rooms can be seen from here, and in which part of the picture each of them: [left, bottom, right, top]. Asked for his eyes, and for his lamp, which shines through doorways too
   through(cam, seen, stop, near = .6) {
     seen.clear(); const see = (id, b) => { const q = seen.get(id); if (!q) seen.set(id, [...b]); else { q[0] = Math.min(q[0], b[0]); q[1] = Math.min(q[1], b[1]); q[2] = Math.max(q[2], b[2]); q[3] = Math.max(q[3], b[3]) } }, ALL = [-1, -1, 1, 1]
-    const O = this.R.O, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, cp = cam.position
+    const O = this.R.O, vp = new Mat4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, cp = cam.position
     const project = o => { // screen bounds of a doorway
       const a = o.w / 2 + .05, x0 = o.p[0] - O[0], y0 = o.p[1] - O[1], z0 = o.p[2] - O[2], d = o.ax === 'x' ? Math.abs(cp.x - x0) : Math.abs(cp.z - z0); if (d < near && Math.abs(o.ax === 'x' ? cp.z - z0 : cp.x - x0) < a + .1) return [-1, -1, 1, 1] // only when he stands in it: beside it, against the wall, he sees nothing through it
       const Q = this.corn ||= new Float64Array(24), b = [9, 9, -9, -9], put = (x, y, w) => { b[0] = Math.min(b[0], x / w); b[1] = Math.min(b[1], y / w); b[2] = Math.max(b[2], x / w); b[3] = Math.max(b[3], y / w) }, N = .05; let front = false
@@ -163,12 +158,12 @@ export class World {
   }
   // Called twice: early, for everybody who asks what is visible, and again just before drawing (R.preDraw), when the camera is where it will be.
   cull(cam, draw) {
-    const vis = this.visible; vis.clear(); if (!this.cur) return; cam.updateMatrixWorld(); const O = this.R.O, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements
+    const vis = this.visible; vis.clear(); if (!this.cur) return; cam.updateMatrixWorld(); const O = this.R.O, vp = new Mat4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements
     let stops = 0; const stop = (o, n, from) => { // nothing is loaded past this opening yet: a dark board just inside it, for the haze to lie on
       if (!o) { const m = this.boards[stops++]; if (!m) return; const up = n.cy > from.cy; m.position.set((n.cx + .5) * CELL - O[0], (up ? n.cy : from.cy) * DECK + (up ? .12 : -.12), (n.cz + .5) * CELL - O[2]); m.rotation.set(Math.PI / 2, 0, 0); m.scale.set(2, 2, 1); m.visible = true; return }
       const c = n.id === o.ra?.id ? o.a : o.b, x = o.ax === 'x', s = Math.sign(x ? (c[0] + .5) * CELL - o.p[0] : (c[2] + .5) * CELL - o.p[2]) * .2, m = this.boards[stops++]; if (!m) return; m.position.set(o.p[0] - O[0] + (x ? s : 0), o.p[1] - O[1] + o.h / 2, o.p[2] - O[2] + (x ? 0 : s)); m.rotation.set(0, x ? Math.PI / 2 : 0, 0); m.scale.set(o.w + 2, o.h + 1, 1) /* wide enough to be looked at along the wall: past its edge there is nothing at all */; m.visible = true }
     const seen = this.through(cam, this.seen ||= new Map(), stop, .3); for (const id of seen.keys()) vis.add(id); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
-    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.mesh.visible && !d.mesh.shown) this.R.send.finish(d.mesh.geometry); if (d.mesh.visible && draw) this.trim(d.mesh, seen.get(d.id), vp); if (d.mesh === this.warming) { if (d.mesh.visible) d.mesh.geometry.setDrawRange(0, Infinity); else { d.mesh.visible = true; d.mesh.runs = d.mesh.lit = null; continue } } for (const t of d.turns) if ((t.mesh.visible = d.mesh.visible) && t.v !== 'glass') t.mesh.rotation[t.ax] = t.v === 'deck' ? needle(this.deck ?? d.room.cy) : t.v === 'swing' ? Math.sin(this.R.time * 3.1416 + t.p[0] * 3) * .13 : this.R.time * .11 * t.v % 6.2832; if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
+    let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.mesh.visible && !d.mesh.shown) this.R.send.finish(d.mesh.geometry); if (d.mesh.visible && draw) this.trim(d.mesh, seen.get(d.id), vp); for (const t of d.turns) if ((t.mesh.visible = d.mesh.visible) && t.v !== 'glass') t.mesh.rotation[t.ax] = t.v === 'deck' ? needle(this.deck ?? d.room.cy) : t.v === 'swing' ? Math.sin(this.R.time * 3.1416 + t.p[0] * 3) * .13 : this.R.time * .11 * t.v % 6.2832; if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris;
     for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = (vis.has(o.ra?.id) || vis.has(o.rb?.id)) && (!draw || this.glimpsed(o, cam))
   }
   glimpsed(o, cam) { // a door leaf in a room in view, but is it in the part of it he sees? A ball round it, with 40 cm to spare for the shadow it throws in the light of his lamp
@@ -185,7 +180,7 @@ export class World {
     let c = 0; const add = (s, l) => { const q = R[c - 1]; if (c && s - q.start - q.count <= gap) q.count = s + l - q.start; else { const q = R[c] ||= {}; q.start = s; q.count = l; c++ } }
     for (let b = 0, i = 0; b < B.length; b += 6, i++) { const q = inside(B, b); if (q === 2) add(i * n, n); else if (q) for (let j = i * K, l = Math.min(j + K, F.length / 6); j < l; j++) if (inside(F, j * 6)) add(j * f, f) } // blocks of 256 triangles, and where the edge of the picture runs through one, its pieces of 32
     while (c > 24) { let k = 1, b = 1e9; for (let i = 1; i < c; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.push(...R.splice(k, 1)); c-- }
-    const put = (O, i, s, e) => { const q = O[i] ||= { start: 0, count: 0, materialIndex: 0, more: null }; q.start = s; q.count = e - s }, O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) put(O, i, R[i].start, Math.min(R[i].start + R[i].count, I))
+    const put = (O, i, s, e) => { const q = O[i] ||= { start: 0, count: 0 }; q.start = s; q.count = e - s }, O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) put(O, i, R[i].start, Math.min(R[i].start + R[i].count, I))
     if (key === 'runs' && m.geometry.rare) { const X = m.rare ||= []; let k = 0; for (const q of m.geometry.rare) for (const o of O) { const a = Math.max(q.start, o.start), b = Math.min(q.start + q.count, o.start + o.count); if (b > a) { put(X, k, a, b); X[k++].hole = q.hole } } X.length = k } // the few surfaces that are drawn once more in full, as far as they are in view
   }
   // Rooms in view that reach past the light grid: how bright they are at the near and the far end of that piece, from their own lamps. What a lamp gives fades along the room, and a little less than a third comes back from the walls each time

@@ -1,17 +1,17 @@
 // The glass in the windows between a corridor and a room. A window has two panes, left and right of the post, and each is whole (0), cracked (1), broken with teeth left in the frame (2) or knocked
 // clean (3). How it was found follows from its place and from the state of the two rooms; what he did to it is in save.glass[key][half] = [state, x, y, wiped, wiped ...]. Everything here is
 // measured in the frame of the window: x along the wall, y up from the deck, z through it.
-import * as THREE from 'three/webgpu'
+import { Mesh } from '../lib/things.js'
 import { glassMat } from '../render/glass.js'
 import { Rng, hash, hashf } from '../ship/core.js'
 import { conditionOf, wetRoom } from '../ship/plan.js'
 import { panesOf } from '../ship/layout.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 const Y0 = .95, Y1 = 2.25, X0 = .018, X1 = 1.21, WALL = { kept: 0, worn: 1, green: 2, foul: 3 }, clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const FILM = [[.02, .1], [.15, .45], [.35, .7], [.55, .95]], CRACK = [0, .07, .12, .2], GONE = [0, .06, .12, .26] // by condition: how dirty, how often cracked, how often gone
 const deep = r => r?.type === 'corridor' ? r.main ? .42 : .6 : .2
 
-class Mesh {
+class Sheet {
   constructor() { this.p = []; this.n = []; this.u = []; this.i = [] }
   poly(P, n, U) { const k = this.p.length / 3; P.forEach((p, j) => { this.p.push(...p); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); this.u.push(...U[j]) }); for (let j = 2; j < P.length; j++) this.i.push(k, k + j - 1, k + j) }
   line(a, b, w, k, f, n) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, x = -dy / l * w / 2, y = dx / l * w / 2; this.poly([f([a[0] - x, a[1] - y]), f([b[0] - x, b[1] - y]), f([b[0] + x, b[1] + y]), f([a[0] + x, a[1] + y])], n, Array(4).fill([0, 2 + k])) } // a broken edge, or a crack: light catches in it
@@ -30,7 +30,7 @@ export class Panes {
   set(o, h, v) { const S = this.g.save.glass ||= {}; (S[o.key] ||= [0, 0])[h] = v; const k = Object.keys(S); if (k.length > 200) delete S[k[0]]; this.apply(o); this.draw(o) }
   load(d) { for (const k of panesOf(d.room)) { const o = this.w.doors.get(k.key); if (!o) continue; this.apply(o); if (!o.mesh) this.w.soon(d, () => { if (this.w.doors.get(o.key) === o && !o.mesh) this.draw(o) }) } }
   apply(o) { // what is gone stops nothing: not a shot, not a sound
-    for (const h of [0, 1]) this.solid(o, h, this.of(o, h)[0] < 2); o.out = this.of(o, 0)[0] > 1 || this.of(o, 1)[0] > 1; if (o.out) for (const r of [o.ra, o.rb]) { const d = r && this.w.rooms.get(r.id); for (const q of d?.panes || []) if (q.key === o.key && q.blind) { const ix = d.mesh.geometry.index; ix.array.fill(0, ...q.blind); ix.needsUpdate = true; q.blind = null } } /* the blind came down with it */ if (!o.ra || !o.rb) return
+    for (const h of [0, 1]) this.solid(o, h, this.of(o, h)[0] < 2); o.out = this.of(o, 0)[0] > 1 || this.of(o, 1)[0] > 1; if (o.out) for (const r of [o.ra, o.rb]) { const d = r && this.w.rooms.get(r.id); for (const q of d?.panes || []) if (q.key === o.key && q.blind) { const ix = d.mesh.geometry.index; ix.array.fill(0, ...q.blind); ix.touch(); q.blind = null } } /* the blind came down with it */ if (!o.ra || !o.rb) return
     for (const [a, b] of [[o.ra, o.rb], [o.rb, o.ra]]) { const L = this.w.gaps.get(a.id) || []; if (o.out && !L.includes(b)) this.w.gaps.set(a.id, [...L, b]) }
   }
   solid(o, h, on) { // the boxes that stand for the glass, one in each of the two rooms
@@ -40,9 +40,9 @@ export class Panes {
   from(o, q) { return o.ax === 'x' ? [o.p[0] + q[2], o.p[1] + q[1], o.p[2] - q[0]] : [o.p[0] + q[0], o.p[1] + q[1], o.p[2] + q[2]] }
   // ---- its shape
   draw(o) {
-    const G = new Mesh(), c = this.worst(o), s = hash(...o.key.match(/-?\d+/g).map(Number), 388), film = FILM[c][0] + hashf(s, 1) * (FILM[c][1] - FILM[c][0]), low = this.R.t.low; for (const h of [0, 1]) this.half(G, o, h, film, c === 2 || c === 3 && hashf(s, 2) < .4 ? 4 : 2, low, new Rng(hash(s, h + 5)))
+    const G = new Sheet(), c = this.worst(o), s = hash(...o.key.match(/-?\d+/g).map(Number), 388), film = FILM[c][0] + hashf(s, 1) * (FILM[c][1] - FILM[c][0]), low = this.R.t.low; for (const h of [0, 1]) this.half(G, o, h, film, c === 2 || c === 3 && hashf(s, 2) < .4 ? 4 : 2, low, new Rng(hash(s, h + 5)))
     if (o.mesh && !G.i.length) { o.mesh.geometry.dispose(); o.mesh.removeFromParent(); o.mesh = undefined } /* both halves knocked clean: nothing left to draw. A shape without corners stopped every picture (builds 266 to 291) */ if (!G.i.length) return; if (o.mesh) { o.mesh.geometry.dispose(); o.mesh.geometry = G.done(); return }
-    const m = o.mesh = new THREE.Mesh(G.done(), glassMat(this.R)); m.layers.set(1); m.renderOrder = 6; m.visible = false; if (o.ax === 'x') m.rotation.y = Math.PI / 2; this.w.group.add(m); this.w.place(o)
+    const m = o.mesh = new Mesh(G.done(), glassMat(this.R)); m.shadowless = true; m.renderOrder = 6; m.visible = false; if (o.ax === 'x') m.rotation.y = Math.PI / 2; this.w.group.add(m); this.w.place(o)
   }
   half(G, o, h, film, tint, low, r) {
     const [st, cx, cy, ...W] = this.of(o, h), a = h ? X0 : -X1, b = h ? X1 : -X0, N = [0, 0, 1], F = p => [p[0], p[1], 0], w = low > 1 ? .007 : low ? .0036 : .0022

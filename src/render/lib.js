@@ -1,9 +1,9 @@
 // WGSL shared by the material shader and the compute passes. All per-frame state lives in one list of 256 vec4, a uniform buffer: gl(i) reads it.
-// It used to be a float texture, and reading that cost every pixel more than any single light. GL_DRAW is for Three materials (see `state` in renderer.js), GL_COMPUTE for our own passes.
+// It used to be a float texture, and reading that cost every pixel more than any single light. GL_DRAW is for whatever is drawn (GB is given to it, see `stage` in renderer.js), GL_COMPUTE for the compute passes. What stands where: numbers.js
 export const G_SIZE = 296, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 20
 // The light grid ends 24 m from him. Beyond it every room in view brings a light of its own, worked out from its lamps (World.beyond): slots 256 up, four to a room (light at one end, box, box, light at the other end), how many in gl(21).w
 export const BEYOND = p => /* wgsl */`{ let az = abs(${p}.z + gl(19).z); if (az > 96.2 && az < 337.) { sky = vec3f(0.); let nb = i32(gl(21).w); for (var i = 0; i < nb; i++) { let k = 256 + i * 4; let a = gl(k + 1); let b = gl(k + 2); if (all(${p} > a.xyz) && all(${p} < b.xyz)) { let u = (${p} - a.xyz) / (b.xyz - a.xyz); sky = mix(gl(k).rgb, gl(k + 3).rgb, select(u.x, u.z, a.w > .5)); break; } } } }`
-export const GL_DRAW = 'fn gl(i: i32) -> vec4f { return GB.value[i]; }', GL_COMPUTE = `@group(0) @binding(0) var<uniform> GB: array<vec4f, ${G_SIZE}>; fn gl(i: i32) -> vec4f { return GB[i]; }\n`
+export const NUMBERS = `uniform array<vec4f, ${G_SIZE}>`, GL_DRAW = 'fn gl(i: i32) -> vec4f { return GB[i]; }', GL_COMPUTE = `@group(0) @binding(0) var<uniform> GB: array<vec4f, ${G_SIZE}>; fn gl(i: i32) -> vec4f { return GB[i]; }\n`
 export const LIB = /* wgsl */`
 const WIN = vec3f(48.0, 12.0, 48.0);
 fn crtHash(a: f32, b: f32, c: f32) -> f32 { return fract(sin(dot(vec3f(a, b, c), vec3f(12.9898, 78.233, 37.719))) * 43758.547); }
@@ -60,8 +60,8 @@ fn voxShadow(vox: texture_3d<f32>, S: sampler, a: vec3f, b: vec3f, steps: f32, j
 }
 `
 // Where things grow, rust and are wet, in patches of 6 and 22 m: read in the corners of each surface, not in every pixel (that cost a phone 9 of 38 ms). uber() turns it into amounts Mirrors field() in core.js
-export const FIELD = /* wgsl */`fn field(N: texture_3d<f32>, S: sampler, p: vec3f) -> vec3f {
-  return textureSampleLevel(N, S, p / vec3f(22., 9., 22.) / 32., 0.).xyz * .62 + textureSampleLevel(N, S, p / vec3f(6., 5., 6.) / 32., 0.).xyz * .38;
+export const FIELD = /* wgsl */`fn field(p: vec3f) -> vec3f {
+  return textureSampleLevel(N3, Vs, p / vec3f(22., 9., 22.) / 32., 0.).xyz * .62 + textureSampleLevel(N3, Vs, p / vec3f(6., 5., 6.) / 32., 0.).xyz * .38;
 }`
 export const SIGHTS = /* wgsl */`
 // A tank he has shot at (game/shards.js), two slots each from 288: the middle and the height of the water, how much it sloshes | the clock of the fish, 1 if in use.
@@ -179,7 +179,7 @@ fn burrow(N3: texture_3d<f32>, Vs: sampler, s0: texture_3d<f32>, s1: texture_3d<
   return o;
 }
 `
-export const HOLE = /* wgsl */`fn hole(state0: vec4f, N3: texture_3d<f32>, Vs: sampler, sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
+export const HOLE = /* wgsl */`fn hole(wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, mat: vec4f, frag: vec4f, dirt: f32) -> vec4f {
   let g0 = gl(0); let cam = g0.xyz; let time = g0.w; let g7 = gl(7); let V = normalize(cam - wp); let N = normalize(nrm); let filth = abs(dirt) * 1.984;
   let e = i32(mat.w * 255. + .5); let no = e > 11; let k = select(e, e - 4, no); let s = select(1., -1., (k & 1) == 1); var Lo: vec3f; // 8 and 9 a robot's hatch, 10 and 11 a rat's, 12 more a hatch without power
   if (k < 10) { Lo = cubby(N3, Vs, sh0, sh1, sh2, uv, wp, ap, N, V, s, select(gl(20).z, 0., no), filth); } else { Lo = burrow(N3, Vs, sh0, sh1, sh2, uv, wp, ap, N, V, s, time); }
@@ -190,9 +190,7 @@ ${HAZE}
 // makes every pixel on board more than twice as slow, so only the triangles that need them get them: isRare() in ship/geo.js decides which.
 // bare: for old devices (`surf: simple` in gfx.js). Grime, rust, moss and puddles stay; the thin films and streaks on top of them, the relief of moss and rust, and the shine that lamps give, go. A fifth of the time of a picture on an old tablet, and hardly to be seen there
 export const uber = (full, water = full, bare = false) => /* wgsl */`
-fn uber(state0: vec4f, A: texture_2d_array<f32>, As: sampler, B: texture_2d_array<f32>, C: texture_2d_array<f32>, N3: texture_3d<f32>, Vs: sampler, vox: texture_3d<f32>, shade: texture_3d<f32>,
-  sh0: texture_3d<f32>, sh1: texture_3d<f32>, sh2: texture_3d<f32>, fog: texture_3d<f32>, Fs: sampler, shad: texture_2d<f32>, atlas: texture_2d<f32>, Ats: sampler,
-  wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32, fld: vec3f) -> vec4f {
+fn uber(wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32, fld: vec3f) -> vec4f {
   let col = vec4f(col0.rgb * 4., col0.a); let ch = h4(col); let mh = h4(mat); let g0 = gl(0); let cam = g0.xyz; let time = g0.w; let g6 = gl(6); let q = g6.w; let g7 = gl(7); let power = gl(20).z;
   let id = i32(mat.x * 255. + .5); let ex = mat.w * 255.; let V0 = cam - wp; let dist = length(V0); let V = V0 / dist; var N0 = select(V, nrm * inverseSqrt(max(dot(nrm, nrm), 1e-12)), dot(nrm, nrm) > 1e-5); /* a flattened spot in a mesh has no direction, and would shine white */
   let px = dpdx(wp); let py = dpdy(wp); let ux = dpdx(uv); let uy = dpdy(uv);

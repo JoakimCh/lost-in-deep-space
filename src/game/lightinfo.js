@@ -1,8 +1,8 @@
 // Test panel, Show lights: an outline round every light with why it is on or off, the light budget, and the latest changes with their reasons.
 // It only reads what World.collectLamps, Renderer.inView and Shade decided for the picture just drawn. Nothing here changes a light.
-import * as THREE from 'three'
+import { Vec3 } from '../lib/maths.js'
 import { shipName } from './dev.js'
-const COL = { on: '#7dff8a', in: '#ffe14d', out: '#ff9d3c', wait: '#ff5a5a', far: '#6cb6ff', off: '#9a9a9a', hid: '#c88cff' }, V = new THREE.Vector3(), H = 60, pct = v => Math.round(v * 100) + '%'
+const COL = { on: '#7dff8a', in: '#ffe14d', out: '#ff9d3c', wait: '#ff5a5a', far: '#6cb6ff', off: '#9a9a9a', hid: '#c88cff' }, V = new Vec3(), H = 60, pct = v => Math.round(v * 100) + '%'
 // Exactly where he is and looks, and which doors near him are not as the ship had them: enough to stand in the same picture again. Two lines on screen, one when copied
 export const spotOf = g => { const P = g.pl.p, n = v => v.toFixed(2), D = [...g.w.doors.values()].filter(o => o.leaf && Math.round(o.t) !== Math.round(o.std) && Math.hypot(o.p[0] - P[0], o.p[2] - P[2]) < 25).map(o => `${o.key}=${o.t > .5 ? 1 : 0}`); return [`HERE ${n(P[0])} ${n(P[1])} ${n(P[2])} look ${n(g.pl.yaw % 6.28319)} ${n(g.pl.pitch)} room ${g.w.cur?.id}`, `ship ${shipName()} ${g.R.gfx}${D.length ? ` doors ${D.join(' ')}` : ''}`] }
 export function toSpot(g, s) { // true if s was such a line

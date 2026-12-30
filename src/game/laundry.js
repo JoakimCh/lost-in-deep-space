@@ -1,8 +1,8 @@
 // The washing machines (use 'washer' in ship/washer.js: glass = middle of the door's glass, door = its part, note = out of order). They wash and dry what he has on, which means that he stands there without it.
 // Needs current and water, makes a noise others can hear, and he cannot leave it. Nothing is saved: walk away, or open the door, and he has his clothes back as they are, wet.
-import * as THREE from 'three/webgpu'
+import { Mesh } from '../lib/things.js'
 import { M } from '../ship/geo.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 const LONG = 48, SPIN = 34, C = { rust: 0, grow: 0, ex: 2 }
 export class Laundry {
@@ -36,6 +36,6 @@ export class Laundry {
       if ((this.snd -= dt) < 0) { this.snd = spin ? .5 : .85; if (spin) { A.tone(o.at, .1 + .12 * up, .75, 60 + 70 * up, 62 + 72 * up, 'triangle', .4, .15); A.noise(o.at, .06 + .08 * up, .8, 500 + 500 * up, .8, 'bandpass', .4, .2) } else { A.noise(o.at, .13, .5, 420 + Math.random() * 160, 1, 'lowpass', .4, .08, 260); A.tone(o.at, .09, .16, 78, 58, 'sine', .4, .01) } }
       if ((this.far -= dt) < 0) { this.far = 4; g.brood.hear(o.at, spin ? 11 : 7) }
     } else if (was < LONG) { A.clunk(o.at); A.noise(o.at, .1, 1.2, 300, 1, 'lowpass', .4, .1, 140); g.ui.say('It winds down and is quiet. So is everything else.', 5) }
-    this.m ||= (() => { const m = new THREE.Mesh(this.drum(), g.R.mat); g.R.scene.add(m); return m })(); const m = this.m; m.userData.rest = o.at; m.visible = g.w.visible.has(o.d.id) && o.t > .7 && !g.parts.open(o.d, o.u.door); m.position.set(o.at[0] - O[0], o.at[1], o.at[2] - O[2]); m.rotation.order = 'YXZ'; m.rotation.set(0, Math.atan2(o.u.ahead[0] - o.u.glass[0], o.u.ahead[2] - o.u.glass[2]), o.a || 0)
+    this.m ||= (() => { const m = new Mesh(this.drum(), g.R.mat); g.R.scene.add(m); return m })(); const m = this.m; m.rest = o.at; m.visible = g.w.visible.has(o.d.id) && o.t > .7 && !g.parts.open(o.d, o.u.door); m.position.set(o.at[0] - O[0], o.at[1], o.at[2] - O[2]); m.rotation.order = 'YXZ'; m.rotation.set(0, Math.atan2(o.u.ahead[0] - o.u.glass[0], o.u.ahead[2] - o.u.glass[2]), o.a || 0)
   }
 }

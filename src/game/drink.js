@@ -53,7 +53,7 @@ export class Drink {
   }
   watch(dt) { const q = this.ghost, P = this.g.pl; if (!q) return; q.t += dt; const x = q.p[0] - P.p[0], z = q.p[2] - P.p[2], l = Math.hypot(x, z), c = (-Math.sin(P.yaw) * x - Math.cos(P.yaw) * z) / l; if (c < .5 && q.t > .5 || l < 5.5 || q.t > 14) { this.ghost = null; if (l < 5.5 && !this.g.save.felt.unreal) { this.g.save.felt.unreal = 1; this.g.ui.say('You blink. There is a pipe, and a coat, and nobody in it.', 6) } } }
   look(cam) {
-    const H = this.herd, q = this.ghost, g = this.g, a = g.paused ? 0 : this.shake; if (H) { H.g.instanceCount = q ? 1 : 0; H.mesh.visible = !!q; if (q) { const O = g.R.O; H.ip.array.set([q.p[0] - O[0], q.p[1] + .005, q.p[2] - O[2], q.yaw], 0); H.ia.array.set([1, 0, Math.sin(q.t * .7) * .25 + 4 * Math.round(.12 * 16), 0], 0); H.ip.needsUpdate = H.ia.needsUpdate = true } }
+    const H = this.herd, q = this.ghost, g = this.g, a = g.paused ? 0 : this.shake; if (H) { H.g.instanceCount = q ? 1 : 0; H.mesh.visible = !!q; if (q) { const O = g.R.O; H.ip.array.set([q.p[0] - O[0], q.p[1] + .005, q.p[2] - O[2], q.yaw], 0); H.ia.array.set([1, 0, Math.sin(q.t * .7) * .25 + 4 * Math.round(.12 * 16), 0], 0); H.ip.touch(); H.ia.touch() } }
     if (a > .02) { const t = g.t; cam.rotation.x += (Math.sin(t * 57) * .6 + Math.sin(t * 41 + 1)) * .0014 * a; cam.rotation.y += (Math.sin(t * 49 + 2) * .7 + Math.sin(t * 63)) * .0014 * a; cam.updateMatrixWorld() }
   }
   get state() { const q = this.g.save.dr; if (!q) return []; return this.on ? [this.has('seds') ? 'Sedated. The shaking is held off' : q.t > 48 && q.bad > .55 ? 'Delirious, and burning' : q.t > 13 ? 'In withdrawal, badly' : 'Shaking. You need a drink, or sedatives'] : q.d > HOOK ? ['You need a drink every day. Less each time is the way out'] : [] }

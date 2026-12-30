@@ -14,7 +14,7 @@ function bootText(u, days) {
 }
 export class Boots {
   constructor(game) { this.g = game; game.w.listeners.push((e, d) => { if (e === 'load') for (const n of game.save.booted?.[d.id] || []) if (d.uses[n]?.dark) this.on(d, d.uses[n]) }) }
-  on(d, u) { u.dark = 0; game: { const F = d.frag; if (!F) break game; const W = 11, c = q => [0, 1, 2].map(i => (F[q + 5 + i] + F[q + 8 + i]) / 2 + d.org[i]); let best = -1, m = .7; for (let q = 0; q < F.length; q += W) if (F[q] === M.SCREEN && !d.gone?.has(q)) { const s = Math.hypot(...c(q).map((v, i) => v - u.w[i])); if (s < m) { m = s; best = q } } if (best < 0) break game; const [g, , n0] = this.g.parts.meshOf(d, best), a = g.attributes.mat; for (let n = F[best + 3] - n0; n < F[best + 4] - n0; n++) a.array[n * 4 + 3] = u.pic || 1; a.needsUpdate = true } }
+  on(d, u) { u.dark = 0; game: { const F = d.frag; if (!F) break game; const W = 11, c = q => [0, 1, 2].map(i => (F[q + 5 + i] + F[q + 8 + i]) / 2 + d.org[i]); let best = -1, m = .7; for (let q = 0; q < F.length; q += W) if (F[q] === M.SCREEN && !d.gone?.has(q)) { const s = Math.hypot(...c(q).map((v, i) => v - u.w[i])); if (s < m) { m = s; best = q } } if (best < 0) break game; const [g, , n0] = this.g.parts.meshOf(d, best), a = g.attributes.mat; for (let n = F[best + 3] - n0; n < F[best + 4] - n0; n++) a.array[n * 4 + 3] = u.pic || 1; a.touch() } }
   start(u) {
     const g = this.g, s = g.save, A = g.audio; if (s.ship.power < 5) return g.ui.say('You press the key. The ring main has nothing to give it.'); u.stuck = hash(u.sid | 0, 312) % 6 === 0 && !u.tried; u.tried = 1
     const { L, bad } = bootText(u, Math.floor(s.hours / 24)); A.clunk(u.w); A.tone(u.w, .05, 2.6, 90, 420, 'sawtooth', .3, .8); setTimeout(() => A.beep(880), 500); g.freeze()

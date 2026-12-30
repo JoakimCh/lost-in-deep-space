@@ -9,7 +9,7 @@ const compare = async (name, without) => {
   const L = [[], []]; for (let i = 0; i < 8; i++) for (const k of i % 2 ? [1, 0] : [0, 1]) { without(k); await run(1); L[k].push(await flat()) }
   without(0); out.push(`${name}: with ${mid(L[0])}, without ${mid(L[1])}, costs ${mid(L[0].map((v, i) => v - L[1][i]))} ms`)
 }
-const hide = meshes => { const was = meshes.map(m => m.layers.mask); return off => meshes.forEach((m, i) => m.layers.mask = off ? 0 : was[i]) }
+const hide = meshes => { const was = meshes.map(m => m.geometry.count); return off => meshes.forEach((m, i) => m.geometry.count = off ? 0 : was[i]) }
 const face = (at, c) => { // stand there and look at c
   P.p = [at[0], D.org[1] + .01, at[2]]; P.v = [0, 0, 0]; const x = c[0] - at[0], y = c[1] - D.org[1] - 1.65, z = c[2] - at[2]; P.yaw = Math.atan2(-x, -z); P.pitch = Math.atan2(y, Math.hypot(x, z))
 }
@@ -48,7 +48,7 @@ const TESTS = {
       for (const q in kinds) {
         const name = q > 9 && q < 12 ? 'rat hole' : 'robot hatch'; if (did.has(name)) continue; did.add(name)
         const v = kinds[q], n = [A.normal.array[v * 4] / 127, 0, A.normal.array[v * 4 + 2] / 127], p = [0, 1, 2].map(i => A.position.array[v * 3 + i] + D.org[i]), spots = []; for (let i = 0; i < M.length; i += 4) if (M[i] === CERAMIC && M[i + 3] > 7) spots.push([i + 3, M[i + 3]])
-        P.crouch = true; for (const far of [1.2, .6]) { face([p[0] + n[0] * far, 0, p[2] + n[2] * far], [p[0], D.org[1] + .25, p[2]]); await run(12); await compare(`${name}, ${far} m off, ${k}`, off => { for (const [i, was] of spots) M[i] = off ? 2 : was; A.mat.needsUpdate = true }) } P.crouch = false
+        P.crouch = true; for (const far of [1.2, .6]) { face([p[0] + n[0] * far, 0, p[2] + n[2] * far], [p[0], D.org[1] + .25, p[2]]); await run(12); await compare(`${name}, ${far} m off, ${k}`, off => { for (const [i, was] of spots) M[i] = off ? 2 : was; A.mat.touch() }) } P.crouch = false
       }
     }
     if (!did.size) out.push('no hatch or hole found')

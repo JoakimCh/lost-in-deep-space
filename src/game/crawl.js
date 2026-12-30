@@ -9,7 +9,7 @@ const THIN = new Set([M.LEAF, M.FUR])
 
 // The nearest drawn triangle along a short line, in the room's own coordinates: [distance, normal towards where the line came from, material]
 export function touch(d, o, r, max, all) { // all: light, liquid and glass count too
-  const g = d.mesh?.geometry; if (!g?.index) return null; const P = g.attributes.position.array, I = g.index.array, T = g.attributes.mat, W = T?.itemSize, B = d.mesh.boxes, F = d.mesh.fine; let best = max, hit = -1
+  const g = d.mesh?.geometry; if (!g?.index) return null; const P = g.attributes.position.array, I = g.index.array, T = g.attributes.mat, W = T?.size, B = d.mesh.boxes, F = d.mesh.fine; let best = max, hit = -1
   const ox = o[0], oy = o[1], oz = o[2], rx = r[0], ry = r[1], rz = r[2]; let lx, ly, lz, hx, hy, hz; const span = () => { const ex = ox + rx * best, ey = oy + ry * best, ez = oz + rz * best; lx = Math.min(ox, ex); hx = Math.max(ox, ex); ly = Math.min(oy, ey); hy = Math.max(oy, ey); lz = Math.min(oz, ez); hz = Math.max(oz, ez) }; span()
   for (let b = 0; b < B.length; b += 6) {
     if (B[b] > hx || B[b + 3] < lx || B[b + 1] > hy || B[b + 4] < ly || B[b + 2] > hz || B[b + 5] < lz) continue

@@ -1,7 +1,7 @@
 // What he has done, in this life and in all of them, and the figures with the nodding heads. Kept beside the lives (death.js), outside the save, so it outlives him.
 // lives(): sum {k: n} of the lives that are over, ways {cause: n}, heads {number: room it was found in}, marks {k: 1}
-import * as THREE from 'three/webgpu'
-import { toGeometry } from './world.js'
+import { Mesh } from '../lib/things.js'
+import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 import { folds } from './ui.js'
 import { lives, keepLives, END, hours } from './death.js'
@@ -35,7 +35,7 @@ export class Record {
   // ---- figures. Which one it is is only decided when the room loads, so he never finds the same one twice
   place(it) {
     const L = this.L = lives(), H = L.heads || {}; if (Object.values(H).includes(it.room.id)) return null; const used = new Set([...this.on.values()].map(o => o.n)); let n = it.s % HEADS, i = 0; while ((H[n] || used.has(n)) && i++ < HEADS) n = (n + 37) % HEADS; if (i > HEADS) return null
-    if (!this.geos.has(n)) this.geos.set(n, [bobbleBody, bobbleHead].map((f, j) => { const g = start(360 + j); f(g, n); return toGeometry(g.finish()) })); const [b, h] = this.geos.get(n), m = new THREE.Mesh(b, this.g.R.mat), head = new THREE.Mesh(h, this.g.R.mat); head.position.y = NECK; m.add(head); m.userData.rest = head.userData.rest = it.w; this.on.set(it, { n, head, a: [0, 0], v: [0, 0] }); return m
+    if (!this.geos.has(n)) this.geos.set(n, [bobbleBody, bobbleHead].map((f, j) => { const g = start(360 + j); f(g, n); return toGeometry(g.finish()) })); const [b, h] = this.geos.get(n), m = new Mesh(b, this.g.R.mat), head = new Mesh(h, this.g.R.mat); head.position.y = NECK; m.add(head); m.rest = head.rest = it.w; this.on.set(it, { n, head, a: [0, 0], v: [0, 0] }); return m
   }
   gone(it) { this.on.delete(it) }
   look(dt) { // they nod when somebody walks past

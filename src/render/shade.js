@@ -1,7 +1,7 @@
 // Lamp shadows, remembered. A lamp on the ceiling throws the same shadow until it is moved, or a door or a room near it changes, so how much of it
 // reaches each spot is worked out once, into a box of small cells, and every pixel just looks it up. One box ("slot") per lamp that lights surfaces.
 import { LIB, SLOTS } from './lib.js'
-import { computePass } from './gpu.js'
+import { computePass } from '../lib/gpu.js'
 import { VOX } from '../ship/core.js'
 export const reach = l => [l.lo.map((v, a) => Math.max(v, l.p[a] - l.r)), l.hi.map((v, a) => Math.min(v, l.p[a] + l.r))] // the box: its room, but no more than its light reaches
 

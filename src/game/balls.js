@@ -1,8 +1,9 @@
 // Balls: he walks into one, and off it goes. In gyms and schools, and now and then a red one in a long corridor.
 // A red one that has rolled away into the dark comes back, once. Never explained.
-import * as THREE from 'three/webgpu'
+import { Vec3, Quat, Euler } from '../lib/maths.js'
+import { Mesh } from '../lib/things.js'
 import { M } from '../ship/geo.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 const N = { rust: 0, grow: .1 }, KIND = {
   leather: [.15, g => { g.set(M.CERAMIC, [.5, .25, .11], { ...N, ex: 2 }).blob(0, 0, 0, .15, .15, .15, 20, 0); g.set(M.RUBBER, [.7, .5, .4], N); for (const a of [0, 1.0472, 2.0944]) g.tube(Array.from({ length: 25 }, (_, i) => { const t = i * .2618; return [Math.cos(t) * Math.cos(a) * .15, Math.sin(t) * .15, Math.cos(t) * Math.sin(a) * .15] }), .0022, 4) }],
@@ -12,7 +13,7 @@ const N = { rust: 0, grow: .1 }, KIND = {
 export class Balls {
   constructor(game) { this.g = game; this.list = []; this.geo = {}; this.buf = []; game.w.listeners.push((e, d) => { if (e === 'load') { if (d.balls?.length) game.w.soon(d, () => this.load(d)) } else this.list = this.list.filter(b => b.d !== d || (game.R.scene.remove(b.m), false)) }) }
   load(d) {
-    for (const q of d.balls || []) { if (!KIND[q.k]) continue; const [R, f] = KIND[q.k], G = this.geo[q.k] ||= (() => { const g = start(371); f(g); return toGeometry(g.finish()) })(), p = q.p.map((v, i) => v + d.org[i]); p[1] = d.org[1] + (q.p[1] < .1 ? .02 : q.p[1]) + R; if (this.g.w.solid(p, R, p[1] - R + .05, p[1] + R, this.buf, d.room).length) continue; const m = new THREE.Mesh(G, this.g.R.mat); this.g.R.scene.add(m); this.list.push({ d, k: q.k, R, p, y: p[1], v: [0, 0], m, home: [...p], rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(q.s % 6, q.s % 5, 0)), roll: 0 }) }
+    for (const q of d.balls || []) { if (!KIND[q.k]) continue; const [R, f] = KIND[q.k], G = this.geo[q.k] ||= (() => { const g = start(371); f(g); return toGeometry(g.finish()) })(), p = q.p.map((v, i) => v + d.org[i]); p[1] = d.org[1] + (q.p[1] < .1 ? .02 : q.p[1]) + R; if (this.g.w.solid(p, R, p[1] - R + .05, p[1] + R, this.buf, d.room).length) continue; const m = new Mesh(G, this.g.R.mat); this.g.R.scene.add(m); this.list.push({ d, k: q.k, R, p, y: p[1], v: [0, 0], m, home: [...p], rot: new Quat().setFromEuler(new Euler(q.s % 6, q.s % 5, 0)), roll: 0 }) }
   }
   kick(b, f = 4.2) { const y = this.g.pl.yaw; b.v = [-Math.sin(y) * f, -Math.cos(y) * f]; b.his = 1; b.wait = 0; this.g.audio.tone(b.p, .16, .13, 170, 80, 'sine', .4, .001); this.g.audio.noise(b.p, .12, .05, 700, 1, 'bandpass', .3, .001) }
   // A bullet: leather is flat afterwards. Not the red one, which has no mark on it. The bar only sends them off
@@ -30,10 +31,10 @@ export class Balls {
       if (d < b.R + .26 && d > .01 && Math.abs(P[1] - (b.y - b.R)) < .5 && g.pl.moving > .1) { const s = Math.max(.7, g.pl.moving * 1.25), n = [dx / d, dz / d]; if (v[0] * n[0] + v[1] * n[1] < s) { b.v = [n[0] * s, n[1] * s]; b.his = 1; b.wait = 0; if (!(b.quiet > 0)) { b.quiet = .4; A.tone(b.p, .07, .1, 150, 85, 'sine', .3, .001) } } } b.quiet = (b.quiet || 0) - dt
       const sp = Math.hypot(...b.v); if (sp > .02) {
         const n = Math.max(1, Math.ceil(sp * dt / .05)); for (let i = 0; i < n; i++) for (const k of [0, 1]) { const q = [...b.p]; q[k * 2] += b.v[k] * dt / n; if (this.free(q, b.R, b.y)) b.p = q; else { if (Math.abs(b.v[k]) > .5) { A.tone(b.p, Math.min(.2, .05 * Math.abs(b.v[k])), .12, 140, 78, 'sine', .4, .001); A.noise(b.p, .03 * Math.abs(b.v[k]), .05, 500, 1, 'bandpass', .3, .001) } b.v[k] *= -.52 } }
-        const k = Math.max(0, 1 - (.32 + sp * .16 + (b.flat ? 5 : 0)) * dt / Math.max(sp, .1)); b.v = b.v.map(q => q * k); b.rot.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(b.v[1] / sp, 0, -b.v[0] / sp), sp * dt / b.R)); if ((b.roll -= dt) < 0 && sp > .25) { b.roll = .22; A.noise(b.p, Math.min(.05, .014 * sp), .3, 240 + sp * 40, 1.2, 'bandpass', .4, .1) }
+        const k = Math.max(0, 1 - (.32 + sp * .16 + (b.flat ? 5 : 0)) * dt / Math.max(sp, .1)); b.v = b.v.map(q => q * k); b.rot.premultiply(new Quat().setFromAxisAngle(new Vec3(b.v[1] / sp, 0, -b.v[0] / sp), sp * dt / b.R)); if ((b.roll -= dt) < 0 && sp > .25) { b.roll = .22; A.noise(b.p, Math.min(.05, .014 * sp), .3, 240 + sp * 40, 1.2, 'bandpass', .4, .1) }
       } else if (b.k === 'red' && b.his && !b.back && d > 7 && !g.save.felt.ball) { if (!b.at) b.at = [P[0], P[2]]; b.wait = (b.wait || 0) + dt; if (b.wait > 9 && !this.lit(b)) { b.back = 1; g.save.felt.ball = 1; g.save.hints++ } } // it lies out there in the dark for a while
       if (b.back === 1) { const l = Math.max(d, .1), s = Math.min(1.7, .35 + d * .22); if (d < 1.5 || (b.gone = (b.gone || 0) + dt) > 25) b.back = 2; else { b.v[0] += (-dx / l * s - b.v[0]) * Math.min(1, dt * 2); b.v[1] += (-dz / l * s - b.v[1]) * Math.min(1, dt * 2) } }
-      if (b.flat < 2) b.flat = Math.min(2, b.flat + dt * .9); const q = b.flat ? 1 - .62 * (b.flat - 1) : 1; b.m.scale.set(2 - q > 1.12 ? 1.12 : 2 - q, q, 2 - q > 1.12 ? 1.12 : 2 - q); b.m.position.set(b.p[0] - O[0], b.y - b.R * (1 - q), b.p[2] - O[2]); if (b.flat) { this.up ||= new THREE.Quaternion(); b.rot.slerp(this.up, Math.min(1, dt * 3)) } b.m.quaternion.copy(b.rot)
+      if (b.flat < 2) b.flat = Math.min(2, b.flat + dt * .9); const q = b.flat ? 1 - .62 * (b.flat - 1) : 1; b.m.scale.set(2 - q > 1.12 ? 1.12 : 2 - q, q, 2 - q > 1.12 ? 1.12 : 2 - q); b.m.position.set(b.p[0] - O[0], b.y - b.R * (1 - q), b.p[2] - O[2]); if (b.flat) { this.up ||= new Quat(); b.rot.slerp(this.up, Math.min(1, dt * 3)) } b.m.quaternion.copy(b.rot)
     }
   }
   lit(b) { return this.g.lampOn && this.g.save.lamp > 0 && this.g.beamHits([...b.p]) && Math.hypot(b.p[0] - this.g.pl.p[0], b.p[2] - this.g.pl.p[2]) < 9 }

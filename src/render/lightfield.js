@@ -1,7 +1,7 @@
 // The light field: a voxel window that scrolls with the player (toroidal, nothing is ever copied),
 // path-traced a slice at a time into L1 spherical harmonics. It drives indirect light, fog, soft shadows and reflections.
 import { LIB, LAMP0, GL_COMPUTE, BEYOND } from './lib.js'
-import { computePass } from './gpu.js'
+import { computePass } from '../lib/gpu.js'
 import { WIN, VOX, WIDE, CELL } from '../ship/core.js'
 const NV = [WIN[0] / VOX, WIN[1] / VOX, WIN[2] / VOX], NP = [96, 24, 96]
 

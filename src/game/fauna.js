@@ -1,10 +1,10 @@
 // Rats. The cats are in cats.js, which puts itself in `cats` here so that the rats know. One instanced draw each; the skeleton is a few lines in the vertex shader.
-import { pose, poseAny, poseNo } from '../render/poses.js'
-import * as THREE from 'three/webgpu'
-import { attribute, positionGeometry, normalGeometry, uniform, cameraPosition } from 'three/tsl'
+import { pose, poseNo } from '../render/poses.js'
+import { Mesh } from '../lib/things.js'
+import { Attribute } from '../lib/geometry.js'
 import { Geo, M, curve } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { touch } from './crawl.js'
 
 function build(cat) {
@@ -19,16 +19,15 @@ function build(cat) {
     const x = k * (cat ? .035 : .026), L = y; fur(body, .9); const n0 = g.n; g.tube([[x * .8, L * .95, z], [x * 1.1, L * .5, z + (z > 0 ? .3 : -.3) * L * .3], [x * 1.1, L * .15, z], [x * 1.1, L * .04, z + L * .12], [x * 1.1, L * .04, z + L * .3]], t => (cat ? .028 : .014) * (1.1 - t * .72), 6); mark(n0, i => [1 - g.pos[i * 3 + 1] / L, 0, ph, 0])
   }
   n = g.n; if (cat) fur(body); else g.set(M.FLESH, [1.6, 1.1, 1], { grow: 0, rust: 0 }); g.tube(curve(cat ? [[0, y + .02, -.19], [0, y + .06, -.28], [0, y + .16, -.33], [0, y + .27, -.31]] : [[0, y - .015, -.095], [0, .02, -.15], [0, .008, -.21], [.01, .008, -.29]], 12), t => (cat ? .017 : .0075) * (1.1 - t * .8), 7); mark(n, i => [0, Math.min(1, Math.max(0, (-g.pos[i * 3 + 2] - (cat ? .19 : .1)) / .2)), 0, 0])
-  const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(rig.flat()), 4)); return I
+  return toGeometry(g.finish(), new Float32Array(rig.flat()))
 }
 const POSE = pose(`fn pose(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; let ph = a.x; let m = a.y; if (isN < .5) { let c = sin(ph + r.z); q.z += c * r.x * .055 * m * a.z; q.y += max(0., cos(ph + r.z)) * r.x * .022 * m * a.z; q.x += sin(ph * .5 + a.w + p.z * 14.) * r.y * .05; q.y += sin(ph * 2.) * .004 * m * (1. - r.x) * a.z; q.y += r.w * sin(a.w * 5. + ph * .1) * .004; q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
 export class Herd {
   constructor(R, cat, max, geo, how = POSE, still) { // still: above this height it hangs quietly (the thread of a spider)
-    this.max = max; this.reach = still ? 3.5 : 1; const g = this.g = geo || build(cat); this.ip = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ia = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.ip.setUsage(THREE.DynamicDrawUsage); this.ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ip', this.ip); g.setAttribute('ia', this.ia); g.instanceCount = 0
-    const f = R.many ? null : poseAny(), kind = f && uniform(0).onObjectUpdate(({ object }) => object.userData.pose), a = f && { kind, r: attribute('rig', 'vec4'), ip: attribute('ip', 'vec4'), a: attribute('ia', 'vec4'), at: uniform(R.hole ||= new THREE.Vector4(0, 0, 0, -99)), eye: cameraPosition }
-    this.mesh = new THREE.Mesh(g, R.many ||= R.makeMaterial(f({ p: positionGeometry, ...a, isN: 0 }), { normal: f({ p: normalGeometry, ...a, isN: 1 }).toVarying() })); this.mesh.userData.pose = poseNo(how); this.mesh.frustumCulled = false; this.mesh.visible = false /* until there is one */; R.scene.add(this.mesh); this.list = []; (R.cold ||= []).push(this) /* warmup.js */; (R.herds ||= []).push(this) /* World.herds */ // herd: src/v2/movers.js follows each of them, but not insects
+    this.max = max; this.reach = still ? 3.5 : 1; const g = this.g = geo || build(cat); this.ip = g.attributes.ip = new Attribute(new Float32Array(max * 4), 4); this.ia = g.attributes.ia = new Attribute(new Float32Array(max * 4), 4); g.instanceCount = 0
+    this.mesh = new Mesh(g, R.many); this.mesh.number = poseNo(how); this.mesh.frustumCulled = false; this.mesh.visible = false /* until there is one */; R.scene.add(this.mesh); this.list = []; (R.herds ||= []).push(this) /* World.herds */
   }
-  sync(O) { const L = this.list; this.fresh = true /* World.inSight may take some out again */; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], k); this.ia.array.set([a.ph, Math.min(1, a.v / .5), a.s, a.id], k) } this.ip.needsUpdate = this.ia.needsUpdate = true }
+  sync(O) { const L = this.list; this.fresh = true /* World.inSight may take some out again */; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], k); this.ia.array.set([a.ph, Math.min(1, a.v / .5), a.s, a.id], k) } this.ip.touch(); this.ia.touch() }
 }
 const BODY = [[.115, .03], [0, .05], [-.07, .045]] // how far along the rat, how thick
 export class Fauna {

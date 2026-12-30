@@ -124,6 +124,6 @@ export class Walkers {
     for (const k in this.herds) this.herds[k].list = []; for (const a of this.list) if (this.w.visible.has(a.room.id) || a.legs[0]?.in && this.w.visible.has(a.legs[0].to.id)) this.herd(a.kind).list.push(a); else this.herd(a.kind)
     for (const k in this.herds) this.sync(this.herds[k]); if (this.drips.list.length || this.drips.g.instanceCount) this.drips.sync(this.R.O)
   }
-  sync(H) { const L = H.list, O = this.R.O; H.g.instanceCount = L.length; H.mesh.visible = L.length > 0; L.forEach((a, i) => { H.ip.array.set([a.p[0] - O[0], a.p[1] + .005, a.p[2] - O[2], a.yaw], i * 4); H.ia.array.set([a.ph % 6.28318, a.gait, a.head + 4 * Math.round(a.stoop * 16), a.up], i * 4) }); H.ip.needsUpdate = H.ia.needsUpdate = true }
+  sync(H) { const L = H.list, O = this.R.O; H.g.instanceCount = L.length; H.mesh.visible = L.length > 0; L.forEach((a, i) => { H.ip.array.set([a.p[0] - O[0], a.p[1] + .005, a.p[2] - O[2], a.yaw], i * 4); H.ia.array.set([a.ph % 6.28318, a.gait, a.head + 4 * Math.round(a.stoop * 16), a.up], i * 4) }); H.ip.touch(); H.ia.touch() }
   near(r = 60) { return this.list.some(a => a.st !== 'dead' && a.level && a.d < r) }
 }

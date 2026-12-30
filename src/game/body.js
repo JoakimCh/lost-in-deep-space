@@ -1,9 +1,9 @@
 // What a body does besides being hungry: it needs to go, it gets drunk, it gets ill, it falls asleep where it stands. Always from something he did, always with a warning first.
 // save.pee, save.poo 0-100. save.soil: 1 wet, 2 worse, since save.soilAt. save.ill {k, v 0-100, mild, cure}. save.drunk 0-100. Messes go away by themselves and are never saved.
-import * as THREE from 'three/webgpu'
+import { Mesh } from '../lib/things.js'
 import { M } from '../ship/geo.js'
 import { coldRoom } from '../ship/plan.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 import { touch } from './crawl.js'
 const { CERAMIC, TIMBER } = M, TAU = Math.PI * 2, O0 = { rust: 0, grow: 0 }, pick = a => a[Math.random() * a.length | 0], clamp = v => Math.max(0, Math.min(100, v))
@@ -31,7 +31,7 @@ export class Body {
   drop(kind, on, R, room, tint) { // on: where, if it is not right in front of him
     const g = this.g, d = room || g.w.rooms.get(g.w.cur?.id), P = g.pl.p, up = on ? .1 : .5; if (!d || d.wet || g.dead) return; const c = g.pl.dir(), l = Math.hypot(c[0], c[2]) || 1, at = on || [P[0] + c[0] / l * .5, P[1], P[2] + c[2] / l * .5], o = [at[0] - d.org[0], at[1] - d.org[1] + up, at[2] - d.org[2]], h = touch(d, o, [0, -1, 0], 1.2); if (!h) return; const y = at[1] + up - h[0]
     const G = start(349 + this.list.length); let m; if (kind === 'turd') this.turd(G); else this.pool(G, d, h, o, tint || (kind === 'sick' ? [1.15, .95, .45] : [1.25, 1.12, .5]), kind === 'sick' ? .24 : R || .34); if (kind === 'sick') { for (let i = 0; i < 9; i++) { const a = i * 2.4, q = .03 + i * .017; G.set(CERAMIC, i % 3 ? [.5, .34, .12] : [.55, .2, .1], { ...O0, ex: 2 }).blob(Math.cos(a) * q, .006, Math.sin(a) * q, .011, .006, .009, 8, .3) } }
-    m = new THREE.Mesh(toGeometry(G.finish()), g.R.mat); m.userData.rest = [at[0], y, at[2]]; if (kind === 'turd') m.rotation.y = Math.random() * TAU; g.R.scene.add(m); const q = { kind, m, d, w: [at[0], y, at[2]], t: 0, n: 0, ...on && { vol: 0 } }; this.list.push(q); if (this.list.length > 18) this.away(this.list[0]); return q
+    m = new Mesh(toGeometry(G.finish()), g.R.mat); m.rest = [at[0], y, at[2]]; if (kind === 'turd') m.rotation.y = Math.random() * TAU; g.R.scene.add(m); const q = { kind, m, d, w: [at[0], y, at[2]], t: 0, n: 0, ...on && { vol: 0 } }; this.list.push(q); if (this.list.length > 18) this.away(this.list[0]); return q
   }
   turd(g) { // three turns and a point
     const n = 46, P = Array.from({ length: n }, (_, i) => { const t = i / (n - 1), a = t * TAU * 2.6, r = .052 * (1 - t) ** .75; return [Math.cos(a) * r, .02 + t * .062, Math.sin(a) * r] }); g.set(CERAMIC, [.125, .062, .026], { ...O0, ex: 2 }).tube(P, t => (.0225 - .012 * t) * Math.min(1, (1 - t) * 9 + .12, t * 14 + .35) * (1 + .06 * Math.sin(t * 60)), 12, true)
@@ -43,7 +43,7 @@ export class Body {
     for (let j = 0; j < g.n; j++) { const v1 = g.uv[j * 2 + 1], w = uv(o[0] + g.pos[j * 3], o[2] + g.pos[j * 3 + 2]); for (let k = 0; k < 3; k++) g.col[j * 4 + k] = Math.min(255, C[v[0] * 4 + k] * (1 + (tint[k] - 1) * Math.min(1, (1 - v1) / .3))); g.col[j * 4 + 3] = 255 * Math.max(0, (v1 - .76) / .24); g.uv[j * 2] = w[0]; g.uv[j * 2 + 1] = w[1]; g.nor[j * 4] = g.nor[j * 4 + 2] = 0; g.nor[j * 4 + 1] = 127; for (let k = 0; k < 4; k++) g.mat[j * 4 + k] = K[v[0] * 4 + k] }
   }
   away(q) { this.g.R.scene.remove(q.m); q.m.geometry.dispose(); if (q.stick) this.g.R.scene.remove(q.stick); this.list = this.list.filter(o => o !== q) }
-  poke(q) { const g = start(350); g.set(TIMBER, [1.1, .85, .6], O0).tube([[0, .03, 0], [.006, .14, .004], [-.004, .27, .012], [.01, .4, .006]], t => .0065 - t * .0018, 7, true).tube([[-.002, .25, .01], [-.035, .31, .02]], .003, 6, true); q.stick = new THREE.Mesh(this.sg ||= toGeometry(g.finish()), this.g.R.mat); q.stick.userData.rest = q.w; q.stick.rotation.set(.12, Math.random() * 6, .1); this.g.R.scene.add(q.stick); this.g.audio.noise(q.w, .08, .12, 500, 1, 'lowpass', .1, .02); this.g.ui.say(STUCK[(this.g.tally('stick') - 1) % STUCK.length], 6) }
+  poke(q) { const g = start(350); g.set(TIMBER, [1.1, .85, .6], O0).tube([[0, .03, 0], [.006, .14, .004], [-.004, .27, .012], [.01, .4, .006]], t => .0065 - t * .0018, 7, true).tube([[-.002, .25, .01], [-.035, .31, .02]], .003, 6, true); q.stick = new Mesh(this.sg ||= toGeometry(g.finish()), this.g.R.mat); q.stick.rest = q.w; q.stick.rotation.set(.12, Math.random() * 6, .1); this.g.R.scene.add(q.stick); this.g.audio.noise(q.w, .08, .12, 500, 1, 'lowpass', .1, .02); this.g.ui.say(STUCK[(this.g.tally('stick') - 1) % STUCK.length], 6) }
   see(see) {
     const g = this.g; for (const q of this.list) { const look = L => () => { const n = g.save.felt['at_' + q.kind] = (g.save.felt['at_' + q.kind] || 0) + 1; q.n++; g.ui.say(L[(n - 1) % L.length], 5) }
       if (q.kind === 'turd') see([q.w[0], q.w[1] + .04, q.w[2]], 2.3, .22, () => q.stick ? { label: 'Turd, with stick', f: look(PLANTED) } : q.n && (q.n + q.d.room.seed) % 2 ? { label: 'Put a stick in it', f: () => this.poke(q) } : { label: 'Turd', sub: 'Yours', f: look(TURD) }); else see(q.w, 2.2, .3, () => ({ label: q.kind === 'sick' ? 'Vomit' : 'Puddle', sub: 'Yours', f: look(q.kind === 'sick' ? SICK : PUDDLE) })) }

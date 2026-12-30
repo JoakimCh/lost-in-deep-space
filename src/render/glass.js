@@ -1,11 +1,9 @@
 // Clear glass one looks through: the lids of the suspension pods. What makes it visible is what is on it (a dull film, thickest at the rim, and dried runs), and what it mirrors:
 // more the flatter one looks at it, and a small bright spot for every lamp. Lit by the same lamps as everything else, so it goes dark with the room.
 // Pieces come from `c.turning(p, f, 'y', 'glass')`; uv.y runs from 0 at the rim to 1 in the middle, uv.x round it. On layer 1, so it casts no shadow.
-import * as THREE from 'three/webgpu'
-import { wgslFn, positionWorld, normalWorld, cameraPosition, uv, varying } from 'three/tsl'
 import { LAMP0, OPENING } from './lib.js'
 const VN = (n, p) => `let ${n}q = ${p}; let ${n}i = floor(${n}q); let ${n}f = smoothstep(vec2f(0.), vec2f(1.), fract(${n}q)); let ${n}h = fract(sin(vec4f(dot(${n}i, vec2f(12.99, 78.23)), dot(${n}i + vec2f(1., 0.), vec2f(12.99, 78.23)), dot(${n}i + vec2f(0., 1.), vec2f(12.99, 78.23)), dot(${n}i + 1., vec2f(12.99, 78.23)))) * 43758.5); let ${n} = mix(mix(${n}h.x, ${n}h.y, ${n}f.x), mix(${n}h.z, ${n}h.w, ${n}f.x), ${n}f.y);`
-const CLEAR = bare => `fn clear(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u: vec2f, at: vec3f, shade: texture_3d<f32>, Vs: sampler, even: vec3f) -> vec4f {
+const CLEAR = bare => `fn clear(wp: vec3f, n0: vec3f, cam: vec3f, u: vec2f, at: vec3f, even: vec3f) -> vec4f {
   let V = normalize(cam - wp); let N = normalize(n0) * select(-1., 1., dot(n0, V) > 0.); let c = clamp(dot(N, V), 0., 1.); let fr = .04 + .96 * pow(1. - c, 5.); let R = reflect(-V, N);
   let q = at.xy * 9. + at.zy * 5.; let i = floor(q); let f = smoothstep(vec2f(0.), vec2f(1.), fract(q)); let h = fract(sin(vec4f(dot(i, vec2f(12.99, 78.23)), dot(i + vec2f(1., 0.), vec2f(12.99, 78.23)), dot(i + vec2f(0., 1.), vec2f(12.99, 78.23)), dot(i + 1., vec2f(12.99, 78.23)))) * 43758.5); let cloud = mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
   let s = (at.x + at.z) * 42.; let k = fract(sin(floor(s) * 12.99) * 43758.5); let run = step(.86, k) * smoothstep(.5, .2, abs(fract(s) - .5)) * smoothstep(.0, .25, u.y) * (.5 + .5 * cloud);
@@ -21,12 +19,13 @@ ${bare ? 'let speck = 0.; let fine = .5; // Surfaces: Simple leaves out the thin
   let o = E * (hue * film * (.4 + .25 * dirt + 1.1 * edge) + fr * .1) + S; let sq = o / (1. + max(o.r, max(o.g, o.b))); return vec4f(sq, max(clamp(film * (.55 + .4 * dirt) + fr * .4, 0., .92), (max(sq.r, max(sq.g, sq.b)) - .3) / .7)); // a bright spot covers what is behind it: the picture cannot store more than 1
 }`
 // the lamps' even light on it. It changes slowly, so it is worked out in the corners of the mesh (a pane has one every 12 cm): for every dot glass right in front of him cost 8.8 ms on the old tablet, now 6
-const EVEN = `fn even(state0: vec4f, wp: vec3f, n0: vec3f, shade: texture_3d<f32>, Vs: sampler) -> vec3f {
+const EVEN = `fn even(wp: vec3f, n0: vec3f) -> vec3f {
   let N = normalize(n0); var E = vec3f(0.); let nd = i32(gl(20).y);
   for (var j = 0; j < nd; j++) { let m = ${LAMP0} + j * 4; let lo = gl(m + 2).xyz; let hi = gl(m + 3); if (hi.w <= 0. || any(wp < lo) || any(wp > hi.xyz)) { continue; } ${OPENING}
     let l0 = gl(m); let l1 = gl(m + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r2 = l1.w * l1.w; if (d2 > r2) { continue; } let w = 1. - d2 * d2 / (r2 * r2); E += open * l1.rgb * l0.w * hi.w * w * w / (d2 + .12) * (.35 + .65 * abs(dot(N, d)) * inverseSqrt(d2)); }
   return E; }`
-export function glassMat(R) {
-  if (R.glass) return R.glass; const m = R.glass = new THREE.NodeMaterial(); m.fragmentNode = wgslFn(CLEAR(R.t.bare), R.kit.inc)({ state0: R.kit.state0, wp: positionWorld, n0: normalWorld, cam: cameraPosition, u: uv(), at: positionWorld.add(R.kit.O), shade: R.kit.shade, Vs: R.kit.Vs, even: varying(wgslFn(EVEN, R.kit.inc)({ state0: R.kit.state0, wp: positionWorld, n0: normalWorld, shade: R.kit.shade, Vs: R.kit.Vs })) })
-  m.side = THREE.DoubleSide; m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = m.blendSrcAlpha = THREE.OneFactor; m.blendDst = m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; R.camera.layers.enable(1); return m
-}
+export const glassMat = R => R.glass ||= R.material({
+  name: 'glass', attributes: { position: 'float32x3', normal: 'snorm8x4', uv: 'float32x2' }, sees: 'back first', blend: 'over', code: [EVEN, CLEAR(R.t.bare)],
+  gives: { wp: 'vec3f', nrm: 'vec3f', uv: 'vec2f', even: 'vec3f' }, corner: 'o.wp = wp; o.nrm = turned(v.normal.xyz); o.uv = v.uv; o.even = even(wp, o.nrm);',
+  dot: 'return clear(o.wp, o.nrm, eye.at.xyz, o.uv, o.wp + gl(19).xyz, o.even);'
+})

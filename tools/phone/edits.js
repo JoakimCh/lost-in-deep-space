@@ -36,7 +36,7 @@ const relief={ ...control, 'no bump mapping':FLAT, 'no bump, no detail code':c=>
 // what is not in the surface shader itself: how things are drawn, and the work done for every corner of every triangle
 const FIELDV=c=>c.replace(/(fn field[^{]*\{)[^}]*\}/,'$1 return vec3f(.45) + p * 1e-6; }');
 const corners={ ...control, 'dirt pattern not read in the corners':Object.assign(c=>c,{vertex:FIELDV}) };
-if(SET==='corners') window.SWITCH={ 'drawn once (no depth first)':on=>{G.R.pipe.once=on} };
+if(SET==='corners') window.SWITCH={ 'drawn once (no depth first)':on=>{G.R.picture.once=on} };
 // the same picture with less work
 const LOOP0='  for (var i = 0; i < nd; i++) {', LOOP1='  // flashlight', SLOTN=+(/let sn = vec3f\(textureDimensions\(shade\)\) \/ vec3f\(1\., 1\., (\d+)\.\)/.exec([...__P.code()][0])||[])[1];
 const HEAD='  let a2L = al * al; let sdL = vec3f(textureDimensions(shade)); let snL = sdL / vec3f(1., 1., '+SLOTN+'.); let isL = 1. / sdL; let wq = wp + N0 * .3; let F0L = vec3f(F0); let difL = vec3f(dif); let capL = mix(40., 4., smoothstep(.01, .06, al)); let nvL = 2. * nv; let traL = f32(tra) * .6;\n';

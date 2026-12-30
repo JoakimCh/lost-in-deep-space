@@ -2,15 +2,13 @@
 // SCAR: marks on a surface. It never paints a colour of its own: it multiplies what is already in the picture, so a hole is lit, dirty and hazy exactly like the wall it is in.
 //   u: -1 to 1 across the mark. a.x: 0 a hole in metal, 1 a crater in tile or plaster, 2 torn wood, 3 cloth and paper, 4 soil, 5 a scrape along metal; a.y: its own number; a.z: how much of it. c: the surface's own tint
 // FLY: what is in the air for a moment: 0 a spark, 1 dust or smoke, 2 the flash at the muzzle
-import * as THREE from 'three/webgpu'
-import { wgslFn, positionWorld, normalWorld, cameraPosition, uv, attribute, varying } from 'three/tsl'
 import { LAMP0 } from './lib.js'
-const N2 = wgslFn(`fn vn2(q: vec2f) -> f32 { let i = floor(q); let f = smoothstep(vec2f(0.), vec2f(1.), fract(q)); let h = fract(sin(vec4f(dot(i, vec2f(12.99, 78.23)), dot(i + vec2f(1., 0.), vec2f(12.99, 78.23)), dot(i + vec2f(0., 1.), vec2f(12.99, 78.23)), dot(i + 1., vec2f(12.99, 78.23)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }`)
+const N2 = `fn vn2(q: vec2f) -> f32 { let i = floor(q); let f = smoothstep(vec2f(0.), vec2f(1.), fract(q)); let h = fract(sin(vec4f(dot(i, vec2f(12.99, 78.23)), dot(i + vec2f(1., 0.), vec2f(12.99, 78.23)), dot(i + vec2f(0., 1.), vec2f(12.99, 78.23)), dot(i + 1., vec2f(12.99, 78.23)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }`
 const ROOMS = f => `let nd = i32(gl(20).y); for (var j = 0; j < nd; j++) { let m = ${LAMP0} + j * 4; let lo = gl(m + 2).xyz; let hi = gl(m + 3); if (hi.w <= 0. || any(wp < lo) || any(wp > hi.xyz)) { continue; }
     let l0 = gl(m); let l1 = gl(m + 1); let d = l0.xyz - wp; let d2 = dot(d, d); let r2 = l1.w * l1.w; if (d2 > r2) { continue; } let w = 1. - d2 * d2 / (r2 * r2); let e = l1.rgb * l0.w * hi.w * w * w / (d2 + .12); let L = d * inverseSqrt(d2); ${f} }`
 const TORCH = f => `let fp = gl(1); if (fp.w > 0.) { let d = fp.xyz - wp; let d2 = dot(d, d); let L = d * inverseSqrt(d2); let e = vec3f(1., .93, .8) * fp.w * smoothstep(.8, .97, dot(-L, gl(2).xyz)) / (d2 + 2.6); ${f} }`
 const LAMPS = f => ROOMS(f) + '\n  ' + TORCH(f)
-const SCAR = `fn scar(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u0: vec2f, a: vec4f, c: vec3f) -> vec4f {
+const SCAR = `fn scar(wp: vec3f, n0: vec3f, cam: vec3f, u0: vec2f, a: vec4f, c: vec3f) -> vec4f {
   let u = u0 * (1. - .5 * a.w); // a.w = 1: cut down to its middle half, near an edge
   let p1 = dpdx(wp); let p2 = dpdy(wp); let u1 = dpdx(u); let u2 = dpdy(u); let V = normalize(cam - wp); let N = normalize(n0); let det = u1.x * u2.y - u2.x * u1.y; let sg = select(-1., 1., det > 0.); let T = normalize((p1 * u2.y - p2 * u1.y) * sg); let B = normalize((p2 * u1.x - p1 * u2.x) * sg);
   let r = length(u); let dir = u / max(r, 1e-4); let s = a.y * 37.; let rag = vn2(dir * 2.6 + s) * .6 + vn2(dir * 7. - s) * .4; let g = vn2(u * 9. + s) * .6 + vn2(u * 23. - s) * .4; let tint = clamp(c, vec3f(.09), vec3f(1.2));
@@ -42,7 +40,7 @@ const SCAR = `fn scar(state0: vec4f, wp: vec3f, n0: vec3f, cam: vec3f, u0: vec2f
   ${LAMPS('{ let i = dot(e, vec3f(.33)); A += i; E += i * max(dot(N, L), 0.); S += i * max(dot(W, L), 0.) + shine * i * pow(max(dot(R, L), 0.), 24.) * 1.6; }')}
   let rel = clamp((S + A * .22 + 1e-4) / (E + A * .22 + 1e-4), .25, 2.6); m *= a.z * mix(1., smoothstep(.5, .43, r), a.w); return vec4f(clamp(f * rel, vec3f(0.), vec3f(select(1.6, 4., k > 7.5 && k < 9.5))) * m, m);
 }`
-const FLY = bare => `fn fly(state0: vec4f, wp: vec3f, u: vec2f, a: vec4f, c: vec3f, even: vec3f) -> vec4f {
+const FLY = bare => `fn fly(wp: vec3f, u: vec2f, a: vec4f, c: vec3f, even: vec3f) -> vec4f {
   let r = length(u); let s = a.y * 37.; if (a.x < .5) { let w = smoothstep(1., .1, abs(u.y)) * smoothstep(-1., .75, u.x) * smoothstep(1., .85, u.x); let o = c * w * w; let q = o / (1. + max(o.r, max(o.g, o.b))); return vec4f(q, max(q.r, max(q.g, q.b))); } // covers as much as it gives, or the sum passes 1 and cannot be stored
   if (a.x > 4.5) { // a ring on water, seen from above: a bright crest, a dark slope inside it, a second one following. Lit by the lamps like dust
     let q = r + (vn2(u * 2. + s) - .5) * .05; let b = smoothstep(.12, .0, abs(q - .82)) + .22 * smoothstep(.1, .0, abs(q - .52)); let w = b * (.55 + .6 * vn2(u * 1.3 - s)) * smoothstep(1., .93, r) * a.z; if (w < .004) { return vec4f(0.); } var S = even * .5; ${TORCH('S += e * .5;')}
@@ -55,9 +53,13 @@ const FLY = bare => `fn fly(state0: vec4f, wp: vec3f, u: vec2f, a: vec4f, c: vec
   let o = c * (S + .012) * w; return vec4f(o / (1. + max(o.r / w, max(o.g / w, o.b / w))), w);
 }`
 // smoke, dust and rings take the lamps' light in the corners of their square: a cloud lies 25 deep, and going through all lamps for every dot of every one took 14.7 ms on the old tablet, now 7.3. The flashlight has an edge, so it stays with the dots
-const EVEN = `fn evenly(state0: vec4f, wp: vec3f) -> vec3f { var S = vec3f(0.); ${ROOMS('S += e;')} return S; }`
-const make = (R, key, f, args, src) => {
-  if (R[key]) return R[key]; const m = R[key] = new THREE.NodeMaterial(); m.fragmentNode = f(args); m.side = THREE.DoubleSide; m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = src; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; R.camera.layers.enable(1); return m
-}
-export const scarMat = R => make(R, 'scar', wgslFn(SCAR, [...R.kit.inc, N2]), { state0: R.kit.state0, wp: positionWorld, n0: normalWorld, cam: cameraPosition, u0: uv(), a: attribute('aux', 'vec4'), c: attribute('tone', 'vec3') }, THREE.DstColorFactor)
-export const flyMat = R => make(R, 'fly', wgslFn(FLY(R.t.bare), [...R.kit.inc, N2]), { state0: R.kit.state0, wp: positionWorld, u: uv(), a: attribute('aux', 'vec4'), c: attribute('tone', 'vec3'), even: varying(wgslFn(EVEN, R.kit.inc)({ state0: R.kit.state0, wp: positionWorld })) }, THREE.OneFactor)
+const EVEN = `fn evenly(wp: vec3f) -> vec3f { var S = vec3f(0.); ${ROOMS('S += e;')} return S; }`
+const LISTS = { position: 'float32x3', normal: 'float32x3', uv: 'float32x2', aux: 'float32x4', tone: 'float32x3' }, GIVES = { wp: 'vec3f', uv: 'vec2f', aux: 'vec4f', tone: 'vec3f' }, CORNER = 'o.wp = wp; o.uv = v.uv; o.aux = v.aux; o.tone = v.tone;'
+export const scarMat = R => R.scar ||= R.material({
+  name: 'scars', attributes: LISTS, sees: 'both', blend: 'tint', code: [N2, SCAR], gives: { ...GIVES, nrm: 'vec3f' }, corner: CORNER + ' o.nrm = turned(v.normal);',
+  dot: 'return scar(o.wp, select(-o.nrm, o.nrm, front), eye.at.xyz, o.uv, o.aux, o.tone);'
+})
+export const flyMat = R => R.fly ||= R.material({
+  name: 'in the air', attributes: { position: LISTS.position, uv: LISTS.uv, aux: LISTS.aux, tone: LISTS.tone }, sees: 'both', blend: 'air', code: [N2, EVEN, FLY(R.t.bare)], gives: { ...GIVES, even: 'vec3f' }, corner: CORNER + ' o.even = evenly(wp);',
+  dot: 'return fly(o.wp, o.uv, o.aux, o.tone, o.even);'
+})

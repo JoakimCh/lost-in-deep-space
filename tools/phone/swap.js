@@ -1,7 +1,7 @@
 // remembers the surface shader's pipelines, so versions of it can be swapped in just before drawing
 (() => { const code = new WeakMap(), pipes = new Map(), P = window.__P = { v: null, made: {}, err: [] }, D = GPUDevice.prototype, cm = D.createShaderModule, cp = D.createRenderPipeline, ca = D.createRenderPipelineAsync
   D.createShaderModule = function (d) { const m = cm.call(this, d); code.set(m, d.code); return m }
-  const copy = o => Array.isArray(o) ? o.map(copy) : o && typeof o === 'object' && !/^GPU/.test(Object.prototype.toString.call(o).slice(8)) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, copy(v)])) : o // Three uses the same description again for the next one
+  const copy = o => Array.isArray(o) ? o.map(copy) : o && typeof o === 'object' && !/^GPU/.test(Object.prototype.toString.call(o).slice(8)) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, copy(v)])) : o
   const keep = (d, p) => { const c = d.fragment && code.get(d.fragment.module); if (c && c.includes('fn uber')) pipes.set(p, { d, c }); return p }
   D.createRenderPipeline = function (d) { return keep(copy(d), cp.call(this, d)) }; D.createRenderPipelineAsync = async function (d) { const k = copy(d); return keep(k, await ca.call(this, d)) }
   const sp = GPURenderPassEncoder.prototype.setPipeline; GPURenderPassEncoder.prototype.setPipeline = function (p) { const m = P.v && P.made[P.v]; return sp.call(this, m && m.get(p) || p) }

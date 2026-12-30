@@ -1,9 +1,10 @@
 // Old guns, loud and scarce to feed, and a crowbar that is neither. Their shapes and numbers are in ship/guns.js. All of them are heard by everything around.
-import * as THREE from 'three/webgpu'
+import { Vec3, Quat, Euler, Mat4 } from '../lib/maths.js'
+import { Mesh, Group } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { GUNS, LOOK, WRIST, ELBOW, MAG, PORT, SIGHT, LEFT, gunGeo, magGeo, held, left } from '../ship/guns.js'
 import { Rng } from '../ship/core.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { Brass } from './brass.js'
 import { touch } from './crawl.js'
 import { loading, check } from './reload.js'
@@ -16,19 +17,19 @@ const BLOWS = [
   { b: [-.13, .3, .1, 1.05, 0, .12], h: [-.17, -.02, -.17, -1.3, .2, .2], t: [.19, .28, .72], hard: 1.45, f: .8 } // over the head, with his weight behind it
 ]
 const RANK = ['mp7', 'mac', 'beretta', 'colt'] // best first
-const basis = (y, z) => { const Y = new THREE.Vector3(...y).normalize(), Z = new THREE.Vector3(...z), X = new THREE.Vector3().crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)) } // a hand whose thumb side points along y and whose arm goes off along z
+const basis = (y, z) => { const Y = new Vec3(...y).normalize(), Z = new Vec3(...z), X = new Vec3().crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); return new Quat().setFromRotationMatrix(new Mat4().makeBasis(X, Y, Z)) } // a hand whose thumb side points along y and whose arm goes off along z
 export { GUNS, gunGeo }
 const geoOf = f => { const g = new Geo(new Rng(6)); g.solid = false; g.dirt = 22; f(g); return toGeometry(g.finish()) }
 export class Arms {
   constructor(R, w, pl, audio, game) {
-    Object.assign(this, { R, w, pl, audio, game }); this.view = new THREE.Group(); this.view.rotation.order = 'YXZ'; R.scene.add(this.view); this.m = {}; this.sl = {}; this.mg = {}; this.clips = {}; this.lh = {}; this.brass = new Brass(game); this.ads = 0 // ads: how far the sights are up, 0 to 1
+    Object.assign(this, { R, w, pl, audio, game }); this.view = new Group(); this.view.rotation.order = 'YXZ'; R.scene.add(this.view); this.m = {}; this.sl = {}; this.mg = {}; this.clips = {}; this.lh = {}; this.brass = new Brass(game); this.ads = 0 // ads: how far the sights are up, 0 to 1
     const puff = c => { const g = new Geo(new Rng(4)); g.solid = false; g.set(c ? M.FLESH : M.LAMP, c ? [1, .35, .25] : [1, .6, .25], { ex: 1, rust: 0, grow: 0 }); for (let i = 0; i < 9; i++) g.blob(...[0, 0, 0].map(() => g.rng.r(-1, 1)), .16, .16, .16, 5, .2); return toGeometry(g.finish()) }, gs = [puff(0), puff(1)]
-    this.puffs = Array.from({ length: 8 }, (_, i) => { const m = new THREE.Mesh(gs[i & 1], R.mat); m.visible = false; m.t = 0; R.scene.add(m); return m }); this.pi = 0; this.cool = 0; this.kick = 0; this.flash = 0; this.re = 0; this.up = 0; this.held = false; this.sw = [0, 0]
+    this.puffs = Array.from({ length: 8 }, (_, i) => { const m = new Mesh(gs[i & 1], R.mat); m.visible = false; m.t = 0; R.scene.add(m); return m }); this.pi = 0; this.cool = 0; this.kick = 0; this.flash = 0; this.re = 0; this.up = 0; this.held = false; this.sw = [0, 0]
     R.preShadow = () => { this.vis = this.view.visible; this.view.visible = false }; R.postShadow = () => { this.view.visible = this.vis }
   }
   shape(k) { // made the first time it is held: which finish it has came with the one he found
     if (!GUNS[k].melee) setTimeout(() => this.audio.arm(k), 40)
-    const n = (this.game.save.finish ||= {})[k] || 0, mesh = f => { const m = new THREE.Mesh(geoOf(g => { g.low = this.R.t.low; f(g) }), this.R.mat); m.userData.rest = [3, 1, 5]; m.frustumCulled = false; m.visible = false; this.view.add(m); return m }
+    const n = (this.game.save.finish ||= {})[k] || 0, mesh = f => { const m = new Mesh(geoOf(g => { g.low = this.R.t.low; f(g) }), this.R.mat); m.rest = [3, 1, 5]; m.frustumCulled = false; m.visible = false; this.view.add(m); return m }
     this.m[k] = mesh(g => { gunGeo(k, g, n, 'body'); held(k, g, GUNS[k].melee && 'hand') }); if (GUNS[k].melee) this.fore = mesh(g => held(k, g, 'arm')); if (!GUNS[k].melee) { this.clips[k] = [mesh(g => magGeo(k, g, n)), k === 'mp7' && mesh(g => magGeo(k, g, n, 1))]; this.fit(k, this.drum(k)) } if (LEFT[k]) this.lh[k] = mesh(g => left(k, g)); if (GUNS[k].slide || GUNS[k].pull) this.sl[k] = mesh(g => gunGeo(k, g, n, 'slide'))
   }
   get cur() { return this.game.save.gun }
@@ -65,18 +66,18 @@ export class Arms {
     const big = this.drums(k) > 0; this.act = loading(k, G.reload + (out ? .3 : 0) + (big ? .25 : 0), out, big && how === 'drop' ? 'twice' : how, Math.random() < .4, out && s.mag[k] < 1); this.act.big = big; this.act.on = 0; this.re = this.act.t; this.clicks = 0
   }
   aim() { const G = GUNS[this.cur]; if (this.game.paused || this.game.sit || !G || G.melee) return this.aiming = false; this.aiming = !this.aiming; this.audio.noise(null, .05, .12, 900, .8, 'bandpass', .1, .03) } // one press raises the sights, the next lowers them
-  world(v) { return new THREE.Vector3(...v).applyQuaternion(this.view.quaternion).add(this.view.position) }
-  thrown(v, spread = 0) { const q = new THREE.Vector3(...v.map(a => a + (Math.random() - .5) * spread)).applyQuaternion(this.view.quaternion); return [q.x + this.pl.v[0], q.y, q.z + this.pl.v[2]] }
+  world(v) { return new Vec3(...v).applyQuaternion(this.view.quaternion).add(this.view.position) }
+  thrown(v, spread = 0) { const q = new Vec3(...v.map(a => a + (Math.random() - .5) * spread)).applyQuaternion(this.view.quaternion); return [q.x + this.pl.v[0], q.y, q.z + this.pl.v[2]] }
   abs(q) { const O = this.R.O; return [q.x + O[0], q.y, q.z + O[2]] }
   drop() { // the empty magazine falls out of the gun and stays on the floor
-    const k = this.cur, M = this.mg[k]; if (!M) return; if (!M.free) { M.geometry.computeBoundingBox(); const c = M.geometry.boundingBox.getCenter(new THREE.Vector3()); M.free = M.geometry.clone().translate(-c.x, -c.y, -c.z); M.mid = c } const m = new THREE.Mesh(M.free, this.R.mat); m.userData.rest = [3, 1, 5]; const at = this.world([M.mid.x + M.position.x, M.mid.y + M.position.y, M.mid.z + M.position.z]); this.brass.magazine(this.abs(at), this.thrown(MAG[k].down.map(v => v * .6), .3), m, this.view.quaternion)
+    const k = this.cur, M = this.mg[k]; if (!M) return; if (!M.free) { const c = M.geometry.centred(); M.free = c.geometry; M.mid = c.mid } const m = new Mesh(M.free, this.R.mat); m.rest = [3, 1, 5]; const at = this.world([M.mid.x + M.position.x, M.mid.y + M.position.y, M.mid.z + M.position.z]); this.brass.magazine(this.abs(at), this.thrown(MAG[k].down.map(v => v * .6), .3), m, this.view.quaternion)
   }
   raise(on) { // the weapon button held down: sights up until it is let go. With empty hands he takes the best he has first. false: nothing to aim with
     this.want = on; if (!on) { this.aiming = false; return } if (!this.cur && this.next === undefined) { const k = this.best(); if (!k) return this.cycle(); this.put(k); return } const G = GUNS[this.next ?? this.cur]; if (G && !G.melee && this.next === undefined && !this.aiming) this.aim(); return !!G && !G.melee
   }
   // The left hand in the gun's own frame. Each place is a point and which way hand and arm point
   place(h, k, m) {
-    const L = LEFT[k], P = new THREE.Vector3(), low = k === 'mp7' && this.big ? .088 : 0, up = () => basis([0, 1, 0], [0, 0, 1]), G = GUNS[k]; if (h === 'fore') return [P.set(...L.fore), up()]; if (h === 'off') return [P.set(-.17, -.36, .06), basis([.25, 1, 0], [-.2, 0, 1])]; if (h === 'gone') return [P.set(-.06, -.24, .03), basis([.5, 1, 0], [-.3, 0, 1])]
+    const L = LEFT[k], P = new Vec3(), low = k === 'mp7' && this.big ? .088 : 0, up = () => basis([0, 1, 0], [0, 0, 1]), G = GUNS[k]; if (h === 'fore') return [P.set(...L.fore), up()]; if (h === 'off') return [P.set(-.17, -.36, .06), basis([.25, 1, 0], [-.2, 0, 1])]; if (h === 'gone') return [P.set(-.06, -.24, .03), basis([.5, 1, 0], [-.3, 0, 1])]
     if (h === 'over' || h === 'back' || h === 'off2') { const back = h === 'over' ? 0 : (G.slide || G.pull) * (h === 'back' ? 1 : 1.6); return [P.set(L.bolt[0] - (h === 'off2' ? .012 : 0), L.bolt[1] + (h === 'off2' ? .02 : 0), L.bolt[2] + back), basis([.3, .1, .75], [-.72, -.35, .45])] }
     if (h === 'under' || h === 'slap') return [P.set(L.foot[0], L.foot[1] - low - (h === 'slap' ? .008 : .05), L.foot[2] + .004), basis([.15, 1, -.1], [-.25, 0, 1])]
     const D = MAG[k].down, q = m || [.1, 0, 0, 0], lift = Math.min(.062, q[0] + L.well - L.foot[1] - .008); return [P.set(L.foot[0] + D[0] * q[0] + q[1], L.foot[1] - low + D[1] * q[0] + q[2] + lift, L.foot[2] + D[2] * q[0] + q[3]), basis([.08, 1, -.1], [-.25, 0, 1])]
@@ -143,13 +144,13 @@ export class Arms {
     for (const p of pts) { const L = p.length(), v = p.clone().applyQuaternion(c.quaternion).divideScalar(L), d = [v.x, v.y, v.z], m = L + .025; let [t, n] = w.ray(o, d, m); if (!n) t = m; const h = q && touch(D, q, d, t); if (h) t = Math.min(t, h[0]); deep = Math.max(deep, m - t) } return deep
   }
   wield(dt, c) {
-    const t = this.swing, ease = x => x * x * (3 - 2 * x), B = BLOWS[this.blow || 0], [T0, T1, T2] = B.t, back = t === undefined ? 0 : t < T0 ? ease(t / T0) : t < T1 ? 1 - (t - T0) / (T1 - T0) : 0, hit = t === undefined || t < T0 ? 0 : t < T1 ? ((t - T0) / (T1 - T0)) ** 1.4 : 1 - ease(Math.min(1, (t - T1) / (T2 - T1))), way = i => B.b[i] * back + B.h[i] * hit, tall = c.aspect < 1, low = 1 - this.up, b = this.pl.bob, mv = Math.min(1, this.pl.moving / 3), V = (...a) => new THREE.Vector3(...a), Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z))
+    const t = this.swing, ease = x => x * x * (3 - 2 * x), B = BLOWS[this.blow || 0], [T0, T1, T2] = B.t, back = t === undefined ? 0 : t < T0 ? ease(t / T0) : t < T1 ? 1 - (t - T0) / (T1 - T0) : 0, hit = t === undefined || t < T0 ? 0 : t < T1 ? ((t - T0) / (T1 - T0)) ** 1.4 : 1 - ease(Math.min(1, (t - T1) / (T2 - T1))), way = i => B.b[i] * back + B.h[i] * hit, tall = c.aspect < 1, low = 1 - this.up, b = this.pl.bob, mv = Math.min(1, this.pl.moving / 3), V = (...a) => new Vec3(...a), Q = (x, y, z) => new Quat().setFromEuler(new Euler(x, y, z))
     const p0 = V(tall ? .12 : .22, -.27, -.5), q0 = Q(-.22, .25, .1), base = V(Math.cos(b) * .008 * mv, -low * .4 + Math.abs(Math.sin(b)) * .008 * mv, 0), m = this.m.crowbar; this.view.position.copy(c.position).add(base.applyQuaternion(c.quaternion)); this.view.quaternion.copy(c.quaternion)
     // Close to something he takes it in: nearer, lower and upright. What is still too far out after that, a blow too, stops against it
     const put = (p, q, L = BAR) => L.map(a => V(...a).applyQuaternion(q).add(p)), want = Math.min(1, this.sunk(put(p0, q0), c) / .26), k = this.tuck = (this.tuck || 0) + (want - (this.tuck || 0)) * Math.min(1, dt * (want > (this.tuck || 0) ? 14 : 5))
     const p = p0.clone().add(V(way(0) + k * .03, way(1) - k * .15, way(2) + this.kick * .025 + k * .26)), q = Q(-.22 + way(3) + this.kick * .12 + k * .32, .25 + way(4), .1 + way(5))
     const over = k > .02 || hit > .05 ? Math.min(.34, this.sunk(put(p, q), c)) : 0; this.off = Math.max(over, (this.off || 0) * Math.exp(-dt * 9)); p.z += this.off; m.position.copy(p); m.quaternion.copy(q)
-    const wrist = V(...WRIST).applyQuaternion(q).add(p), elbow = V(...ELBOW).applyQuaternion(q0).add(p0).add(p.clone().sub(p0).multiplyScalar(.45)).add(V(hit * .015, hit * .1, 0)), rest = V(...ELBOW).sub(V(...WRIST)).applyQuaternion(q0).normalize(), turn = new THREE.Quaternion().setFromUnitVectors(rest, elbow.sub(wrist).normalize()); this.fore.quaternion.copy(turn.multiply(q0)); this.fore.position.copy(wrist).sub(V(...WRIST).applyQuaternion(this.fore.quaternion))
+    const wrist = V(...WRIST).applyQuaternion(q).add(p), elbow = V(...ELBOW).applyQuaternion(q0).add(p0).add(p.clone().sub(p0).multiplyScalar(.45)).add(V(hit * .015, hit * .1, 0)), rest = V(...ELBOW).sub(V(...WRIST)).applyQuaternion(q0).normalize(), turn = new Quat().setFromUnitVectors(rest, elbow.sub(wrist).normalize()); this.fore.quaternion.copy(turn.multiply(q0)); this.fore.position.copy(wrist).sub(V(...WRIST).applyQuaternion(this.fore.quaternion))
   }
   update(dt) {
     const s = this.game.save, k = this.cur, G = GUNS[k], R = this.R, c = R.camera; this.dt = Math.min(.1, dt); this.cool -= dt; this.flash -= dt; this.kick *= Math.exp(-dt * 9); if (this.held && G && (G.auto || !this.was || this.held === 2 && this.cool < (G.melee ? 0 : -.08))) { this.shoot(); if (G.auto) for (let i = 1; i < 4 && this.cool <= 0 && s.mag[k] > 0 && this.cur === k && this.up >= .7; i++) { this.late = i * G.gap; const n = s.mag[k]; this.shoot(); this.late = 0; if (s.mag[k] === n) break } } // as many as fit into one picture, or a slow phone would make all guns equally fast
@@ -163,8 +164,8 @@ export class Arms {
     }
     this.up += ((G && !this.pl.swim && !this.pl.climb && this.next === undefined ? 1 : 0) - this.up) * Math.min(1, dt * (this.next === undefined ? 7 : 13)); if (G && !this.m[k]) this.shape(k); for (const M of [this.m, this.sl, this.mg, this.lh]) for (const q in M) M[q].visible = q === k; if (G && !G.melee) { if (this.act) this.play(dt, G, k); else { if (k === 'mp7' && this.big !== this.drum(k)) this.fit(k, this.drum(k)); this.stow(k, [0, 0, 0, 0]); const L = this.lh[k], h = LEFT[k].fore; L.visible = !!h; if (h) { L.position.set(...h); L.quaternion.identity() } } } if (this.fore) this.fore.visible = !!G?.melee; if (this.sl[k]) this.sl[k].position.z = this.act ? (G.slide || G.pull) * this.back : !G.slide ? 0 : G.slide * (s.mag[k] < 1 && !s.cocked?.[k] ? 1 : Math.max(0, 1 - Math.abs((G.gap - this.cool) / .035 - 1))); this.view.visible = !!G
     if (G) { // hangs off the camera; tips up when a wall is close
-      const near = this.jab ? 0 : Math.max(0, 1 - ((this.game.wallT ?? 9) - .35) / .5), b = this.pl.bob, mv = Math.min(1, this.pl.moving / 3), low = 1 - this.up, g = this.jab ? this.butt(dt) : this.pose || [0, 0, 0, 0, 0, 0], tall = c.aspect < 1, off = new THREE.Vector3(G.at?.[0] * (tall ? .55 : 1) + Math.cos(b) * .008 * mv, (G.at?.[1] || 0) - low * .3 - near * .03 + Math.abs(Math.sin(b)) * .008 * mv - Math.sin(R.time * 1.3) * .002, (G.at?.[2] || 0) + this.kick * .05 + near * .12), A = this.ads * this.ads * (3 - 2 * this.ads); off.x += g[0]; off.y += g[1]; off.z += g[2]; if (A) off.lerp(new THREE.Vector3(Math.cos(b) * .0012 * mv, -SIGHT[k][0] + Math.sin(R.time * 1.3) * .0004 + Math.abs(Math.sin(b)) * .0015 * mv, SIGHT[k][1] + this.kick * .035), A); off.applyQuaternion(c.quaternion)
-      this.view.position.copy(c.position).add(off); this.view.quaternion.copy(c.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(this.kick * .16 * (1 - A * .7) + near * .9 - low * .5 + g[3], .035 * (1 - A) + g[4], g[5])))
+      const near = this.jab ? 0 : Math.max(0, 1 - ((this.game.wallT ?? 9) - .35) / .5), b = this.pl.bob, mv = Math.min(1, this.pl.moving / 3), low = 1 - this.up, g = this.jab ? this.butt(dt) : this.pose || [0, 0, 0, 0, 0, 0], tall = c.aspect < 1, off = new Vec3(G.at?.[0] * (tall ? .55 : 1) + Math.cos(b) * .008 * mv, (G.at?.[1] || 0) - low * .3 - near * .03 + Math.abs(Math.sin(b)) * .008 * mv - Math.sin(R.time * 1.3) * .002, (G.at?.[2] || 0) + this.kick * .05 + near * .12), A = this.ads * this.ads * (3 - 2 * this.ads); off.x += g[0]; off.y += g[1]; off.z += g[2]; if (A) off.lerp(new Vec3(Math.cos(b) * .0012 * mv, -SIGHT[k][0] + Math.sin(R.time * 1.3) * .0004 + Math.abs(Math.sin(b)) * .0015 * mv, SIGHT[k][1] + this.kick * .035), A); off.applyQuaternion(c.quaternion)
+      this.view.position.copy(c.position).add(off); this.view.quaternion.copy(c.quaternion).multiply(new Quat().setFromEuler(new Euler(this.kick * .16 * (1 - A * .7) + near * .9 - low * .5 + g[3], .035 * (1 - A) + g[4], g[5])))
     }
     if (G?.melee && this.swing !== undefined) { const t = this.swing += dt; const B = BLOWS[this.blow].t; if (t > B[1] - .01 && !this.struck) { this.struck = true; this.strike() } if (t > B[2]) this.swing = undefined }
     if (G?.melee) this.wield(dt, c)

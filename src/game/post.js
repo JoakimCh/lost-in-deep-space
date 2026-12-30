@@ -1,11 +1,11 @@
 // The pneumatic post. Every deck once sent its letters through pipes in the walls, and there is still air in them. He keys in an address (deck, section),
 // puts a slip of paper in a capsule and lets it go. If he later stands at that very station himself, his own slip is waiting. Otherwise: Hours later, while he stands near any station, something comes back: mostly his own words returned, or a letter that lost its way
 // a long time ago, and sometimes neither. save.post = { out: [[what, hour, address]], n: come back, last: hour, dead: letters read, sent: { what: times } }
-import * as THREE from 'three/webgpu'
+import { Mesh } from '../lib/things.js'
 import { capsule } from '../ship/post.js'
 import { Geo } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { sectionName, address, where, floodAt } from '../ship/plan.js'
 import { cap } from './dev.js'
 const WAIT = 5, DEAD = 14 // ship hours before an answer, and between lost letters
@@ -32,7 +32,7 @@ const LOST = [ // letters that went round and round
 const secOf = r => r.id.split(',').slice(0, 3).map(Number), addrOf = u => address(...secOf(u.room.room)), LETTERS = 'ABCDEVWXYZ'
 export class Post {
   constructor(game) {
-    this.g = game; game.save.post ||= { out: [], n: 0, last: game.save.hours, dead: 0, sent: {} }; const g = new Geo(new Rng(3)); g.solid = false; g.dirt = 0; capsule(g, 0, 0, 0); this.m = new THREE.Mesh(toGeometry(g.finish()), game.R.mat); this.m.visible = false; game.R.scene.add(this.m); this.near = 0; this.in = null; this.here = null
+    this.g = game; game.save.post ||= { out: [], n: 0, last: game.save.hours, dead: 0, sent: {} }; const g = new Geo(new Rng(3)); g.solid = false; g.dirt = 0; capsule(g, 0, 0, 0); this.m = new Mesh(toGeometry(g.finish()), game.R.mat); this.m.visible = false; game.R.scene.add(this.m); this.near = 0; this.in = null; this.here = null
   }
   due(at) { const p = this.g.save.post, h = this.g.save.hours, own = p.out.findIndex(o => o[2] && o[2] === at && h - o[1] > .02); if (own >= 0) return own; const i = p.out.findIndex(o => h - o[1] > WAIT); return i >= 0 ? i : p.dead < LOST.length && h - p.last > DEAD ? -2 : -1 }
   update(dt) { // something arrives only while he is close enough to hear it

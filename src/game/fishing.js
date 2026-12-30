@@ -1,10 +1,11 @@
 // Fishing. Carp were put in the lower decks in year ninety, when it was plain that the water would stay. Rods stand in tubs on the first dry deck and by the
 // pond in the great garden. Look at open water, cast, wait; the float nods once or twice before it goes under. save.rod = 1, save.big = heaviest, in grams
-import * as THREE from 'three/webgpu'
+import { Vec3, Quat, Euler } from '../lib/maths.js'
+import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
-import { toGeometry } from './world.js'
-const make = f => { const g = new Geo(new Rng(5)); g.solid = false; g.dirt = 0; f(g); return toGeometry(g.finish()) }, V3 = THREE.Vector3, NO = { rust: 0, grow: 0 }
+import { toGeometry } from '../render/shape.js'
+const make = f => { const g = new Geo(new Rng(5)); g.solid = false; g.dirt = 0; f(g); return toGeometry(g.finish()) }, V3 = Vec3, NO = { rust: 0, grow: 0 }
 const BOTTLE = [ // corked, and all of them written to nobody
   ['If you are reading this then the current goes round. I had a bet about it.', 'no name', 97], ['I caught nothing for nine days and I have never slept so well.', 'Old Marek, deck 3', 118], ['To the big one by the third pillar. I know. You know. Same time tomorrow.', 'H.', 101],
   ['We let the children name the first forty. After that they were just fish. The one with the torn fin is Admiral.', 'Hydroponics', 91], ['There is a light down there some nights. It does not move like a lamp. I have stopped mentioning it and I have not stopped coming.', 'Water watch', 152]
@@ -16,7 +17,7 @@ const OTHER = [ // once each, in turn, when it is not a fish
 export class Fishing {
   constructor(game) {
     this.g = game; this.had = new Map() // room: [taken, when], a place goes quiet for half a day
-    this.on = null; this.up = 0; const R = game.R, add = geo => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; m.frustumCulled = false; R.scene.add(m); return m }
+    this.on = null; this.up = 0; const R = game.R, add = geo => { const m = new Mesh(geo, R.mat); m.visible = false; m.frustumCulled = false; R.scene.add(m); return m }
     this.rod = add(make(g => { g.set(M.TIMBER, [.95, .58, .28], NO).cyl([0, 0, .12], [0, 0, -.7], .0066, .0052, 9).cyl([0, 0, -.7], [0, .012, -1.5], .005, .0022, 8); g.set(M.TIMBER, [.95, .7, .46], NO).cyl([0, 0, .14], [0, 0, -.14], .0112, .0104, 12); g.set(M.STEEL, [2, 1.45, .7], NO).cyl([0, -.03, -.18], [.028, -.03, -.18], .03, .03, 16).cyl([0, -.002, -.2], [0, -.03, -.18], .004, .004, 6); g.set(M.FABRIC, [.5, .1, .08], NO); for (const z of [-.7, -1, -1.25]) g.cyl([0, z < -.7 ? .004 : 0, z], [0, z < -.7 ? .004 : 0, z - .012], .0064, .0064, 8) }))
     this.float = add(make(g => { g.set(M.CERAMIC, [1.15, .1, .06], { ...NO, ex: 2 }).lathe(0, 0, 0, [[0, -.002], [.024, .002], [.021, .02], [.007, .034], [0, .036]], 14); g.set(M.CERAMIC, [1.2, 1.15, 1.05], { ...NO, ex: 2 }).lathe(0, -.024, 0, [[0, 0], [.018, .008], [.024, .024]], 14).cyl([0, .03, 0], [0, .075, 0], .0025, .002, 6) })); this.line = add(make(g => g.set(M.FABRIC, [1.1, 1.1, 1.05], NO).cyl([0, 0, 0], [0, 0, 1], .0011, .0011, 4, false)))
     this.ring = [0, 1, 2].map(() => { const m = add(make(g => g.set(M.CERAMIC, [.2, .23, .24], { ...NO, ex: 2 }).tube(Array.from({ length: 25 }, (_, i) => [Math.cos(i * .2618), 0, Math.sin(i * .2618)]), .012, 4))); m.t = 9; return m })
@@ -50,7 +51,7 @@ export class Fishing {
       else if (q.st === 'bite' && q.t > 1.9) { q.st = 'wait'; q.t = 0; q.next = 9 + Math.random() * 20; q.nods = Math.random() * 3 | 0; g.ui.say('It let go.', 3) }
     }
     const on = this.on; this.up += ((on ? 1 : 0) - this.up) * Math.min(1, dt * 6); this.rod.visible = this.up > .03; this.float.visible = this.line.visible = !!on; if (!this.rod.visible) return
-    const pull = on?.st === 'bite' ? .1 + .05 * Math.sin(on.t * 31) : on?.dip > 0 ? .035 : 0, whip = on?.st === 'fly' ? Math.sin(Math.min(1, on.t / .5) * Math.PI) * .7 : 0, tall = c.aspect < 1; this.rod.position.copy(c.position).add(new V3(tall ? .11 : .2, -.24 - (1 - this.up) * .4, -.34).applyQuaternion(c.quaternion)); this.rod.quaternion.copy(c.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.3 + whip - pull - c.rotation.x * .75 + Math.sin(R.time * .9) * .006, tall ? .08 : .13, 0, 'YXZ')))
+    const pull = on?.st === 'bite' ? .1 + .05 * Math.sin(on.t * 31) : on?.dip > 0 ? .035 : 0, whip = on?.st === 'fly' ? Math.sin(Math.min(1, on.t / .5) * Math.PI) * .7 : 0, tall = c.aspect < 1; this.rod.position.copy(c.position).add(new V3(tall ? .11 : .2, -.24 - (1 - this.up) * .4, -.34).applyQuaternion(c.quaternion)); this.rod.quaternion.copy(c.quaternion).multiply(new Quat().setFromEuler(new Euler(.3 + whip - pull - c.rotation.x * .75 + Math.sin(R.time * .9) * .006, tall ? .08 : .13, 0, 'YXZ')))
     if (!on) return; const tip = new V3(0, .012, -1.5).applyQuaternion(this.rod.quaternion).add(this.rod.position), f = on.st === 'fly' ? Math.min(1, on.t / .55) : 1, F = this.float, sink = on.st === 'bite' ? -.07 - .03 * Math.sin(on.t * 23) : on.dip > 0 ? -.022 * Math.sin(on.dip / .32 * Math.PI) : Math.sin(R.time * 1.7) * .003
     F.scale.setScalar(1.5); F.position.set(on.p[0] - O[0], on.p[1] + sink, on.p[2] - O[2]); if (f < 1) F.position.lerpVectors(tip, F.position.clone(), f).add(new V3(0, Math.sin(f * Math.PI) * .5, 0)); F.rotation.set(Math.sin(R.time * 1.1) * .12, 0, Math.cos(R.time * .8) * .12 + (on.st === 'bite' ? .5 : 0)); const L = this.line, to = F.position.clone().add(new V3(0, .07, 0)); L.position.copy(tip); L.lookAt(to); L.scale.set(1, 1, tip.distanceTo(to)) // a mesh looks along +z
   }

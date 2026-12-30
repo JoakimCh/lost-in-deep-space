@@ -1,14 +1,14 @@
 // The brood: egg layers and their young. They keep to infested sections, hear better than they see, and cannot work a door.
-import * as THREE from 'three/webgpu'
+
 import { Geo, M, curve } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
 import { roomById } from '../ship/layout.js'
 import { eggshell } from '../ship/props.js'
 import { wetRoom, sectionName } from '../ship/plan.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { Herd } from './fauna.js'
 
-const inst = (g, rig) => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4).map((_, i) => rig[i] || 0), 4)); return I }
+const inst = (g, rig) => toGeometry(g.finish(), new Float32Array(g.n * 4).map((_, i) => rig[i] || 0))
 // One body plan at two ages. Pale, eyeless, six legs, a mouth that opens sideways. Built one metre long, scaled per animal.
 function beast(matron) {
   const r = new Rng(matron ? 21 : 20), g = new Geo(r), rig = [], put = (n0, f) => { for (let i = n0; i < g.n; i++) { const v = f(i); for (let k = 0; k < 4; k++) rig[i * 4 + k] = v[k] } }, o = { rust: 0, grow: 0 }, pale = [2.1, 2.5, 2.5], raw = [1.5, .7, .6]; g.solid = false; g.dirt = 26

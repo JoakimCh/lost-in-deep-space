@@ -1,26 +1,26 @@
 // What a gun leaves on the floor: the empty cases it throws out, and the magazine he lets fall. They bounce, roll over and lie there until newer ones need the room.
 import { pose } from '../render/poses.js'
-import * as THREE from 'three/webgpu'
+import { Vec3, Quat, Euler } from '../lib/maths.js'
 import { M } from '../ship/geo.js'
 import { Herd } from './fauna.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 // ia is a quaternion here, and ip.w the size
 const TURN = pose('fn poseiq(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let q = p * mix(ip.w, 1., isN); let t = 2. * cross(a.xyz, q); return q + a.w * t + cross(a.xyz, t) + ip.xyz * (1. - isN); }')
-const instanced = g => { const geo = toGeometry(g.finish()), I = new THREE.InstancedBufferGeometry(); I.index = geo.index; for (const k in geo.attributes) I.setAttribute(k, geo.attributes[k]); I.setAttribute('rig', new THREE.BufferAttribute(new Float32Array(g.n * 4), 4)); return I }
+const instanced = g => toGeometry(g.finish(), new Float32Array(g.n * 4))
 class Cases extends Herd {
   constructor(R, max) {
     const g = start(381), q = { rust: .05, grow: 0 }, n = 10; g.set(M.STEEL, [2, 1.35, .55], q).cyl([-.0095, 0, 0], [.0088, 0, 0], .0049, .0047, n).cyl([-.0102, 0, 0], [-.0092, 0, 0], .005, .005, n); g.set(M.RUBBER, [.12, .1, .08], q).cyl([.0088, 0, 0], [.0095, 0, 0], .0036, .0036, n); g.set(M.STEEL, [1.3, .8, .5], q).cyl([-.0106, 0, 0], [-.01, 0, 0], .0022, .0022, 7)
     super(R, 'q', max, instanced(g), TURN)
   }
-  sync(O) { const L = this.list; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.s], k); this.ia.array.set([a.q.x, a.q.y, a.q.z, a.q.w], k) } this.ip.needsUpdate = this.ia.needsUpdate = true }
+  sync(O) { const L = this.list; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.s], k); this.ia.array.set([a.q.x, a.q.y, a.q.z, a.q.w], k) } this.ip.touch(); this.ia.touch() }
 }
-const Q = () => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3)), up = new THREE.Vector3(0, 1, 0)
+const Q = () => new Quat().setFromEuler(new Euler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3)), up = new Vec3(0, 1, 0)
 export class Brass {
-  constructor(game) { this.g = game; this.cases = new Cases(game.R, 48); this.mags = []; this.live = []; this.buf = []; this.turn = new THREE.Quaternion(); this.ax = new THREE.Vector3() }
-  add(p, v, r, s, flat, mesh) { const b = { p, v, r, s, q: Q(), w: [Math.random() * 40 - 20, Math.random() * 40 - 20, Math.random() * 40 - 20], n: 0, t: 0, end: new THREE.Quaternion().setFromAxisAngle(up, Math.random() * 6.3).multiply(flat), mesh }; this.live.push(b); return b }
-  shell(p, v, size) { const L = this.cases.list; if (L.length >= this.cases.max) { const old = L.shift(); old.dead = 1 } L.push(this.add(p, v, .005 * size, size, new THREE.Quaternion())) }
-  magazine(p, v, mesh, q) { if (this.mags.length >= 6) { const o = this.mags.shift(); o.dead = 1; this.g.R.scene.remove(o.mesh) } const b = this.add(p, v, .014, 1, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2), mesh); b.q.copy(q); b.w = [2 + Math.random() * 3, Math.random() * 2 - 1, Math.random() * 3 - 1.5]; this.mags.push(b); this.g.R.scene.add(mesh) }
+  constructor(game) { this.g = game; this.cases = new Cases(game.R, 48); this.mags = []; this.live = []; this.buf = []; this.turn = new Quat(); this.ax = new Vec3() }
+  add(p, v, r, s, flat, mesh) { const b = { p, v, r, s, q: Q(), w: [Math.random() * 40 - 20, Math.random() * 40 - 20, Math.random() * 40 - 20], n: 0, t: 0, end: new Quat().setFromAxisAngle(up, Math.random() * 6.3).multiply(flat), mesh }; this.live.push(b); return b }
+  shell(p, v, size) { const L = this.cases.list; if (L.length >= this.cases.max) { const old = L.shift(); old.dead = 1 } L.push(this.add(p, v, .005 * size, size, new Quat())) }
+  magazine(p, v, mesh, q) { if (this.mags.length >= 6) { const o = this.mags.shift(); o.dead = 1; this.g.R.scene.remove(o.mesh) } const b = this.add(p, v, .014, 1, new Quat().setFromAxisAngle(new Vec3(0, 0, 1), Math.PI / 2), mesh); b.q.copy(q); b.w = [2 + Math.random() * 3, Math.random() * 2 - 1, Math.random() * 3 - 1.5]; this.mags.push(b); this.g.R.scene.add(mesh) }
   ring(b, hard) { // brass tinkles, a magazine clatters, and moss swallows both
     const A = this.g.audio, soft = ['arbor', 'garden'].includes(this.g.w.cur?.type) ? .2 : 1, v = Math.min(1, hard / 3) * soft; if (v < .06) return
     if (b.mesh) { A.noise(b.p, .3 * v, .06, 1500, 1.4, 'bandpass', .4, .001); A.tone(b.p, .16 * v, .09, 620 + Math.random() * 160, 380, 'triangle', .5, .001) } else { const f = 4300 + Math.random() * 1900; A.tone(b.p, .09 * v, .16, f, f * .98, 'sine', .7, .001); A.tone(b.p, .05 * v, .08, f * 1.62, f * 1.6, 'sine', .5, .001) }

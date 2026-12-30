@@ -1,11 +1,12 @@
 // The arm on the ceiling rail (ship/rail.js). It goes along its rail, stops, and shines its eye on things as if it were counting them. When somebody walks in, that is more interesting.
-import * as THREE from 'three/webgpu'
+import { Vec3 } from '../lib/maths.js'
+import { Mesh } from '../lib/things.js'
 import { Geo } from '../ship/geo.js'
 import { Rng, hash } from '../ship/core.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { PIECES, LINK, DROP, LIMBS, TOOLS, JOBS, ARM, TIP } from '../ship/rail.js'
 import { ITEMS } from './ui.js'
-const V = (...a) => new THREE.Vector3(...a), Z = V(0, 0, 1), rnd = (a, b) => a + Math.random() * (b - a)
+const V = (...a) => new Vec3(...a), Z = V(0, 0, 1), rnd = (a, b) => a + Math.random() * (b - a)
 const NAME = { bots: 'Repair arm', surgery: 'Surgeon' }, SAID = {
   bots: ['HELD TOGETHER BY HABIT. It means the robot on the table, probably.', 'It turns the welder away from you before it turns to you.', 'It holds a small screw up to the light, and puts it back where it was.'],
   surgery: ['It folds both hands before it looks at you.', 'NO APPOINTMENT. YOU MAY WAIT. There is one chair.', 'It looks at the way you hold your arm, then at the table, then at you again. It does not insist.', 'INSTRUMENTS: CLEAN. PATIENTS: NONE. It says it the way one reads a list.'] }
@@ -14,8 +15,8 @@ export class RailArms {
   constructor(game) { const { R, w } = Object.assign(this, { game, R: game.R, w: game.w }); this.list = []; w.listeners.push((e, d) => { if (e === 'load') this.add(d); else this.list = this.list.filter(a => a.d !== d || ([...a.m, ...a.hands.flatMap(h => h.m)].forEach(m => R.scene.remove(m)), this.off(a), false)) }) }
   shape(key, f) { return (this.shapes ||= new Map()).get(key) || (() => { const g = new Geo(new Rng(360 + this.shapes.size)); g.solid = false; g.dirt = 10; f(g); const q = toGeometry(g.finish()); this.shapes.set(key, q); return q })() }
   add(d) {
-    if (!d.rail) return; this.geo ||= PIECES.map((f, i) => { const g = new Geo(new Rng(340 + i)); g.solid = false; g.dirt = 10; f(g); return toGeometry(g.finish()) }); const wp = p => V(...p.map((v, i) => v + d.org[i])), m = this.geo.map(q => { const m = new THREE.Mesh(q, this.R.mat); m.visible = false; this.R.scene.add(m); return m }), A = wp(d.rail.a), B = wp(d.rail.b), n = B.clone().sub(A), L = n.length(); n.divideScalar(L)
-    const u = rnd(0, L), a = { d, m, A, n, L, u, v: 0, to: u, st: 'rest', t: rnd(0, 3), bored: 0, met: 0, shy: 0, eye: V(), look: V(), alongX: Math.abs(n.x) > .5, key: d.id + ':arm', hands: (JOBS[d.rail.job] || []).map((tool, i) => ({ s: i ? 1 : -1, tool, t: 0, at: null, tip: null, m: [['upper', LIMBS[0]], ['fore', LIMBS[1]], [tool, TOOLS[tool]]].map(([k, f]) => { const q = new THREE.Mesh(this.shape(k, f), this.R.mat); q.visible = false; this.R.scene.add(q); return q }) })) }; a.eye.copy(A).addScaledVector(n, u).add(V(0, -.6, 0)); a.look.copy(a.eye).add(V(0, -1, 0)); this.list.push(a); this.pick(a)
+    if (!d.rail) return; this.geo ||= PIECES.map((f, i) => { const g = new Geo(new Rng(340 + i)); g.solid = false; g.dirt = 10; f(g); return toGeometry(g.finish()) }); const wp = p => V(...p.map((v, i) => v + d.org[i])), m = this.geo.map(q => { const m = new Mesh(q, this.R.mat); m.visible = false; this.R.scene.add(m); return m }), A = wp(d.rail.a), B = wp(d.rail.b), n = B.clone().sub(A), L = n.length(); n.divideScalar(L)
+    const u = rnd(0, L), a = { d, m, A, n, L, u, v: 0, to: u, st: 'rest', t: rnd(0, 3), bored: 0, met: 0, shy: 0, eye: V(), look: V(), alongX: Math.abs(n.x) > .5, key: d.id + ':arm', hands: (JOBS[d.rail.job] || []).map((tool, i) => ({ s: i ? 1 : -1, tool, t: 0, at: null, tip: null, m: [['upper', LIMBS[0]], ['fore', LIMBS[1]], [tool, TOOLS[tool]]].map(([k, f]) => { const q = new Mesh(this.shape(k, f), this.R.mat); q.visible = false; this.R.scene.add(q); return q }) })) }; a.eye.copy(A).addScaledVector(n, u).add(V(0, -.6, 0)); a.look.copy(a.eye).add(V(0, -1, 0)); this.list.push(a); this.pick(a)
   }
   base(a, u = a.u) { return a.A.clone().addScaledVector(a.n, u).add(V(0, -DROP, 0)) }
   pick(a) { // in a robot bay mostly the robot on the table. Elsewhere the next thing to look at: something in reach of the rail, with nothing in the way of the arm
@@ -42,7 +43,7 @@ export class RailArms {
       const dx = a.to - a.u, want = Math.sign(dx) * Math.min(sp, Math.abs(dx) * 2.4); a.v += (want - a.v) * Math.min(1, dt * 3.5); a.u = Math.max(0, Math.min(a.L, a.u + a.v * dt)); const b = this.base(a), step = goal.clone().sub(a.eye), l = step.length(), k = Math.min(1, dt * 2.6); if (l > .001) a.eye.addScaledVector(step, Math.min(k, dt * 1.5 / l)); a.look.lerp(aim, Math.min(1, dt * 4))
       const v = a.eye.clone().sub(b), reach = LINK[0] + LINK[1] - .02, d = Math.max(.2, Math.min(reach, v.length())); v.normalize(); a.eye.copy(b).addScaledVector(v, d); if (!on) { this.off(a); continue }
       const q = (d * d + LINK[0] ** 2 - LINK[1] ** 2) / (2 * d), h = Math.sqrt(Math.max(0, LINK[0] ** 2 - q * q)), side = a.pole ||= a.n.clone(), want2 = a.n.clone().multiplyScalar(a.u > a.L / 2 ? 1 : -1).add(V(0, .12, 0)); side.lerp(want2, Math.min(1, dt * 2)); const pole = side.clone().addScaledVector(v, -side.dot(v)); if (pole.lengthSq() < .01) pole.set(v.z, 0, -v.x); pole.normalize(); const elbow = b.clone().addScaledVector(v, q).addScaledVector(pole, h), lo = v => v.clone().sub(V(O[0], 0, O[2])), [car, up, fore, head] = a.m
-      car.position.copy(lo(b)).add(V(0, DROP, 0)); car.rotation.y = a.alongX ? 0 : Math.PI / 2; up.position.copy(lo(b)); up.quaternion.setFromUnitVectors(Z, elbow.clone().sub(b).normalize()); fore.position.copy(lo(elbow)); fore.quaternion.setFromUnitVectors(Z, a.eye.clone().sub(elbow).normalize()); head.position.copy(lo(a.eye)); head.lookAt(lo(a.look)); head.updateMatrix(); a.tilt = (a.tilt || 0) + ((a.st === 'him' ? Math.sin(G.t * .55) * .45 : 0) - (a.tilt || 0)) * Math.min(1, dt * 2); head.rotateZ(a.tilt); if (a.hands.length) this.work(a, b, dt, lo)
+      car.position.copy(lo(b)).add(V(0, DROP, 0)); car.rotation.y = a.alongX ? 0 : Math.PI / 2; up.position.copy(lo(b)); up.quaternion.setFromUnitVectors(Z, elbow.clone().sub(b).normalize()); fore.position.copy(lo(elbow)); fore.quaternion.setFromUnitVectors(Z, a.eye.clone().sub(elbow).normalize()); head.position.copy(lo(a.eye)); head.lookAt(lo(a.look)); a.tilt = (a.tilt || 0) + ((a.st === 'him' ? Math.sin(G.t * .55) * .45 : 0) - (a.tilt || 0)) * Math.min(1, dt * 2); head.rotateZ(a.tilt); if (a.hands.length) this.work(a, b, dt, lo)
       const f = a.look.clone().sub(a.eye).normalize(), z = a.d.lampsW.find(l => l !== a.lamp); a.lamp ||= { p: [0, 0, 0], c: [.62, .58, .46], s: 1, r: 4.5, lo: z?.lo || a.d.lo, hi: z?.hi || a.d.hi, i: 0, own: 1 }; a.lamp.p = [...a.eye.clone().addScaledVector(f, .22)]; if (!a.d.lampsW.includes(a.lamp)) a.d.lampsW.push(a.lamp)
       if (Math.abs(a.v) > .15 && (a.hum = (a.hum || 0) - dt) < 0 && far < 9) { a.hum = .5; A.tone([...b], .018, .6, 150 + Math.abs(a.v) * 90, 150 + Math.abs(a.v) * 90, 'triangle', .3, .15) }
     }

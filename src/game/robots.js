@@ -5,7 +5,7 @@ import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { M } from '../ship/geo.js'
 import { Welders } from './welders.js'
-import * as THREE from 'three/webgpu'
+import { Vec3, Quat } from '../lib/maths.js'
 import { scrubber, gardener, collector, HOLE, SCOOP } from '../ship/bots.js'
 const WAIT = 25 /* seconds a dead rat is his to take */, TAU = Math.PI * 2, C = .25, turn = (a, y, k) => { let e = y - a.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); a.yaw += e * Math.min(1, k); return Math.abs(e) }
 // rig.x: rides on the telescope, rig.y: nods with the spout. ia.x: how far tipped, ia.w: metres of telescope
@@ -60,7 +60,7 @@ export class Robots {
   }
   empty(b) { b.h.bot = null; b.h.t = 30; if (b.cargo) this.R.scene.remove(b.cargo); if (b.job && !b.cargo) b.job.it.claimed = 0; b.cargo = null; return false } // it is gone, and what it carried with it
   carry(b) { // the rat lies across the scoop and goes where that goes
-    const O = this.R.O, a = b.ph * TILT, y = SCOOP.y + Math.sin(a) * SCOOP.reach - Math.cos(a) * (SCOOP.y - .009), z = SCOOP.z + Math.cos(a) * SCOOP.reach + Math.sin(a) * (SCOOP.y - .009), k = b.on ??= 0, u = [b.p[0] + Math.sin(b.yaw) * z, b.p[1] + y, b.p[2] + Math.cos(b.yaw) * z]; b.cargo.position.set(u[0] - O[0], u[1], u[2] - O[2]); b.cargo.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), b.yaw).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -a)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.571))
+    const O = this.R.O, a = b.ph * TILT, y = SCOOP.y + Math.sin(a) * SCOOP.reach - Math.cos(a) * (SCOOP.y - .009), z = SCOOP.z + Math.cos(a) * SCOOP.reach + Math.sin(a) * (SCOOP.y - .009), k = b.on ??= 0, u = [b.p[0] + Math.sin(b.yaw) * z, b.p[1] + y, b.p[2] + Math.cos(b.yaw) * z]; b.cargo.position.set(u[0] - O[0], u[1], u[2] - O[2]); b.cargo.quaternion.setFromAxisAngle(new Vec3(0, 1, 0), b.yaw).multiply(new Quat().setFromAxisAngle(new Vec3(1, 0, 0), -a)).multiply(new Quat().setFromAxisAngle(new Vec3(0, 1, 0), 1.571))
   }
   collect(b, dt, go) { // there, under it, up, and home as fast as it can. If he has taken the rat meanwhile it looks at the place for a while
     const g = this.game, h = b.h, { it } = b.job, here = this.w.roomAtPos(...b.p), D = here && this.w.rooms.get(here.id); if (D) b.d = D; const home = () => { b.st = 'home'; b.path = this.route(b.d, b.p, h.d, this.front(h)) || [this.front(h)] }, there = g.items.has(it), face = () => turn(b, Math.atan2(it.w[0] - b.p[0], it.w[2] - b.p[2]), dt * 6)
@@ -96,7 +96,7 @@ export class Robots {
     }
     this.crew = this.crew.filter(b => { const go = this.drive(b, dt, P); if (b.cargo) go ? this.carry(b) : 0; if (!go) { this.empty(b); b.h.bot = null; b.h.t = 35 + Math.random() * 80 } return go }); this.weld.update(dt, P)
     const fly = (H, dt, g, floor) => { H.list = H.list.filter(a => { a.w[1] -= g * dt; for (let i = 0; i < 3; i++) a.p[i] += a.w[i] * dt; if (a.p[1] < a.y0) { if (!floor || a.hop++) return false; a.p[1] = a.y0; a.w[1] *= -.35; a.w[0] *= .6; a.w[2] *= .6 } a.life -= dt; a.s = Math.min(1, a.life * 4); return a.life > 0 }) }; fly(this.spark, dt, 7, 1); fly(this.drop, dt, 6, 0)
-    { const b = this.crew.filter(b => b.st === 'in' || b.st === 'out').sort((a, c) => Math.hypot(a.h.p[0] - P[0], a.h.p[2] - P[2]) - Math.hypot(c.h.p[0] - P[0], c.h.p[2] - P[2]))[0], O = this.R.O, v = this.R.hole; if (b) v.set(b.h.p[0] - O[0] + b.h.n[0] * .076, b.h.d.org[1], b.h.p[2] - O[2] + b.h.n[1] * .076, b.h.yaw); else v.w = -99 } // the nearest one that is on its way through (poses.js)
+    { const b = this.crew.filter(b => b.st === 'in' || b.st === 'out').sort((a, c) => Math.hypot(a.h.p[0] - P[0], a.h.p[2] - P[2]) - Math.hypot(c.h.p[0] - P[0], c.h.p[2] - P[2]))[0], O = this.R.O; this.R.hatch = b ? [b.h.p[0] - O[0] + b.h.n[0] * .076, b.h.d.org[1], b.h.p[2] - O[2] + b.h.n[1] * .076, b.h.yaw] : [0, 0, 0, -99] } // the nearest one that is on its way through (poses.js)
     this.scrub.list = this.crew.filter(b => b.kind === 'scrub'); this.water.list = this.crew.filter(b => b.kind === 'water'); this.sweep.list = this.crew.filter(b => b.kind === 'sweep'); this.flap.list = this.homes.filter(h => this.w.visible.has(h.d.id)).sort((a, b) => Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) - Math.hypot(b.p[0] - P[0], b.p[2] - P[2])).slice(0, 12); for (const h of this.flap.list) h.ph = h.open;
     if (this.R.ride) for (const H of [this.scrub, this.water, this.sweep, this.flap]) H.list = [] // on the tram nothing of the ship by the dock is there
     for (const H of [this.scrub, this.water, this.sweep, this.flap, this.spark, this.drop]) { H.crowd = true; H.sync(this.R.O) } this.water.reach = 1.7

@@ -1,0 +1,80 @@
+// What stands in the world: things, groups of things, things with a shape, the camera, and the line one looks or shoots along.
+import { Vec3, Euler, Quat, Mat4, Ball } from './maths.js'
+
+const UP = new Vec3(0, 1, 0), FORE = new Vec3(0, 0, 1), LOOK = new Mat4(), ROLL = new Quat()
+
+export class Thing {
+  #angles = new Euler(); #turn = new Quat(); #byTurn = false // its turn, written as three angles or as one turn. Whichever was asked for last holds
+  #was = new Float64Array(10).fill(NaN) // where it stood when its matrix was last worked out
+  constructor() {
+    this.position = new Vec3(); this.scale = new Vec3(1, 1, 1); this.parent = null; this.children = []; this.visible = true
+    this.matrix = new Mat4(); this.matrixWorld = new Mat4(); this.moves = 0; this.stale = true // moves: goes up whenever it has moved. stale: worked out anew even if it seems to stand still
+  }
+  get rotation() { if (this.#byTurn) { this.#angles.setFromQuaternion(this.#turn); this.#byTurn = false } return this.#angles }
+  get quaternion() { if (!this.#byTurn) { this.#turn.setFromEuler(this.#angles); this.#byTurn = true } return this.#turn }
+
+  add(...L) { for (const c of L) { c.parent?.remove(c); c.parent = this; c.stale = true; this.children.push(c) } return this }
+  remove(...L) { for (const c of L) { const i = this.children.indexOf(c); if (i >= 0) { this.children.splice(i, 1); c.parent = null } } return this }
+  removeFromParent() { this.parent?.remove(this); return this }
+  clear() { return this.remove(...this.children) }
+
+  lookAt(x, y, z) { const at = x instanceof Vec3 ? x : new Vec3(x, y, z); this.quaternion.setFromRotationMatrix(this.facing(at)); return this } // seen from what it stands in
+  facing(at) { return LOOK.lookAt(at, this.position, UP) }
+  rotateZ(a) { this.quaternion.multiply(ROLL.setFromAxisAngle(FORE, a)); return this }
+  fix(elements) { this.matrix.elements = [...elements]; this.fixedAt = true; this.stale = true } // stands where this matrix says, whatever its position is
+
+  #compose() { // true: it has moved
+    if (this.fixedAt) return this.stale
+    const w = this.#was, p = this.position, s = this.scale, q = this.#byTurn ? this.#turn : this.#angles, k = this.#byTurn ? q.w : 9 // 9: no turn has that, so angles are never taken for one
+    if (w[0] === p.x && w[1] === p.y && w[2] === p.z && w[3] === q.x && w[4] === q.y && w[5] === q.z && w[6] === k && w[7] === s.x && w[8] === s.y && w[9] === s.z) return this.stale
+    w[0] = p.x; w[1] = p.y; w[2] = p.z; w[3] = q.x; w[4] = q.y; w[5] = q.z; w[6] = k; w[7] = s.x; w[8] = s.y; w[9] = s.z
+    this.matrix.compose(p, this.#byTurn ? q : ROLL.setFromEuler(q), s); return true
+  }
+  // Where it and everything in it stands in the world. For what has not moved this costs next to nothing
+  updateMatrixWorld(moved = false) {
+    if (this.#compose() || moved) { moved = true; this.stale = false; this.moves++; if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix) }
+    for (const c of this.children) c.updateMatrixWorld(moved); return moved
+  }
+}
+export class Group extends Thing {}
+
+export class Mesh extends Thing {
+  constructor(geometry, material) {
+    super(); this.geometry = geometry; this.material = material
+    this.frustumCulled = true // left out when it is outside the picture
+    this.renderOrder = 0 // see-through things only: higher comes later
+    this.shadowless = false // his lamp shines through it
+    this.own = null // a picture of its own (a poster)
+    this.rest = null; this.fixed = false // for the surface shader: the spot in the ship its dirt belongs to, and whether it never moves
+    this.number = 0 // for its shader, to use as it likes: which way of moving an animal has (render/poses.js), how brightly a pane is lit
+  }
+}
+
+export class Camera extends Thing {
+  constructor(fov, aspect, near, far) { super(); Object.assign(this, { fov, aspect, near, far }); this.projectionMatrix = new Mat4(); this.matrixWorldInverse = new Mat4(); this.updateProjectionMatrix() }
+  updateProjectionMatrix() { this.projectionMatrix.perspective(this.fov, this.aspect, this.near, this.far) }
+  updateMatrixWorld(moved) { moved = super.updateMatrixWorld(moved); if (moved) this.matrixWorldInverse.copy(this.matrixWorld).invert(); return moved }
+  facing(at) { return LOOK.lookAt(this.position, at, UP) } // a camera looks along -z, everything else faces along +z
+}
+
+export class Ray {
+  constructor(from = new Vec3(), way = new Vec3(0, 0, -1), far = Infinity) { this.from = from; this.way = way; this.far = far }
+  // What it meets first of this shape: { distance, point, normal (as the shape has it, not yet turned), corners: three numbers into its lists, index: where in the index that triangle begins, mesh }. both: the backs of triangles count too
+  hit(mesh, both = false) {
+    const g = mesh.geometry, m = mesh.matrixWorld, back = BACK.copy(m).invert().elements, f = this.from, w = this.way, b = g.boundingSphere
+    const o = new Vec3().copy(f).applyMatrix4(BACK), dx = back[0] * w.x + back[4] * w.y + back[8] * w.z, dy = back[1] * w.x + back[5] * w.y + back[9] * w.z, dz = back[2] * w.x + back[6] * w.y + back[10] * w.z // along this one a step is still a metre in the world
+    { const x = b.center.x - o.x, y = b.center.y - o.y, z = b.center.z - o.z, dd = dx * dx + dy * dy + dz * dz, t = Math.max(0, (x * dx + y * dy + z * dz) / dd); if ((x - dx * t) ** 2 + (y - dy * t) ** 2 + (z - dz * t) ** 2 > b.radius ** 2) return null }
+    const P = g.attributes.position.array, I = g.index.array, end = g.end; let best = this.far, at = -1
+    for (let i = g.start; i < end; i += 3) {
+      const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ex = P[b] - P[a], ey = P[b + 1] - P[a + 1], ez = P[b + 2] - P[a + 2], fx = P[c] - P[a], fy = P[c + 1] - P[a + 1], fz = P[c + 2] - P[a + 2]
+      const px = dy * fz - dz * fy, py = dz * fx - dx * fz, pz = dx * fy - dy * fx, det = ex * px + ey * py + ez * pz; if (both ? !det : !(det > 0)) continue
+      const sx = o.x - P[a], sy = o.y - P[a + 1], sz = o.z - P[a + 2], u = (sx * px + sy * py + sz * pz) / det; if (u < 0 || u > 1) continue
+      const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue
+      const t = (fx * qx + fy * qy + fz * qz) / det; if (t >= 0 && t <= best) { best = t; at = i }
+    }
+    if (at < 0) return null; const [a, b2, c] = [I[at], I[at + 1], I[at + 2]], V = i => new Vec3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), A = V(a)
+    return { distance: best, point: new Vec3().copy(f).addScaledVector(w, best), normal: new Vec3().crossVectors(V(b2).sub(A), V(c).sub(A)).normalize(), corners: [a, b2, c], index: at, mesh }
+  }
+  first(meshes) { let best = null; for (const m of meshes) { const h = this.hit(m); if (h && (!best || h.distance < best.distance)) best = h } return best }
+}
+const BACK = new Mat4()

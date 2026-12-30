@@ -1,9 +1,10 @@
 // A stub of chalk that was in his pocket when he woke. Pick a sign in the bag, and the next stretch of bare wall can take it. The marks stay.
 // save.chalk = [{ r: room, w: where, n: which way the wall faces, s: sign, h: hour }]. After half a day or more, one in four has been answered (a: sign), once, unseen.
-import * as THREE from 'three/webgpu'
+import { Vec3 } from '../lib/maths.js'
+import { Mesh, Ray } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { Rng, hash } from '../ship/core.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 const ring = (x, y, r, n = 14, a0 = 0, a1 = 6.4) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r * (1 + .05 * Math.sin(a * 2 + 1)), y + Math.sin(a) * r] })
 const turn = (L, a) => L.map(P => P.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)])), ARROW = [[[-.15, 0], [-.03, .008], [.15, -.004]], [[.06, .085], [.155, 0], [.065, -.08]]]
 export const SIGNS = { // strokes, about thirty centimetres across. Name as the bag shows it
@@ -27,7 +28,7 @@ export class Chalk {
   constructor(game) { this.g = game; this.list = []; game.save.chalk ||= []; this.sign = null; this.t = 0 }
   hold(k) { this.sign = this.sign === k ? null : k; this.t = 90 }
   mesh(d, m, strokes, seed, k, dx, dy) {
-    const n = m.n, X = [n[2], 0, -n[0]], o = new THREE.Mesh(draw(strokes, seed, k), this.g.R.mat), w = [m.w[0] + X[0] * dx + n[0] * .004, m.w[1] + dy, m.w[2] + X[2] * dx + n[2] * .004]; o.rotation.y = Math.atan2(n[0], n[2]); this.g.R.scene.add(o); return { o, w }
+    const n = m.n, X = [n[2], 0, -n[0]], o = new Mesh(draw(strokes, seed, k), this.g.R.mat), w = [m.w[0] + X[0] * dx + n[0] * .004, m.w[1] + dy, m.w[2] + X[2] * dx + n[2] * .004]; o.rotation.y = Math.atan2(n[0], n[2]); this.g.R.scene.add(o); return { o, w }
   }
   show(d, m) {
     const p = [this.mesh(d, m, SIGNS[m.s][2], hash(Math.round(m.h * 1e3), 1), 1, 0, 0)]; if (m.a) { const same = m.a === 'same'; p.push(this.mesh(d, m, same ? SIGNS[m.s][2] : ANSWER[m.a], hash(Math.round(m.h * 1e3), 2), same ? .55 : .9, same ? .03 : .2, same ? -.24 : -.16)) } this.list.push({ m, d, p }); this.place()
@@ -44,9 +45,9 @@ export class Chalk {
   }
   target(wall, d) { return this.sign && wall < 1.9 && Math.abs(d[1]) < .75 ? { label: 'Draw on the wall', sub: SIGNS[this.sign][1], f: () => this.put() } : null }
   put() {
-    const g = this.g, P = g.pl.p, d = g.pl.dir(), O = g.R.O, e = [P[0], P[1] + g.pl.h, P[2]], [near] = g.w.ray(e, d, 3), ray = new THREE.Raycaster(new THREE.Vector3(e[0] - O[0], e[1] - O[1], e[2] - O[2]), new THREE.Vector3(...d), 0, 2.4); let hit = null, at = null
-    for (const r of g.w.rooms.values()) if (g.w.visible.has(r.id) || r.id === g.w.cur?.id) { r.mesh.updateMatrixWorld(true); const h = ray.intersectObject(r.mesh, false)[0]; if (h && (!hit || h.distance < hit.distance)) { hit = h; at = r } }
-    const n = hit?.face?.normal; if (!hit || Math.abs(n.y) > .35 || hit.distance > near + .45) return g.ui.say('It needs a bare piece of wall.', 4)
+    const g = this.g, P = g.pl.p, d = g.pl.dir(), O = g.R.O, e = [P[0], P[1] + g.pl.h, P[2]], [near] = g.w.ray(e, d, 3), ray = new Ray(new Vec3(e[0] - O[0], e[1] - O[1], e[2] - O[2]), new Vec3(...d), 2.4); let hit = null, at = null
+    for (const r of g.w.rooms.values()) if (g.w.visible.has(r.id) || r.id === g.w.cur?.id) { r.mesh.updateMatrixWorld(); const h = ray.hit(r.mesh); if (h && (!hit || h.distance < hit.distance)) { hit = h; at = r } }
+    const n = hit?.normal; if (!hit || Math.abs(n.y) > .35 || hit.distance > near + .45) return g.ui.say('It needs a bare piece of wall.', 4)
     const l = Math.hypot(n.x, n.z), s = Math.sign(-(n.x * d[0] + n.z * d[2])) || 1, m = { r: at.id, w: [hit.point.x + O[0], hit.point.y + O[1], hit.point.z + O[2]].map(v => +v.toFixed(3)), n: [+(n.x / l * s).toFixed(3), 0, +(n.z / l * s).toFixed(3)], s: this.sign, h: g.save.hours }; g.save.chalk.push(m); if (g.save.chalk.length > 400) g.save.chalk.shift(); this.show(at, m); this.t = 90
     for (let i = 0; i < SIGNS[m.s][2].length; i++) setTimeout(() => g.audio.noise(m.w, .12, .22, 2600, 1.4, 'bandpass', .3, .03, 1900), i * 260); g.map.save.map[at.id]?.push(['chalk', +m.w[0].toFixed(1), +m.w[2].toFixed(1)]); if (!g.save.felt.chalked) { g.save.felt.chalked = 1; g.ui.say('The stub fits your fingers as if it had been worn down there.', 7) }
   }

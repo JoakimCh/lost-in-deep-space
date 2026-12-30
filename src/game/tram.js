@@ -1,14 +1,15 @@
 // The tram ride. The car stands still in the ship and everything outside goes past it: he is moved to the stop he is going to as soon as the door has closed, and
 // from then on only the tunnel (src/ship/tram.js) and two passing lamps follow the line. It is one straight line with all stops on it (line() in sections.js).
-import * as THREE from 'three/webgpu'
-import { wgslFn, positionLocal, normalLocal, uniform, uv } from 'three/tsl'
+import { Vec3 } from '../lib/maths.js'
+import { Mesh, Group } from '../lib/things.js'
+import { Geometry, Attribute } from '../lib/geometry.js'
 import { Geo } from '../ship/geo.js'
 import { Rng, hash, CELL, secX, secZ } from '../ship/core.js'
 import { doorsOf } from '../ship/layout.js'
 import { sectionName } from '../ship/plan.js'
 import { line } from '../ship/sections.js'
 import { tube, rail, hatch, stopGate, lampsAlong, PANES } from '../ship/tram.js'
-import { toGeometry } from './world.js'
+import { toGeometry } from '../render/shape.js'
 import { cap } from './dev.js'
 const GLASS = `fn pane(p: vec3f, cam: vec3f, n: vec3f, u: vec2f, on: f32) -> vec4f {
   let V = normalize(p - cam); let c = abs(dot(V, n)); let fr = .04 + .96 * pow(1. - c, 5.); let R = reflect(V, n); var l = 0.;
@@ -21,16 +22,19 @@ export class Trams {
   constructor(game) { this.g = game; this.on = null; this.items = []; this.live = 0; this.lit = 1 }
   make(f) { const g = new Geo(new Rng(f.length + 71)); g.solid = false; g.low = this.g.R.t.low; g.place({ rust: 1, grow: .8, grime: .75 }); f(g, g.rng); return toGeometry(g.finish()) }
   build() { // once, the first time a car comes near: the whole tunnel, a piece round every stop and a plain one between two
-    this.group = new THREE.Group(); this.g.R.scene.add(this.group); this.geo = {}; this.items = []; this.lamps = []; const S = line(), at = q => q.car.cx * CELL, put = (key, x, f, more) => { const m = this.mesh(key, f); this.items.push({ m, x, ...more }) }
+    this.group = new Group(); this.g.R.scene.add(this.group); this.geo = {}; this.items = []; this.lamps = []; const S = line(), at = q => q.car.cx * CELL, put = (key, x, f, more) => { const m = this.mesh(key, f); this.items.push({ m, x, ...more }) }
     S.forEach((q, i) => {
       const x = at(q), next = S[i + 1] && at(S[i + 1]), name = nameOf(q.station); put('dock', x, (g, r) => { tube(g, r); rail(g, -10, 30) }); put('gate' + i, x, g => stopGate(g, name), { gate: 1 }); this.lamps.push(...lampsAlong(-10, 30).map(l => [l[0] + x, l[1], l[2]]))
       if (next) { const L = next - x - 40; if (L > 0) { put('link' + L, x + 30, (g, r) => { tube(g, r, 0, L, false); rail(g, 0, L) }); this.lamps.push(...lampsAlong(0, L).map(l => [l[0] + x + 30, l[1], l[2]])) } }
     }); put('hatch', at(S[0]) - 10, hatch); put('hatch', at(S.at(-1)) + 30, hatch)
-    const m = this.glassMat = new THREE.NodeMaterial(); this.eye = uniform(new THREE.Vector3()); this.glow = uniform(1); m.fragmentNode = wgslFn(GLASS)({ p: positionLocal, cam: this.eye, n: normalLocal, u: uv(), on: this.glow }); m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor
+    const m = this.g.R.material({
+      name: 'tram window', attributes: { position: 'float32x3', normal: 'float32x3', uv: 'float32x2' }, sees: 'back first', blend: 'over', code: [GLASS], gives: { at: 'vec3f', nrm: 'vec3f', uv: 'vec2f' }, corner: 'o.at = v.position; o.nrm = v.normal; o.uv = v.uv;',
+      dot: 'return pane(o.at, eye.at.xyz - me.world[3].xyz, o.nrm, o.uv, me.number.x);'
+    })
     const P = [], N = [], U = [], I = []; for (const [c, w, h, x] of PANES) { const b = P.length / 3; for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(c[0] + (x ? 0 : s * w / 2), c[1] + t * h / 2, c[2] + (x ? s * w / 2 : 0)); N.push(x, 0, 1 - x); U.push((s + 1) / 2, (t + 1) / 2) } I.push(b, b + 1, b + 2, b, b + 2, b + 3) }
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); this.glass = new THREE.Mesh(q, m); this.glass.renderOrder = 9; this.group.add(this.glass)
+    const list = (a, k) => new Attribute(new Float32Array(a), k); this.glass = new Mesh(new Geometry({ position: list(P, 3), normal: list(N, 3), uv: list(U, 2) }, I), m); this.glass.renderOrder = 9; this.group.add(this.glass)
   }
-  mesh(k, f) { const m = new THREE.Mesh(this.geo[k] ||= this.make(f), this.g.R.mat); m.userData.rest = [(hash(this.group.children.length, 5) % 97), 60, 100]; this.group.add(m); return m }
+  mesh(k, f) { const m = new Mesh(this.geo[k] ||= this.make(f), this.g.R.mat); m.rest = [(hash(this.group.children.length, 5) % 97), 60, 100]; this.group.add(m); return m }
   start(from, to, name) { // from, to: the rooms the car stands in
     const w = this.g.w, dx = (to.cx - from.cx) * CELL, L = Math.abs(dx), key = r => doorsOf(r)[0].key; this.on = { from, to, name, L, dir: Math.sign(dx), s: 0, v: 0, t: 0, V: 14.5, said: 0, clack: 0, hum: 0, lines: new Rng(Math.random() * 1e9).shuffle([...LINES]) }
     const o = w.doors.get(key(from)); if (o && o.target > .5) { w.toggle(o); this.g.audio.door(o.p) } delete this.g.save.doors[key(from)]; this.g.save.doors[key(to)] = 0; w.hold = to.id
@@ -44,7 +48,7 @@ export class Trams {
     if (!here) { if (this.group) this.group.visible = false; return }
     if (!this.group) this.build(); if (o) o = this.ride(o, dt, here) || (this.on = null)
     const O = R.O, G = this.group, t = o?.go ? o : null, X = t ? t.from.cx * CELL + t.dir * t.s : here.room.cx * CELL /* where on the line the car is */; G.visible = here.mesh.visible; G.position.set(here.org[0] - O[0], here.org[1] - O[1], here.org[2] - O[2])
-    const c = R.camera.position; this.eye.value.set(c.x - G.position.x, c.y - G.position.y, c.z - G.position.z); const dim = o?.dark ?? 1; this.glow.value = dim * R.env.power
+    const dim = o?.dark ?? 1; this.glass.number = dim * R.env.power
     for (const { m, x, gate } of this.items) { const q = x - X; m.visible = q > -190 && q < 210 && !(gate && !t); if (m.visible) m.position.set(q, 0, 0) }
     if (!here.tramlit) { here.tramlit = here.lampsW.map(l => [...l.c]); const y = here.org[1]; for (const l of here.lampsW) { l.lo = [l.p[0] - 7, y - 1.5, here.org[2] - 1.2]; l.hi = [l.p[0] + 7, y + 4, here.org[2] + 5.2] } here.mover = [0, 1].map(() => ({ p: [0, -99, 0], c: [2.1, 1.35, .7], s: 1, r: 9, lo: [0, 0, 0], hi: [0, 0, 0], i: 0, moving: 1 })); here.lampsW.push(...here.mover) }
     here.tramlit.forEach((k, i) => { for (let j = 0; j < 3; j++) here.lampsW[i].c[j] = k[j] * dim })

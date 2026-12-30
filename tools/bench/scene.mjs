@@ -9,8 +9,9 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { B, ROOT, arg, site, open, sh } from './browser.mjs'
 const file = process.argv[2], ref = arg('ref'), tier = arg('tier', 'medium'), scene = readFileSync(file, 'utf8'), runs = [['now', ROOT, 'scene.jpg']]
-if (ref) { const src = B + 'src'; rmSync(src, { recursive: true, force: true }); mkdirSync(src); sh(`git archive ${JSON.stringify(ref)} | tar -x -C ${src}`); symlinkSync(ROOT + 'node_modules', src + '/node_modules'); runs.unshift(['ref', src, 'scene_ref.jpg']) }
-for (const [name, from] of runs) sh(`npx vite build --logLevel error --outDir ${B}${name} --emptyOutDir`, from)
+if (ref && !process.argv.includes('--built')) { const src = B + 'src'; rmSync(src, { recursive: true, force: true }); mkdirSync(src); sh(`git archive ${JSON.stringify(ref)} | tar -x -C ${src}`); symlinkSync(ROOT + 'node_modules', src + '/node_modules'); runs.unshift(['ref', src, 'scene_ref.jpg']) }
+else if (ref) runs.unshift(['ref', '', 'scene_ref.jpg'])
+if (!process.argv.includes('--built')) for (const [name, from] of runs) sh(`npx vite build --logLevel error --outDir ${B}${name} --emptyOutDir`, from)
 const SETUP = `const g = window.g = G.game; g.ui.tt.classList.add('hide'); g.save.safe = 1; g.walkers.look = () => {}; g.walkers.list.length = 0; g.paused = false; g.lampOn = true
 window.run = async (s, step = .016) => { for (let t = 0, j = 0; t < s; t += step, j++) { g.fade = g.fadeTo = 0; G.frame(step); if (j % 3 === 2) await G.R.dev.queue.onSubmittedWorkDone(); await new Promise(r => setTimeout(r, 1)) } }
 await run(.3); await new Promise(r => setTimeout(r, 1500))

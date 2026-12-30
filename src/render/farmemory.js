@@ -2,7 +2,7 @@
 // A compute pass ray-marches a signed-distance world a few tiles at a time into a panorama that stores
 // colour + distance. Each screen pixel then *remembers* it: a couple of texture fetches with parallax correction.
 import { LIB } from './lib.js'
-import { computePass } from './gpu.js'
+import { computePass } from '../lib/gpu.js'
 const FAR = LIB + /* wgsl */`
 struct FU { org: vec4f, tile: vec4f, inf: vec4f };  // org.xyz abs, hemi | tile xy px, size, zoom | free, looks so far, jitter xy, or the middle of the zoomed piece
 @group(0) @binding(0) var<uniform> U: FU; @group(0) @binding(1) var N3: texture_3d<f32>; @group(0) @binding(2) var S: sampler; @group(0) @binding(3) var A: texture_2d_array<f32>; @group(0) @binding(4) var o: texture_storage_2d<rgba16float, write>; @group(0) @binding(5) var was: texture_2d<f32>;
