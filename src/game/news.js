@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [332, 'Replicators', 'White machines on the living decks make rounds, food, water, batteries and spare parts, one thing at a time. It takes from five minutes to over twenty, and the machine carries on while you are somewhere else'],
   [331, 'Below the waterline', 'Water has gathered in the bow end of the lowest deck. Bulkheads keep it there, so the way in is a ladder from above. The bilge pump stands on the deck over it, and what is down there comes to light if you get it running'],
   [330, 'Plugged in', 'Every room has power and network. The cables come from the reactor and the server rooms on trays along the corridors, and end in outlets on the wall. The blueprint shows both'],
   [329, 'Two hands', 'The robot on the ceiling rail has two arms with tools where there is work for them: a welder and a gripper in the robot bays, a blade and forceps in surgery. It folds them when you come near'],
