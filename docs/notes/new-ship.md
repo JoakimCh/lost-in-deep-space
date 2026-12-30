@@ -102,4 +102,4 @@ The planner knows nothing of what happened later. `src/ship/later.js` adds that,
 
 It only takes rooms with a single door, that the ship has many of, and that no robot hatch leads into. Rooms keep their number and place.
 
-A room whose only door led to the walkway of a hall without one gets a door to a neighbour (`usePlan` in `sections.js`). `P.reached` of the planner does not see that case: it counts the walkway as there.
+What `later.js` changes is on no blueprint, on purpose. Everything else is built exactly as drawn: `tools/ways.mjs` compares the two, door by door. When something drawn cannot be built, mend the planner. So halls without a walkway are marked `bare` in `aboard.js` and get no doors up there, and the tram tunnel, which nobody can walk in, has no service doors.

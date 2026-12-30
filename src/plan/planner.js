@@ -248,7 +248,7 @@ export function planShip(options) {
     }
   }
   // A tall room has a walkway round it on every deck above its floor, which opens to a corridor that passes there
-  for (const r of rooms) for (let e = 1; e < r.tall; e++) {
+  for (const r of rooms) if (!ROOMS[r.type].bare) for (let e = 1; e < r.tall; e++) {
     const deck = r.deck + e, found = []; around(r.x, r.z, r.w, r.h, (a, b, u, v) => { const c = get(a, b, deck); if (isWay(c)) found.push([c, [a, b, u, v]]) }); if (!found.length) continue
     if (r.type === 'atrium') for (const end of [r.x - 1, r.x + r.w]) { const list = found.filter(([, w]) => w[0] === end); if (list.length) { const [c, w] = pick(list); join(r.id, c, deck, w, 'gallery') } }
     else { const [c, w] = pick(found); join(r.id, c, deck, w, 'gallery') }
@@ -268,24 +268,16 @@ export function planShip(options) {
     for (const r of rooms) if (!now.has(r.id)) {
       const can = [...near[r.id]].filter(([c]) => now.has(c) && (k > 20 || !(k > 9 ? SHAFTS : PRIVATE).includes(rooms[c].type))), good = can.filter(([c]) => !ROOMS[rooms[c].type].inside && !ROOMS[rooms[c].type].beds), fair = can.filter(([c]) => !ROOMS[rooms[c].type].inside), use = good.length ? good : fair.length ? fair : k > 9 ? can : []
       if (use.length) { const [c, w] = pick(use), trapped = !good.length && ROOMS[r.type].fill && !ROOMS[r.type].beds; if (trapped) { r.type = 'service'; r.zone = 'transit' } join(r.id, c, r.deck, pick(w), trapped ? 'hatch' : 'door'); now.add(r.id); done = true; continue }
-      const over = []; around(r.x, r.z, r.w, r.h, (a, b, u, v) => { if (get(a, b, r.deck) === VOID && now.has(above[at(a, b, r.deck)])) over.push([a, b, u, v]) })
+      const over = []; around(r.x, r.z, r.w, r.h, (a, b, u, v) => { if (get(a, b, r.deck) === VOID && now.has(above[at(a, b, r.deck)]) && !ROOMS[rooms[above[at(a, b, r.deck)]].type].bare) over.push([a, b, u, v]) })
       if (over.length) { const w = pick(over); join(r.id, above[at(w[0], w[1], r.deck)], r.deck, w, 'gallery'); now.add(r.id); done = true }
     }
     seen = walk(); if (!done && k > 20) break
   }
   // A bedroom that still lies behind another one is part of the same home
   for (const r of rooms) if ((r.type === 'cabin' || r.type === 'cabins') && next[r.id].length === 1) { const p = rooms[next[r.id][0]]; if (['cabin', 'cabins'].includes(p.type) && !p.kind) { r.kind = r.w * r.h > 2 ? 'second bedroom' : "children's room"; r.parent = p.id } }
-  // Service doors along the tram tunnel, on alternate sides, so that nobody is caught in there
-  for (const r of rooms) if (r.type === 'tram') for (let x = r.x + 2, side = r.x & 1; x < r.x + r.w; x += 5, side ^= 1) {
-    let done = false
-    for (const e of [0, 1, -1, 2, -2]) for (const v of side ? [-1, 1] : [1, -1]) {
-      const q = done || x + e >= r.x + r.w ? null : rooms[get(x + e, r.z + v, r.deck)]; if (!q || q.type === 'corridor' || PRIVATE.includes(q.type) || ROOMS[q.type].inside || ROOMS[q.type].beds || has(r.id, q.id)) continue
-      join(r.id, q.id, r.deck, [x + e, r.z + v, x + e, r.z], 'hatch'); done = true
-    }
-  }
   // In a tall room ladders lead from walkway to walkway and down to its floor, on a wall that is blank on both decks
   const ladders = [], doorKeys = new Set(doors.map(q => [q.deck, q.x, q.z, q.axis].join()))
-  for (const r of rooms) for (let e = 1; e < r.tall; e++) {
+  for (const r of rooms) if (!ROOMS[r.type].bare) for (let e = 1; e < r.tall; e++) {
     const spots = [], deck = r.deck + e; around(r.x, r.z, r.w, r.h, (a, b, x, z) => { const axis = a === x ? 1 : 0, free = d => get(a, b, d) !== OUT && !doorKeys.has([d, Math.min(a, x), Math.min(b, z), axis].join()); if (free(deck) && free(deck - 1) && !ladders.some(l => l.x === x && l.z === z && l.room === r.id)) spots.push({ x, z, deck: deck - 1, wall: axis ? b < z ? 2 : 3 : a < x ? 0 : 1, room: r.id }) })
     if (spots.length) ladders.push(spots[Math.floor(spots.length * (e & 1 ? .3 : .7))])
   }

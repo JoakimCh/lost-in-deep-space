@@ -21,6 +21,7 @@ export const ZONES = {
 //   kinds: what sort of it, never the same as one nearby. The furniture follows: src/ship/variants.js
 // Where: likes is atrium, window, inner, stern, bow, stack (above its like on the deck below) or a room to be next to. hull: needs an outer wall.
 //   view: its whole long side lies along the outer wall, and nowhere else will do. It is as deep as it takes to reach a corridor (2 to 4). front: so many cells must lie along a corridor. with: rooms that belong to it. inside: opens only onto the room it belongs to. open: no door between.
+// bare: a tall room without a walkway round it, so no door may lead into its upper half.
 // What: beds, comfort (0 bunkroom to 4 captain), sleepers (frozen, per cell and deck), wood (rots), damp (how wet it is by its own doing),
 //   light (grows things), uses (lines it needs besides air and power), feeds (the line it is the source of), fire (may have burnt)
 export const ROOMS = {
@@ -51,17 +52,17 @@ export const ROOMS = {
   galley: { zone: 'living', name: 'tea kitchen', size: [2, 1], per: 150, damp: .3, uses: ['water'] },
   replicator: { zone: 'living', name: 'replicator room', size: [2, 2], per: 250, likes: 'inner', uses: ['water', 'coolant'], as: 'utility' },
   library: { zone: 'living', size: [3, 3], per: 900, optional: 1500, wood: 1 },
-  cinema: { zone: 'living', size: [5, 4], tall: 2, once: 1, optional: 5000, likes: 'inner' },
+  cinema: { zone: 'living', size: [5, 4], tall: 2, bare: 1, once: 1, optional: 5000, likes: 'inner' },
   mall: { zone: 'living', name: 'arcade', size: [5, 4], tall: 2, once: 1, optional: 9000, likes: 'atrium' },
   chapel: { zone: 'living', size: [3, 2], per: 1200, optional: 1500, likes: 'window', wood: 1 },
   lounge: { zone: 'living', size: [3, 3], per: 220, likes: 'window', wood: 1 },
   hearth: { zone: 'living', name: 'living room', size: [3, 3], per: 900, optional: 6000, wood: 1 },
   observation: { zone: 'living', name: 'observation lounge', size: [4, 2], hull: 1, view: 1, per: 700, optional: 1500, likes: 'window', wood: 1 },
   lookout: { zone: 'living', size: [5, 2], hull: 1, view: 1, per: 700, optional: 3000, likes: 'window', as: 'observation' }, // benches, planters and coin viewers, all facing space
-  planetarium: { zone: 'living', size: [4, 4], tall: 2, once: 1, optional: 9000 },
+  planetarium: { zone: 'living', size: [4, 4], tall: 2, bare: 1, once: 1, optional: 9000 },
   aquarium: { zone: 'living', size: [3, 3], once: 1, optional: 6000, damp: .4, uses: ['water'] },
-  pool: { zone: 'living', name: 'baths', size: [5, 3], tall: 2, once: 1, optional: 6000, with: ['shower'], damp: .7, uses: ['water'] },
-  drift: { zone: 'living', name: 'flying hall', size: [4, 4], tall: 2, once: 1, optional: 11000 },
+  pool: { zone: 'living', name: 'baths', size: [5, 3], tall: 2, bare: 1, once: 1, optional: 6000, with: ['shower'], damp: .7, uses: ['water'] },
+  drift: { zone: 'living', name: 'flying hall', size: [4, 4], tall: 2, bare: 1, once: 1, optional: 11000 },
   gym: { zone: 'living', size: [3, 2], per: 600, optional: 1500, with: ['shower'] },
   shower: { zone: 'living', name: 'showers', size: [2, 2], damp: .5, uses: ['water'] },
   school: { zone: 'living', size: [3, 2], per: 700, optional: 1500, with: ['playroom'], likes: 'window', wood: 1 },

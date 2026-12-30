@@ -37,6 +37,14 @@ Best first within each group. Their design document was read from start to end f
 - [x] Crawlways and their hatches, inside a thicker wall, also those into the rooms behind it
 - [x] Air ducts to crawl in, with gratings one can see and climb through
 - [ ] Fans and dampers in them, and the way in from a plant room
+- [ ] Into the blueprint, where rooms still make things up by themselves (the owner, 30 December 2026: the ship matches the blueprint):
+  - pipes and coils along the walls, on no line at all
+  - air machines in rooms that no air plant or duct explains
+  - sinks, tanks and coolers in rooms without water
+  - drains: water comes to a tap, but nothing takes it away except the thick pipes in the corridors
+  - which socket, lamp and machine hangs on which fuse, so a blown fuse takes the right things
+  - windows between a room and the corridor: the old ship had them, the new one has none
+  - fire: extinguishers, hoses and sprinklers
 - [ ] How well people lived (`comfort`)
 
 **The ship**

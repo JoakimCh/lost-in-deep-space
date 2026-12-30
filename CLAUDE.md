@@ -79,6 +79,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - Ladders are climbed as in that project: see [new-ship.md](docs/notes/new-ship.md#for-step-2).
 - It is the game's own ship since build 318. The old one is being taken out of the code.
 - No tally marks on the walls.
+- **The ship matches the blueprint.** Where the blueprint is flawed, the blueprint is mended (`src/plan/`), not the ship. No door leads to anything that does not exist, locked or not, and no grille is without a duct.
 
 ## Not settled yet
 - `/v2renderer/` is parked. It may break; never test it or hold back for it.
@@ -87,7 +88,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 Habits that have paid off. Change them when something better turns up.
 
-- **Before every push:** `node tools/names.mjs`, `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (every door leads to a room, every room has a way in; must say 0 wrong), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
+- **Before every push:** `node tools/names.mjs`, `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
 - **Before and after a change to the picture:** `npm run bench -- --ref HEAD`. Under half a millisecond is noise.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.
