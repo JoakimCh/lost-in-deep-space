@@ -4,7 +4,7 @@
 import { M } from './geo.js'
 import { CELL, Rng, hash } from './core.js'
 import { pipe, valve, cable } from './props.js'
-import { P as SHIP, linesAt, roomIn } from './sections.js'
+import { linesAt, roomIn } from './sections.js'
 const { PANEL, STEEL, RUBBER, CERAMIC } = M, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], O = { rust: .5, grow: .36 }
 // lane: metres from the edge of the cell. y: the middle of the pipe under a ceiling of LOW metres with beams 14 cm deep; under a higher one everything hangs that much higher (heightIn)
 const LOW = 2.95, LANE = { water: .96, drain: 1.1, coolant: 1.26, fire: 1.38, power: 1.52, network: 1.665 }, Y0 = { water: 2.75, drain: 2.75, fire: 2.7, coolant: 2.655, power: 2.585, network: 2.585 }, AIR0 = { edge: 2.96, top: 2.565, h: .15 }
@@ -12,7 +12,7 @@ const BAND = { water: [.12, .5, .95], drain: [.25, .75, .45], coolant: [1.1, .25
 const NONE = new Set(['ladder', 'lift', 'stairs', 'duct', 'tram', 'drift', 'core', 'quiet', 'upside', 'planetarium', 'pool', 'station'])
 const radius = (n, sys) => sys === 'fire' ? n >= 40 ? .024 : .018 : n >= 40 ? .05 : n >= 14 ? .04 : n >= 4 ? .03 : .022, width = n => n >= 40 ? .46 : n >= 14 ? .38 : n >= 4 ? .3 : .22
 
-export const planned = room => !!SHIP && !NONE.has(room.type) && room.h === 1
+export const planned = room => !NONE.has(room.type) && room.h === 1
 // In which lanes something runs along the corridor: [[metres across, half its width]], for the signs that hang there
 export function lanes(room) {
   const out = []; if (!planned(room)) return out; const X = room.along !== 'z', seen = {}

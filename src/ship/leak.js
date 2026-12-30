@@ -3,7 +3,7 @@ import { M } from './geo.js'
 import { Rng, hash } from './core.js'
 import { spin } from './shared.js'
 const { CERAMIC, STEEL, TIMBER, GRATE, CARPET } = M, TAU = Math.PI * 2, L4 = { rust: .3, grow: .1, ex: 4 }, S = { rust: .4, grow: .04 }
-const ODDS = { kept: .06, worn: .16, green: .26, foul: .3 }, NOT = new Set(['duct', 'tram', 'core', 'quiet', 'lift', 'ladder', 'drift', 'freezer', 'bridge', 'station', 'planetarium', 'pool', 'arbor', 'garden', 'upside', 'cinema'])
+const ODDS = { kept: .06, worn: .16, green: .26, foul: .3 }, NOT = new Set(['duct', 'tram', 'core', 'quiet', 'lift', 'ladder', 'drift', 'freezer', 'station', 'planetarium', 'pool', 'arbor', 'garden', 'upside', 'cinema'])
 // A puddle is a patch of the floor it lies on, with the same tiles and the same joints. How deep it stands is kept where the shading is: 0 in the middle, 1 (dry) along the rim, see soak in render/lib.js
 const pool = (g, x, z, R, r, f, uvo, grow) => {
   const a = r.r(0, 6), b = r.r(0, 6), k = r.r(.12, .26), n = g.n; g.set(f.k[0], f.tint).sheet(28, 5, (u, v) => { const t = -u * TAU, q = v * R * (1 + k * Math.sin(2 * t + a) + k * .5 * Math.sin(3 * t + b)); return [Math.sin(t) * q, .005, Math.cos(t) * q] })

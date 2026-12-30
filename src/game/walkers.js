@@ -4,11 +4,11 @@
 import { M } from '../ship/geo.js'
 import { CELL, DECK, secX, secZ } from '../ship/core.js'
 import { beatOf, walkersAt, wetRoom, sectionName } from '../ship/plan.js'
-import { roomAt, doorsOf, layout, planned } from '../ship/layout.js'
+import { roomAt, doorsOf, layout } from '../ship/layout.js'
 import { KINDS, poseFor, walkerGeo } from '../ship/walker.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
-const NEVER = ['ladder', 'lift', 'pad', 'bridge', 'tram', 'duct', 'fanroom', 'core', 'drift', 'pool', 'overlook'], THROUGH = ['open', 'door', 'gate'], fd = Math.floor, turned = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = L => L[Math.random() * L.length | 0]
+const NEVER = ['ladder', 'lift', 'tram', 'duct', 'fanroom', 'core', 'drift', 'pool'], THROUGH = ['open', 'door', 'gate'], fd = Math.floor, turned = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = L => L[Math.random() * L.length | 0]
 const doorAt = k => { const ax = k.a[0] !== k.b[0]; return { ax: ax ? 0 : 2, p: [ax ? Math.max(k.a[0], k.b[0]) * CELL : (k.a[0] + .5) * CELL, k.a[1] * DECK, ax ? (k.a[2] + .5) * CELL : Math.max(k.a[2], k.b[2]) * CELL] } }
 export class Walkers {
   constructor(game) {
@@ -17,7 +17,7 @@ export class Walkers {
   herd(k) { return this.herds[k] ||= new Herd(this.R, 'w', 2, walkerGeo(k, this.R.t.low), poseFor(k)) }
   get saved() { return this.g.save.walk ||= {} }
   // ---- which rooms it goes to, and how it gets there
-  ready(sx, sy, sz) { return planned([sx, sy, sz].join()) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) => planned([sx + x, sy, sz + z].join())) }
+  ready(sx, sy, sz) { return true }
   mine(a, r) { if (!r || NEVER.includes(r.type) || r.odd || r.den || r.sealed || r.nest || r.lair || r.start || r.id === this.g.save.home?.id || wetRoom(r)) return false; const s = [secX(r.cx), r.cy, secZ(r.cz)]; return this.ready(...s) && beatOf(...s).join() === a.beat }
   next(a, r) { const out = []; for (const k of doorsOf(r)) { if (!THROUGH.includes(k.kind) || k.lock) continue; const p = roomAt(...k.a), q = roomAt(...k.b), n = p?.id === r.id ? q : p; if (n && this.mine(a, n)) out.push([k, n]) } return out }
   route(a, ok, far = 60) { // breadth first: the doors to go through to the first room that will do

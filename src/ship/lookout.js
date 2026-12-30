@@ -1,4 +1,4 @@
-// The lookouts, over the Hollow in the old ship and out into space in the new one: coin viewers, benches bent to a back, planters behind them, and the enamel board that says what there is to see.
+// The lookouts, at the hull, looking out into space: coin viewers, benches bent to a back, planters behind them, and the enamel board that says what there is to see.
 import { M, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'

@@ -1,12 +1,12 @@
 // The test panel: which ship, how much of everything, jump to any kind of room, and a list of what was fun. For development.
-import { OPT, HOME, configure, seedOf, SX, DECKS, HULL_Z, SECT, secX, secZ } from '../ship/core.js'
+import { OPT, HOME, configure, seedOf, secX, secZ } from '../ship/core.js'
 import { layout, doorsOf } from '../ship/layout.js'
 import { planShip } from '../plan/planner.js'
 import { usePlan, plain, revive, allRooms, P as SHIP } from '../ship/sections.js'
 import { blueprint } from '../blueprint/viewer.js'
 import PlanWorker from '../plan/worker.js?worker&inline'
 import { sensed } from './sensors.js'
-import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, bilgeTop, nestAt, walkersAt, beatOf } from '../ship/plan.js'
+import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, nestAt, walkersAt, beatOf } from '../ship/plan.js'
 import { buildRoom } from '../ship/rooms.js'
 import { $, folds } from './ui.js'
 import { spotOf, toSpot } from './lightinfo.js'
@@ -16,28 +16,27 @@ const get = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { re
 const DEV = 'erebos.dev', VOTES = 'erebos.votes'
 let cfg = { seed: HOME, opt: {} }
 export function loadConfig() { const P = new URLSearchParams(location.search) // before anything is generated
-  const s = get(DEV), q = new URLSearchParams(location.search).get('seed'); cfg = { seed: q || s?.seed || HOME, opt: s?.opt || {} }; configure({ seed: seedOf(cfg.seed), opt: cfg.opt }); if (P.get('ship') !== 'old') planning = plan({ seed: cfg.seed === HOME ? undefined : seedOf(cfg.seed) >>> 8, ...['length', 'width', 'decks'].reduce((o, k) => P.get(k) ? { ...o, [k]: +P.get(k) } : o, {}) }); return cfg
+  const s = get(DEV), q = new URLSearchParams(location.search).get('seed'); cfg = { seed: q || s?.seed || HOME, opt: s?.opt || {} }; configure({ seed: seedOf(cfg.seed), opt: cfg.opt }); planning = plan({ seed: cfg.seed === HOME ? undefined : seedOf(cfg.seed) >>> 8, ...['length', 'width', 'decks'].reduce((o, k) => P.get(k) ? { ...o, [k]: +P.get(k) } : o, {}) }); return cfg
 }
-export let planning = null // done when the ship is planned. Nothing may be asked about the ship before that. ?ship=old: the earlier ship, until its code goes
+export let planning = null // done when the ship is planned. Nothing may be asked about the ship before that.
 export const planTime = { ms: 0 }
 const plan = o => new Promise(done => { const here = () => { const t = performance.now(), p = planShip(o); planTime.ms = performance.now() - t; return plain(p) }, use = p => { usePlan(revive(p)); done() }
   try { const w = new PlanWorker(); w.onmessage = ({ data }) => { if (data.done || data.kept) w.terminate(); if (data.plan) { planTime.ms = data.ms; use(data.plan) } }; w.onerror = () => { w.terminate(); use(here()) }; w.postMessage(o) } catch { use(here()) } })
 export const shipName = () => cfg.seed
 export const cap = t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase().replace(/\d+[a-z]\b/g, c => c.toUpperCase())
-const DIAL = { water: 'Flooded decks', creatures: 'Nests and vermin', decay: 'Rust and overgrowth', light: 'Working lights', dens: 'Hideouts', pads: 'Teleporters', odd: 'Strange rooms', walkers: 'What walks the ship' }, STEPS = [[0, 'None'], [.5, 'Less'], [1, 'Normal'], [2, 'More'], [4, 'A lot']]
+const DIAL = { water: 'Flooded decks', creatures: 'Nests and vermin', decay: 'Rust and overgrowth', light: 'Working lights', dens: 'Hideouts', odd: 'Strange rooms', walkers: 'What walks the ship' }, STEPS = [[0, 'None'], [.5, 'Less'], [1, 'Normal'], [2, 'More'], [4, 'A lot']]
 const A = 'amber ashen black brass cobalt cold copper dim dusty faint far grey hollow iron late low mute old pale quiet rusted salt silent slow still sunken'.split(' '), B = 'anchor bell crow dawn ember gull harbour heron keel lantern lark mast moth needle orchard owl raven reed river sparrow tide well wharf winter wren'.split(' ')
 const roll = () => { const p = a => a[Math.random() * a.length | 0]; return p(A) + '-' + p(B) }
 
 const lvl = r => levelAt(secX(r.cx), r.cy, secZ(r.cz))
 // What can be jumped to: every room type, and the special ones that are not a type of their own.
 const has = t => r => r.type === 'corridor' && buildRoom(r, .3, false).uses.some(u => u.t === t)
-export const SPECIAL = { recycler: ['Water recycler', r => r.type === 'lab' && buildRoom(r, .3, false).uses.some(u => u.t === 'recycler')], bobble: ['Bobblehead', r => r.type !== 'corridor' && buildRoom(r, .3, false).items.some(i => i.t === 'bobble' && i.shut === undefined)], walker: ['Something that walks', r => r.type === 'corridor' && walkersAt(...beatOf(secX(r.cx), r.cy, secZ(r.cz))).length > 0], hatch: ['Robot hatch', r => r.type === 'corridor' && buildRoom(r, .3, false).hatches.length > 0], poster: ['Poster', r => ['corridor', 'lounge', 'laundry', 'office'].includes(r.type) && buildRoom(r, .3, false).prints.length > 0], post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], pad: ['Teleporter', r => r.type === 'pad'], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], lockout: ['Airlock to the outside', r => !!r.lock], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > 2, 1], sealed: ['Sealed room', r => r.sealed], sensor: ['Lamps with sensors', r => r.w * r.d >= 6 && sensed(r, 4) && sensed(r, buildRoom(r, .3, false).lamps.filter(l => l[7] > 7.5 && l[6] > 0).length)] }
+export const SPECIAL = { recycler: ['Water recycler', r => r.type === 'lab' && buildRoom(r, .3, false).uses.some(u => u.t === 'recycler')], bobble: ['Bobblehead', r => r.type !== 'corridor' && buildRoom(r, .3, false).items.some(i => i.t === 'bobble' && i.shut === undefined)], walker: ['Something that walks', r => r.type === 'corridor' && walkersAt(...beatOf(secX(r.cx), r.cy, secZ(r.cz))).length > 0], hatch: ['Robot hatch', r => r.type === 'corridor' && buildRoom(r, .3, false).hatches.length > 0], poster: ['Poster', r => ['corridor', 'lounge', 'laundry', 'office'].includes(r.type) && buildRoom(r, .3, false).prints.length > 0], post: ['Pneumatic post', has('post')], rods: ['Fishing rods', has('rods'), 2], den: ['Hideout', r => r.den], nest: ['Nest', r => r.nest], pump: ['Pump room', r => r.pump, 1], wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1], lockout: ['Airlock to the outside', r => !!r.lock], deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > 2, 1], sealed: ['Sealed room', r => r.sealed], sensor: ['Lamps with sensors', r => r.w * r.d >= 6 && sensed(r, 4) && sensed(r, buildRoom(r, .3, false).lamps.filter(l => l[7] > 7.5 && l[6] > 0).length)] }
 const want = k => SPECIAL[k]?.[1] || (r => r.type === k && !r.den)
 const seen = new Set()
 export async function findRoom(kind, from) { // the nearest one not jumped to before, searching outwards
-  const ok = want(kind), deep = SPECIAL[kind]?.[2] || 0, S = []; // deep: 1 the flooded decks, 2 the first dry one
-  for (let x = -40; x <= 40; x++) for (let y = deep === 2 ? bilgeTop() : 0; y < (deep ? bilgeTop() + deep - 1 : DECKS); y++) for (let z = -HULL_Z - 1; z <= HULL_Z; z++) if (Math.abs(from[0] + x) <= SX) S.push([Math.abs(x) + Math.abs(y - from[1]) * .8 + Math.abs(z - from[2]) * .7, from[0] + x, y, z]); S.sort((a, b) => a[0] - b[0])
-  let t = performance.now(); for (const [, x, y, z] of S.slice(0, 9000)) { for (const r of layout(x, y, z).rooms) if (ok(r) && !seen.has(r.id)) { seen.add(r.id); return r } if (performance.now() - t > 30) { await new Promise(r => setTimeout(r)); t = performance.now() } }
+  const ok = want(kind), far = r => Math.abs(secX(r.cx) - from[0]) + Math.abs(r.cy - from[1]) * .8 + Math.abs(secZ(r.cz) - from[2]) * .7, S = allRooms().map(r => [far(r), r]).sort((a, b) => a[0] - b[0])
+  let t = performance.now(); for (const [, r] of S) { if (ok(r) && !seen.has(r.id)) { seen.add(r.id); return r } if (performance.now() - t > 30) { await new Promise(r => setTimeout(r)); t = performance.now() } }
   if (seen.size) { const n = seen.size; for (const id of seen) { const [a, b, c, i] = id.split(',').map(Number), r = layout(a, b, c).rooms[i]; if (r && ok(r)) seen.delete(id) } if (seen.size < n) return findRoom(kind, from) } return null
 }
 
@@ -76,7 +75,7 @@ export function devPanel(ui, g, close) { // g: the running game, or null on the 
 }
 // Just inside a doorway, looking in.
 export function standIn(r) {
-  const d = doorsOf(r).find(d => d.kind !== 'vent') || doorsOf(r)[0]; if (!d || r.type === 'bridge') return { p: [(r.cx + r.w / 2) * 4, r.cy * 4.5 + .01, (r.cz + r.d / 2) * 4], yaw: 0 }
+  const d = doorsOf(r).find(d => d.kind !== 'vent') || doorsOf(r)[0]; if (!d) return { p: [(r.cx + r.w / 2) * 4, r.cy * 4.5 + .01, (r.cz + r.d / 2) * 4], yaw: 0 }
   const ia = d.a[0] >= r.cx && d.a[0] < r.cx + r.w && d.a[2] >= r.cz && d.a[2] < r.cz + r.d, me = ia ? d.a : d.b, ot = ia ? d.b : d.a, dx = me[0] - ot[0], dz = me[2] - ot[2]
   return { p: [(me[0] + .5 - dx * .23) * 4, r.cy * 4.5 + .01, (me[2] + .5 - dz * .23) * 4], yaw: Math.atan2(-dx, -dz) }
 }

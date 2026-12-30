@@ -16,7 +16,7 @@ export class Audio {
     this.dry = g(1, this.master)
     const nb = this.nb = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), nd = nb.getChannelData(0); let b = 0; this.pink = c.createBuffer(1, nb.length, c.sampleRate); const pd = this.pink.getChannelData(0); for (let i = 0; i < nd.length; i++) { nd[i] = Math.random() * 2 - 1; b = b * .985 + nd[i] * .11; pd[i] = b }
     const loop = (buf, f, q, type, v) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const a = g(v, this.master); s.connect(fl); fl.connect(a); s.start(0, Math.random() * 2); return { a, fl } }
-    this.air = loop(this.pink, 260, .4, 'lowpass', .09); this.wind = loop(this.pink, 420, 1.4, 'bandpass', 0); this.hum = g(0, this.master); this.eng = g(.05, this.master)
+    this.air = loop(this.pink, 260, .4, 'lowpass', .09); this.hum = g(0, this.master); this.eng = g(.05, this.master)
     for (const [f, v] of [[100, .5], [200, .22], [300.4, .1], [601, .05]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g(v * .12, this.hum)); o.start() } for (const f of [31, 31.35, 46.6, 62.2]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(g(.6, this.eng)); o.start() }
   }
   hold(on) { this.held = on; this.lost = 0; if (this.c) on ? this.c.suspend() : this.c.resume() } // a menu is open: silence, and everything half played goes on where it was
@@ -104,11 +104,11 @@ export class Audio {
   creak(p) { const f = 60 + Math.random() * 120; for (let i = 0; i < 3; i++) this.tone(p, .22, 1.2 + Math.random() * 2, f * (1 + i * 1.51), f * (.8 + i * 1.4), i ? 'sine' : 'sawtooth', 1.6, .4, i * .13) }
   blast(p) { this.noise(p, 1.6, .5, 900, .4, 'lowpass', 2.2, .001, 90); this.noise(p, .9, .09, 2600, .4, 'bandpass', 1.4, .001); this.tone(p, 1.3, 1.3, 92, 24, 'sine', 2, .002); this.noise(p, .5, 3.2, 240, .5, 'lowpass', 2, .06, 60); for (let i = 0; i < 6; i++) setTimeout(() => this.noise(p, .12, .1, 2400 + Math.random() * 3000, 2, 'bandpass', .8, .001, 900), 450 + Math.random() * 1300) }
   boom(p) { this.tone(p, 1, 3.5, 48, 26, 'sine', 2, .02); this.noise(p, .4, 1.8, 180, .6, 'lowpass', 2, .01) }
-  update(dt, s) { // s: {p, yaw, hum, hollow, wet, power}
+  update(dt, s) { // s: {p, yaw, hum, wet, power}
     if (!this.on) return; this.pos = s.p; this.yaw = s.yaw
     // Cut off from outside, by a phone call for one: its clock stands still, and all that is asked for meanwhile would go off at once afterwards. So nothing is, and once a second it is asked to go on
     if (this.c.state === 'running') this.lost = 0; else { const l = this.lost || 0; this.lost = l + dt; if (Math.floor(this.lost) > Math.floor(l)) this.c.resume().catch(() => {}); if (this.lost > .5) return }
-    const t = this.c.currentTime, k = (n, v) => n.setTargetAtTime(v, t, .4); const on = s.hush ? 0 : 1; k(this.air.a.gain, .09 * on); k(this.hum.gain, s.hum * on); k(this.wind.a.gain, s.hollow * .22); k(this.wind.fl.frequency, 330 + 160 * Math.sin(t * .23) + 70 * Math.sin(t * .71)); k(this.eng.gain, (.02 + .05 * s.power) * (.6 + 1.5 * (s.aft || 0)) * on); if (s.hush) return; this.wetf = s.wet > .5 ? .9 : 0
+    const t = this.c.currentTime, k = (n, v) => n.setTargetAtTime(v, t, .4); const on = s.hush ? 0 : 1; k(this.air.a.gain, .09 * on); k(this.hum.gain, s.hum * on); k(this.eng.gain, (.02 + .05 * s.power) * (.6 + 1.5 * (s.aft || 0)) * on); if (s.hush) return; this.wetf = s.wet > .5 ? .9 : 0
     const near = r => [s.p[0] + (Math.random() - .5) * r, s.p[1] + (Math.random() - .3) * 5, s.p[2] + (Math.random() - .5) * r]; if ((this.dripT -= dt) < 0) { this.dripT = .4 + Math.random() * (s.wet > .4 ? 1.6 : 26); const f = 900 + Math.random() * 900; this.tone(near(12), .09, .09, f, f * 1.9, 'sine', 1.3, .002) } if ((this.next -= dt) < 0) { this.next = 9 + Math.random() * 26; const q = Math.random(); q < .55 ? this.creak(near(40)) : q < .8 ? this.boom(near(80)) : this.noise(near(20), .2, 2.6, 900, .8, 'bandpass', 1.4, .5, 500) }
   }
 }

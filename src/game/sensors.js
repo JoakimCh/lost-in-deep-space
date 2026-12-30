@@ -2,7 +2,7 @@
 // No more are lit at once than surfaces can be lit by (R.t.lamps), so light never moves from one lamp to another by itself. The one that has seen nobody longest goes first.
 import { hashf, CELL } from '../ship/core.js'
 import { doorsOf } from '../ship/layout.js'
-const NOT = ['corridor', 'pool', 'planetarium', 'aquarium', 'cinema', 'tram', 'overlook', 'station'], REACH = 4.4, HOLD = 45
+const NOT = ['corridor', 'pool', 'planetarium', 'aquarium', 'cinema', 'tram', 'station'], REACH = 4.4, HOLD = 45
 const big = l => l.r > 7.5 && l.s > 0 && !l.own
 export const sensed = (room, n) => n >= 4 && !room.giant && !room.odd && !NOT.includes(room.type)
 export class Sensors {

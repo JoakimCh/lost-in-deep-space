@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu'
 import { needle } from '../ship/cab.js'
 import { SEED, OPT, CELL, DECK, SM, VOX, hash, flick, Rng, FLAME, secX, secZ } from '../ship/core.js'
 import { Geo, M, rareOf, boxesOf, BLOCK, FINE } from '../ship/geo.js'
-import { roomAt, roomById, doorsOf, layout, planned, adopt, panesOf } from '../ship/layout.js'
+import { roomAt, roomById, doorsOf, layout, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
 import { doorGeo } from '../ship/doors.js'
@@ -27,7 +27,7 @@ export class World {
     this.group = new THREE.Group(); R.scene.add(this.group); R.preDraw = () => { this.cull(R.camera, true); this.herds() }; R.preLamp = cam => { const v = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; const L = this.beam !== false && this.cur ? this.through(cam, this.lampSeen ||= new Map()) : null; for (const d of this.rooms.values()) if (d.mesh.visible && d.mesh.runs) { const q = L ? L.get(d.id) : [-1, -1, 1, 1]; if (q) this.trim(d.mesh, q, v, 'lit'); else (d.mesh.lit ||= []).length = 0 } }; this.listeners = []; this.todo = []; this.cold = []; this.warming = null // work spread over frames: door meshes to build, rooms not yet on the graphics chip, the one going there now
     { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
     { const g = new Geo(new Rng(1)); g.solid = false; g.set(M.SCREEN, [1, 1, 1], { ex: 16 }).box(0, 0, 0, .001, .001, .001, 0); const m = this.first = new THREE.Mesh(toGeometry(g.finish()), R.mat); m.frustumCulled = false; m.position.y = -50; R.scene.add(m) } // drawn behind the title screen only, so that the big shader is ready before he meets his first mirror
-    const plan = SHIP && plain(SHIP); try { this.workers = Array.from({ length: Math.min(R.t.low ? 2 : 3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT }, bay: save.start, ship: plan, mended: Object.keys(save.mended) }); w.onmessage = ({ data }) => { if (data.fence) return this.onFence?.(data.fence); if (data.plan) return adopt(data.plan); if (data.sheet) return this.onSheet?.(data); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
+    const plan = plain(SHIP); try { this.workers = Array.from({ length: Math.min(R.t.low ? 2 : 3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT }, bay: save.start, ship: plan, mended: Object.keys(save.mended) }); w.onmessage = ({ data }) => { if (data.fence) return this.onFence?.(data.fence); if (data.sheet) return this.onSheet?.(data); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
     mend(Object.keys(save.mended)) // after the workers got the plan as it was
   }
   sheet(s) { if (this.workers) this.workers.at(-1).postMessage({ sheet: s }); else import('../ship/pictures.js').then(m => m.makeSheet(s)).then(o => this.onSheet?.(o), () => this.onSheet?.({ sheet: s.tag, failed: 1 })) } // a poster to be worn down
@@ -47,10 +47,7 @@ export class World {
     const d = this.rooms.get(this.roomAtPos(...p)?.id); if (!d) return; const t = d.pool, x = p[0] - d.org[0], z = p[2] - d.org[2]; if (t && x > t.a[0] && x < t.b[0] && z > t.a[1] && z < t.b[1]) return d.org[1] + t.y; if (d.wet && this.level(d) > .02) return d.org[1] + this.level(d)
   }
   level(d) { return d?.wet ? this.depth(secOf(d.id)) : 0 }
-  joined(sec) { // sections that share their water through open watertight doors
-    if (SHIP) return basinParts()
-    const all = new Set([sec]); for (const s of all) for (const d of layout(...s.split(',').map(Number)).doors) if (d.lock && this.save.doors[d.key] === 1) for (const c of [d.a, d.b]) { const q = [secX(c[0]), c[1], secZ(c[2])]; if (floodAt(...q)) all.add(q.join()) } return [...all]
-  }
+  joined() { return basinParts() } // all the water below is one body
   pour(secs, to) { for (const s of secs) { if (!this.lv.has(s)) this.lv.set(s, this.depth(s)); this.save.tide[s] = to } } // the new level holds at once, the surface follows
   mix(sec) { const q = this.joined(sec), m = q.reduce((a, s) => a + this.settled(s), 0) / q.length, d = q.reduce((a, s) => Math.max(a, Math.abs(this.settled(s) - m)), 0); if (d > .01) this.pour(q, m); return d }
   float(d) { const l = this.level(d), O = this.R.O, on = l > .012; if (d.waterOn !== on) { d.waterOn = on; d.water.geometry.setDrawRange(on ? 0 : 6, Infinity) } d.water.position.set(d.org[0] - O[0], d.org[1] + Math.max(.012, l), d.org[2] - O[2]) }
@@ -59,11 +56,6 @@ export class World {
     if (this.rooms.has(id) && !this.rooms.get(id).stale || this.pending.has(id)) return
     if (!this.workers) { if (this.inline) return; this.inline = true; const o = buildRoom(roomById(id), this.R.t.density, this.live(id), this.R.t.low); this.receive(o); return }
     const w = this.workers.find(w => !w.busy); if (!w) return; w.busy = true; this.pending.set(id, 1); w.postMessage([id, this.R.t.density, this.live(id), this.R.t.low])
-  }
-  ahead() { // have the sections around planned before anything asks for them
-    if (SHIP) return;    const r = this.cur, a = r && Math.floor(this.at[0] / SM), c = r && Math.floor(this.at[2] / SM), k = r && a + ',' + r.cy + ',' + c; if (!r || !this.workers || k === this.planAt) return; this.planAt = k; const L = []
-    for (let y = -1; y <= 1; y++) for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) <= (y ? 1 : 2) && !planned([a + x, r.cy + y, c + z].join())) L.push([a + x, r.cy + y, c + z]); if (L.length) this.workers.at(-1).postMessage({ plan: L })
-    this.outer = []; for (let y = -1; y <= 1; y += 2) for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) === 2) this.outer.push([a + x, r.cy + y, c + z]) // the rooms one deck up or down ask who their neighbours are, too
   }
   // At most one heavy thing per frame. Every room is sent to the graphics chip before it can be seen, drawn with nothing in it.
   work() {
@@ -83,8 +75,8 @@ export class World {
     const old = this.rooms.get(d.id); if (old) { if (!old.stale || (d.live || false) !== this.live(d.id)) return; this.remove(d.id) }
     if (this.again.delete(d.id)) d.stale = true // the power came back while it was being built
     const room = roomById(d.id), O = this.R.O, m = new THREE.Mesh(toGeometry(d.geo), this.R.mat); if (room.type === 'tram') m.userData.rest = [700, 100, 0]; else if (room.type === 'lift') m.userData.rest = [d.org[0], 100, d.org[2]]; else m.userData.fixed = 1; m.boxes = d.geo.boxes || boxesOf(d.geo); m.fine = d.geo.fine || boxesOf(d.geo, FINE); d.tris = d.geo.idx.length / 3; d.geo = null; m.position.set(d.org[0] - O[0], d.org[1] - O[1], d.org[2] - O[2]); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m); m.shown = false; this.cold.push(d)
-    const [W, , D] = d.size, x = d.org, pad = .5, ext = room.type === 'overlook' ? 3 : 0
-    d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad - (room.open === 'z0' ? ext : 0)]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad + (room.open === 'z1' ? ext : 0)]
+    const [W, , D] = d.size, x = d.org, pad = .5
+    d.room = room; d.mesh = m; d.lo = [x[0] - pad, x[1] - (room.down ? DECK : .4), x[2] - pad]; d.hi = [x[0] + W + pad, x[1] + room.h * DECK, x[2] + D + pad]
     d.lampsW = d.lamps.map(l => ({ p: [l[0] + x[0], l[1] + x[1], l[2] + x[2]], c: [l[3], l[4], l[5]], s: l[6], r: l[7], lo: d.lo, hi: d.hi, i: 0, ...l[8] && { strip: 1 } }))
     const wp = p => [p[0] + x[0], p[1] + x[1], p[2] + x[2]]; for (const u of d.uses) { u.w = wp(u.p); u.room = d } for (const u of d.items) { u.w = wp(u.p); u.room = d; u.key = d.id + ':' + u.n } d.holesW = d.holes.map(wp)
     for (const t of d.turns) { t.mesh = new THREE.Mesh(toGeometry(t.geo), t.v === 'glass' ? glassMat(this.R) : this.R.mat); if (t.v === 'glass') { t.mesh.layers.set(1); t.mesh.renderOrder = 6; const u = t.mesh.geometry.attributes.uv.array; for (let i = 0; i < u.length; i += 2) u[i] *= .66 /* from 2 up it would mean dirt */ } t.geo = null; t.mesh.position.set(d.org[0] + t.p[0] - O[0], d.org[1] + t.p[1], d.org[2] + t.p[2] - O[2]); t.mesh.visible = false; this.group.add(t.mesh) }
@@ -92,8 +84,8 @@ export class World {
     this.rooms.set(d.id, d); this.R.light.writeRoom(d, !this.visible.size || this.visible.has(d.id)); for (const k of [...doorsOf(room), ...panesOf(room)]) this.addDoor(k); this.walls(d); for (const f of this.listeners) f('load', d)
   }
   remove(id) { const d = this.rooms.get(id); if (!d) return; for (const f of this.listeners) f('unload', d); this.group.remove(d.mesh); d.mesh.geometry.dispose(); this.R.send.drop(d.mesh.geometry); for (const t of d.turns) { this.group.remove(t.mesh); t.mesh.geometry.dispose() } if (d.water) { this.group.remove(d.water); d.water.geometry.dispose() } this.rooms.delete(id); for (const k of [...doorsOf(d.room), ...panesOf(d.room)]) { const o = this.doors.get(k.key); if (o && !this.rooms.has(o.ra?.id) && !this.rooms.has(o.rb?.id)) { if (o.mesh) { this.group.remove(o.mesh); o.mesh.geometry.dispose() } this.doors.delete(k.key) } } }
-  walls(d) { // where the walls of a room stand and the openings in them, so that its lamps do not shine on the edges of the room next door (shade.js). A side open to space or the Hollow has no wall
-    const q = d.room, x = d.org; if (q.type === 'bridge') return; const lo = [x[0], x[1], x[2]], hi = [x[0] + d.size[0], x[1], x[2] + d.size[2]]; if (q.open === 'z0') lo[2] -= 99; if (q.open === 'z1') hi[2] += 99
+  walls(d) { // where the walls of a room stand and the openings in them, so that its lamps do not shine on the edges of the room next door (shade.js). A side open to space has no wall
+    const q = d.room, x = d.org; const lo = [x[0], x[1], x[2]], hi = [x[0] + d.size[0], x[1], x[2] + d.size[2]]; if (q.open === 'z0') lo[2] -= 99; if (q.open === 'z1') hi[2] += 99
     d.lo.walls = { lo, hi, holes: [...doorsOf(q), ...panesOf(q)].map(k => this.doors.get(k.key)).filter(Boolean).map(o => { const a = o.w / 2 + .25, x = o.ax === 'x'; return [o.p[0] - (x ? 1.2 : a), o.p[1] - .6, o.p[2] - (x ? a : 1.2), o.p[0] + (x ? 1.2 : a), o.p[1] + o.h + (o.kind === 'pane' ? 1.5 : .35), o.p[2] + (x ? a : 1.2)] }) }
   }
   addDoor(k) {
@@ -134,13 +126,13 @@ export class World {
     const R = this.R, room = this.roomAtPos(p[0], p[1], p[2]) || this.cur; if (room) this.cur = room
     if (R.O[0] === undefined || Math.abs(p[0] - R.O[0]) > 300 || Math.abs(p[2] - R.O[2]) > 300) this.reorigin(p)
     if (this.first && R.frame > 4) { R.scene.remove(this.first); this.first.geometry.dispose(); this.first = null }
-    this.inline = false; this.at = p; this.ahead(); if (this.outer?.length && this.step % 12 === 0 && !this.workers.at(-1).busy) { const q = this.outer.shift(); if (!planned(q.join())) this.workers.at(-1).postMessage({ plan: [q] }) } this.work(); this.chore()
+    this.inline = false; this.at = p; this.work(); this.chore()
     const fresh = R.light.recenter(p[0], p[1] + 1, p[2], this.rooms.values()); if (fresh) for (const o of this.doors.values()) if (o.leaf && fresh.some(b => [0, 1, 2].every(a => o.p[a] > b[a] * VOX - 3 && o.p[a] < b[a + 3] * VOX + 3))) this.stamp(o)
     for (const o of this.doors.values()) if (o.kind === 'fan') this.spin(o, dt, p)
     for (const o of this.doors.values()) if (o.leaf && o.t !== o.target) { const s = o.kind === 'fan' ? .33 : o.lock ? .4 : o.kind === 'gate' ? .55 : .9; o.t += Math.sign(o.target - o.t) * Math.min(Math.abs(o.target - o.t), dt * s); this.place(o); if (o.t === o.target) this.stamp(o); else if (Math.abs(o.t - .5) < .03) this.stamp(o) }
     if (this.tick++ % 6 === 0 && this.cur) { // breadth-first by walking distance
       const T = this.R.t, want = new Map([[this.cur.id, 0]]), q = [[this.cur, 0, 0]]
-      while (q.length) { const [r, dep, dist] = q.shift(); const deep = dep >= T.deep; if (dep >= 7 || deep && r.type !== 'corridor') continue; for (const [key, n] of this.others(r, 1)) { if (!n || want.has(n.id) || deep && n.type !== 'corridor') continue; /* corridors run on far ahead, the rooms beside them do not */ const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'bridge' || n.type === 'duct'; if (d > (dep < 1 ? 60 : corr ? T.hall : (dep < 2 ? 22 : 13) * T.side)) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
+      while (q.length) { const [r, dep, dist] = q.shift(); const deep = dep >= T.deep; if (dep >= 7 || deep && r.type !== 'corridor') continue; for (const [key, n] of this.others(r, 1)) { if (!n || want.has(n.id) || deep && n.type !== 'corridor') continue; /* corridors run on far ahead, the rooms beside them do not */ const cx = Math.max(n.cx * CELL - p[0], 0, p[0] - (n.cx + n.w) * CELL), cz = Math.max(n.cz * CELL - p[2], 0, p[2] - (n.cz + n.d) * CELL), d = Math.hypot(cx, cz, (n.cy - r.cy) * 3); const corr = n.type === 'corridor' || n.type === 'duct'; if (d > (dep < 1 ? 60 : corr ? T.hall : (dep < 2 ? 22 : 13) * T.side)) continue; want.set(n.id, dep + 1); q.push([n, dep + 1, d]) } }
       if (well(this.cur)) for (const s of [1, -1]) for (let i = 1, r = this.cur; i < 5 && r; i++) { r = this.others(r).find(([k, n]) => !k && well(n) && Math.sign(n.cy - r.cy) === s)?.[1]; if (r && !want.has(r.id)) want.set(r.id, 3) } // the wells above and below, small as they are
       if (this.hold) want.set(this.hold, 1)
       this.want = want; for (const id of want.keys()) this.request(id)
@@ -164,10 +156,9 @@ export class World {
     const high = this.cur.type === 'corridor' && cp.y + O[1] - this.cur.cy * DECK > 3.3 // in the air duct above the ceiling: it runs on over every door
     const walk = (r, rect, dep, from) => {
       see(r.id, rect); if (dep > 7) return
-      for (const [key, n] of this.others(r, 1)) { if (n.id === from?.id) continue; if (!key) { for (let a = r, b = n, i = 0; b; i++) { /* up and down a ladder well: four decks, then a board across the hole */ if (i > 3 || !this.rooms.has(b.id)) { stop?.(null, b, a); break } see(b.id, rect); if (!well(b) || dep > 2) break; const c = this.others(b).find(([k, q]) => !k && q.id !== a.id && well(q))?.[1]; a = b; b = c } continue } const o = this.doors.get(key), above = high && r.type === 'corridor' && n.type === 'corridor'; if (!o || o.leaf && o.t < .02 && o.kind !== 'fan' && o.kind !== 'vent' && !above) continue; const b = above ? ALL : project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id) && n.type !== 'bridge' && n.type !== 'overlook') { see(n.id, c); stop?.(o, n); continue } if (stop && !this.rooms.has(n.id) && (n.open || n.type === 'bridge') && !n.space) this.halled = true /* a lookout too far off to be loaded: the light of the Hollow stands in its door */; walk(n, c, dep + 1, r) }
+      for (const [key, n] of this.others(r, 1)) { if (n.id === from?.id) continue; if (!key) { for (let a = r, b = n, i = 0; b; i++) { /* up and down a ladder well: four decks, then a board across the hole */ if (i > 3 || !this.rooms.has(b.id)) { stop?.(null, b, a); break } see(b.id, rect); if (!well(b) || dep > 2) break; const c = this.others(b).find(([k, q]) => !k && q.id !== a.id && well(q))?.[1]; a = b; b = c } continue } const o = this.doors.get(key), above = high && r.type === 'corridor' && n.type === 'corridor'; if (!o || o.leaf && o.t < .02 && o.kind !== 'fan' && o.kind !== 'vent' && !above) continue; const b = above ? ALL : project(o); if (!b) continue; const c = [Math.max(rect[0], b[0]), Math.max(rect[1], b[1]), Math.min(rect[2], b[2]), Math.min(rect[3], b[3])]; if (c[2] <= c[0] || c[3] <= c[1]) continue; if (!this.rooms.has(n.id)) { see(n.id, c); stop?.(o, n); continue } walk(n, c, dep + 1, r) }
     }
     walk(this.cur, [-1, -1, 1, 1], 0, null)
-    if (this.cur.type === 'overlook' || this.cur.type === 'bridge') for (const d of this.rooms.values()) if (d.room.type === 'overlook' || d.room.type === 'bridge') see(d.id, ALL)
     return seen
   }
   // Called twice: early, for everybody who asks what is visible, and again just before drawing (R.preDraw), when the camera is where it will be.
@@ -176,7 +167,7 @@ export class World {
     let stops = 0; const stop = (o, n, from) => { // nothing is loaded past this opening yet: a dark board just inside it, for the haze to lie on
       if (!o) { const m = this.boards[stops++]; if (!m) return; const up = n.cy > from.cy; m.position.set((n.cx + .5) * CELL - O[0], (up ? n.cy : from.cy) * DECK + (up ? .12 : -.12), (n.cz + .5) * CELL - O[2]); m.rotation.set(Math.PI / 2, 0, 0); m.scale.set(2, 2, 1); m.visible = true; return }
       const c = n.id === o.ra?.id ? o.a : o.b, x = o.ax === 'x', s = Math.sign(x ? (c[0] + .5) * CELL - o.p[0] : (c[2] + .5) * CELL - o.p[2]) * .2, m = this.boards[stops++]; if (!m) return; m.position.set(o.p[0] - O[0] + (x ? s : 0), o.p[1] - O[1] + o.h / 2, o.p[2] - O[2] + (x ? 0 : s)); m.rotation.set(0, x ? Math.PI / 2 : 0, 0); m.scale.set(o.w + 2, o.h + 1, 1) /* wide enough to be looked at along the wall: past its edge there is nothing at all */; m.visible = true }
-    this.halled = false; const seen = this.through(cam, this.seen ||= new Map(), stop, .3); for (const id of seen.keys()) vis.add(id); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
+    const seen = this.through(cam, this.seen ||= new Map(), stop, .3); for (const id of seen.keys()) vis.add(id); for (let i = stops; i < this.boards.length; i++) this.boards[i].visible = false
     let tris = 0; for (const d of this.rooms.values()) { d.mesh.visible = vis.has(d.id); if (d.mesh.visible && !d.mesh.shown) this.R.send.finish(d.mesh.geometry); if (d.mesh.visible && draw) this.trim(d.mesh, seen.get(d.id), vp); if (d.mesh === this.warming) { if (d.mesh.visible) d.mesh.geometry.setDrawRange(0, Infinity); else { d.mesh.visible = true; d.mesh.runs = d.mesh.lit = null; continue } } for (const t of d.turns) if ((t.mesh.visible = d.mesh.visible) && t.v !== 'glass') t.mesh.rotation[t.ax] = t.v === 'deck' ? needle(this.deck ?? d.room.cy) : t.v === 'swing' ? Math.sin(this.R.time * 3.1416 + t.p[0] * 3) * .13 : this.R.time * .11 * t.v % 6.2832; if (d.water) d.water.visible = d.mesh.visible; if (d.mesh.visible) { tris += d.tris; d.mesh.shown = true } } this.tris = tris; const h = this.heat; this.heat = null; if (h && !h.mesh.visible && this.rooms.get(h.id) === h) { const m = this.warming = h.mesh; m.visible = m.shown = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0) }
     for (const o of this.doors.values()) if (o.mesh) o.mesh.visible = (vis.has(o.ra?.id) || vis.has(o.rb?.id)) && (!draw || this.glimpsed(o, cam))
   }
@@ -201,7 +192,7 @@ export class World {
   beyond(p) {
     const L = [], near = new Set(this.R.lamps.slice(0, this.R.lamps.near)), E = 21, P = this.R.env.power, T = this.R.time % 3600
     for (const id of this.visible) { const d = this.rooms.get(id); if (!d || Math.max(d.hi[0] - p[0], p[0] - d.lo[0], d.hi[2] - p[2], p[2] - d.lo[2]) < E) continue
-      const [W, H, D] = d.size, ax = D > W ? 2 : 0, girth = 2 * ((ax ? W : D) + H), sky = d.room.type === 'overlook' || d.room.type === 'station' ? .4 : 0, at = v => { const c = this.R.env.sky.map(q => q * sky); for (const l of d.lampsW) { if (l.sense && !l.s || l.idle) continue; const k = flick(l.s, T) * (l.c[1] > l.c[0] * 2 || l.s === FLAME ? 1 : P) * (l.r > 5 ? 3.2 : 1.1) * 12.57 / girth * Math.exp(-Math.abs(l.p[ax] - v) / SPREAD) / SPREAD / 2 * (near.has(l) ? .3 : .9); for (let j = 0; j < 3; j++) c[j] += l.c[j] * k } return c }
+      const [W, H, D] = d.size, ax = D > W ? 2 : 0, girth = 2 * ((ax ? W : D) + H), sky = d.room.type === 'station' ? .4 : 0, at = v => { const c = this.R.env.sky.map(q => q * sky); for (const l of d.lampsW) { if (l.sense && !l.s || l.idle) continue; const k = flick(l.s, T) * (l.c[1] > l.c[0] * 2 || l.s === FLAME ? 1 : P) * (l.r > 5 ? 3.2 : 1.1) * 12.57 / girth * Math.exp(-Math.abs(l.p[ax] - v) / SPREAD) / SPREAD / 2 * (near.has(l) ? .3 : .9); for (let j = 0; j < 3; j++) c[j] += l.c[j] * k } return c }
       const add = (a, b) => { const lo = [...d.lo], hi = [...d.hi]; lo[ax] = Math.max(lo[ax], a); hi[ax] = Math.min(hi[ax], b); if (hi[ax] > lo[ax]) L.push({ lo, hi, ax, c0: at(lo[ax]), c1: at(hi[ax]), q: Math.min(Math.abs(lo[ax] - p[ax]), Math.abs(hi[ax] - p[ax])) }) }
       if (Math.max(d.hi[2 - ax] - p[2 - ax], p[2 - ax] - d.lo[2 - ax]) > E) add(-1e9, 1e9); else { add(-1e9, p[ax] - E); add(p[ax] + E, 1e9) } }
     this.R.beyond = L.sort((a, b) => a.q - b.q).slice(0, 8)
@@ -250,7 +241,7 @@ export class World {
     const M = this.R.camera.matrixWorld.elements, back = M[8] * M[12] + M[9] * M[13] + M[10] * M[14] + 3 // the third column points backwards. His lamp shines forwards, so what is well behind him throws no shadow he could see
     for (const h of this.R.herds || []) {
       const n = h.g.instanceCount; if (!n || !h.mesh.visible && !h.away) continue; const A = h.ip.array; let on = false
-      for (let i = 0; i < n && !on; i++) { if (M[8] * A[i * 4] + M[9] * A[i * 4 + 1] + M[10] * A[i * 4 + 2] > back) continue; const x = A[i * 4] + O[0], y = A[i * 4 + 1] + O[1], z = A[i * 4 + 2] + O[2]; for (const d of V) if (x > d.lo[0] - 1 && x < d.hi[0] + 1 && z > d.lo[2] - 1 && z < d.hi[2] + 1 && y < d.hi[1] + 1 && y > d.lo[1] - (d.room.open || d.room.type === 'bridge' ? 60 : 1)) { on = true; break } }
+      for (let i = 0; i < n && !on; i++) { if (M[8] * A[i * 4] + M[9] * A[i * 4 + 1] + M[10] * A[i * 4 + 2] > back) continue; const x = A[i * 4] + O[0], y = A[i * 4 + 1] + O[1], z = A[i * 4 + 2] + O[2]; for (const d of V) if (x > d.lo[0] - 1 && x < d.hi[0] + 1 && z > d.lo[2] - 1 && z < d.hi[2] + 1 && y < d.hi[1] + 1 && y > d.lo[1] - (d.room.open ? 60 : 1)) { on = true; break } }
       h.mesh.visible = on; h.away = !on; if (on && h.crowd && h.fresh && this.few !== false) { h.fresh = false; this.inSight(h, V); if (!h.g.instanceCount) { h.mesh.visible = false; h.away = true } }
     }
   }
@@ -259,7 +250,7 @@ export class World {
     const A = h.ip.array, B = h.ia.array, n = h.g.instanceCount, O = this.R.O, m = this.R.camera.matrixWorldInverse.elements, e = this.R.camera.projectionMatrix.elements, R = h.reach; let c = 0
     for (let i = 0; i < n; i++) {
       const k = i * 4, X = A[k], Y = A[k + 1], Z = A[k + 2], x = m[0] * X + m[4] * Y + m[8] * Z + m[12], y = m[1] * X + m[5] * Y + m[9] * Z + m[13], z = -(m[2] * X + m[6] * Y + m[10] * Z + m[14]); let on = x * x + y * y + z * z < 16
-      if (!on && z > -R) for (const d of V) { const b = this.seen.get(d.id), w = X + O[0], v = Y + O[1], u = Z + O[2]; if (!b || w < d.lo[0] - 1 || w > d.hi[0] + 1 || u < d.lo[2] - 1 || u > d.hi[2] + 1 || v > d.hi[1] + 1 || v < d.lo[1] - (d.room.open || d.room.type === 'bridge' ? 60 : 1)) continue
+      if (!on && z > -R) for (const d of V) { const b = this.seen.get(d.id), w = X + O[0], v = Y + O[1], u = Z + O[2]; if (!b || w < d.lo[0] - 1 || w > d.hi[0] + 1 || u < d.lo[2] - 1 || u > d.hi[2] + 1 || v > d.hi[1] + 1 || v < d.lo[1] - (d.room.open ? 60 : 1)) continue
         const k0 = b[0] / e[0], k1 = b[2] / e[0], k2 = b[1] / e[5], k3 = b[3] / e[5]; if (k0 * z - x < R * Math.hypot(1, k0) && x - k1 * z < R * Math.hypot(1, k1) && k2 * z - y < R * Math.hypot(1, k2) && y - k3 * z < R * Math.hypot(1, k3)) { on = true; break } }
       if (!on) continue; if (c < i) { const q = c * 4; A.copyWithin(q, k, k + 4); B.copyWithin(q, k, k + 4) } c++
     } h.g.instanceCount = c
@@ -292,7 +283,7 @@ export class World {
     const drum = (y0, y1, x, z, R) => { const u = ox - x, v = oz - z, A = dx * dx + dz * dz, B = u * dx + v * dz, C = u * u + v * v - R * R; if (A > 1e-9 && C > 0) { const q = B * B - A * C; if (q < 0) return; const t = (-B - Math.sqrt(q)) / A, y = oy + dy * t; if (t > 0 && t < best && y > y0 && y < y1) { best = t; n = [(u + dx * t) / R, 0, (v + dz * t) / R]; return } } const t = ((dy < 0 ? y1 : y0) - oy) / (dy || 1e-9); if (t > 0 && t < best && Math.hypot(u + dx * t, v + dz * t) < R) { best = t; n = [0, -Math.sign(dy), 0] } }
     for (const r of this.collidersNear(o, this.cur, this.close)) { const c = r.colliders, U = r.rounds, gx = r.org[0], gy = r.org[1], gz = r.org[2]
       if (cross(this.bounds(r))) for (let i = 0, k = 0; i < c.length; i += 6, k++) if (U[k]) drum(c[i + 1] + gy, c[i + 4] + gy, (c[i] + c[i + 3]) / 2 + gx, (c[i + 2] + c[i + 5]) / 2 + gz, U[k]); else test(c[i] + gx, c[i + 1] + gy, c[i + 2] + gz, c[i + 3] + gx, c[i + 4] + gy, c[i + 5] + gz)
-      const H = gy + r.size[1]; if (r.room.type !== 'bridge') test(gx, H, gz, gx + r.size[0], H + .3, gz + r.size[2]) }
+      const H = gy + r.size[1]; test(gx, H, gz, gx + r.size[0], H + .3, gz + r.size[2]) }
     for (const q of this.doors.values()) if (q.leaf && q.t < .9) { const w = q.w / 2 + .3, x = q.p[0] - ox, z = q.p[2] - oz; if (dx > 0 ? x + w < 0 || x - w > dx * best : x - w > 0 || x + w < dx * best) continue; if (dz > 0 ? z + w < 0 || z - w > dz * best : z - w > 0 || z + w < dz * best) continue; const b = this.box(q); test(b[0], b[1], b[2], b[3], b[4], b[5]) } return [best, n]
   }
 }

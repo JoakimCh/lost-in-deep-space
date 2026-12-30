@@ -1,11 +1,12 @@
 // What a terminal can do besides showing text: look through a camera elsewhere, point the way, let go of a dead door.
-import { SECT, SX, DECKS, CELL, DECK } from '../ship/core.js'
+import { CELL, DECK } from '../ship/core.js'
 import { layout, doorsOf, roomAt } from '../ship/layout.js'
+import { allRooms } from '../ship/sections.js'
 import { buildRoom, holeSize } from '../ship/rooms.js'
 import { sectionName, ROOMNAME, nameOf } from '../ship/plan.js'
 
 const secOf = r => r.id.split(',').slice(0, 3).map(Number), SEEN = ['drift', 'mess', 'hold', 'library', 'datahall', 'dock', 'arbor', 'cargobay', 'works', 'cinema', 'planetarium', 'pool', 'aquarium', 'mall', 'diner', 'cryo', 'gym', 'chapel', 'school', 'station', 'machinehall', 'engine', 'hydro', 'medbay', 'lounge', 'quarters', 'galley', 'kitchen', 'freezer', 'hearth', 'upside', 'corridor']
-function pickRoom(from) { const [x, y, z] = secOf(from); for (let t = 0; t < 60; t++) { const q = [x + (Math.random() * 60 - 30 | 0), y + (Math.random() * 24 - 12 | 0), z >= 0 ? 2 + (Math.random() * 5 | 0) : -3 - (Math.random() * 5 | 0)], a = layout(...q).rooms.filter(r => r.w * r.d >= 4 && !r.den && !r.sealed && r.id !== from.id && SEEN.includes(r.type) && (r.type !== 'corridor' || Math.random() < .15)); if (a.length) return a[Math.random() * a.length | 0] } return null }
+function pickRoom(from) { const L = allRooms().filter(r => r.w * r.d >= 4 && !r.den && !r.sealed && r.id !== from.id && SEEN.includes(r.type) && (r.type !== 'corridor' || Math.random() < .15)); return L[Math.random() * L.length | 0] }
 
 // A camera feed as a vector display draws it: solid boxes from the room's own colliders, far to near, black inside and green at the edges.
 export function camera(game, from) {
@@ -34,7 +35,7 @@ export function camera(game, from) {
 
 const FIND = { lift: 'LIFT', station: 'TRAM', armory: 'ARMOURY', medbay: 'MEDBAY', kitchen: 'KITCHEN', galley: 'GALLEY', quarters: 'BUNKS', utility: 'UTILITY' }
 export function locate(from, p) {
-  const [sx, sy, sz] = secOf(from), best = {}, D = p[1] / DECK; for (let y = Math.max(0, sy - 2); y <= Math.min(DECKS - 1, sy + 2); y++) for (let x = Math.max(-SX, sx - 5); x <= Math.min(SX, sx + 5); x++) for (let z = sz - 1; z <= sz + 1; z++) for (const r of layout(x, y, z).rooms) if (FIND[r.type]) { const dx = (r.cx + r.w / 2) * CELL - p[0], dz = (r.cz + r.d / 2) * CELL - p[2], c = Math.abs(dx) + Math.abs(dz) + Math.abs(y - D) * 30; if (!best[r.type] || c < best[r.type].c) best[r.type] = { c, dx, dz, dy: y - Math.round(D), at: sectionName(x, y, z) } }
+  const best = {}, D = p[1] / DECK; for (const r of allRooms()) if (FIND[r.type] && Math.abs(r.cy - from.cy) < 3) { const dx = (r.cx + r.w / 2) * CELL - p[0], dz = (r.cz + r.d / 2) * CELL - p[2], c = Math.abs(dx) + Math.abs(dz) + Math.abs(r.cy - D) * 30; if (!best[r.type] || c < best[r.type].c) best[r.type] = { c, dx, dz, dy: r.cy - Math.round(D) } }
   const m = v => String(Math.round(Math.abs(v))).padStart(3), out = ['NEAREST OF EACH, FROM THIS TERMINAL', '']; for (const k in FIND) { const b = best[k]; out.push(`  ${FIND[k].padEnd(16)}${b ? `${m(b.dx)} m ${b.dx > 0 ? 'BOW      ' : 'STERN    '} ${m(b.dz)} m ${b.dz > 0 ? 'STARBOARD' : 'PORT     '}  ${b.dy ? Math.abs(b.dy) + (b.dy > 0 ? ' UP  ' : ' DOWN') : 'HERE  '}` : 'NONE LISTED'}`) } return [...out, '', 'BOW is towards higher section numbers.']
 }
 // Dead doors in this section that nobody has opened yet.

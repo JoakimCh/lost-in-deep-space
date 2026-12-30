@@ -2,7 +2,7 @@
 // path-traced a slice at a time into L1 spherical harmonics. It drives indirect light, fog, soft shadows and reflections.
 import { LIB, LAMP0, GL_COMPUTE, BEYOND } from './lib.js'
 import { computePass } from './gpu.js'
-import { WIN, VOX, VOID_Z, HULL_Z, SM, WIDE, CELL } from '../ship/core.js'
+import { WIN, VOX, WIDE, CELL } from '../ship/core.js'
 const NV = [WIN[0] / VOX, WIN[1] / VOX, WIN[2] / VOX], NP = [96, 24, 96]
 
 const GI = steps => GL_COMPUTE + LIB + /* wgsl */`
@@ -100,9 +100,9 @@ export class LightField {
   fill(b, rooms) { // a new piece of the window is put together here and sent once: an upload for every room in it took far longer than the copying
     const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]], d = this.blank(b, n); for (const r of rooms) { const c = this.part(r, b); if (c) this.copy(r, c, d, b, n) } this.upload(b, d, n)
   }
-  blank(b, n) { // unloaded ship is solid black, the Hollow and outer space are empty
-    const d = new Uint32Array(n[0] * n[1] * n[2]), V = VOID_Z * SM / VOX, H = (HULL_Z + 1) * SM / VOX
-    for (let z = 0; z < n[2]; z++) { const w = z + b[2]; if (this.alone || WIDE && (w < 0 || w >= WIDE * CELL / VOX) || !WIDE && ((w >= -V && w < V) || w >= H || w < -H)) continue; d.fill(0xff000000, z * n[1] * n[0], (z + 1) * n[1] * n[0]) }
+  blank(b, n) { // unloaded ship is solid black, outer space is empty
+    const d = new Uint32Array(n[0] * n[1] * n[2])
+    for (let z = 0; z < n[2]; z++) { const w = z + b[2]; if (this.alone || w < 0 || w >= WIDE * CELL / VOX) continue; d.fill(0xff000000, z * n[1] * n[0], (z + 1) * n[1] * n[0]) }
     return d
   }
   part(r, clip) { // the piece of a room that lies inside a box, or null

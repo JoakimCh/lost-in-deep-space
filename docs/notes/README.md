@@ -21,7 +21,7 @@ The notes say **why** things are as they are, and what goes wrong. What a file d
 
 ## How the game hangs together
 
-1. **The plan.** `src/ship/plan.js` decides from a position alone what a part of the ship was for and what became of it. `layout.js` divides it into rooms, corridors and doors.
+1. **The plan.** `src/plan/` plans the whole ship once: corridors, rooms, doors, windows, pipes. `src/ship/sections.js` cuts it into sections, and `layout.js` answers what lies where.
 2. **The rooms.** `src/ship/rooms.js` turns one room into a single mesh with its walls, furniture, lamps, colliders and things to use. This runs in background workers (`worker.js`).
 3. **The world.** `src/game/world.js` loads rooms round the player, removes them again, and decides which can be seen.
 4. **The rules.** `src/game/game.js` holds needs, items and everything the player can use, and calls the other files in `src/game/`.
@@ -35,7 +35,7 @@ Nothing is stored about the ship itself. The same seed always gives the same shi
 |---|---|
 | he | the player's character |
 | the owner | the person whose game this is. "Owner's decision" means: ask before changing it |
-| the Hollow | the great open canyon through the middle of the ship |
+| the Hollow | the great canyon through the earlier ship. Gone since build 333, but named in old news |
 | section | a block of 48 x 48 m on one deck, written `sx,sy,sz`. Middle number: the deck. `3,22,2` is on deck 22 |
 | kept, worn, green, foul | the four conditions a section or room can be in. Green means overgrown |
 | bilge | the lowest decks, where the water is |

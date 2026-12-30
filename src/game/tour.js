@@ -4,7 +4,7 @@ import { CELL, secX, secZ } from '../ship/core.js'
 import { doorsOf, roomAt } from '../ship/layout.js'
 import { wetRoom, nestAt } from '../ship/plan.js'
 const SIGHTS = { aquarium: 9, garden: 8, arbor: 8, atrium: 9, observation: 7, reactor: 7, cryo: 6, machinehall: 6, planetarium: 6, pool: 6, hydro: 5, library: 5, lounge: 4, cinema: 4, mess: 4, diner: 5, mall: 5, dock: 6, cargobay: 4, works: 6, datahall: 5, chapel: 4, station: 4, overlook: 6, hearth: 5, bridge: 3, galley: 3, medbay: 3, lab: 3, gym: 2, school: 3, quarters: 2, control: 4, music: 3 }
-const OPEN = new Set(['open', 'open1', 'door', 'gate']), SKIP = new Set(['ladder', 'lift', 'stairs', 'duct', 'fanroom', 'drift', 'tram', 'freezer', 'suitroom', 'pods', 'bridge']), FAR = 9, S = .2, RAD = .33 // FAR: no more rooms than this from where he sleeps, so that the bay is soon there again
+const OPEN = new Set(['open', 'open1', 'door', 'gate']), SKIP = new Set(['ladder', 'lift', 'stairs', 'duct', 'fanroom', 'drift', 'tram', 'freezer', 'suitroom', 'pods']), FAR = 9, S = .2, RAD = .33 // FAR: no more rooms than this from where he sleeps, so that the bay is soon there again
 const turn = (a, b) => { const d = (b - a + Math.PI) % (Math.PI * 2); return (d < 0 ? d + Math.PI * 2 : d) - Math.PI }
 
 export class Tour {

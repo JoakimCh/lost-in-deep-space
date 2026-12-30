@@ -1,7 +1,7 @@
 // WGSL shared by the material shader and the compute passes. All per-frame state lives in one list of 256 vec4, a uniform buffer: gl(i) reads it.
 // It used to be a float texture, and reading that cost every pixel more than any single light. GL_DRAW is for Three materials (see `state` in renderer.js), GL_COMPUTE for our own passes.
 export const G_SIZE = 296, LAMP0 = 24, MAX_LAMPS = 24, SLOTS = 20
-// The light grid ends 24 m from him. Beyond it only the Hollow is lit by its own sky; inside the ship every room in view brings a light of its own, worked out from its lamps (World.beyond): slots 256 up, four to a room (light at one end, box, box, light at the other end), how many in gl(21).w
+// The light grid ends 24 m from him. Beyond it every room in view brings a light of its own, worked out from its lamps (World.beyond): slots 256 up, four to a room (light at one end, box, box, light at the other end), how many in gl(21).w
 export const BEYOND = p => /* wgsl */`{ let az = abs(${p}.z + gl(19).z); if (az > 96.2 && az < 337.) { sky = vec3f(0.); let nb = i32(gl(21).w); for (var i = 0; i < nb; i++) { let k = 256 + i * 4; let a = gl(k + 1); let b = gl(k + 2); if (all(${p} > a.xyz) && all(${p} < b.xyz)) { let u = (${p} - a.xyz) / (b.xyz - a.xyz); sky = mix(gl(k).rgb, gl(k + 3).rgb, select(u.x, u.z, a.w > .5)); break; } } } }`
 export const GL_DRAW = 'fn gl(i: i32) -> vec4f { return GB.value[i]; }', GL_COMPUTE = `@group(0) @binding(0) var<uniform> GB: array<vec4f, ${G_SIZE}>; fn gl(i: i32) -> vec4f { return GB[i]; }\n`
 export const LIB = /* wgsl */`
@@ -137,8 +137,7 @@ fn sky9(N3: texture_3d<f32>, Vs: sampler, wp: vec3f) -> vec3f {
 `
 // What the air between does to a finished dot
 const HAZE = /* wgsl */`  let z = dot(wp - cam, normalize(gl(18).xyz)); let fz = log(max(z, .3) / .3) / log(150.); let fg = textureSampleLevel(fog, Fs, vec3f(frag.xy / g7.xy, fz), 0.);
-  let hz = gl(20).w * smoothstep(9., 32., z); // out in the Hollow, what is far off takes no more of the fog than the painted wall behind it does (FINAL in renderer.js), or it stands out like a cut-out
-  let o = min(vec3f(Lo) * mix(fg.a, 1., .35 * hz) + fg.rgb * (1. - .6 * hz), vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js`
+  let o = min(vec3f(Lo) * fg.a + fg.rgb, vec3f(60.)); return vec4f(o / (1. + max(o.r, max(o.g, o.b))), 1.); // squeezed, so edges of bright things average cleanly; undone by hdr() in renderer.js`
 // The holes: a robot's hatch and what the rats came through (ex from 8). A shader of their own: inside the big one their code made every screen, sign and lamp dearer on a phone chip, also where there is no hole for miles
 export const HOLES = /* wgsl */`// Holes in a wall with a space behind them that is only worked out, never built: a flat piece stands in the opening and shows what lies behind each dot.
 // Light that gets in there: what falls on the opening, his flashlight and the nearest lamps, each only as far as it really comes in. p: where, in metres right, up and in from the foot of the opening

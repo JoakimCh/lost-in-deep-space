@@ -2,7 +2,7 @@
 // reached, the room is built again without the one piece that is in the way. Everything else stays exactly where it was. (tools/reach.mjs checks the result in its own way.)
 import { CELL } from './core.js'
 import { doorsOf } from './layout.js'
-const SKIP = new Set(['ladder', 'lift', 'duct', 'bridge', 'drift', 'tram', 'arbor', 'overlook', 'station']), S = .1, RAD = .27, ARM = 1.68
+const SKIP = new Set(['ladder', 'lift', 'duct', 'drift', 'tram', 'arbor', 'station']), S = .1, RAD = .27, ARM = 1.68
 export function lost(r, d) { // what cannot be reached: [x, z] of each
   if (SKIP.has(r.type)) return []
   const C = d.colliders, [W, , D] = d.size, nx = Math.round(W / S), nz = Math.round(D / S), no = new Uint8Array(nx * nz), Q = new Int32Array(nx * nz), out = [], cell = (x, z) => x < 0 || z < 0 || x >= nx || z >= nz ? 1 : no[z * nx + x] // 0 free, 1 shut, 2 been there

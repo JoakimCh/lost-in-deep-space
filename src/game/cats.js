@@ -71,7 +71,7 @@ function build(k, low) {
   return inst(g, rig)
 }
 
-const LIKES = [['rat', 'rat'], ['fish', 'fish'], ['can', 'ration can']], NOT = ['drift', 'tram', 'lift', 'duct', 'ladder', 'bridge', 'freezer']
+const LIKES = [['rat', 'rat'], ['fish', 'fish'], ['can', 'ration can']], NOT = ['drift', 'tram', 'lift', 'duct', 'ladder', 'freezer']
 export class Cats {
   constructor(game) {
     Object.assign(this, { g: game, w: game.w, herds: {}, strays: [], me: null, list: [], trail: [], n: 0, back: 12, t: 0, chk: 0, buf: [] })

@@ -1,6 +1,6 @@
 // The map only remembers which rooms were entered and what was found in them; shapes come from layout.js.
 import { CELL, DECK, SECT, secX, secZ } from '../ship/core.js'
-import { sectionName, catOf, CATS, ROOMNAME, levelAt } from '../ship/plan.js'
+import { sectionName, ROOMNAME, levelAt } from '../ship/plan.js'
 import { roomById, roomAt, doorsOf, layout } from '../ship/layout.js'
 import { $, folds } from './ui.js'
 import { P as SHIP, roomIn, partAt } from '../ship/sections.js'
@@ -18,7 +18,7 @@ export class ShipMap {
     this.save = save; this.pl = player; save.map ||= {}; this.decks = new Map(); this.shapes = new Map()
     for (const id in save.map) this.index(id)
   }
-  index(id) { const k = +id.split(',')[1]; for (let e = 0, h = SHIP ? roomById(id)?.h || 1 : 1; e < h; e++) { if (!this.decks.has(k + e)) this.decks.set(k + e, []); this.decks.get(k + e).push(id) } } // a hall is on the map of every deck it goes through
+  index(id) { const k = +id.split(',')[1]; for (let e = 0, h = roomById(id)?.h || 1; e < h; e++) { if (!this.decks.has(k + e)) this.decks.set(k + e, []); this.decks.get(k + e).push(id) } } // a hall is on the map of every deck it goes through
   known(id) { return id in this.save.map }
   add(d) { // d: a loaded room that has just been entered
     if (this.known(d.id)) return false
@@ -30,7 +30,7 @@ export class ShipMap {
   shape(id) {
     let s = this.shapes.get(id); if (s) return s
     const r = roomById(id)
-    s = { x: r.cx * CELL, z: r.cz * CELL, w: r.w * CELL, d: r.d * CELL, type: r.type, den: r.den, pump: r.pump, name: SHIP && r.name, doors: doorsOf(r).map(o => {
+    s = { x: r.cx * CELL, z: r.cz * CELL, w: r.w * CELL, d: r.d * CELL, type: r.type, den: r.den, pump: r.pump, name: r.name, doors: doorsOf(r).map(o => {
       const ax = o.a[0] !== o.b[0], other = [o.a, o.b].map(c => roomAt(...c)).find(q => q && q.id !== id)
       return { ax, y: o.a[1], open: o.kind === 'open', vent: o.kind === 'vent', to: other?.id, x: ax ? Math.max(o.a[0], o.b[0]) * CELL : (o.a[0] + .5) * CELL, z: ax ? (o.a[2] + .5) * CELL : Math.max(o.a[2], o.b[2]) * CELL }
     }) }
@@ -40,21 +40,18 @@ export class ShipMap {
   draw(x, W, H, { cx, cz, k, rot = 0, deck, letters = 1, names = 0 }) {
     x.save(); x.clearRect(0, 0, W, H); x.translate(W / 2, H / 2); x.rotate(rot); x.scale(k, k); x.translate(-cx, -cz)
     const tags = [], R = Math.hypot(W, H) / 2 / k, near = (this.decks.get(deck) || []).map(id => [id, this.shape(id)]).filter(([, s]) => s.x < cx + R && s.x + s.w > cx - R && s.z < cz + R && s.z + s.d > cz - R)
-    if (SHIP) this.plan(x, deck, cx, cz, R); else for (const [id, s] of near) { x.fillStyle = catOf(s.type)[1]; x.fillRect(s.x, s.z, s.w, s.d); if (this.save.lit?.[id.split(',').slice(0, 3).join()]) { x.fillStyle = 'rgba(255,214,120,.2)'; x.fillRect(s.x, s.z, s.w, s.d) } }
-    if (!SHIP) for (const sec in this.save.plans) { const q = sec.split(',').map(Number); if (q[1] !== deck || Math.abs((q[0] + .5) * 48 - cx) > R + 34 || Math.abs((q[2] + .5) * 48 - cz) > R + 34) continue; x.strokeStyle = 'rgba(141,255,176,.33)'; x.lineWidth = Math.max(.12, .8 / k); for (const r of layout(...q).rooms) if (!this.known(r.id)) { const b = [r.cx * CELL, r.cz * CELL, r.w * CELL, r.d * CELL]; x.strokeRect(...b) } } // copied from a plan board: walls only, what is inside you have to remember or go and see
+    this.plan(x, deck, cx, cz, R)
     for (const [id, s] of near) { const q = id.split(',').map(Number); if (this.save.felt?.['n' + q.slice(0, 3)] && !this.save.cleared[q.slice(0, 3).join()]) { x.fillStyle = 'rgba(200,40,20,.3)'; x.fillRect(s.x, s.z, s.w, s.d) } }
     for (const [id, s] of near) { const q = id.split(',').slice(0, 3); if ((this.save.tide?.[q.join()] ?? levelAt(...q.map(Number))) > .03 && (s.type !== 'ladder' || +q[1] === 0)) { x.fillStyle = 'rgba(40,120,190,.42)'; x.fillRect(s.x, s.z, s.w, s.d) } }
-    x.strokeStyle = '#b9b6a6'; x.lineWidth = Math.max(.25, 1.2 / k); if (!SHIP) for (const [, s] of near) if (s.type !== 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
-    if (!SHIP) for (const [, s] of near) if (s.type === 'corridor') x.strokeRect(s.x, s.z, s.w, s.d)
     for (const [, s] of near) for (const o of s.doors) { // doorways: gaps in the wall, amber where you have not been
-      const seen = o.to && this.known(o.to); if (SHIP && (seen || !o.to || o.y !== deck)) continue; const l = o.open ? 1.6 : o.vent ? .45 : .9, t = Math.max(.5, 2.4 / k); x.fillStyle = seen ? catOf(s.type)[1] : '#e08a3c'
+      if (!o.to || o.y !== deck || this.known(o.to)) continue; const l = o.open ? 1.6 : o.vent ? .45 : .9, t = Math.max(.5, 2.4 / k); x.fillStyle = '#e08a3c'
       o.ax ? x.fillRect(o.x - t / 2, o.z - l, t, l * 2) : x.fillRect(o.x - l, o.z - t / 2, l * 2, t)
     }
     const label = (wx, wz, px, f) => { x.save(); x.translate(wx, wz); x.rotate(-rot); x.scale(px / k, px / k); f(); x.restore() }
     x.textAlign = 'center'; x.textBaseline = 'middle'
-    if (names) for (const [id, s] of near) if (!SHIP || !['corridor', 'duct'].includes(s.type)) tags.push([this.save.home?.id === id ? 'home' : s.den ? 'den' : s.pump ? 'pump' : s.name || s.type, s.x, s.z, s.w, s.d, '#f1eee2', this.save.map[id].length ? 1 : 0])
+    if (names) for (const [id, s] of near) if (!['corridor', 'duct'].includes(s.type)) tags.push([this.save.home?.id === id ? 'home' : s.den ? 'den' : s.pump ? 'pump' : s.name || s.type, s.x, s.z, s.w, s.d, '#f1eee2', this.save.map[id].length ? 1 : 0])
     for (const [type, bx, bz, bw, bd, col, low] of tags) { // room names, as large as fits, upright in narrow rooms, left out when too small to read
-      const t = type === 'home' ? 'Home' : type === 'den' ? 'Hideout' : type === 'pump' ? 'Pump room' : (ROOMNAME[type] || (SHIP ? type : '')).toLowerCase().replace(/^./, c => c.toUpperCase()); if (!t) continue; x.font = '500 10px system-ui,sans-serif'; const tw = x.measureText(t).width + 4, fit = (w, d) => Math.min(1.25, w * k / names / tw, d * k / names / 13), a = fit(bw, bd), b = fit(bd, bw), up = b > a * 1.3 && a < .8, f = up ? b : a; if (f < .62) continue
+      const t = type === 'home' ? 'Home' : type === 'den' ? 'Hideout' : type === 'pump' ? 'Pump room' : (ROOMNAME[type] || type).toLowerCase().replace(/^./, c => c.toUpperCase()); if (!t) continue; x.font = '500 10px system-ui,sans-serif'; const tw = x.measureText(t).width + 4, fit = (w, d) => Math.min(1.25, w * k / names / tw, d * k / names / 13), a = fit(bw, bd), b = fit(bd, bw), up = b > a * 1.3 && a < .8, f = up ? b : a; if (f < .62) continue
       x.save(); x.translate(bx + bw / 2, bz + (low && !up ? bd - 7.5 * f * names / k : bd / 2)); if (up) x.rotate(-Math.PI / 2); x.scale(f * names / k, f * names / k); x.fillStyle = col; x.fillText(t, 0, 0); x.restore()
     }
     for (const [id] of near) for (const [m, mx, mz, ud] of this.save.map[id]) label(mx, mz, letters, () => {
@@ -81,7 +78,7 @@ export class ShipMap {
 const size = (cv, w, h) => { const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } return d }
 export class MiniMap {
   constructor(map, onOpen) { this.map = map; this.span = 44; this.place = $('div', { id: 'place' }); this.cv = $('canvas'); this.el = $('button', { id: 'mini', ariaLabel: 'Open map, bag and settings', onclick: onOpen }, this.cv) }
-  update(cur) { const w = this.cv.clientWidth; if (!w) return; if (cur) { const big = cur.type === 'corridor' || cur.type === 'bridge' ? 46 : Math.max(17, Math.min(48, Math.max(cur.w, cur.d) * CELL * 1.25 + 9)); this.span += (big - this.span) * .18; const sx = secX(cur.cx), sz = secZ(cur.cz), t = `Deck ${cur.cy}\n${sectionName(sx, cur.cy, sz)}`; if (t !== this.pt) this.place.innerText = this.pt = t } const d = size(this.cv, w, w), p = this.map.pl.p, W = this.cv.width; this.map.draw(this.cv.getContext('2d'), W, W, { cx: p[0], cz: p[2], k: W / this.span, rot: this.map.pl.yaw, deck: Math.round(p[1] / DECK), letters: d * .92 }); this.tracker?.draw(this.cv.getContext('2d'), this.cv.width, W / this.span, this.map.pl.yaw, p[0], p[2]) }
+  update(cur) { const w = this.cv.clientWidth; if (!w) return; if (cur) { const big = cur.type === 'corridor' ? 46 : Math.max(17, Math.min(48, Math.max(cur.w, cur.d) * CELL * 1.25 + 9)); this.span += (big - this.span) * .18; const sx = secX(cur.cx), sz = secZ(cur.cz), t = `Deck ${cur.cy}\n${sectionName(sx, cur.cy, sz)}`; if (t !== this.pt) this.place.innerText = this.pt = t } const d = size(this.cv, w, w), p = this.map.pl.p, W = this.cv.width; this.map.draw(this.cv.getContext('2d'), W, W, { cx: p[0], cz: p[2], k: W / this.span, rot: this.map.pl.yaw, deck: Math.round(p[1] / DECK), letters: d * .92 }); this.tracker?.draw(this.cv.getContext('2d'), this.cv.width, W / this.span, this.map.pl.yaw, p[0], p[2]) }
 }
 export function mapPanel(ui, map, onClose) {
   const p = map.pl.p, here = () => Math.round(p[1] / DECK), v = { cx: p[0], cz: p[2], z: 7, deck: here() }, cv = $('canvas', { id: 'bigmap', ariaLabel: 'Map of explored rooms' }), title = $('b'), pts = new Map(); let pinch = 0
@@ -92,8 +89,8 @@ export function mapPanel(ui, map, onClose) {
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); pinch = 0 }); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0014)) }, { passive: false })
   const b = (t, label, f) => $('button', { className: 'btn', ariaLabel: label, onclick: f }, t), near = map.nearest(), list = $('div', { id: 'near' }, $('h3', {}, 'Nearest you have found'))
   for (const k in MARKS) { const n = near[k]; if (!n) continue; const [ch, name, col] = MARKS[k]; list.append($('button', { onclick: () => { v.cx = n.x; v.cz = n.z; v.deck = n.deck; draw() } }, $('i', { style: `background:${col}` }, k === 'ladder' ? '▲' : ch), $('span', {}, name), $('small', {}, `${Math.round(n.flat)} m${n.dd ? `, ${Math.abs(n.dd)} deck${Math.abs(n.dd) > 1 ? 's' : ''} ${n.dd > 0 ? 'up' : 'down'}` : ''}`))) }
-  list.append($('h3', {}, 'Rooms'), $('div', { id: 'key' }, ...[...SHIP ? [...Object.entries(ZONES).map(([k, q]) => [(q.name || k).replace(/^./, c => c.toUpperCase()), q.colour]), ['Corridors', INK.way], ['Walkway high up', INK.gallery], ['Window', INK.window]] : Object.values(CATS), ['Flooded', '#2f6d9c']].map(([n, c]) => $('span', {}, $('i', { style: `background:${c}` }), n))))
-  if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, `Amber doorways lead somewhere you have not been. ${SHIP ? '' : 'Sections you have relit are drawn in gold. '}Nests are red, and rooms you only know from a plan board are ${SHIP ? 'dark' : 'bare green outlines'} until you have been inside. A narrow gap is a crawl hatch. The white ring is where you last slept.`))
+  list.append($('h3', {}, 'Rooms'), $('div', { id: 'key' }, ...[...[...Object.entries(ZONES).map(([k, q]) => [(q.name || k).replace(/^./, c => c.toUpperCase()), q.colour]), ['Corridors', INK.way], ['Walkway high up', INK.gallery], ['Window', INK.window]], ['Flooded', '#2f6d9c']].map(([n, c]) => $('span', {}, $('i', { style: `background:${c}` }), n))))
+  if (!Object.keys(near).length) list.append($('p', {}, 'Nothing useful yet. Rooms are added as you enter them.')); list.append($('p', {}, `Amber doorways lead somewhere you have not been. Nests are red, and rooms you only know from a plan board are dark until you have been inside. A narrow gap is a crawl hatch. The white ring is where you last slept.`))
   for (const h of list.querySelectorAll('h3')) if (h.textContent === 'Rooms') h.textContent = 'Colours and marks'; folds(list, ['Nearest you have found', ...(innerWidth > 640 ? ['Colours and marks'] : [])])
   ui.panel('Map', $('div', { id: 'mapbox' }, $('div', { id: 'mapview' }, cv, $('div', { id: 'mapctl' }, title, b('▲', 'Deck up', () => deck(1)), b('▼', 'Deck down', () => deck(-1)), b('+', 'Zoom in', () => zoom(1.35)), b('−', 'Zoom out', () => zoom(1 / 1.35)), b('Me', 'Centre on me', () => { v.cx = p[0]; v.cz = p[2]; v.deck = here(); draw() }))), list), () => { ro.disconnect(); onClose() }); ui.pn.classList.add('map'); const ro = new ResizeObserver(draw); ro.observe(cv)
 }

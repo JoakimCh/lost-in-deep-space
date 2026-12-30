@@ -16,7 +16,7 @@ All in `src/ship/` unless a path is given. The comment at the top of each file s
 | Closets | `closet.js`, `cupboard.js` | hold one of the things in `SECRET` |
 | Lounges | `parlour.js` | piano and billiards are played in `src/game/parlour.js` |
 | Long hall with windows | `evening.js`, `observation` in `middle.js` | |
-| Lookouts on the Hollow | `lookout.js` | check both sides of the Hollow, they are mirrored |
+| Lookouts at the hull | `lookout.js` | check both sides of the ship, they are mirrored |
 | Schools | `mess.js`, `playroom.js` | |
 | Libraries | `joiner.js`, `reading.js` | |
 | Offices, brig | `office.js`, `warden.js`, `cells.js` | an office always starts with a desk |

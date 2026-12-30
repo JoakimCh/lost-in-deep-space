@@ -77,7 +77,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - The grid stays 4 m. Crawlways for robots run in one wall of the main corridors; side corridors have none.
 - The map and minimap of that project are used in the game too, with our own additions.
 - Ladders are climbed as in that project: see [new-ship.md](docs/notes/new-ship.md#for-step-2).
-- It is the game's own ship since build 318. The old one is being taken out of the code.
+- It is the game's own ship since build 318. The old one is out of the code since build 333.
 - No tally marks on the walls.
 - **The ship matches the blueprint.** Where the blueprint is flawed, the blueprint is mended (`src/plan/`), not the ship. No door leads to anything that does not exist, locked or not, and no grille is without a duct.
 

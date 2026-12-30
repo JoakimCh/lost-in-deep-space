@@ -3,7 +3,7 @@
 import { M } from './geo.js'
 import { Rng, hash, secX, secZ } from './core.js'
 import { text } from './signs.js'
-import { nameOf, sectionName, sectionCode, ductAt } from './plan.js'
+import { nameOf, sectionName, sectionCode } from './plan.js'
 import { rim, guard } from './vents.js'
 import { lair } from './lair.js'
 const { PANEL, STEEL, GRATE, RUBBER, LAMP, GLOW, CERAMIC, LEAF, DIRT, PAPER } = M, TAU = Math.PI * 2, DARK = [.34, .35, .37], S2 = { rust: .06, grow: .03, ex: 2 }
@@ -37,7 +37,7 @@ export function fanSwitch(c, u, z, dead, y = 1.3) { // the box on the wall besid
 // k: { c, g, room, W, D, sides, inWall, wall, cond, live }. A length of tunnel along x; the hull of the section is behind z1.
 export function tunnel(k) {
   const { c, g, room, W, D, sides, inWall, wall, cond } = k, r = new Rng(hash(room.seed, 191)), was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false
-  const big = room.big, z = (a, b) => big ? b : a, { R, y: Y, top } = TUBE[+!!big], m = D / 2, a0 = Math.asin(-Y / R), aV = Math.asin((1.16 - Y) / R), at = (x, a) => [x, Y + Math.sin(a) * R, m + Math.cos(a) * R], sx = secX(room.cx), sz = secZ(room.cz), trunk = ductAt(sx, room.cy, sz)
+  const big = room.big, z = (a, b) => big ? b : a, { R, y: Y, top } = TUBE[+!!big], m = D / 2, a0 = Math.asin(-Y / R), aV = Math.asin((1.16 - Y) / R), at = (x, a) => [x, Y + Math.sin(a) * R, m + Math.cos(a) * R], sx = secX(room.cx), sz = secZ(room.cz)
   const grime = { kept: 0, worn: .35, green: .5, foul: .9 }[cond], skin = { rust: .15 + grime * .8, grow: grime }, clean = cond === 'kept' || cond === 'worn', through = s => sides[s].find(h => h.kind === 'duct' || h.kind === 'fan')
   const x0 = through('x0') ? 0 : .5, x1 = through('x1') ? W : W - .5, holes = sides.z0.map(h => ({ ...h, a: h.u - h.w / 2, b: h.u + h.w / 2, y: Math.min(h.h, top - .001) }))
   const left = r.f() < .55 ? [r.r(x0 + 1.5, x1 - 1.5), .02, m + r.pick([-1, 1]) * z(.2, .5)] : null, n = g.low ? 10 : 12, right = Array.from({ length: n + 1 }, (_, i) => a0 + (Math.PI / 2 - a0) * i / n), A = [...right, ...right.map(a => Math.PI - a), Math.PI - aV].sort((a, b) => a - b).filter((a, i, L) => !i || a - L[i - 1] > 1e-3)
@@ -72,7 +72,7 @@ export function tunnel(k) {
   // the parts of the shell that stop a shoulder
   { const e = z(m - R + .06, .84), t = z(1.5, 3), box = (a, b, y0 = 0) => b - a > .01 && g.hit((a + b) / 2, (y0 + t) / 2, e / 2, b - a, t - y0, e); g.solid = true; g.hit(W / 2, t / 2, D - e / 2, W, t, e); let u = 0; for (const h of [...holes].sort((a, b) => a.a - b.a)) { box(u, h.a); if (h.kind !== 'fan') box(h.a, h.b, h.y); u = h.b } box(u, W); g.hit(W / 2, z(1.6, 3.12), m, W, z(.46, .16), D); g.solid = false }
   // where am I: the section, and which way the others are
-  const col = [.93, .62, .1], mid = ribs.length > 2 ? [ribs[0] + 1, ribs.at(-1) - 1] : [W / 2]; for (const x of mid) { inWall('z1', () => { const u = W - x; text(g, sectionName(sx, room.cy, sz), u, z(.74, 1.62), m - R + z(.03, .05), z(.13, .22), [.12, .13, .14], { width: z(.95, 1.5) }); const next = d => { for (let q = sx + d; trunk && q >= trunk.lo && q <= trunk.hi; q += d) if (sectionCode(q, sz) !== sectionCode(sx, sz)) return sectionCode(q, sz); return '' }, L = next(-1), Q = next(1); const line = `${Q ? '← ' + Q : ''}${Q && L ? '   ' : ''}${L ? L + ' →' : ''}`; if (line) text(g, line, u, z(.625, 1.4), m - R + z(.03, .05), z(.09, .13), col, { ink: 1, width: z(.95, 1.5) }) }) }
+  const col = [.93, .62, .1], mid = ribs.length > 2 ? [ribs[0] + 1, ribs.at(-1) - 1] : [W / 2]; for (const x of mid) { inWall('z1', () => { const u = W - x; text(g, sectionName(sx, room.cy, sz), u, z(.74, 1.62), m - R + z(.03, .05), z(.13, .22), [.12, .13, .14], { width: z(.95, 1.5) }); }) }
   // light, if somebody left it on
   g.rng = c.r = new Rng(hash(room.seed, 195)) // the shapes above draw more on a computer than on a phone
   for (let x = 1; x < W; x += 4) { const st = c.lampState(k.live ? 1 : .5), on = st > 0, q = z(.045, .09), e = z(.022, .045); g.rng = c.r = new Rng(hash(room.seed, 196, x)); g.set(STEEL, DARK, skin).cyl([x - .3, top - .01, m], [x + .3, top - .01, m], q, q, 12); g.set(on ? LAMP : CERAMIC, on ? [.8, .92, 1] : [.4, .42, .44], on ? LIT(st) : S2).cyl([x - .24, top - q, m], [x + .24, top - q, m], e, e, 12); if (on) c.lamp([x, top - .2, m], z([.4, .48, .56], [.62, .74, .85]), st, z(6.5, 8)) }

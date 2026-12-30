@@ -1,16 +1,14 @@
 // Shared constants + deterministic randomness. The whole ship is a pure function of SEED.
 export const CELL = 4, DECK = 4.5, SECT = 12, SM = CELL * SECT   // metres; a sector is 12x12 cells, 48x48 m
 export const VOX = 0.25, WIN = [48, 12, 48]                      // light-field window around the player (metres)
-export let DECKS = 60, SX = 83                                   // 60 decks, 2*83+1 sectors (8 km) long
-export let secX = cx => Math.floor(cx / SECT), secZ = cz => Math.floor(cz / SECT) // in which section a cell lies
-export let WIDE = 0 // cells across the planned ship, 0 on the old one
-export const setShip = s => { ({ secX, secZ, decks: DECKS, long: SX, wide: WIDE } = s) } // the planned ship (sections.js) has its own
-export const VOID_Z = 2, HULL_Z = 6                              // |sector z|: void inside, hull outside
+export let DECKS = 0, SX = 0, WIDE = 0                           // decks, the last section and cells across. Known once the ship is planned (sections.js)
+export let secX = cx => 0, secZ = cz => 0                        // in which section a cell lies
+export const setShip = s => { ({ secX, secZ, decks: DECKS, long: SX, wide: WIDE } = s) }
 export const HOME = 'erebos'                                     // the usual ship
 export const seedOf = s => { if (s === HOME) return 0x51DE2A7; let h = 0x811C9DC5; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 0x01000193); return h | 0 }
 export let SEED = seedOf(HOME)
-export const OPT = { water: 1, creatures: 1, decay: 1, light: 1, dens: 1, pads: 1, odd: 1, walkers: 1 } // how much of each; the test panel turns these. They never move walls
-export let BAY = 0 // which of the suspension bays (STARTS in plan.js) he woke up in this life. It moves no walls, only says whose pod is lit
+export const OPT = { water: 1, creatures: 1, decay: 1, light: 1, dens: 1, odd: 1, walkers: 1 } // how much of each; the test panel turns these. They never move walls
+export let BAY = 0 // which of the suspension bays he woke up in this life. It moves no walls, only says whose pod is lit
 export const setBay = n => { BAY = n || 0 }
 export function configure({ seed, opt, bay }) { SEED = seed; BAY = bay || 0; for (const k in OPT) OPT[k] = opt?.[k] ?? 1 } // once, before anything is generated: layouts are cached
 

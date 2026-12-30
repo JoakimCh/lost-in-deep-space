@@ -4,7 +4,7 @@
 import { M } from '../ship/geo.js'
 import { touch } from './crawl.js'
 const EATS = { [M.CARPET]: .42, [M.FABRIC]: .5, [M.PAPER]: .3, [M.MOSS]: .5, [M.DIRT]: .35, [M.FLESH]: .4, [M.TIMBER]: .13, [M.BARK]: .2, [M.WALLPAPER]: .16, [M.RUBBER]: .12, [M.TILE]: .03, [M.CERAMIC]: .04 } // the rest is steel
-const FLOOR = { [M.CARPET]: 'carpet', [M.FABRIC]: 'soft', [M.RUBBER]: 'soft', [M.FLESH]: 'moss', [M.MOSS]: 'moss', [M.DIRT]: 'moss', [M.TIMBER]: 'wood', [M.BARK]: 'wood', [M.TILE]: 'tile', [M.CERAMIC]: 'tile', [M.PAPER]: 'paper', [M.GRATE]: 'grate' }, LOOSE = new Set(['utility', 'engine', 'hydro', 'server', 'bridge', 'corridor', 'duct', 'fanroom'])
+const FLOOR = { [M.CARPET]: 'carpet', [M.FABRIC]: 'soft', [M.RUBBER]: 'soft', [M.FLESH]: 'moss', [M.MOSS]: 'moss', [M.DIRT]: 'moss', [M.TIMBER]: 'wood', [M.BARK]: 'wood', [M.TILE]: 'tile', [M.CERAMIC]: 'tile', [M.PAPER]: 'paper', [M.GRATE]: 'grate' }, LOOSE = new Set(['utility', 'engine', 'hydro', 'server', 'corridor', 'duct', 'fanroom'])
 const RAYS = Array.from({ length: 26 }, (_, i) => { const y = 1 - (i + .5) / 13, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)] })
 export class Acoustics {
   constructor(game) { this.g = game; this.id = null; this.life = 1.5; this.i = this.eat = this.n = 0; game.audio.cut = p => this.cut(p) }

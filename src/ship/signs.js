@@ -1,6 +1,6 @@
 // Wayfinding. Every sign is computed from the real doors, so an arrow always tells the truth.
 import { SECT, CELL, secX, secZ } from './core.js'
-import { P as SHIP, landmarks } from './sections.js'
+import { landmarks } from './sections.js'
 import { M } from './geo.js'
 import { layout, roomAt } from './layout.js'
 import { nameOf, lookOf, sectionName, districtOf, DISTRICTS } from './plan.js'
@@ -17,7 +17,7 @@ export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0, gro
   for (let i = 0; i < str.length; i++) quad(x0 + i * w, y0, x0 + (i + 1) * w, y1, str[i])
   g.solid = was; if (lamp && ink === 2) g.lit(M.SIGN, i9, n9); return W
 }
-const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'planetarium', 'mall', 'diner', 'ladder', 'pad', 'medbay', 'kitchen', 'galley', 'garden', 'overlook', 'reactor', 'machinehall', 'hold', 'mess', 'library', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
+const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'planetarium', 'mall', 'diner', 'ladder', 'medbay', 'kitchen', 'galley', 'garden', 'reactor', 'machinehall', 'hold', 'mess', 'library', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
 // For one corridor: what can be reached through each of its doors, nearest first.
 export function routes(room, doors) {
   const sx = secX(room.cx), sz = secZ(room.cz), L = layout(sx, room.cy, sz), adj = new Map(), here = districtOf(sx, room.cy, sz)
@@ -39,7 +39,7 @@ export function hangSigns(g, room, doors, W, D, H, cond, lit, r, runs = []) {
   for (let k = 0; k < n; k++) {
     const s = L * (n === 1 ? .5 : k ? .74 : .26), gone = r.chance({ kept: 0, worn: .06, green: .15, foul: .22 }[cond]), tilt = r.chance({ kept: 0, worn: .1, green: .3, foul: .4 }[cond]) ? r.r(-.16, .16) : 0; if (gone) continue
     for (const face of [1, -1]) { // face: the viewer walks towards +s (1) or -s (-1)
-      const rows = []; if (SHIP && room.main) { // what lies ahead along the whole corridor, with the distance: a hall is worth a sign long before one sees its door
+      const rows = []; if (room.main) { // what lies ahead along the whole corridor, with the distance: a hall is worth a sign long before one sees its door
         const at = Math.floor(s / CELL), names = new Set(), right = (X ? 1 : -1) * face; for (const [q, m, t] of landmarks(room.cx + (X ? at : 0), room.cy, room.cz + (X ? 0 : at), X ? face : 0, X ? 0 : face)) { const name = nameOf(q); if (!name || m < 4 || names.has(name) || rows.length > 2) continue; names.add(name); rows.push([t && m < 9 ? t * right > 0 ? '→' : '←' : '↑', `${name} ${m} M`, lookOf(q).col]) }
       }
       if (rows.length < 2) for (const t of R) {

@@ -8,7 +8,7 @@ How a picture is made, and how rooms arrive without the game stopping. What was 
 | `lib.js` | the shaders |
 | `bake.js`, `atlas.js`, `prints.js` | make the materials, screens, papers and prints at the start |
 | `lightfield.js`, `shade.js` | bounced light, haze, lamp shadows |
-| `farmemory.js` | the Hollow and space |
+| `farmemory.js` | outer space |
 | `poses.js` | how animals and robots move |
 | `glass.js`, `scar.js`, `glow.js` | clear glass, bullet marks, the glow round lamps |
 | `gfx.js`, `pick.js` | settings, and the choice between 16 and 32 bits |
@@ -91,14 +91,13 @@ The rule: **the main thread builds nothing large.** Workers make rooms, doors an
 
 Three.js keeps a record of every mesh it ever drew until the *mesh* is disposed of. Throwing away the geometry is not enough. `forget` in `renderer.js` takes care of it. Check with `npm run leak`: on Low the numbers must stay the same from the second round on, and `lost` must be empty.
 
-## The Hollow and space
+## Outer space
 
-Everything vast is painted onto a panorama around the player by `src/render/farmemory.js`, a few tiles in each picture. `recall` in `renderer.js` shifts it to where he stands.
+The ship's hull and the sky are painted onto a panorama around the player by `src/render/farmemory.js`, a few tiles in each picture. `recall` in `renderer.js` shifts it to where he stands.
 
 - It is painted from where he will be, so that the shift stays small. Check changes while walking, not only standing still.
 - The bridge he stands on is real, and is left out of the painting for 40 m each way.
 - With no view near, the painting may lag behind by up to 6 m.
-- An opening towards the Hollow that has not been painted yet gets its average colour (`env.mist`).
 - Known: thin outlines tear a little in the first second after he sets off, and walls close by are soft.
 
 ## Colliders
