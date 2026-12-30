@@ -2,23 +2,15 @@
 <style>
 :root{--bg:#16211f;--raise:#22312e;--ink:#f1eadb;--dim:#a9b5ae;--hot:#f08347}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 system-ui,sans-serif}
-header,section,nav,form,#wrap{padding-left:max(16px,2.5vw);padding-right:max(16px,2.5vw)}
+header,form,#sheet{padding-left:max(16px,2.5vw);padding-right:max(16px,2.5vw)}
 header{padding-top:20px}h1{font-size:30px;line-height:1.15;margin:0 0 4px;font-weight:650}h2{font-size:20px;line-height:1.25;margin:0;font-weight:640}p{margin:4px 0 0;max-width:85ch}.dim{color:var(--dim)}
-canvas{display:block;cursor:pointer;touch-action:manipulation}#side{width:100%;margin-top:14px}
-nav{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:10px;padding-bottom:10px;display:flex;flex-wrap:wrap;gap:8px}
 button{font:600 15px/1 system-ui,sans-serif;color:var(--ink);background:var(--raise);border:0;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.go{background:var(--hot);color:#22100a}
-#key{display:flex;flex-wrap:wrap;gap:4px 16px;padding-bottom:10px;font-size:14px}#key span{display:flex;align-items:center;gap:6px}#key i{width:13px;height:13px;border-radius:3px;flex:none}
-#wrap{overflow-x:auto;padding-bottom:12px}#deck{margin:auto}
-#info{position:sticky;bottom:0;background:var(--raise);padding-top:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));min-height:104px}#info button{margin-top:8px;background:var(--bg)}
 form{padding-top:24px;padding-bottom:40px;display:grid;gap:18px 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}form>p,fieldset{grid-column:1/-1}label b{display:block;font-weight:620}input[type=range],input[type=number]{font:inherit;width:100%;min-height:44px;accent-color:var(--hot)}input[type=number]{background:var(--raise);color:var(--ink);border:0;border-radius:6px;padding:0 12px}
 fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}legend{font-weight:620;padding:0}.tick{display:flex;gap:10px;align-items:center;min-height:40px}.tick input{width:20px;height:20px;accent-color:var(--hot);flex:none}
-@media(max-width:760px){nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}button{flex:none;white-space:nowrap}#info{min-height:0}#info .dim{display:none}}
 </style></head><body>
-<header><h1>Ship map</h1><p id="sum" class="dim"></p><canvas id="side" role="img" aria-label="The ship from the side. Tap a deck to open it"></canvas></header>
-<nav aria-label="What the map shows"></nav><section id="key"></section>
-<div id="wrap"><canvas id="deck" role="img" aria-label="Plan of the chosen deck. Tap a room to read about it"></canvas></div>
-<section id="info" aria-live="polite"></section>
-<form><p class="dim">This is the plan of the new ship. The game itself still has the old one.</p>
+<header><h1>Ship map</h1></header>
+<div id="sheet"></div>
+<form><p class="dim">Ship number 1 is the one in the game.</p>
 <label><b>Length <span></span></b><input id="length" type="range"></label><label><b>Width <span></span></b><input id="width" type="range" step="2"></label><label><b>Decks <span></span></b><input id="decks" type="range"></label><label><b>Ship number</b><input id="seed" type="number" min="1" max="99999"></label>
 <fieldset id="aboard"><legend>What is aboard</legend><p id="skips" class="dim"></p></fieldset></form>
 <script type="module" src="./src/blueprint/main.js"></script></body></html>

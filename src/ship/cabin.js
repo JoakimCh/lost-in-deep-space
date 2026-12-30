@@ -84,4 +84,5 @@ Object.assign(PROPS, {
 })
 const LABEL = ['A painting, half done', 'Moths, pinned', 'A guitar', 'Small boats', 'A home-made radio', 'A very long scarf', 'A cot', 'Somebody’s plants', 'A painted sky']
 // What stands along the walls of cabin `seed`, first to last, or null for a bunk room
-export const cabinOf = (seed, r) => hash(seed, 130) % 5 < 2 ? null : ['single', 'hobby', ...r.shuffle(['wardrobe', 'dresser', 'writing'])]
+// comfort: a crew cabin is oftener bunks and lockers, a family has a bunk for the children too
+export const cabinOf = (seed, r, comfort) => comfort === 2 ? ['single', 'bunk', 'hobby', ...r.shuffle(['wardrobe', 'dresser', 'writing'])] : hash(seed, 130) % 5 < (comfort === 1 ? 3 : 2) ? null : ['single', 'hobby', ...r.shuffle(['wardrobe', 'dresser', 'writing'])]

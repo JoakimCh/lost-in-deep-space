@@ -131,7 +131,7 @@ export const ROOMS = {
   pumps: { zone: 'engineering', name: 'pump room', size: [3, 2], per: 400, damp: .5, uses: ['water'], as: 'utility' },
   switchgear: { zone: 'engineering', vital: 1, size: [3, 2], per: 400, likes: 'inner', fire: 1, uses: ['coolant'], as: 'utility' },
   machinehall: { zone: 'engineering', name: 'machine hall', size: [5, 4], tall: 2, per: 1200, optional: 6000, fire: 1 },
-  works: { zone: 'engineering', name: 'machine works', size: [8, 5], tall: 2, once: 1, optional: 11000, fire: 1 },
+  works: { zone: 'engineering', name: 'machine works', size: [8, 5], tall: 2, once: 1, optional: 11000, fire: 1, uses: ['coolant'] },
   workshop: { zone: 'engineering', vital: 1, size: [3, 2], per: 250, with: ['tools'], fire: 1 },
   tools: { zone: 'engineering', name: 'tool store', size: [2, 1], inside: 1, as: 'storage' },
   bots: { zone: 'engineering', vital: 1, name: 'robot bay', size: [3, 2], per: 400, level: 1, front: 3, as: 'workshop' },
@@ -154,9 +154,9 @@ export const ROOMS = {
   cryo: { zone: 'cargo', vital: 1, name: 'cryo hall', size: [5, 4], tall: 2, per: 1000, likes: 'inner', with: ['revival', 'cryocontrol'], uses: ['coolant'], sleepers: 9 },
   revival: { zone: 'cargo', name: 'revival room', size: [3, 2], damp: .3, uses: ['water'], as: 'medbay' },
   cryocontrol: { zone: 'cargo', name: 'cryo control', size: [2, 1], inside: 1, as: 'control' },
-  dock: { zone: 'cargo', name: 'hangar', size: [8, 5], tall: 2, hull: 1, once: 1, likes: 'window', with: ['flight'], fire: 1 },
+  dock: { zone: 'cargo', name: 'hangar', size: [8, 5], tall: 2, hull: 1, once: 1, likes: 'window', with: ['flight'], fire: 1, uses: ['coolant'] },
   flight: { zone: 'cargo', name: 'flight control', size: [2, 1], as: 'control' },
-  cargobay: { zone: 'cargo', name: 'cargo bay', size: [8, 5], tall: 2, hull: 1, once: 1, optional: 9000, likes: 'window' },
+  cargobay: { zone: 'cargo', name: 'cargo bay', size: [8, 5], tall: 2, hull: 1, once: 1, optional: 9000, likes: 'window', uses: ['coolant'] },
   hold: { zone: 'cargo', name: 'cargo hold', size: [5, 4], tall: 2, per: 500, with: ['bayoffice'] },
   bayoffice: { zone: 'cargo', name: 'cargo office', size: [2, 1], inside: 1, wood: 1, as: 'office' },
   vehicles: { zone: 'cargo', name: 'vehicle bay', size: [4, 3], per: 900, fire: 1, as: 'workshop' },
@@ -203,4 +203,4 @@ export const FEATURES = {
   faults: { name: 'Power faults' },
   fires: { name: 'Burnt-out rooms', extra: true }                                              // off unless asked for: a fire looks like an accident, and why he was left is not decided
 }
-export const SOURCES = { air: 'airplant', water: 'treatment', power: 'reactor', coolant: 'coolant' }
+export const SOURCES = { air: 'airplant', water: 'treatment', power: 'reactor', coolant: 'coolant', drain: 'treatment', fire: 'treatment' } // drain: used water, sucked back to be cleaned. fire: to the sprinklers and hoses

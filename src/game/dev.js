@@ -2,7 +2,8 @@
 import { OPT, HOME, configure, seedOf, SX, DECKS, HULL_Z, SECT, secX, secZ } from '../ship/core.js'
 import { layout, doorsOf } from '../ship/layout.js'
 import { planShip } from '../plan/planner.js'
-import { usePlan, plain, revive } from '../ship/sections.js'
+import { usePlan, plain, revive, allRooms, P as SHIP } from '../ship/sections.js'
+import { blueprint } from '../blueprint/viewer.js'
 import PlanWorker from '../plan/worker.js?worker&inline'
 import { sensed } from './sensors.js'
 import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, bilgeTop, nestAt, walkersAt, beatOf } from '../ship/plan.js'
@@ -46,7 +47,12 @@ const facts = g => {
 }
 const report = v => [`Ship ${cfg.seed}. Settings: ${Object.keys(DIAL).map(k => `${k} ${OPT[k]}`).join(', ')}.`, ...v.map(q => `${q.v > 0 ? 'FUN' : 'BORING'}  ${q.what}, ${q.where} [${q.id}${q.ship !== cfg.seed ? ' on ' + q.ship : ''}] ${q.size}. ${q.state}.${q.say ? '  "' + q.say + '"' : ''}`)].join('\n')
 
+let page = 'tools' // which half of the test tab is open
+// The ship he is in, drawn from the very plan it is built from: to see for oneself that both agree
+const shipPage = (ui, g) => blueprint({ plan: SHIP, ...(g ? { here: () => [g.pl.p[0] / 4, g.pl.p[2] / 4, Math.round(g.pl.p[1] / 4.5), g.pl.yaw], enter: r => { const to = allRooms().find(q => q.plan === r.id); if (to) { ui.close(); g.goto(to) } } } : {}) }).root
 export function devPanel(ui, g, close) { // g: the running game, or null on the title screen
+  const halves = $('nav', { className: 'subs' }, ...[['tools', 'Tools'], ['ship', 'Ship']].map(([k, n]) => $('button', { ...(k === page ? { 'aria-current': 'page' } : {}), onclick: () => { page = k; devPanel(ui, g, close) } }, n)))
+  if (page === 'ship') return ui.panel('Test', $('div', {}, halves, SHIP ? shipPage(ui, g) : $('p', {}, 'The ship is still being planned. Try again in a moment.')), close)
   const box = $('div', { className: 'dev' }), next = { seed: cfg.seed, opt: { ...cfg.opt } }, done = $('p', { role: 'status' })
   if (g) {
     const f = facts(g), votes = get(VOTES) || [], n = $('p', {}), txt = $('textarea', { rows: 5, readOnly: true, ariaLabel: 'Your list' }), say = $('input', { placeholder: 'A word about why (optional)', ariaLabel: 'A word about why', maxLength: 200 })
@@ -66,7 +72,7 @@ export function devPanel(ui, g, close) { // g: the running game, or null on the 
   const dials = $('div', { className: 'dials' }); const draw = () => { dials.replaceChildren(); for (const k in DIAL) { const v = next.opt[k] ?? 1, s = $('select', { ariaLabel: DIAL[k], onchange: () => { next.opt[k] = +s.value; diff() } }, ...STEPS.map(([n, t]) => $('option', { value: n, selected: n === v }, t))); dials.append($('label', {}, DIAL[k], s)) } }
   const go = $('button', { className: 'btn pri', disabled: true, onclick: () => { g?.store(); set(DEV, next); const q = new URLSearchParams(location.search); q.delete('seed'); if (location.search !== (q.size ? '?' + q : '')) location.search = q; else location.reload() } }, 'Use these settings')
   const diff = () => { go.disabled = next.seed === cfg.seed && Object.keys(DIAL).every(k => (next.opt[k] ?? 1) === (cfg.opt[k] ?? 1)); done.textContent = go.disabled ? '' : 'The page reloads and the ship is rebuilt.' }; draw(); box.append(dials, $('div', { className: 'row' }, go), done)
-  folds(box, ['Help', 'Where you stand', 'Jump to', ...(g ? [] : ['The ship'])]); ui.panel('Test', box, close)
+  folds(box, ['Help', 'Where you stand', 'Jump to', ...(g ? [] : ['The ship'])]); box.prepend(halves); ui.panel('Test', box, close)
 }
 // Just inside a doorway, looking in.
 export function standIn(r) {

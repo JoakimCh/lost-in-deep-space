@@ -1,4 +1,6 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
+import { extinguisher, hose, HOSE } from './extinguisher.js'
+import { FURNITURE, supplied, needs as needsOf } from '../plan/manifest.js'
 import { viewport, opening } from './viewports.js'
 import { fit } from './made.js'
 import { rescue } from './rescue.js'
@@ -72,7 +74,7 @@ import { wallscreens } from './screens.js'
 import { stairs } from './stairs.js'
 import { P as SHIP, P, partAt, line } from './sections.js'
 import { junction, wide } from './junction.js'
-import { lanes, planned, plumb, risers } from './pipes.js'
+import { lanes, planned, plumb, risers, branches, hosePipe, carries } from './pipes.js'
 import { balcony, railing, around, RING, HALL } from './gallery.js'
 import { variantOf, cropWall, wares, CROPS } from './variants.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
@@ -82,77 +84,77 @@ const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TIL
 const TINTS = [[.95, .92, .8], [.62, .72, .68], [.8, .72, .5], [.6, .64, .7], [.74, .56, .44], [.85, .87, .85]]
 const LAMPCOL = { warm: [1, .72, .4], cold: [.75, .9, 1], green: [.5, 1, .6], red: [1, .2, .1], sodium: [1, .55, .18] }
 
-const STYLE = { // floor, wall, lamp colour, wall props, centre props
-  atrium: [TILE, PANEL, ['warm'], {}, {}],
-  stairs: [TREAD, PANEL, ['cold', 'warm', 'sodium'], {}, {}],
-  corridor: [TREAD, PANEL, ['warm', 'cold', 'sodium', 'warm', 'cold', 'red'], {}, {}],
-  quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bunk: 4, lockers: 2.4, pegs: 2.4, terminal: 2, shelf: 1, sofa: 1 }, { table: 1 }],
-  washroom: [TILE, TILE, ['cold', 'green'], { sink: 1.2, vanity: 1.4, toilet: 1.6, tub: 1.8, hamper: 2.4, water: .3, pipes: .4 }, {}],
-  galley: [TILE, PANEL, ['warm', 'cold'], { galley: 3, nook: 3.2, mugs: 3, cabinet: 1.6, fridge: 2.4, water: 1.6, shelf: .8, printer: 1.4 }, { table: 3 }],
-  lounge: [PANEL, PANEL, ['warm', 'sodium'], { sofa: 2.2, eggs: 1.8, piano: .8, bar: 1, telly: .9, fishbowl: .9, aquawall: .7, bookshelf: .8, terminal: .4, shelf: .5 }, { table: 2 }],
-  closet: [TREAD, STEEL, ['sodium', 'red'], { shelf: 3, breaker: 2, lockers: 1, pipes: 1 }, {}],
-  shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], { pipes: 5, breaker: 2, tank: 1 }, {}],
-  storage: [TREAD, STEEL, ['sodium', 'cold'], { crates: 3, shelf: 3, lockers: 1, sacks: 2, rolls: 1.5, tins: 2, tarp: 1.6, drums: 1.7, panes: 1.4, tubes: 1.5, coils: 1.6 }, { crates: 3 }],
-  duct: [GRATE, STEEL, ['cold'], {}, {}],
-  fanroom: [GRATE, PANEL, ['cold', 'sodium'], { airbox: 3, breaker: 2, pipes: 2, terminal: 1.2, shelf: 1, lockers: .6 }, {}],
-  utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], { machine: 5, pipes: 4, tank: 3, breaker: 2, water: 1, airbox: 3 }, { engine: 1, handler: 1.6 }],
-  medbay: [TILE, TILE, ['cold', 'cold', 'green'], { medbed: 3, scanner: 2, cabinet: 2.4, sink: 1, terminal: .8, xray: 1.1, bones: 1, dressings: 1.6 }, {}],
-  lab: [TILE, PANEL, ['cold', 'green'], { labbench: 5, fumehood: 1.6, incubator: 1.6, terminal: 1.6, cabinet: .5, rack: .7, tank: .5, hydro: .6, scanner: .7 }, { table: 2 }],
-  office: [PANEL, PANEL, ['warm', 'cold'], { cooler: 1.8, filing: 4, typist: 3.4, terminal: 2.6, planner: 2.6, shelf: .5, bookshelf: .8, pegs: .8, sofa: .6, eggs: .8 }, { table: 1, holo: 1 }],
-  engine: [GRATE, STEEL, ['sodium', 'red', 'warm'], { airbox: 1, machine: 4, pipes: 4, tank: 3, console: 1, breaker: 1 }, { engine: 5 }],
-  workshop: [TREAD, PANEL, ['warm', 'cold'], { workbench: 5, shelf: 2, lockers: 1, crates: 2, breaker: 1 }, { table: 1, crates: 1 }],
-  control: [PANEL, PANEL, ['green', 'cold', 'red'], { console: 6, rack: 3, terminal: 1 }, { holo: 1 }],
-  server: [GRATE, STEEL, ['cold', 'green', 'red'], { airbox: 1.2, rack: 7, console: 1, breaker: 1 }, { rack: 3 }],
-  hydro: [TILE, PANEL, ['cold', 'green', 'warm'], { hydro: 7, tank: 1, water: 1, pipes: 1 }, { hydro2: 3 }],
-  ladder: [GRATE, STEEL, ['red', 'sodium', 'green'], {}, {}],
-  overlook: [TREAD, PANEL, ['sodium', 'warm'], { sofa: 2, eggs: 2, crates: .5, console: .3 }, {}],
-  observation: [PANEL, PANEL, ['sodium', 'green'], { sofa: 2, eggs: 2, console: 1, bookshelf: .5 }, {}],
-  bridge: [GRATE, STEEL, ['sodium', 'warm'], {}, {}],
-  reactor: [GRATE, STEEL, ['green', 'red'], { machine: 3, pipes: 4, console: 2, tank: 2 }, { reactor: 1 }],
-  machinehall: [GRATE, STEEL, ['sodium', 'warm'], { machine: 4, pipes: 3, tank: 3, breaker: 1 }, { engine: 1 }],
-  hold: [TREAD, STEEL, ['sodium', 'cold'], { crates: 4, shelf: 2, lockers: 1, terminal: .5 }, { containers: 1 }],
-  garden: [DIRT, PANEL, ['cold', 'warm'], { hydro: 2, pipes: 1, tank: 1 }, { tree: 1 }],
-  tram: [TREAD, PANEL, ['warm'], {}, {}],
-  station: [TREAD, PANEL, ['cold', 'warm'], {}, {}],
-  datahall: [GRATE, STEEL, ['cold'], {}, {}],
-  valves: [GRATE, STEEL, ['sodium'], {}, {}],
-  hearth: [PANEL, PANEL, ['warm'], {}, {}],
-  modelroom: [PANEL, PANEL, ['warm'], {}, {}],
-  clockroom: [PANEL, PANEL, ['warm'], {}, {}],
-  quiet: [GRATE, PANEL, ['cold'], {}, {}],
-  core: [PANEL, PANEL, ['cold'], {}, {}],
-  specimens: [TILE, TILE, ['green'], {}, {}],
-  upside: [PANEL, PANEL, ['warm'], {}, {}],
-  phones: [PANEL, PANEL, ['warm'], {}, {}],
-  tank: [TREAD, STEEL, ['cold'], {}, {}],
-  kitchen: [TILE, TILE, ['cold'], {}, {}],
-  freezer: [PANEL, PANEL, ['cold'], {}, {}],
-  dock: [TREAD, STEEL, ['cold'], {}, {}],
-  arbor: [DIRT, PANEL, ['warm'], {}, {}],
-  cargobay: [TREAD, STEEL, ['sodium'], {}, {}],
-  works: [TREAD, STEEL, ['sodium'], {}, {}],
-  diner: [TILE, PANEL, ['warm'], {}, {}],
-  cinema: [M.CARPET, PANEL, ['warm'], {}, {}],
-  mall: [TILE, PANEL, ['warm'], {}, {}],
-  pool: [TILE, PANEL, ['warm'], {}, {}],
-  planetarium: [M.CARPET, PANEL, ['warm'], {}, {}],
-  aquarium: [M.CARPET, PANEL, ['warm'], {}, {}],
-  drift: [PANEL, PANEL, ['warm'], {}, {}],
-  lift: [TREAD, STEEL, ['warm', 'warm'], {}, {}],
-  pad: [GRATE, PANEL, ['cold', 'cold'], { rack: 3, console: 2, breaker: .6, pipes: 1 }, { pad: 1 }],
-  chapel: [PANEL, PANEL, ['warm', 'sodium'], { plates: 1, bookshelf: .4, sofa: .15, organ: .9, wishes: .9 }, { pew: 1 }],
-  mess: [TILE, PANEL, ['warm', 'cold'], { water: .7, printer: 1, fridge: 1, frames: 1, trolley: .8, cabinet: .5 }, {}],
-  den: [TREAD, STEEL, ['warm'], { shelf: 2, crates: 1 }, {}],
-  school: [PANEL, PANEL, ['warm', 'cold'], { cubbies: 1.2, nature: 1.2, gallery: 1.3, nookbooks: 1.8, letters: 1.8, bookshelf: .6, shelf: .3 }, { schooldesk: 1 }],
-  library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], { bookshelf: 8, sofa: .6, eggs: .8, terminal: 1 }, { table: 2, sofa: 1 }],
-  gym: [TREAD, PANEL, ['cold', 'warm'], { wallbars: 1.5, weights: 3, treadmill: 2.4, bicycle: 2.4, kit: 3, lockers: .8 }, {}],
-  shower: [TILE, TILE, ['cold', 'green'], { stall: 6, sink: 1, lockers: 1 }, {}],
-  laundry: [TILE, PANEL, ['cold', 'sodium'], { washers: 6, ironing: 3, linen: 2.4, shelf: .6, sink: 1 }, {}],
-  armory: [TREAD, STEEL, ['red', 'cold'], { gunrack: 5, vests: 2.5, ammoshelf: 2.5, lockers: 1 }, { crates: 1 }],
-  brig: [TREAD, STEEL, ['cold', 'red'], { cell: 5, warden: 3, terminal: .7 }, {}],
-  morgue: [TILE, TILE, ['cold'], { drawers: 5, medbed: 1, sink: 1 }, {}],
-  suitroom: [TREAD, PANEL, ['cold', 'red'], { suits: 5, bottles: 2.4, lockers: 1, breaker: .5, crates: .5 }, {}],
-  cryo: [TILE, PANEL, ['cold', 'cold'], { pod: 8, console: 1, terminal: 1 }, {}]
+const STYLE = { // floor, wall, lamp colour. What stands along the walls and in the middle: src/plan/manifest.js
+  atrium: [TILE, PANEL, ['warm'], ...FURNITURE.atrium],
+  stairs: [TREAD, PANEL, ['cold', 'warm', 'sodium'], ...FURNITURE.stairs],
+  corridor: [TREAD, PANEL, ['warm', 'cold', 'sodium', 'warm', 'cold', 'red'], ...FURNITURE.corridor],
+  quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], ...FURNITURE.quarters],
+  washroom: [TILE, TILE, ['cold', 'green'], ...FURNITURE.washroom],
+  galley: [TILE, PANEL, ['warm', 'cold'], ...FURNITURE.galley],
+  lounge: [PANEL, PANEL, ['warm', 'sodium'], ...FURNITURE.lounge],
+  closet: [TREAD, STEEL, ['sodium', 'red'], ...FURNITURE.closet],
+  shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], ...FURNITURE.shaftroom],
+  storage: [TREAD, STEEL, ['sodium', 'cold'], ...FURNITURE.storage],
+  duct: [GRATE, STEEL, ['cold'], ...FURNITURE.duct],
+  fanroom: [GRATE, PANEL, ['cold', 'sodium'], ...FURNITURE.fanroom],
+  utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], ...FURNITURE.utility],
+  medbay: [TILE, TILE, ['cold', 'cold', 'green'], ...FURNITURE.medbay],
+  lab: [TILE, PANEL, ['cold', 'green'], ...FURNITURE.lab],
+  office: [PANEL, PANEL, ['warm', 'cold'], ...FURNITURE.office],
+  engine: [GRATE, STEEL, ['sodium', 'red', 'warm'], ...FURNITURE.engine],
+  workshop: [TREAD, PANEL, ['warm', 'cold'], ...FURNITURE.workshop],
+  control: [PANEL, PANEL, ['green', 'cold', 'red'], ...FURNITURE.control],
+  server: [GRATE, STEEL, ['cold', 'green', 'red'], ...FURNITURE.server],
+  hydro: [TILE, PANEL, ['cold', 'green', 'warm'], ...FURNITURE.hydro],
+  ladder: [GRATE, STEEL, ['red', 'sodium', 'green'], ...FURNITURE.ladder],
+  overlook: [TREAD, PANEL, ['sodium', 'warm'], ...FURNITURE.overlook],
+  observation: [PANEL, PANEL, ['sodium', 'green'], ...FURNITURE.observation],
+  bridge: [GRATE, STEEL, ['sodium', 'warm'], ...FURNITURE.bridge],
+  reactor: [GRATE, STEEL, ['green', 'red'], ...FURNITURE.reactor],
+  machinehall: [GRATE, STEEL, ['sodium', 'warm'], ...FURNITURE.machinehall],
+  hold: [TREAD, STEEL, ['sodium', 'cold'], ...FURNITURE.hold],
+  garden: [DIRT, PANEL, ['cold', 'warm'], ...FURNITURE.garden],
+  tram: [TREAD, PANEL, ['warm'], ...FURNITURE.tram],
+  station: [TREAD, PANEL, ['cold', 'warm'], ...FURNITURE.station],
+  datahall: [GRATE, STEEL, ['cold'], ...FURNITURE.datahall],
+  valves: [GRATE, STEEL, ['sodium'], ...FURNITURE.valves],
+  hearth: [PANEL, PANEL, ['warm'], ...FURNITURE.hearth],
+  modelroom: [PANEL, PANEL, ['warm'], ...FURNITURE.modelroom],
+  clockroom: [PANEL, PANEL, ['warm'], ...FURNITURE.clockroom],
+  quiet: [GRATE, PANEL, ['cold'], ...FURNITURE.quiet],
+  core: [PANEL, PANEL, ['cold'], ...FURNITURE.core],
+  specimens: [TILE, TILE, ['green'], ...FURNITURE.specimens],
+  upside: [PANEL, PANEL, ['warm'], ...FURNITURE.upside],
+  phones: [PANEL, PANEL, ['warm'], ...FURNITURE.phones],
+  tank: [TREAD, STEEL, ['cold'], ...FURNITURE.tank],
+  kitchen: [TILE, TILE, ['cold'], ...FURNITURE.kitchen],
+  freezer: [PANEL, PANEL, ['cold'], ...FURNITURE.freezer],
+  dock: [TREAD, STEEL, ['cold'], ...FURNITURE.dock],
+  arbor: [DIRT, PANEL, ['warm'], ...FURNITURE.arbor],
+  cargobay: [TREAD, STEEL, ['sodium'], ...FURNITURE.cargobay],
+  works: [TREAD, STEEL, ['sodium'], ...FURNITURE.works],
+  diner: [TILE, PANEL, ['warm'], ...FURNITURE.diner],
+  cinema: [M.CARPET, PANEL, ['warm'], ...FURNITURE.cinema],
+  mall: [TILE, PANEL, ['warm'], ...FURNITURE.mall],
+  pool: [TILE, PANEL, ['warm'], ...FURNITURE.pool],
+  planetarium: [M.CARPET, PANEL, ['warm'], ...FURNITURE.planetarium],
+  aquarium: [M.CARPET, PANEL, ['warm'], ...FURNITURE.aquarium],
+  drift: [PANEL, PANEL, ['warm'], ...FURNITURE.drift],
+  lift: [TREAD, STEEL, ['warm', 'warm'], ...FURNITURE.lift],
+  pad: [GRATE, PANEL, ['cold', 'cold'], ...FURNITURE.pad],
+  chapel: [PANEL, PANEL, ['warm', 'sodium'], ...FURNITURE.chapel],
+  mess: [TILE, PANEL, ['warm', 'cold'], ...FURNITURE.mess],
+  den: [TREAD, STEEL, ['warm'], ...FURNITURE.den],
+  school: [PANEL, PANEL, ['warm', 'cold'], ...FURNITURE.school],
+  library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], ...FURNITURE.library],
+  gym: [TREAD, PANEL, ['cold', 'warm'], ...FURNITURE.gym],
+  shower: [TILE, TILE, ['cold', 'green'], ...FURNITURE.shower],
+  laundry: [TILE, PANEL, ['cold', 'sodium'], ...FURNITURE.laundry],
+  armory: [TREAD, STEEL, ['red', 'cold'], ...FURNITURE.armory],
+  brig: [TREAD, STEEL, ['cold', 'red'], ...FURNITURE.brig],
+  morgue: [TILE, TILE, ['cold'], ...FURNITURE.morgue],
+  suitroom: [TREAD, PANEL, ['cold', 'red'], ...FURNITURE.suitroom],
+  cryo: [TILE, PANEL, ['cold', 'cold'], ...FURNITURE.cryo]
 }
 // how often a wall panel has something on it, and what (the numbers are in posters.js)
 const POSTERS = { corridor: [.045, [9, 10, 11, 12, 13, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 25]], quarters: [.12, [10, 11, 13, 15, 15, 17, 20, 23]], lounge: [.1, [8, 9, 10, 11, 13, 16, 19, 23, 25]], mess: [.15, [9, 10, 11, 16, 17, 22, 25, 25]], galley: [.08, [11, 14, 25]], kitchen: [.06, [11, 14, 20, 25]], diner: [.13, [10, 11, 9, 25, 25]], school: [.16, [15, 15, 13, 14, 18, 20, 21, 22, 22]], gym: [.08, [11, 14, 17, 17, 18]], laundry: [.1, [9, 9, 11, 14, 24, 16]], office: [.1, [8, 12, 13, 15, 23, 25]], washroom: [.08, [14, 14, 18]], shower: [.08, [14, 18]], station: [.15, [12, 12, 10, 13, 9, 17, 23]], cinema: [.12, [10, 10, 22]], workshop: [.1, [10, 24, 24, 15]], medbay: [.08, [14, 15, 25]], library: [.08, [8, 19, 19, 22]], hydro: [.08, [20, 21]], garden: [.08, [21, 20]], storage: [.03, [24, 17]], armory: [.05, [24, 25]], lab: [.05, [21, 24, 25]] }
@@ -160,7 +162,7 @@ const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]],
 const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
 const HUNG = new Set(['wallbars', 'kit', 'wishes', 'dressings', 'coils', 'mugs', 'letters', 'warden', 'planner', 'pegs', 'vests', 'frames', 'hobby', 'mirror', 'bones']) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack', typist: 'bookshelf' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['recycler', 'winder', 'treadmill', 'bicycle', 'kit', 'weights', 'organ', 'wishes', 'dressings', 'cooler', 'hamper', 'loo', 'mugs', 'nookbooks', 'letters', 'warden', 'planner', 'pegs', 'bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
+const ONCE = new Set(['single', 'recycler', 'winder', 'treadmill', 'bicycle', 'kit', 'weights', 'organ', 'wishes', 'dressings', 'cooler', 'hamper', 'loo', 'mugs', 'nookbooks', 'letters', 'warden', 'planner', 'pegs', 'bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
 const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
 const JOINT = [.012, .02, .032] // how wide a plate's soft edge is: wider where the picture is coarse
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
@@ -201,6 +203,8 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
   const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25, bridge: 1.2, overlook: 1.4 }[room.type] ?? 1
   const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, (f.growth * lushMul + (room.type === 'garden' || room.type === 'arbor' ? .35 : condName === 'green' ? .42 : 0)) * cond.plants); f.flesh = cond.flesh; f.wet *= cond.wet; return f }
+  if (room.has) { const has = new Set(room.has), keep = list => Object.fromEntries(Object.entries(list).filter(([n]) => supplied(n, has))); st[3] = keep(st[3]); st[4] = keep(st[4]) } const flow = SHIP ? new Set([...carries(room), ...room.has || []]) : new Set(), gets = n => !room.has || supplied(n, new Set(room.has)), taps = [] // nothing that needs a line the plan did not lay
+  if (room.type === 'quarters' && room.comfort !== undefined && !room.den && !room.start) st[2] = [['cold'], ['cold', 'warm', 'sodium'], ['warm', 'warm', 'sodium'], ['warm']][Math.min(3, room.comfort)]
   const wet = wetRoom(room); let small = 0; const lamps = [], uses = [], turns = [], surfs = [], parts = [], stash = [], crates = [], panes = [], holes = [], tears = [], pots = [], hung = [], mapsAt = [], glowBudget = { n: 0 }
   const lin = home ? null : liningOf(room, sx, sz, room.district || districtOf(sx, room.cy, sz), district.col), ln = new Rng(hash(room.seed, 112)); if (lin) lin.dim = live ? 0 : { kept: .08, worn: .4, green: .6, foul: .95 }[condName]
   const accent = r.chance(.6) ? district.col.map(v => Math.min(1.5, .12 + v * 2)) : r.pick(TINTS), wallTint = lin ? (r.f(), r.f(), lin.tint) : room.type === 'hearth' ? [.78, .46, .28] : room.type === 'freezer' ? [1.05, 1.15, 1.22] : room.type === 'medbay' || room.type === 'washroom' ? [1, 1, 1] : r.chance(corr ? 1 : .8) ? district.walls[corr ? 0 : r.i(0, 1)] : r.pick(TINTS)
@@ -415,7 +419,8 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     if (bare) return
     // conduits
     if (room.type === 'ladder' || room.type === 'drift') return; // nothing runs across the deck signs, or over the padding of the flying hall
-    const m = corr ? r.i(1, 4) : lin ? 0 : r.i(0, 2); for (let i = 0; i < m && L > .7; i++) { const y = (big ? 3 : 2.4) + i * .13, R = r.pick([.02, .03, .045]), col = r.pick([[.7, .7, .72], [1.5, .85, .55], [.55, .85, .8]]), m = g.m.slice(), kept = f => c.keep?.some(b => [0, 1, 2].every(j => b[j] < f[j + 3] && b[j + 3] > f[j])); late.push(() => { // it stops at whatever tall thing stands there, as if it went in
+    const COATS = [[.7, .7, .72]] /* cables, everywhere */; if (!planned(room) || flow.has('water')) COATS.push([1.5, .85, .55]); if (!planned(room) || flow.has('coolant')) COATS.push([.55, .85, .8]) // water and coolant only where the plan brings them
+    const m = corr ? r.i(1, 4) : lin ? 0 : r.i(0, 2); for (let i = 0; i < m && L > .7; i++) { const y = (big ? 3 : 2.4) + i * .13, R = r.pick([.02, .03, .045]), col = r.pick(COATS), m = g.m.slice(), kept = f => c.keep?.some(b => [0, 1, 2].every(j => b[j] < f[j + 3] && b[j + 3] > f[j])); late.push(() => { // it stops at whatever tall thing stands there, as if it went in
       g.push(); g.m = m; let x = a - .02, s = x; const run = e => { const i = g.ni, inA = s < a && a > T + .01, inB = e > b && b < frames[side][3] - T - .01, P = [[s, y, T + .1], [e, y, T + .1]]; if (e - s < .5) return; /* beside a door it turns into the wall, with a collar round it */ if (inA) P.splice(0, 1, [a + .05 + R, y, T - .02], [a + .05 + R, y, T + .1]); if (inB) P.splice(-1, 1, [b - .05 - R, y, T + .1], [b - .05 - R, y, T - .02]); pipe(c, P, R, col); if (inA) rose(g, a + .05 + R, y, T + .004, R * 1.7); if (inB) rose(g, b - .05 - R, y, T + .004, R * 1.7); pipes.push([i, g.ni]) }; for (; x < b; x += .1) if (meets(g.aabb(x + .05, y, T + .1, .1, .06, .06), .01) || kept(g.aabb(x + .05, y, T + .1, .1, .06, .06))) { if (s !== null) run(x + .03); s = null } else if (s === null) s = x - .03; if (s !== null) run(b + .02); g.pop() }) }
     if (r.chance(.35)) { const x = r.r(a, b); if (condName !== 'kept') rathole(x) }
   }
@@ -506,7 +511,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
       const alongX = room.along ? room.along === 'x' : W >= D, L = alongX ? W : D, Q = alongX ? D : W, P = (s, y, t) => alongX ? [s, y, t] : [t, y, s]
       const lane = ductLane({ room, W, D, H, T, big, fitted: lin && !corr && !big })
       const lit = [], wide = lin && !corr && !big ? .34 : .18; if (big || corr) { const q = big ? 6 : 5; for (let t = Math.min(Q / 2, q / 2); t < Q; t += q) lit.push(Math.min(t, Q - 1)) } else { const m = lampGrid(L, Q, H, lampShare(room))[1]; for (let j = 0; j < m; j++) lit.push(Q * (j + .5) / m) } // the rows the lamps will hang in (furnish): no pipe runs through them
-      if (planned(room)) { plumb({ c, g, room, W, D, H, T, corr, cond: condName, sides, foot: T + .1 + (service?.[1] === '0' ? BY : 0) }); if (corr) runs.push(...lanes(room)) } else for (let i = fitted ? r.i(0, 1) : r.i(corr ? 3 : 1, corr ? 6 : 4); i--;) { let R = r.pick([.03, .05, .08, .13]), t = T + .15 + r.f() * (Q - 2 * T - .3); const lo = T + .15, span = Q - 2 * T - .3, held = t => lit.some(a => Math.abs(a - t) < wide + R) || runs.some(([a, b]) => Math.abs(a - t) < b + R + .03) || lane?.hi && t + R > lane.lo - .03 && t - R < lane.hi + .03
+      if (planned(room)) { plumb({ c, g, room, W, D, H, T, corr, cond: condName, sides, foot: T + .1 + (service?.[1] === '0' ? BY : 0) }); if (corr) runs.push(...lanes(room)) } else for (let i = (q => SHIP && !flow.has('water') && !flow.has('coolant') ? 0 : q)(fitted ? r.i(0, 1) : r.i(corr ? 3 : 1, corr ? 6 : 4)); i--;) { let R = r.pick([.03, .05, .08, .13]), t = T + .15 + r.f() * (Q - 2 * T - .3); const lo = T + .15, span = Q - 2 * T - .3, held = t => lit.some(a => Math.abs(a - t) < wide + R) || runs.some(([a, b]) => Math.abs(a - t) < b + R + .03) || lane?.hi && t + R > lane.lo - .03 && t - R < lane.hi + .03
         if (corr && !room.main && R > .1) { const a = lo + .02, b = Q - lo - .02, p = t < Q / 2 ? [a, b] : [b, a]; t = p.find(q => !held(q)) ?? t; if (held(t)) R = .05 } // a low corridor: the thick ones keep to the sides, clear of the hanging boards
         for (let k = 0; k < 24 && held(t); k++) t = lo + (t - lo + .13) % span // never one inside another
         runs.push([t, R]); pipe(c, [P(0, H - .16 - R, t), P(L, H - .16 - R, t)], R, r.pick([[.7, .7, .72], [.7, .7, .72], [1.4, .8, .5], [.9, .5, .35], [.55, .85, .8]]), r.chance(.3) ? PANEL : STEEL) }
@@ -594,27 +599,35 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     c.lamp([0, -.22, 0], col.map(v => v * q * f), s, big ? 16 : 9 * (.6 + .4 * f)); g.solid = true; g.pop()
   }
 
+  function tap(side, u, name, v0) { // a thing that needs a pipe: where it stands on its wall and how far it reaches, for branches() in pipes.js
+    const need = needsOf(name); if (!need || !room.has || corr) return; const wall = ['x0', 'x1', 'z0', 'z1'].indexOf(side), p = [0, 0, 0]; inWall(side, () => { p.splice(0, 3, ...g.pt([u, 0, T])) }); const ax = wall < 2 ? 2 : 0, at = p[ax]; let lo = at - .3, hi = at + .3
+    for (let i = v0; i < g.n; i++) if (g.pos[i * 3 + 1] < 1.3 && Math.abs(g.pos[i * 3 + 2 - ax] - p[2 - ax]) < .7) { lo = Math.min(lo, g.pos[i * 3 + ax]); hi = Math.max(hi, g.pos[i * 3 + ax]) }
+    taps.push({ need, wall, at, lo: Math.max(lo, at - 1.55), hi: Math.min(hi, at + 1.55), deep: !need.includes('any') })
+  }
   function gridBox(part) { // a junction box or district board, at the free piece of wall nearest to where the plan has it
-    const half = wide(part) / 2, X = room.along !== 'z', lx = (part.cx - room.cx + .5) * CELL, lz = (part.cz - room.cz + .5) * CELL; let best = null
-    for (const sd of ['z0', 'z1', 'x0', 'x1']) { const [fx, fz, fa, len] = frames[sd]; for (let u = T + half + .1; u < len - T - half - .1; u += .15) { const x = fx + Math.cos(fa) * u, z = fz - Math.sin(fa) * u, d = Math.hypot(x - lx, z - lz) + ((sd[0] === 'z') === X ? 0 : 4) + (hash(part.id, sd.charCodeAt(1)) % 100) * .003
-      if (best && d >= best.d || sides[sd].some(h => Math.abs(h.u - u) < h.w / 2 + half + .1) || nearFrame([x, 0, z], half + .25) || tears.some(t => Math.hypot(t.p[0] - x, t.p[2] - z) < t.w / 2 + half + .1) || mapsAt.some(o => Math.hypot(o[0] - x, o[2] - z) < half + .6) || plates.some(([o, l]) => part.kind === 'board' && Math.hypot(o[0] - x, o[2] - z) < l + half)) continue; best = { d, sd, u, x, z } } }
+    const fire = part.kind === 'extinguisher' || part.kind === 'hose', half = (fire ? part.kind === 'hose' ? .84 : .4 : wide(part)) / 2, X = room.along !== 'z', lx = (part.cx - room.cx + .5) * CELL, lz = (part.cz - room.cz + .5) * CELL; let best = null
+    for (const sd of ['z0', 'z1', 'x0', 'x1']) { const [fx, fz, fa, len] = frames[sd]; for (let u = T + half + .1; u < len - T - half - .1; u += .15) { const x = fx + Math.cos(fa) * u, z = fz - Math.sin(fa) * u, d = Math.hypot(x - lx, z - lz) + ((sd[0] === 'z') === X ? 0 : 4) + (fire && sd !== ['x0', 'x1', 'z0', 'z1'][part.side] ? 3 : 0) + (hash(part.id, sd.charCodeAt(1)) % 100) * .003
+      if (best && d >= best.d || room.main && Math.abs((X ? x : z) - Math.round((X ? x : z) / 8) * 8) < half + .4 || sides[sd].some(h => Math.abs(h.u - u) < h.w / 2 + half + .1) || nearFrame([x, 0, z], half + .25) || tears.some(t => Math.hypot(t.p[0] - x, t.p[2] - z) < t.w / 2 + half + .1) || mapsAt.some(o => Math.hypot(o[0] - x, o[2] - z) < half + .6) || plates.some(([o, l]) => part.kind === 'board' && Math.hypot(o[0] - x, o[2] - z) < l + half)) continue; best = { d, sd, u, x, z } } }
     if (!best) return; const { sd, u } = best; for (const L of [slots, nooks]) for (let i = L.length; i--;) if (L[i][0] === sd && Math.abs(L[i][1] - u) < half + 1.05) L.splice(i, 1)
-    inWall(sd, () => { const p = g.pt([u, 0, T]); mapsAt.push(p); along.push(p); g.push().move(u, 0, T); junction(c, part); g.pop() })
+    inWall(sd, () => { const p = g.pt([u, 0, T]); mapsAt.push(p); along.push(p); g.push().move(u, 0, T); if (fire) { const was = [c.r, g.rng], q = c.r = g.rng = new Rng(hash(room.seed, 414, part.id)); (part.kind === 'hose' ? hose : extinguisher)(c, g, q); [c.r, g.rng] = was } else junction(c, part); if (part.kind === 'hose') { const n = g.pt([0, 0, 1]), o = g.pt([0, 0, 0]); part.at = [o, n.map((v, i) => v - o[i])] } g.pop() }); if (part.at) hosePipe({ c, g, room, H }, part, ...part.at, HOSE)
   }
   function furnish() {
     if (room.show) { c.who = [hash(room.seed, 132), hash(room.seed, 133)]; c.lampState = () => 1; room.show(c, { W, D, H, T }); const X = W >= D; for (const [a, b] of [[.5, .72], [.2, .4], [.8, .4]]) ceilingLamp(W * (X ? a : b), D * (X ? b : a), 1); return } // the model page (src/models.js): nothing but what is to be looked at. Three lamps: from four on they would wait for somebody to move
     const wallP = st[3], n = Object.keys(wallP).length; if (room.type === 'quarters') r.s = hash(room.seed, 6); r.shuffle(slots); if (room.lock) { const i = slots.findIndex(q => q[0] === room.lock); if (i > 0) slots.unshift(...slots.splice(i, 1)); c.lock = i >= 0 } // a cabin keeps its furniture when he moves in
-    const mine = room.type === 'quarters' && !room.start && !room.den && !room.nest && !vary?.wall ? cabinOf(room.seed, new Rng(hash(room.seed, 131))) : null; c.who = [hash(room.seed, 132), hash(room.seed, 133)]
+    const mine = room.type === 'quarters' && !room.start && !room.den && !room.nest && !vary?.wall ? cabinOf(room.seed, new Rng(hash(room.seed, 131)), room.comfort) : null; c.who = [hash(room.seed, 132), hash(room.seed, 133)]
     let k = 0
     let settled = false; const settle = (side, u) => { settled = true; inWall(side, () => { g.push().move(u, 0, T); const was = [c.r, g.rng]; c.r = g.rng = new Rng(hash(room.seed, 89)); homeWall(c, home); [c.r, g.rng] = was; g.pop() }) }, blank = home && new Geo(r) // what stood there is still drawn, into nothing, so the dice fall the same for the rest
     const leak = () => { const q = new Rng(hash(room.seed, 242)), L = slots.filter(o => !o[2] && !tears.some(t => { const [fx, fz, a] = frames[o[0]]; return Math.hypot(t.p[0] - fx - Math.cos(a) * o[1], t.p[2] - fz + Math.sin(a) * o[1]) < t.w / 2 + .5 })); if (L.length < (corr ? 1 : 3)) return; const slot = L[q.i(corr ? 0 : 1, L.length - 1)], was = [c.r, g.rng]; c.r = g.rng = q; if (stand(slot, u => inWall(slot[0], () => { g.push().move(u, 0, T); burst(c, q); g.pop() }))) corr ? slot[2] = 'burst' : slots.splice(slots.indexOf(slot), 1); [c.r, g.rng] = was }
     if (!corr && burstIn(room, condName, wet)) leak()
-    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82) || slots.some(o => o[4] && o[0] === slot[0] && Math.abs(o[1] - slot[1]) < 5) || !(slot[4] = 1)) { const [side, u] = slot; /* a place left empty, but never two beside each other */ const TANK = ['aquawall', 'fishbowl'], has = n => slots.some(o => o[2] === n || TANK.includes(n) && TANK.includes(o[2])) /* one tank to a room, of either sort */; let name = r.weighted(wallP); for (let q = 0; q < 6 && ONCE.has(name) && has(name); q++) name = r.weighted(wallP); if (ONCE.has(name) && has(name)) { const L = Object.keys(wallP); name = L.find(q => !has(q)) || L.find(q => !ONCE.has(q)) || name } if (room.type === 'quarters' && k === 0) name = vary?.wall?.single ? 'single' : 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (room.type === 'lab' && k === 1 && !vary && hashf(room.seed, 354) < .4) name = 'recycler'; if (mine) name = k < 5 ? mine[k] : r.pick(['bookshelf', 'sofa']); if (room.type === 'quarters' && (name === 'bunk' || name === 'single') && hashf(room.seed, 146) < .28) name = 'sleeper'; if (home && k && !settled && name !== 'bunk' && name !== 'sofa' && name !== 'single' && name !== 'sleeper' && (name !== 'hobby' || slots.length < 3)) { settle(side, u); fit(PROPS, name)({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = (vary?.wall ? { suitroom: 'airlock' } : { armory: 'gunrack', galley: 'galley', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock', closet: 'secret', chapel: 'candles', mess: 'counter', office: hashf(room.seed, 311) < .55 ? 'typist' : 'terminal', washroom: Math.min(W, D) <= 4 && slots.length < 4 ? 'loo' : 'toilet' })[room.type] || name; if (room.type === 'washroom' && k === 1 && !slots.some(o => o[2] === 'loo')) name = r.chance(.5) ? 'sink' : 'vanity'; if (room.type === 'washroom' && k && slots.some(o => o[2] === 'loo') && (name === 'sink' || name === 'vanity' || name === 'toilet')) name = slots.some(o => o[2] === 'hamper') ? 'tub' : 'hamper'; if (room.type === 'workshop' && k === 1 && !vary && hashf(room.seed, 396) < .6) name = 'winder'; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (DEEP[name] && Math.min(W, D) <= 4 && k && slots.some(([s2, u2, n2]) => DEEP[n2] && s2 !== side && (s2[0] !== side[0] || Math.abs((side[0] === 'x' ? D : W) - u2 - u) < 2.2))) name = DEEP[name]; if (HUNG.has(name) && tears.some(o => { const [fx, fz, a] = frames[side], wx = fx + Math.cos(a) * u, wz = fz - Math.sin(a) * u; return Math.hypot(o.p[0] - wx, o.p[2] - wz) < o.w / 2 + 1.35 })) name = Object.keys(wallP).find(q => !HUNG.has(q) && !slots.some(o => o[2] === q)) || 'crates'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; slot[2] = name; if (!stand(slot, u => inWall(side, () => { g.push().move(u, 0, T); fit(PROPS, name)(big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : name === 'sofa' && room.type === 'observation' ? { ...c, use: (t, p) => c.use('seat', p, { what: 'view', f: [0, 0, 1] }) } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }), !k)) slot[2] = undefined; k++ }
+    if (n) for (const slot of slots) if (r.chance(k < 1 || room.den ? 1 : .82) || slots.some(o => o[4] && o[0] === slot[0] && Math.abs(o[1] - slot[1]) < 5) || !(slot[4] = 1)) { const [side, u] = slot; /* a place left empty, but never two beside each other */ const TANK = ['aquawall', 'fishbowl'], has = n => slots.some(o => o[2] === n || n === 'single' && o[2] === 'sleeper' || TANK.includes(n) && TANK.includes(o[2])) /* one tank to a room, of either sort */; let name = r.weighted(wallP); for (let q = 0; q < 6 && ONCE.has(name) && has(name); q++) name = r.weighted(wallP); if (ONCE.has(name) && has(name)) { const L = Object.keys(wallP); name = L.find(q => !has(q)) || L.find(q => !ONCE.has(q)) || name } if (room.type === 'quarters' && k === 0) name = vary?.wall?.single ? 'single' : 'bunk'; if (room.type === 'quarters' && k === 1 && (name === 'bunk' || name === 'sofa')) name = 'lockers'; if (room.type === 'lab' && k === 1 && !vary && hashf(room.seed, 354) < .4 && gets('recycler')) name = 'recycler'; if (mine) name = k < 5 ? mine[k] : r.pick(['bookshelf', 'sofa']); if (room.type === 'quarters' && (name === 'bunk' || name === 'single') && hashf(room.seed, 146) < .28) name = 'sleeper'; if (home && k && !settled && name !== 'bunk' && name !== 'sofa' && name !== 'single' && name !== 'sleeper' && (name !== 'hobby' || slots.length < 3)) { settle(side, u); fit(PROPS, name)({ ...c, g: blank, lamp() {}, use() {}, surf() {} }); k++; continue } if (k === 0) name = (vary?.wall ? { suitroom: 'airlock' } : { armory: 'gunrack', galley: 'galley', school: 'board', brig: 'cell', morgue: 'drawers', suitroom: 'airlock', closet: 'secret', chapel: 'candles', mess: 'counter', office: hashf(room.seed, 311) < .55 ? 'typist' : 'terminal', washroom: Math.min(W, D) <= 4 && slots.length < 4 ? 'loo' : 'toilet' })[room.type] || name; if (room.type === 'washroom' && k === 1 && !slots.some(o => o[2] === 'loo')) name = r.chance(.5) ? 'sink' : 'vanity'; if (room.type === 'washroom' && k && slots.some(o => o[2] === 'loo') && (name === 'sink' || name === 'vanity' || name === 'toilet')) name = slots.some(o => o[2] === 'hamper') ? 'tub' : 'hamper'; if (room.type === 'workshop' && k === 1 && !vary && hashf(room.seed, 396) < .6) name = 'winder'; if (room.start && k === 0) name = 'mypod'; if (room.pump && k === 0) name = 'sump'; if (DEEP[name] && Math.min(W, D) <= 4 && k && slots.some(([s2, u2, n2]) => DEEP[n2] && s2 !== side && (s2[0] !== side[0] || Math.abs((side[0] === 'x' ? D : W) - u2 - u) < 2.2))) name = DEEP[name]; if (HUNG.has(name) && tears.some(o => { const [fx, fz, a] = frames[side], wx = fx + Math.cos(a) * u, wz = fz - Math.sin(a) * u; return Math.hypot(o.p[0] - wx, o.p[2] - wz) < o.w / 2 + 1.35 })) name = Object.keys(wallP).find(q => !HUNG.has(q) && !slots.some(o => o[2] === q)) || 'crates'; if (room.den) name = ['bedroll', 'camp', 'drawings', name][k]; slot[2] = name; const v0 = g.n; if (!stand(slot, u => inWall(side, () => { g.push().move(u, 0, T); fit(PROPS, name)(big && g.low && name === 'bookshelf' ? { ...c, far: 1 } : name === 'sofa' && room.type === 'observation' ? { ...c, use: (t, p) => c.use('seat', p, { what: 'view', f: [0, 0, 1] }) } : c); if (big && name === 'bookshelf') for (const y of [2.32, 4.64]) { g.push().move(0, y, 0); PROPS.bookshelf({ ...c, surf() {}, far: 1 }); g.pop() } g.pop() }), !k)) slot[2] = undefined; else tap(side, slot[1], name, v0); k++ }
     if (n && !slots.length && !corr && !big && !room.den && !room.nest) { // every wall has a door in it: something for the corners, one thing to a corner
       const q = new Rng(hash(room.seed, 362)), was = [c.r, g.rng]; c.r = g.rng = q; const L = q.shuffle(bits) || bits; for (const f of corners(room.type)) for (let i = 0; i < L.length; i++) { const slot = L[i]; if (stand(slot, u => inWall(slot[0], () => { g.push().move(u, 0, T); f(c); g.pop() }))) { L.splice(i, 1); break } } ;[c.r, g.rng] = was
     }
     if (home && !settled) { const q = slots.find(q => !q[2]); if (q) settle(...q) }
+    if (room.type === 'quarters' && room.comfort >= 2 && !home && !wet && Math.min(W, D) < 8) { const X = W >= D, long = Math.min(2.6, Math.max(W, D) - 2.6), broad = Math.min(1.7, Math.min(W, D) - 2.4), t = [[.55, .14, .12], [.16, .24, .4], [.2, .34, .24]][room.seed % 3]; rug({ g, r: new Rng(hash(room.seed, 415)) }, W / 2, D / 2, X ? long : broad, X ? broad : long, room.comfort > 2 ? t : undefined) } // a carpet from the family cabins upwards
+    if (!corr) branches({ c, g, room, W, D, H, T, sides, lamps, fitted: !!lin && !big }, taps)
     if (corr) for (const id of room.parts || []) gridBox(partAt(id))
+    if (corr) for (const m of room.mounts || []) gridBox({ ...m, cx: m.x, cz: m.z, id: m.cell })
     if (room.main) { // structure you can count: a pressure frame every eight metres, numbered from the stern
       const X = room.along === 'x', L = X ? W : D, base = WIDE ? (X ? room.cx : room.cz) * CELL : (X ? room.cx + 83 * 12 : room.cz + 7 * 12) * CELL
       for (let s = 8; s < L - 3; s += 8) if (!doors.some(d => { const m = X ? (d.a[0] - room.cx + .5) * CELL : (d.a[2] - room.cz + .5) * CELL; return Math.abs(m - s) < 1.1 && (X ? d.a[0] === d.b[0] : d.a[2] === d.b[2]) }) && !signs.some(b => s + .2 > b[X ? 0 : 2] && s - .2 < b[X ? 3 : 5])) { g.push(); X ? g.move(s, 0, D / 2) : g.move(W / 2, 0, s).rotY(Math.PI / 2); const q = 2 - T; g.set(STEEL, [1, .98, .92], { rust: .6 }); const hid = service ? service[1] === '0' ? -1 : 1 : 0; /* the leg on the side of the passage stands before that wall */ for (const k of [-1, 1]) { const o = k === hid ? -k * BY : 0; g.slab(-.16, 0, (k > 0 ? q - .14 : -q) + o, .16, H, (k > 0 ? q : -q + .14) + o, .03); g.push().move(0, H - .2, k * (q - .2) + o).rotX(k * .785); g.box(0, 0, 0, .32, .12, .62, .03); g.pop() } g.slab(-.16, H - .16, -q, .16, H, q, .03); for (const k of [-1, 1]) { g.push().move(0, 1.62, k * (q - .142) + (k === hid ? -k * BY : 0)); if (k > 0) g.rotY(Math.PI); text(g, 'FR' + (base + s), 0, 0, 0, .1, [.5, .34, .04], { ink: 1, pad: .1 }); g.pop() } g.pop() }
@@ -625,7 +638,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     }
     if (corr && burstIn(room, condName, wet)) leak()
     const st5 = new Rng(hash(room.seed, 115)); if (corr) for (const q of [...slots, ...nooks]) { if (q[2] === 'burst') continue; const [side, u] = q; if (condName !== 'foul' && !room.nest && !wet && st5.chance(room.main ? .62 : .5)) inWall(side, () => { const p = g.pt([u, 0, T]), s = room.along === 'x' ? p[0] : p[2]; if (room.main && Math.abs(s - Math.round(s / 8) * 8) < 1 || uses.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < (WIDE && o.t === 'plan' ? 1.75 : 1.5)) || mapsAt.some(o => Math.hypot(o[0] - p[0], o[2] - p[2]) < 1.75)) return; q[2] = 1; c.rods = room.cy === bilgeTop() && hash(room.seed, 127) % 3 === 0; c.addr = address(sx, room.cy, sz); c.busy = plates.some(([o, l]) => Math.hypot(o[0] - p[0], o[2] - p[2]) < l); g.push().move(u, 0, T); along.push(p); street(c, new Rng(hash(room.seed, 116, s * 10 | 0, side.charCodeAt(1))), districtOf(sx, room.cy, sz)); g.pop() }) }
-    if (corr) for (const [side, u, taken] of slots) if (!taken && r.chance(.16)) inWall(side, () => { along.push(g.pt([u, 0, T])); g.push().move(u, 0, T); c.street = 1; r.pick([() => pipe(c, [[-.6, 0, .1], [-.6, H, .1]], .06), () => valve(c, 0, 1.3, .12)])(); c.street = 0; g.pop() })
+    if (corr) for (const [side, u, taken] of slots) if (!taken && r.chance(.16) && (!SHIP || flow.has('water'))) inWall(side, () => { along.push(g.pt([u, 0, T])); g.push().move(u, 0, T); c.street = 1; r.pick([() => pipe(c, [[-.6, 0, .1], [-.6, H, .1]], .06), () => valve(c, 0, 1.3, .12)])(); c.street = 0; g.pop() })
     if (corr) pinUp()
     // centre pieces, kept off the straight line between doors where possible
     if (home) { const X = W >= D, L = (X ? W : D) / 2 - .5, y = H - .16, P = q => X ? [W / 2 + q * L, y, D / 2 + Math.sin(q * 3) * .5] : [W / 2 + Math.sin(q * 3) * .5, y, D / 2 + q * L]; if (Math.min(W, D) < 8) rug({ g, r: new Rng(hash(room.seed, 90)) }, W / 2, D / 2, X ? 2.4 : 1.3, X ? 1.3 : 2.4, [.6, .28, .16]); for (let i = 0; i < 4; i++) { const a = P(-1 + i / 2), b = P(-.5 + i / 2), m = P(-.75 + i / 2); cable(c, a, b, .16, .005, [1, 1, 1], 9); g.solid = false; for (const [p, d] of [[a, .03], [m, .19]]) { g.set(LAMP, [[1, .6, .25], [1, .8, .5]][i & 1], { ex: 1 }).blob(p[0], y - d, p[2], .024, .034, .024, 9, 0) } g.solid = true } c.lamp([W / 2, H - .5, D / 2], [1.1, .62, .28], 1, 7.5) } // a string of small lamps

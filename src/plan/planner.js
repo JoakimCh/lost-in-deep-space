@@ -3,13 +3,15 @@
 // A cell is one 4 x 4 m square of one deck. x runs from the stern (0) to the bow, z across the ship, deck from the lowest up.
 // In order: hull, corridors, shafts, districts, rooms, doors, lines, damp, condition. The rooms themselves are listed in aboard.js.
 // It follows the planner of the owner's project procedural-webgpu-voxel-engine (js/ship.js there).
-import { windowsOf } from './windows.js'
+import { manifest } from './manifest.js'
+import { safetyOf } from './safety.js'
+import { windowsOf, panesOf } from './windows.js'
 import { ROOMS, ZONES, FEATURES, SOURCES } from './aboard.js'
 import { wire, wearOut } from './power.js'
 import { serviceWalls, crawlways } from './crawl.js'
 import { tunnels, tunnelDoors, lofts } from './air.js'
 
-export const CELL = 4, DEFAULTS = { seed: 7, length: 120, width: 23, decks: 7, without: [], extra: [] }
+export const CELL = 4, DEFAULTS = { seed: 1, length: 120, width: 23, decks: 7, without: [], extra: [] }
 export const LIMITS = { length: [60, 180], width: [15, 27], decks: [2, 9] } // in cells; the width is odd, so that there is a middle row
 export const OUT = -1, VOID = -2 // a cell outside the hull, and the open space above the floor of a tall room
 export const sideOf = (a, b) => a < 0 ? 0 : a > 0 ? 1 : b < 0 ? 2 : 3 // the four walls of a cell: 0 low x, 1 high x, 2 low z, 3 high z
@@ -27,7 +29,7 @@ export function random(seed) { let a = Math.imul(seed | 0, 0x9E3779B1) ^ 0x5bf03
 const ramp = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
 
 export function fit(options = {}) { // options as they can be built
-  const o = { ...DEFAULTS, ...options }; for (const k in LIMITS) o[k] = Math.max(LIMITS[k][0], Math.min(LIMITS[k][1], Math.round(o[k]) || DEFAULTS[k])); if (!(o.width & 1)) o.width++
+  const o = { ...DEFAULTS }; for (const k in options) if (options[k] !== undefined) o[k] = options[k]; for (const k in LIMITS) o[k] = Math.max(LIMITS[k][0], Math.min(LIMITS[k][1], Math.round(o[k]) || DEFAULTS[k])); if (!(o.width & 1)) o.width++
   o.seed = Math.round(o.seed) || 1; for (const list of ['without', 'extra']) o[list] = Object.keys(FEATURES).filter(k => !!FEATURES[k].extra === (list === 'extra') && o[list]?.includes(k))
   return o
 }
@@ -315,15 +317,18 @@ export function planShip(options) {
     }
     return { dist, back }
   }
+  const asks = random(o.seed + 818); for (const r of rooms) r.asks = manifest(r, asks)
+  const safety = safetyOf({ rooms, doors, L, W, D, at, get, service, dice: random(o.seed + 819) })
   const lines = {}, ends = [], power = wire({ rooms, W, at, get, districts, spread }); lines.power = power.edges
   for (const line of Object.keys(SOURCES)) {
     if (line === 'power') continue
-    const { dist, back } = spread(rooms.filter(r => ROOMS[r.type].feeds === line).map(r => at(r.x + (r.w >> 1), r.z + (r.h >> 1), r.deck)), line === 'air'), load = new Map()
+    const { dist, back } = spread(rooms.filter(r => r.type === SOURCES[line]).map(r => at(r.x + (r.w >> 1), r.z + (r.h >> 1), r.deck)), line === 'air'), load = new Map()
     for (const r of rooms) {
-      const t = ROOMS[r.type]; if (['corridor', 'tram', 'closet', 'duct', 'airwell'].includes(r.type) || r.shaft !== undefined || t.feeds === line || line !== 'air' && !t.uses?.includes(line)) continue
+      if (r.shaft !== undefined || r.type === SOURCES[line] || !r.asks.lines.includes(line)) continue
       let b = -1; for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) { const a = at(x, z, r.deck); if (b < 0 || dist[a] < dist[b]) b = a }
       if (dist[b] > 1e8) continue; ends.push({ line, room: r.id, cell: b }); while (back[b] >= 0) { load.set(b, (load.get(b) || 0) + 1); b = back[b] }
     }
+    if (line === 'fire') for (const h of safety) { let b = h.cell; if (h.kind !== 'hose' || dist[b] > 1e8) continue; ends.push({ line, room: cell[b], cell: b, hose: 1 }); while (back[b] >= 0) { load.set(b, (load.get(b) || 0) + 1); b = back[b] } }
     lines[line] = [...load].map(([a, n]) => ({ a, b: back[a], n })) // n: how many rooms it serves
   }
 
@@ -351,7 +356,7 @@ export function planShip(options) {
     r.state = burnt.has(r.id) && wet < .75 ? 'burnt' : wet > .78 ? 'flooded' : r.growth > .35 ? 'overgrown' : r.rot > .4 ? 'rotten' : r.mould > .4 ? 'mouldy' : wet > .3 ? 'rusted' : wet > .12 ? 'worn' : 'dusty'
     r.section = r.zone !== 'transit' ? r.zone : districts.find(q => q.deck === r.deck && r.x >= q.x0 && r.x <= q.x1)?.zone || 'transit' // whose colours it wears
   }
-  const P = { options: o, L, W, D, seed: o.seed, cell, above, rooms, doors, shafts, ladders, districts, lines, ends, leaks, damp, power, tram, kiosks, service, trunks, floor, cross, at, get, own: (x, z, deck) => inside(x, z, deck) ? own(at(x, z, deck)) : OUT }
+  const P = { options: o, L, W, D, seed: o.seed, cell, above, rooms, doors, shafts, ladders, districts, lines, ends, safety, leaks, damp, power, tram, kiosks, service, trunks, floor, cross, at, get, own: (x, z, deck) => inside(x, z, deck) ? own(at(x, z, deck)) : OUT }
   P.people = rooms.reduce((n, r) => n + (ROOMS[r.type].beds || 0), 0); P.sleepers = rooms.reduce((n, r) => n + Math.round((ROOMS[r.type].sleepers || 0) * r.w * r.h * r.tall / 2), 0)
   for (const r of rooms) r.code = codeOf(P, r); wearOut(P, dice, !lacks.has('faults'))
   if (tram) tram.stops.forEach((s, k) => { s.name = `T${k + 1} ${districts.find(q => q.deck === tram.deck + 1 && s.x >= q.x0 && s.x <= q.x1).zone}` })
@@ -363,5 +368,5 @@ export function planShip(options) {
     if (s.type === 'lift') s.car = s.stuck ? s.from + Math.floor(luck() * (s.to - s.from)) + .35 + .3 * luck() : s.from + Math.floor(luck() * (s.to - s.from + 1)) // where it stands, in decks: a stuck one hangs in between
   }
   P.climbable = climb(); if (P.climbable < rooms.length) { for (const s of shafts) s.blocked = []; P.climbable = climb() }
-  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.windows = windowsOf(P, random(o.seed + 817), OUT); P.reached = walk().size; return P
+  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.windows = windowsOf(P, random(o.seed + 817), OUT); P.panes = panesOf(P, random(o.seed + 820)); P.reached = walk().size; return P
 }

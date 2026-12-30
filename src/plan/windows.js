@@ -23,3 +23,13 @@ export function windowsOf(P, dice, OUT) {
   }
   return out
 }
+// Between a room and the corridor beside it, where the manifest wants one: up to three in a row, a cell each. axis as with doors: 0 towards high x, 1 towards high z
+export function panesOf(P, dice) {
+  const { rooms, get, at } = P, out = [], door = new Set(P.doors.map(q => at(q.x, q.z, q.deck) * 2 + q.axis)), hung = new Set(P.safety.map(s => s.cell * 4 + s.side))
+  for (const r of rooms) if (r.asks.glass) {
+    const by = [[], [], [], []]; for (let z = r.z; z < r.z + r.h; z++) for (let x = r.x; x < r.x + r.w; x++) for (let k = 0; k < 4; k++) { const [u, v] = NEXT[k], b = get(x + u, z + v, r.deck); if (rooms[b]?.type !== 'corridor') continue
+      const c = at(x + u, z + v, r.deck), back = k ^ 1, q = { x: x - (k === 0), z: z - (k === 2), deck: r.deck, axis: k >> 1, room: r.id }; if (P.service[c] !== back && !hung.has(c * 4 + back) && !door.has(at(q.x, q.z, q.deck) * 2 + q.axis)) by[k].push(q) }
+    const L = by.sort((a, b) => b.length - a.length)[0]; let run = []; for (const q of L) { const p = run.at(-1); if (run.length < 3 && (!p || Math.abs(p.x - q.x) + Math.abs(p.z - q.z) === 1)) run.push(q) } out.push(...run.slice(0, 1 + Math.floor(dice() * 3)))
+  }
+  return out
+}

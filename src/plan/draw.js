@@ -4,10 +4,10 @@ import { ROOMS, ZONES } from './aboard.js'
 import { CELL as C, OUT, VOID } from './planner.js'
 import { DEEP, SLIM, LANE, NEXT } from './crawl.js'
 
-export const INK = { way: '#5b6f69', wall: '#17120e', window: '#8fd3ea', door: '#f3ede2', bulkhead: '#f08347', hatch: '#e86aa6', gallery: '#7fe0f5', climb: '#f3ede2', broken: '#ff5a3c', crawl: '#e0803f', across: 'rgba(224,128,63,.55)', robot: '#4fb3e0', crew: '#ffffff', bay: '#8ff0a4', kiosk: '#f2c53d', air: '#cfe3dc', loft: 'rgba(207,227,220,.8)', fan: '#f2c53d', vent: '#e86aa6', duct: '#cfe3dc' }
+export const INK = { way: '#5b6f69', wall: '#17120e', window: '#8fd3ea', pane: '#b9d8c4', fire: '#e2382a', door: '#f3ede2', bulkhead: '#f08347', hatch: '#e86aa6', gallery: '#7fe0f5', climb: '#f3ede2', broken: '#ff5a3c', crawl: '#e0803f', across: 'rgba(224,128,63,.55)', robot: '#4fb3e0', crew: '#ffffff', bay: '#8ff0a4', kiosk: '#f2c53d', air: '#cfe3dc', loft: 'rgba(207,227,220,.8)', fan: '#f2c53d', vent: '#e86aa6', duct: '#cfe3dc' }
 const WAYS = new Set(['corridor', 'atrium', 'station', 'tram']), AIR = new Set(['duct', 'airwell'])
 export const roomColour = r => WAYS.has(r.type) ? INK.way : AIR.has(r.type) ? INK.air : ZONES[r.zone].colour
-const tables = new WeakMap(), doorsOf = P => { let t = tables.get(P); if (!t) tables.set(P, t = new Map(P.doors.map(q => [P.at(q.x, q.z, q.deck) * 2 + q.axis, q.kind]))); return t }
+const tables = new WeakMap(), doorsOf = P => { let t = tables.get(P); if (!t) tables.set(P, t = new Map([...P.panes.map(q => [q, 'pane']), ...P.doors.map(q => [q, q.kind])].map(([q, kind]) => [P.at(q.x, q.z, q.deck) * 2 + q.axis, kind])) /* doors, and the windows between a room and a corridor */); return t }
 const glass = new WeakMap(), panesOf = P => { let t = glass.get(P); if (!t) glass.set(P, t = new Map(P.windows.flatMap(w => Array.from({ length: w.cells }, (_, i) => { const e = (w.cells * C - w.across) / 2; return [P.at(w.x + (w.side > 1 ? i : 0), w.z + (w.side > 1 ? 0 : i), w.deck) * 4 + w.side, [Math.max(0, e - i * C), Math.min(C, e + w.across - i * C)]] })))); return t } // the windows in the hull (windows.js)
 
 // area: [x0, z0, x1, z1] in cells. fill(room, cell): its colour. know(room): 0 he knows nothing of it, 1 its outline only, 2 all of it
@@ -19,7 +19,7 @@ export function paintDeck(g, P, deck, { area = [0, 0, P.L, P.W], fill = roomColo
     if (P.cell[a] === VOID) box(x * C, z * C, C, C, 'rgba(12,16,15,.55)') // open down to the deck below
   })
   const thick = (x, z, k, deep) => { // the thick wall of a corridor, open where a door or another corridor is
-    const u = NEXT[k][0], t = doors.get(P.at(x - (k === 0), z - (k === 2), deck) * 2 + (k >> 1)), half = t === 'arch' ? (C - DEEP) / 2 : t ? .75 : 0, X = x * C, Z = z * C, o = k & 1 ? C - deep : 0
+    const u = NEXT[k][0], t = doors.get(P.at(x - (k === 0), z - (k === 2), deck) * 2 + (k >> 1)), half = t === 'arch' ? (C - DEEP) / 2 : t && t !== 'pane' ? .75 : 0, X = x * C, Z = z * C, o = k & 1 ? C - deep : 0
     for (const [p, q] of half ? [[0, C / 2 - half], [C / 2 + half, C]] : [[0, C]]) u ? box(X + o, Z + p, deep, q - p, INK.wall) : box(X + p, Z + o, q - p, deep, INK.wall)
   }
   each((x, z, r, a) => { if (P.service[a] >= 0) thick(x, z, P.service[a], DEEP); else if (r.lane) NEXT.forEach(([u, v], k) => { if (P.rooms[P.own(x + u, z + v, deck)]?.type !== 'corridor') thick(x, z, k, SLIM) }) })
@@ -29,7 +29,7 @@ export function paintDeck(g, P, deck, { area = [0, 0, P.L, P.W], fill = roomColo
     const t = c >= 0 ? doors.get(P.at(x - (k === 0), z - (k === 2), deck) * 2 + (k >> 1)) : null
     if (t === 'arch' && WAYS.has(r.type) && WAYS.has(P.rooms[c].type)) return // a corridor that goes on
     line(-.2, C + .2, .4, INK.wall); if (c === OUT && panes.has(P.at(x, z, deck) * 4 + k)) line(...panes.get(P.at(x, z, deck) * 4 + k), .55, INK.window); if (!t) return
-    if (t === 'arch' || t === 'gallery') line(.6, C - .6, .5, t === 'gallery' ? INK.gallery : INK.way); else line(C / 2 - .7, C / 2 + .7, .75, INK[t])
+    if (t === 'arch' || t === 'gallery') line(.6, C - .6, .5, t === 'gallery' ? INK.gallery : INK.way); else if (t === 'pane') line(C / 2 - 1.25, C / 2 + 1.25, .45, INK.pane); else line(C / 2 - .7, C / 2 + .7, .75, INK[t])
   }))
   each((x, z, r) => { // lifts, stairs and ladders
     const s = r.shaft === undefined ? null : P.shafts[r.shaft]; if (!s || know(r) < 2 || x !== r.x || z !== r.z) return
@@ -59,3 +59,9 @@ export function paintLofts(g, P, deck) {
   for (const q of grilles) if (q.deck === deck) mark((q.x + .5) * C, (q.z + .5) * C, .6, q.state === 'screwed' ? INK.broken : INK.vent)
 }
 export const nameOf = r => r.kind || ROOMS[r.type].name
+// What hangs in the corridors against fire: a square for a hose, a dot for an extinguisher, and a small cross for every sprinkler
+export function paintSafety(g, P, deck) {
+  g.fillStyle = INK.fire; g.strokeStyle = INK.fire; g.lineWidth = .18
+  for (const s of P.safety) if (s.deck === deck) { const [u, v] = NEXT[s.side], X = (s.x + .5 + u * .36) * C, Z = (s.z + .5 + v * .36) * C; if (s.kind === 'hose') g.fillRect(X - .6, Z - .6, 1.2, 1.2); else { g.beginPath(); g.arc(X, Z, .42, 0, 7); g.fill() } }
+  g.beginPath(); for (const r of P.rooms) if (r.deck === deck && r.asks.sprinkler) for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) { const X = (x + .5) * C, Z = (z + .5) * C; g.moveTo(X - .3, Z); g.lineTo(X + .3, Z); g.moveTo(X, Z - .3); g.lineTo(X, Z + .3) } g.stroke()
+}

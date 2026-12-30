@@ -1,6 +1,7 @@
 // Cuts the plan of the ship (src/plan) into what the game builds and walks through: rooms, doors and sections.
 // A section is half a district: from one crossing to the next, port (sz 0) or starboard (sz 1) of the middle, on one deck. Names, lamps, nests and
 // water go by section. Everything is made once, when the ship is planned; layout.js and plan.js only look things up here.
+import { linesOf } from '../plan/manifest.js'
 import { ROOMS } from '../plan/aboard.js'
 import { VOID } from '../plan/planner.js'
 import { settle } from '../plan/power.js'
@@ -60,6 +61,10 @@ export function usePlan(plan) {
     if (r.type === 'airlock' && side) q.lock = side
     if (side && type === 'observation') { q.open = side; q.space = true }
   }
+  // What the room asked for and got (src/plan/manifest.js), what hangs in the corridors against fire, and the windows between rooms and corridors
+  for (const S of parts.values()) for (const q of S.rooms) if (q.type !== 'corridor' && q.type !== 'tram') { const r = rooms[q.plan]; q.has = [...linesOf(r)]; q.sprinkler = r.asks.sprinkler; q.comfort = r.asks.comfort }
+  for (const s of P.safety) (home[s.cell].mounts ||= []).push(s)
+  for (const w of P.panes) { const a = [w.x, w.deck, w.z], b = w.axis ? [w.x, w.deck, w.z + 1] : [w.x + 1, w.deck, w.z], d = { a, b, kind: 'pane', key: `${a.join()},${w.axis ? 'z' : 'x'}` }, two = [home[at(w.x, w.z, w.deck)], home[at(b[0], b[2], w.deck)]]; for (const S of new Set(two.map(r => section(...r.id.split(',').slice(0, 3).map(Number))))) S.panes.push(d) }
   // Windows in the hull, where the blueprint has them. out: which way one looks, for the sky that is painted behind (game.js): z0, z1, or all for bow, stern and rooms with windows on two sides
   for (const w of P.windows) { const q = home[at(w.x, w.z, w.deck)], s = ['x0', 'x1', 'z0', 'z1'][w.side]; (q.ports ||= []).push([s, w.x, w.z, w.style, w.cells, w.across]); q.port = 1; q.out = q.out && q.out !== s || s[0] === 'x' ? 'all' : s }
   // The tram: a car stands at every stop, a room of its own in the tunnel beside the platform. What lies between is drawn by game/tram.js during a ride

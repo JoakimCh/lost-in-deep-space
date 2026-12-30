@@ -16,8 +16,9 @@ const BY = { // chances by kind of room; metal: as the yard left it
 // The planned ship: a corridor tells which part of the ship one is in. Plated: dark steel bolted on in sheets, where the engines are. Poured: concrete, with the marks of its boards, where the cargo went.
 const WAYS = { habitat: { papered: 3, boards: 2 }, command: { moulded: 3, slats: 2 }, medical: { tiled: 4, moulded: 1 }, farm: { boards: 3, moulded: 1 }, engineering: { plated: 1 }, cargo: { poured: 1 } }
 
+const RANK = [{ metal: 5, moulded: 1 }, { metal: 2, moulded: 3, boards: 2 }, { papered: 4, boards: 3 }, { panelled: 4, slats: 2, papered: 2 }] // cabins by how well people lived there (comfort in src/plan/aboard.js): bunkroom, crew, family, officer
 export function liningOf(room, sx, sz, district, col) { // null: bare metal
-  const corr = room.type === 'corridor', W = corr ? (WIDE ? WAYS : STREET)[district] : BY[room.type]; if (!W || room.den) return null
+  const corr = room.type === 'corridor', W = corr ? (WIDE ? WAYS : STREET)[district] : room.type === 'quarters' && room.comfort !== undefined ? RANK[Math.min(3, room.comfort)] : BY[room.type]; if (!W || room.den) return null
   const r = new Rng(hash(corr ? hash(sx, room.cy, sz, 41) : room.seed, 111)), kind = r.weighted(W); if (kind === 'metal') return null
   const [paper, pat] = r.pick(ROLL), wood = r.pick(OAK), wash = r.pick(WASH), tile = r.pick([[.4, .62, .58], [1.05, .95, .7], [.75, .35, .24], [.45, .55, .7], [.95, .97, .95]]), line = corr ? col.map(v => .15 + v * 1.9) : null
   const tint = { papered: paper, boards: wash.map((v, i) => v * [.47, .34, .25][i]), panelled: wood.map((v, i) => v * [.47, .34, .25][i]), slats: wood.map((v, i) => v * [.42, .3, .22][i]), moulded: [1.15, 1.15, 1.1], tiled: [1, .97, .85], plated: [.4, .43, .46], poured: [.62, .6, .56] }[kind]

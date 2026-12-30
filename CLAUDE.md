@@ -88,7 +88,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 Habits that have paid off. Change them when something better turns up.
 
-- **Before every push:** `node tools/names.mjs`, `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
+- **Before every push:** `node tools/names.mjs`, `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `node tools/fit.mjs` (nothing stands without the pipe, drain or air it needs; 0 wrong; a number from 0 to 4 picks which fifth), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
 - **Before and after a change to the picture:** `npm run bench -- --ref HEAD`. Under half a millisecond is noise.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.

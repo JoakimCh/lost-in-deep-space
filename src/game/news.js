@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [328, 'The blueprint, in the game', 'Settings, Test, Ship: the whole blueprint of the ship you are in, deck by deck, with pipes, power, air tunnels and robot passages, where you stand, and a button that takes you to any room'],
+  [328, 'Every pipe has a reason', 'Rooms now ask the ship for water, drains, air and sprinklers, and pipes run from the corridor to every sink. Fire hoses and extinguishers hang where the blueprint has them, some rooms can be looked into from the corridor, and cabins differ by rank, from bare bunkrooms to panelled officers\' cabins'],
   [327, 'Windows in the hull', 'Most rooms along the hull have windows, and so has every corridor that ends there, now also at bow and stern. Portholes in cabins, white frames in the ship\'s own rooms, long slits in stores, and wide windows up to 11 metres in lounges, gardens and control rooms. They are where the blueprint has them, with the same sky all the way round'],
   [326, 'The ship is the one on the blueprint', 'Every door is where the plan has it, and nowhere else. A few cabins that nobody could get into have a way in now. A game in progress starts over'],
   [325, 'What nobody planned', 'Nests, hideouts in closets, doors without power, diaries and rooms that are on no plan are aboard the new ship too. Look for crawl hatches behind the pipes'],

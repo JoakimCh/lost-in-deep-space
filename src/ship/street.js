@@ -6,7 +6,6 @@ import { post } from './post.js'
 import { shoe } from './home.js'
 import { boot, bust, chairs, wheelchair } from './left.js'
 import { mattress, pillow, blanket } from './bedding.js'
-import { extinguisher } from './extinguisher.js'
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, TIMBER, LEAF, PAPER, GLOW } = M, WOOD = [1.4, 1.15, .85], DARK = [.6, .6, .62], O = { rust: .25, grow: .3 }, NO = { rust: 0, grow: .2 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]], GAY = [[.85, .2, .12], [1, .72, .15], [.2, .45, .6], [.3, .55, .3]]
 const wheel = (g, x, y, z, R, w = .025, n) => { g.set(RUBBER, [1.2, 1.2, 1.2], NO).cyl([x, y, z - w], [x, y, z + w], R, R, n || (g.low ? 12 : 18)); g.set(STEEL, [1.2, 1.2, 1.2], O).cyl([x, y, z - w - .002], [x, y, z + w + .002], R * .6, R * .6, 12) }
@@ -18,7 +17,6 @@ export function coat(g, t, l, w, ph) {
   g.set(FABRIC, t, NO).sheet(22, 12, F, l); for (const s of [-1, 1]) g.tube(curve([[s * (w - .035), -.115, .004], [s * (w + .012), -.2, .012], [s * (w + .03), -.42, .018], [s * (w + .022), -.66, .03]], 9), v => .036 + .008 * v, 9); g.set(FABRIC, t.map(v => v * .7), NO).tube([[-.05, -.03, -.02], [-.055, -.045, .03], [0, -.075, .052], [.055, -.045, .03], [.05, -.03, -.02]], .014, 7); g.set(CERAMIC, t.map(v => v * .35 + .04), NO); for (let i = 0; i < 4; i++) { const v = .24 + i * .15, p = F(.53, 1 - v); g.blob(p[0], p[1], p[2] + .003, .009, .009, .004, 8, 0) }
 }
 export const LEFT = {
-  extinguisher,
   rods(c, g, r) { // cane rods in a tub, a net, a bucket. People came down here for the quiet
     const n = g.low ? 14 : 20; g.set(TIMBER, [1.1, .8, .55], O); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832; g.push().move(-.2 + Math.cos(a) * .165, .23, .22 + Math.sin(a) * .165).rotY(-a); g.box(0, 0, 0, .022, .46, .071, .003); g.pop() } g.set(STEEL, [1.5, 1.15, .7], O); for (const y of [.09, .36]) g.cyl([-.2, y, .22], [-.2, y + .025, .22], .181, .181, n, false); g.set(RUBBER, [.2, .2, .2], NO).cyl([-.2, .05, .22], [-.2, .06, .22], .155, .155, n)
     for (let i = 0; i < 4; i++) { const a = i * 1.7 + .4, x = -.2 + Math.cos(a) * .09, z = .22 + Math.sin(a) * .08, X = -.2 + Math.cos(a) * r.r(.2, .32), Z = .13 + Math.sin(a) * .09, h = r.r(1.75, 2.05), at = t => [x + (X - x) * t, .07 + (h - .07) * t, z + (Z - z) * t]; g.set(TIMBER, [1.7, 1.15, .6], NO).cyl(at(0), at(1), .009, .003, 8); g.set(TIMBER, [1.5, 1.15, .8], NO).cyl(at(.02), at(.17), .0145, .0135, 10); g.set(STEEL, [2, 1.45, .7], O).cyl(at(.2), at(.2).map((v, q) => v + [.035, 0, .012][q]), .032, .032, 14); g.set(FABRIC, [.5, .1, .08], NO); for (const t of [.4, .6, .8]) g.cyl(at(t), at(t + .006), .009, .009, 7) }
@@ -47,8 +45,8 @@ export const LEFT = {
   buckets(c, g, r) { g.set(PANEL, [.75, .1, .07], { rust: .4 }).slab(-.5, 1.18, 0, .5, 1.27, .03, .005); for (let i = 0; i < 3; i++) { const x = -.32 + i * .32; if (r.chance(.15)) continue; g.set(STEEL, DARK, O).tube(curve([[x, 1.22, .03], [x, 1.2, .16], [x, 1.23, .18]], 5), .008, 5); g.set(PANEL, [.8, .1, .07], { rust: .5 }).lathe(x, .86, .16, [[0, 0], [.085, 0], [.125, .22], [.132, .225], [.118, .22], [.08, .01], [0, .01]], 14); g.set(STEEL, [1, 1, 1], O).tube(curve([[x - .125, 1.08, .16], [x - .06, 1.2, .16], [x + .06, 1.2, .16], [x + .125, 1.08, .16]], 8), .004, 4) } }
 }
 const BY = {
-  habitat: { extinguisher: 1, post: 1.1, bench: 2, shoes: 4, trike: 1, umbrellas: 1, pigeonholes: 1.2, planter: 2, coats: 2.5 }, command: { extinguisher: 0.9, post: 1.3, bust: 1.4, chairs: 2, planter: 1.5, coats: 1.5, umbrellas: .5, pigeonholes: 1 }, medical: { extinguisher: 0.8, post: 1, gurney: 3, wheelchair: 1.5, chairs: 3, trolley: 2, planter: .7 },
-  science: { extinguisher: 1, post: 1, bottles: 2, trolley: 3, coats: 1.5, chairs: 1, planter: .7 }, farm: { extinguisher: 0.8, post: .5, crates: 3, sacks: 2, boots: 3, churns: 2, planter: 1, bench: .7 }, engineering: { extinguisher: 1.6, post: .5, drum: 2, bottles: 2, buckets: 2, crates: 1, bench: .7 }, cargo: { extinguisher: 1.4, post: .7, crates: 4, drum: 1.4, sacks: 1, buckets: 1, trolley: .8 }
+  habitat: { post: 1.1, bench: 2, shoes: 4, trike: 1, umbrellas: 1, pigeonholes: 1.2, planter: 2, coats: 2.5 }, command: { post: 1.3, bust: 1.4, chairs: 2, planter: 1.5, coats: 1.5, umbrellas: .5, pigeonholes: 1 }, medical: { post: 1, gurney: 3, wheelchair: 1.5, chairs: 3, trolley: 2, planter: .7 },
+  science: { post: 1, bottles: 2, trolley: 3, coats: 1.5, chairs: 1, planter: .7 }, farm: { post: .5, crates: 3, sacks: 2, boots: 3, churns: 2, planter: 1, bench: .7 }, engineering: { post: .5, drum: 2, bottles: 2, buckets: 2, crates: 1, bench: .7 }, cargo: { post: .7, crates: 4, drum: 1.4, sacks: 1, buckets: 1, trolley: .8 }
 }
 export function street(c, r, district) { const { g } = c, was = [c.r, g.rng, g.solid]; c.r = g.rng = r; g.solid = false; if (c.rods && !c.rodded) { c.rodded = 1; LEFT.rods(c, g, r) } else LEFT[r.weighted(BY[district] || BY.cargo)](c, g, r); [c.r, g.rng, g.solid] = was }
 // The floor between the walls: what was laid over the steel, along x if X.
