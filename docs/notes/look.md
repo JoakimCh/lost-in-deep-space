@@ -30,6 +30,13 @@ Variants that are drawn entirely by the shader:
 
 In the shader, round `ex` before using it as a whole number: `i32(ex + .5)`. It arrives as 7.9999.
 
+## Close up
+
+Every layer has a second picture, 20 to 35 cm wide, that fades in within 5 m: scratches, threads, pores (`CLOSE1` in `src/render/bake.js`). The idea is from the voxel engine. Before it the ordinary picture was simply read again 5.3 times smaller, and one saw tiny tiles inside the tiles. It costs nothing extra on walls and floors, because it replaces that read. The white housings read it only within 2.5 m, or a room full of machines gets 1 ms slower.
+
+- Deck plate has it on the raised parts only. Pits made it look cast, and brushing over the grime between them made it look like wood.
+- `Surfaces` must be on Fine. Phones use Ordinary, where nothing close up is drawn. What it would cost there has not been measured.
+
 ## Moss
 
 The owner's rules: moss grows where the water is, never changes abruptly, and agrees wherever floor, wall, ceiling and things meet.

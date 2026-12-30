@@ -42,7 +42,7 @@ function tree(k, x, y, h, kind) { // a small citrus in its tub, trimmed once and
 }
 
 const LOOK = { tomato: 'Tomatoes', wheat: 'Wheat', citrus: 'Citrus trees', herbs: 'Herbs', flowers: 'Flowers', seedlings: 'Seedlings', berries: 'Strawberries', mushrooms: 'Mushrooms', fish: 'Fish tanks' }
-const told = (k, what, x, y, z) => { for (const q of [-1, 1]) k.c.use('look', [x, y, q * z], { what: what === 'mushrooms' ? 'mushroombed' : what, label: LOOK[what] }) }
+const told = (k, what, x, y, z) => { for (const q of k.wall ? [1] : [-1, 1]) k.c.use('look', [x, y, q * z], { what: what === 'mushrooms' ? 'mushroombed' : what, label: LOOK[what] }) }
 export const CROPS = {
   tomato(k, x0, x1, B) { each(k, B, 1.8, () => { // sacks of earth on a bench a hand high, a cord for each plant, and the fruit in trusses
     const { c, g, r, H } = k, m = (x0 + x1) / 2, top = Math.min(2.2, H - .6), y = box(g, x0, x1, .05, .3, .32, 0); g.hit(m, .7, 0, x1 - x0, 1.4, .62); g.solid = false; g.set(STEEL, [.85, .85, .8], { rust: .5 }).cyl([x0, top, 0], [x1, top, 0], .013, .013, 7); for (const x of [x0 + .03, x1 - .03]) g.cyl([x, 0, 0], [x, top, 0], .02, .02, 8)
@@ -84,7 +84,7 @@ export const CROPS = {
 
 // Against a wall: two shelves of the same crop, or what belongs beside it. Origin at the foot of the wall, z out into the room
 export function cropWall(c, name) {
-  const { g, r } = c, k = { c, g, r, H: 3 }, z = .42; if (name === 'fish') { g.push().move(0, 0, .55); CROPS.fish(k, -1.2, 1.2, .3); g.pop(); return }
+  const { g, r } = c, k = { c, g, r, H: 3, wall: 1 }, z = .42; if (name === 'fish') { g.push().move(0, 0, .55); CROPS.fish(k, -1.2, 1.2, .3); g.pop(); return }
   if (name === 'citrus' || name === 'tomato' || name === 'wheat') { g.push().move(0, 0, z + (name === 'wheat' ? .36 : 0)); CROPS[name](k, -1.3, 1.3, .3); g.pop(); return }
   if (name === 'seedlings' || name === 'mushrooms' || name === 'berries') { g.push().move(0, 0, z); CROPS[name](k, -1.3, 1.3, .3); g.pop(); return }
   const y1 = [.5, 1.35]; g.hit(0, .9, .36, 2.7, 1.8, .64); g.solid = false; g.set(STEEL, [.85, .95, .9], { rust: .4 }); for (const x of [-1.32, 1.32]) for (const q of [.06, .64]) g.cyl([x, 0, q], [x, 1.9, q], .016, .016, 7)
