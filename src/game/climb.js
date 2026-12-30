@@ -3,8 +3,8 @@
 // ladder's use: points from the lower deck to the upper), the same line the ladder is built from.
 const SPEED = 1.35, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 export function target(game, u) { // what the action key does at this ladder: where he looks decides, if there are two ways
-  const pl = game.pl, up = u.ups && (!u.downs || pl.pitch > -.3), line = up ? u.ups : u.downs; if (!line) return null
-  const deck = u.room.room.cy + (u.to || (up ? 1 : -1)); return { label: `Climb ${up ? 'up' : 'down'}`, sub: u.ups && u.downs ? `To deck ${deck}. Look ${up ? 'down' : 'up'} for the other way` : `To deck ${deck}`, f: () => grab(pl, line.map(p => p.map((v, i) => v + u.room.org[i])), up ? 1 : -1) }
+  const pl = game.pl, up = u.ups && (!u.downs || pl.pitch > -.3), line = up ? u.ups : u.downs; if (!line || up && pl.p[1] > line.at(-1)[1] + u.room.org[1] - .5) return null // he is up there already
+  const deck = u.room.room.cy + (u.to ?? (up ? 1 : -1)); /* to: decks above the floor of a hall */ return { label: `Climb ${up ? 'up' : 'down'}`, sub: u.ups && u.downs ? `To deck ${deck}. Look ${up ? 'down' : 'up'} for the other way` : `To deck ${deck}`, f: () => grab(pl, line.map(p => p.map((v, i) => v + u.room.org[i])), up ? 1 : -1) }
 }
 export function grab(pl, pts, way) {
   const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + dist(pts[i], pts[i - 1])); pl.rung = { pts, len, end: len.at(-1), s: way > 0 ? 0 : len.at(-1), way, ease: 0 }; const y = pl.p[1]; if (way > 0 && y > pts[0][1] + .5) pl.rung.s = Math.min(len.at(-1) - .3, len[1] + y - pts[1][1]) /* out of deep water he takes hold where he floats */; pl.crouch = false; pl.swim = 0; pl.v = [0, 0, 0]

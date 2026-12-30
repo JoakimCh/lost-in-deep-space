@@ -1,5 +1,6 @@
-// High up in the big halls of the planned ship: a doorway on an upper deck opens onto a balcony with a ladder to the floor. The great hall has a
-// walkway all the way round on every deck instead, and is a street with trees in it (HALL below).
+// High up in the big halls of the planned ship. Most have a walkway all the way round on every deck, with a ladder down (around). Where a crane, a
+// screen or a window as high as the hall is in the way, a doorway up there opens onto a balcony with a ladder instead (balcony). The great hall is a
+// street with trees in it (HALL).
 import { DECK, Rng, hash } from './core.js'
 import { M } from './geo.js'
 import { elder, grass } from './giant.js'
@@ -25,10 +26,28 @@ export function balcony(c, h, T, free) {
   const s = g.solid, P = { rust: .7, grow: .3 }, X = x + free * .06; g.solid = false; g.set(PANEL, YEL, P); for (const q of [-R, R]) { g.cyl([X, 0, z + q], [X, y + 1.05, z + q], .024, .024, 9); for (let k = 1.5; k < y - .4; k += 2.2) g.set(STEEL, DARK, P).slab(X - .02, k, Math.min(z + q, T), X + .02, k + .05, z + q, .002).set(PANEL, YEL, P) }
   for (let k = .3; k < y; k += .3) g.cyl([X, k, z - R], [X, k, z + R], .014, .014, 7, false); g.solid = s
   // the way up: from the floor, on the far side of the rungs, and over the edge onto the grating
-  const far = X + free * .42, line = [[far + free * .1, 0, z], [far, .3, z], [far, y - .1, z], [b - free * .45, y, z]].map(p => g.pt(p)); c.use('ladder', [X, 1.2, z], { up: 1, down: 0, ups: line, to: h.e }); c.use('ladder', [X, y + .7, z], { up: 0, down: 1, downs: line, to: -h.e })
+  const far = X + free * .42, line = [[far + free * .1, 0, z], [far, .3, z], [far, y - .1, z], [b - free * .45, y, z]].map(p => g.pt(p)); c.use('ladder', [X, 1.2, z], { up: 1, down: 0, ups: line, to: h.e }); c.use('ladder', [X, y + .7, z], { up: 0, down: 1, downs: line, to: 0 })
   g.solid = false; g.set(PANEL, YEL, P).cyl([b, y + .95, z - .42], [b, y + .95, z + .42], .018, .018, 8); g.solid = s; g.hit(b, y + .5, z, .05, 1, .84) // a bar across the gap, so that he does not walk off the edge by mistake
   const on = c.lampState(.8); g.solid = false; g.set(STEEL, DARK, O).slab(h.u - .3, y + 2.5, T, h.u + .3, y + 2.56, T + .2, .01); g.set(LAMP, on ? [1, .84, .58] : [.09, .08, .07], { rust: 0, grow: 0, ex: on }).slab(h.u - .26, y + 2.485, T + .04, h.u + .26, y + 2.5, T + .17, 0); g.solid = s; if (on) c.lamp([h.u, y + 2.35, T + .5], [3, 2.4, 1.6], on, 9)
   return [Math.min(b, far) - .4, 0, T, Math.max(b, far) + .5, 2.2, T + DEEP] // what has to stay clear at its foot
+}
+
+// Walkways round a hall on every deck above its floor. inWall(side, fn(len)): work in the frame of that wall. doors: all openings, { z0: [{ u }], ... }.
+// Each has one gap for a ladder, where no door is on any deck. Hands back the floor that has to stay free at the foot of the lowest ladder.
+export const RING = new Set(['machinehall', 'reactor', 'cryo', 'datahall', 'garden', 'hold'])
+export function around(c, { W, D, T, seed, decks, inWall, doors }) {
+  const { g } = c, was = g.rng, r = g.rng = c.r = new Rng(hash(seed, 403)), I = T + DEEP - .03, GAP = 1, spots = [], len = { z0: W, z1: W, x0: D, x1: D }, keep = []; let last = null
+  for (const s of ['z0', 'z1', 'x0', 'x1']) for (let u = T + DEEP + 1.4; u <= len[s] - T - DEEP - 1.4; u += .5) if (!doors[s].some(h => Math.abs(h.u - u) < (h.w || 1.3) / 2 + 1.3)) spots.push([s, u])
+  for (let e = 1; e < decks; e++) { const y = e * DECK, free = spots.filter(q => !last || q[0] !== last[0] || Math.abs(q[1] - last[1]) > 3), at = free.length ? r.pick(free) : null; last = at
+    for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, L => { const end = s[0] === 'z' ? T : T + DEEP, bits = at?.[0] === s ? [[end, at[1] - GAP / 2], [at[1] + GAP / 2, L - end]] : [[end, L - end]]
+      for (const [a, b] of bits) { shelf(g, a, b, y, T, DEEP); const p = Math.max(a, I), q = Math.min(b, L - I); if (q > p) railing(g, [p, I], [q, I], y) }
+      for (let n = Math.max(1, Math.round((L - 4) / 7)), i = 0; i < n; i++) { const u = L * (i + .5) / n, on = c.lampState(.6); if (at?.[0] === s && Math.abs(u - at[1]) < 1.2) continue; g.solid = false; g.set(STEEL, DARK, O).slab(u - .42, y - .27, T + .55, u + .42, y - .2, T + .8, .01); g.set(LAMP, on ? [1, .88, .66] : [.09, .085, .075], { rust: 0, grow: 0, ex: on }).slab(u - .38, y - .278, T + .59, u + .38, y - .27, T + .76, 0); g.solid = true; if (on) c.lamp([u, y - .45, T + .7], [3.2, 2.7, 1.9], on, 9) }
+      if (at?.[0] !== s) return; const u = at[1], a = u - GAP / 2, b = u + GAP / 2, z = T + DEEP / 2, X = b - .1, R = .24, P = { rust: .7, grow: .3 }, y0 = y - DECK
+      railing(g, [a, T], [a, I], y); for (const q of [[T + .02, z - .42], [z + .42, I]]) railing(g, [b, q[0]], [b, q[1]], y); g.solid = false; g.set(PANEL, YEL, P).cyl([b, y + .95, z - .42], [b, y + .95, z + .42], .018, .018, 8)
+      for (const q of [-R, R]) g.cyl([X, y0, z + q], [X, y + 1.05, z + q], .024, .024, 9); for (let k = .3; k < DECK; k += .3) g.cyl([X, y0 + k, z - R], [X, y0 + k, z + R], .014, .014, 7, false); g.solid = true; g.hit(b, y + .5, z, .05, 1, .84)
+      const far = X - .4, line = [[far - .1, y0, z], [far, y0 + .3, z], [far, y - .1, z], [b + .45, y, z]].map(p => g.pt(p)); c.use('ladder', [X, y0 + 1.2, z], { up: 1, down: 0, ups: line, to: e }); c.use('ladder', [X, y + .7, z], { up: 0, down: 1, downs: line, to: e - 1 })
+      if (e === 1) { const p = g.pt([a - .5, 0, T]), q = g.pt([b + .3, 0, T + DEEP + .3]); keep.push([Math.min(p[0], q[0]), .1, Math.min(p[2], q[2]), Math.max(p[0], q[0]), 2.2, Math.max(p[2], q[2])]) } }) }
+  g.rng = was; return keep
 }
 
 // A bed with a low wall one can sit on
