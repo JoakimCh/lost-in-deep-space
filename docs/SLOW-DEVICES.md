@@ -212,6 +212,26 @@ Glass and clouds take the even light of lamps from the corners of their mesh now
 
 **A shot** takes the processor 5 to 15 ms, the first two or three up to 40. Running the search for what was hit 150 times beforehand made shots two and three shorter (30 to 39 -> 17 to 24 ms) and nothing after that, so it is not done. The search itself is .2 to .4 ms, which is also why WASM would not help. Skipping rooms the bullet cannot reach gained nothing.
 
+## The new ship on the old tablet (build 334)
+Preset Old (320x444), one tab, on the charger, 15 to 20 degrees. The walk with rooms loading as in the real game (`npm run phone -- route --live --gfx old`), five walks after one that was thrown away:
+
+| | pictures a second | ms a picture | over 50 ms a walk | processor, ms (middle one) |
+|---|---|---|---|---|
+| Build 334 | 43.6 (40.3 to 45.7) | 23.0 | 5.2 | 13.3 |
+
+It is another ship and so another walk than in the tables above: do not read it as a gain over build 304. Rooms arrive .15 to .18 s after being asked for, the slowest .4, with 3.1 m left to the nearest. The long pictures come when a room arrives (its textures and buffers are sent over), as before.
+
+**Starting**, the real page, from address to playable:
+
+| | s | |
+|---|---|---|
+| First start of a build | 16.4 | two starts. Planning the ship takes 3.2 s beside the page; the page waits 1.6 s of it |
+| Later starts | 15.1 | four starts. The kept plan is read in .2 to .3 s |
+
+About ten of these seconds are one wait: after the first picture has been sent off, for the graphics chip to be done with it (`onSubmittedWorkDone` in `src/main.js`). The page's own script is hardly busy then. Probably the shaders being made, and then the browser does not keep them as the comment there hopes; not proven.
+
+Single rooms, standing still, time of the graphics chip with a wait after every picture (dearer than while playing): long corridor 46 ms, nest 40, flooded room 37, replicator 32 (flashlight off), pump room 25.
+
 ## Taken over from ChatGPT's copy (build 306)
 ChatGPT worked on a copy of build 305. These numbers are its own, from the same tablet on the preset Old; they have not been measured again:
 
