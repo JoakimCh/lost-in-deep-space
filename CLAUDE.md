@@ -66,7 +66,8 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 ## The new ship (decided 30 December 2026, being built)
 - The ship is planned once, as a whole, the way the owner's other project `procedural-webgpu-voxel-engine` does it. World, map and signs only read that plan. It replaces the 8 km ship.
-- About 396 m and five decks unless he chooses otherwise. Size, seed and what is aboard can be set.
+- Longer, wider and with a few more decks than the 396 m and five decks of that project, so that most of our own rooms fit. Size, seed and what is aboard can be set. What is optional is marked, and a smaller ship does without it.
+- Air tunnels with fans: large ones to walk in, small ones to crawl in between the decks.
 - The Hollow goes, and everything painted for it. Rooms are no larger than in that project. Larger halls are an experiment for later.
 - Robots may mend each other in their own bays. The ship itself they still never visibly repair.
 - A ship this size can run out, so replicators slowly make more ammunition and other supplies.

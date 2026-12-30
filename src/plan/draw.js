@@ -4,12 +4,12 @@ import { ROOMS, ZONES } from './aboard.js'
 import { CELL as C, OUT, VOID } from './planner.js'
 import { DEEP, SLIM, LANE, NEXT } from './crawl.js'
 
-export const INK = { way: '#5b6f69', wall: '#17120e', window: '#8fd3ea', door: '#f3ede2', bulkhead: '#f08347', hatch: '#e86aa6', gallery: '#7fe0f5', climb: '#f3ede2', broken: '#ff5a3c', crawl: '#e0803f', across: 'rgba(224,128,63,.55)', robot: '#4fb3e0', crew: '#ffffff', bay: '#8ff0a4', kiosk: '#f2c53d' }
-const WAYS = new Set(['corridor', 'atrium', 'station', 'tram'])
-export const roomColour = r => WAYS.has(r.type) ? INK.way : ZONES[r.zone].colour
+export const INK = { way: '#5b6f69', wall: '#17120e', window: '#8fd3ea', door: '#f3ede2', bulkhead: '#f08347', hatch: '#e86aa6', gallery: '#7fe0f5', climb: '#f3ede2', broken: '#ff5a3c', crawl: '#e0803f', across: 'rgba(224,128,63,.55)', robot: '#4fb3e0', crew: '#ffffff', bay: '#8ff0a4', kiosk: '#f2c53d', air: '#cfe3dc', loft: 'rgba(207,227,220,.8)', fan: '#f2c53d', vent: '#e86aa6', duct: '#cfe3dc' }
+const WAYS = new Set(['corridor', 'atrium', 'station', 'tram']), AIR = new Set(['duct', 'airwell'])
+export const roomColour = r => WAYS.has(r.type) ? INK.way : AIR.has(r.type) ? INK.air : ZONES[r.zone].colour
 const tables = new WeakMap(), doorsOf = P => { let t = tables.get(P); if (!t) tables.set(P, t = new Map(P.doors.map(q => [P.at(q.x, q.z, q.deck) * 2 + q.axis, q.kind]))); return t }
 // Which rooms show daylight where they touch the hull. Not the ones that must be dark, cold, private or strong
-const BLIND = new Set(['freezer', 'pantry', 'fuel', 'tank', 'reactor', 'server', 'cold', 'shelter', 'brig', 'armoury', 'morgue', 'switchgear', 'linen', 'changing', 'washroom', 'wc', 'bath', 'lift', 'stairs', 'ladder', 'airlock', 'pods', 'service', 'closet', 'waste', 'vent', 'cryo', 'cinema', 'bots', 'surgery', 'valves'])
+const BLIND = new Set(['freezer', 'pantry', 'fuel', 'tank', 'reactor', 'server', 'cold', 'shelter', 'brig', 'armory', 'morgue', 'switchgear', 'washroom', 'wc', 'bath', 'duct', 'airwell', 'fanroom', 'plant', 'drift', 'lift', 'stairs', 'ladder', 'airlock', 'pods', 'service', 'closet', 'waste', 'cryo', 'cinema', 'bots', 'surgery', 'suspension', 'quarantine'])
 export const hasWindow = r => !BLIND.has(r.type)
 
 // area: [x0, z0, x1, z1] in cells. fill(room, cell): its colour. know(room): 0 he knows nothing of it, 1 its outline only, 2 all of it
@@ -40,6 +40,7 @@ export function paintDeck(g, P, deck, { area = [0, 0, P.L, P.W], fill = roomColo
     else for (let e = 0, long = s.type === 'stairs' ? 5 : 1.6; e <= 5; e++) box(X - .6, Z - long / 2 + long * e / 5 - .12, 1.2, .24, INK.climb)
     if (s.stuck || s.blocked.includes(deck) || s.blocked.includes(deck - 1)) { g.strokeStyle = INK.broken; g.lineWidth = .6; g.beginPath(); g.moveTo(X - 1.5, Z - 1.5); g.lineTo(X + 1.5, Z + 1.5); g.moveTo(X + 1.5, Z - 1.5); g.lineTo(X - 1.5, Z + 1.5); g.stroke() }
   })
+  each((x, z, r) => { if (r.type === 'airwell') for (let e = -2; e <= 2; e++) box((x + .5) * C - .6, (z + .5) * C + e * .5 - .1, 1.2, .2, INK.wall) })
   for (const l of P.ladders) if ((l.deck === deck || l.deck === deck - 1) && know(P.rooms[l.room]) > 1) { const [u, v] = NEXT[l.wall], X = (l.x + .5 + u * .36) * C, Z = (l.z + .5 + v * .36) * C; for (let e = -2; e <= 2; e++) u ? box(X - .4, Z + e * .35 - .08, .8, .16, INK.climb) : box(X + e * .35 - .08, Z - .4, .16, .8, INK.climb) }
 }
 
@@ -50,5 +51,13 @@ export function paintCrawl(g, P, deck) {
   for (const { a, b, across } of P.crawl.runs) if (on(a)) { const p = lane(P, a), q = lane(P, b); g.strokeStyle = across ? INK.across : INK.crawl; g.beginPath(); g.moveTo(...p); if (across) { const turn = P.service[a] >> 1 ? [q[0], p[1]] : [p[0], q[1]]; g.lineTo(...turn) } g.lineTo(...q); g.stroke() }
   for (let a = deck * LW; a < (deck + 1) * LW; a++) if (P.crawl.used[a] && P.crawl.over(a)) { const [x, z] = lane(P, a), k = P.service[a]; g.fillStyle = INK.way; g.fillRect(x - (k < 2 ? .4 : .75), z - (k < 2 ? .75 : .4), k < 2 ? .8 : 1.5, k < 2 ? 1.5 : .8); g.fillStyle = INK.across; g.fillRect(x - (k < 2 ? .4 : .75), z - (k < 2 ? .75 : .4), k < 2 ? .8 : 1.5, k < 2 ? 1.5 : .8) }
   for (const h of P.crawl.hatches) if (h.deck === deck) { const [u, v] = NEXT[h.side], o = h.out ? C / 2 - DEEP : C / 2, X = (h.x + .5) * C + u * o, Z = (h.z + .5) * C + v * o, s = h.kind === 'robot' ? .5 : .75; g.fillStyle = INK.wall; g.fillRect(X - s - .2, Z - s - .2, 2 * s + .4, 2 * s + .4); g.fillStyle = h.state === 'jammed' ? INK.broken : INK[h.kind]; g.fillRect(X - s, Z - s, 2 * s, 2 * s) }
+}
+// The small air tunnels above the ceiling of this deck, their fans, and the grilles one can drop out of
+export function paintLofts(g, P, deck) {
+  const LW = P.L * P.W, { used, fans, grilles } = P.air, mark = (x, z, s, c) => { g.fillStyle = INK.wall; g.fillRect(x - s - .2, z - s - .2, 2 * s + .4, 2 * s + .4); g.fillStyle = c; g.fillRect(x - s, z - s, 2 * s, 2 * s) }
+  g.lineCap = 'round'; g.lineWidth = 1.2; g.strokeStyle = INK.loft; g.beginPath()
+  for (let a = deck * LW; a < (deck + 1) * LW; a++) if (used[a]) { const X = (a % P.L + .5) * C, Z = (Math.floor(a / P.L) % P.W + .5) * C; NEXT.forEach(([u, v], k) => { if (used[a] >> k & 1) { g.moveTo(X, Z); g.lineTo(X + u * C / 2, Z + v * C / 2) } }) } g.stroke()
+  for (const f of fans) if (f.deck === deck) { const [u, v] = NEXT[f.side], X = (f.x + .5) * C, Z = (f.z + .5) * C; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + u * C, Z + v * C); g.stroke(); mark(X + u * C / 2, Z + v * C / 2, .75, f.dead ? INK.broken : INK.fan) }
+  for (const q of grilles) if (q.deck === deck) mark((q.x + .5) * C, (q.z + .5) * C, .6, q.state === 'screwed' ? INK.broken : INK.vent)
 }
 export const nameOf = r => r.kind || ROOMS[r.type].name

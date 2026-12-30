@@ -32,7 +32,7 @@ export function crawlways(P, dice) {
   const openings = new Set(P.doors.map(q => at(q.x, q.z, q.deck) * 2 + q.axis)), open = (x, z, deck, k) => openings.has(at(x - (k === 0), z - (k === 2), deck) * 2 + (k >> 1))
   const laddered = new Set(P.ladders.flatMap(l => { const [u, v] = NEXT[l.wall]; return [l.deck, l.deck + 1].map(deck => at(l.x + u, l.z + v, deck) * 4 + (l.wall ^ 1)) }))
   // A hatch leads out into the corridor (`out`), or through the back of the wall into the room behind it. One hatch to a cell
-  const hatches = [], taken = new Set(), NOT = ['tram', 'lift', 'stairs', 'ladder', 'pods', 'airlock', 'reactor', 'fuel', 'atrium', 'station'], CREW = ['corridor', 'machinery', 'closet', 'parts', 'filters', 'lockers', 'workshop', 'janitor', 'vent', 'heating']
+  const hatches = [], taken = new Set(), NOT = ['tram', 'lift', 'stairs', 'ladder', 'pods', 'airlock', 'reactor', 'fuel', 'atrium', 'station', 'duct', 'airwell', 'fanroom'], CREW = ['corridor', 'engine', 'closet', 'parts', 'stores', 'workshop', 'janitor', 'plant']
   const spots = r => {
     const out = [], ok = (x, z) => { const a = at(x, z, r.deck), k = service[a]; return k >= 0 && !taken.has(a) && !open(x, z, r.deck, k) && !laddered.has(a * 4 + k) && rooms[get(x + NEXT[k][0], z + NEXT[k][1], r.deck)]?.type !== 'corridor' }
     if (r.type === 'corridor') { if (ok(r.x, r.z)) out.push([r.x, r.z, true]); return out }

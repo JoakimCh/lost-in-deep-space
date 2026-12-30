@@ -6,15 +6,16 @@
 import { ROOMS, ZONES, FEATURES, SOURCES } from './aboard.js'
 import { wire, wearOut } from './power.js'
 import { serviceWalls, crawlways } from './crawl.js'
+import { tunnels, tunnelDoors, lofts } from './air.js'
 
-export const CELL = 4, DEFAULTS = { seed: 7, length: 99, width: 19, decks: 5, without: [], extra: [] }
+export const CELL = 4, DEFAULTS = { seed: 7, length: 120, width: 23, decks: 7, without: [], extra: [] }
 export const LIMITS = { length: [60, 180], width: [15, 27], decks: [2, 9] } // in cells; the width is odd, so that there is a middle row
 export const OUT = -1, VOID = -2 // a cell outside the hull, and the open space above the floor of a tall room
 export const sideOf = (a, b) => a < 0 ? 0 : a > 0 ? 1 : b < 0 ? 2 : 3 // the four walls of a cell: 0 low x, 1 high x, 2 low z, 3 high z
 const FREE = -3, SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 // A door lies between cell x, z and the next one along x (axis 0) or z (axis 1). Kinds: arch (open), door, bulkhead (heavy, across a corridor),
 // gallery (onto the walkway of a tall room) and hatch.
-const SHAFTS = ['lift', 'stairs', 'ladder'], PRIVATE = [...SHAFTS, 'tram', 'station', 'airlock', 'pods']
+const SHAFTS = ['lift', 'stairs', 'ladder'], PRIVATE = [...SHAFTS, 'tram', 'station', 'airlock', 'pods', 'duct', 'airwell']
 
 export const deckLetter = (deck, decks) => String.fromCharCode(64 + decks - deck) // A is the top deck
 // "D 14 P2": deck D, 14 cells from the bow, port side, second row from the middle. S is starboard, C the middle.
@@ -31,7 +32,7 @@ export function fit(options = {}) { // options as they can be built
 }
 
 export function planShip(options) {
-  const o = fit(options), lacks = new Set(o.without), gone = new Set(o.without.flatMap(k => FEATURES[k].rooms || [])), TYPES = Object.values(ROOMS).filter(t => !gone.has(t.id))
+  const o = fit(options), lacks = new Set(o.without), gone = new Set(o.without.flatMap(k => FEATURES[k].rooms || [])), possible = Object.values(ROOMS).filter(t => !gone.has(t.id))
   const L = o.length, W = o.width, D = o.decks, N = L * W * D, dice = random(o.seed), pick = a => a[Math.floor(dice() * a.length)], middle = (W - 1) / 2
   const at = (x, z, deck) => x + L * (z + W * deck), inside = (x, z, deck) => x >= 0 && z >= 0 && deck >= 0 && x < L && z < W && deck < D
   const cell = new Int32Array(N).fill(OUT), above = new Int32Array(N).fill(-1) // the room of each cell; and which tall room a VOID belongs to
@@ -48,10 +49,15 @@ export function planShip(options) {
     }
   }
 
+  const floor = cell.reduce((n, c) => n + (c === FREE), 0), TYPES = possible.filter(t => floor >= (t.optional || 0)) // a small ship does without what is optional
+
   const add = (type, deck, x, z, w, h, more) => {
     const r = { id: rooms.length, type, zone: ROOMS[type].zone, deck, x, z, w, h, tall: 1, ...more }; rooms.push(r)
     for (let a = x; a < x + w; a++) for (let b = z; b < z + h; b++) { cell[at(a, b, deck)] = r.id; for (let e = 1; e < r.tall; e++) { cell[at(a, b, deck + e)] = VOID; above[at(a, b, deck + e)] = r.id } }
     return r
+  }
+  const sweep = () => { // takes out what was marked as gone, and numbers the rest again
+    const left = rooms.filter(r => !r.gone); rooms.length = 0; for (const r of left) { r.id = rooms.length; rooms.push(r); for (let a = r.x; a < r.x + r.w; a++) for (let b = r.z; b < r.z + r.h; b++) { cell[at(a, b, r.deck)] = r.id; for (let e = 1; e < r.tall; e++) above[at(a, b, r.deck + e)] = r.id } }
   }
   const takeBack = n => { while (rooms.length > n) { const r = rooms.pop(); for (let e = 0; e < r.tall; e++) for (let a = r.x; a < r.x + r.w; a++) for (let b = r.z; b < r.z + r.h; b++) { cell[at(a, b, r.deck + e)] = FREE; above[at(a, b, r.deck + e)] = -1 } } }
   const around = (x, z, w, h, f) => { // every cell that touches these, with the one it touches
@@ -75,18 +81,23 @@ export function planShip(options) {
   }
   // ---- tram: on ships of 360 m or more a tunnel under the great halls, with a stop at every crossing
   let tram = null
-  if (!lacks.has('tram') && L >= 90 && hallDecks[0] > 0) {
-    const deck = hallDecks[0] - 1, xs = cross.filter(x => isWay(get(x, middle, deck)))
-    if (xs.length > 2) { xs.forEach((x, k) => { rooms[get(x, middle, deck)].type = 'station'; if (k) add('tram', deck, xs[k - 1] + 1, middle, x - xs[k - 1] - 1, 1) }); tram = { deck, z: middle, stops: xs.map(x => ({ x })) } }
+  if (!lacks.has('tram') && L >= 90 && hallDecks[0] > 0) { // a platform of 5 x 2 cells at each crossing, and the tunnel beside it. The corridor from the other side ends at the tunnel
+    const deck = hallDecks[0] - 1, z = middle - 1, xs = cross.filter(x => isWay(get(x, middle, deck)) && empty(x - 2, middle, 2, 2, deck) && empty(x + 1, middle, 2, 2, deck))
+    if (xs.length > 2) {
+      const old = new Set(xs.flatMap(x => [z, middle, middle + 1].map(b => get(x, b, deck)))); for (const id of old) { const r = rooms[id]; cell[at(r.x, r.z, deck)] = FREE; r.gone = 1 }
+      const a = xs[0] - 2, b = xs.at(-1) + 2; for (let x = a; x <= b; x++) if (get(x, z, deck) !== FREE) for (const c of cross) if (c === x && get(c, z, deck) >= 0) { rooms[get(c, z, deck)].gone = 1; cell[at(c, z, deck)] = FREE }
+      add('tram', deck, a, z, b - a + 1, 1); for (const x of xs) add('station', deck, x - 2, middle, 5, 2); tram = { deck, z, stops: xs.map(x => ({ x })) }
+      sweep()
+    }
   }
-  // ---- shafts: lifts on the port side, stairs on the other, and a ladder between every two crossings. Each goes straight through all decks it reaches
+  // ---- shafts: lifts on the starboard side, stairs on the other, and a ladder between every two crossings. Each goes straight through all decks it reaches
   const shafts = [], shaft = (type, x, side) => {
     const [w, h] = ROOMS[type].size, z = side < 0 ? port - h : starboard + 1, decks = []
     for (let deck = 0; deck < D; deck++) if (empty(x, z, w, h, deck) && isWay(get(x, side < 0 ? port : starboard, deck))) { if (decks.length && decks.at(-1) !== deck - 1) { if (decks.length > 1) break; decks.length = 0 } decks.push(deck) }
     if (decks.length < 2) return false
     for (const deck of decks) add(type, deck, x, z, w, h, { shaft: shafts.length }); shafts.push({ type, x, z: side < 0 ? port - 1 : starboard + 1, from: decks[0], to: decks.at(-1), stuck: false, blocked: [] }); return true
   }
-  cross.forEach((x, k) => { shaft('lift', x, -1); if (!(k % 2) || cross.length < 4) shaft('stairs', x, 1) })
+  cross.forEach((x, k) => { shaft('lift', x, 1); if (!(k % 2) || cross.length < 4) shaft('stairs', x, -1) })
   for (let k = 0; k < count; k++) { const a = k ? cross[k - 1] : 0, b = cross[k] ?? L - 1, m = a + b >> 1, side = k & 1 ? -1 : 1; for (const off of [0, 1, -1, 2, -2, 3, -3, 4, -4]) if (shaft('ladder', m + off, side)) break }
 
   // ---- districts: each stretch between two crossings, on each deck, gets a zone, near where that zone belongs
@@ -98,6 +109,9 @@ export function planShip(options) {
   for (const zone of names) if (!districts.some(q => q.zone === zone)) { const mine = wishes.filter(p => p.zone === zone && !p.q.zone), p = mine.find(p => p.q.cells >= Math.min(54, W * 3)) || mine[0]; if (p) give(p.q, zone) }
   for (const p of wishes) if (!p.q.zone && left[p.zone] > 0 && p.far < .62) give(p.q, p.zone)
   for (const p of wishes) p.q.zone ||= p.zone
+
+  // ---- the large air tunnels take the outermost row of a few districts, before anything else is placed there
+  const trunks = lacks.has('tunnels') ? [] : tunnels({ districts, empty, get, add, floor, W, D, dice, FREE })
 
   // ---- rooms: what the ship cannot do without, then the big ones, each on the best free spot; then small ones until nothing is left
   const area = t => t.size[0] * t.size[1], byType = {}, alike = t => { const c = byType[t.id] ||= { n: 0, list: [] }; if (c.n > rooms.length) { c.n = 0; c.list = [] } while (c.n < rooms.length) { const r = rooms[c.n++]; if (r.type === t.id) c.list.push(r) } return c.list }
@@ -140,7 +154,7 @@ export function planShip(options) {
   for (const q of districts) if (q.part === 0 && q.zone === 'engineering' && !rooms.some(r => r.type === 'engines' && r.deck + r.tall > q.deck)) for (let k = 0; k < 2; k++) group(ROOMS.engines, q, { apart: 4 })
   if (!rooms.some(r => r.type === 'engines')) for (const q of homes(ROOMS.engines)) if (group(ROOMS.engines, q)) break
   const vital = t => t.feeds || t.level || t.id === 'switchgear' || t.id === 'cryo' || t.once && t.zone !== 'medical' && area(t) > 9 ? 1 : 0
-  for (const t of TYPES.filter(t => (t.once || t.per) && people >= (t.from || 0)).sort((a, b) => vital(b) - vital(a) || area(b) - area(a))) for (let n = 0, all = t.once || Math.max(t.level ? D : 1, Math.round(people / t.per)); n < all; n++) {
+  for (const t of TYPES.filter(t => (t.once || t.per)).sort((a, b) => vital(b) - vital(a) || area(b) - area(a))) for (let n = 0, all = t.once || Math.max(t.level ? D : 1, Math.round(people / t.per)); n < all; n++) {
     // The best first: the whole group, full height, at the hull, far from its like. Then less and less.
     const high = t.tall || 1, hull = !!t.hull, apart = n ? { washroom: 6, shop: 1.5 }[t.id] ?? 13 : 0, first = !n, forced = vital(t) && first; let done = false
     for (const how of [{ apart, high, hull, whole: 1 }, { apart, hull, whole: 1 }, { apart, hull }, ...(first ? [{}] : [])]) {
@@ -186,20 +200,24 @@ export function planShip(options) {
       if (can.length) add(...pick(can))
     }
     for (let miss = 0; miss < 12;) if (place(pick(bag()), q, { must: true })) miss = 0; else miss++
-    for (const t of [...fill].sort((a, b) => area(b) - area(a))) while (more(t) && place(t, q));
+    // What is left over goes to the rooms beside it, where a whole side can move out. So few corners end as closets
+    const grow = () => { for (let on = true; on;) { on = false; for (const r of rooms) if (r.deck === q.deck && r.x >= q.x0 && r.x <= q.x1 && r.tall === 1 && r.shaft === undefined && r.type !== 'corridor' && !PRIVATE.includes(r.type)) for (const [u, v] of SIDES) {
+      const x = u < 0 ? r.x - 1 : u > 0 ? r.x + r.w : r.x, z = v < 0 ? r.z - 1 : v > 0 ? r.z + r.h : r.z, w = u ? 1 : r.w, h = v ? 1 : r.h; if ((r.w + (u ? 1 : 0)) * (r.h + (v ? 1 : 0)) > 12 || Math.max(r.w + Math.abs(u), r.h + Math.abs(v)) > 5 || !empty(x, z, w, h, q.deck, q.x0, q.x1)) continue
+      for (let a = x; a < x + w; a++) for (let b = z; b < z + h; b++) cell[at(a, b, q.deck)] = r.id; r.x = Math.min(r.x, x); r.z = Math.min(r.z, z); r.w += Math.abs(u); r.h += Math.abs(v); on = true
+    } } }
+    const bySize = [...fill].sort((a, b) => area(b) - area(a)), small = t => area(t) < 3 && q.zone !== 'living'; for (const t of bySize) if (!small(t)) while (more(t) && place(t, q));
+    grow(); for (const t of bySize) if (small(t)) while (more(t) && place(t, q)); grow()
     for (let x = q.x0; x <= q.x1; x++) for (let z = 0; z < W; z++) if (get(x, z, q.deck) === FREE) { let w = 1, h = 1; while (w < 3 && empty(x, z, w + 1, 1, q.deck, q.x0, q.x1)) w++; if (w === 1) while (h < 3 && empty(x, z, 1, h + 1, q.deck, q.x0, q.x1)) h++; add('closet', q.deck, x, z, w, h, { zone: q.zone }) }
   }
-  // On every deck a small room or two at the hull becomes an airlock, and the small one beside it the suit room, the only way to it
+  // A small ship may have had no space left for something vital: then an ordinary room gives way
+  for (const t of TYPES) if (t.vital && !rooms.some(r => r.type === t.id)) {
+    const could = rooms.filter(r => ROOMS[r.type].fill && r.w * r.h > 1 && r.parent === undefined && !rooms.some(q => q.parent === r.id)), worth = r => (r.zone === t.zone ? 3 : 0) + Math.min(area(t), r.w * r.h) - Math.max(0, r.w * r.h - area(t)); could.sort((a, b) => worth(b) - worth(a)); if (could.length) { could[0].type = t.id; could[0].zone = t.zone }
+  }
+  // On every deck a room or two at the hull becomes an airlock, with the suits in it
   const neighbours = r => { const out = new Map(); around(r.x, r.z, r.w, r.h, (a, b, u, v) => { const c = get(a, b, r.deck); if (c >= 0) (out.get(c) || out.set(c, []).get(c)).push([a, b, u, v]) }); return out }
   for (let deck = 0; deck < D; deck++) {
-    const small = r => r.w * r.h === 2 && r.parent === undefined && ROOMS[r.type].fill, atHull = r => { let yes = false; around(r.x, r.z, r.w, r.h, (a, b) => { if (get(a, b, deck) === OUT && b !== r.z && b !== r.z + r.h - 1) yes = true }); return yes }
-    const could = rooms.filter(r => r.deck === deck && small(r) && atHull(r))
-    for (let k = 0; k < 2 && could.length;) {
-      const r = could.splice(Math.floor(dice() * could.length), 1)[0]; if (!small(r)) continue
-      const near = [...neighbours(r).keys()].map(c => rooms[c]), hasWay = q => [...neighbours(q).keys()].some(isWay), mates = near.filter(q => small(q) && hasWay(q))
-      if (!mates.length || near.some(q => q.type !== 'corridor' && !hasWay(q) && !ROOMS[q.type].inside)) continue // somebody would be shut in behind it
-      const q = pick(mates); r.type = 'airlock'; q.type = 'suits'; r.zone = q.zone = 'transit'; r.parent = q.id; k++
-    }
+    const could = rooms.filter(r => r.deck === deck && r.w * r.h >= 4 && r.w * r.h <= 9 && Math.min(r.w, r.h) > 1 && r.parent === undefined && ROOMS[r.type].fill && !ROOMS[r.type].beds && (get(r.x, r.z - 1, deck) === OUT || get(r.x, r.z + r.h, deck) === OUT) && [...neighbours(r).keys()].some(isWay))
+    for (let k = 0; k < 2 && could.length; k++) { const r = could.splice(Math.floor(dice() * could.length), 1)[0]; r.type = 'airlock'; r.zone = 'transit' }
   }
 
   const service = serviceWalls({ rooms, get, at, N }) // which wall of a corridor has the crawlway behind it
@@ -211,7 +229,8 @@ export function planShip(options) {
   for (const r of rooms) {
     const S = near[r.id], ways = [...S].filter(([c]) => isWay(c)), plain = ways.filter(([, [[a, b, u, v]]]) => service[at(a, b, r.deck)] !== sideOf(u - a, v - b)) // not through the crawlway, if there is another way
     if (r.type === 'corridor') { for (const [c, w] of ways) if (c > r.id) { const q = rooms[c], x = Math.max(r.x, q.x); join(r.id, c, r.deck, w[0], r.x !== q.x && r.z === q.z && !r.lane && !q.lane && cross.includes(x - 1) ? 'bulkhead' : 'arch') } continue }
-    if (r.type === 'tram') { for (const [c, w] of S) if (rooms[c].type === 'station') join(r.id, c, r.deck, w[0], 'arch'); continue }
+    if (r.type === 'tram') { for (const [c, w] of S) if (rooms[c].type === 'station') join(r.id, c, r.deck, w[2], 'door'); continue } // where the car stands
+    if (r.type === 'duct' || r.type === 'airwell') continue
     if (r.type === 'atrium' || r.type === 'station') { for (const [c, w] of ways) join(r.id, c, r.deck, w[0], 'arch'); continue }
     if (r.parent !== undefined) join(r.id, r.parent, r.deck, pick(S.get(r.parent)), ROOMS[r.type].open ? 'arch' : 'door'); if (shut(r)) continue
     if (r.shaft !== undefined) { const s = shafts[r.shaft], [c, w] = ways.find(([c]) => rooms[c].x === s.x && Math.abs(rooms[c].z - s.z) === 1); join(r.id, c, r.deck, w[0], r.type === 'ladder' ? 'arch' : 'door'); continue }
@@ -232,9 +251,11 @@ export function planShip(options) {
     if (r.type === 'atrium') for (const end of [r.x - 1, r.x + r.w]) { const list = found.filter(([, w]) => w[0] === end); if (list.length) { const [c, w] = pick(list); join(r.id, c, deck, w, 'gallery') } }
     else { const [c, w] = pick(found); join(r.id, c, deck, w, 'gallery') }
   }
+  tunnelDoors({ trunks, rooms, near, join, has, get, dice, PRIVATE })
   const next = rooms.map(() => []), relink = () => {
     for (const a of next) a.length = 0; const both = (a, b) => { next[a].push(b); next[b].push(a) }
     for (const k of linked.keys()) both(Math.floor(k / 65536), k % 65536)
+    for (const t of trunks) for (const w of t.wells) both(get(w.x, w.z, w.deck), get(w.x, w.z, w.deck + 1))
     for (const s of shafts) for (let deck = s.from; deck < s.to; deck++) if (!s.blocked.includes(deck)) both(get(s.x, s.z, deck), get(s.x, s.z, deck + 1))
   }
   const walk = (closed = () => false) => { relink(); const first = rooms.find(r => r.type === 'corridor').id, seen = new Set([first]); for (const a of seen) for (const b of next[a]) if (!closed(rooms[a], rooms[b])) seen.add(b); return seen }
@@ -285,9 +306,9 @@ export function planShip(options) {
   // ---- lines: air, water, coolant and power, each from its source to every room that needs it, along corridors, up and down in shafts
   // (straight through the floor of a corridor only where a deck has no shaft).
   // So every pipe belongs to a way from a source to a user, and none stops in the middle of nowhere
-  const spread = from => {
+  const spread = (from, air = false) => {
     const dist = new Float64Array(N).fill(1e9), back = new Int32Array(N).fill(-1), Q = [[]]; for (const a of from) { dist[a] = 0; Q[0].push(a) }
-    const price = rooms.map(r => r.type === 'corridor' || r.type === 'station' ? 2 : r.shaft !== undefined || r.type === 'tram' ? 3 : r.tall > 1 ? 30 : 12)
+    const price = rooms.map(r => r.type === 'corridor' || r.type === 'station' ? 2 : air && (r.type === 'duct' || r.type === 'airwell') ? 1 : r.shaft !== undefined || r.type === 'tram' ? 3 : r.tall > 1 ? 30 : 12)
     for (let c = 0; c < Q.length; c++) for (const a of Q[c] || []) {
       if (dist[a] !== c) continue; const x = a % L, z = Math.floor(a / L) % W, deck = Math.floor(a / L / W), here = cell[a], go = (b, w) => { if (c + w < dist[b]) { dist[b] = c + w; back[b] = a; (Q[c + w] ||= []).push(b) } }
       for (const [u, v] of SIDES) { const t = get(x + u, z + v, deck); if (t >= 0 || t === VOID) go(at(x + u, z + v, deck), t === here ? 4 : price[t] ?? 60) } // 60: along the walkway of a tall room
@@ -299,9 +320,9 @@ export function planShip(options) {
   const lines = {}, ends = [], power = wire({ rooms, W, at, get, districts, spread }); lines.power = power.edges
   for (const line of Object.keys(SOURCES)) {
     if (line === 'power') continue
-    const { dist, back } = spread(rooms.filter(r => ROOMS[r.type].feeds === line).map(r => at(r.x + (r.w >> 1), r.z + (r.h >> 1), r.deck))), load = new Map()
+    const { dist, back } = spread(rooms.filter(r => ROOMS[r.type].feeds === line).map(r => at(r.x + (r.w >> 1), r.z + (r.h >> 1), r.deck)), line === 'air'), load = new Map()
     for (const r of rooms) {
-      const t = ROOMS[r.type]; if (r.type === 'corridor' || r.type === 'tram' || r.type === 'closet' || r.shaft !== undefined || t.feeds === line || line !== 'air' && !t.uses?.includes(line)) continue
+      const t = ROOMS[r.type]; if (['corridor', 'tram', 'closet', 'duct', 'airwell'].includes(r.type) || r.shaft !== undefined || t.feeds === line || line !== 'air' && !t.uses?.includes(line)) continue
       let b = -1; for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) { const a = at(x, z, r.deck); if (b < 0 || dist[a] < dist[b]) b = a }
       if (dist[b] > 1e8) continue; ends.push({ line, room: r.id, cell: b }); while (back[b] >= 0) { load.set(b, (load.get(b) || 0) + 1); b = back[b] }
     }
@@ -332,7 +353,7 @@ export function planShip(options) {
     r.state = burnt.has(r.id) && wet < .75 ? 'burnt' : wet > .78 ? 'flooded' : r.growth > .35 ? 'overgrown' : r.rot > .4 ? 'rotten' : r.mould > .4 ? 'mouldy' : wet > .3 ? 'rusted' : wet > .12 ? 'worn' : 'dusty'
     r.section = r.zone !== 'transit' ? r.zone : districts.find(q => q.deck === r.deck && r.x >= q.x0 && r.x <= q.x1)?.zone || 'transit' // whose colours it wears
   }
-  const P = { options: o, L, W, D, seed: o.seed, cell, above, rooms, doors, shafts, ladders, districts, lines, ends, leaks, damp, power, tram, kiosks, service, cross, at, get, own: (x, z, deck) => inside(x, z, deck) ? own(at(x, z, deck)) : OUT }
+  const P = { options: o, L, W, D, seed: o.seed, cell, above, rooms, doors, shafts, ladders, districts, lines, ends, leaks, damp, power, tram, kiosks, service, trunks, floor, cross, at, get, own: (x, z, deck) => inside(x, z, deck) ? own(at(x, z, deck)) : OUT }
   P.people = rooms.reduce((n, r) => n + (ROOMS[r.type].beds || 0), 0); P.sleepers = rooms.reduce((n, r) => n + Math.round((ROOMS[r.type].sleepers || 0) * r.w * r.h * r.tall / 2), 0)
   for (const r of rooms) r.code = codeOf(P, r); wearOut(P, dice, !lacks.has('faults'))
   if (tram) tram.stops.forEach((s, k) => { s.name = `T${k + 1} ${districts.find(q => q.deck === tram.deck + 1 && s.x >= q.x0 && s.x <= q.x1).zone}` })
@@ -344,5 +365,5 @@ export function planShip(options) {
     if (s.type === 'lift') s.car = s.stuck ? s.from + Math.floor(luck() * (s.to - s.from)) + .35 + .3 * luck() : s.from + Math.floor(luck() * (s.to - s.from + 1)) // where it stands, in decks: a stuck one hangs in between
   }
   P.climbable = climb(); if (P.climbable < rooms.length) { for (const s of shafts) s.blocked = []; P.climbable = climb() }
-  P.crawl = crawlways(P, random(o.seed + 815)); P.reached = walk().size; return P
+  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.reached = walk().size; return P
 }
