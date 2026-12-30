@@ -2,7 +2,7 @@
 // no thing that needs water, a drain, coolant or air stands where the plan lays none, every request was laid, and what hangs in the corridors against fire and every window between a room and a corridor is there.
 //   node tools/fit.mjs [0 to 4: which fifth of the rooms] [low]     must say 0 wrong
 import { planShip } from '../src/plan/planner.js'
-import { usePlan, allRooms, linesAt, roomIn, P } from '../src/ship/sections.js'
+import { usePlan, allRooms, linesAt, P } from '../src/ship/sections.js'
 import { panesOf } from '../src/ship/layout.js'
 import { buildRoom } from '../src/ship/rooms.js'
 import { PROPS } from '../src/ship/props.js'

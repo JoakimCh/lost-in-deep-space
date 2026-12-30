@@ -4,7 +4,7 @@ import { PROPS, pipe } from './props.js'
 import { coldRoom } from './plan.js'
 import { burners, controls, flue, hang, kettle, trough } from './cook.js'
 import { carcass, frozen } from './gear.js'
-const { PANEL, STEEL, FLESH, FABRIC, CERAMIC, LAMP, DIRT } = M, BRIGHT = [1.35, 1.35, 1.32]
+const { PANEL, STEEL, FABRIC, CERAMIC, LAMP, DIRT } = M, BRIGHT = [1.35, 1.35, 1.32]
 const strip = (c, x, y, z, col, p, X, range = 9) => { const { g } = c, s = c.lampState(p), a = X ? .7 : .07, b = X ? .07 : .7; g.solid = false; g.set(STEEL, [.7, .7, .7], { rust: .4, grow: .15 }).slab(x - a - .04, y, z - b - .04, x + a + .04, y + .08, z + b + .04, .01); g.set(LAMP, s ? col : [.09, .09, .09], { ex: s }).slab(x - a, y - .02, z - b, x + a, y, z + b, .004); g.solid = true; if (s) c.lamp([x, y - .15, z], col, s, range) }
 const pot = (g, r, x, y, z, R, h) => g.set(STEEL, r.chance(.3) ? [1.9, 1, .55] : BRIGHT, { rust: .35 }).lathe(x, y, z, [[0, 0], [R, 0], [R * 1.03, h * .05], [R * 1.03, h], [R * .96, h], [R * .94, h * .1], [0, h * .08]], 18)
 

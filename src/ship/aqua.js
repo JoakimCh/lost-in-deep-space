@@ -4,7 +4,7 @@ import { cushion } from './cushion.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
 import { FISH as N, scape, fishchart, feeding } from './keeper.js'
-const { CERAMIC, STEEL, LAMP, WATER, GLOW, FABRIC, TIMBER, RUBBER } = M, SHELL = [.95, .95, .92], NEAT = { rust: .1, grow: .1 }, O = { rust: .3, grow: .35 }
+const { CERAMIC, STEEL, LAMP, WATER, GLOW, FABRIC, TIMBER } = M, SHELL = [.95, .95, .92], NEAT = { rust: .1, grow: .1 }, O = { rust: .3, grow: .35 }
 export const Y0 = .6, Y1 = 2.3
 // The glass round x, z in the current frame. ix: half length .5 + ix * .25 (0-11), iz: half depth .3 + iz * .2 (0-4). sides: which faces to draw
 export function glass(g, x, z, ix, iz, on, sides = 'fblr') {

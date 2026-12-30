@@ -1,5 +1,4 @@
 import { climb, drop } from './climb.js'
-import { DECK, CELL } from '../ship/core.js'
 export class Player {
   constructor(world) { this.w = world; this.p = [0, 0, 0]; this.v = [0, 0, 0]; this.yaw = 0; this.pitch = 0; this.h = 1.68; this.crouch = false; this.bob = 0; this.step = 0; this.buf = []; this.onLadder = false; this.lean = 0; this.moving = 0 }
   update(dt, inp, speedMul = 1) {

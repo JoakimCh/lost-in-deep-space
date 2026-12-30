@@ -1,5 +1,5 @@
 // Wayfinding. Every sign is computed from the real doors, so an arrow always tells the truth.
-import { SECT, CELL, secX, secZ } from './core.js'
+import { CELL, secX, secZ } from './core.js'
 import { landmarks } from './sections.js'
 import { M } from './geo.js'
 import { layout, roomAt } from './layout.js'
@@ -19,13 +19,13 @@ export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0, gro
 }
 const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'planetarium', 'mall', 'diner', 'ladder', 'medbay', 'kitchen', 'galley', 'garden', 'reactor', 'machinehall', 'hold', 'mess', 'library', 'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop', 'server', 'storage', 'lounge', 'office']
 // For one corridor: what can be reached through each of its doors, nearest first.
-export function routes(room, doors) {
+function routes(room, doors) {
   const sx = secX(room.cx), sz = secZ(room.cz), L = layout(sx, room.cy, sz), adj = new Map(), here = districtOf(sx, room.cy, sz)
   const idx = c => { const q = roomAt(...c), i = q ? L.rooms.indexOf(q) : -1; return i }
   const link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b) }
-  for (const d of L.doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b); if (a >= 0 && b >= 0) { link(a, b); link(b, a) } else { const i = a >= 0 ? a : b, o = a >= 0 ? d.b : d.a, n = roomAt(...o); if (n && i >= 0) { const ox = secX(o[0]), oz = secZ(o[2]); link(i, n.type === 'bridge' ? 'BRIDGE' : n.type === 'tram' ? '' : districtOf(ox, room.cy, oz) !== here || ox >> 1 !== sx >> 1 || oz !== sz ? sectionName(ox, room.cy, oz) : '') } } }
+  for (const d of L.doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b); if (a >= 0 && b >= 0) { link(a, b); link(b, a) } else { const i = a >= 0 ? a : b, o = a >= 0 ? d.b : d.a, n = roomAt(...o); if (n && i >= 0) { const ox = secX(o[0]), oz = secZ(o[2]); link(i, n.type === 'tram' ? '' : districtOf(ox, room.cy, oz) !== here || ox >> 1 !== sx >> 1 || oz !== sz ? sectionName(ox, room.cy, oz) : '') } } }
   const best = new Map(), dist = new Map([[room.i, 0]]), q = [] // breadth first from every door at once keeps "nearest door" right
-  for (const d of doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b), n = a === room.i ? b : a, o = a === room.i ? d.b : d.a; if (n >= 0) q.push([n, d, 1]); else for (const s of adj.get(room.i) || []) if (typeof s === 'string' && s) { const ox = secX(o[0]), oz = secZ(o[2]); if (s === 'BRIDGE' ? roomAt(...o)?.type === 'bridge' : s === sectionName(ox, room.cy, oz)) if (!best.has(s)) best.set(s, { d, n: 1, far: 1 }) } }
+  for (const d of doors) { if (d.kind === 'vent') continue; const a = idx(d.a), b = idx(d.b), n = a === room.i ? b : a, o = a === room.i ? d.b : d.a; if (n >= 0) q.push([n, d, 1]); else for (const s of adj.get(room.i) || []) if (typeof s === 'string' && s) { const ox = secX(o[0]), oz = secZ(o[2]); if (s === sectionName(ox, room.cy, oz)) if (!best.has(s)) best.set(s, { d, n: 1, far: 1 }) } }
   while (q.length) {
     const [i, d, n] = q.shift(); if (dist.has(i)) continue; dist.set(i, n); const t = L.rooms[i].pump ? 'ladder' : L.rooms[i].type, nm = nameOf(L.rooms[i]); if (nm && !best.has(nm)) best.set(nm, { d, n, t })
     for (const k of adj.get(i) || []) if (typeof k === 'string') { if (k && !best.has(k)) best.set(k, { d, n: n + 1, far: 1 }) } else if (!dist.has(k)) q.push([k, d, n + 1])

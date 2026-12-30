@@ -2,8 +2,7 @@
 import { made } from './made.js'
 import { M } from './geo.js'
 import { Rng } from './core.js'
-import { text } from './signs.js'
-const { STEEL, PANEL, RUBBER, CERAMIC, GLOW } = M, TAU = 6.28318, DARK = [.36, .37, .38], CREAM = [.74, .72, .6], O = { rust: .55, grow: .08 }, P = { rust: .42, grow: .06 }, NO = { rust: .1, grow: 0 }
+const { STEEL, PANEL, RUBBER, CERAMIC, GLOW } = M, TAU = 6.28318, CREAM = [.74, .72, .6], O = { rust: .55, grow: .08 }, P = { rust: .42, grow: .06 }, NO = { rust: .1, grow: 0 }
 export function pile(...a) { return made('iron', pile_, a) }
 function pile_(c, R, { pipe, copper, yellow, dark }) {
   const { g, r, H } = c, was = [g.rng, g.solid], seg = g.low ? 28 : 48, y0 = 2.62, y1 = H - 2.25, top = H - 2.45, at = (a, q, y) => [Math.cos(a) * q, y, Math.sin(a) * q], ringAt = (q, y, n = seg) => Array.from({ length: n + 1 }, (_, i) => at(i / n * TAU, q, y)); g.rng = new Rng(r.i(0, 1e9)); const own = new Rng(r.i(0, 1e9)); g.solid = false

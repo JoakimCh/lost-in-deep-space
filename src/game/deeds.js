@@ -1,7 +1,7 @@
 // Look first, then do something about it. The first press on a thing reads it (LOOKS in lore.js); after that some things can be searched, once, and some can be used, as often as he likes.
 // save.looked['room|what|n']: 1 looked at, 2 searched
 import { hash, hashf } from '../ship/core.js'
-const FOOD = { choc: 3, crisp: 3, can: 1 }, POCKET = { choc: 3, crisp: 2, battery: 2, rounds: 2, note: 3, pills: .7, booze: .6 }
+const POCKET = { choc: 3, crisp: 2, battery: 2, rounds: 2, note: 3, pills: .7, booze: .6 }
 const SEARCH = { // what: [what the button says, what may be in there, how likely, what it is like when there is nothing]
   pockets: ['Look in the bags', POCKET, .6, ['Shoelaces, a comb, a pencil shorter than its own eraser.', 'Somebody’s teeth. You close the bag very gently.']],
   coat: ['Go through the pockets', POCKET, .5, ['Lint, and a button that belongs to another coat.', 'A tram ticket, folded into a boat.', 'A shopping list. It says: string, more string.']],

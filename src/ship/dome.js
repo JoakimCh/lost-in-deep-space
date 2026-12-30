@@ -4,8 +4,8 @@ import { M, curve } from './geo.js'
 import { recliner } from './seats.js'
 import { starchart } from './starchart.js'
 import { Rng, hash } from './core.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, GLOW, PAPER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .22 }, WHITE = [.93, .92, .88], SHIP = { rust: .3, grow: .3, ex: 4 }
-export const RIM = 2.55
+const { PANEL, STEEL, CERAMIC, GLOW, PAPER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .22 }, WHITE = [.93, .92, .88], SHIP = { rust: .3, grow: .3, ex: 4 }
+const RIM = 2.55
 export const DOME = {
   planetarium(k) {
     const { c, g, W, D, H, T, room } = k, r = new Rng(hash(room.seed, 230)), X = W / 2, Z = D / 2, R = Math.min(X, Z, 7.9) - T - .7, V = H - .62 - RIM, on = c.lampState(.85), ring = (rad, y, w, n = 72) => g.tube(Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * 6.2832) * rad, y, Math.sin(i / n * 6.2832) * rad]), w, 8)

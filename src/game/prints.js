@@ -6,7 +6,7 @@ import { Rng } from '../ship/core.js'
 import { doorsOf } from '../ship/layout.js'
 import { toGeometry } from './world.js'
 const EVERY = 5, DRY = 110 // ship hours between two trails; seconds from the first look until the last one is gone
-export const TEXT = [
+const TEXT = [
   'Bare feet, smaller than yours. The water has not had time to dry.', 'The same feet. Whoever it is does not run.', 'You put your own foot beside one. It is still wet at the edges.',
   'They pass every door without slowing down.', 'One pair of feet. Beside them, a cat’s.'
 ], STOP = 'They come this far, side by side, and stop. There is no door here.'

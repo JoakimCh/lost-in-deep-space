@@ -8,7 +8,7 @@ import { boot } from './left.js'
 import { spin } from './shared.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
-const { STEEL, CERAMIC, PAPER, FABRIC, RUBBER } = M, L4 = { rust: .34, grow: .13, ex: 4 }, K = { rust: 0, grow: .04, ex: 2 }, S = { rust: .4, grow: .04 }, CHROME = [1.35, 1.35, 1.32], CLOTH = [[.62, .36, .24], [.36, .48, .56], [.6, .52, .3], [.3, .36, .32], [.7, .66, .56], [.42, .2, .18]]
+const { STEEL, CERAMIC, PAPER, FABRIC } = M, L4 = { rust: .34, grow: .13, ex: 4 }, K = { rust: 0, grow: .04, ex: 2 }, S = { rust: .4, grow: .04 }, CHROME = [1.35, 1.35, 1.32], CLOTH = [[.62, .36, .24], [.36, .48, .56], [.6, .52, .3], [.3, .36, .32], [.7, .66, .56], [.42, .2, .18]]
 Object.assign(PROPS, alone({
   lockers(c) { // six in a row
     const { g, r } = c, t = c.tint2.map(v => v * .8), in1 = t.map(v => v * .42), N0 = r.i(1, 90), X = -1.35, W = .45; let rat = 0; g.solid = false

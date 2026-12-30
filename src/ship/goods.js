@@ -4,7 +4,7 @@ import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { cushion } from './cushion.js'
 import { text } from './signs.js'
-const { STEEL, RUBBER, FABRIC, CERAMIC, TIMBER, DIRT } = M, WOOD = [1.25, .95, .62], O = { rust: .3, grow: .15 }, NO = { rust: 0, grow: .15 }, TAU = 6.2832, ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+const { STEEL, FABRIC, CERAMIC, TIMBER, DIRT } = M, WOOD = [1.25, .95, .62], O = { rust: .3, grow: .15 }, NO = { rust: 0, grow: .15 }, TAU = 6.2832, ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 function pallet(g, w, z0, z1) { g.set(TIMBER, WOOD.map(v => v * .85), O); for (const x of [-w / 2 + .05, 0, w / 2 - .05]) g.slab(x - .05, 0, z0, x + .05, .09, z1, .005); const n = Math.round((z1 - z0) / .14); for (let i = 0; i < n; i++) { const z = z0 + (i + .5) * (z1 - z0) / n; g.slab(-w / 2, .09, z - .05, w / 2, .112, z + .05, .004) } }
 Object.assign(PROPS, alone({
   sacks(c) {

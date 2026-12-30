@@ -4,7 +4,6 @@ import { mendTable } from './botbay.js'
 import { bench, board, planter, viewer } from './lookout.js'
 import { globe } from './home.js'
 import { evening } from './evening.js'
-import { helmet } from './shops.js'
 import { folded } from './bedding.js'
 import { slabtable } from './pile.js'
 import { island } from './lab.js'
@@ -21,7 +20,7 @@ import { fanroom } from './blower.js'
 import { surgery, billiards, cards } from './parlour.js'
 import { PROPS, clutter, screen, keys, lights } from './props.js'
 import { sysOf, picture } from './screens.js'
-const { PANEL, STEEL, RUBBER, TREAD, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, TIMBER, LEAF } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], WOOD = [1.35, 1.2, 1], O = { rust: .4 }
+const { PANEL, STEEL, RUBBER, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, TIMBER, LEAF } = M, DARK = [.7, .7, .72], WOOD = [1.35, 1.2, 1], O = { rust: .4 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]]
 
 export function rug(k, x, z, w, d, t) {
@@ -38,7 +37,7 @@ function stack(k, z) { // two bookshelves back to back
 }
 
 // A seed box with room for one plant; what grows in it is drawn by game/grow.js. y: what it stands on
-export function seedbox(c, x, y, z, wild) {
+function seedbox(c, x, y, z, wild) {
   const { g } = c, o = { rust: 0, grow: 0 }; g.set(TIMBER, [1.2, 1, .75], o).slab(-.18 + x, y, -.12 + z, .18 + x, y + .115, -.105 + z, .003).slab(-.18 + x, y, .105 + z, .18 + x, y + .115, .12 + z, .003).slab(-.18 + x, y, -.105 + z, -.165 + x, y + .115, .105 + z, .003).slab(.165 + x, y, -.105 + z, .18 + x, y + .115, .105 + z, .003)
   g.set(M.DIRT, [.6, .5, .42], o).slab(-.166 + x, y + .005, -.106 + z, .166 + x, y + .09, .106 + z, .004); c.use('plot', [x, y + .09, z], { f: [0, 0, -1], ...wild && { wild } })
 }
@@ -67,7 +66,7 @@ function lounger(k, x, z, tint) {
 // Rows of benches towards space, with planters behind them, viewers at the glass and one board that explains the sky
 const lookout = (k, A, B) => { const { c, g, r, out } = k, turn = out > 0 ? 0 : Math.PI, rows = Math.max(1, Math.min(3, Math.floor(B / 1.7))), n = Math.max(2, Math.floor((A * 2 + 1.6) / 4.6))
   for (let q = 0; q < rows; q++) for (let i = 0; i < n; i++) { if (q && r.chance(.15)) continue; g.push().move((i - (n - 1) / 2) * 4.6, 0, out * (B - .7 - q * 3)).rotY(turn); bench(c, 3); c.surf([r.r(-.9, .9), .47, .05]); g.move(0, 0, -.72); planter(c, 3); g.pop() }
-  g.push().move(0, 0, out * (B + 1.2)).rotY(turn); board(c, 1); g.pop(); scopes(k, A, B, Array.from({ length: n * 2 }, (_, i) => (i - n + .5) * 2.7).filter(x => Math.abs(x) > 1.1 && Math.abs(x) < A + 1))
+  g.push().move(0, 0, out * (B + 1.2)).rotY(turn); board(c); g.pop(); scopes(k, A, B, Array.from({ length: n * 2 }, (_, i) => (i - n + .5) * 2.7).filter(x => Math.abs(x) > 1.1 && Math.abs(x) < A + 1))
 }
 export const MIDDLE = {
   bots: mendTable,
@@ -80,12 +79,6 @@ export const MIDDLE = {
     g.pop(); scopes(k, A, B - .25, Array.from({ length: n + 1 }, (_, i) => (i - n / 2) * 4.4).filter(x => Math.abs(x) < A + .8)) // between the chairs, not in front of them
   },
   utility, server, armory: (k, A) => armory({ ...k, pendant }, A),
-  overlook(k, A, B) { // benches for the view, and scopes on posts that once took a token
-    const { c, g, r, out } = k, turn = out > 0 ? 0 : Math.PI; for (const x of [-A * .62, A * .62]) { // by a bridge door half the view is wall
-      const L = 3; g.push().move(x, 0, out * .9).rotY(turn); bench(c, L); c.surf([r.r(-.9, .9), .47, .05]); g.move(0, 0, -.72); planter(c, L); g.pop() }
-    g.push().move(0, 0, out * (B + 1.5)).rotY(turn); board(c, k.space); g.pop()
-    scopes(k, A, B)
-  },
   storage,
   library(k, A, B) { // shelves across the room like a proper library, and one table to read at
     const { c, g, r } = k, n = Math.max(1, Math.floor((A * 2 + .9) / 2.1)), at = r.i(0, n - 1), m = Math.max(1, Math.floor(B * 2 / 2.62)); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.1; g.push().move(x, 0, 0).rotY(Math.PI / 2)
@@ -144,7 +137,6 @@ export const MIDDLE = {
     const { c, g, r } = k, a = Math.min(A, 1.3); g.set(TIMBER, [1.3, 1, .7], O).slab(-a, .82, -.55, a, .9, .55, .015); g.set(STEEL, DARK, { rust: .7 }); for (const x of [-a + .12, a - .12]) for (const z of [-.45, .45]) g.slab(x - .05, 0, z - .05, x + .05, .82, z + .05, .01); g.slab(-a + .1, .22, -.45, a - .1, .25, .45, .006); g.hit(0, .45, 0, a * 2, .9, 1.1); g.set(PANEL, [.35, .45, .4], O).slab(a - .3, .9, .3, a - .05, 1.05, .52, .02).slab(a - .3, 1.05, .42, a - .05, 1.12, .52, .01); g.set(STEEL, [1.2, 1.2, 1.2], O).cyl([a - .18, 1, .5], [a - .18, 1, .75], .016, .016, 8).cyl([a - .3, 1, .74], [a - .06, 1, .74], .009, .009, 6)
     g.push().move(-.2, 1.2, 0).rotY(r.r(-.3, .3)); g.set(STEEL, [.8, .76, .7], O).cyl([-.42, 0, 0], [.35, 0, 0], .24, .24, 24).cyl([.35, 0, 0], [.5, 0, 0], .16, .12, 20).cyl([-.5, 0, 0], [-.42, 0, 0], .28, .28, 24); g.set(STEEL, [1.6, .85, .5], { rust: .2 }); for (let i = 0; i < 9; i++) g.cyl([-.3 + i * .07, 0, 0], [-.27 + i * .07, 0, 0], .255, .255, 22); g.set(STEEL, DARK, O); for (const x of [-.3, .25]) g.slab(x - .03, -.3, -.2, x + .03, -.18, .2, .008); g.pop(); clutter(c, 0, .905, .25, a * 1.4, .4, 9); c.surf([a * .4, .91, -.2]); c.surf([-a * .7, .91, .35]); pendant(k, 0, 0, 2, [1, .85, .6], 2)
   },
-  workbench0({ g }, a) { g.set(STEEL, [.9, .9, .9], O).slab(-a, .84, -.5, a, .9, .5, .012); g.set(PANEL, [.35, .4, .3], O).slab(-a + .1, 0, -.4, a - .1, .84, .4, .015); g.hit(0, .45, 0, a * 2, .9, 1) },
   morgue(k) { // the table, tilted a little towards the drain
     const { c, g, r, H } = k; slabtable(c); g.set(TILE, [.9, .95, .95], { rust: 0 }).slab(-.35, 0, -.25, .35, .84, .25, .02); g.hit(0, .46, 0, 2.1, .92, .84); if (r.chance(.5)) { g.set(FABRIC, [.8, .8, .74], { rust: 0, grow: .1 }); folded(g, r, -.15, .87, 0, .5, .4, [.8, .8, .74]) } c.surf([-.4, .9, .1]); pendant(k, 0, 0, 1.95, [.8, .95, 1], 2)
   },

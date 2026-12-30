@@ -4,7 +4,7 @@ import { Rng, hash, DECK } from '../ship/core.js'
 import { layout } from '../ship/layout.js'
 import { ROOMNAME, sectionName } from '../ship/plan.js'
 const NAMES = ['IDA', 'TOMAS', 'MIA', 'OLE', 'PRIYA', 'JON', 'ANA', 'SAM', 'LIV', 'KIM', 'EVA', 'PER', 'NOA', 'BEN'], W = 640, H = 400, FONT = 'ui-monospace,Menlo,Consolas,monospace'
-export const PHOS = { green: '#8dffb0', amber: '#ffc163', white: '#d5e9ff' }
+const PHOS = { green: '#8dffb0', amber: '#ffc163', white: '#d5e9ff' }
 
 // a canvas program. step(x, dt, t) draws; key(name) hears left, right, up, down, go. It stops when the canvas is taken away
 function app(ui, step, key, pad) {

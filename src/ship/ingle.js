@@ -4,7 +4,7 @@ import { Rng, hash } from './core.js'
 import { cushion } from './cushion.js'
 import { CLOCKS } from './clocks.js'
 import { openbook } from './reading.js'
-const { STEEL, TIMBER, CERAMIC, FABRIC, RUBBER, GLOW, LAMP } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .1, grow: .12, ex: 4 }, S = { rust: .15, grow: .03 }, LIT = { rust: 0, grow: 0, ex: 1 }, BRASS = [1.4, 1.0, .5], IRON = [.14, .14, .15], O = { rust: 0, grow: .08 }
+const { STEEL, TIMBER, CERAMIC, FABRIC, GLOW, LAMP } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .1, grow: .12, ex: 4 }, S = { rust: .15, grow: .03 }, LIT = { rust: 0, grow: 0, ex: 1 }, BRASS = [1.4, 1.0, .5], IRON = [.14, .14, .15], O = { rust: 0, grow: .08 }
 const own = (c, n, f) => { const g = c.g, r = new Rng(hash(c.seed, n)), was = [g.solid, g.rng, c.r]; g.solid = false; g.rng = c.r = r; f(g, r); [g.solid, g.rng, c.r] = was }
 
 export function fireplace(c) { own(c, 333, (g, r) => { // back at z = 0

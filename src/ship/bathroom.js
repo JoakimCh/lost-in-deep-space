@@ -6,7 +6,6 @@ import { basin, shoe } from './home.js'
 import { towel } from './lock.js'
 import { coat } from './berth.js'
 import { spin } from './shared.js'
-import { text } from './signs.js'
 const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER, RUBBER } = M, TAU = Math.PI * 2, WOOD = [1.2, .92, .6], N = { rust: 0, grow: .1 }, S = { rust: .3, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .15, grow: .14, ex: 4 }, CHROME = [1.5, 1.5, 1.5], BONE = [1.15, 1.1, .95], CLOTH = [[1.35, 1.3, 1.15], [.5, .72, .78], [.85, .62, .4], [.62, .32, .28], [.5, .6, .42]]
 const turned = (g, n, P) => { for (let i = 0; i + 1 < P.length; i++) spin(g, n, [P[i], P[i + 1]]) }
 Object.assign(PROPS, alone({

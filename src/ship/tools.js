@@ -2,7 +2,7 @@
 import { M, curve, plank } from './geo.js'
 import { Rng, hash } from './core.js'
 import { plate } from './guns.js'
-const { STEEL, CERAMIC, TIMBER, RUBBER } = M, NO = { rust: 0, grow: 0 }, WOOD = [1.05, .72, .42], S = { rust: .35, grow: .05 }, METAL = [1.1, 1.08, 1.04], BLACK = [.5, .5, .5]
+const { STEEL, CERAMIC, TIMBER } = M, NO = { rust: 0, grow: 0 }, WOOD = [1.05, .72, .42], S = { rust: .35, grow: .05 }, METAL = [1.1, 1.08, 1.04], BLACK = [.5, .5, .5]
 const steel = (g, k = 1) => g.set(STEEL, METAL.map(v => v * k), S), wood = g => g.set(TIMBER, WOOD, NO), GRIP = [[.5, .06, .04], [.62, .42, .05], [.06, .16, .3], [.05, .05, .05]]
 // each hangs from [0, 0] downwards; side views are [across, up]. out: the outline on the board
 const KIT = {

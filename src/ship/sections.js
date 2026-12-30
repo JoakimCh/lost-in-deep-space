@@ -5,11 +5,11 @@ import { linesOf } from '../plan/manifest.js'
 import { ROOMS } from '../plan/aboard.js'
 import { VOID } from '../plan/planner.js'
 import { settle } from '../plan/power.js'
-import { hash, hashf, setShip } from './core.js'
+import { hash, setShip } from './core.js'
 import { VARIANTS } from './variants.js'
 import { later } from './later.js'
 
-export let P = null // the plan, or null while he walks the old ship
+export let P = null // the plan. Null until there is one
 let home, parts, starts, stops // home: the game's room for each cell. parts: 'sx,sy,sz' -> section
 const LOOK = { living: 'habitat', medical: 'medical', life: 'farm', engineering: 'engineering', cargo: 'cargo', command: 'command' } // which of DISTRICTS (plan.js) a zone looks like
 const STATE = { dusty: 'kept', worn: 'worn', rusted: 'worn', mouldy: 'foul', overgrown: 'green', rotten: 'foul', flooded: 'green', burnt: 'foul' } // what the planner says of a room, as one of COND (plan.js)

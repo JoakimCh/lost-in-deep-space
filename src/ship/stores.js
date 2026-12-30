@@ -4,7 +4,7 @@ import { M, curve, V } from './geo.js'
 import { text } from './signs.js'
 import { PROPS } from './props.js'
 import { covered } from './covered.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, TIMBER } = M, WOOD = [1.35, 1, .65], O = { rust: .15, grow: .2 }, NEAT = { rust: .3, grow: .2 }, GAY = [[.85, .25, .15], [1.1, .8, .2], [.25, .5, .6], [.35, .55, .3], [1.15, 1.1, .95]]
+const { PANEL, STEEL, RUBBER, FABRIC, TIMBER } = M, WOOD = [1.35, 1, .65], O = { rust: .15, grow: .2 }, NEAT = { rust: .3, grow: .2 }, GAY = [[.85, .25, .15], [1.1, .8, .2], [.25, .5, .6], [.35, .55, .3], [1.15, 1.1, .95]]
 const TAU = 6.28318, ring = (R, n) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * 6.28318) * R, Math.sin(i / n * 6.28318) * R, 0])
 const spread = (half, step, most = 99) => { const n = Math.max(1, Math.min(most, Math.floor(half * 2 / step) + 1)); return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step) } // evenly along a line
 export function skin(g, P) { // a curved sheet through rows of points, seen from both sides

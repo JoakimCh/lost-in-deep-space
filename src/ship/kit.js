@@ -2,7 +2,7 @@
 // left: 'there', or 'gone' when somebody took it long ago and only the bracket and its outline on the wall are left. Origin at the foot of the wall, z out into the room.
 import { M } from './geo.js'
 import { extinguisher } from './extinguisher.js'
-const { STEEL, CERAMIC, PANEL, RUBBER, GRATE } = M, O = { rust: .3, grow: .1 }, WHITE = [.93, .93, .88], GREEN = [.06, .42, .2]
+const { STEEL, CERAMIC, PANEL, RUBBER } = M, O = { rust: .3, grow: .1 }, WHITE = [.93, .93, .88], GREEN = [.06, .42, .2]
 const cross = (g, x, y, z, s) => g.set(CERAMIC, GREEN, { rust: 0, grow: 0, ex: 4 }).slab(x - s, y - s * .34, z, x + s, y + s * .34, z + .003, 0).slab(x - s * .34, y - s, z, x + s * .34, y + s, z + .003, 0)
 const screws = (g, w, y0, y1) => { g.set(STEEL, [.8, .8, .8], { rust: .8 }); for (const x of [-w, w]) for (const y of [y0, y1]) g.cyl([x, y, .002], [x, y, .012], .008, .008, 6) }
 const KITS = {

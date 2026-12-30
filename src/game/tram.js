@@ -16,7 +16,6 @@ const GLASS = `fn pane(p: vec3f, cam: vec3f, n: vec3f, u: vec2f, on: f32) -> vec
   let q = p.xy + p.zy; let s = fract(sin(dot(floor(q * vec2f(260., 90.)), vec2f(12.99, 78.2))) * 43758.5); let e = min(min(u.x, 1. - u.x) * 6., min(u.y * 3., (1. - u.y) * 9.));
   let grime = smoothstep(1., 0., e) * (.42 + .05 * s) + .01 * s; let run = smoothstep(.93, 1., fract(sin(floor(q.x * 34.) * 12.99) * 43758.5)) * .1 * u.y; let a = clamp(fr * .55 + grime * .4 + run, 0., .9);
   return vec4f(vec3f(.92, 1., .97) * l * fr * 1.6 * on + vec3f(.05, .05, .042) * (grime + run) * (.15 + on), a); }`
-const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) }
 const LINES = ['A voice, warm and slightly worn: "Please hold on. The car leans here. It always has."', '"This tram stops at every station. If it does not stop, it is not a station."', '"This seat may be needed by somebody more tired than you."', '"The line is one hundred and eleven years older than its conductor. Both are in good health."', '"Passengers are reminded that waving is free."', 'The voice begins to say something, and only breathes. Then: "Thank you."', '"If you have left something on a tram, it is still there."', '"We are running on time." It does not say whose.', '"There is no smoking, and no hurry."']
 export class Trams {
   constructor(game) { this.g = game; this.on = null; this.items = []; this.live = 0; this.lit = 1 }

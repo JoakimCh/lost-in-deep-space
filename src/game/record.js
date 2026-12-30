@@ -6,7 +6,7 @@ import { start } from './insects.js'
 import { folds } from './ui.js'
 import { lives, keepLives, END, hours } from './death.js'
 import { bobbleBody, bobbleHead, bobbleName, bobbleKinds, portrait, MOODS, NECK } from '../ship/bobble.js'
-export const HEADS = bobbleKinds * MOODS.length
+const HEADS = bobbleKinds * MOODS.length
 const len = o => o ? Object.keys(o).length : 0
 export const counts = s => ({ ...s.tally, time: s.played || 0, rooms: s.seen || 0, km: (s.dist || 0) / 1000, notes: s.notes?.length || 0, walkers: Object.values(s.walk || {}).filter(v => v === 0).length, weavers: Object.keys(s.taken || {}).filter(k => k.endsWith(':w')).length, chalk: s.chalk?.length || 0, broken: Object.values(s.broken || {}).reduce((a, l) => a + (l?.length || 0), 0), plans: len(s.plans), post: s.post?.out?.length || 0, cat: s.cat?.n || 0, aims: Object.values(s.done || {}).reduce((a, b) => a + b, 0) })
 const both = (a, b) => { const o = { ...a }; for (const k in b) o[k] = (o[k] || 0) + b[k]; return o }

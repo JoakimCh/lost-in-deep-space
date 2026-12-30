@@ -34,7 +34,7 @@ export function camera(game, from) {
 }
 
 const FIND = { lift: 'LIFT', station: 'TRAM', armory: 'ARMOURY', medbay: 'MEDBAY', kitchen: 'KITCHEN', galley: 'GALLEY', quarters: 'BUNKS', utility: 'UTILITY' }
-export function locate(from, p) {
+function locate(from, p) {
   const best = {}, D = p[1] / DECK; for (const r of allRooms()) if (FIND[r.type] && Math.abs(r.cy - from.cy) < 3) { const dx = (r.cx + r.w / 2) * CELL - p[0], dz = (r.cz + r.d / 2) * CELL - p[2], c = Math.abs(dx) + Math.abs(dz) + Math.abs(r.cy - D) * 30; if (!best[r.type] || c < best[r.type].c) best[r.type] = { c, dx, dz, dy: r.cy - Math.round(D) } }
   const m = v => String(Math.round(Math.abs(v))).padStart(3), out = ['NEAREST OF EACH, FROM THIS TERMINAL', '']; for (const k in FIND) { const b = best[k]; out.push(`  ${FIND[k].padEnd(16)}${b ? `${m(b.dx)} m ${b.dx > 0 ? 'BOW      ' : 'STERN    '} ${m(b.dz)} m ${b.dz > 0 ? 'STARBOARD' : 'PORT     '}  ${b.dy ? Math.abs(b.dy) + (b.dy > 0 ? ' UP  ' : ' DOWN') : 'HERE  '}` : 'NONE LISTED'}`) } return [...out, '', 'BOW is towards higher section numbers.']
 }

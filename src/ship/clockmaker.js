@@ -7,7 +7,7 @@ import { leg } from './turner.js'
 import { openbook, banker } from './reading.js'
 import { dial } from './clocks.js'
 const { TIMBER, FABRIC, STEEL, CERAMIC, GLOW } = M, TAU = Math.PI * 2, W = { rust: 0, grow: .04 }, N = { rust: .08, grow: .02 }, C = { rust: 0, grow: .03, ex: 2 }, SHINE = [CERAMIC, [.8, .5, .14], C], GREY = [CERAMIC, [.55, .56, .6], C], BLUED = [.12, .2, .55], OAK = [.5, .3, .17]
-export function cog(g, x, y, z, R, n, t = .003) { // lies flat: a rim with teeth, five spokes and a hub, all of it seen from above
+function cog(g, x, y, z, R, n, t = .003) { // lies flat: a rim with teeth, five spokes and a hub, all of it seen from above
   const at = (a, q, h) => [x + Math.cos(a) * q, y + h, z + Math.sin(a) * q], flat = (a, b, q0, q1) => g.quad(at(b, q0, t), at(a, q0, t), at(a, q1, t), at(b, q1, t), [0, 1, 0]), k = 20
   for (let i = 0; i < k; i++) { const a = i / k * TAU, b = (i + 1) / k * TAU; flat(a, b, R * .7, R * .9); g.quad(at(a, R * .9, 0), at(a, R * .9, t), at(b, R * .9, t), at(b, R * .9, 0), null) }
   for (let i = 0; i < n; i++) { const a = i / n * TAU, w = TAU / n * .27; flat(a - w, a + w, R * .9, R) } for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; g.quad(at(a + .5, R * .14, t), at(a - .5, R * .14, t), at(a - .07, R * .72, t), at(a + .07, R * .72, t), [0, 1, 0]) }

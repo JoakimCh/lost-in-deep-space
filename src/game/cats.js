@@ -9,7 +9,6 @@ import { Herd } from './fauna.js'
 import { hashf, OPT } from '../ship/core.js'
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
 // rig: which part (0 trunk, 1 front leg, 2 back leg, 3 tail, 4 head, 5 eye), how far along it, step offset. a: step phase, walking 0-1, pose (0 up, 1 sitting, 2 loaf, 3 curled up), where the head looks.
-// Named posei...: the test renderer (v2) leaves such meshes alone.
 const POSE = pose(`fn poseicat(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
   let P = 1. - isN; let part = i32(r.x + .5); let sit = max(0., 1. - abs(a.z - 1.)); let down = clamp(a.z - 1., 0., 1.); let curl = clamp(a.z - 2., 0., 1.); let u = r.y; let still = 1. - a.y; let sd = sign(p.x);
   let th = .8 * sit; let ct = cos(th); let st = sin(th); var q = p; let hip = vec2f(.2, -.13); let to = vec2f(.2 - .095 * sit - .15 * down, -.13 + .03 * sit);
@@ -40,7 +39,6 @@ export const COATS = [
   { back: [.3, .28, .28], bar: [.2, .19, .19], belly: [.36, .33, .32], white: 1 },         // black with white paws
   { back: [1.15, 1.2, 1.3], bar: [.66, .7, .78], belly: [1.7, 1.75, 1.8], white: 0 },      // grey
 ]
-export const COATS_N = COATS.length
 const BODY = [[-.212, .252, .004, .004], [-.2, .25, .034, .036], [-.165, .243, .054, .06], [-.11, .235, .06, .067], [-.04, .229, .058, .068], [.04, .226, .058, .07], [.1, .234, .056, .072], [.145, .256, .05, .06], [.18, .289, .042, .046], [.208, .316, .034, .036]]
 const row = v => { const n = BODY.length - 1, x = clamp(v, 0, 1) * n, i = Math.min(n - 1, x | 0), t = x - i, p = k => BODY[clamp(k, 0, n)]; return [0, 1, 2, 3].map(k => { const a = p(i - 1)[k], b = p(i)[k], c = p(i + 1)[k], d = p(i + 2)[k]; return b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))) }) }
 function build(k, low) {

@@ -4,7 +4,7 @@
 import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { rose } from './props.js'
-const { PANEL, STEEL, TREAD, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER, GRATE, LEAF } = M
+const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, PAPER } = M
 export const CAR = { x0: 2.5, x1: 17.5, z0: 1.2, z1: 3.88, mid: 10 }, MZ = 2.54, TRACK = MZ // the middle of the car, and of the rail
 const SHELL = { rust: .05, grow: .03, ex: 4 }, IRON = { rust: .5, grow: .1 }, CLEAN = { rust: .1, grow: .03 }, WHITE = [.93, .92, .87], SILL = .92, HEAD = 2.16, SIDE = [2.62, 5.6, 8.52, 11.48, 14.4, 17.38]
 // Panes: [middle, width, height, which way it faces (0: along z, 1: along x)]

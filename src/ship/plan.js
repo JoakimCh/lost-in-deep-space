@@ -16,10 +16,10 @@ export const DISTRICTS = { // sign colour (linear), wall paints
 // quiet: worn but not foul, no nests, no walkers, and an armoury and a crowbar not far away (later.js).
 export const starts = () => bays()
 export const hisBay = room => !!room.start && [secX(room.cx), room.cy, secZ(room.cz)].join() === (starts()[BAY] || starts()[0]).join() // the others were left long ago
-export const nearStart = (sx, sy, sz, dx, dy, dz = 0) => starts().some(q => Math.abs(q[2] - sz) <= dz && Math.abs(q[0] - sx) <= dx && Math.abs(q[1] - sy) <= dy)
+const nearStart = (sx, sy, sz, dx, dy, dz = 0) => starts().some(q => Math.abs(q[2] - sz) <= dz && Math.abs(q[0] - sx) <= dx && Math.abs(q[1] - sy) <= dy)
 export const districtOf = (sx, sy, sz) => sectionAt(sx, sy, sz)?.district || 'habitat'
 // "FARM 05S": the number grows towards the bow, the letter is the side: port or starboard.
-export const sectionCode = (sx, sz) => String(sx + 1).padStart(2, '0') + (sz ? 'S' : 'P')
+const sectionCode = (sx, sz) => String(sx + 1).padStart(2, '0') + (sz ? 'S' : 'P')
 // the address of a post station, 03:05S: deck, then section. where() reads it again
 export const address = (sx, sy, sz) => String(sy).padStart(2, '0') + ':' + sectionCode(sx, sz)
 export const where = a => { const m = /^(\d\d):(\d\d)([PS])$/.exec(a || ''), q = m && [+m[2] - 1, +m[1], m[3] === 'S' ? 1 : 0]; return q && sectionAt(...q) ? q : null }
@@ -50,8 +50,8 @@ export function conditionOf(room) { // single rooms can differ from the corridor
   return hashf(room.seed, 92) < .24 ? NEXT[c][hash(room.seed, 93) % NEXT[c].length] : c
 }
 // What a room is for, in seven groups. The map, the plan boards and the legend all use these.
-export const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'], odd: ['Not on any plan', '#7a6414'] }
-const GROUP = { way: 'corridor bridge ladder stairs atrium lift duct tram', live: 'aquarium planetarium pool drift cinema mall diner quarters lounge washroom shower laundry gym school library chapel', food: 'galley kitchen freezer mess hydro garden arbor', tech: 'fanroom pad dock works valves datahall utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'cargobay storage closet office hold', guard: 'armory brig suitroom', view: 'station overlook observation', odd: 'core hearth modelroom clockroom quiet specimens upside phones tank' }, CAT = {}
+const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'], odd: ['Not on any plan', '#7a6414'] }
+const GROUP = { way: 'corridor ladder stairs atrium lift duct tram', live: 'aquarium planetarium pool drift cinema mall diner quarters lounge washroom shower laundry gym school library chapel', food: 'galley kitchen freezer mess hydro garden arbor', tech: 'fanroom dock works valves datahall utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'cargobay storage closet office hold', guard: 'armory brig suitroom', view: 'station observation', odd: 'core hearth modelroom clockroom quiet specimens upside phones tank' }, CAT = {}
 for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
 export const catOf = type => CATS[CAT[type]] || CATS.store
 // Every section wears its age differently. Rooms join in most of the time.
@@ -62,8 +62,8 @@ export function moodOf(room) {
 }
 export const ROOMNAME = {
   stairs: 'STAIRS', atrium: 'GREAT HALL', corridor: '', quarters: 'BUNKS', washroom: 'WASHROOM', galley: 'GALLEY', kitchen: 'KITCHEN', freezer: 'FREEZER', lounge: 'LOUNGE', closet: 'LOCKER', shaftroom: 'SHAFT', storage: 'STORES', utility: 'UTILITY', medbay: 'MEDBAY', lab: 'LAB', office: 'OFFICE',
-  engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', duct: 'AIR TUNNEL', fanroom: 'FAN ROOM', overlook: 'LOOKOUT', observation: 'VIEWPORT', bridge: 'BRIDGE', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', arbor: 'GREAT GARDEN', station: 'TRAM', tram: 'TRAM CAR', chapel: 'CHAPEL', cryo: 'SUSPENSION',
-  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', pad: 'TRANSFER', lift: 'LIFT', dock: 'DOCK', cargobay: 'CARGO BAY', works: 'MACHINE WORKS', diner: 'DINER', cinema: 'CINEMA', pool: 'BATHS', planetarium: 'PLANETARIUM', aquarium: 'AQUARIUM', mall: 'ARCADE', drift: 'FLYING HALL', datahall: 'DATA HALL', valves: 'PLANT ROOM', hearth: 'LIVING ROOM', modelroom: 'MODEL ROOM', clockroom: 'CLOCKS', quiet: 'QUIET CHAMBER', core: 'UNLISTED', specimens: 'SPECIMENS', upside: 'WRONG WAY UP', phones: 'EXCHANGE', tank: 'THE TANK'
+  engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', duct: 'AIR TUNNEL', fanroom: 'FAN ROOM', observation: 'VIEWPORT', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', arbor: 'GREAT GARDEN', station: 'TRAM', tram: 'TRAM CAR', chapel: 'CHAPEL', cryo: 'SUSPENSION',
+  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', lift: 'LIFT', dock: 'DOCK', cargobay: 'CARGO BAY', works: 'MACHINE WORKS', diner: 'DINER', cinema: 'CINEMA', pool: 'BATHS', planetarium: 'PLANETARIUM', aquarium: 'AQUARIUM', mall: 'ARCADE', drift: 'FLYING HALL', datahall: 'DATA HALL', valves: 'PLANT ROOM', hearth: 'LIVING ROOM', modelroom: 'MODEL ROOM', clockroom: 'CLOCKS', quiet: 'QUIET CHAMBER', core: 'UNLISTED', specimens: 'SPECIMENS', upside: 'WRONG WAY UP', phones: 'EXCHANGE', tank: 'THE TANK'
 }
 
 // What walks the ship keeps to its own few sections: three along the ship, on one side of one deck. A pure function, so it is the same ones every time.

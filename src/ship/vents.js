@@ -5,8 +5,7 @@ import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { Rng, hash } from './core.js'
 import { planned, airInto, outlet } from './pipes.js'
-const { PANEL, STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC } = M, O = { rust: .5, grow: .36 }, SPUN = { rust: .5, grow: 0 }, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], S2 = { ...O, ex: 4 }, DARK = [.3, .31, .33], TAU = Math.PI * 2
-const RIBBON = [[.9, .2, .14], [.95, .72, .2], [.2, .5, .62], [.92, .9, .8]]
+const { STEEL, RUBBER, LAMP, GLOW, CERAMIC } = M, O = { rust: .5, grow: .36 }, SPUN = { rust: .5, grow: 0 }, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], S2 = { ...O, ex: 4 }, DARK = [.3, .31, .33], TAU = Math.PI * 2
 
 // n blades of length R round the z axis at [x, y, z]
 function rotor(c, x, y, z, R, n, v, tint = [1.1, 1.1, 1.08]) { const { g } = c; c.turning([x, y, z], () => { g.set(STEEL, tint, SPUN); for (let i = 0; i < n; i++) { g.push().move(x, y, z).rotZ(i * TAU / n); g.push().move(R * .56, 0, 0).rotX(.55); g.box(0, 0, 0, R * .8, R * .34, .014, .005); g.pop(); g.pop() } g.cyl([x, y, z - .05], [x, y, z + .07], R * .17, R * .12, 16) }, 'z', v) }

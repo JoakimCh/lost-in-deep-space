@@ -4,7 +4,6 @@ import { toGeometry } from './world.js'
 import { start } from './insects.js'
 import { man, DRIFT } from '../ship/man.js'
 import { hull, FLOODS, loose, LOOSE } from '../ship/hull.js'
-import { CELL } from '../ship/core.js'
 const ARMED = 14, V = .62 // seconds it stays armed; metres a second he drifts away
 const LAST = ['INNER DOOR LOCKED. OUTER DOOR READY.\nHAVE YOU CHECKED YOUR SUIT? You are wearing overalls.', 'INNER DOOR LOCKED. OUTER DOOR READY.\nThere is nothing on the other side. That is what the sign means by “outside”.', 'INNER DOOR LOCKED. OUTER DOOR READY.\nEvery suit in here is still hanging on the wall.']
 export class Lock {

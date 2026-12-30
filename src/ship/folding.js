@@ -3,11 +3,11 @@ import { M } from './geo.js'
 import { towel } from './lock.js'
 import { text } from './signs.js'
 import { Rng, hash } from './core.js'
-const { STEEL, CERAMIC, RUBBER, FABRIC, TIMBER } = M, TAU = Math.PI * 2, C = { rust: .3, grow: .14, ex: 4 }, N = { rust: .3, grow: .05 }, NO = { rust: 0, grow: .05 }, CHROME = [1.35, 1.35, 1.32], DARK = [.3, .31, .33]
+const { STEEL, CERAMIC, RUBBER, FABRIC, TIMBER } = M, TAU = Math.PI * 2, C = { rust: .3, grow: .14, ex: 4 }, N = { rust: .3, grow: .05 }, NO = { rust: 0, grow: .05 }, CHROME = [1.35, 1.35, 1.32]
 const WASH = [[1.5, 1.46, 1.34], [1.5, 1.46, 1.34], [.8, 1, 1.12], [1.15, .72, .58], [.78, .98, .78], [.42, .5, .68]]
 const cloth = (g, t, nu, nv, f, k = 3) => { const n = g.n; g.set(FABRIC, t, NO).sheet(nu, nv, f); return g.laid(n, k) }
 // thrown down: a heap of folds, radius R, on y
-export function crumple(g, r, x, y, z, R, h, t) {
+function crumple(g, r, x, y, z, R, h, t) {
   const p = r.r(0, 6), q = r.r(0, 6), e = r.r(.75, 1), n = r.i(3, 5)
   cloth(g, t, 26, 9, (u, v) => { const a = -u * TAU, s = 1 - v, w = s * (1 + .13 * Math.sin(a * 2 + p) + .07 * Math.sin(a * n + q)); return [x + Math.cos(a) * w * R, y + h * (1 - s ** 3.5) * (.8 + .2 * Math.sin(a * 2 + q) * s) + h * .26 * Math.sin(Math.cos(a) * s * 6 + Math.sin(a) * s * 3 + p) * (1 - s ** 4) + h * .13 * Math.sin(Math.sin(a) * s * 13 - Math.cos(a) * s * 5 + q) * (1 - s ** 4), z + Math.sin(a) * w * R * e] })
 }

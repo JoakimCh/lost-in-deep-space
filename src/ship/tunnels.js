@@ -3,7 +3,7 @@
 import { M } from './geo.js'
 import { Rng, hash, secX, secZ } from './core.js'
 import { text } from './signs.js'
-import { nameOf, sectionName, sectionCode } from './plan.js'
+import { nameOf, sectionName } from './plan.js'
 import { rim, guard } from './vents.js'
 import { lair } from './lair.js'
 const { PANEL, STEEL, GRATE, RUBBER, LAMP, GLOW, CERAMIC, LEAF, DIRT, PAPER } = M, TAU = Math.PI * 2, DARK = [.34, .35, .37], S2 = { rust: .06, grow: .03, ex: 2 }

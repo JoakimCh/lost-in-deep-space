@@ -5,7 +5,7 @@ import { alone } from './modern.js'
 import { spin } from './shared.js'
 import { towel } from './lock.js'
 import { text } from './signs.js'
-const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER, RUBBER, GLOW } = M, TAU = Math.PI * 2, W = { rust: .1, grow: .08 }, N = { rust: 0, grow: 0 }, C2 = { rust: 0, grow: .03, ex: 2 }, L4 = { rust: .2, grow: .1, ex: 4 }, SHEET = { rust: 0, grow: .03, ex: BLANK }, S = { rust: .15, grow: .03 }, CHROME = [1.45, 1.45, 1.42], BRASS = [1.5, 1.1, .5], IVORY = [1.05, .98, .78]
+const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER, RUBBER } = M, TAU = Math.PI * 2, W = { rust: .1, grow: .08 }, N = { rust: 0, grow: 0 }, C2 = { rust: 0, grow: .03, ex: 2 }, L4 = { rust: .2, grow: .1, ex: 4 }, SHEET = { rust: 0, grow: .03, ex: BLANK }, S = { rust: .15, grow: .03 }, CHROME = [1.45, 1.45, 1.42], BRASS = [1.5, 1.1, .5], IVORY = [1.05, .98, .78]
 const turned = (g, n, P) => { for (let i = 0; i + 1 < P.length; i++) spin(g, n, [P[i], P[i + 1]]) }
 Object.assign(PROPS, alone({
   organ(c) { // blown by foot: two treadles, eleven stops, five octaves

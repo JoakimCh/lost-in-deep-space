@@ -1,7 +1,7 @@
 // Public seating: the moulded shells of the platforms and the reclining chairs of the planetarium. And suitcases, which stand next to both.
 import { M, curve } from './geo.js'
 import { pad } from './theatre.js'
-const { STEEL, RUBBER, FABRIC, CERAMIC, PAPER } = M, NEAT = { rust: .15, grow: .14 }
+const { STEEL, FABRIC, CERAMIC, PAPER } = M, NEAT = { rust: .15, grow: .14 }
 const PATH = curve([[.235, -.055, 0], [.225, -.005, 0], [.12, .012, 0], [-.06, -.012, 0], [-.18, .03, 0], [-.235, .16, 0], [-.285, .37, 0], [-.303, .435, 0], [-.322, .452, 0], [-.342, .444, 0]], 28) // front lip, seat, bend, back, rolled edge: [z, y]
 export function shell(g, t, { rust = .04 } = {}) { // one piece of pressed plastic, .54 wide, the seat at y = 0, looking along +z
   const n = PATH.length - 1, at = (u, v, o) => { const f = Math.min(n - .001, Math.max(0, v * n)), i = f | 0, a = PATH[i], b = PATH[i + 1], q = f - i, dz = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dz, dy) || 1, X = u * 2 - 1, lift = .045 * Math.abs(X) ** 3.4 * Math.min(1, (1 - v) * 5) * Math.min(1, v * 6) + o, w = .27 * (1 - .16 * Math.max(0, v * 6 - 5) ** 2 - .1 * Math.max(0, 1 - v * 7) ** 2); return [X * w, a[1] + dy * q - dz / l * lift, a[0] + dz * q + dy / l * lift] }

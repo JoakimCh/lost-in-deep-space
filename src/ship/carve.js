@@ -1,6 +1,6 @@
 // A carousel horse, carved: every part is a run of oval sections, so muscles, jaw and hocks are really in the wood. Front +x, about 1.6 m long.
 import { M, V, curve } from './geo.js'
-const { CERAMIC, TIMBER, STEEL, FABRIC } = M, NO = { rust: 0, grow: 0 }, C2 = { ...NO, ex: 4 }, TAU = Math.PI * 2
+const { CERAMIC, TIMBER, STEEL } = M, NO = { rust: 0, grow: 0 }, C2 = { ...NO, ex: 4 }, TAU = Math.PI * 2
 const mix = (R, v) => { const L = R.length - 1, t = v * L, k = Math.min(L - 1, Math.floor(t)), f = t - k, P = j => R[Math.max(0, Math.min(L, j))]; return R[0].map((_, j) => { const a = P(k - 1)[j], b = P(k)[j], c = P(k + 1)[j], d = P(k + 2)[j]; return .5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f) }) }
 // rows: [x, y, half height in the plane, half width, z]
 const skin = (R, u, v, off = 0) => { const p = mix(R, v), a = mix(R, Math.max(0, v - .01)), b = mix(R, Math.min(1, v + .01)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], c = Math.cos(u * TAU), s = Math.sin(u * TAU); return [p[0] + n[0] * c * (p[2] + off), p[1] + n[1] * c * (p[2] + off), (p[4] || 0) + s * (p[3] + off)] }

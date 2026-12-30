@@ -2,7 +2,7 @@
 import { M } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
-const { STEEL, CERAMIC, TIMBER, RUBBER } = M, TAU = Math.PI * 2, N = { rust: .1, grow: .05 }, W = { rust: 0, grow: .05 }, C = { rust: .05, grow: .05, ex: 4 }, BRASS = [2.1, 1.45, .6], INK = [.04, .035, .03], WOOD = [[.62, .36, .19], [.36, .19, .1], [.85, .56, .3], [.24, .14, .09]], FACE = [[1.3, 1.24, 1.08], [1.2, 1.2, 1.15], [1.15, 1.02, .76]], PAINT = [[.5, .1, .06], [.13, .32, .3], [.62, .5, .16], [.7, .68, .6], [.16, .24, .36]]
+const { STEEL, CERAMIC, TIMBER } = M, TAU = Math.PI * 2, N = { rust: .1, grow: .05 }, W = { rust: 0, grow: .05 }, C = { rust: .05, grow: .05, ex: 4 }, BRASS = [2.1, 1.45, .6], INK = [.04, .035, .03], WOOD = [[.62, .36, .19], [.36, .19, .1], [.85, .56, .3], [.24, .14, .09]], FACE = [[1.3, 1.24, 1.08], [1.2, 1.2, 1.15], [1.15, 1.02, .76]], PAINT = [[.5, .1, .06], [.13, .32, .3], [.62, .5, .16], [.7, .68, .6], [.16, .24, .36]]
 const bar = (g, x, y, z, a, r0, r1, w0, w1) => { const s = Math.sin(a), c = Math.cos(a), P = (r, w) => [x + s * r + c * w, y + c * r - s * w, z]; g.quad(P(r0, -w0), P(r0, w0), P(r1, w1), P(r1, -w1), [0, 0, 1]) } // a stroke from the middle outwards, clockwise from twelve
 export function dial(g, r, x, y, z, R, h, m, { face = r.pick(FACE), ink = INK } = {}) {
   g.set(CERAMIC, face, { rust: 0, grow: 0, ex: 2 }).cyl([x, y, z - .004], [x, y, z], R, R, 28); g.set(CERAMIC, ink, { rust: 0, grow: 0, ex: 2 }); const style = r.i(0, 2)

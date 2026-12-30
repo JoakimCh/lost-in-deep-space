@@ -7,7 +7,7 @@ import { chair } from './household.js'
 import { rabbit, picturebook } from './playroom.js'
 import { leg } from './turner.js'
 import { cushion } from './cushion.js'
-const { STEEL, TIMBER, CERAMIC, FABRIC, RUBBER, PAPER } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, WOOD = [[1.25, .92, .6], [.8, .52, .33], [1.0, .68, .42]], GAY = [[.75, .18, .12], [.2, .36, .5], [.85, .65, .2], [.3, .45, .25], [.8, .42, .18]], WOOL = [[.5, .16, .12], [.2, .3, .42], [.55, .42, .2], [.3, .38, .26]], WASH = [[1.45, 1.4, 1.25], [.85, 1.05, 1.2], [1.2, .8, .6], [1.1, 1.0, .7], [.7, .9, .72]]
+const { STEEL, TIMBER, CERAMIC, FABRIC } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, WOOD = [[1.25, .92, .6], [.8, .52, .33], [1.0, .68, .42]], GAY = [[.75, .18, .12], [.2, .36, .5], [.85, .65, .2], [.3, .45, .25], [.8, .42, .18]], WOOL = [[.5, .16, .12], [.2, .3, .42], [.55, .42, .2], [.3, .38, .26]], WASH = [[1.45, 1.4, 1.25], [.85, 1.05, 1.2], [1.2, .8, .6], [1.1, 1.0, .7], [.7, .9, .72]]
 const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }, both = (g, a, b, f) => { g.sheet(a, b, f); g.sheet(a, b, (u, v) => f(1 - u, v)) }
 
 function jigsaw(g, r) { // 11 by 8 pieces of 32 mm: sky, hill, house. The gaps are where the last seven go

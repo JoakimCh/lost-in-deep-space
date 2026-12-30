@@ -6,7 +6,7 @@ import { post } from './post.js'
 import { shoe } from './home.js'
 import { boot, bust, chairs, wheelchair } from './left.js'
 import { mattress, pillow, blanket } from './bedding.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, TIMBER, LEAF, PAPER, GLOW } = M, WOOD = [1.4, 1.15, .85], DARK = [.6, .6, .62], O = { rust: .25, grow: .3 }, NO = { rust: 0, grow: .2 }
+const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, TIMBER, LEAF, PAPER } = M, WOOD = [1.4, 1.15, .85], DARK = [.6, .6, .62], O = { rust: .25, grow: .3 }, NO = { rust: 0, grow: .2 }
 const CLOTH = [[.6, .28, .16], [.32, .4, .36], [.55, .45, .25], [.3, .34, .46], [.5, .22, .3]], GAY = [[.85, .2, .12], [1, .72, .15], [.2, .45, .6], [.3, .55, .3]]
 const wheel = (g, x, y, z, R, w = .025, n) => { g.set(RUBBER, [1.2, 1.2, 1.2], NO).cyl([x, y, z - w], [x, y, z + w], R, R, n || (g.low ? 12 : 18)); g.set(STEEL, [1.2, 1.2, 1.2], O).cyl([x, y, z - w - .002], [x, y, z + w + .002], R * .6, R * .6, 12) }
 const plant = (g, r, x, y, z, s) => { const t = [.42, .72, .28]; for (let i = 0; i < 9; i++) { const a = i * 2.4; g.set(LEAF, t.map(v => v * r.r(.75, 1.15)), { rust: 0 }).leaf([x, y, z], [Math.cos(a), r.r(1, 3.2), Math.sin(a) + .3], s * r.r(.7, 1.1), s * .3, .9, 4, .5) } }

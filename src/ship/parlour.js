@@ -5,7 +5,7 @@ import { M, curve } from './geo.js'
 import { cushion } from './cushion.js'
 import { PROPS, screen, clutter } from './props.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, DIRT, LEAF, GLOW, FLESH } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, WALNUT = [.62, .36, .2], BRASS = [2, 1.5, .62]
+const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, GLOW } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, WALNUT = [.62, .36, .2], BRASS = [2, 1.5, .62]
 
 const PIECES = {
   piano(c) { // an upright. It can be played, after a fashion

@@ -4,7 +4,7 @@ import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
-const { STEEL, CERAMIC, GLOW, LAMP, PAPER, RUBBER, SCREEN, TIMBER } = M, TAU = Math.PI * 2, C = { rust: .2, grow: .16, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .12, grow: .05 }, WHITE = [.86, .87, .84], RESIN = [.055, .06, .062], CHROME = [1.4, 1.4, 1.38], BRASS = [1.8, 1.25, .55]
+const { STEEL, CERAMIC, GLOW, LAMP, PAPER, SCREEN } = M, TAU = Math.PI * 2, C = { rust: .2, grow: .16, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .12, grow: .05 }, WHITE = [.86, .87, .84], RESIN = [.055, .06, .062], CHROME = [1.4, 1.4, 1.38], BRASS = [1.8, 1.25, .55]
 const LIQ = [[.05, .14, .1], [.16, .08, .02], [.03, .06, .17], [.14, .02, .04], [.13, .13, .03]], GLASS = [.055, .075, .075], G = { rust: 0, grow: 0 }
 const own = (c, n, fn) => { const { g } = c, was = [g.solid, g.rng], r = new Rng(hash(c.seed, 296, n, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))); g.solid = false; g.rng = r; fn(r); [g.solid, g.rng] = was }
 const at = (g, x, y, z, a, fn) => { g.push().move(x, y, z).rotY(a); fn(); g.pop() }

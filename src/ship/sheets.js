@@ -4,7 +4,7 @@ import { Geo, M } from './geo.js'
 import { Rng } from './core.js'
 import { SHEET } from './posters.js'
 // edge: how ragged. corner: how round. fold, scuff, fade, stain, brown: 0 to 1. tears: how many. curl: how far a loose corner has come off the wall, metres
-export const WEAR = {
+const WEAR = {
   kept: { edge: .0015, corner: .008, fold: 0, scuff: .08, fade: .03, stain: .05, brown: .08, tears: 0, curl: .006, n: 90 },
   worn: { edge: .005, corner: .026, fold: .55, scuff: .42, fade: .15, stain: .35, brown: .4, tears: 2, curl: .022, n: 200 },
   foul: { edge: .011, corner: .055, fold: .9, scuff: .85, fade: .28, stain: .95, brown: .9, tears: 5, curl: .045, n: 320 }

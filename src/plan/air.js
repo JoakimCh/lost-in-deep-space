@@ -1,7 +1,7 @@
 // The air tunnels one can get into. Large ones to walk in run along the hull, two or three decks of them above each other, joined by ladders and with
 // big fans across them. Small ones to crawl in lie between the decks, above the ceiling of the corridors, where many rooms share one duct.
 // Everything smaller is only a line in the plan (see `lines` in planner.js) and a pipe under the ceiling.
-export const CRAWL = 10 // so many rooms must hang on a duct before it is large enough to crawl in
+const CRAWL = 10 // so many rooms must hang on a duct before it is large enough to crawl in
 
 // Takes the outermost row of cells in a few districts. Returns [{ x0, x1, z, deck, decks, inward, parts, wells }]; parts are the rooms, stern to bow, for each deck
 export function tunnels({ districts, empty, get, add, floor, D, W, dice, FREE }) {

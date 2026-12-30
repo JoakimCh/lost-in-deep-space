@@ -5,7 +5,7 @@ import { volume } from './joiner.js'
 import { chair } from './household.js'
 import { leg } from './turner.js'
 import { TOOLS } from './lab.js'
-const { STEEL, CERAMIC, LAMP, FABRIC, PAPER, TIMBER } = M, W = { rust: 0, grow: .06 }, NO = { rust: 0, grow: 0 }, BRASS = [1.7, 1.2, .5], TAU = Math.PI * 2
+const { STEEL, CERAMIC, LAMP, FABRIC, PAPER, TIMBER } = M, W = { rust: 0, grow: .06 }, NO = { rust: 0, grow: 0 }, BRASS = [1.7, 1.2, .5]
 const COVERS = [[.3, .06, .05], [.07, .11, .2], [.07, .16, .1], [.42, .3, .1], [.2, .11, .06], [.24, .25, .25]]
 export function openbook(g, r, t = r.pick(COVERS)) { // lies open, its foot towards +z
   const y = u => .006 + .022 * Math.sin(Math.min(1, u * 1.25) * Math.PI * .5 + .35) * (1 - .25 * u), w = .155, h = .11; g.set(FABRIC, t, NO).slab(-w - .006, 0, -h - .005, w + .006, .005, h + .005, .001)

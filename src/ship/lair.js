@@ -1,7 +1,7 @@
 // Where a weaver lives (weaverAt() in plan.js): silk, and what it leaves behind. The nearer the lair, the more of it, so that somebody who looks at the floor knows in time.
 // room.web: 0-1, how near. room.lair: its own length of tunnel. The animal itself is game/weaver.js.
 import { M, curve } from './geo.js'
-const { STEEL, RUBBER, FUR, FLESH, CERAMIC, FABRIC, PAPER } = M, NO = { rust: 0, grow: 0 }, TAU = Math.PI * 2, SILK = [1.25, 1.25, 1.2], BONE = [.98, .92, .76]
+const { RUBBER, FUR, FLESH, CERAMIC, FABRIC, PAPER } = M, NO = { rust: 0, grow: 0 }, TAU = Math.PI * 2, SILK = [1.25, 1.25, 1.2], BONE = [.98, .92, .76]
 export const HOME = 7, HOLE = .62 // the funnel: metres along the lair, and the angle on the tube (0 is level with the axis, on the hull side)
 const thread = (g, P, q = .0028) => g.tube(P, q, 3)
 

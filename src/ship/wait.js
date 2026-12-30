@@ -4,7 +4,7 @@ import { Rng, hash } from './core.js'
 import { PROPS, cable } from './props.js'
 import { shell, suitcase } from './seats.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, TIMBER, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .22 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
+const { PANEL, STEEL, RUBBER, CERAMIC, LAMP, GLOW, TIMBER, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .22 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
 
 const CASES = [[.42, .24, .13], [.2, .28, .24], [.5, .42, .24], [.16, .18, .3], [.45, .14, .12]]
 

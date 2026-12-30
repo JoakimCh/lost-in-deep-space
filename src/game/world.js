@@ -9,7 +9,7 @@ import { holeSize, buildRoom } from '../ship/rooms.js'
 import { FAN } from '../ship/tunnels.js'
 import { doorGeo } from '../ship/doors.js'
 import { P as SHIP, plain, mend, relit, basinParts } from '../ship/sections.js'
-import { floodAt, levelAt } from '../ship/plan.js'
+import { levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 
 export function toGeometry(g) {

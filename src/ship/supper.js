@@ -4,7 +4,7 @@ import { Rng, hash } from './core.js'
 import { chair } from './household.js'
 import { leg } from './turner.js'
 import { spin } from './shared.js'
-const { STEEL, TIMBER, CERAMIC, FABRIC, RUBBER } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .12, grow: .1, ex: 4 }, S = { rust: .15, grow: .03 }
+const { STEEL, TIMBER, CERAMIC, FABRIC } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .12, grow: .1, ex: 4 }, S = { rust: .15, grow: .03 }
 const WOOD = [[1.25, .92, .6], [.8, .52, .33], [1.0, .68, .42]], CHECK = [[[.62, .13, .1], [.9, .86, .74]], [[.16, .32, .5], [.88, .88, .82]], [[.2, .42, .26], [.9, .87, .74]], [[.78, .52, .14], [.92, .88, .76]]], GLAZE = [[.75, .2, .13], [.16, .4, .52], [.85, .6, .14], [.25, .45, .22], [.9, .87, .78]], A = .78, B = .36, TOP = .768
 
 // Where there is room to walk all the way round it: [along, across], or null. C: the colliders, F: floor that must stay free

@@ -1,7 +1,7 @@
 // The shots. Each is worked out once, sample by sample, and then only played: harder than anything put together from parts while he shoots, and far less work on a phone.
 // Four things on top of each other: the crack (the air), the body (the gas), the thump in the chest, and what the place sends back at once. Pushed until they fold over. After that the
 // slide or the bolt, which is iron and quieter.
-export const VOICES = {
+const VOICES = {
   colt: { thump: [140, 46, .09, 1.05], crack: [.0035, .8], body: [3400, 240, .055, 1.7], tail: [620, .2, .3], drive: 3.4, iron: [[.034, 1450, .1], [.098, 2150, .13]], len: .95, loud: .84 }, // big and slow: a door slammed in a cellar
   beretta: { thump: [178, 55, .075, .8], crack: [.0028, 1.35], body: [5600, 420, .038, 1.6], tail: [980, .16, .25], drive: 3.2, iron: [[.026, 2300, .09], [.074, 3100, .12]], len: .8, loud: .94 }, // sharper, over sooner
   mac: { thump: [150, 62, .045, .75], crack: [.0022, .9], body: [3000, 600, .026, 1.8], tail: [760, .075, .22], drive: 4.4, iron: [[.018, 980, .2], [.04, 1500, .22]], len: .42, loud: .9 }, // a sewing machine full of gravel

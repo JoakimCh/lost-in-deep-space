@@ -2,7 +2,7 @@
 // (game/railarm.js). The ship's own tech, so white and orderly; the rust comes from the condition of the room. The plan puts one on every deck.
 import { M, curve } from './geo.js'
 import { PROPS } from './props.js'
-import { scrubber, gardener, collector, welder } from './bots.js'
+import { scrubber, gardener, collector } from './bots.js'
 import { text } from './signs.js'
 const { PANEL, STEEL, RUBBER, LAMP, GLOW, CERAMIC } = M, SHELL = [.92, .92, .89], S2 = { rust: .06, grow: .04, ex: 2 }, BLACK = [.035, .038, .042], O = { rust: .3, grow: .05 }
 const light = (g, on, col) => g.set(on ? LAMP : GLOW, on ? col : col.map(v => v * .06), { ex: on ? 1 : 0, rust: 0, grow: 0 })

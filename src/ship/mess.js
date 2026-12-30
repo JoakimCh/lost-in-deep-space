@@ -6,7 +6,7 @@ import { PROPS } from './props.js'
 import { MIDDLE } from './middle.js'
 import { drape } from './craft.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, DIRT, GLOW } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, TIN = [1.3, 1.3, 1.3], DARK = [.6, .6, .62], WOOD = [1.35, 1.02, .7], WHITE = [1, .98, .92]
+const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, TIMBER, DIRT, GLOW } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, TIN = [1.3, 1.3, 1.3], DARK = [.6, .6, .62], WOOD = [1.35, 1.02, .7], WHITE = [1, .98, .92]
 const GAY = [[.85, .2, .14], [.95, .7, .2], [.2, .45, .6], [.35, .55, .3], [.9, .5, .45], [.92, .88, .76]], NAMES = ['MIA', 'OLE', 'ANA', 'JON', 'IDA', 'TOM', 'EVA', 'PER', 'LIV', 'SAM', 'NOA', 'KIM', 'ADA', 'BEN']
 const plate = (g, x, y, z, R = .11, t = WHITE) => g.set(CERAMIC, t, { ...NO, ex: 2 }).lathe(x, y, z, [[0, .003], [R * .6, 0], [R, .016], [R * .97, .019], [R * .62, .006], [0, .006]], 18)
 const cup = (g, x, y, z, t) => g.set(CERAMIC, t, { ...NO, ex: 2 }).lathe(x, y, z, [[0, 0], [.03, 0], [.038, .085], [.034, .085], [.027, .008], [0, .008]], 12).tube(curve([[x + .036, y + .068, z], [x + .062, y + .055, z], [x + .056, y + .026, z], [x + .033, y + .022, z]], 6), .005, 5)

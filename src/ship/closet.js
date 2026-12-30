@@ -2,10 +2,9 @@
 // Also the better half of the washrooms. Wall pieces: origin at the wall, z out into the room.
 import { M, curve } from './geo.js'
 import { PROPS } from './props.js'
-import { hash } from './core.js'
 import { towel } from './bedding.js'
 import { CUPBOARD } from './cupboard.js'
-const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, LEAF, GLOW, DIRT } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, WOOD = [1.2, .9, .6], DARK = [.7, .7, .72], TIN = [1.2, 1.2, 1.2], COPPER = [1.9, .95, .5]
+const { PANEL, STEEL, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, DIRT } = M, NO = { rust: 0, grow: 0 }, O = { rust: .3, grow: .2 }, WOOD = [1.2, .9, .6], DARK = [.7, .7, .72], TIN = [1.2, 1.2, 1.2], COPPER = [1.9, .95, .5]
 const LINEN = [[1, .97, .88], [.8, .86, .86], [.92, .82, .62], [.62, .72, .68], [.85, .7, .66]]
 const rack = (g, ys, d = .45, a = 1.05) => { g.set(TIMBER, WOOD, O); for (const y of ys) { g.slab(-a, y, .03, a, y + .025, d, .004); g.hit(0, y, d / 2, a * 2, .05, d) } for (const x of [-a, a]) g.slab(x - .02, 0, .03, x + .02, ys.at(-1) + .35, d, .004) }
 

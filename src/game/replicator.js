@@ -7,7 +7,7 @@ import { Geo } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
 import { toGeometry } from './world.js'
 import { headPiece, HEAD, PLATE } from '../ship/replicator.js'
-export const MAKES = { can: 3, bottle: 2, battery: 4, fuse: 6, gasket: 6, filter: 6, coil: 6, meds: 9 }, ROUNDS = 6 // ship hours, 150 seconds each. He is shown minutes
+const MAKES = { can: 3, bottle: 2, battery: 4, fuse: 6, gasket: 6, filter: 6, coil: 6, meds: 9 }, ROUNDS = 6 // ship hours, 150 seconds each. He is shown minutes
 const COST = 2, NAMES = Object.keys(GUNS).filter(k => !GUNS[k].melee), time = h => h < .4 ? 'nearly done' : `${Math.round(h * 2.5)} minutes`
 const left = h => h < .4 ? time(h) : time(h) + ' left'
 export class Replicators {

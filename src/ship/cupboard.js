@@ -1,15 +1,13 @@
 // Three more things people kept behind small doors: a darkroom, the lost property, and the boxes for the day they arrive.
 // Each is called by SECRET in closet.js: origin at the wall, z out into the room, about 2.1 wide.
 import { M, curve, BLANK } from './geo.js'
-import { pipe, rose } from './props.js'
 import { shoe } from './home.js'
 import { suitcase } from './seats.js'
 import { rabbit } from './playroom.js'
-import { satchel } from './berth.js'
 import { carton } from './carton.js'
 import { spin } from './shared.js'
 import { text } from './signs.js'
-const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER, RUBBER, LAMP } = M, TAU = Math.PI * 2, WOOD = [1.15, .88, .6], CHROME = [1.45, 1.45, 1.42], N = { rust: 0, grow: .05 }, S = { rust: .3, grow: .05 }, L4 = { rust: .1, grow: .12, ex: 4 }, C2 = { rust: 0, grow: .03, ex: 2 }, SHEET = { rust: 0, grow: .03, ex: BLANK }
+const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER, LAMP } = M, TAU = Math.PI * 2, WOOD = [1.15, .88, .6], CHROME = [1.45, 1.45, 1.42], N = { rust: 0, grow: .05 }, S = { rust: .3, grow: .05 }, L4 = { rust: .1, grow: .12, ex: 4 }, C2 = { rust: 0, grow: .03, ex: 2 }, SHEET = { rust: 0, grow: .03, ex: BLANK }
 const turned = (g, n, P) => { for (let i = 0; i + 1 < P.length; i++) spin(g, n, [P[i], P[i + 1]]) }, soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, oval = (u, v, x, y, a, b) => 1 - soft(.8, 1.15, Math.hypot((u - x) / a, (v - y) / b)), mix = (a, b, t) => a + (b - a) * t
 // what is on the photographs: brightness by place, u to the right, v up
 const SEEN = [

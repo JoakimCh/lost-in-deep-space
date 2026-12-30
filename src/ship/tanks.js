@@ -3,7 +3,7 @@ import { made } from './made.js'
 import { M, V } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
-const { STEEL, CERAMIC, PAPER, RUBBER } = M, TAU = Math.PI * 2, PAINT = [[.36, .42, .27], [.72, .54, .13], [.62, .64, .6], [.28, .38, .44], [.5, .17, .11], [.2, .24, .24]], IN = [['WATER', [.1, .22, .2]], ['COOLANT', [.06, .24, .13]], ['BRINE', [.2, .2, .15]], ['OIL', [.16, .09, .03]], ['GREY WATER', [.12, .13, .1]], ['FEED', [.2, .15, .05]]]
+const { STEEL, CERAMIC } = M, TAU = Math.PI * 2, PAINT = [[.36, .42, .27], [.72, .54, .13], [.62, .64, .6], [.28, .38, .44], [.5, .17, .11], [.2, .24, .24]], IN = [['WATER', [.1, .22, .2]], ['COOLANT', [.06, .24, .13]], ['BRINE', [.2, .2, .15]], ['OIL', [.16, .09, .03]], ['GREY WATER', [.12, .13, .1]], ['FEED', [.2, .15, .05]]]
 export function tank(...a) { return made('iron', tank_, a) }
 function tank_(c, x, { pipe, valve, gauge, rose }) { // upright, its middle .65 from the wall
   const { g } = c, r = new Rng(hash(c.seed, 257, ...g.pt([x, 0, 0]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], R = r.r(.42, .53), y0 = .3, h = Math.min(c.H - .75, 2.35), Z = .65, t = r.pick(PAINT), [name, juice] = r.pick(IN), O = { rust: .55, grow: .16, ex: 4 }, S = { rust: .5, grow: .1 }, at = (a, y, q) => [x + Math.sin(a) * q, y, Z + Math.cos(a) * q]

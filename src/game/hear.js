@@ -13,9 +13,7 @@ const VOICE = {
   terminal: { every: 26, f: (A, p, v) => { A.tone(p, .1 * v, .1, 880, 880, 'square', .5, .004); A.tone(p, .1 * v, .14, 1175, 1175, 'square', .5, .004, .16) } },
   radio: { every: 7.5, f: (A, p, v) => { A.noise(p, .2 * v, 1.7, 2300, 1.2, 'bandpass', .3, .3, 1700); A.tone(p, .05 * v, .8, 700, 930, 'sine', .3, .2, .4) } },
   tram: { every: 11, f: (A, p, v) => { A.noise(p, .34 * v, 1.3, 2900, .6, 'bandpass', .7, .03, 900); setTimeout(() => A.tone(p, .16 * v, .3, 120, 84, 'triangle', .8), 1500) } },
-  lift: { every: 13, f: (A, p, v) => { A.noise(p, .3 * v, .07, 1500, 1.2); A.tone(p, .15 * v, 2.6, 58, 61, 'sawtooth', .7, .9) } },
-  pad: { every: 6.4, f: (A, p, v) => { A.tone(p, .14 * v, 4.4, 311, 330, 'sine', 1.4, 1.8); A.tone(p, .1 * v, 4.4, 466, 440, 'sine', 1.4, 2) } }
-}
+  lift: { every: 13, f: (A, p, v) => { A.noise(p, .3 * v, .07, 1500, 1.2); A.tone(p, .15 * v, 2.6, 58, 61, 'sawtooth', .7, .9) } }}
 const kind = u => u.t === 'machine' ? u.kind === 'water' ? 'pump' : u.kind : u.t === 'water' ? 'tap' : VOICE[u.t] ? u.t : null
 export class Ears {
   constructor(game) { this.g = game; this.t = 0; this.due = new Map(); this.list = [] }

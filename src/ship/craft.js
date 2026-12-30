@@ -7,7 +7,7 @@ import { horse, post } from './carve.js'
 import { turner } from './turner.js'
 import { folding, cart } from './folding.js'
 import { Rng, hash } from './core.js'
-const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, GLOW } = M, NO = { rust: 0, grow: 0 }, C2 = { rust: 0, grow: 0, ex: 4 }, O = { rust: .35, grow: .2 }, DARK = [.5, .5, .52], WOOD = [1.35, 1.05, .72], BRASS = [2.1, 1.55, .7]
+const { STEEL, FABRIC, LAMP, CERAMIC, TIMBER, GLOW } = M, NO = { rust: 0, grow: 0 }, C2 = { rust: 0, grow: 0, ex: 4 }, O = { rust: .35, grow: .2 }, DARK = [.5, .5, .52], WOOD = [1.35, 1.05, .72], BRASS = [2.1, 1.55, .7]
 const CLOTH = [[.95, .92, .84], [.62, .74, .8], [.85, .5, .36], [.4, .5, .42], [.92, .8, .5], [.72, .62, .72]]
 
 // ---- the glass: small pieces in rings, each coloured by asking a picture what is there. x, y from -1 to 1

@@ -2,7 +2,7 @@
 import { M } from './geo.js'
 import { hashf } from './core.js'
 import { pipe } from './props.js'
-const { STEEL, PANEL, RUBBER, CERAMIC } = M
+const { STEEL, PANEL, RUBBER } = M
 const DAMP = { utility: 2, shower: 2, washroom: 1.6, laundry: 2.4, hydro: 1.6, engine: 2, corridor: 1, shaftroom: 2.4, workshop: 1, storage: .7, closet: .7, mess: .7, server: .6 }
 // In the planned ship: where the plan has a leak. A few more in rooms that are damp anyhow and have water laid on
 export const burstIn = (room, cond, wet) => !wet && !room.start && !!room.leak || !wet && !room.start && !room.den && !room.nest && !room.main && !room.along?.air && hashf(room.seed, 240) < (room.power ? .4 : 1) * ({ green: .3, foul: .2, worn: .08 }[cond] || 0) * (DAMP[room.type] || 0)

@@ -4,7 +4,7 @@ import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { PROPS } from './props.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, PAPER, TIMBER } = M, SOFT = { rust: 0, grow: .35 }, NEAT = { rust: .15, grow: .15 }
+const { PANEL, STEEL, FABRIC, CERAMIC, LAMP, TIMBER } = M, SOFT = { rust: 0, grow: .35 }, NEAT = { rust: .15, grow: .15 }
 const PAD = [[.62, .2, .13], [.75, .52, .16], [.2, .4, .42], [.72, .66, .5], [.3, .42, .25]]
 // a stuffed panel, held down by buttons with folds running between them: w by h in the xy plane, d thick, its face towards +z. n: how many diamonds across
 const VINYL = { rust: .03, grow: .12, ex: 4 }

@@ -8,7 +8,7 @@ import { roomAt, doorsOf, layout } from '../ship/layout.js'
 import { KINDS, poseFor, walkerGeo } from '../ship/walker.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
-const NEVER = ['ladder', 'lift', 'tram', 'duct', 'fanroom', 'core', 'drift', 'pool'], THROUGH = ['open', 'door', 'gate'], fd = Math.floor, turned = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = L => L[Math.random() * L.length | 0]
+const NEVER = ['ladder', 'lift', 'tram', 'duct', 'fanroom', 'core', 'drift', 'pool'], THROUGH = ['open', 'door', 'gate'], turned = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = L => L[Math.random() * L.length | 0]
 const doorAt = k => { const ax = k.a[0] !== k.b[0]; return { ax: ax ? 0 : 2, p: [ax ? Math.max(k.a[0], k.b[0]) * CELL : (k.a[0] + .5) * CELL, k.a[1] * DECK, ax ? (k.a[2] + .5) * CELL : Math.max(k.a[2], k.b[2]) * CELL] } }
 export class Walkers {
   constructor(game) {

@@ -2,7 +2,7 @@
 import { M, curve } from './geo.js'
 import { body } from './shops.js'
 import { shell } from './seats.js'
-const { STEEL, RUBBER, FABRIC, CERAMIC, TIMBER } = M, CHROME = [1.5, 1.52, 1.5], DARK = [.6, .6, .62], O = { rust: .25, grow: .15 }, NO = { rust: 0, grow: .1 }, TAU = Math.PI * 2, bell = (x, w) => Math.exp(-((x / w) ** 2))
+const { STEEL, RUBBER, FABRIC } = M, CHROME = [1.5, 1.52, 1.5], DARK = [.6, .6, .62], O = { rust: .25, grow: .15 }, NO = { rust: 0, grow: .1 }, TAU = Math.PI * 2, bell = (x, w) => Math.exp(-((x / w) ** 2))
 export function boot(g, x, z, h, t, s = 1) { // a rubber boot, open at the top
   g.set(RUBBER, t.map(v => v * .5), NO); body(g, x, 0, z, [[0, .041, .113, .055], [.016, .043, .116, .055], [.017, .039, .11, .053]].map(q => q.map(v => v * s)), 16); g.set(RUBBER, t, NO)
   body(g, x, 0, z, [...[[.014, .039, .11, .053], [.045, .041, .103, .046], [.075, .04, .078, .022], [.1, .04, .058, .002], [.13, .04, .051, -.008]].map(q => q.map(v => v * s)).filter(q => q[0] < h - .03), [h - .025, .05 * s, .056 * s, -.012 * s], [h - .024, .054 * s, .06 * s, -.012 * s], [h, .054 * s, .06 * s, -.012 * s], [h - .004, .046 * s, .052 * s, -.012 * s], [h - .07, .043 * s, .049 * s, -.012 * s]], 16)

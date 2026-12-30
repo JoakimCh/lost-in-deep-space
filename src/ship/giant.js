@@ -6,10 +6,9 @@ import { boat } from './boat.js'
 import { castings, container, folds } from './box.js'
 import { Rng, hash } from './core.js'
 import { PROPS, pipe, cable } from './props.js'
-import { text } from './signs.js'
 import { borer, gears, press } from './forge.js'
 import { LEFT } from './street.js'
-const { DIRT, BARK, MOSS, WATER, LEAF, PANEL, STEEL, RUBBER, TREAD, GRATE, CERAMIC, LAMP, GLOW, FABRIC } = M, YEL = [1.25, .85, .2], DARK = [.3, .3, .3], O = { rust: .5, grow: .3 }, SHINE = { rust: .08, grow: .05 }
+const { DIRT, BARK, MOSS, WATER, LEAF, PANEL, STEEL, RUBBER, GRATE, CERAMIC, LAMP } = M, YEL = [1.25, .85, .2], DARK = [.3, .3, .3], O = { rust: .5, grow: .3 }, SHINE = { rust: .08, grow: .05 }
 const NAMES = ['PETREL', 'LANTERN', 'MARTLET', 'OSPREY', 'SANDPIPER', 'LITTLE AUK', 'WAGTAIL', 'STORMCOCK', 'FIELDFARE', 'NIGHTJAR']
 const PAINT = [[1.05, 1, .88], [.9, .42, .14], [.42, .58, .66], [.95, .78, .25], [.55, .6, .42], [.7, .2, .14]]
 

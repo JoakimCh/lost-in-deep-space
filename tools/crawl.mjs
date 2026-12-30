@@ -1,7 +1,7 @@
 // How much of the robots' passages in the walls a crouched person can get through: node tools/crawl.mjs [0-4: which fifth of the corridors] [low]
 // Tries a person of 27 cm radius, 1.03 m high, every 5 cm. What is shut should only be end walls and pressure doors; the list says which boxes are in the way.
 import { planShip } from '../src/plan/planner.js'
-import { usePlan, allRooms, P } from '../src/ship/sections.js'
+import { usePlan, allRooms } from '../src/ship/sections.js'
 import { buildRoom } from '../src/ship/rooms.js'
 import { serviceSide, hatchesOf } from '../src/ship/crawlway.js'
 usePlan(planShip()); let n = 0, open = 0, shutOff = 0, hs = 0, want = 0; const why = [], low = process.argv[3] === 'low'

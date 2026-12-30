@@ -2,7 +2,7 @@
 // save.goals[id] = 1 while it is open. save.done[id] = how many times it has been done. An aim with again comes back whenever it is needed.
 import { GUNS } from './arms.js'
 const low = (k, a) => s => s[k] < a, full = (k, a) => s => s[k] > a, ship = k => ({ when: s => s.ship[k] < 22, done: s => s.ship[k] > 34, again: 1 })
-export const GOALS = {
+const GOALS = {
   weapon: { say: 'Find something to defend yourself with', when: (s, g) => !s.asleep && g.wl > 3, done: s => Object.keys(s.mag || {}).some(k => GUNS[k]) },
   plan: { say: 'Find a section plan to copy', when: s => s.played > 200, done: s => Object.keys(s.plans || {}).length > 0 },
   drink: { say: 'Find something to drink', when: low('water', 62), done: full('water', 78), again: 1 },

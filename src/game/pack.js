@@ -1,6 +1,5 @@
 // What he carries. Everything weighs something: over EASY kilos he walks slower, over MAX nothing more goes in. One crowbar, one pistol and one bigger gun. What he puts down stays
 // where it is: save.lay = [{ i: its number, t: what, n: how many, w: where, y: which way it lies, r: the room, h: ship hour, m, f, c, b: rounds in a gun, its finish, cocked, with the drum }]
-import * as THREE from 'three/webgpu'
 import { ITEMS } from './ui.js'
 import { GUNS } from '../ship/guns.js'
 import { M } from '../ship/geo.js'

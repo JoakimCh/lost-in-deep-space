@@ -4,7 +4,7 @@ import { hash, Rng } from '../ship/core.js'
 import { M } from '../ship/geo.js'
 const DEV = ['ttyS0: serial, 9600 baud, nobody listening', 'fd0: drive empty', 'kbd0: 101 keys, 3 of them stuck', 'mouse0: not found (did a cat take it?)', 'snd0: one small loudspeaker', 'rtc0: clock is 41 years slow, corrected', 'lp0: out of paper', 'eth0: link up, 10 Mbit, ring main', 'cam0: looking at a wall', 'therm0: board at 14 degrees, warming']
 const JOBS = { ship: ['Life Support Monitor', 'Bulkhead Control'], own: ['Letters', 'Games'], med: ['Ward List', 'Suspension Monitor'], grow: ['Grow Bed Timers', 'Lamp Schedule'], dump: ['Memory Watch', 'Node Exchange'], trend: ['Trend Recorder', 'Pen Motors'], chart: ['Star Catalogue', 'Deck Plans'] }
-export function bootText(u, days) {
+function bootText(u, days) {
   const r = new Rng(hash(u.sid | 0, 311)), L = []; let t = 0; const k = (s, d = r.r(.002, .09)) => { t += d; L.push([`[${t.toFixed(6).padStart(12)}] ${s}`, d > .2 ? 14 : 2]) }, ok = (s, w = 5) => L.push([`[  OK  ] ${s}`, w]), mem = r.pick([16, 32, 64]) * 1024
   k('erebos 4.2.19-ring (built year 3, gcc on node 0001)', 0); k(`Command line: root=/dev/sda1 ro quiet=no node=${(u.sid % 65536).toString(16).padStart(4, '0')}`, 0); k('CPU0: 66.6 MHz, 1 core. That is enough.'); k(`Memory: ${mem - 1188}K/${mem}K available`); k('Calibrating delay loop... 33.28 BogoMIPS'); const D = DEV.slice(); for (let i = 0; i < 5; i++) k(D.splice(r.i(0, D.length - 1), 1)[0])
   k('sda: 540 MB, spinning up', .1); k('sda: ready. Bearings noisy', r.r(1.2, 2.1)); k('sda1: was not shut down properly, checking', .1); const n = r.i(900, 4200), bad = r.i(1, 9)

@@ -5,7 +5,7 @@ import { M } from '../ship/geo.js'
 import { scarMat, flyMat } from '../render/scar.js'
 import { touch } from './crawl.js'
 const IRON = 0, STONE = 1, WOOD = 2, SOFT = 3, SOIL = 4, WET = 5, GLASS = 6
-export const stuff = l => l <= M.GRATE || l === M.SIGN ? IRON : l === M.TILE || l === M.CERAMIC || l === M.EYE || l === M.WALLPAPER ? STONE : l === M.TIMBER || l === M.BARK ? WOOD : l === M.MOSS || l === M.DIRT || l === M.LEAF ? SOIL : l === M.WATER ? WET : l === M.LAMP || l === M.GLOW || l === M.SCREEN ? GLASS : SOFT
+const stuff = l => l <= M.GRATE || l === M.SIGN ? IRON : l === M.TILE || l === M.CERAMIC || l === M.EYE || l === M.WALLPAPER ? STONE : l === M.TIMBER || l === M.BARK ? WOOD : l === M.MOSS || l === M.DIRT || l === M.LEAF ? SOIL : l === M.WATER ? WET : l === M.LAMP || l === M.GLOW || l === M.SCREEN ? GLASS : SOFT
 const REAL = { iron: IRON, wood: WOOD, soft: SOFT, card: SOFT, china: STONE, plastic: STONE }, plain = h => h.of === 'card' || h.of === 'plastic' // their holes are small and clean, nothing bursts out round them
 const HOLE = [.04, .06, .055, .024, .06], BLOW = [.075, .075, .085, 0, .07], DUST = [[.42, .4, .38], [.8, .77, .7], [.62, .5, .36], [.5, .48, .45], [.3, .24, .16]], r = () => Math.random() * 2 - 1
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l) }, at = (p, v, t) => p.map((q, i) => q + v[i] * t)

@@ -8,7 +8,7 @@ import { inst, start } from './insects.js'
 import { hashf } from '../ship/core.js'
 import { TUBE } from '../ship/tunnels.js'
 import { HOME, HOLE } from '../ship/lair.js'
-const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (a, to) => to + wrap(a - to) // the turn of a that lies closest to `to`
+const PI = Math.PI, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (a, to) => to + wrap(a - to) // the turn of a that lies closest to `to`
 // ip: place, heading. ia.x step, ia.y 0-1 walking, 2-3 rearing up, below 0 curled up dead; ia.z size, ia.w angle round the tube. rig: swing, lift, step offset, how far out on a leg (front pair below 0)
 const POSE = pose(`fn posew(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; let rear = clamp(a.y - 2., 0., 1.); let walk = select(clamp(a.y, 0., 1.), 0., a.y > 1.5); let curl = clamp(-a.y, 0., 1.); let k = abs(r.w); if (isN < .5) { let c = sin(a.x + r.z); q.z += c * r.x * walk; q.y += max(0., cos(a.x + r.z)) * r.y * walk; if (r.w < 0.) { q.y += k * k * .62 * rear; q.z -= k * .1 * rear; } if (k < .01) { q.y += (p.z * .55 + .05) * rear; } q = mix(q, vec3f(p.x * (1. - .74 * k), p.y + .12 * sin(k * 3.) - .1 * k, p.z * (1. - .7 * k)), curl); q *= a.z; }
   let n = vec3f(0., -sin(a.w), -cos(a.w)); let e2 = vec3f(0., n.z, -n.y); let f = vec3f(cos(ip.w), 0., 0.) + e2 * sin(ip.w); let s = cross(n, f); var o = s * q.x + n * q.y + f * q.z; if (isN < .5) { let t = dot(o, e2); o += n * t * t / (3.2 * a.z) * smoothstep(.15, .7, 1. + sin(a.w)) * (1. - curl) + ip.xyz; } return o; }`)

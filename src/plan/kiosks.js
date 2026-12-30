@@ -1,9 +1,9 @@
 // Shops and kiosks. A large ship has some shops and a few kiosks, a small one a single shop and several kiosks (the owner, 30 December 2026).
 // Kiosks stand down the middle of the great halls, each in the place of a flower bed. Where those places are is worked out here for the plan and for the hall (src/ship/gallery.js) alike.
-export const TRADES = ['coffee', 'noodles', 'snacks', 'drinks', 'flowers', 'small repairs', 'magazines', 'fruit']
+const TRADES = ['coffee', 'noodles', 'snacks', 'drinks', 'flowers', 'small repairs', 'magazines', 'fruit']
 const SMALL = 400 // people aboard
 export const shopsFor = people => people < SMALL ? 1 : Math.min(8, Math.max(2, Math.round(people / 320)))
-export const kiosksFor = people => people < SMALL ? 3 : Math.min(6, Math.max(3, Math.round(people / 480)))
+const kiosksFor = people => people < SMALL ? 3 : Math.min(6, Math.max(3, Math.round(people / 480)))
 export function placesIn(length) { // metres from the end of a hall of that length to the middle of each place, and how far apart they are
   const n = Math.max(1, Math.round((length - 10) / 9)), step = (length - 8) / n; return { n, step, at: Array.from({ length: n }, (_, i) => 4 + step * (i + .5)) }
 }

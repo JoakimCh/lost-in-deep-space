@@ -4,7 +4,7 @@
 import { M } from '../ship/geo.js'
 import { hashf } from '../ship/core.js'
 const POWER = { mp7: 1.5, colt: 1.05, beretta: .9, mac: .55 }, IRON = 0, STONE = 1, WOOD = 2, SOFT = 3, SOIL = 4, NO = 9
-const at = (p, v, t) => p.map((q, i) => q + v[i] * t), pick = a => a[Math.random() * a.length | 0], r = () => Math.random() * 2 - 1
+const at = (p, v, t) => p.map((q, i) => q + v[i] * t), r = () => Math.random() * 2 - 1
 const g0 = (ix, a, b) => { ix.array.fill(0, a, b); ix.needsUpdate = true }
 const STEEL = { mp7: .62, colt: .52, beretta: .46, mac: .32 } // how often a square hit goes into a gas bottle
 export const enters = (gun, c) => c > .71 && Math.random() < (STEEL[gun] || 0) // c: 1 is square on. Never when it lands at more than 45 degrees. Bottles and pipes alike

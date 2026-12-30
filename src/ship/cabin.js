@@ -54,7 +54,6 @@ const HOBBY = [
     const p = [.35, 1.12, .8]; g.set(TIMBER, WOODS[0], O); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; g.cyl([p[0], 1.05, p[2]], [p[0] + Math.cos(a) * .34, 0, p[2] + Math.sin(a) * .34], .014, .012, 7) } g.set(STEEL, BRASS, O).cyl([p[0], 1.02, p[2]], [p[0], 1.12, p[2]], .03, .03, 12); g.cyl([p[0] - .22, 1.32, .5], [p[0] + .16, 1.05, .97], .035, .035, 18).cyl([p[0] - .27, 1.355, .44], [p[0] - .19, 1.3, .54], .043, .043, 18).cyl([p[0] + .16, 1.05, .97], [p[0] + .23, 1, 1.055], .022, .022, 14).cyl([p[0] + .23, 1, 1.055], [p[0] + .25, .985, 1.08], .028, .028, 14); g.solid = true; g.hit(0, 1.6, .03, 2.3, 1.3, .06); g.hit(p[0], .6, p[2], .5, 1.2, .5); c.lamp([0, 1.6, .7], [.28, .36, .5], 1, 3.6); return [-.3, 1.6, .05]
   }
 ]
-export const HOBBIES = HOBBY.map(f => f.name)
 
 // A drawer in the front of something solid: its box is inside the wood until it is pulled out. x middle, y underside, z the front
 const pull = (c, x, y, z, w, h, d, wood) => {

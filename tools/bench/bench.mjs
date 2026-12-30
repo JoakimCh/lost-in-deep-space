@@ -6,7 +6,7 @@
 // Everything lands in .bench, which git ignores. The browser profile there is kept; only its old tabs are thrown away. A ref must know G.find (build 88 or later).
 import { route } from './route.mjs'
 import { readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
-import { ROOT, B, arg, wait, sh, site, open } from './browser.mjs'
+import { ROOT, B, arg, sh, site, open } from './browser.mjs'
 const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), secs = +arg('walk', 10), vs = arg('vs'), page = arg('page', '')
 
 const runs = [{ name: 'now', dir: B + 'now' }]; sh(`npx vite build --logLevel error --outDir ${B}now --emptyOutDir`)

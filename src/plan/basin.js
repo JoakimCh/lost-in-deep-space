@@ -2,7 +2,7 @@
 // So the compartment is made tight: no way leads out of it on its own deck except through those bulkheads, he comes down into it by a ladder, and the bilge pump stands dry on the deck above.
 import { ROOMS } from './aboard.js'
 const KEEP = new Set(['suspension', 'switchgear', 'station', 'bridge']) // what must not lie under water; nor may anything that feeds the ship
-export const DEPTHS = [.55, .95, .95, 2.3, 2.3] // metres. The deepest is over his head and nearly up to the tops of the doors
+const DEPTHS = [.55, .95, .95, 2.3, 2.3] // metres. The deepest is over his head and nearly up to the tops of the doors
 
 export const drowned = (P, r) => !!P.basin && r.deck === P.basin.deck && r.x >= P.basin.x // does this room of the plan lie under water
 

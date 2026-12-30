@@ -1,6 +1,6 @@
 // Bakes every material on the GPU at startup: no image files at all. 15 tileable layers x (albedo+height, normal+rough+metal).
 import { computePass } from './gpu.js'
-export const LAYERS = 15
+const LAYERS = 15
 const NOISE = /* wgsl */`
 fn h2(p: vec2f) -> vec2f { var q = fract(vec3f(p.xyx) * vec3f(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 fn h1(p: vec2f) -> f32 { return h2(p).x; }

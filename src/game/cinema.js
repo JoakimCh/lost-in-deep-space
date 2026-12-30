@@ -71,7 +71,7 @@ fn beam(uv: vec2f, k: vec4f, wp: vec3f) -> vec4f { // uv.x: from the lens to the
 }`
 
 // [title, shots [scene, version], cards, colour of the light, root note, scale, what he thinks at the end]
-export const FILMS = [
+const FILMS = [
   ['LANDFALL', [[4, 0], [0, 0], [3, 1]], ['They had been told\nabout the wind.', 'Nobody had been told\nhow loud it is.'], [1, .86, .62], 57, [0, 3, 7, 10, 12], 'You had forgotten that a horizon is not a wall.'],
   ['THE TIDE', [[0, 1], [0, 2], [0, 3]], ['She said she would only\nbe a minute.', 'The sea is never late.'], [.66, .82, 1], 52, [0, 3, 5, 7, 10], 'The chair was there, and then it was not. You did not see it go. You were watching.'],
   ['TWO MOONS', [[1, 0], [1, 1], [1, 2]], ['One light, seen from\nvery far away.', 'It was enough\nto walk by.'], [.78, .86, 1], 55, [0, 4, 7, 9, 12], 'Somebody left a lamp on. In the film, that is. You think it was only in the film.'],

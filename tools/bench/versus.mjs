@@ -2,8 +2,8 @@
 //   node tools/bench/versus.mjs --dir ../procedural-webgpu-voxel-engine [--tier medium] [--rounds 2]
 // In rooms of the same kind he stands in the middle and turns round once, 40 pictures. Flashlight off. Each at its own sharpness for that preset: the size of the large pass in the list below says which, and `ms for a million points` takes the difference away. By turns: ours, theirs,
 // theirs, ours, so a chip that warms up treats them alike. The rooms are not the same rooms, so this tells which way of drawing is dearer, not which picture is better: look at .bench/versus.jpg too.
-import { writeFileSync, readFileSync } from 'node:fs'
-import { ROOT, B, arg, sh, site, open } from './browser.mjs'
+import { writeFileSync } from 'node:fs'
+import { B, arg, sh, site, open } from './browser.mjs'
 const dir = arg('dir'), tier = arg('tier', 'medium'), rounds = +arg('rounds', 2), out = { ours: {}, theirs: {} }
 const KINDS = { corridor: [['corridor'], ['corridor']], cabin: [['quarters'], ['cabin', 'family', 'crew', 'quarters']], lab: [['lab'], ['lab']], library: [['library'], ['library']], garden: [['garden'], ['garden']], 'great hall': [['atrium'], ['atrium']], server: [['server'], ['server']], medbay: [['medbay'], ['medbay', 'ward', 'sickbay']] }
 if (!dir) { console.log('--dir: where is the other project?'); process.exit(1) }

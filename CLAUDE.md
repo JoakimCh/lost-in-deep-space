@@ -84,8 +84,6 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - The colour of a section shows on some things, such as ribs and door frames, always worn.
 - **The ship matches the blueprint.** Where the blueprint is flawed, the blueprint is mended (`src/plan/`), not the ship. No door leads to anything that does not exist, locked or not, and no grille is without a duct.
 
-## Not settled yet
-- `/v2renderer/` is parked. It may break; never test it or hold back for it.
 
 # How the work is done
 

@@ -15,7 +15,7 @@ export const TAPES = [
 ]
 const BARS = 48
 // The whole piece as a list of [beat, voice, midi, beats long, loudness].
-export function compose(i) {
+function compose(i) {
   const T = TAPES[i], r = new Rng(hash(i, 733)), S = MODE[T.mode], at = (d, o = 0) => T.key + 12 * (Math.floor(d / 7) + o) + S[((d % 7) + 7) % 7], out = []
   const motif = Array.from({ length: 2 }, () => { const m = []; let b = 0; while (b < T.bar) { const l = r.pick([.5, 1, 1, 1.5, 2]); m.push([b, Math.min(l, T.bar - b), r.chance(T.rest), r.i(-2, 2)]); b += l } return m }); let d = r.pick([7, 9, 11])
   for (let q = 0; q < BARS; q++) {

@@ -3,7 +3,7 @@
 import { M } from './geo.js'
 import { Rng, hash, CELL } from './core.js'
 import { P } from './sections.js'
-const { STEEL, CERAMIC, RUBBER, DIRT, PAPER } = M, NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+const { STEEL, CERAMIC, DIRT } = M, NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
 export const LOFT = { wide: .4, floor: 3.4, roof: 4.46, hole: .34 } // half its width, the heights above the deck, half a grating
 const cell = (r, i, j) => r.cx + i + P.L * (r.cz + j + P.W * r.cy)
 // The gratings over this piece of corridor: [{ x, z, name, dir }], dir: along the duct, away from the middle of the cell. Between two beams, clear of lamps and signs

@@ -5,7 +5,7 @@ import { M, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { pipe, gauge } from './props.js'
 import { text } from './signs.js'
-const { STEEL, CERAMIC, RUBBER, GRATE, GLOW } = M, TAU = Math.PI * 2, P4 = { rust: .5, grow: .16, ex: 4 }, OIL = { rust: .3, grow: .06 }, BARE = { rust: .1, grow: .03 }, IRON = [.62, .6, .57], BRIGHT = [1.25, 1.25, 1.22], YEL = [1, .68, .12], INK = [.09, .09, .085], WORN = [.5, .5, .48], C = Math.cos, N = Math.sin
+const { STEEL, CERAMIC, RUBBER } = M, TAU = Math.PI * 2, P4 = { rust: .5, grow: .16, ex: 4 }, OIL = { rust: .3, grow: .06 }, BARE = { rust: .1, grow: .03 }, IRON = [.62, .6, .57], BRIGHT = [1.25, 1.25, 1.22], YEL = [1, .68, .12], INK = [.09, .09, .085], WORN = [.5, .5, .48], C = Math.cos, N = Math.sin
 export const alone = (c, n, fn) => { const { g } = c, was = [g.solid, g.rng], r = new Rng(hash(c.seed, 299, n)); g.solid = false; g.rng = r; fn(r); [g.solid, g.rng] = was }
 const nut = (g, x, y, z, R, h) => g.cyl([x, y, z], [x, y + h, z], R, R, 6).cyl([x, y + h, z], [x, y + h + .02, z], R * .82, R * .8, 12)
 const stripes = (g, x0, x1, y0, y1, z) => { const w = .22, s = y1 - y0; for (let x = x0, i = 0; x < x1 - .01; x += w, i++) { const e = Math.min(x1, x + w), t = v => Math.min(x1, v + s * .8); g.set(CERAMIC, i & 1 ? INK : YEL, P4).quad([t(e), y1, z], [e, y0, z], [x, y0, z], [t(x), y1, z].map((v, k) => v), [0, 0, -1]) } }

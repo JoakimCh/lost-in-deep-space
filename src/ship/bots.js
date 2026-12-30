@@ -3,7 +3,7 @@
 import { M, curve } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
-const { PANEL, STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC, LEAF, DIRT } = M, TAU = Math.PI * 2, O = { rust: .04, grow: .02 }, SHELL = [.93, .93, .9], S2 = { ...O, ex: 2 }, GREY = [.62, .64, .66]
+const { STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC } = M, O = { rust: .04, grow: .02 }, SHELL = [.93, .93, .9], S2 = { ...O, ex: 2 }, GREY = [.62, .64, .66]
 
 export function scrubber(g, on = 1) { // low and round: brushes under a dark skirt, a white shell, and a sensor that sees all the way round
   const BLACK = [.035, .038, .042], LIT = { ex: on }, L = on ? LAMP : RUBBER, green = on ? [.4, 1, .6] : [.12, .13, .13]

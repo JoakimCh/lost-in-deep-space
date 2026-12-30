@@ -6,7 +6,7 @@ import { kiosk } from './kiosk.js'
 import { DECK, Rng, hash } from './core.js'
 import { M } from './geo.js'
 import { elder, grass } from './giant.js'
-const { PANEL, STEEL, GRATE, LAMP, TIMBER, DIRT, CERAMIC, RUBBER, TREAD } = M, YEL = [1.2, .85, .2], IRON = [1.1, 1.08, 1.02], DARK = [.5, .5, .52], O = { rust: .5, grow: .25 }
+const { PANEL, STEEL, GRATE, LAMP, DIRT, CERAMIC, TREAD } = M, YEL = [1.2, .85, .2], IRON = [1.1, 1.08, 1.02], DARK = [.5, .5, .52], O = { rust: .5, grow: .25 }
 
 // A railing from a to b (floor at y): two tubes on posts, a toe board, and something that holds him
 export function railing(g, a, b, y) {

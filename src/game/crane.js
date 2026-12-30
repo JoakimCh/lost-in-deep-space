@@ -16,7 +16,7 @@ const LOADS = {
   school: { loot: ['battery', 'filter', 'coil'], say: 'Small chairs, stacked. A globe of a place with no names on it yet.' },
   parts: { loot: ['fuse', 'coil', 'gasket', 'filter', 'fuse'], say: 'Spares, greased and wrapped, each with a card tied on. Whoever packed this expected to be needed.' }
 }
-export const loadOf = seed => Object.keys(LOADS)[hash(seed, 121) % 5]
+const loadOf = seed => Object.keys(LOADS)[hash(seed, 121) % 5]
 const make = f => { const g = new Geo(new Rng(7)); g.solid = false; g.dirt = 20; f(g); return toGeometry(g.finish()) }
 function shell(g, t, code) { // the steel box, open in the middle of one long side
   g.set(PANEL, t, O).slab(-L, 0, -B, L, .06, B, .02).slab(-L, 0, B - .06, L, H, B, .02).slab(-L, 0, -B, -L + .06, H, B, .02).slab(L - .06, 0, -B, L, H, B, .02).slab(-L, H - .06, -B, L, H, B, .02).slab(-L, 0, -B, -GAP, H, -B + .06, .02).slab(GAP, 0, -B, L, H, -B + .06, .02).slab(-GAP, H - .22, -B, GAP, H, -B + .06, .01)

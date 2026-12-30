@@ -4,7 +4,7 @@ import { M, plank } from './geo.js'
 import { Rng, hash } from './core.js'
 import { text } from './signs.js'
 import { cushion } from './cushion.js'
-const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, TIMBER, GLOW, PAPER } = M, NO = { rust: 0, grow: .06 }, O = { rust: .35, grow: .08 }, SWEEP = 1.32
+const { PANEL, STEEL, FABRIC, CERAMIC, TIMBER, PAPER } = M, NO = { rust: 0, grow: .06 }, O = { rust: .35, grow: .08 }, SWEEP = 1.32
 export const needle = deck => (1 - 2 * deck / 59) * SWEEP // what the hand is turned by
 export function cab({ c, g, W, D, H, T, inWall, seed, accent }) {
   const was = [g.rng, g.solid], r = g.rng = new Rng(hash(seed, 255)); g.solid = false

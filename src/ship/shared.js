@@ -3,7 +3,7 @@ import { M, BLANK, curve } from './geo.js'
 import { PROPS, towel } from './props.js'
 import { alone } from './modern.js'
 import { text } from './signs.js'
-const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER } = M, TAU = Math.PI * 2, WOOD = [1.2, .9, .58], N = { rust: 0, grow: .08 }, S = { rust: .2, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .12, grow: .12, ex: 4 }, BRASS = [1.5, 1.12, .6], CREAM = [.95, .92, .82], GLAZE = [[.75, .2, .13], [.16, .4, .52], [.85, .6, .14], [.25, .45, .22], [.9, .87, .78], [.32, .3, .3], [.72, .45, .3], [.5, .62, .66]]
+const { STEEL, TIMBER, CERAMIC, PAPER } = M, TAU = Math.PI * 2, WOOD = [1.2, .9, .58], N = { rust: 0, grow: .08 }, S = { rust: .2, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .12, grow: .12, ex: 4 }, BRASS = [1.5, 1.12, .6], CREAM = [.95, .92, .82], GLAZE = [[.75, .2, .13], [.16, .4, .52], [.85, .6, .14], [.25, .45, .22], [.9, .87, .78], [.32, .3, .3], [.72, .45, .3], [.5, .62, .66]]
 const NAMES = ['ANNA', 'IVO', 'MILA', 'TOMAS', 'JUN', 'ELSE', 'OSKAR', 'NADIA', 'PIA', 'LEV', 'RUTH', 'SAMI', 'BO', 'INGA', 'KARL', 'YUN'], JOBS = ['COOK', 'WASH', 'DRY', 'SWEEP'], NOTE = [['WHO HAS', 'MY SPOON?'], ['THE PAN IS', 'NOT A LID'], ['LESS SALT', 'PLEASE'], ['HAPPY 70TH', 'RUTH!'], ['CAKE UNTIL', 'IT IS GONE'], ['RINSE', 'THEN LEAVE']]
 export const spin = (g, n, [[q0, y0], [q1, y1]]) => g.sheet(n, 1, (u, v) => { const q = q0 + (q1 - q0) * v, a = u * TAU; return [Math.sin(a) * q, y0 + (y1 - y0) * v, Math.cos(a) * q] }) // one band of a lathe, round on a phone too
 function mug(g, r, x, y, z, t) { // hung up by its handle, open to the room; (x, y) is the hook

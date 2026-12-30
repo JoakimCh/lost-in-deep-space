@@ -1,7 +1,6 @@
 // Crawlways: the robots' own way through the ship, in one thick wall of each corridor, low enough that only they and a crouched person fit.
 // Only the main corridors have them; in a side corridor (`lane`) robots drive on the floor. A corridor is one cell, 4 m, wide. A crawlway on both sides would leave 1.5 m to walk in, so it is on one side, the one with the fewest rooms
 // behind it. Where a doorway or a crossing is in the way, a robot comes out, crosses the open floor and goes in again on the other side.
-import { sideOf } from './planner.js'
 import { drowned } from './basin.js'
 const WORK = new Set(['life', 'garden', 'mess', 'kitchen', 'galley', 'laundry', 'station', 'atrium', 'lounge', 'library', 'ward', 'medbay']), PRIVATE = new Set(['suspension', 'wc', 'washroom', 'bath', 'shower', 'closet', 'cold', 'freezer', 'server', 'armory', 'brig', 'hearth']) // where they have something to do, and where they do not go
 
