@@ -63,6 +63,10 @@ export class Geo {
   place(c) { this.kr = c.rust; this.kg = c.grow; this.dirt = Math.round(Math.min(127, c.grime * 64)) * (c.flesh ? -1 : 1); return this }
   push() { this.stack.push(this.m.slice()); return this }
   pop() { this.m = this.stack.pop(); return this }
+  at(x, y, z, turn, f = turn) { this.push().move(x, y, z); if (f !== turn) this.rotY(turn); f(this); return this.pop() } // draws f there, turned, and comes back by itself
+  both(f) { f(-1); f(1); return this } // left and right, or front and back
+  times(n, f) { for (let i = 0; i < n; i++) f(i); return this }
+  loose(r, f) { const was = [this.solid, this.rng]; this.solid = false; this.rng = r; f(this, r); [this.solid, this.rng] = was; return this } // with dice of its own, and nothing to bump into
   move(x, y, z) { const m = this.m; for (let i = 0; i < 3; i++) m[9 + i] += m[i] * x + m[3 + i] * y + m[6 + i] * z; return this }
   basis(X, Y, Z) {
     const m = this.m, f = v => [0, 1, 2].map(i => m[i] * v[0] + m[3 + i] * v[1] + m[6 + i] * v[2])

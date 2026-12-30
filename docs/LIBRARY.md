@@ -1,0 +1,78 @@
+# A library of our own
+
+A proposal, 30 December 2026. Nothing of it is decided. The work happens on the branch `own-library`, in the folder `lost-in-deep-space-library` beside the game.
+
+## What our code is made of
+
+3.3 million letters. Measured, not guessed:
+
+| | letters | |
+|---|---|---|
+| What people read (news, notes, thoughts) and other long texts | 400 000 | content |
+| Comments | 268 000 | they explain why, keep |
+| Numbers (sizes, places, colours) | 389 000 | this *is* the furniture |
+| Rooms and furniture, `src/ship/`, all of it | 1 671 000 | half of the code |
+| The game, `src/game/`, all of it | 1 221 000 | |
+
+The rows overlap. The code is large because the ship is full of different things, not mainly because it repeats itself.
+
+## What can be saved
+
+| Helper | Saves |
+|---|---|
+| `sin`, `max`, `hypot` without `Math.` in front | 25 000 |
+| `times(n, i => ...)` for counting loops | 15 000 |
+| One shared list of finishes (167 different ones now, under 52 names) | 10 000 |
+| `both(s => ...)` for left and right | 5 000 |
+| `at(x, y, z, turn, () => ...)` for go there, draw, come back | 5 000 |
+| Greys and shades by name | 5 000 |
+| **Together** | **65 000, or 2%** |
+
+Tried on a whole file: `lockers.js` came out 3% shorter, and the 342 rooms compared were built exactly as before.
+
+Larger blocks do more, but in fewer places. `update` in `replicator.js` went from 1573 letters to 848 on paper (written, not run). Finding, placing and making meshes is about 35 000 letters in all of `src/game/`.
+
+**A fair guess for everything together is 3 to 5%.** A library will not make this code small. It can make it clear, safe and quick to add to, and that is the reason to do it.
+
+## What really makes it hard to read
+
+Lines are far too full: 72% of all letters stand in lines of more than 200 (the owner's other project: 57%). And a few functions do too much: `raise` in `rooms.js` is some 500 lines long. That is cured by breaking lines and splitting functions. It gives more lines, not fewer letters.
+
+## What the library does
+
+Six small files in `src/lib/`, each with one job. Nothing goes in that is not used in at least three places.
+
+| File | What it does | Instead of |
+|---|---|---|
+| `maths.js` | sin, max, clamp, ease, follow (come nearer smoothly), wrap an angle, vectors, turns, pick by chance | the same few lines written anew: smooth steps in 7 places, picking in 10, 82 kinds of "follow smoothly", 111 flat distances |
+| `shape.js` | `Geo` as it is, with `at`, `both`, `times`, `loose` (own dice, nothing to bump into) and the named finishes | 831 pairs of push and pop, 790 times solid off and on, a dozen copies of `own` and `quiet` |
+| `draw.js` | meshes, groups, many of one kind, materials, passes, all straight on WebGPU. A thing is given its place in the ship; the library takes the camera off | Three.js, our six changes to its insides, 38 places that subtract the camera by hand |
+| `play.js` | the nearest thing of a kind, what comes and goes with a room and cleans up after itself, small props | 60 times in and out of the scene, 23 hooks on rooms |
+| `page.js` | a button, a row, a paragraph, a bar | 46 buttons and 26 paragraphs built by hand |
+| `parts.js` | a cup, a bottle, a book, legs, a frame, a knob, a wheel | cups drawn in 6 files, books in 7, pots in 7, wheels in 6 |
+
+The five gains that count more than size:
+
+1. **Mistakes that cannot be made.** `at` always comes back, `loose` always gives the dice back, a prop always leaves the scene with its room. Forgotten dice have cost us the most time of all.
+2. **The camera is taken off in one place.**
+3. **Shaders can share their text**, which may make the old tablet start sooner. To be measured first.
+4. **Finishes have names.** "Worn steel" is the same worn steel everywhere, and can be mended everywhere at once.
+5. **One better cup makes every cup better.**
+
+## What it must not do
+
+- Become a framework. If a helper needs explaining, the plain code was better.
+- Change how anything looks without the owner seeing it. `parts.js` does change things (one kind of cup instead of six), so it comes last, with pictures, BEFORE and AFTER.
+- Level out variety. Shared parts take size, colour, wear and shape, or the ship gets duller.
+
+## In which order
+
+Every step is merged into the game as soon as it is proven. A copy that lives long drifts away from the game.
+
+| Step | Proof |
+|---|---|
+| 1. `maths.js` and `shape.js`, file by file, breaking the lines on the way | the fingerprint of every room is the same |
+| 2. `play.js` and `page.js` | the page check, and the same pictures |
+| 3. Measure whether shared shader text makes the tablet start sooner | seconds, by turns |
+| 4. `draw.js`, and Three.js goes | `npm run bench` finds the same pictures, no slower |
+| 5. `parts.js` | the owner looks |
