@@ -2,7 +2,7 @@
 // no map, no save, and nothing dangerous wakes. When the player starts, he is back where he was. The idea is from the voxel engine (tour in its js/game.js).
 import { CELL, secX, secZ } from '../ship/core.js'
 import { doorsOf, roomAt } from '../ship/layout.js'
-import { wetRoom, nestAt } from '../ship/plan.js'
+import { wetRoom } from '../ship/plan.js'
 const SIGHTS = { aquarium: 9, garden: 8, arbor: 8, atrium: 9, observation: 7, reactor: 7, cryo: 6, machinehall: 6, planetarium: 6, pool: 6, hydro: 5, library: 5, lounge: 4, cinema: 4, mess: 4, diner: 5, mall: 5, dock: 6, cargobay: 4, works: 6, datahall: 5, chapel: 4, station: 4, overlook: 6, hearth: 5, bridge: 3, galley: 3, medbay: 3, lab: 3, gym: 2, school: 3, quarters: 2, control: 4, music: 3 }
 const OPEN = new Set(['open', 'open1', 'door', 'gate']), SKIP = new Set(['ladder', 'lift', 'stairs', 'duct', 'fanroom', 'drift', 'tram', 'freezer', 'suitroom', 'pods']), FAR = 9, S = .2, RAD = .33 // FAR: no more rooms than this from where he sleeps, so that the bay is soon there again
 const turn = (a, b) => { const d = (b - a + Math.PI) % (Math.PI * 2); return (d < 0 ? d + Math.PI * 2 : d) - Math.PI }
@@ -17,7 +17,7 @@ export class Tour {
     const g = this.g, P = g.pl, h = this.home; if (!this.on) return true; this.on = false; g.save.doors = h.doors; for (const o of g.w.doors.values()) if (o.leaf && o.kind !== 'fan') o.target = h.doors[o.key] ?? (this.opened?.has(o.key) ? 0 : o.target)
     this.opened = null; P.p = [...h.p]; P.v = [0, 0, 0]; P.yaw = h.yaw; P.pitch = h.pitch; P.h = 1.68; P.crouch = false; g.lampOn = h.lamp; g.inId = h.inId; g.w.cur = h.room; return g.w.rooms.has(h.room.id)
   }
-  fit(r) { return r && !SKIP.has(r.type) && !r.nest && !r.lair && !r.den && !r.sealed && !wetRoom(r) && !nestAt(secX(r.cx), r.cy, secZ(r.cz)) }
+  fit(r) { return r && !SKIP.has(r.type) && !r.nest && !r.lair && !r.den && !r.sealed && !wetRoom(r) && !r.infest }
   next(r) { // [the room behind a door, the door] for every door one can simply walk through
     return doorsOf(r).filter(d => OPEN.has(d.kind) && !d.lock && !d.dead && !d.tram && d.a[1] === d.b[1] && d.a[1] === r.cy).map(d => { const p = roomAt(...d.a), q = roomAt(...d.b); return [p?.id === r.id ? q : p, d] }).filter(([q]) => q && q.id !== r.id && this.fit(q))
   }

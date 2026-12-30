@@ -33,7 +33,6 @@ export const COND = {
   foul: { rust: 1.1, grow: 1, grime: 1.7, wet: 1.3, flesh: 1, plants: .9, lit: .34, broken: 1.5, debris: 1.6 }
 }
 export const sectorCondition = (sx, sy, sz) => sectionAt(sx, sy, sz)?.cond || 'worn'
-export const nestAt = (sx, sy, sz) => sectionAt(sx, sy, sz)?.nest !== undefined // what they leave behind spills into the rooms around
 // The water below: the bow end of the lowest deck, behind watertight doors (src/plan/basin.js).
 export const COAMING = .34
 export const floodAt = (sx, sy, sz) => basinAt(sx, sy)

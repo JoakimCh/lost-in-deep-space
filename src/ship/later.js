@@ -2,6 +2,7 @@
 // a room still behind them, and here and there lies a room that is on no list. Called once by usePlan() (sections.js), on the page and in every worker alike:
 // all dice come from the seed. Rooms keep their place and their number, only what they are and how one gets in changes.
 import { drowned } from '../plan/basin.js'
+import { LEVELS } from '../plan/infest.js'
 import { Rng, hash, OPT } from './core.js'
 import { serviceSide } from './crawlway.js'
 import { DEPTH, ROOMY } from './odd.js'
@@ -16,13 +17,10 @@ export function later(P, sections, starts, roomIn, link) {
   const free = q => q && q.h === 1 && !q.odd && !q.den && !q.sealed && !q.nest && !q.start && !q.first && !q.pump && !drowned(P, P.rooms[q.plan]) && !q.lock && !taken.has(q.plan) && !P.rooms[q.plan].vital, leaf = q => free(q) && q._doors.length === 1 && ['door', 'stuck', 'open1'].includes(q._doors[0].kind)
   // A crawl hatch does not fit in the thick wall the robots' passage runs in
   const thick = q => { const d = q._doors[0], n = other(d, q); if (n?.type !== 'corridor') return true; const a = roomIn(...d.a) === n, x = d.a[0] !== d.b[0]; return serviceSide(n) === (x ? 'x' : 'z') + (a ? 1 : 0) }
-  // Nests: the foulest sections first, never beside one another or near where he wakes
-  const foul = S => { let n = 0, m = 0; for (const q of S.rooms) { m += q.w * q.d; if (q.cond === 'foul') n += q.w * q.d } return n / m }, nests = []
-  for (const S of all.filter(S => S.rooms.length > 8 && !near(S)).map(S => [foul(S), S]).sort((a, b) => b[0] - a[0]).map(q => q[1])) {
-    if (nests.length >= Math.round(8 * OPT.creatures * all.length / 112)) break; if (nests.some(T => Math.abs(T.sx - S.sx) + Math.abs(T.sy - S.sy) * 2 + Math.abs(T.sz - S.sz) < 2)) continue
-    const q = S.rooms.filter(q => free(q) && !NONEST.includes(q.type) && q.w * q.d > 3).sort((a, b) => (b.cond === 'foul') - (a.cond === 'foul') || b.w * b.d - a.w * a.d)[0]; if (!q) continue
-    q.nest = 1; q.cond = 'foul'; S.nest = q.i; nests.push(S); for (const d of q._doors) { const n = other(d, q); if (n && !n.start) n.cond = 'foul' } // it spreads into what lies beside it
-  }
+  // Nests: where the planner says something would settle (src/plan/infest.js), and how many the player asked for. It spreads through the doors: q.infest is how near a room lies, q.hive the section the nest is in
+  let left = Math.round(P.nests.usual * OPT.creatures); for (const id of P.nests.rooms) { if (left < 1) break; const S = all.find(S => S.rooms.some(q => q.plan === id && q.type !== 'corridor')), q = S?.rooms.find(q => q.plan === id); if (!q || S.nest !== undefined || near(S) || !free(q)) continue
+    left--; q.nest = 1; S.nest = q.i; const hive = [S.sx, S.sy, S.sz].join(); let ring = [q]; q.infest = 0
+    for (const level of LEVELS) { const next = []; for (const a of ring) { if (a.infest > level) continue; a.infest = level; a.hive = hive; if (level > .6 && !a.start) a.cond = 'foul'; for (const d of a._doors) { const n = other(d, a); if (n && !n.start && !n.kept && !drowned(P, P.rooms[n.plan]) && n.type !== 'tram' && !((n.infest || 0) >= level)) next.push(n) } } ring = next } }
   for (const S of all) {
     const r = new Rng(hash(S.sx, S.sy, S.sz, 83)), leaves = r.shuffle(S.rooms.filter(q => leaf(q) && PLAIN.includes(q.type) && q.w * q.d > 1 && q.w * q.d < 13)), used = new Set(), calm = S.nest === undefined && !near(S)
     // A plant room with a hatch behind the pipes, and each hatch leads on to something stranger. Or an odd room behind an ordinary door

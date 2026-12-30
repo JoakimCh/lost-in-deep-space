@@ -16,3 +16,9 @@ export function streetsOf(P, dice) {
   }
   return out
 }
+// Rooms take after one another too: r.beside is the group of the rooms on the other side of its walls, where they are of another kind than itself and make up a good part of them.
+export function besides(P) {
+  for (const r of P.rooms) { const own = groupOf(r); if (!own || r.type === 'corridor') continue; const votes = {}; let all = 0
+    for (let x = r.x - 1; x <= r.x + r.w; x++) for (let z = r.z - 1; z <= r.z + r.h; z++) { if ((x < r.x || x >= r.x + r.w) === (z < r.z || z >= r.z + r.h)) continue; all++; const q = P.rooms[P.get(x, z, r.deck)], g = q && q.type !== 'corridor' ? groupOf(q) : null; if (g && g !== own) votes[g] = (votes[g] || 0) + 1 }
+    const best = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0]; if (best && votes[best] / all >= .25) r.beside = best }
+}

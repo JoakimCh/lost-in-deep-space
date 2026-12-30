@@ -41,7 +41,7 @@ export class ShipMap {
     x.save(); x.clearRect(0, 0, W, H); x.translate(W / 2, H / 2); x.rotate(rot); x.scale(k, k); x.translate(-cx, -cz)
     const tags = [], R = Math.hypot(W, H) / 2 / k, near = (this.decks.get(deck) || []).map(id => [id, this.shape(id)]).filter(([, s]) => s.x < cx + R && s.x + s.w > cx - R && s.z < cz + R && s.z + s.d > cz - R)
     this.plan(x, deck, cx, cz, R)
-    for (const [id, s] of near) { const q = id.split(',').map(Number); if (this.save.felt?.['n' + q.slice(0, 3)] && !this.save.cleared[q.slice(0, 3).join()]) { x.fillStyle = 'rgba(200,40,20,.3)'; x.fillRect(s.x, s.z, s.w, s.d) } }
+    for (const [id, s] of near) { const q = roomById(id)?.hive; if (q && this.save.felt?.['n' + q] && !this.save.cleared[q]) { x.fillStyle = 'rgba(200,40,20,.3)'; x.fillRect(s.x, s.z, s.w, s.d) } }
     for (const [id, s] of near) { const q = id.split(',').slice(0, 3); if ((this.save.tide?.[q.join()] ?? levelAt(...q.map(Number))) > .03 && (s.type !== 'ladder' || +q[1] === 0)) { x.fillStyle = 'rgba(40,120,190,.42)'; x.fillRect(s.x, s.z, s.w, s.d) } }
     for (const [, s] of near) for (const o of s.doors) { // doorways: gaps in the wall, amber where you have not been
       if (!o.to || o.y !== deck || this.known(o.to)) continue; const l = o.open ? 1.6 : o.vent ? .45 : .9, t = Math.max(.5, 2.4 / k); x.fillStyle = '#e08a3c'

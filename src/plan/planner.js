@@ -6,7 +6,8 @@
 import { rulesFor, mustSprinkle } from './rules.js'
 import { safetyOf } from './safety.js'
 import { wallsOf, sketch, allow, wayWindows } from './sketch.js'
-import { streetsOf } from './streets.js'
+import { streetsOf, besides } from './streets.js'
+import { nestsOf } from './infest.js'
 import { ROOMS, ZONES, FEATURES, SOURCES } from './aboard.js'
 import { wire, wearOut } from './power.js'
 import { basinOf, drowned } from './basin.js'
@@ -376,5 +377,5 @@ function layOut(options, turn, anyway) {
     if (s.type === 'lift') s.car = s.stuck ? s.from + Math.floor(luck() * (s.to - s.from)) + .35 + .3 * luck() : s.from + Math.floor(luck() * (s.to - s.from + 1)) // where it stands, in decks: a stuck one hangs in between
   }
   P.climbable = climb(); if (P.climbable < rooms.length) { for (const s of shafts) s.blocked = []; P.climbable = climb() }
-  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.doorAt = early.doorAt; P.hungAt = early.hungAt; P.streets = streetsOf(P, random(o.seed + 820)); P.windows = [...rooms.flatMap(r => r.asks.windows || []), ...wayWindows(P, OUT)]; P.panes = allow(P, rooms.flatMap(r => r.asks.panes || [])); delete P.doorAt; delete P.hungAt; for (const r of rooms) { delete r.asks.windows; delete r.asks.panes } P.reached = walk().size; return P
+  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.doorAt = early.doorAt; P.hungAt = early.hungAt; P.streets = streetsOf(P, random(o.seed + 820)); P.windows = [...rooms.flatMap(r => r.asks.windows || []), ...wayWindows(P, OUT)]; P.panes = allow(P, rooms.flatMap(r => r.asks.panes || [])); besides(P); P.nests = nestsOf(P); delete P.doorAt; delete P.hungAt; for (const r of rooms) { delete r.asks.windows; delete r.asks.panes } P.reached = walk().size; return P
 }

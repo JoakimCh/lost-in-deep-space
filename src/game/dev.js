@@ -6,7 +6,7 @@ import { usePlan, plain, revive, allRooms, P as SHIP } from '../ship/sections.js
 import { blueprint } from '../blueprint/viewer.js'
 import PlanWorker from '../plan/worker.js?worker&inline'
 import { sensed } from './sensors.js'
-import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, nestAt, walkersAt, beatOf } from '../ship/plan.js'
+import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, walkersAt, beatOf } from '../ship/plan.js'
 import { buildRoom } from '../ship/rooms.js'
 import { $, folds } from './ui.js'
 import { spotOf, toSpot } from './lightinfo.js'
@@ -42,7 +42,7 @@ export async function findRoom(kind, from) { // the nearest one not jumped to be
 
 const facts = g => {
   const r = g.w.cur, d = g.w.rooms.get(r?.id); if (!r) return null; const [a, b, c] = r.id.split(',').map(Number)
-  return { ship: cfg.seed, id: r.id, what: r.den ? 'hideout' : cap(nameOf(r) || 'corridor'), where: `${cap(sectionName(a, b, c))}, deck ${b}`, size: `${r.w * 4}x${r.d * 4} m`, state: [d?.cond || sectorCondition(a, b, c), moodOf(r) + ' light', d?.live && 'lights restored', wetRoom(r) && `${Math.round(g.w.level(d) * 100)} cm of water`, r.nest && 'nest', !r.nest && nestAt(a, b, c) && 'near a nest', r.sealed && 'sealed'].filter(Boolean).join(', ') }
+  return { ship: cfg.seed, id: r.id, what: r.den ? 'hideout' : cap(nameOf(r) || 'corridor'), where: `${cap(sectionName(a, b, c))}, deck ${b}`, size: `${r.w * 4}x${r.d * 4} m`, state: [d?.cond || sectorCondition(a, b, c), moodOf(r) + ' light', d?.live && 'lights restored', wetRoom(r) && `${Math.round(g.w.level(d) * 100)} cm of water`, r.nest && 'nest', !r.nest && r.infest && 'near a nest', r.sealed && 'sealed'].filter(Boolean).join(', ') }
 }
 const report = v => [`Ship ${cfg.seed}. Settings: ${Object.keys(DIAL).map(k => `${k} ${OPT[k]}`).join(', ')}.`, ...v.map(q => `${q.v > 0 ? 'FUN' : 'BORING'}  ${q.what}, ${q.where} [${q.id}${q.ship !== cfg.seed ? ' on ' + q.ship : ''}] ${q.size}. ${q.state}.${q.say ? '  "' + q.say + '"' : ''}`)].join('\n')
 

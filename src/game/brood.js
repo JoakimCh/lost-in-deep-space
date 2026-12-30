@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu'
 import { Geo, M, curve } from '../ship/geo.js'
 import { Rng } from '../ship/core.js'
+import { roomById } from '../ship/layout.js'
 import { eggshell } from '../ship/props.js'
 import { wetRoom, sectionName } from '../ship/plan.js'
 import { toGeometry } from './world.js'
@@ -31,7 +32,7 @@ export class Brood {
   }
   all() { return [this.small, this.big, this.eggs, this.shells] }
   get live() { return [...this.small.list, ...this.big.list] }
-  sec(id) { return id.split(',').slice(0, 3).join() }
+  sec(id) { return roomById(id)?.hive || id.split(',').slice(0, 3).join() } // which nest it belongs to
   cleared(id) { return !!this.game.save.cleared[this.sec(id)] }
   populate(d) {
     if (!d.brood) return; const s = this.game.save, at = p => [p[0] + d.org[0], d.org[1], p[2] + d.org[2]]
