@@ -80,7 +80,9 @@ Ours is cut together in JavaScript, in two sizes (`PLAIN`, `FULL`), each also in
 | Ours, plain | 18 200 | 47 | 27 | 36 |
 | Ours, full | 26 500 | 69 | 37 | 45 |
 
-`draw.js` should work with switches. Against it speaks the start: every further version has to be made, and our two large ones take the old tablet 2.6 to 2.8 s each. So the extra ones are made in the background after the start. Splitting by material has been tried and gained nothing; without flashlight has not been tried.
+`draw.js` should work with switches. Against it speaks the start: every further version has to be made, and our two large ones take the old tablet 2.6 to 2.8 s each. So the extra ones are made in the background after the start. Splitting by material has been tried and gained nothing.
+
+What a version without flashlight would give is open. With its code left out as a test, a picture took 3.6 ms less in the corridor and 3.3 in the kitchen on the old tablet, and 7 less on the phone, but it is not written down whether the lamp was lit. And on that tablet, taking out code that never ran made pictures 2 to 6 ms *slower* (`SLOW-DEVICES.md`). So: measure with the lamp off, before building anything on it.
 
 ## What it must not do
 
