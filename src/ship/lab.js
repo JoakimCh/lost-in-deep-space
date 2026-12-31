@@ -473,6 +473,7 @@ export const LAB = {
       for (const y of [1.4, 1.68]) {
         geo.set(CERAMIC, [.78, .8, .78], PAINTED).slab(-1.18, y, .04, 1.18, y + .018, .23, .003)
         geo.set(STEEL, CHROME, WORN).cyl([-1.18, y + .05, .225], [1.18, y + .05, .225], .004, .004, 6)
+        for (const x of [-1.17, -.4, .4, 1.17]) geo.cyl([x, y + .015, .225], [x, y + .05, .225], .004, .004, 6)
         for (let x = -1.1; x < 1.1; x += dice.between(.08, .17)) {
           if (dice.chance(y < 1.5 ? .8 : .55)) {
             const roll = dice.random()

@@ -35,7 +35,7 @@ export function place(build, slot, draw, must) {
   const disc = geo.disc
   const squares = geo.squares
   const lists = [uses, surfs, lamps, parts, crates, turns, pots, stash, site.airs, site.balls, colliders, solids, disc,
-    squares, geo.frag || [], site.tubes, site.holds, geo.made, geo.flats || []]
+    squares, geo.frag || [], site.tubes, site.holds, geo.made, geo.bounds || []]
   const counts = lists.map(from => from.length)
   const hand = [geo.vertexCount, geo.indexCount, build.small, glowBudget.count]
   const [wallX, wallZ, turn] = frames[side]

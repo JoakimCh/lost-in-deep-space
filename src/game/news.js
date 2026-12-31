@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [360, 'Nothing hangs in the air any more',
+    'What one finds in lockers now stands on the shelf: it used to hang half-way up. Other finds that had slid past the edge of a table, or stuck inside a tin, lie where they should. In the cupboard with spare parts for robots the drawers are real drawers, and what is in them can be seen. Lamps in the tall halls, under the galleries and over the plant trays hang from something, containers stand on each other without a gap, and nothing is put beside the end of a storage shelf any more'],
   [358, 'Signs by the ladders can be read',
     'The board that says which deck this is and what lies above and below hung behind the ladder, where a rung always hid a line. Now it hangs on the wall beside it'],
   [356, 'Boxes stacked by somebody with sense',

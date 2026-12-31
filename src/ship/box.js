@@ -69,6 +69,18 @@ export function castings(geo, x0, z0, x1, z1, y0, y1) { // the eight corners the
   }
 }
 
+// how much higher the next one stands: its lower castings on the upper ones of this one
+export const STACKED = 2.51
+
+// the beams the lowest one stands on
+export function beams(geo, list, deep = 2.5) {
+  geo.set(MATERIAL.TIMBER, [.8, .66, .48], { rust: .3, grow: .3 })
+  for (const share of [.04, .5, .96]) {
+    const x = .1 + (list - .2) * share
+    geo.slab(x - .07, 0, .04, x + .07, .052, deep - .04, .006)
+  }
+}
+
 export function container(...args) {
   return made('iron', container_, args)
 }

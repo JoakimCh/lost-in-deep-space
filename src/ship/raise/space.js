@@ -42,9 +42,10 @@ export function spaceOf(build) {
   }
   // Does anything thin hang in this box? Small pictures and the like are not solid
   const hangsIn = box => {
-    const flats = geo.flats || []
-    for (let i = 0; i < flats.length; i += 6) {
-      if ([0, 1, 2].every(axis => flats[i + axis] < box[axis + 3] && flats[i + axis + 3] > box[axis])) return true
+    const bounds = geo.bounds || []
+    for (let i = 0; i < bounds.length; i += 6) {
+      if (Math.min(...[0, 1, 2].map(axis => bounds[i + axis + 3] - bounds[i + axis])) > .05) continue
+      if ([0, 1, 2].every(axis => bounds[i + axis] < box[axis + 3] && bounds[i + axis + 3] > box[axis])) return true
     }
     return false
   }

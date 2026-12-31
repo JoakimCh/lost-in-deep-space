@@ -4,7 +4,7 @@
 import { made } from './made.js'
 import { MATERIAL } from './geo.js'
 import { boat } from './boat.js'
-import { castings, container, folds } from './box.js'
+import { beams, castings, container, folds, STACKED } from './box.js'
 import { PROPS } from './props.js'
 import { pipe, cable } from './fittings.js'
 import { borer, gears, press } from './forge.js'
@@ -771,12 +771,13 @@ export const GIANT = {
           } else {
             for (let height = 0; height < count; height++) {
               geo.push().move(height ? dice.between(-.1, .1) : 0, 0, height ? dice.between(-.08, .08) : 0)
-              box(height * 2.62, dice.pick(PAINT),
+              if (!height) beams(geo, long)
+              box(height * STACKED, dice.pick(PAINT),
                 `${dice.pick(['EREB', 'HAUL', 'FARM', 'COLD', 'SEED'])} ${dice.whole(1000, 9999)}`)
               geo.pop()
             }
           }
-          if (count) geo.hit(long / 2, count * 1.31, 1.25, long, count * 2.62, 2.5)
+          if (count) geo.hit(long / 2, count * STACKED / 2 + .025, 1.25, long, count * STACKED + .05, 2.5)
           geo.pop()
         }
       }
@@ -821,7 +822,7 @@ export const GIANT = {
         geo.pop()
         geo.solid = true
         site.use('crane', [u, 1.22, v], {
-          rig: { y: geo.point([0, y, 0])[1], at: geo.point([awayX, high * 2.62 + .05, awayZ]),
+          rig: { y: geo.point([0, y, 0])[1], at: geo.point([awayX, high * STACKED + .05, awayZ]),
             pad: geo.point([middleX, 0, middleZ]), park: geo.point([x, 11.4, z]),
             z: [geo.point([0, 0, 2.2])[2], geo.point([0, 0, roomDepth - 1.2])[2]],
             flip: kit.room.open === 'z0' ? 1 : 0 }

@@ -3,7 +3,7 @@
 import { MATERIAL, curve, plank } from './geo.js'
 import { PROPS } from './props.js'
 import { text } from './signs.js'
-import { container } from './box.js'
+import { beams, container, STACKED } from './box.js'
 import { carton } from './carton.js'
 import { folded } from './bedding.js'
 import { LEFT } from './street.js'
@@ -52,7 +52,7 @@ export function chair(geo, dice, wood) { // plain and well made
       8)
     geo.cyl([side * .164, .2, .16], [side * .163, .2, -.18], .009, .009, 6)
   }
-  geo.cyl([-.163, .25, -.01], [.163, .25, -.01], .009, .009, 6)
+  geo.cyl([-.163, .2, -.01], [.163, .2, -.01], .009, .009, 6)
   geo.sheet(12, 10, (u, v) => {
     const x = (u - .5) * 2
     const z = (v - .5) * 2
@@ -219,6 +219,7 @@ PROPS.containers = (site, home) => { // freight, up to three high
     geo.push().move(dice.between(-.08, .08), y, dice.between(-.08, .08)).rotY(dice.between(-.03, .03))
     if (!open && dice.chance(.5)) geo.rotY(Math.PI)
     geo.push().move(-1.45, 0, -1.05).basis([SCALE, 0, 0], [0, SCALE, 0], [0, 0, SCALE])
+    if (!i) beams(geo, 2.9 / SCALE)
     container(geo, dice, 0, tint, painted, 2.9 / SCALE, open ? 1 : 0)
     geo.pop()
     if (open) {
@@ -236,7 +237,7 @@ PROPS.containers = (site, home) => { // freight, up to three high
       geo.hit(0, 1.1, 0, 2.9, 2.2, 2.1)
     }
     geo.pop()
-    y += 2.62 * SCALE
+    y += STACKED * SCALE
   }
   if (!home && dice.chance(.4)) site.surf([1.8, .01, .3])
 }

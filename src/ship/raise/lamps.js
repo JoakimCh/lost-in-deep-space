@@ -5,7 +5,7 @@ import { curve, MATERIAL } from '../geo.js'
 import { fitting } from '../walls.js'
 import { LAMPCOL, lampGrid, lampShare } from './common.js'
 
-const { PANEL, STEEL, LAMP } = MATERIAL
+const { PANEL, STEEL, LAMP, RUBBER } = MATERIAL
 
 // a lamp beside the column, not through it: moved along its row until nothing that reaches the ceiling is in it
 export function clear(build, x, z, alongX) {
@@ -62,9 +62,18 @@ export function ceilingLamp(build, x, z, lit, y, strength = 1) {
   const reach = big ? 4.5 : 1
   geo.push().move(x, y, z)
   if (room.along === 'z' || (!room.along && fullDepth > fullWidth)) geo.rotY(1.5708)
-  if (roomDice.chance(.15) && !big) geo.rotZ(roomDice.between(.1, .5)).move(0, -.1, 0)
+  if (roomDice.chance(.15) && !big) { // it has come down on one side and hangs by its cable
+    const askew = roomDice.between(.1, .5)
+    geo.set(RUBBER, [.12, .12, .12], { rust: 0 }).tube([[0, fullHeight - y, 0], [.02, .03, .01], [.1 * Math.sin(askew),
+      -.1 * Math.cos(askew) + .02, 0]], .007, 5)
+    geo.rotZ(askew).move(0, -.1, 0)
+  }
   const type = roomDice.whole(0, 2)
   geo.solid = false
+  if (big) { // in a hall it hangs down a little, on two rods
+    geo.set(STEEL, [.5, .5, .5], { rust: .5 })
+    for (const side of type < 2 ? [-.5, .5] : [0]) geo.cyl([side, 0, 0], [side, fullHeight - y, 0], .012, .012, 8)
+  }
   if (lining && !corr && !big && !isLift) {
     fitting(geo, lining, variant, variant ? col : dead)
   } else if (type < 2) {

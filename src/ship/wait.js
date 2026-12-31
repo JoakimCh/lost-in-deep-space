@@ -113,7 +113,7 @@ export function platform({ site, geo, dice, height: roomHeight, on, lines, col, 
     text(geo, 'NEWS  TEA  TOBACCO', 0, 2.33, .7, .15, [.05, .05, .045], { lamp: 1, ink: on ? 2 : 0, width: 2 })
     geo.solid = true
     geo.hit(0, 1.1, 0, 2, 2.2, 1.05)
-    site.surf([.2, 1.09, .5])
+    site.surf([.2, 1.03, .5])
     site.use('look', [0, 1.3, .5], { what: 'kiosk', label: 'The kiosk' })
     if (on) site.lamp([0, 1.9, .2], [1.2, .85, .45], 1, 5)
     geo.pop()
@@ -150,6 +150,10 @@ export function platform({ site, geo, dice, height: roomHeight, on, lines, col, 
       .018,
       7
     )
+    for (const x of [-.55, .55]) {
+      geo.cyl([x, .09, -.33], [x, .09, .33], .012, .012, 7)
+      for (const place of [-.27, .27]) geo.slab(x - .03, .08, place - .012, x + .03, .205, place + .012, .003)
+    }
     geo.set(RUBBER)
     for (const x of [-.55, .55]) {
       for (const place of [-.33, .33]) geo.cyl([x, .09, place - .022], [x, .09, place + .022], .09, .09, 14)

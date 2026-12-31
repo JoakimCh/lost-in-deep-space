@@ -20,6 +20,7 @@ const CHECKS = [
   ['everything can be reached', 'node', 'tools/reach.mjs', (day + 3) % 9],
   ['and on a phone', 'node', 'tools/reach.mjs', (day + 6) % 9, 'low'],
   ['no room is built again in vain', 'node', 'tools/waste.mjs', (day + 1) % 9],
+  ['what he can pick up lies on something', 'node', 'tools/loose.mjs', (day + 5) % 9],
   ['ships of every size can be planned', 'node', 'tools/plan.mjs']
 ]
 const IN_THE_BROWSER = [

@@ -90,9 +90,12 @@ Object.assign(PROPS, {
         const id = site.part([(x + x1) / 2, (y0 + y1) / 2, .5], 'slide', () => {
           geo.set(CERAMIC, SHELL.map(v => v * dice.between(.93, 1)), SMOOTH).slab(x, y0, .5, x1, y1, .516, .006)
           geo.set(CERAMIC, BLACK, SMOOTH).slab(x + .08, y1 - .07, .515, x1 - .08, y1 - .045, .519, .001)
+          // the drawer behind the front, out of sight until it is pulled out
+          geo.set(CERAMIC, SHELL.map(v => v * .7), SMOOTH).slab(x + .03, y0 + .02, .2, x1 - .03, y0 + .03, .5, 0)
+          for (const side of [x + .03, x1 - .04]) geo.slab(side, y0 + .02, .2, side + .01, y1 - .09, .5, 0)
         }, { slide: [0, 0, .28], at: [(x + x1) / 2, (y0 + y1) / 2, .53], name: 'drawer',
           open: dice.chance(.08) ? 1 : 0 })
-        if (y0 > .4 && i & 1) site.stash([(x + x1) / 2, y0 + .02, .38], id)
+        if (y0 > .4 && i & 1) site.stash([(x + x1) / 2, y0 + .035, .64], id)
       }
     }
     const hung = (x, y, width, height, draw) => {

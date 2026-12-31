@@ -37,6 +37,9 @@ const frost = (geo, height, width, depth, thick) => {
   }
 }
 
+// where else on the same surface a thing may lie
+const BESIDE = [[.1, 0], [-.1, 0], [0, .1], [0, -.1], [.2, 0], [-.2, 0], [.2, .1], [-.2, .1], [.3, 0], [-.3, 0]]
+
 const NODDERS = those('bobble')
 
 // what else lies about, by what is next door
@@ -56,16 +59,37 @@ export function loot(build) {
       table[key] = (table[key] || 0) + v
     }
   }
+  // Where something comes to lie on a surface, dx and dz beside the middle of it: as near to that as there is something
+  // under it and nothing it would stick in, another find least of all
+  const lay = (surf, dx = 0, dz = 0) => {
+    const bounds = geo.bounds || []
+    const goodAt = (x, y, z) => {
+      if (items.some(({ pos }) => Math.hypot(pos[0] - x, pos[1] - y, pos[2] - z) < .09)) return false
+      let under = false
+      for (let i = 0; i < bounds.length; i += 6) {
+        if (x < bounds[i] || x > bounds[i + 3] || z < bounds[i + 2] || z > bounds[i + 5]) continue
+        const top = bounds[i + 4]
+        if (top > y + .03 && top < y + .4 && bounds[i + 1] < y + .12) return false
+        if (Math.abs(top - y) < .05) under = true
+      }
+      return under
+    }
+    for (const [atX, atZ] of [...[1, .6, .3, 0].map(share => [dx * share, dz * share]), ...BESIDE]) {
+      const place = [surf[0] + atX, surf[1], surf[2] + atZ]
+      if (goodAt(...place)) return place
+    }
+    return surf
+  }
   dice.shuffle(surfs)
   for (const surf of surfs.slice(0, 5)) {
     if (dice.chance(.42)) {
-      items.push({ kind: dice.weighted(table), pos: surf, number: items.length, seed: dice.whole(0, 1e6) })
+      items.push({ kind: dice.weighted(table), pos: lay(surf), number: items.length, seed: dice.whole(0, 1e6) })
     }
   }
   const put = (kind, scale) => {
     const surf = surfs[surfs.length - 1 - scale % surfs.length]
     if (surf) {
-      items.push({ kind, pos: [surf[0] + scale * .16, surf[1], surf[2]], number: 90 + scale,
+      items.push({ kind, pos: lay(surf, scale * .16), number: 90 + scale,
         seed: numberOf('stash', room.seed, scale) % 1e6 })
     }
   }
@@ -113,8 +137,7 @@ export function loot(build) {
   }
   // a page of somebody's diary
   if (room.page >= 0) {
-    items.push({ kind: 'note',
-      pos: surfs[0] ? [surfs[0][0], surfs[0][1], surfs[0][2] + .08] : geo.point([crossing[0][0], .02, crossing[0][1]]),
+    items.push({ kind: 'note', pos: surfs[0] ? lay(surfs[0], 0, .08) : geo.point([crossing[0][0], .02, crossing[0][1]]),
       number: 95, seed: 5e6 + room.page })
   }
   if (surfs.length &&
@@ -122,12 +145,11 @@ export function loot(build) {
       TAPED.has(room.type) && chanceOf('taped', room.seed) < .07))
   {
     const surf = surfs[surfs.length >> 1]
-    items.push({ kind: 'tape', pos: [surf[0] + .1, surf[1], surf[2] - .06], number: 94,
-      seed: numberOf('tape', room.seed) % 1e6 })
+    items.push({ kind: 'tape', pos: lay(surf, .1, -.06), number: 94, seed: numberOf('tape', room.seed) % 1e6 })
   }
   if (surfs.length && (room.type === 'hydro' || SEEDED.has(room.type) && chanceOf('seeds', room.seed) < .1)) {
     const surf = surfs[0]
-    items.push({ kind: 'seeds', pos: [surf[0] - .11, surf[1], surf[2] + .05], number: 100,
+    items.push({ kind: 'seeds', pos: lay(surf, -.11, .05), number: 100,
       seed: numberOf('which seeds', room.seed) % 1e6 })
   }
   stash.forEach(([pos, shut, sure], i) => {
@@ -148,22 +170,22 @@ export function loot(build) {
   })
   const first = room.first && room.type !== 'armory'
   if (first || KINDS[room.type].crowbar && !wet && chanceOf('crowbar', room.seed) < .09) {
-    items.push({ kind: 'crowbar', pos: surfs[1] || geo.point([crossing[0][0], .02, crossing[0][1]]), number: 97,
-      seed: numberOf('which crowbar', room.seed) % 1e6 })
+    items.push({ kind: 'crowbar', pos: surfs[1] ? lay(surfs[1]) : geo.point([crossing[0][0], .02, crossing[0][1]]),
+      number: 97, seed: numberOf('which crowbar', room.seed) % 1e6 })
   }
   if (surfs.length &&
     (room.type === 'armory' && (room.first || chanceOf('cupboard front', room.seed) < .5) ||
       KINDS[room.type].tracker && chanceOf('cupboard front', room.seed) < .05))
   {
     const surf = surfs[surfs.length - 1]
-    items.push({ kind: 'tracker', pos: [surf[0] - .3, surf[1], surf[2]], number: 98, seed: 1 })
+    items.push({ kind: 'tracker', pos: lay(surf, -.3), number: 98, seed: 1 })
   }
   // a figure with a nodding head (game/record.js)
   if (surfs.length && chanceOf('bobble', room.seed) < (NODDERS.has(room.type) ? .075 : .02)) {
     const pick = stash.findIndex(item => item[1] >= 0)
     const hidden = pick >= 0 && chanceOf('hidden bobble', room.seed) < .4 ? stash[pick][0] : null
     const surf = surfs[Math.min(5, surfs.length - 1)]
-    items.push({ kind: 'bobble', pos: hidden || [surf[0] - .13, surf[1], surf[2] - .04], number: 101,
+    items.push({ kind: 'bobble', pos: hidden || lay(surf, -.13, -.04), number: 101,
       seed: numberOf('which bobble', room.seed) % 1e6, ...(hidden ? { shut: stash[pick][1] } : {}) })
   }
   // its last visitor carried a bag
@@ -175,7 +197,7 @@ export function loot(build) {
   }
   // still warm
   if (surfs.length > 1 && chanceOf('mug', room.seed) < .035) {
-    items.push({ kind: 'mug', pos: surfs[surfs.length - 1], number: 99, seed: 1 })
+    items.push({ kind: 'mug', pos: lay(surfs[surfs.length - 1]), number: 99, seed: 1 })
   }
 
   if (patchy || rusty) {

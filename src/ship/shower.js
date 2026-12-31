@@ -99,6 +99,7 @@ Object.assign(PROPS, alone({
           geo.cyl([u - .12 + i * .04, y, .03], [u - .12 + i * .04, y, .13], .003, .003, 5)
         }
         geo.cyl([u - .12, y + .05, .13], [u + .12, y + .05, .13], .004, .004, 6)
+        for (const end of [u - .12, u + .12]) geo.cyl([end, y, .13], [end, y + .05, .13], .004, .004, 6)
         for (let i = 0; i < 3; i++) {
           if (dice.chance(.65)) {
             const v = u - .07 + i * .07

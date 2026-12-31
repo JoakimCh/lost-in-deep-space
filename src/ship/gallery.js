@@ -160,6 +160,9 @@ export function around(site, { width: roomWidth, depth: roomDepth, thick: wallTh
           if (at?.[0] === wall && Math.abs(u - at[1]) < 1.2) continue
           geo.solid = false
           geo.set(STEEL, DARK, WORN).slab(u - .42, y - .27, wallThick + .55, u + .42, y - .2, wallThick + .8, .01)
+          for (const x of [u - .3, u + .3]) {
+            geo.cyl([x, y - .21, wallThick + .675], [x, y - .04, wallThick + .675], .009, .009, 6)
+          }
           geo.set(LAMP, variant ? [1, .88, .66] : [.09, .085, .075], { rust: 0, grow: 0, variant }).slab(u - .38,
             y - .278, wallThick + .59, u + .38, y - .27, wallThick + .76, 0)
           geo.solid = true

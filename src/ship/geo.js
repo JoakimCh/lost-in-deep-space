@@ -212,8 +212,9 @@ export class Geo {
     this.colliders = []
     this.solid = true
     this.collide = false
-    // thin things at the height where pictures hang, once somebody asks for them: the same on phone and computer
-    this.flats = null
+    // the bounds of every single thing drawn, six numbers each, once somebody asks for them. Unlike the corners they
+    // are the same on phone and computer
+    this.bounds = null
     this.worn = []
     this.disc = []
     this.squares = []
@@ -531,21 +532,24 @@ export class Geo {
     if (worn.length > 80) worn.splice(0, 40)
   }
 
-  aabb(x, y, z, sx, sy, sz) { // transformed bounds of a centred box
-    const center = this.point([x, y, z])
+  aabb(x, y, z, sx, sy, sz) { // transformed bounds of a centred box. Asked for every piece: no lists on the way
     const matrix = this.matrix
-    const edge = [0, 1, 2].map(i =>
-      (Math.abs(matrix[i]) * sx + Math.abs(matrix[3 + i]) * sy + Math.abs(matrix[6 + i]) * sz) / 2
-    )
-    return [center[0] - edge[0], center[1] - edge[1], center[2] - edge[2], center[0] + edge[0], center[1] + edge[1],
-      center[2] + edge[2]]
+    const atX = matrix[0] * x + matrix[3] * y + matrix[6] * z + matrix[9]
+    const atY = matrix[1] * x + matrix[4] * y + matrix[7] * z + matrix[10]
+    const atZ = matrix[2] * x + matrix[5] * y + matrix[8] * z + matrix[11]
+    const halfX = (Math.abs(matrix[0]) * sx + Math.abs(matrix[3]) * sy + Math.abs(matrix[6]) * sz) / 2
+    const halfY = (Math.abs(matrix[1]) * sx + Math.abs(matrix[4]) * sy + Math.abs(matrix[7]) * sz) / 2
+    const halfZ = (Math.abs(matrix[2]) * sx + Math.abs(matrix[5]) * sy + Math.abs(matrix[8]) * sz) / 2
+    return [atX - halfX, atY - halfY, atZ - halfZ, atX + halfX, atY + halfY, atZ + halfZ]
   }
 
   mark(x, y, z, sx, sy, sz) {
+    const box = this.aabb(x, y, z, sx, sy, sz)
+    if (this.bounds) this.bounds.push(...box)
     if (this.solid && Math.min(sx, sy, sz) > .035 && sx * sy * sz > .012) {
-      this.solids.push(...this.aabb(x, y, z, sx, sy, sz), ...this.tint, this.kind[0])
+      this.solids.push(...box, ...this.tint, this.kind[0])
     }
-    if (this.collide) this.colliders.push(...this.aabb(x, y, z, sx, sy, sz))
+    if (this.collide) this.colliders.push(...box)
   }
 
   hit(x, y, z, sx, sy, sz) {
@@ -596,10 +600,6 @@ export class Geo {
   // Bevelled box. The bevel is a real rounded-normal chamfer: it is what makes hard surface look real up close.
   box(x, y, z, sx, sy, sz, bevel = .012) {
     this.mark(x, y, z, sx, sy, sz)
-    if (this.flats && Math.min(sx, sy, sz) < .05) {
-      const box = this.aabb(x, y, z, sx, sy, sz)
-      if (box[4] > 1.4 && box[1] < 2.3) this.flats.push(...box)
-    }
     if (sx > .25 && sz > .25) {
       const center = this.point([x, y, z])
       this.squares.push(center[0], center[2], Math.min(sx, sz) / 2, center[1] - sy / 2, center[1] + sy / 2)

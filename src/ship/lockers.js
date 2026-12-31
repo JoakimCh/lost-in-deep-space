@@ -144,9 +144,11 @@ Object.assign(PROPS, alone({
           geo.tube(curve([[-.05, .33, .02], [-.09, .24, .12], [.03, .1, .15], [.06, .02, .13]], 10), .006, 5)
         })
       }
-      // a cap
+      // on the shelf: a cap, bottles, or bones. Behind a shut door it is left free, for a find
       const height = dice.random()
-      if (height < .3) {
+      if (!open) {
+        site.stash([x + .2, 1.645, .3], id, jam)
+      } else if (height < .3) {
         geo.at(x + .2, 1.638, .27, () => {
           geo.set(FABRIC, dice.pick(CLOTH), SMOOTH)
           spin(geo, 22, [[.098, 0], [.1, .05]])
@@ -180,10 +182,7 @@ Object.assign(PROPS, alone({
         geo.pop()
       }
       geo.dice = was
-      if (open) { if (take) site.surf([x + .2, .12, .3]) }
-      else {
-        site.stash([x + .2, .32, .3], id, jam)
-      }
+      if (open && take) site.surf([x + .2, .12, .3])
     })
     geo.solid = true
     geo.hit(0, 1, .25, 2.7, 2, .5)

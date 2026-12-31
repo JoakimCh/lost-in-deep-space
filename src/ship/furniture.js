@@ -78,14 +78,14 @@ Object.assign(PROPS, {
       geo.set(STEEL, [1, .95, .85], { rust: .8 }).slab(-width / 2, y, .064, width / 2, y + .03, .566, .004)
       let x = -width / 2 + .2
       while (x < width / 2 - .2) {
-        const width = dice.between(.2, .5)
+        const room = Math.min(dice.between(.2, .5), width / 2 - x) // the last one ends where the shelf does
         if (dice.chance(.6)) {
-          crate(site, x + width / 2, y + .03, .32, width, dice.between(.15, .42), .4)
+          crate(site, x + room / 2, y + .03, .32, room, dice.between(.15, .42), .4)
         } else {
-          clutter(site, x + width / 2, y + .03, .32, width * .8, .3, 2)
-          if (dice.chance(.4)) site.surf([x + width / 2, y + .05, .42])
+          clutter(site, x + room / 2, y + .03, .32, room * .8, .3, 2)
+          if (dice.chance(.4)) site.surf([x + room / 2, y + .05, .42])
         }
-        x += width + .06
+        x += room + .06
       }
       geo.pop()
     }
@@ -119,10 +119,13 @@ Object.assign(PROPS, {
     }
   },
   medbed(site) {
-    const { dice } = site
+    const { geo, dice } = site
     couch(site)
+    // the arm that holds the screen
+    geo.set(STEEL, [.8, .8, .78], { rust: .4 }).slab(-1.18, 1.38, 0, -1.02, 1.6, .015, .003)
+    geo.cyl([-1.1, 1.49, .01], [-1.1, 1.49, .12], .02, .02, 10)
     screen(site, -1.1, 1.5, .4, .34, .26, dice.chance(.5))
-    if (dice.chance(.6)) site.surf([-.1, .73, 1.4])
+    if (dice.chance(.6)) site.surf([-.1, .64, 1.4])
   },
   // steel drawers on a plinth, a wooden top with a vice, what is used most on hooks above
   toolchest(site) {

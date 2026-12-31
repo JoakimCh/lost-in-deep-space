@@ -269,6 +269,9 @@ Object.assign(PROPS, {
       }
       const variant = site.lampState(.8)
       geo.set(STEEL, DARK).slab(-1.2, y + .78, .3, 1.2, y + .83, .5, .006)
+      // it hangs from the posts
+      for (const x of [-1.33, 0, 1.33]) geo.slab(x - .015, y + .825, .06, x + .015, y + .85, .74, .003)
+      geo.slab(-1.33, y + .83, .385, 1.33, y + .845, .415, .003)
       geo.set(LAMP, variant ? [1, .35, .75] : [.06, .05, .05], { variant }).cyl([-1.1, y + .765, .4], [1.1, y + .765,
         .4], .015, .015, 8, false)
       if (variant) site.lamp([0, y + .7, .55], [2.2, .75, 1.6], variant, 5)

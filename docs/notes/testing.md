@@ -17,6 +17,7 @@
 | `node tools/plan.mjs` | the plan, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |
 | `node tools/reach.mjs 0 low` | everything can be reached, every ninth room in the same way. Must list nothing | about a minute |
 | `node tools/waste.mjs 0` | what is built and thrown away again: whole rooms, and pieces that found no place (under half a percent, so nothing to win there). `all` for every room, `--seed 3` for another ship. Must say 0 wrong | a minute |
+| `node tools/loose.mjs 0` | does everything he can pick up lie on something? Until build 359 some 300 finds hung in the air. `all` for every room. Must say 0 wrong | a minute |
 | `node tools/bench/start.mjs` | how long a start takes, and how long it waits for the ship to be planned | half a minute |
 | `node tools/ways.mjs`, `node tools/fit.mjs` | the ship is the one on the blueprint; nothing stands without the pipe, drain or air it needs | a minute |
 | `node tools/bench/check.mjs` | the real page starts with sound, every menu page opens, and his save is taken up again | under a minute |

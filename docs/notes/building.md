@@ -17,7 +17,7 @@ The function is given `site`, which holds all it may use:
 | `site.lamp(...)` | adds a lamp |
 | `site.use(kind, pos, data)` | adds something to press the button on |
 | `site.part(spot, kind, draw, options)` | a piece that opens or moves: door, drawer, wheel. It becomes a mesh of its own only when touched |
-| `site.stash(pos, part)` | room for a find behind a part |
+| `site.stash(pos, part)` | room for a find behind a part. Give the place where it lies when the part stands open, just over what it lies on: nothing moves it. (A find on a `surf` is moved aside when it would hang in the air or stick in something, `lay` in `raise/loot.js`) |
 | `site.front(x, z, width, depth)` | floor that must stay free in front of the piece |
 | `site.turning(pos, draw, axis)` | something that keeps turning |
 | `site.hold(kind, ...)` | says what is kept inside (water, gas, books), for when it is shot |

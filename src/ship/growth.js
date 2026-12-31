@@ -311,7 +311,11 @@ export function overgrowth(
     }
   }
   function grow(tries) {
+    // less grows on a phone, so nothing may be decided by it: it is left out of the bounds
+    const bounds = geo.bounds
+    geo.bounds = null
     dice.apart(() => sprout(tries))
+    geo.bounds = bounds
   }
   function sprout(tries) {
     const around = 2 * (roomWidth + roomDepth)

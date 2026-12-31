@@ -356,7 +356,7 @@ export function kiosk(kit, sells, farX, farZ, seed) {
     geo.set(STEEL, [.4, .38, .36], OLD).cyl([left * 1.2, height, -.5], [left * 1.2, height + .75, -.5], .07, .07, 12)
       .lathe(
         left * 1.2,
-        height + .8,
+        height + .74,
         -.5,
         [[.13, 0], [0, .08]],
         12
