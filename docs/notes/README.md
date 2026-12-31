@@ -16,6 +16,7 @@ These notes are for whoever changes the game. Read this page once, then only the
 | [play.md](play.md) | body, items, weapons, damage, controls, menu |
 | [computers.md](computers.md) | the ship's computers: glass, letters, programs |
 | [sound.md](sound.md) | sound |
+| [plan-blueprint.md](plan-blueprint.md) | **a plan, not built yet:** water, drains, pipes and corridor windows as on the blueprint |
 | [best-of-both.md](best-of-both.md) | what may still come from the owner's other project, and what was skipped |
 | [state-of-the-code.md](state-of-the-code.md) | what is good, what could be better, and what goes wrong easily |
 | [testing.md](testing.md) | tools, and how to trust a measurement |

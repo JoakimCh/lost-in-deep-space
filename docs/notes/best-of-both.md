@@ -11,12 +11,9 @@ Taken over so far: the ship as one plan, map and minimap, climbing, walkways rou
 Best first within each group. Tick nothing: remove what is done.
 
 **In the blueprint first** (the ship matches the blueprint), where rooms still make things up by themselves:
-- Pipes and coils along the walls, on no line at all
+- Water, drains, pipes along the walls, and more windows between rooms and corridors: researched, with numbers and steps, in [plan-blueprint.md](plan-blueprint.md)
 - Air machines in rooms that no air plant or duct explains
-- Sinks, tanks and coolers in rooms without water
-- Drains: water comes to a tap, but nothing takes it away except the thick pipes in the corridors
 - Which socket, lamp and machine hangs on which fuse, so that a blown fuse takes the right things
-- Windows between a room and the corridor
 - Fans and dampers in the crawl tunnels, and the way in from a plant room
 - How well people lived (`comfort`) shows only in cabins
 
