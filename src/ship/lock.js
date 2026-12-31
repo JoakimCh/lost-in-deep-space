@@ -11,10 +11,10 @@ import { shoe, garment } from './home.js'
 import { text } from './signs.js'
 import { towel } from './bedding.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 export { towel }
 const { STEEL, CERAMIC, RUBBER, FABRIC, LAMP, GRATE, PAPER, TIMBER } = MATERIAL
-const TAU = Math.PI * 2
 const PAINTED = { rust: .35, grow: .16, variant: 4 }
 const SMOOTH = { rust: 0, grow: .03, variant: 2 }
 const WORN = { rust: .3, grow: .05 }

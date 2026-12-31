@@ -12,7 +12,7 @@ import { treadmill, weights } from './gear.js'
 import { sysOf, picture, alive } from './screens.js'
 import { pile } from './pile.js'
 import { cell } from './cells.js'
-import { MATERIAL, PLAN, V, curve, plank } from './geo.js'
+import { MATERIAL, PLAN, curve, plank } from './geo.js'
 import { text } from './signs.js'
 import { body } from './shops.js'
 import { ARM } from './guns.js'
@@ -20,6 +20,7 @@ import { turbine } from './turbine.js'
 import { cushion } from './cushion.js'
 import { pillow, blanket, mattress } from './bedding.js'
 import { Dice, diceFor } from '../lib/chance.js'
+import * as V from '../lib/vectors.js'
 
 const { PANEL, STEEL, RUBBER, FABRIC, DIRT, SCREEN, LAMP, CERAMIC, GLOW, PAPER, TIMBER } = MATERIAL
 const DARK = [.7, .7, .72]
@@ -76,8 +77,8 @@ function pipe_(site, pts, radius, tint = DARK, layer = STEEL) {
   geo.set(layer, tint, { rust: .75 })
   const points = [pts[0]]
   for (let i = 1; i < pts.length - 1; i++) {
-    const y0 = V.norm(V.sub(pts[i - 1], pts[i]))
-    const dir = V.norm(V.sub(pts[i + 1], pts[i]))
+    const y0 = V.unit(V.sub(pts[i - 1], pts[i]))
+    const dir = V.unit(V.sub(pts[i + 1], pts[i]))
     const bend = radius * 2.2
     for (let index = 0; index <= 4; index++) {
       const u = index / 4
@@ -96,7 +97,7 @@ function pipe_(site, pts, radius, tint = DARK, layer = STEEL) {
   for (let i = 0; i < pts.length - 1; i++) {
     const leg = V.sub(pts[i + 1], pts[i])
     const count = V.len(leg)
-    const line = V.norm(leg)
+    const line = V.unit(leg)
     if (count > 1) {
       for (let index = .5; index < count; index += site.dice.between(1.3, 2.4)) {
         const point = V.add(pts[i], V.mul(line, index))
@@ -212,7 +213,7 @@ export function screen(site, x, y, z, width, height, on, tilt = 0, mode, glow = 
       const u = i / rows * 2 - 1
       const v = j / rows * 2 - 1
       geo.vertex([u * width / 2, v * height / 2, -.012 + .022 * (1 - (u * u + v * v) / 2)],
-        V.norm([u * .25, v * .25, 1]), i / rows, 1 - j / rows)
+        V.unit([u * .25, v * .25, 1]), i / rows, 1 - j / rows)
     }
   }
   for (let j = 0; j < rows; j++) {

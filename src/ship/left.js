@@ -3,13 +3,13 @@
 import { MATERIAL, curve } from './geo.js'
 import { body } from './shops.js'
 import { shell } from './seats.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, RUBBER, FABRIC } = MATERIAL
 const CHROME = [1.5, 1.52, 1.5]
 const DARK = [.6, .6, .62]
 const WORN = { rust: .25, grow: .15 }
 const CLEAN = { rust: 0, grow: .1 }
-const TAU = Math.PI * 2
 const bell = (x, wide) => Math.exp(-((x / wide) ** 2))
 
 export function boot(geo, x, z, height, tint, size = 1) { // a rubber boot, open at the top

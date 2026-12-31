@@ -3,9 +3,9 @@
 import { MATERIAL, curve } from './geo.js'
 import { cushion } from './cushion.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, TIMBER, FABRIC, LAMP, PAPER, CARPET } = MATERIAL
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: .03 }
 const PAINTED = { rust: 0, grow: .03, variant: 4 }
 const BRASS = [2, 1.4, .6]

@@ -5,8 +5,9 @@ import { Mesh } from '../lib/things.js'
 import { Geo } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { PIECES, LINK, DROP, LIMBS, TOOLS, JOBS, ARM, TIP } from '../ship/rail.js'
-import { ITEMS } from './ui.js'
+import { ITEMS } from './items.js'
 import { Dice, numberOf, luckOf } from '../lib/chance.js'
+import { elbow } from '../lib/numbers.js'
 
 const luck = luckOf('rail robots')
 const vec = (...arm) => new Vec3(...arm)
@@ -189,7 +190,7 @@ export class RailArms {
                 this.game.give(kind)
                 return this.game.ui.say(
                   `${
-                    ITEMS[kind][0]
+                    ITEMS[kind].name
                   }. It must have come from the top of a shelf, right at the back.\nSOMEBODY SHOULD USE THIS, it says.`,
                   7
                 )
@@ -320,23 +321,22 @@ export class RailArms {
         this.off(arm)
         continue
       }
-      const cosine = (innerReach * innerReach + LINK[0] ** 2 - LINK[1] ** 2) / (2 * innerReach)
-      const hand = Math.sqrt(Math.max(0, LINK[0] ** 2 - cosine * cosine))
+      const [along, out] = elbow(innerReach, ...LINK)
       const side = arm.pole ||= arm.normal.clone()
       const want2 = arm.normal.clone().multiplyScalar(arm.along > arm.long / 2 ? 1 : -1).add(vec(0, .12, 0))
       side.lerp(want2, Math.min(1, dt * 2))
       const pole = side.clone().addScaledVector(eye, -side.dot(eye))
       if (pole.lengthSq() < .01) pole.set(eye.z, 0, -eye.x)
       pole.normalize()
-      const elbow = base.clone().addScaledVector(eye, cosine).addScaledVector(pole, hand)
+      const joint = base.clone().addScaledVector(eye, along).addScaledVector(pole, out)
       const toScene = v => v.clone().sub(vec(origin[0], 0, origin[2]))
       const [car, mesh, fore, head] = arm.mesh
       car.position.copy(toScene(base)).add(vec(0, DROP, 0))
       car.rotation.y = arm.alongX ? 0 : Math.PI / 2
       mesh.position.copy(toScene(base))
-      mesh.quaternion.setFromUnitVectors(FORWARD, elbow.clone().sub(base).normalize())
-      fore.position.copy(toScene(elbow))
-      fore.quaternion.setFromUnitVectors(FORWARD, arm.eye.clone().sub(elbow).normalize())
+      mesh.quaternion.setFromUnitVectors(FORWARD, joint.clone().sub(base).normalize())
+      fore.position.copy(toScene(joint))
+      fore.quaternion.setFromUnitVectors(FORWARD, arm.eye.clone().sub(joint).normalize())
       head.position.copy(toScene(arm.eye))
       head.lookAt(toScene(arm.look))
       arm.tilt = (arm.tilt || 0) +
@@ -394,20 +394,19 @@ export class RailArms {
       reaching.normalize()
       hand.copy(foot).addScaledVector(reaching, reach)
       otherHand.tip.copy(hand).addScaledVector(otherHand.dir, TIP)
-      const cosine = (reach * reach + ARM[0] ** 2 - ARM[1] ** 2) / (2 * reach)
-      const out = Math.sqrt(Math.max(0, ARM[0] ** 2 - cosine * cosine))
+      const [along, out] = elbow(reach, ...ARM)
       const pole = arm.normal.clone().multiplyScalar(reach < 1.2 ? (arm.along > arm.long / 2 ? -1 : 1) : otherHand.side)
       pole.addScaledVector(reaching, -pole.dot(reaching)).normalize()
       ;(otherHand.pole ||= pole.clone()).lerp(pole, Math.min(1, dt * 3))
       const side = otherHand.pole.clone().addScaledVector(reaching, -otherHand.pole.dot(reaching))
       if (side.lengthSq() < .01) side.copy(across)
       side.normalize()
-      const elbow = foot.clone().addScaledVector(reaching, cosine).addScaledVector(side, out)
+      const joint = foot.clone().addScaledVector(reaching, along).addScaledVector(side, out)
       const [mesh, fore, tool] = otherHand.mesh
       mesh.position.copy(relative(foot))
-      mesh.quaternion.setFromUnitVectors(FORWARD, elbow.clone().sub(foot).normalize())
-      fore.position.copy(relative(elbow))
-      fore.quaternion.setFromUnitVectors(FORWARD, hand.clone().sub(elbow).normalize())
+      mesh.quaternion.setFromUnitVectors(FORWARD, joint.clone().sub(foot).normalize())
+      fore.position.copy(relative(joint))
+      fore.quaternion.setFromUnitVectors(FORWARD, hand.clone().sub(joint).normalize())
       tool.position.copy(relative(hand))
       tool.quaternion.setFromUnitVectors(FORWARD, otherHand.dir)
     }

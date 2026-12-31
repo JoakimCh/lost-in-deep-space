@@ -14,9 +14,6 @@ import { manifest } from './manifest.js'
 import { those } from '../rooms/index.js'
 
 const NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
-// shafts, tunnels, locks, and where people slept in the cold
-const BLIND = new Set(['lift', 'stairs', 'ladder', 'duct', 'airwell', 'tram', 'station', 'airlock', 'reactor',
-  'service', 'suspension'])
 const SHUT = those('windows', 'none')
 const SOME = those('windows', 'few')
 const HIGH = those('highWindows')
@@ -65,7 +62,7 @@ export function wallsOf(early, room, OUT) {
   const door = early.doorAt ||= new Set(early.doors.map(door => at(door.x, door.z, door.deck) * 2 + door.axis))
   const hung = early.hungAt ||= new Set(early.safety.map(item => item.cell * 4 + item.side))
   const out = []
-  for (let z = room.z; z < room.z + room.height; z++) {
+  for (let z = room.z; z < room.z + room.depth; z++) {
     for (let x = room.x; x < room.x + room.width; x++) {
       if (get(x, z, room.deck) !== room.id) continue
       for (let side = 0; side < 4; side++) {
@@ -105,10 +102,11 @@ export function sketch(room, walls, dice, must) {
   const asks = manifest(room, dice, must)
   const windows = []
   const panes = []
-  const sky = BLIND.has(room.type) || room.shaft !== undefined || SHUT.has(type) || type === 'observation' ||
+  const sky =
+    ROOMS[room.type].never?.includes('panes') || room.shaft !== undefined || SHUT.has(type) || type === 'observation' ||
       (room.tall || 1) > 1 && !HIGH.has(type)
-    ? []
-    : walls.filter(wall => wall.to === 'space')
+      ? []
+      : walls.filter(wall => wall.to === 'space')
   if (sky.length) {
     const style = styleOf(room, type)
     const big = style === 'bay' || style === 'deck'

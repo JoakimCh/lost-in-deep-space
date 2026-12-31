@@ -62,6 +62,9 @@ export class Dice {
   whole(from, to) {
     return Math.floor(this.between(from, to + 1))
   } // a whole number, both ends included
+  swing() {
+    return this.random() * 2 - 1
+  } // either way, from -1 to just under 1
   chance(odds) {
     return this.random() < odds
   }

@@ -7,6 +7,7 @@ import { MATERIAL } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
 import { luckOf } from '../lib/chance.js'
+import { wrap } from '../lib/numbers.js'
 
 const luck = luckOf('birds')
 
@@ -233,7 +234,7 @@ export class Birds {
         const eased = u * u * (3 - 2 * u)
         const pos = bird.at.pos
         const y = Math.atan2(pos[0] - bird.from[0], pos[2] - bird.from[2]) - bird.yaw
-        bird.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * Math.min(1, dt * 9)
+        bird.yaw += wrap(y) * Math.min(1, dt * 9)
         bird.phase += dt * 62
         const beat = Math.sin(bird.u * bird.duration * 7) > -.45 || u > .8
         if (!beat) bird.phase = Math.round(bird.phase / 6.283) * 6.283

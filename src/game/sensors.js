@@ -5,12 +5,13 @@
 import { CELL } from '../ship/core.js'
 import { doorsOf } from '../ship/layout.js'
 import { chanceOf } from '../lib/chance.js'
+import { neverIn } from '../rooms/index.js'
 
-const NOT = ['corridor', 'pool', 'planetarium', 'aquarium', 'cinema', 'tram', 'station']
+const NOT = neverIn('sensors')
 const REACH = 4.4
 const HOLD = 45
 const big = lamp => lamp.reach > 7.5 && lamp.burns > 0 && !lamp.own
-export const sensed = (room, count) => count >= 4 && !room.giant && !room.odd && !NOT.includes(room.type)
+export const sensed = (room, count) => count >= 4 && !room.giant && !room.odd && !NOT.has(room.type)
 
 export class Sensors {
   constructor(game) {

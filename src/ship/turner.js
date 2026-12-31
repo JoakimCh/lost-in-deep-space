@@ -4,9 +4,9 @@ import { made } from './made.js'
 import { MATERIAL, plank } from './geo.js'
 import { spin } from './shared.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, TIMBER } = MATERIAL
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: 0 }
 const BARE = { rust: .22, grow: .03 }
 const SMOOTH = { rust: 0, grow: .03, variant: 2 }

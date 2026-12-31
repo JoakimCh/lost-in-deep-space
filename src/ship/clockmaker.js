@@ -8,9 +8,9 @@ import { leg } from './turner.js'
 import { openbook, banker } from './reading.js'
 import { dial } from './clocks.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { TIMBER, FABRIC, STEEL, CERAMIC, GLOW } = MATERIAL
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: .04 }
 const WORN = { rust: .08, grow: .02 }
 const SMOOTH = { rust: 0, grow: .03, variant: 2 }

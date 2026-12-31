@@ -5,10 +5,10 @@ import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const LIT1 = { rust: 0, grow: 0, variant: 1 }
 const { STEEL, CERAMIC, FLESH, GLOW } = MATERIAL
-const TAU = Math.PI * 2
 const OLD = { rust: .55, grow: .12 }
 const WORN = { rust: .3, grow: .1 }
 const PAINTED = { rust: .35, grow: .12, variant: 4 }

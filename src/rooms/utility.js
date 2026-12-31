@@ -5,6 +5,8 @@ export default {
   notes: 'work',
   windows: 'few',
   drain: 1,
+  rattles: 1,
+  rank: 24,
   floor: 'GRATE',
   walls: 'STEEL',
   lamps: ['sodium', 'warm', 'green'],
@@ -44,8 +46,8 @@ export default {
       centre: { sump: 1, handler: 1 }
     },
     switchgear: {
-      plan: { zone: 'engineering', vital: 1, size: [3, 2], per: 400, likes: 'inner', fire: 1, uses: ['coolant'],
-        dry: 1 },
+      plan: { never: ['water'], zone: 'engineering', vital: 1, size: [3, 2], per: 400, likes: 'inner', fire: 1,
+        uses: ['coolant'], dry: 1 },
       wall: { breaker: 6, rack: 2, console: 1.4, coils: 1.4 },
       centre: { rack: 1 },
       lamps: ['cold', 'sodium']

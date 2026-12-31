@@ -5,9 +5,9 @@ import { spin } from './shared.js'
 import { TOOLS } from './lab.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC, GLOW, LAMP, PAPER } = MATERIAL
-const TAU = Math.PI * 2
 const WOOD = [1.2, .9, .58]
 const PALE = [1.5, 1.22, .82]
 const CLEAN = { rust: 0, grow: .06 }

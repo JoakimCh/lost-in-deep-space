@@ -1,5 +1,6 @@
 import { chanceOf, numberOf, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { percent } from '../lib/numbers.js'
 
 const luck = luckOf('deeds')
 // Look first, then do something about it. The first press on a thing reads it (LOOKS in lore.js); after that some
@@ -97,7 +98,6 @@ const SEARCH = {
 
 const count = (state, key) => state.felt['do_' + key] = (state.felt['do_' + key] || 0) + 1
 const turn = (lines, times) => lines[(times - 1) % lines.length]
-const clamp = v => Math.max(0, Math.min(100, v))
 const click = (audio, pos, pitch = 1800) => audio.noise(pos, .16, .04, pitch, 2, 'bandpass', .3, .002)
 
 const ACT = { // what: [label, (game, use, save) => text]. Small, and a little true
@@ -145,9 +145,9 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
     }
     u.busy = game.elapsed + 45
     audio.noise(u.worldPos, .16, 3.5, 700, .7, 'bandpass', .5, .4, 1500)
-    state.rest = clamp(state.rest + 9)
-    state.warmth = clamp(state.warmth + 9)
-    state.water = clamp(state.water + 7)
+    state.rest = percent(state.rest + 9)
+    state.warmth = percent(state.warmth + 9)
+    state.water = percent(state.water + 7)
     game.tally('coffee')
     return turn(['It is black, bitter, and a hundred years old. It is the best thing that has happened to you today.',
       'You drink it standing up. Your hands stop shaking, or start.',
@@ -159,7 +159,7 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
     if (left < 0) return 'A sigh, and no water.'
     u.busy = game.elapsed + 4
     game.audio.noise(u.worldPos, .12, .6, 500, 1.5, 'bandpass', .3, .05, 900)
-    state.water = clamp(state.water + 14)
+    state.water = percent(state.water + 14)
     game.tally('drunk')
     return turn(['Cold. You look round for somebody to say something about the weather to.',
       'A bubble goes up, as if it approved.', 'You crush the paper cup. It is a very good feeling.'],
@@ -208,10 +208,10 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
       after(() => game.audio.noise(u.worldPos, .09, .16, 700 + (i % 2) * 160, 2, 'bandpass', .3, .04),
         i * 260 * (1 - i * .018))
     }
-    state.warmth = clamp(state.warmth + 14)
-    state.food = clamp(state.food - 3)
-    state.water = clamp(state.water - 3)
-    state.rest = clamp(state.rest - 2)
+    state.warmth = percent(state.warmth + 14)
+    state.food = percent(state.food - 3)
+    state.water = percent(state.water - 3)
+    state.rest = percent(state.rest - 2)
     state.felt.km = (state.felt.km || 0) + 2
     return `Two kilometres, and the wall is as near as it was. ${state.felt.km} in all. ${
       turn(['You are warm.', 'You ring a bell that is not there.', 'You lean into a corner nobody else can see.'],
@@ -222,8 +222,8 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
     const done = Math.max(0, Math.round((state.food + state.rest) / 16 - 2 - (state.drunk || 0) / 12))
     const best = state.felt.pull || 0
     state.felt.pull = Math.max(best, done)
-    state.rest = clamp(state.rest - 2)
-    state.warmth = clamp(state.warmth + 5)
+    state.rest = percent(state.rest - 2)
+    state.warmth = percent(state.warmth + 5)
     game.audio.creak(u.worldPos)
     return done < 1
       ? 'You hang there like washing.'
@@ -253,7 +253,7 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
   }],
   cake: ['Try the cake', (game, u, state) => {
     click(game.audio, u.worldPos, 3000)
-    state.health = clamp(state.health - 1)
+    state.health = percent(state.health - 1)
     return turn(['Your tooth finds a cherry. The cherry wins.',
       'You lick it. Somewhere, very far in, there is still sugar.',
       'You put it back. It makes the sound of a brick being put back.'], count(state, 'cake'))
@@ -320,7 +320,7 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
       count(state, 'bust'))
   }],
   rabbit: ['Hold it for a while', (game, u, state) => {
-    state.rest = clamp(state.rest + (game.elapsed > (u.busy || 0) ? 4 : 0))
+    state.rest = percent(state.rest + (game.elapsed > (u.busy || 0) ? 4 : 0))
     u.busy = game.elapsed + 90
     return turn(['It smells of dust and of somebody asleep. You stand there longer than you planned.',
       'You tell it a few things. It does not pass them on.', 'You put it back where it can see the door.'],
@@ -332,15 +332,15 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
       'One of them comes up, opens its mouth, and closes it. You nod.'], count(state, 'bowl'))
   }],
   fishfood: ['Taste it', (game, u, state) => {
-    state.food = clamp(state.food + 1)
+    state.food = percent(state.food + 1)
     return turn(['Salty. Not bad. You check that the fish did not see it.',
       'You take another pinch. This is how it starts.'], count(state, 'flakes'))
   }],
   records: ['Run against the clock', (game, u, state) => {
     const otherLap = 52 + luck.random() * 30 + (state.rest < 40 ? 14 : 0)
     const lap = state.felt.lap
-    state.rest = clamp(state.rest - 4)
-    state.warmth = clamp(state.warmth + 10)
+    state.rest = percent(state.rest - 4)
+    state.warmth = percent(state.warmth + 10)
     if (!lap || otherLap < lap) state.felt.lap = otherLap
     return `You run on the spot and count out loud. ${otherLap.toFixed(1)} seconds. ${
       !lap
@@ -370,7 +370,7 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
       'You think about sitting on it. You are a grown man. You think about it again.'], count(state, 'trike'))
   }],
   kites: ['Run with one', (game, u, state) => {
-    state.rest = clamp(state.rest - 2)
+    state.rest = percent(state.rest - 2)
     return turn(['Six steps, and it is up. Then the wall.',
       'It follows you like a dog. It would have been a good kite.'], count(state, 'kite'))
   }],
@@ -400,7 +400,7 @@ const ACT = { // what: [label, (game, use, save) => text]. Small, and a little t
   tub: ['Lie down in it', (game, u, state) => {
     const keep = game.elapsed > (u.busy || 0)
     u.busy = game.elapsed + 200
-    if (keep) state.rest = clamp(state.rest + 5)
+    if (keep) state.rest = percent(state.rest + 5)
     return turn(['It is cold for a minute, and then it is only you and a tap. You nearly fall asleep.',
       'You cross your boots on the rim. The ship hums in the iron, right through your back.'], count(state, 'tub'))
   }]

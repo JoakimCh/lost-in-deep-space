@@ -5,10 +5,10 @@ import { alone } from './modern.js'
 import { basin, shoe } from './home.js'
 import { towel } from './lock.js'
 import { coat } from './berth.js'
-import { spin } from './shared.js'
+import { spin, turned } from './shared.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER, RUBBER } = MATERIAL
-const TAU = Math.PI * 2
 const WOOD = [1.2, .92, .6]
 const CLEAN = { rust: 0, grow: .1 }
 const WORN = { rust: .3, grow: .05 }
@@ -17,9 +17,6 @@ const PAINTED = { rust: .15, grow: .14, variant: 4 }
 const CHROME = [1.5, 1.5, 1.5]
 const BONE = [1.15, 1.1, .95]
 const CLOTH = [[1.35, 1.3, 1.15], [.5, .72, .78], [.85, .62, .4], [.62, .32, .28], [.5, .6, .42]]
-const turned = (geo, stepsU, place) => {
-  for (let i = 0; i + 1 < place.length; i++) spin(geo, stepsU, [place[i], place[i + 1]])
-}
 
 Object.assign(PROPS, alone({
   loo(site) {

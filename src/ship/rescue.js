@@ -3,9 +3,9 @@
 import { MATERIAL } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, FABRIC } = MATERIAL
-const TAU = Math.PI * 2
 
 export function rescue(geo, seed, thick) { // x along the wall from its middle, z out into the room
   const dice = diceFor('rescue', seed)

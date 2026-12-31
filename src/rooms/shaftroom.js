@@ -15,6 +15,6 @@ export default {
   crowbar: 1,
   pages: [4],
   sorts: {
-    service: { plan: { name: 'service space', zone: 'transit', size: [1, 1] } }
+    service: { plan: { never: ['panes'], name: 'service space', zone: 'transit', size: [1, 1] } }
   }
 }

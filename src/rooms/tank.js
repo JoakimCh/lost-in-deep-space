@@ -11,6 +11,6 @@ export default {
   behind: 'plant',
   moss: 'store',
   sorts: {
-    fuel: { plan: { name: 'fuel tank', zone: 'engineering', size: [3, 3], dry: 1 } }
+    fuel: { plan: { never: ['hatches'], name: 'fuel tank', zone: 'engineering', size: [3, 3], dry: 1 } }
   }
 }

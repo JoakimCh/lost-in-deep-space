@@ -1,13 +1,14 @@
 // Chapels, laundries and workshops: what people made with their hands, or lit, or hung up to dry.
 // Wall pieces: origin at the wall, z out into the room. Middle pieces: origin on the floor in the middle, the long side
 // along x.
-import { MATERIAL, V, curve, plank } from './geo.js'
+import { MATERIAL, curve, plank } from './geo.js'
 import { PROPS } from './props.js'
 import { MIDDLE } from './middle.js'
 import { horse, post } from './carve.js'
 import { turner } from './turner.js'
 import { folding, cart } from './folding.js'
 import { diceFor } from '../lib/chance.js'
+import * as V from '../lib/vectors.js'
 
 const { STEEL, FABRIC, LAMP, CERAMIC, TIMBER, GLOW } = MATERIAL
 const CLEAN = { rust: 0, grow: 0 }
@@ -131,7 +132,7 @@ export function drape(geo, many, rows, place) {
         const share = i / many
         const total = j / rows
         const count = .02
-        const normal = V.norm(
+        const normal = V.unit(
           V.cross(V.sub(place(share, total + count), place(share, total - count)),
             V.sub(place(share + count, total), place(share - count, total)))
         )

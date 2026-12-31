@@ -9,9 +9,9 @@ import { nameOf, sectionName } from './plan.js'
 import { rim, guard } from './vents.js'
 import { lair } from './lair.js'
 import { diceFor, numberOf } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { PANEL, STEEL, GRATE, RUBBER, LAMP, GLOW, CERAMIC, LEAF, DIRT, PAPER } = MATERIAL
-const TAU = Math.PI * 2
 const DARK = [.34, .35, .37]
 const SMOOTH = { rust: .06, grow: .03, variant: 2 }
 // small and big: the tunnel's inside, and the middle of a fan

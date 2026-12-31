@@ -3,7 +3,10 @@ export default {
   group: 'live',
   letter: 'w',
   notes: 'home',
-  plan: { zone: 'living', size: [2, 1], per: 60, damp: .5, uses: ['water'] },
+  never: ['lent'],
+  crumbs: 1,
+  rank: 27,
+  plan: { never: ['robots'], zone: 'living', size: [2, 1], per: 60, damp: .5, uses: ['water'] },
   windows: 'none',
   drain: 1,
   floor: 'TILE',
@@ -23,11 +26,12 @@ export default {
   pages: [2],
   sorts: {
     bath: {
-      plan: { name: 'private bathroom', zone: 'command', size: [2, 1], inside: 1, damp: .35, uses: ['water'],
-        comfort: 4 }
+      plan: { never: ['robots'], name: 'private bathroom', zone: 'command', size: [2, 1], inside: 1, damp: .35,
+        uses: ['water'], comfort: 4 }
     },
     wc: {
-      plan: { name: 'toilets', zone: 'living', size: [2, 1], every: 230, but: 'living', damp: .35, uses: ['water'] }
+      plan: { never: ['robots'], name: 'toilets', zone: 'living', size: [2, 1], every: 230, but: 'living', damp: .35,
+        uses: ['water'] }
     }
   }
 }

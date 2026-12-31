@@ -5,6 +5,7 @@ import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { smooth } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, PAPER, FABRIC, RUBBER } = MATERIAL
 const PAINTED = { rust: .22, grow: .13, variant: 4 }
@@ -20,11 +21,6 @@ const FRONT = .5
 const WIDE = .62
 const HIGH = .57
 const bell = (x, center, width) => Math.exp(-(((x - center) / width) ** 2))
-
-const smooth = (from, to, v) => {
-  v = Math.max(0, Math.min(1, (v - from) / (to - from)))
-  return v * v * (3 - 2 * v)
-}
 
 // Somebody under a sheet, feet towards the door. z1: where the tray ends, z0: where the dark begins
 const lying = (geo, y, z0, z1, dim) => {

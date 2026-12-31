@@ -9,6 +9,7 @@ import { CELL } from './core.js'
 import { pipe, valve, cable } from './props.js'
 import { linesAt, roomIn } from './sections.js'
 import { diceFor } from '../lib/chance.js'
+import { neverIn } from '../rooms/index.js'
 
 const { PANEL, STEEL, RUBBER, CERAMIC } = MATERIAL
 const ZINC = [1.35, 1.38, 1.4]
@@ -24,8 +25,7 @@ const AIR0 = { edge: 2.96, top: 2.565, height: .15 }
 const BAND = { water: [.12, .5, .95], drain: [.25, .75, .45], coolant: [1.1, .25, .6], fire: [1, .98, .9],
   power: [1.3, .85, .1], network: [.75, .5, 1.6] }
 const COAT = { water: [.72, .74, .76], drain: [.66, .68, .66], coolant: [.95, .93, .86], fire: [.72, .07, .05] }
-const NONE = new Set(['ladder', 'lift', 'stairs', 'duct', 'tram', 'drift', 'quiet', 'upside', 'planetarium', 'pool',
-  'station'])
+const NONE = neverIn('pipes')
 const radius = (size, sys) =>
   sys === 'fire' ? size >= 40 ? .024 : .018 : size >= 40 ? .05 : size >= 14 ? .04 : size >= 4 ? .03 : .022
 const width = size => size >= 40 ? .46 : size >= 14 ? .38 : size >= 4 ? .3 : .22

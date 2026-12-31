@@ -12,12 +12,12 @@ import { start } from './insects.js'
 import { touch } from './crawl.js'
 import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { clamp, wrap } from '../lib/numbers.js'
 
 const luck = luckOf('stream')
 const TINT = [.95, .66, .08]
 const SMOOTH = { rust: 0, grow: 0, variant: 2 }
 const EVERY = 1 / 45
-const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value))
 const pick = list => luck.pick(list)
 // ip: from where, how thick. a: to where
 const POSE = pose(
@@ -353,7 +353,7 @@ export class Stream {
         const z = aim.at[2] - point[2]
         const ease = Math.min(1, dt * 7)
         const angle = Math.atan2(-x, -z) - player.yaw
-        player.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * ease
+        player.yaw += wrap(angle) * ease
         player.pitch += (Math.atan2(y, Math.hypot(x, z)) - player.pitch) * ease
       }
       if (stream.time > .55) {

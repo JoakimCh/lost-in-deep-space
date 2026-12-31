@@ -49,7 +49,7 @@ for (let n = 0; n < (+process.argv[2] || 4); n++) {
   for (const r of all) {
     if (r.type !== 'corridor' && r.type !== 'tram') {
       const q = P.rooms[r.plan]
-      if (q.x !== r.cx || q.z !== r.cz || q.width !== r.width || q.height !== r.depth || q.deck !== r.cy ||
+      if (q.x !== r.cx || q.z !== r.cz || q.width !== r.width || q.depth !== r.depth || q.deck !== r.cy ||
         (q.tall || 1) !== r.height)
       {
         say(`ship ${n}: ${r.id} (${r.type}) is not the size it has on the blueprint`)

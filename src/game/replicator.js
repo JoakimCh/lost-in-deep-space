@@ -2,7 +2,8 @@
 // without: one thing at a time, whether he waits for it or not.
 // save.makes[room] = { kind: what, many, from: ship hour, hours: how long it takes }
 import { Mesh } from '../lib/things.js'
-import { $, ITEMS } from './ui.js'
+import { $ } from './ui.js'
+import { ITEMS } from './items.js'
 import { GUNS } from '../ship/guns.js'
 import { Geo } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
@@ -30,7 +31,7 @@ export class Replicators {
     return Math.min(1, (this.game.save.hours - job.from) / job.hours)
   }
   name(kind) {
-    return ITEMS[kind][0]
+    return ITEMS[kind].name
   }
 
   target(u) {

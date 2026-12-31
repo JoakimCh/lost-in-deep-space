@@ -3,9 +3,9 @@
 import { made } from './made.js'
 import { MATERIAL } from './geo.js'
 import { Dice } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, PANEL, RUBBER, CERAMIC, GLOW } = MATERIAL
-const TAU = 6.28318
 const CREAM = [.74, .72, .6]
 const STAINED = { rust: .55, grow: .08 }
 const RUSTY = { rust: .42, grow: .06 }

@@ -3,6 +3,7 @@ export default {
   group: 'tech',
   letter: 'C',
   notes: 'think',
+  rank: 29,
   plan: { name: 'reactor control', zone: 'engineering', size: [3, 2], glass: .8, dry: 1 },
   floor: 'PANEL',
   walls: 'PANEL',
@@ -21,7 +22,7 @@ export default {
   common: 1,
   pages: [1],
   sorts: {
-    bridge: { plan: { zone: 'command', vital: 1, size: [5, 3], once: 1, likes: 'bow' } },
+    bridge: { plan: { never: ['water'], zone: 'command', vital: 1, size: [5, 3], once: 1, likes: 'bow' } },
     comms: { plan: { name: 'radio room', zone: 'command', size: [2, 2], once: 1, glass: .5, dry: 1, quiet: 1 },
       wall: { rack: 4, console: 5, terminal: 1 }, middle: null, centre: { rack: 1 } },
     plotting: { plan: { name: 'chart room', zone: 'command', size: [3, 2], fill: 1, most: 400 },

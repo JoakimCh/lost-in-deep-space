@@ -3,6 +3,7 @@
 import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, RUBBER, DIRT } = MATERIAL
 const IRON = [.28, .29, .3]
@@ -10,7 +11,6 @@ const BRASS = [1.6, 1.2, .7]
 const WORN = { rust: .45, grow: .1 }
 const PAINTED = { rust: .25, grow: .12, variant: 4 }
 const CLEAN = { rust: 0, grow: .05 }
-const TAU = Math.PI * 2
 
 export function viewer(site, nod) { // stands at the origin and looks along +z; the eye is at 1.24
   site.geo.loose(diceFor('telescope', site.seed, ...site.geo.spot()), (geo, room) => {

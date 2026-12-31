@@ -54,7 +54,7 @@ const ODD = { any: 2, here: 2, thanks: 2, where: 1, good: 1 }
 const LOST = [ // letters that went round and round
   [
     'Dear Ode, by the time this reaches you I will have walked over and told you myself. Laugh when I come in as if you had not read it.',
-    'Halvard, deck 4',
+    'Halvard, tram shed',
     61
   ],
   ['To the laundry. The blue one was not mine. I have grown fond of it. Please consider the matter closed.', 'Cabin 9',
@@ -67,7 +67,7 @@ const LOST = [ // letters that went round and round
     'Teodor', 93],
   ['Knight to f3 noted. I moved my bishop in the spring. Did you not get it? Teodor? I will leave the board standing.',
     'Wen', 95],
-  ['Send no more oranges. We are thankful, but there is no more floor.', 'Mess hall, deck 5', 120],
+  ['Send no more oranges. We are thankful, but there is no more floor.', 'The mess hall', 120],
   ['I heard you singing through the pipe. You must have left the hatch open. Please leave the hatch open.', 'no name',
     131],
   ['This is a test of the line. This is a test of the line. Lunch was good. This is a test of the line.',
@@ -81,7 +81,7 @@ const LOST = [ // letters that went round and round
   ],
   [
     'Enclosed: one button. You lost it on the stairs, and you were in such a good mood that I did not like to run after you.',
-    'Somebody on deck 2',
+    'Somebody on the deck below yours',
     76
   ],
   [

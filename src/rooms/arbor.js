@@ -4,6 +4,8 @@ export default {
   letter: 'Y',
   notes: 'grow',
   enter: 'Air. Real air, with earth in it. They built a forest, and it has gone on without them.',
+  never: ['leaks', 'two colours', 'checked'],
+  rank: 2,
   plan: { name: 'great garden', zone: 'life', size: [8, 5], tall: 3, once: 1, optional: 9000, hull: 1, likes: 'window',
     damp: .75, light: 1, uses: ['water'] },
   highWindows: 1,

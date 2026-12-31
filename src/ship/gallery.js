@@ -9,6 +9,7 @@ import { DECK } from './core.js'
 import { MATERIAL } from './geo.js'
 import { elder, grass } from './giant.js'
 import { diceFor, numberOf } from '../lib/chance.js'
+import { those } from '../rooms/index.js'
 
 const { PANEL, STEEL, GRATE, LAMP, DIRT, CERAMIC, TREAD } = MATERIAL
 const YEL = [1.2, .85, .2]
@@ -121,7 +122,7 @@ export function balcony(site, hole, thick, dir) {
 // all openings, { z0: [{ u }], ... }.
 // Each has one gap for a ladder, where no door is on any deck. Hands back the floor that has to stay free at the foot
 // of the lowest ladder.
-export const RING = new Set(['machinehall', 'reactor', 'cryo', 'datahall', 'garden', 'hold'])
+export const RING = those('ring')
 
 export function around(site, { width: roomWidth, depth: roomDepth, thick: wallThick, seed, decks, inWall, doors }) {
   const { geo } = site

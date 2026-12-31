@@ -14,12 +14,12 @@ import { OPT } from '../ship/core.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 import { crowd, four } from '../lib/geometry.js'
+import { TAU, smooth, wrap, clamp } from '../lib/numbers.js'
+import { levelDistance } from '../lib/vectors.js'
+import { floorOf } from './floors.js'
+import { neverIn } from '../rooms/index.js'
 
 const luck = luckOf('cats')
-const TAU = Math.PI * 2
-const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle))
-const clamp = (v, low, high) => Math.max(low, Math.min(high, v))
-const flat = (from, to) => Math.hypot(from[0] - to[0], from[2] - to[2])
 
 // rig: which part (0 trunk, 1 front leg, 2 back leg, 3 tail, 4 head, 5 eye), how far along it, step offset. a: step
 // phase, walking 0-1, pose (0 up, 1 sitting, 2 loaf, 3 curled up), where the head looks.
@@ -109,11 +109,6 @@ const POSE = pose(`
 
 const CLEAN = { rust: 0, grow: 0 }
 
-const soft = (low, high, v) => {
-  const time = clamp((v - low) / (high - low), 0, 1)
-  return time * time * (3 - 2 * time)
-}
-
 const blend = (from, to, share) => from.map((v, i) => v + (to[i] - v) * share)
 
 // Coats: colour of the back, of the stripes, of the belly; white bib and paws; eyes
@@ -170,12 +165,12 @@ function build(otherCoat, low) {
   geo.low = low
   // the colour at a place on the body: stripes across the back, light underneath, a bib at the front
   const shadeAt = (x, y, z, cy) => {
-    const under = soft(.1, -.75, (y - cy) / .068)
-    const bar = soft(.35, .75, Math.sin(z * 88 + Math.sin(z * 31 + Math.abs(x) * 40) * 1.3)) *
-      soft(-.55, .1, (y - cy) / .068)
-    const spine = soft(.012, .004, Math.abs(x)) * soft(.6, .9, (y - cy) / .068)
+    const under = smooth(.1, -.75, (y - cy) / .068)
+    const bar = smooth(.35, .75, Math.sin(z * 88 + Math.sin(z * 31 + Math.abs(x) * 40) * 1.3)) *
+      smooth(-.55, .1, (y - cy) / .068)
+    const spine = smooth(.012, .004, Math.abs(x)) * smooth(.6, .9, (y - cy) / .068)
     let from = blend(blend(coat.back, coat.bar, Math.max(bar * .85, spine * .8)), coat.belly, under)
-    if (coat.white) from = blend(from, WEIGHTS, soft(.1, .17, z) * soft(.55, -.25, (y - cy) / .055))
+    if (coat.white) from = blend(from, WEIGHTS, smooth(.1, .17, z) * smooth(.55, -.25, (y - cy) / .055))
     return from
   }
   let fromVertex = geo.vertexCount
@@ -209,7 +204,7 @@ function build(otherCoat, low) {
         const last = rows.length - 1
         const x = v * last
         const i = Math.min(last - 1, x | 0)
-        const share = soft(0, 1, x - i) * .4 + (x - i) * .6
+        const share = smooth(0, 1, x - i) * .4 + (x - i) * .6
         return blend(rows[i], rows[i + 1], share)
       }
       fromVertex = geo.vertexCount
@@ -221,10 +216,10 @@ function build(otherCoat, low) {
       })
       geo.paint(fromVertex, (u, v) => {
         const [y] = pick(v)
-        const bar = soft(.3, .8, Math.sin(y * 130)) * soft(.05, .1, y)
+        const bar = smooth(.3, .8, Math.sin(y * 130)) * smooth(.05, .1, y)
         return coat.white && y < (id === 1 ? .075 : .05)
           ? WEIGHTS
-          : blend(blend(coat.back, coat.bar, bar * .7), coat.belly, soft(.09, .03, y) * .4)
+          : blend(blend(coat.back, coat.bar, bar * .7), coat.belly, smooth(.09, .03, y) * .4)
       })
       part(fromVertex, id, i => [1 - geo.pos[i * 3 + 1] / .2, side < 0 ? phaseLeft : phaseRight])
     }
@@ -237,7 +232,8 @@ function build(otherCoat, low) {
     return [-Math.cos(time) * radius, Math.sin(time) * radius, -v * .31]
   })
   geo.paint(fromVertex,
-    (u, v) => v > .86 ? (coat.white ? WEIGHTS : coat.bar) : blend(coat.back, coat.bar, soft(.2, .7, Math.sin(v * 34))))
+    (u, v) =>
+      v > .86 ? (coat.white ? WEIGHTS : coat.bar) : blend(coat.back, coat.bar, smooth(.2, .7, Math.sin(v * 34))))
   {
     const vertexStart = fromVertex
     part(fromVertex, 3, i => [-geo.pos[i * 3 + 2] / .31, 0])
@@ -252,7 +248,7 @@ function build(otherCoat, low) {
     const angle = v * Math.PI
     const cosine = -Math.cos(angle)
     const innerSine = Math.sin(angle)
-    const blend = soft(.25, .95, cosine)
+    const blend = smooth(.25, .95, cosine)
     const sine = Math.max(0, -Math.sin(time))
     return [Math.cos(time) * innerSine * (.05 - .013 * blend + .004 * Math.exp(-((cosine - .15) ** 2) * 9)),
       tall + Math.sin(time) * innerSine * (.0445 - .013 * blend) - blend * .011 - sine * innerSine * .002,
@@ -264,13 +260,13 @@ function build(otherCoat, low) {
     const [x, y, z] = head(u, v)
     const height = (y - tall) / .04
     const frontZ = (z - depth) / .05
-    const bar = soft(.2, .7, Math.cos(x * 420)) * soft(.25, .5, height) * soft(-.6, .1, frontZ)
-    const eye = soft(.25, .6, Math.sin(y * 300 + 1)) * soft(.022, .034, Math.abs(x)) * .6
+    const bar = smooth(.2, .7, Math.cos(x * 420)) * smooth(.25, .5, height) * smooth(-.6, .1, frontZ)
+    const eye = smooth(.25, .6, Math.sin(y * 300 + 1)) * smooth(.022, .034, Math.abs(x)) * .6
     let from = blend(coat.back, coat.bar, Math.max(bar, eye))
-    from = blend(from, coat.belly, soft(-.1, -.45, height) * soft(-.2, .5, frontZ))
+    from = blend(from, coat.belly, smooth(-.1, -.45, height) * smooth(-.2, .5, frontZ))
     return coat.white
-      ? blend(from, WEIGHTS, soft(.012, .002, Math.abs(x) - Math.max(0, -height) * .022) * soft(.3, .7, frontZ) +
-        soft(-.2, -.5, height) * soft(.1, .5, frontZ))
+      ? blend(from, WEIGHTS, smooth(.012, .002, Math.abs(x) - Math.max(0, -height) * .022) * smooth(.3, .7, frontZ) +
+        smooth(-.2, -.5, height) * smooth(.1, .5, frontZ))
       : from
   })
   for (const side of [-1, 1]) {
@@ -318,7 +314,7 @@ function build(otherCoat, low) {
 }
 
 const LIKES = [['rat', 'rat'], ['fish', 'fish'], ['can', 'ration can']]
-const NOT = ['drift', 'tram', 'lift', 'duct', 'ladder', 'freezer']
+const NOT = neverIn('cats')
 
 export class Cats {
   constructor(game) {
@@ -397,9 +393,11 @@ export class Cats {
     for (let i = trail.length - 1; i > 0; i--) {
       const step = trail[i]
       const before = trail[i - 1]
-      distance += flat(step.pos, before.pos)
+      distance += levelDistance(step.pos, before.pos)
       if (step.wet || Math.abs(step.pos[1] - pos[1]) > .7) return false
-      if (distance > 7 && flat(before.pos, pos) > 5 && this.world.rooms.has(before.room) && this.unseen(before.pos)) {
+      if (distance > 7 && levelDistance(before.pos, pos) > 5 && this.world.rooms.has(before.room) &&
+        this.unseen(before.pos))
+      {
         const companion = this.companion = this.make(this.known.cat, before.pos)
         companion.stepCount = before.stepCount
         companion.yaw = Math.atan2(step.pos[0] - before.pos[0], step.pos[2] - before.pos[2])
@@ -427,7 +425,7 @@ export class Cats {
     const angle = Math.atan2(to[0] - cat.pos[0], to[2] - cat.pos[2])
     this.turn(cat, angle, dt, 9)
     cat.speed += (speed - cat.speed) * Math.min(1, dt * 5)
-    const length = flat(cat.pos, to)
+    const length = levelDistance(cat.pos, to)
     const stride = Math.min(length, cat.speed * dt)
     const x = cat.pos[0] + (length ? (to[0] - cat.pos[0]) / length * stride : 0)
     const z = cat.pos[2] + (length ? (to[2] - cat.pos[2]) / length * stride : 0)
@@ -454,13 +452,13 @@ export class Cats {
   nav(cat, to) {
     const room = this.world.rooms.get(this.world.roomAtPos(...cat.pos)?.id)
     if (!room || this.world.roomAtPos(...to)?.id !== room.id) return null
-    return this.game.robots.way(room, cat.pos, to)
+    return floorOf(room).way(cat.pos, to)
   }
 
   walk(cat, speed, dt) {
     if (!cat.path.length) return true
     const ok = this.go(cat, cat.path[0], speed, dt)
-    if (flat(cat.pos, cat.path[0]) < .12) cat.path.shift()
+    if (levelDistance(cat.pos, cat.path[0]) < .12) cat.path.shift()
     return ok
   }
 
@@ -484,7 +482,7 @@ export class Cats {
     const near = (foes, radius, flee) => {
       for (const foe of foes) {
         if (foe.state !== 'dead' && foe.pos && Math.abs(foe.pos[1] - cat.pos[1]) < 2.5) {
-          const distance = flat(foe.pos, cat.pos)
+          const distance = levelDistance(foe.pos, cat.pos)
           if (distance < radius) return [foe.pos, distance < flee]
         }
       }
@@ -506,7 +504,7 @@ export class Cats {
     if (cat && !this.companion && save.hours > (cat.off || 0) && (this.back -= dt) < 0) {
       this.back = this.appear() ? 0 : 3
     }
-    this.strays = this.strays.filter(stray => flat(stray.pos, pos) < 30 && Math.abs(stray.pos[1] - pos[1]) < 6)
+    this.strays = this.strays.filter(stray => levelDistance(stray.pos, pos) < 30 && Math.abs(stray.pos[1] - pos[1]) < 6)
     for (const stray of this.strays) this.idle(stray, dt)
     if (this.companion) this.mine(this.companion, dt)
     const cats = this.list = this.companion ? [...this.strays, this.companion] : this.strays
@@ -549,19 +547,19 @@ export class Cats {
     const pos = this.game.player.pos
     const rooms = [...this.world.rooms.values()].filter(loaded =>
       Math.abs(loaded.origin[1] - pos[1]) < 1 && !loaded.wet && !loaded.brood && !loaded.room.web && !loaded.room.odd &&
-      !NOT.includes(loaded.room.type) &&
+      !NOT.has(loaded.room.type) &&
       !this.world.visible.has(loaded.id) && !this.strays.some(stray => stray.loaded === loaded)
     )
     const loaded = luck.pick(rooms)
     if (!loaded || luck.random() > { kept: .15, worn: .7, green: .8, foul: .8 }[loaded.cond]) return
-    const { nx: columns, nz: rows, blocked } = this.game.robots.grid(loaded)
+    const { columns, rows, blocked } = floorOf(loaded)
     for (let index = 0; index < 20; index++) {
       const i = luck.random() * columns * rows | 0
       if (blocked[i]) continue
       let coat =
         chanceOf('coat of a cat', loaded.room.cx / 12 | 0, loaded.room.cy, loaded.room.cz / 12 | 0) * COATS.length | 0
       if (coat === this.known?.cat) coat = (coat + 1) % COATS.length
-      const cat = this.make(coat, this.game.robots.middle(loaded, i))
+      const cat = this.make(coat, floorOf(loaded).middle(i))
       cat.loaded = loaded
       cat.rest = luck.random() * 60
       cat.want = cat.pose = cat.rest > 45 ? 3 : cat.rest > 15 ? 2 : 1
@@ -574,7 +572,7 @@ export class Cats {
   idle(cat, dt) { // one that does not know him
     if (cat.state === 'bolt') return this.bolt(cat, dt)
     const pos = this.game.player.pos
-    const distance = flat(cat.pos, pos)
+    const distance = levelDistance(cat.pos, pos)
     cat.time -= dt
     if (cat.state === 'walk') {
       const pace = distance < 2.2 && this.game.player.moving > 2 ? 2.4 : .75
@@ -591,10 +589,10 @@ export class Cats {
     if (distance < 1.9 && this.game.player.moving > 2) cat.time = Math.min(cat.time, 0)
     if (cat.time < 0) {
       cat.time = 6
-      const { nx: columns, nz: rows, blocked } = this.game.robots.grid(cat.loaded)
+      const { columns, rows, blocked } = floorOf(cat.loaded)
       const i = cat.luck.random() * columns * rows | 0
       if (!blocked[i]) {
-        const path = this.nav(cat, this.game.robots.middle(cat.loaded, i))
+        const path = this.nav(cat, floorOf(cat.loaded).middle(i))
         if (path) {
           cat.path = path
           cat.state = 'walk'
@@ -608,7 +606,7 @@ export class Cats {
     const game = this.game
     const save = game.save
     const pos = game.player.pos
-    const distance = flat(cat.pos, pos)
+    const distance = levelDistance(cat.pos, pos)
     const level = Math.abs(cat.pos[1] - pos[1]) < 1.2
     const audio = game.audio
     cat.time -= dt
@@ -643,7 +641,7 @@ export class Cats {
         ok = this.walk(cat, 4.2, dt)
       } else if (back) {
         ok = this.go(cat, back.pos, 4.2, dt)
-        if (flat(cat.pos, back.pos) < .15) cat.stepCount--
+        if (levelDistance(cat.pos, back.pos) < .15) cat.stepCount--
       } else {
         ok = false
       }
@@ -672,7 +670,7 @@ export class Cats {
     if (cat.state === 'nothing') {
       cat.speed = 0
       cat.want = 1
-      cat.see = -1 + 2 * soft(5, 13, 16 - cat.time)
+      cat.see = -1 + 2 * smooth(5, 13, 16 - cat.time)
       if (cat.time < 0) {
         cat.state = 'follow'
         cat.rest = 2
@@ -716,7 +714,7 @@ export class Cats {
       }
       if (cat.path.length < 2) cat.path = [[rat.pos[0], cat.pos[1], rat.pos[2]]]
       this.walk(cat, 3.4, dt)
-      if (flat(cat.pos, rat.pos) < .38) {
+      if (levelDistance(cat.pos, rat.pos) < .38) {
         game.fauna.rats.list = game.fauna.rats.list.filter(x => x !== rat)
         audio.squeak(rat.pos)
         save.cat.hour = save.hours
@@ -751,7 +749,7 @@ export class Cats {
       ok = this.walk(cat, run, dt)
     } else {
       const wallSpot = cat.stepCount > 0 && this.point(cat.stepCount)
-      if (!wallSpot || flat(cat.pos, wallSpot.pos) > 1.4) { ok = this.join(cat) }
+      if (!wallSpot || levelDistance(cat.pos, wallSpot.pos) > 1.4) { ok = this.join(cat) }
       else {
         const last = this.point(cat.stepCount + 1)
         if (!last) return this.settle(cat, dt, pos)
@@ -759,7 +757,7 @@ export class Cats {
           ok = false
         } else {
           ok = this.go(cat, last.pos, run, dt)
-          if (flat(cat.pos, last.pos) < .13) cat.stepCount++
+          if (levelDistance(cat.pos, last.pos) < .13) cat.stepCount++
         }
         if (!ok) cat.at = last.pos
       }
@@ -833,7 +831,7 @@ export class Cats {
         v[i] += sign * length
         return v
       }
-      const cost = flat(cat.pos, door.pos) - 1.3 * flat(spot, door.pos)
+      const cost = levelDistance(cat.pos, door.pos) - 1.3 * levelDistance(spot, door.pos)
       if (cost > nearest) continue
       const pos = this.nav(cat, throughDoor(-.6))
       if (pos) {
@@ -842,14 +840,14 @@ export class Cats {
       }
     }
     if (best.length) return best
-    const { blocked } = this.game.robots.grid(room)
+    const { blocked } = floorOf(room)
     let far = 0
     let to = null
     for (let i = 0; i < 40; i++) {
       const j = cat.luck.random() * blocked.length | 0
       if (blocked[j]) continue
-      const from = this.game.robots.middle(room, j)
-      const length = flat(from, spot)
+      const from = floorOf(room).middle(j)
+      const length = levelDistance(from, spot)
       if (length + (this.hidden(from) ? 30 : 0) > far) {
         far = length + (this.hidden(from) ? 30 : 0)
         to = from
@@ -861,7 +859,7 @@ export class Cats {
   bolt(cat, dt) {
     cat.see = 0
     cat.gone = this.hidden(cat.pos) ? (cat.gone || 0) + dt : 0
-    if (cat.gone > .2 || this.unseen(cat.pos) || flat(cat.pos, this.game.player.pos) > 17) {
+    if (cat.gone > .2 || this.unseen(cat.pos) || levelDistance(cat.pos, this.game.player.pos) > 17) {
       if (cat === this.companion) return this.leave(20)
       this.strays = this.strays.filter(stray => stray !== cat)
       return
@@ -880,7 +878,9 @@ export class Cats {
     const game = this.game
     const save = game.save
     const room = this.world.roomAtPos(...cat.pos)?.id
-    const rat = game.fauna.rats.list.find(other => !other.up && other.room.id === room && flat(other.pos, cat.pos) < 6)
+    const rat = game.fauna.rats.list.find(other =>
+      !other.up && other.room.id === room && levelDistance(other.pos, cat.pos) < 6
+    )
     if (rat && cat.luck.chance(.3)) {
       cat.state = 'hunt'
       cat.rat = rat
@@ -992,7 +992,8 @@ export class Cats {
 
   slept(u) { // it has found him in the night. Returns what there is to say about it, if anything
     if (!this.friend || this.game.save.hours < (this.known.off || 0) || !u || u.mod || u.room.wet ||
-      !this.companion && luck.chance(.4) || this.companion && flat(this.companion.pos, this.game.player.pos) > 22)
+      !this.companion && luck.chance(.4) ||
+      this.companion && levelDistance(this.companion.pos, this.game.player.pos) > 22)
     {
       return ''
     }

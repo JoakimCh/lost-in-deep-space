@@ -13,11 +13,14 @@ import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { luckOf } from '../lib/chance.js'
 import { crowd, four } from '../lib/geometry.js'
+import { wrap } from '../lib/numbers.js'
+import { floorOf } from './floors.js'
+import { spread, trail } from '../lib/search.js'
+import { neverIn } from '../rooms/index.js'
 
 const luck = luckOf('walkers')
-const NEVER = ['ladder', 'lift', 'tram', 'duct', 'fanroom', 'drift', 'pool']
+const NEVER = neverIn('walkers')
 const THROUGH = ['open', 'door', 'gate']
-const turned = angle => Math.atan2(Math.sin(angle), Math.cos(angle))
 const pick = list => luck.pick(list)
 
 const doorAt = key => {
@@ -47,7 +50,7 @@ export class Walkers {
   }
 
   mine(walker, room) {
-    if (!room || NEVER.includes(room.type) || room.odd || room.den || room.sealed || room.nest || room.lair ||
+    if (!room || NEVER.has(room.type) || room.odd || room.den || room.sealed || room.nest || room.lair ||
       room.start ||
       room.id === this.game.save.home?.id || wetRoom(room))
     {
@@ -64,37 +67,21 @@ export class Walkers {
       const nextRoom = roomAt(...door.from)
       const nearRoom = roomAt(...door.to)
       const room = nextRoom?.id === innerRoom.id ? nearRoom : nextRoom
-      if (room && this.mine(walker, room)) out.push([door, room])
+      if (room && this.mine(walker, room)) out.push([room, door])
     }
     return out
   }
 
-  route(walker, ok, far = 60) { // breadth first: the doors to go through to the first room that will do
-    const queue = [[walker.room, null, 0]]
-    const seen = new Set([walker.room.id])
-    for (let i = 0; i < queue.length; i++) {
-      const entry = queue[i]
-      if (ok(entry[0], entry[2])) {
-        const found = []
-        for (let next = entry; next[1]; next = next[3]) found.unshift({ door: next[1], to: next[0] })
-        return found
-      }
-      if (entry[2] < far) {
-        for (const [neighbour, next] of this.next(walker, entry[0])) {
-          if (!seen.has(next.id)) {
-            seen.add(next.id)
-            queue.push([next, neighbour, entry[2] + 1, entry])
-          }
-        }
-      }
-    }
-    return null
+  // the doors to go through to a room, or null
+  route(walker, to) {
+    const reached = spread(walker.room, room => this.next(walker, room), { far: 60, done: room => room.id === to.id })
+    return reached.found
+      ? trail(reached, to.id).map(leg => ({ door: leg.by, to: leg.to }))
+      : null
   }
 
   reach(walker) {
-    const out = []
-    this.route(walker, room => (out.push(room), false))
-    return out
+    return [...spread(walker.room, room => this.next(walker, room), { far: 60 }).values()].map(entry => entry.thing)
   }
 
   middle(room) {
@@ -104,7 +91,7 @@ export class Walkers {
 
   send(walker, room, pos) {
     if (!room) return false
-    const legs = this.route(walker, here => here.id === room.id)
+    const legs = this.route(walker, room)
     if (!legs) return false
     walker.legs = legs
     walker.to = pos || this.middle(room)
@@ -198,21 +185,12 @@ export class Walkers {
   // ---- what it notices
   open(from, to) { // is there an open way from room to room, at most three doors long
     if (from.id === to.id) return 1
-    const queue = [[from, 0]]
-    const seen = new Set([from.id])
-    for (const [room, amount] of queue) {
-      if (amount > 2) continue
-      for (const nextDoor of doorsOf(room)) {
-        const door = this.world.doors.get(nextDoor.key)
-        if (!door || door.leaf && door.opening < .4) continue
-        const farthest = door.roomA?.id === room.id ? door.roomB : door.roomA
-        if (!farthest || seen.has(farthest.id)) continue
-        if (farthest.id === to.id) return amount + 2
-        seen.add(farthest.id)
-        queue.push([farthest, amount + 1])
-      }
-    }
-    return 0
+    const beside = room =>
+      doorsOf(room).map(({ key }) => this.world.doors.get(key))
+        .filter(door => door && !(door.leaf && door.opening < .4))
+        .map(door => [door.roomA?.id === room.id ? door.roomB : door.roomA]).filter(([room]) => room)
+    const { found } = spread(from, beside, { far: 3, done: room => room.id === to.id })
+    return found ? found.steps + 1 : 0
   }
 
   clear(walker) {
@@ -342,7 +320,7 @@ export class Walkers {
     if (leg?.in) {
       walker.path = [target]
     } else if (!walker.path || room && !walker.neat) {
-      walker.path = room ? this.game.robots.way(room, walker.pos, target) || [target] : [target]
+      walker.path = room ? floorOf(room).way(walker.pos, target) || [target] : [target]
       walker.neat = !!room
     }
     if (leg) {
@@ -382,7 +360,7 @@ export class Walkers {
       }
       return false
     }
-    const bearing = turned(Math.atan2(dx, dz) - walker.yaw)
+    const bearing = wrap(Math.atan2(dx, dz) - walker.yaw)
     walker.yaw += bearing * Math.min(1, dt * (4 + speed * 1.6))
     walker.speed += (speed * Math.max(.15, 1 - Math.abs(bearing) * .8) - walker.speed) * Math.min(1, dt * 5)
     const distance = Math.min(away, walker.speed * dt)
@@ -393,7 +371,7 @@ export class Walkers {
 
   face(walker, there, dt, pace = 4) {
     walker.speed *= Math.max(0, 1 - dt * 6)
-    const bearing = turned(Math.atan2(there[0] - walker.pos[0], there[2] - walker.pos[2]) - walker.yaw)
+    const bearing = wrap(Math.atan2(there[0] - walker.pos[0], there[2] - walker.pos[2]) - walker.yaw)
     walker.yaw += bearing * Math.min(1, dt * pace)
     return Math.abs(bearing)
   }
@@ -595,7 +573,7 @@ export class Walkers {
       0,
       14
     )) {
-      const legs = this.route(walker, here => here.id === room.id)
+      const legs = this.route(walker, room)
       if (legs && !legs.some(leg => leg.to.id === here?.id && here.id !== walker.room.id) && room.id !== here?.id) {
         walker.legs = legs
         walker.to = this.middle(room)

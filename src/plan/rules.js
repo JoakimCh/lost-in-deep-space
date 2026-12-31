@@ -3,7 +3,7 @@
 // On the plan it is always there. After all these years it may be broken, or somebody took it and only the bracket is
 // left: that is up to the state of the room.
 import { ROOMS } from './aboard.js'
-import { those } from '../rooms/index.js'
+import { those, neverIn } from '../rooms/index.js'
 
 const HURT = those('hurts')
 const HOT = those('burns')
@@ -14,7 +14,7 @@ export const KIT = { extinguisher: 'a fire extinguisher', firstaid: 'a first aid
 const RULES = {
   // where something may burn
   extinguisher: (kind, as, room) =>
-    kind.fire || HOT.has(as) && (as !== 'storage' || kind.wood) && room.width * room.height > 3,
+    kind.fire || HOT.has(as) && (as !== 'storage' || kind.wood) && room.width * room.depth > 3,
   // where people work with machines, knives or children
   firstaid: (kind, as, room) => HURT.has(as) || kind.hurts,
   eyewash: (kind, as, room) => kind.splash || as === 'lab', // where something may splash
@@ -29,7 +29,7 @@ export const mustSprinkle = room => {
   return !!(kind.fire || kind.beds)
 }
 
-const NONE = new Set(['corridor', 'tram', 'station', 'duct', 'airwell', 'reactor', 'cryo'])
+const NONE = neverIn('rules')
 
 export function rulesFor(room) {
   const kind = ROOMS[room.type]

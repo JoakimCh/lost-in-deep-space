@@ -2,7 +2,8 @@
 // Pure arithmetic, no drawing: the same options always give the same ship. World, map and signs only read what comes
 // out of here.
 // A cell is one 4 x 4 m square of one deck. x runs from the stern (0) to the bow, z across the ship, deck from the
-// lowest up.
+// lowest up. A room of the plan is width along x and depth along z, like a room of the game (src/ship/sections.js);
+// tall says how many decks.
 // In order: hull, corridors, shafts, districts, rooms, doors, lines, damp, condition. The rooms themselves are listed
 // in aboard.js.
 // It follows the planner of the owner's project procedural-webgpu-voxel-engine (js/ship.js there).
@@ -50,7 +51,7 @@ export const codeAt = (plan, x, z, deck) => {
 
 const codeOf = (plan, room) => {
   const middle = (plan.cellsWide - 1) / 2
-  return codeAt(plan, room.x + room.width - 1, Math.min(Math.max(middle, room.z), room.z + room.height - 1), room.deck)
+  return codeAt(plan, room.x + room.width - 1, Math.min(Math.max(middle, room.z), room.z + room.depth - 1), room.deck)
 }
 
 const ramp = (low, high, value) => {
@@ -132,11 +133,11 @@ function layOut(wanted, turn, anyway) {
   const floor = cell.reduce((sum, cell) => sum + (cell === FREE), 0)
   const TYPES = possible.filter(type => floor >= (type.optional || 0))
 
-  const add = (type, deck, x, z, width, height, more) => {
-    const room = { id: rooms.length, type, zone: ROOMS[type].zone, deck, x, z, width, height, tall: 1, ...more }
+  const add = (type, deck, x, z, width, depth, more) => {
+    const room = { id: rooms.length, type, zone: ROOMS[type].zone, deck, x, z, width, depth, tall: 1, ...more }
     rooms.push(room)
     for (let cellX = x; cellX < x + width; cellX++) {
-      for (let atZ = z; atZ < z + height; atZ++) {
+      for (let atZ = z; atZ < z + depth; atZ++) {
         cell[cellAt(cellX, atZ, deck)] = room.id
         for (let thisDeck = 1; thisDeck < room.tall; thisDeck++) {
           cell[cellAt(cellX, atZ, deck + thisDeck)] = VOID
@@ -153,7 +154,7 @@ function layOut(wanted, turn, anyway) {
       room.id = rooms.length
       rooms.push(room)
       for (let cellX = room.x; cellX < room.x + room.width; cellX++) {
-        for (let cellZ = room.z; cellZ < room.z + room.height; cellZ++) {
+        for (let cellZ = room.z; cellZ < room.z + room.depth; cellZ++) {
           cell[cellAt(cellX, cellZ, room.deck)] = room.id
           for (let index = 1; index < room.tall; index++) above[cellAt(cellX, cellZ, room.deck + index)] = room.id
         }
@@ -165,7 +166,7 @@ function layOut(wanted, turn, anyway) {
       const room = rooms.pop()
       for (let deck = 0; deck < room.tall; deck++) {
         for (let cellX = room.x; cellX < room.x + room.width; cellX++) {
-          for (let atZ = room.z; atZ < room.z + room.height; atZ++) {
+          for (let atZ = room.z; atZ < room.z + room.depth; atZ++) {
             cell[cellAt(cellX, atZ, room.deck + deck)] = FREE
             above[cellAt(cellX, atZ, room.deck + deck)] = -1
           }
@@ -173,20 +174,20 @@ function layOut(wanted, turn, anyway) {
       }
     }
   }
-  const around = (x, z, width, height, visit) => { // every cell that touches these, with the one it touches
+  const around = (x, z, width, depth, visit) => { // every cell that touches these, with the one it touches
     for (let atX = x; atX < x + width; atX++) {
       visit(atX, z - 1, atX, z)
-      visit(atX, z + height, atX, z + height - 1)
+      visit(atX, z + depth, atX, z + depth - 1)
     }
-    for (let atZ = z; atZ < z + height; atZ++) {
+    for (let atZ = z; atZ < z + depth; atZ++) {
       visit(x - 1, atZ, x, atZ)
       visit(x + width, atZ, x + width - 1, atZ)
     }
   }
-  const empty = (x, z, width, height, deck, x0 = 0, x1 = cellsLong - 1) => {
+  const empty = (x, z, width, depth, deck, x0 = 0, x1 = cellsLong - 1) => {
     if (x < x0 || x + width - 1 > x1) return false
     for (let cellX = x; cellX < x + width; cellX++) {
-      for (let atZ = z; atZ < z + height; atZ++) {
+      for (let atZ = z; atZ < z + depth; atZ++) {
         if (get(cellX, atZ, deck) !== FREE) return false
       }
     }
@@ -270,11 +271,11 @@ function layOut(wanted, turn, anyway) {
   // straight through all decks it reaches
   const shafts = []
   const shaft = (type, x, side) => {
-    const [width, height] = ROOMS[type].size
-    const z = side < 0 ? port - height : starboard + 1
+    const [width, depth] = ROOMS[type].size
+    const z = side < 0 ? port - depth : starboard + 1
     const decks = []
     for (let deck = 0; deck < deckCount; deck++) {
-      if (empty(x, z, width, height, deck) && isWay(get(x, side < 0 ? port : starboard, deck))) {
+      if (empty(x, z, width, depth, deck) && isWay(get(x, side < 0 ? port : starboard, deck))) {
         if (decks.length && decks.at(-1) !== deck - 1) {
           if (decks.length > 1) break
           decks.length = 0
@@ -283,7 +284,7 @@ function layOut(wanted, turn, anyway) {
       }
     }
     if (decks.length < 2) return false
-    for (const deck of decks) add(type, deck, x, z, width, height, { shaft: shafts.length })
+    for (const deck of decks) add(type, deck, x, z, width, depth, { shaft: shafts.length })
     shafts.push({ type, x, z: side < 0 ? port - 1 : starboard + 1, from: decks[0], to: decks.at(-1), stuck: false,
       blocked: [] })
     return true
@@ -378,7 +379,7 @@ function layOut(wanted, turn, anyway) {
     let best = 1e9
     for (const room of alike(type)) {
       best = Math.min(best,
-        Math.hypot(room.x + room.width / 2 - x, room.z + room.height / 2 - z, (room.deck - deck) * 9))
+        Math.hypot(room.x + room.width / 2 - x, room.z + room.depth / 2 - z, (room.deck - deck) * 9))
     }
     return best
   }
@@ -388,22 +389,22 @@ function layOut(wanted, turn, anyway) {
     { must = false, to: beside = -1, apart = 0, high = 1, hull = false, ban = null } = {}) =>
   {
     let best = null
-    for (const [width, height] of type.view
+    for (const [width, depth] of type.view
       ? [2, 3, 4].map(item => [type.size[0], item])
       : type.size[0] === type.size[1]
       ? [type.size]
       : [type.size, [type.size[1], type.size[0]]])
     {
       for (let x = district.x0; x <= district.x1 - width + 1; x++) {
-        for (let z = 0; z <= cellsWide - height; z++) {
-          if (!empty(x, z, width, height, district.deck, district.x0, district.x1)) continue
+        for (let z = 0; z <= cellsWide - depth; z++) {
+          if (!empty(x, z, width, depth, district.deck, district.x0, district.x1)) continue
           let ways = 0
           let windows = 0
           let outer = 0
           let mates = 0
           let tight = 0
           let sky = 0
-          around(x, z, width, height, (nextX, nextZ) => {
+          around(x, z, width, depth, (nextX, nextZ) => {
             const neighbour = get(nextX, nextZ, district.deck)
             if (isWay(neighbour)) {
               ways++
@@ -431,31 +432,31 @@ function layOut(wanted, turn, anyway) {
             continue
           }
           let tall = 1
-          while (tall < (type.tall || 1) && empty(x, z, width, height, district.deck + tall, district.x0, district.x1))
+          while (tall < (type.tall || 1) && empty(x, z, width, depth, district.deck + tall, district.x0, district.x1))
             tall++
           if (tall < high) continue
-          const far = apart ? gap(type, x + width / 2, z + height / 2, district.deck) : 0
+          const far = apart ? gap(type, x + width / 2, z + depth / 2, district.deck) : 0
           if (apart && far < apart) continue
           const score = (ways ? type.inside ? -6 : 4 : 0) + tall * 5 + (mates ? 5 : 0) + tight * .12 +
             Math.min(far, 36) * .2 + dice() * .8 -
-            (type.view ? height * 2 : 0) + (type.likes === 'window'
+            (type.view ? depth * 2 : 0) + (type.likes === 'window'
               ? Math.min(windows, 4)
               : type.likes === 'inner'
               ? -windows
               : type.likes === 'stern'
               ? -x * 2
               : type.likes === 'bow'
-              ? x * 2 - Math.abs(z + height / 2 - cellsWide / 2)
+              ? x * 2 - Math.abs(z + depth / 2 - cellsWide / 2)
               : type.likes === 'stack' && typeAt(x, z, district.deck - 1) === type.id
               ? 9
               : 0)
           if (!best || score > best.score)
-            best = { score, x, z, width, height, tall }
+            best = { score, x, z, width, depth, tall }
         }
       }
     }
     return best &&
-      add(type.id, district.deck, best.x, best.z, best.width, best.height, { tall: best.tall,
+      add(type.id, district.deck, best.x, best.z, best.width, best.depth, { tall: best.tall,
         ...(beside < 0 ? {} : { parent: beside }) })
   }
   const members = (room, other) => {
@@ -661,9 +662,9 @@ function layOut(wanted, turn, anyway) {
     const fill = TYPES.filter(type => type.fill && type.zone === district.zone)
     const more = type => !type.most || alike(type).length < Math.max(1, people / type.most)
     const bag = () => fill.filter(more).flatMap(type => Array(type.fill).fill(type))
-    const touches = (x, z, width, height) => {
+    const touches = (x, z, width, depth) => {
       let yes = false
-      around(x, z, width, height, (nextX, nextZ) => {
+      around(x, z, width, depth, (nextX, nextZ) => {
         if (isWay(get(nextX, nextZ, district.deck))) yes = true
       })
       return yes
@@ -675,13 +676,13 @@ function layOut(wanted, turn, anyway) {
         if (get(x, z, district.deck) !== FREE || touches(x, z, 1, 1)) continue
         const can = []
         for (const type of fill.filter(more)) {
-          for (const [width, height] of [type.size, [type.size[1], type.size[0]]]) {
+          for (const [width, depth] of [type.size, [type.size[1], type.size[0]]]) {
             for (let left = x - width + 1; left <= x; left++) {
-              for (let index = z - height + 1; index <= z; index++) {
-                if (empty(left, index, width, height, district.deck, district.x0, district.x1) &&
-                  touches(left, index, width, height))
+              for (let index = z - depth + 1; index <= z; index++) {
+                if (empty(left, index, width, depth, district.deck, district.x0, district.x1) &&
+                  touches(left, index, width, depth))
                 {
-                  can.push([type.id, district.deck, left, index, width, height])
+                  can.push([type.id, district.deck, left, index, width, depth])
                 }
               }
             }
@@ -711,22 +712,22 @@ function layOut(wanted, turn, anyway) {
           {
             for (const [u, v] of SIDES) {
               const x = u < 0 ? room.x - 1 : u > 0 ? room.x + room.width : room.x
-              const z = v < 0 ? room.z - 1 : v > 0 ? room.z + room.height : room.z
+              const z = v < 0 ? room.z - 1 : v > 0 ? room.z + room.depth : room.z
               const width = u ? 1 : room.width
-              const height = v ? 1 : room.height
-              if ((room.width + (u ? 1 : 0)) * (room.height + (v ? 1 : 0)) > 12 ||
-                Math.max(room.width + Math.abs(u), room.height + Math.abs(v)) > 5 ||
-                !empty(x, z, width, height, district.deck, district.x0, district.x1))
+              const depth = v ? 1 : room.depth
+              if ((room.width + (u ? 1 : 0)) * (room.depth + (v ? 1 : 0)) > 12 ||
+                Math.max(room.width + Math.abs(u), room.depth + Math.abs(v)) > 5 ||
+                !empty(x, z, width, depth, district.deck, district.x0, district.x1))
               {
                 continue
               }
               for (let cellX = x; cellX < x + width; cellX++) {
-                for (let atZ = z; atZ < z + height; atZ++) cell[cellAt(cellX, atZ, district.deck)] = room.id
+                for (let atZ = z; atZ < z + depth; atZ++) cell[cellAt(cellX, atZ, district.deck)] = room.id
               }
               room.x = Math.min(room.x, x)
               room.z = Math.min(room.z, z)
               room.width += Math.abs(u)
-              room.height += Math.abs(v)
+              room.depth += Math.abs(v)
               on = true
             }
           }
@@ -751,12 +752,12 @@ function layOut(wanted, turn, anyway) {
       for (let z = 0; z < cellsWide; z++) {
         if (get(x, z, district.deck) === FREE) {
           let width = 1
-          let height = 1
+          let depth = 1
           while (width < 3 && empty(x, z, width + 1, 1, district.deck, district.x0, district.x1)) width++
           if (width === 1) {
-            while (height < 3 && empty(x, z, 1, height + 1, district.deck, district.x0, district.x1)) height++
+            while (depth < 3 && empty(x, z, 1, depth + 1, district.deck, district.x0, district.x1)) depth++
           }
-          add('closet', district.deck, x, z, width, height, { zone: district.zone })
+          add('closet', district.deck, x, z, width, depth, { zone: district.zone })
         }
       }
     }
@@ -765,12 +766,12 @@ function layOut(wanted, turn, anyway) {
   for (const type of TYPES) {
     if (type.vital && !rooms.some(room => room.type === type.id)) {
       const could = rooms.filter(room =>
-        ROOMS[room.type].fill && room.width * room.height > 1 && room.parent === undefined &&
+        ROOMS[room.type].fill && room.width * room.depth > 1 && room.parent === undefined &&
         !rooms.some(child => child.parent === room.id)
       )
       const worth = room =>
-        (room.zone === type.zone ? 3 : 0) + Math.min(area(type), room.width * room.height) -
-        Math.max(0, room.width * room.height - area(type))
+        (room.zone === type.zone ? 3 : 0) + Math.min(area(type), room.width * room.depth) -
+        Math.max(0, room.width * room.depth - area(type))
       could.sort((a, b) => worth(b) - worth(a))
       if (could.length) {
         could[0].type = type.id
@@ -783,10 +784,10 @@ function layOut(wanted, turn, anyway) {
   // where that helps. (Weighing it while they are placed was tried: the space is nearly full by then, and it gained
   // nothing)
   const cellsAround = (room, visit) => {
-    around(room.x, room.z, room.width, room.height,
+    around(room.x, room.z, room.width, room.depth,
       (a, b) => visit(get(a, b, room.deck) === VOID ? -1 : get(a, b, room.deck), 0))
     for (let cellX = room.x; cellX < room.x + room.width; cellX++) {
-      for (let atZ = room.z; atZ < room.z + room.height; atZ++) {
+      for (let atZ = room.z; atZ < room.z + room.depth; atZ++) {
         if (room.deck) visit(own(cellAt(cellX, atZ, room.deck - 1)), 1)
         if (room.deck + room.tall < deckCount) visit(own(cellAt(cellX, atZ, room.deck + room.tall)), 2)
       }
@@ -825,7 +826,7 @@ function layOut(wanted, turn, anyway) {
     return (kind.fill || kind.per || kind.every) && !kind.with && !kind.hull && !kind.front && !kind.level &&
       !kind.vital && !kind.likes &&
       !kind.tall && room.shaft === undefined && room.tall === 1 && room.parent === undefined &&
-      room.width * room.height > 1
+      room.width * room.depth > 1
   })
   {
     const kids = new Set(rooms.map(room => room.parent))
@@ -842,8 +843,8 @@ function layOut(wanted, turn, anyway) {
       for (const skip of free) {
         if (skip.type !== room.type &&
           (skip.zone === room.zone || skip.deck === room.deck && stretch(skip) === stretch(room)) &&
-          Math.abs(skip.width * skip.height - room.width * room.height) < 2 &&
-          Math.min(skip.width, skip.height) === Math.min(room.width, room.height))
+          Math.abs(skip.width * skip.depth - room.width * room.depth) < 2 &&
+          Math.min(skip.width, skip.depth) === Math.min(room.width, room.depth))
         {
           const gain = now + bother(skip, skip.type, room) - bother(room, skip.type, skip) -
             bother(skip, room.type, room)
@@ -859,7 +860,7 @@ function layOut(wanted, turn, anyway) {
   // On every deck a room or two at the hull becomes an airlock, with the suits in it
   const neighbours = room => {
     const out = new Map()
-    around(room.x, room.z, room.width, room.height, (nextX, nextZ, u, v) => {
+    around(room.x, room.z, room.width, room.depth, (nextX, nextZ, u, v) => {
       const neighbour = get(nextX, nextZ, room.deck)
       if (neighbour >= 0) (out.get(neighbour) || out.set(neighbour, []).get(neighbour)).push([nextX, nextZ, u, v])
     })
@@ -867,10 +868,10 @@ function layOut(wanted, turn, anyway) {
   }
   for (let deck = 0; deck < deckCount; deck++) {
     const could = rooms.filter(room =>
-      room.deck === deck && room.width * room.height >= 4 && room.width * room.height <= 9 &&
-      Math.min(room.width, room.height) > 1 && room.parent === undefined &&
+      room.deck === deck && room.width * room.depth >= 4 && room.width * room.depth <= 9 &&
+      Math.min(room.width, room.depth) > 1 && room.parent === undefined &&
       ROOMS[room.type].fill && !ROOMS[room.type].beds &&
-      (get(room.x, room.z - 1, deck) === OUT || get(room.x, room.z + room.height, deck) === OUT) &&
+      (get(room.x, room.z - 1, deck) === OUT || get(room.x, room.z + room.depth, deck) === OUT) &&
       [...neighbours(room).keys()].some(isWay)
     )
     for (let index = 0; index < 2 && could.length; index++) {
@@ -940,7 +941,7 @@ function layOut(wanted, turn, anyway) {
       ways.length = 0
       ways.push(...plain)
     }
-    const big = nearRoom.width * nearRoom.height >= 12
+    const big = nearRoom.width * nearRoom.depth >= 12
     let last = null
     // a second door as far from the first as possible
     for (let index = big ? 2 : 1; index > 0 && ways.length; index--) {
@@ -960,7 +961,7 @@ function layOut(wanted, turn, anyway) {
       if (room.type === 'atrium'
         ? nearRoom.type === 'shop' || dice() < .3
         : neighbour > nearRoom.id && !ROOMS[nearRoom.type].beds && !ROOMS[room.type].beds &&
-          nearRoom.zone === room.zone && nearRoom.width * nearRoom.height + room.width * room.height > 7 &&
+          nearRoom.zone === room.zone && nearRoom.width * nearRoom.depth + room.width * room.depth > 7 &&
           dice() < .16)
       {
         join(nearRoom.id, neighbour, nearRoom.deck, pick(way), 'door')
@@ -973,7 +974,7 @@ function layOut(wanted, turn, anyway) {
       for (let index = 1; index < room.tall; index++) {
         const deck = room.deck + index
         const found = []
-        around(room.x, room.z, room.width, room.height, (nextX, nextZ, u, v) => {
+        around(room.x, room.z, room.width, room.depth, (nextX, nextZ, u, v) => {
           const neighbour = get(nextX, nextZ, deck)
           if (isWay(neighbour)) found.push([neighbour, [nextX, nextZ, u, v]])
         })
@@ -1049,7 +1050,7 @@ function layOut(wanted, turn, anyway) {
           continue
         }
         const over = []
-        around(room.x, room.z, room.width, room.height, (nextX, nextZ, u, v) => {
+        around(room.x, room.z, room.width, room.depth, (nextX, nextZ, u, v) => {
           if (get(nextX, nextZ, room.deck) === VOID && now.has(above[cellAt(nextX, nextZ, room.deck)]) &&
             !ROOMS[rooms[above[cellAt(nextX, nextZ, room.deck)]].type].bare)
           {
@@ -1077,7 +1078,7 @@ function layOut(wanted, turn, anyway) {
     if ((room.type === 'cabin' || room.type === 'cabins') && next[room.id].length === 1) {
       const beside = rooms[next[room.id][0]]
       if (['cabin', 'cabins'].includes(beside.type) && !beside.kind) {
-        room.kind = room.width * room.height > 2 ? 'second bedroom' : "children's room"
+        room.kind = room.width * room.depth > 2 ? 'second bedroom' : "children's room"
         room.parent = beside.id
       }
     }
@@ -1090,7 +1091,7 @@ function layOut(wanted, turn, anyway) {
       for (let index = 1; index < room.tall; index++) {
         const spots = []
         const deck = room.deck + index
-        around(room.x, room.z, room.width, room.height, (nextX, nextZ, x, z) => {
+        around(room.x, room.z, room.width, room.depth, (nextX, nextZ, x, z) => {
           const axis = nextX === x ? 1 : 0
           const free = deck =>
             get(nextX, nextZ, deck) !== OUT &&
@@ -1110,7 +1111,7 @@ function layOut(wanted, turn, anyway) {
   const outer = room => {
     let count = 0
     for (let index = 0; index < room.tall; index++) {
-      around(room.x, room.z, room.width, room.height, (nextX, nextZ) => {
+      around(room.x, room.z, room.width, room.depth, (nextX, nextZ) => {
         if (get(nextX, nextZ, room.deck + index) === OUT) count++
       })
     }
@@ -1236,7 +1237,7 @@ function layOut(wanted, turn, anyway) {
     if (line === 'power') continue
     const { dist, back } = spread(
       rooms.filter(room => room.type === SOURCES[line]).map(room =>
-        cellAt(room.x + (room.width >> 1), room.z + (room.height >> 1), room.deck)
+        cellAt(room.x + (room.width >> 1), room.z + (room.depth >> 1), room.deck)
       ),
       line === 'air'
     )
@@ -1247,7 +1248,7 @@ function layOut(wanted, turn, anyway) {
       }
       let cell = -1
       for (let x = room.x; x < room.x + room.width; x++) {
-        for (let z = room.z; z < room.z + room.height; z++) {
+        for (let z = room.z; z < room.z + room.depth; z++) {
           const cellId = cellAt(x, z, room.deck)
           if (cell < 0 || dist[cellId] < dist[cell]) cell = cellId
         }
@@ -1284,7 +1285,7 @@ function layOut(wanted, turn, anyway) {
     damp[cell] = Math.max(damp[cell], wet)
   }
   const cellsOf = (room, visit) => {
-    for (let z = room.z; z < room.z + room.height; z++) {
+    for (let z = room.z; z < room.z + room.depth; z++) {
       for (let x = room.x; x < room.x + room.width; x++) visit(cellAt(x, z, room.deck))
     }
   }
@@ -1345,7 +1346,7 @@ function layOut(wanted, turn, anyway) {
     cellsOf(room, cellId => {
       sum += damp[cellId]
     })
-    const wet = room.damp = sum / (room.width * room.height)
+    const wet = room.damp = sum / (room.width * room.depth)
     room.windows = room.shaft === undefined ? outer(room) : 0
     room.light = Math.max(kind.light || 0, room.windows ? .75 : .12)
     room.growth = ramp(.3, .75, wet) * room.light
@@ -1378,7 +1379,7 @@ function layOut(wanted, turn, anyway) {
     at: cellAt, get, own: (x, z, deck) => inside(x, z, deck) ? own(cellAt(x, z, deck)) : OUT }
   plan.people = rooms.reduce((sum, room) => sum + (ROOMS[room.type].beds || 0), 0)
   plan.sleepers = rooms.reduce(
-    (sum, room) => sum + Math.round((ROOMS[room.type].sleepers || 0) * room.width * room.height * room.tall / 2),
+    (sum, room) => sum + Math.round((ROOMS[room.type].sleepers || 0) * room.width * room.depth * room.tall / 2),
     0
   )
   for (const room of rooms) room.code = codeOf(plan, room)

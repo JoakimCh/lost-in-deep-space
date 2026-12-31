@@ -7,6 +7,7 @@ import { text } from './signs.js'
 import { folded } from './bedding.js'
 import { shoe } from './home.js'
 import { body } from './shops.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, TIMBER, PAPER, FABRIC } = MATERIAL
 const PAINTED = { rust: .28, grow: .1, variant: 4 }
@@ -14,7 +15,6 @@ const SMOOTH = { rust: 0, grow: .03, variant: 2 }
 const WORN = { rust: .3, grow: .03 }
 const CLEAN = { rust: 0, grow: .04 }
 const SHEET = { rust: 0, grow: .03, variant: BLANK }
-const TAU = Math.PI * 2
 const CHROME = [1.45, 1.45, 1.42]
 const BRASS = [1.4, 1.05, .5]
 

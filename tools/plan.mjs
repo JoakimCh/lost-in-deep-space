@@ -50,7 +50,7 @@ for (let k = 0; k < count; k++) {
   for (const r of P.rooms) {
     for (let e = 0; e < r.tall; e++) {
       for (let x = r.x; x < r.x + r.width; x++) {
-        for (let z = r.z; z < r.z + r.height; z++) {
+        for (let z = r.z; z < r.z + r.depth; z++) {
           if (P.own(x, z, r.deck + e) !== r.id || (P.get(x, z, r.deck + e) === VOID) !== e > 0) {
             tell(`${r.type} ${r.code} overlaps something`)
           }

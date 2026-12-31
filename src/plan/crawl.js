@@ -5,12 +5,7 @@
 // behind it. Where a doorway or a crossing is in the way, a robot comes out, crosses the open floor and goes in again
 // on the other side.
 import { drowned } from './basin.js'
-
-// where they have something to do, and where they do not go
-const WORK = new Set(['life', 'garden', 'mess', 'kitchen', 'galley', 'laundry', 'station', 'atrium', 'lounge',
-  'library', 'ward', 'medbay'])
-const PRIVATE = new Set(['suspension', 'wc', 'washroom', 'bath', 'shower', 'closet', 'cold', 'freezer', 'server',
-  'armory', 'brig', 'hearth'])
+import { ROOMS } from './aboard.js'
 
 // Metres from the edge of the cell. The wall of the corridor stands DEEP into it, the crawlway is the space from
 // LANE[0] to LANE[1]
@@ -81,9 +76,8 @@ export function crawlways(plan, dice) {
   // a cell
   const hatches = []
   const taken = new Set()
-  const NOT = ['tram', 'lift', 'stairs', 'ladder', 'pods', 'airlock', 'reactor', 'fuel', 'atrium', 'station', 'duct',
-    'airwell', 'fanroom']
-  const CREW = ['corridor', 'engine', 'closet', 'parts', 'stores', 'workshop', 'janitor', 'plant']
+  // what a room's file says: where there is no hatch, and where robots seldom come
+  const never = (room, what) => ROOMS[room.type].never?.includes(what)
   const spots = room => {
     if (drowned(plan, room)) return []
     const out = []
@@ -98,7 +92,7 @@ export function crawlways(plan, dice) {
       return out
     }
     for (let x = room.x; x < room.x + room.width; x++) {
-      for (let z = room.z; z < room.z + room.height; z++) {
+      for (let z = room.z; z < room.z + room.depth; z++) {
         NEXT.forEach(([u, v], index) => {
           const nextX = x + u
           const nextZ = z + v
@@ -129,7 +123,7 @@ export function crawlways(plan, dice) {
       let thisHatch = hatch(room, 'bay')
       if (!thisHatch) {
         for (let x = room.x; x < room.x + room.width && !thisHatch; x++) {
-          for (let z = room.z; z < room.z + room.height && !thisHatch; z++) {
+          for (let z = room.z; z < room.z + room.depth && !thisHatch; z++) {
             for (const [u, v] of NEXT) {
               const beyond = rooms[get(x + u, z + v, room.deck)]
               if (!thisHatch && beyond?.type === 'corridor') thisHatch = hatch(beyond, 'bay')
@@ -146,13 +140,13 @@ export function crawlways(plan, dice) {
   for (const district of districts) {
     // nobody drives a scrubber into a broom cupboard
     const pool = rooms.filter(room =>
-      room.deck === district.deck && room.x >= district.x0 && room.x <= district.x1 && !NOT.includes(room.type) &&
+      room.deck === district.deck && room.x >= district.x0 && room.x <= district.x1 && !never(room, 'hatches') &&
       room.type !== 'bots'
     )
-    const crew = pool.filter(room => CREW.includes(room.type))
+    const crew = pool.filter(room => ROOMS[room.type].crew)
     const busy = pool.filter(room =>
-      (room.type === 'corridor' || room.width * room.height > 1) && !PRIVATE.has(room.type)
-    ).flatMap(room => Array(WORK.has(room.zone || room.section) || WORK.has(room.type) ? 4 : 1).fill(room))
+      (room.type === 'corridor' || room.width * room.depth > 1) && !never(room, 'robots')
+    ).flatMap(room => Array((room.zone || room.section) === 'life' || ROOMS[room.type].work ? 4 : 1).fill(room))
     for (const [list, kind, want] of [[crew, 'crew', Math.max(1, Math.round(district.cells / 110))], [busy, 'robot',
       Math.max(2, Math.round(district.cells / 27))]])
     {

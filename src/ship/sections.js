@@ -208,9 +208,9 @@ export function usePlan(plan) {
         more.big = 1
       }
       if (type === 'lift') more.seed = numberOf('lift', room.x, room.z)
-      const built = make(type, room, room.x, room.z, room.width, room.height, more)
+      const built = make(type, room, room.x, room.z, room.width, room.depth, more)
       const lower = PLAN.get(room.x, room.z - 1, room.deck) === -1
-      const upper = PLAN.get(room.x, room.z + room.height, room.deck) === -1
+      const upper = PLAN.get(room.x, room.z + room.depth, room.deck) === -1
       const side = lower ? 'z0' : upper ? 'z1' : null
       if (room.type === 'suspension') {
         built.start = built.kept = 1

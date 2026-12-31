@@ -25,7 +25,7 @@ export function kiosksOf(rooms, people, cellSize, dice) {
   }
   const all = rooms.filter(room => room.type === 'atrium').flatMap(room =>
     placesIn(room.width * cellSize).at.map((metres, place) => ({ x: room.x + Math.floor(metres / cellSize),
-      z: room.z + (room.height >> 1), deck: room.deck, room: room.id, place })
+      z: room.z + (room.depth >> 1), deck: room.deck, room: room.id, place })
     )
   )
   const trades = mix([...TRADES])

@@ -8,10 +8,12 @@ import { toGeometry } from '../render/shape.js'
 import { Herd } from './fauna.js'
 import { Crawlers, FACE, KIND } from './crawl.js'
 import { Dice, luckOf } from '../lib/chance.js'
+import { TAU, wrap } from '../lib/numbers.js'
+import { those } from '../rooms/index.js'
 
 const luck = luckOf('insects')
+const CRUMBS = those('crumbs')
 
-const TAU = Math.PI * 2
 const clean = { rust: 0, grow: 0 }
 // ia.w: 0 on the floor, 1-4 on a wall facing +x -x +z -z, where the yaw becomes the heading on that wall.
 // a.y below 0: dead, legs folded in under it. rig.x: leg swing, rig.y: wing beat, both in metres at that vertex; rig.z:
@@ -303,7 +305,7 @@ export class Insects {
       const few = area * { kept: 0, worn: .5, green: 1.3, foul: .8 }[cond]
       for (let i = 2; i-- && count(this.beetles) < few;) this.crawlers.put(this.beetles, loaded)
       const many = area * { kept: 0, worn: 1.2, green: .7, foul: 3.5 }[cond] *
-        (['galley', 'kitchen', 'mess', 'diner', 'washroom', 'shower', 'storage'].includes(loaded.room.type) ? 2 : 1)
+        (CRUMBS.has(loaded.room.type) ? 2 : 1)
       for (let i = 4; i-- && count(this.roaches) < many;) this.crawlers.put(this.roaches, loaded)
       if (luck.chance({ kept: 0, worn: .05, green: .12, foul: .2 }[cond]) && !count(this.spiders) &&
         this.spiders.list.filter(bug => !bug.dead).length < 5)
@@ -354,7 +356,7 @@ export class Insects {
       for (let i = 0; i < 3; i++) bug.pos[i] += (to[i] - bug.pos[i]) * step
       if (distance > .01) {
         const turn = Math.atan2(to[0] - bug.pos[0], to[2] - bug.pos[2]) - bug.yaw
-        bug.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9)
+        bug.yaw += wrap(turn) * Math.min(1, dt * 9)
       }
     }
     // round the lamp, or round yours if you come close

@@ -3,12 +3,12 @@
 import { made } from './made.js'
 import { MATERIAL } from './geo.js'
 import { Dice } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { PANEL, STEEL, RUBBER, FABRIC, PAPER, TIMBER } = MATERIAL
 const BARE = [1.05, 1.03, .98]
 const DARK = [.45, .45, .47]
 const WORN = { rust: .25, grow: .1 }
-const TAU = 6.2832
 
 // the inlet looks towards +z, the outlet goes up through the ceiling at -x
 function blower(site, geo, dice, height) {

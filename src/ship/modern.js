@@ -1,19 +1,20 @@
 // What the ship came with, before anybody moved in: moulded, white, quiet, with the light built into it. Scattered
 // among the wood and the wallpaper.
 // Wall pieces: origin at the wall, z out into the room. holo stands free.
-import { MATERIAL, V } from './geo.js'
+import { MATERIAL } from './geo.js'
 import { PROPS } from './props.js'
 import { bedding } from './bedding.js'
 import { MIDDLE } from './middle.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import * as V from '../lib/vectors.js'
 
 const { STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC, SCREEN } = MATERIAL
 const WORN = { rust: .4, grow: .22 }
 const SHELL = [.93, .93, .9]
 const PAINTED = { rust: .4, grow: .22, variant: 4 }
 const DARK = [.28, .29, .31]
-const TAU = Math.PI * 2
 const CUSH = [[.85, .36, .12], [.16, .42, .46], [.72, .6, .2], [.55, .16, .14], [.35, .42, .5]]
 const LIT = variant => ({ rust: 0, grow: 0, variant })
 
@@ -78,7 +79,7 @@ const seat = (site, x, z, yaw, tint) => { // an egg on a foot
         const u = V.sub(pointAt(i + .5, ring, radius), pointAt(i - .5, ring, radius))
         const normal = V.sub(pointAt(i, Math.min(layers, ring + .5), radius),
           pointAt(i, Math.max(.05, ring - .5), radius))
-        geo.vertex(pos, V.norm(V.mul(V.cross(normal, u), facing)), i / count * (inside ? 7 : 1),
+        geo.vertex(pos, V.unit(V.mul(V.cross(normal, u), facing)), i / count * (inside ? 7 : 1),
           ring / layers * (inside ? 3 : 1))
       }
     }

@@ -14,18 +14,9 @@ import { BOTTOM, TOP } from '../ship/aqua.js'
 import { toGeometry } from '../render/shape.js'
 import { touch } from './crawl.js'
 import { Dice, diceFor, luckOf } from '../lib/chance.js'
+import { add, dot, cross, unit } from '../lib/vectors.js'
 
 const luck = luckOf('glass')
-const alongRay = (from, dir, distance) => from.map((v, i) => v + dir[i] * distance)
-const dot = (first, second) => first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
-const cross = (first,
-  second) => [first[1] * second[2] - first[2] * second[1], first[2] * second[0] - first[0] * second[2],
-  first[0] * second[1] - first[1] * second[0]]
-
-const unit = vector => {
-  const distance = Math.hypot(...vector) || 1
-  return vector.map(v => v / distance)
-}
 
 // triangles of clear glass. uv.y over 2: a broken edge or a crack, which catches the light
 class Sheet {
@@ -47,9 +38,9 @@ class Sheet {
   }
 
   line(from, to, normal, width, layer) {
-    const dir = unit(cross(normal, alongRay(to, from, -1))).map(v => v * width / 2)
-    this.poly([alongRay(from, dir, -1), alongRay(to, dir, -1), alongRay(to, dir, 1), alongRay(from, dir, 1)],
-      Array(4).fill(normal), Array(4).fill([0, 2 + layer]))
+    const dir = unit(cross(normal, add(to, from, -1))).map(v => v * width / 2)
+    this.poly([add(from, dir, -1), add(to, dir, -1), add(to, dir, 1), add(from, dir, 1)], Array(4).fill(normal),
+      Array(4).fill([0, 2 + layer]))
   }
 
   mesh(renderer) {
@@ -85,10 +76,10 @@ function star(sheet, pos, normal, dice, radius, thin, on, bar) {
       index += distance
       here += dice.between(-.13, .13)
       let from = u.map((x, index) => x * Math.cos(here) + v[index] * Math.sin(here))
-      from = unit(alongRay(from, dir, -dot(from, dir)))
-      const hit = on(alongRay(source, from, distance), dir)
+      from = unit(add(from, dir, -dot(from, dir)))
+      const hit = on(add(source, from, distance), dir)
       if (!hit) break
-      sheet.line(alongRay(source, dir, .0012), alongRay(hit[0], hit[1], .0012), hit[1], thin * (1.4 - index / radius),
+      sheet.line(add(source, dir, .0012), add(hit[0], hit[1], .0012), hit[1], thin * (1.4 - index / radius),
         .92 - .45 * index / radius)
       ;[source, dir] = hit
       row.push(source)
@@ -99,8 +90,8 @@ function star(sheet, pos, normal, dice, radius, thin, on, bar) {
     for (let i = 0; i < total; i++) {
       const [here, dir] = ends[i]
       const [next] = ends[(i + 1) % total]
-      if (here[j] && next[j] && dice.chance(j > 1 ? .5 : .75) && Math.hypot(...alongRay(here[j], next[j], -1)) < .09) {
-        sheet.line(alongRay(here[j], dir, .0012), alongRay(next[j], dir, .0012), dir, thin * .8, .6)
+      if (here[j] && next[j] && dice.chance(j > 1 ? .5 : .75) && Math.hypot(...add(here[j], next[j], -1)) < .09) {
+        sheet.line(add(here[j], dir, .0012), add(next[j], dir, .0012), dir, thin * .8, .6)
       }
     }
   }
@@ -108,7 +99,7 @@ function star(sheet, pos, normal, dice, radius, thin, on, bar) {
   const third = Array.from({ length: 9 }, (_, i) => {
     const here = i / 9 * 6.2832
     const length = dice.between(.006, .013)
-    return alongRay(pos.map((x, index) => x + (u[index] * Math.cos(here) + v[index] * Math.sin(here)) * length), normal,
+    return add(pos.map((x, index) => x + (u[index] * Math.cos(here) + v[index] * Math.sin(here)) * length), normal,
       .0014)
   })
   sheet.poly(third, Array(9).fill(normal), Array(9).fill([0, 2.97]))
@@ -121,7 +112,7 @@ function hole(sheet, otherHole, hole, dice, thin) {
   const v = cross(hole, u)
   const count = 11
   const starPoint = (angle, length, height = .0014) =>
-    alongRay(otherHole.map((x, index) => x + (u[index] * Math.cos(angle) + v[index] * Math.sin(angle)) * length), hole,
+    add(otherHole.map((x, index) => x + (u[index] * Math.cos(angle) + v[index] * Math.sin(angle)) * length), hole,
       height)
   const wide = Math.max(1, thin / .003)
   const angles = []
@@ -233,11 +224,11 @@ export class Shards {
     if (v[0] === 1) {
       star(sheet, v.slice(1, 4), v.slice(4, 7), dice, .62, this.thin * 1.3, (from, dir) => {
         const solid = this.solid(lid)
-        const hit = new Ray(new Vec3(...alongRay(from, dir, .12)), new Vec3(...dir.map(x => -x)), .24).hit(solid, true)
+        const hit = new Ray(new Vec3(...add(from, dir, .12)), new Vec3(...dir.map(x => -x)), .24).hit(solid, true)
         if (!hit) return null
         let normal = hit.normal.toArray()
         if (dot(normal, dir) < 0) normal = normal.map(x => -x)
-        return [hit.point.toArray(), unit(alongRay(normal, dir, .5))]
+        return [hit.point.toArray(), unit(add(normal, dir, .5))]
       }, v[7])
     } else { // teeth along the rim: everything above a ragged line is cut away
       const RIM = 26
@@ -287,7 +278,7 @@ export class Shards {
             sheet.poly(out.map(here => here.pos), out.map(here => here.normal),
               out.map(here => [Math.min(1.9, here.across * .9), here.down]))
           }
-          if (cut.length === 2 && Math.hypot(...alongRay(cut[0].pos, cut[1].pos, -1)) > .0004) {
+          if (cut.length === 2 && Math.hypot(...add(cut[0].pos, cut[1].pos, -1)) > .0004) {
             sheet.line(cut[0].pos, cut[1].pos, cut[0].normal, this.thin * 1.6, .95)
           }
         }
@@ -479,7 +470,7 @@ export class Shards {
       }
       for (let i = 0; i < 6; i++) {
         if (full) {
-          game.parts.burst('drop', loaded, alongRay(hit.pos, hit.normal, .05 + i * .06), alongRay(hit.normal.map(x =>
+          game.parts.burst('drop', loaded, add(hit.pos, hit.normal, .05 + i * .06), add(hit.normal.map(x =>
             x * 2
           ), [0, 1, 0], .4), 9, .5)
         }
@@ -548,8 +539,8 @@ export class Shards {
     for (const [pos, normal] of last ? water.holes.slice(-1) : water.holes) {
       const v = pos.map((x, i) => x + loaded.origin[i])
       if (v[1] < leak.top - .01) {
-        this.game.react.runs.push({ loaded, index: -1, holder: { kind: 'water' }, of: leak,
-          pos: alongRay(v, normal, .006), normal, y: v[1], top: leak.top, time: 0, ticks: 0 })
+        this.game.react.runs.push({ loaded, index: -1, holder: { kind: 'water' }, of: leak, pos: add(v, normal, .006),
+          normal, y: v[1], top: leak.top, time: 0, ticks: 0 })
       }
     }
   }
@@ -613,10 +604,10 @@ export class Shards {
     const dice = new Dice(hole3[6])
     if (!hole3[8]) hole(sheet, otherHole, thisHole, dice, this.thin)
     if (hole3[7]) {
-      star(sheet, alongRay(otherHole, thisHole, .002), thisHole, dice, hole3[7], this.thin, (from, dir) => {
-        const hit = touch(loaded, alongRay(from, dir, .05), dir.map(x => -x), .1, true)
+      star(sheet, add(otherHole, thisHole, .002), thisHole, dice, hole3[7], this.thin, (from, dir) => {
+        const hit = touch(loaded, add(from, dir, .05), dir.map(x => -x), .1, true)
         return hit && hit[2] === layer && dot(hit[1], dir) > .4
-          ? [alongRay(alongRay(from, dir, .05), dir, -hit[0] + .002), hit[1]]
+          ? [add(add(from, dir, .05), dir, -hit[0] + .002), hit[1]]
           : null
       }, true)
     }
@@ -647,11 +638,11 @@ export class Shards {
     const sheet = new Sheet()
     const from = struck.pos.map((x, i) => x - loaded.origin[i])
     const dice = new Dice(luck.random() * 1e9 | 0)
-    star(sheet, alongRay(from, struck.normal, .002), struck.normal, dice, radius, this.thin, (from, dir) => {
+    star(sheet, add(from, struck.normal, .002), struck.normal, dice, radius, this.thin, (from, dir) => {
       if (struck.flat) return [from, dir]
-      const hit = touch(loaded, alongRay(from, dir, .05), dir.map(x => -x), .1, true)
+      const hit = touch(loaded, add(from, dir, .05), dir.map(x => -x), .1, true)
       return hit && (hit[2] === struck.layer) && dot(hit[1], dir) > .4
-        ? [alongRay(alongRay(from, dir, .05), dir, -hit[0] + .002), hit[1]]
+        ? [add(add(from, dir, .05), dir, -hit[0] + .002), hit[1]]
         : null
     }, bar)
     const set = { id: loaded.id, mesh: sheet.mesh(this.renderer) }

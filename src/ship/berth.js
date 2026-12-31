@@ -7,12 +7,12 @@ import { bedding } from './bedding.js'
 import { shoe } from './home.js'
 import { suitcase } from './seats.js'
 import { body } from './shops.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, FABRIC, TIMBER, RUBBER, PAPER, LAMP } = MATERIAL
 const PAINTED = { rust: .3, grow: .12, variant: 4 }
 const WORN = { rust: .3, grow: .03 }
 const CLEAN = { rust: 0, grow: .05 }
-const TAU = Math.PI * 2
 const CHROME = [1.45, 1.45, 1.42]
 const ENAMEL = [[.62, .68, .62], [.74, .7, .58], [.46, .54, .58], [.58, .36, .28], [.8, .79, .73]]
 const WOOL = [[.35, .3, .26], [.3, .36, .4], [.5, .25, .18], [.28, .34, .27]]

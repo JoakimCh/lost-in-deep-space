@@ -3,9 +3,9 @@
 import { MATERIAL } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { CERAMIC, TIMBER } = MATERIAL
-const TAU = Math.PI * 2
 const FLAT = { rust: 0, grow: .05, variant: 2 }
 const NIGHT = [.035, .055, .14]
 const PALE = [.95, .92, .78]

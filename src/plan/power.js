@@ -9,7 +9,7 @@ export const PARTS = { reactor: 'reactor', main: 'main switchboard', board: 'dis
 export function wire({ rooms, cellsWide, at, get, districts, spread }) {
   const nodes = []
   const edges = []
-  const middle = room => at(room.x + (room.width >> 1), room.z + (room.height >> 1), room.deck)
+  const middle = room => at(room.x + (room.width >> 1), room.z + (room.depth >> 1), room.deck)
   const hall = (x, z, deck) => rooms[get(x, z, deck)]?.type === 'corridor'
   const wall = (x, z, deck) =>
     [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => {
@@ -103,7 +103,7 @@ export function wire({ rooms, cellsWide, at, get, districts, spread }) {
   for (const room of rooms) {
     let cell = -1
     for (let x = room.x; x < room.x + room.width; x++) {
-      for (let z = room.z; z < room.z + room.height; z++) {
+      for (let z = room.z; z < room.z + room.depth; z++) {
         const neighbour = at(x, z, room.deck)
         if (cell < 0 || dist[neighbour] < dist[cell]) cell = neighbour
       }
@@ -178,7 +178,7 @@ export function settle(plan) {
     while (node && node.kind !== 'board') node = nodes[node.parent]
     const battery = spare.get(node?.id)
     const way = ['corridor', 'station', 'tram', 'lift', 'stairs', 'ladder', 'pods'].includes(room.type) ||
-      room.width * room.height * room.tall >= 9
+      room.width * room.depth * room.tall >= 9
     room.lamps = room.live
       ? 'on'
       : battery && !battery.fault && way && room.state !== 'burnt' && room.state !== 'flooded'

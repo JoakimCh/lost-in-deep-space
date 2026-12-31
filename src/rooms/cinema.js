@@ -4,6 +4,8 @@ export default {
   letter: 'c',
   notes: 'town',
   enter: 'Red seats in rows. You sit down in your head before you do anything else.',
+  never: ['sensors', 'leaks'],
+  rank: 7,
   plan: { zone: 'living', size: [5, 4], tall: 2, bare: 1, once: 1, optional: 5000, likes: 'inner', loud: 1 },
   floor: 'CARPET',
   walls: 'PANEL',

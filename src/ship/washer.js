@@ -6,9 +6,9 @@ import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { folded } from './bedding.js'
 import { text } from './signs.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, RUBBER, FABRIC, CERAMIC, PAPER, GLOW } = MATERIAL
-const TAU = 6.28318
 const WORN = { rust: .3, grow: .06 }
 const CLEAN = { rust: 0, grow: .04 }
 const PAINTED = { rust: .35, grow: .14, variant: 4 }

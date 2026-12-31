@@ -4,8 +4,6 @@
 // down into it by a ladder, and the bilge pump stands dry on the deck above.
 import { ROOMS } from './aboard.js'
 
-// what must not lie under water; nor may anything that feeds the ship
-const KEEP = new Set(['suspension', 'switchgear', 'station', 'bridge'])
 // metres. The deepest is over his head and nearly up to the tops of the doors
 const DEPTHS = [.55, .95, .95, 2.3, 2.3]
 
@@ -20,12 +18,12 @@ export function basinOf({ rooms, doors, linked, key, near, join, get, walk, reli
   const x = Math.max(...bulk.map(item => item.x)) + 1
   const wet = room => room.deck === 0 && room.x >= x
   const inside = rooms.filter(wet)
-  if (inside.length < 6 || inside.some(room => KEEP.has(room.type) || ROOMS[room.type].feeds)) {
+  if (inside.length < 6 || inside.some(room => ROOMS[room.type].never?.includes('water') || ROOMS[room.type].feeds)) {
     return null
   }
   const top = inside.filter(room => room.type === 'ladder')
   const over = rooms.filter(room =>
-    room.deck === 1 && room.x >= x - 6 && room.tall === 1 && Math.min(room.width, room.height) > 1 &&
+    room.deck === 1 && room.x >= x - 6 && room.tall === 1 && Math.min(room.width, room.depth) > 1 &&
     ROOMS[room.type].fill &&
     !ROOMS[room.type].beds && !ROOMS[room.type].inside && room.parent === undefined && room.shaft === undefined &&
     [...near[room.id].keys()].some(cell => rooms[cell].type === 'corridor')
@@ -47,7 +45,7 @@ export function basinOf({ rooms, doors, linked, key, near, join, get, walk, reli
     const seen = walk(tight)
     if (seen.size === rooms.length) {
       const far = room =>
-        Math.min(...top.map(item => Math.hypot(item.x - room.x - room.width / 2, item.z - room.z - room.height / 2)))
+        Math.min(...top.map(item => Math.hypot(item.x - room.x - room.width / 2, item.z - room.z - room.depth / 2)))
       const pump = over.sort((a, b) => far(a) - far(b))[0]
       pump.type = 'bilge'
       delete pump.kind

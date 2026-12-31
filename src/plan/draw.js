@@ -153,7 +153,7 @@ export function paintDeck(pen, plan, deck,
     const shaft = room.shaft === undefined ? null : plan.shafts[room.shaft]
     if (!shaft || know(room) < 2 || x !== room.x || z !== room.z) return
     const metresX = (room.x + room.width / 2) * CELL
-    const deep = (room.z + room.height / 2) * CELL
+    const deep = (room.z + room.depth / 2) * CELL
     pen.fillStyle = INK.climb
     if (shaft.type === 'lift') {
       box(metresX - 1.6, deep - 1.6, 3.2, 3.2, INK.wall)

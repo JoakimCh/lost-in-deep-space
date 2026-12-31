@@ -2,9 +2,9 @@
 import { MATERIAL } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, TIMBER } = MATERIAL
-const TAU = Math.PI * 2
 const WORN = { rust: .1, grow: .05 }
 const CLEAN = { rust: 0, grow: .05 }
 const PAINTED = { rust: .05, grow: .05, variant: 4 }

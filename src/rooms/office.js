@@ -3,6 +3,7 @@ export default {
   group: 'store',
   letter: 'o',
   notes: 'think',
+  rank: 35,
   plan: { zone: 'command', size: [2, 2], fill: 2, wood: 1 },
   floor: 'PANEL',
   walls: 'PANEL',

@@ -4,6 +4,7 @@ export default {
   letter: 'A',
   notes: 'town',
   enter: 'A street of shops, under a roof, inside a ship. Everything is still in the windows.',
+  rank: 9,
   plan: { name: 'arcade', zone: 'living', size: [5, 4], tall: 2, once: 1, optional: 9000, likes: 'atrium' },
   floor: 'TILE',
   walls: 'PANEL',

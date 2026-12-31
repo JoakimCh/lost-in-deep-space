@@ -3,9 +3,9 @@
 import { MATERIAL } from './geo.js'
 import { text } from './signs.js'
 import { diceFor, numberOf } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { CERAMIC, STEEL, LAMP, GLOW, PANEL, RUBBER } = MATERIAL
-const TAU = Math.PI * 2
 const PAINTED = { rust: .3, grow: 0, variant: 4 }
 const WORN = { rust: .45, grow: 0 }
 export const FLOODS = [[-7.2, 5.4, 1.5], [7.4, 5.2, 1.5]] // working lights on arms, still burning

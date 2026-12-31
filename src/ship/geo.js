@@ -2,6 +2,7 @@
 // Vertex: position f32x3 | normal snorm8x4 | uv f32x2 (metres) | color unorm8x4 (tint, ao) | mat uint8x4 (layer, rust,
 // growth, extra)
 import { VOX } from './core.js'
+import * as V from '../lib/vectors.js'
 
 export const BLANK = 99 // ex for PAPER with nothing printed on it
 
@@ -41,22 +42,6 @@ export const BULB = 115
 export const PLAN = 116
 export const HOOP = 114 // not a material: a ring of light, hit only on the ring itself
 
-const VARIANT = {
-  sub: (corner, turn) => [corner[0] - turn[0], corner[1] - turn[1], corner[2] - turn[2]],
-  add: (corner, turn) => [corner[0] + turn[0], corner[1] + turn[1], corner[2] + turn[2]],
-  mul: (corner, seed) => [corner[0] * seed, corner[1] * seed, corner[2] * seed],
-  dot: (corner, turn) => corner[0] * turn[0] + corner[1] * turn[1] + corner[2] * turn[2],
-  cross: (corner,
-    turn) => [corner[1] * turn[2] - corner[2] * turn[1], corner[2] * turn[0] - corner[0] * turn[2],
-    corner[0] * turn[1] - corner[1] * turn[0]],
-  len: corner => Math.sqrt(corner[0] * corner[0] + corner[1] * corner[1] + corner[2] * corner[2]),
-  norm: corner => {
-    const length = Math.sqrt(corner[0] * corner[0] + corner[1] * corner[1] + corner[2] * corner[2]) || 1
-    return [corner[0] / length, corner[1] / length, corner[2] / length]
-  }
-}
-
-export { VARIANT as V }
 // four bytes written at once
 const toByte = v => Math.trunc(v) & 255
 const pack = kind => (toByte(kind[0]) | toByte(kind[1]) << 8 | toByte(kind[2]) << 16 | toByte(kind[3]) << 24) >>> 0
@@ -458,9 +443,9 @@ export class Geo {
   }
 
   quad(corner1, corner2, corner3, corner4, normal, uvs) { // counter-clockwise
-    normal = normal || VARIANT.norm(VARIANT.cross(VARIANT.sub(corner2, corner1), VARIANT.sub(corner4, corner1)))
-    const edgeU = VARIANT.len(VARIANT.sub(corner2, corner1))
-    const window = VARIANT.len(VARIANT.sub(corner4, corner1))
+    normal = normal || V.unit(V.cross(V.sub(corner2, corner1), V.sub(corner4, corner1)))
+    const edgeU = V.len(V.sub(corner2, corner1))
+    const window = V.len(V.sub(corner4, corner1))
     uvs = uvs || [0, 0, edgeU, 0, edgeU, window, 0, window]
     const i = this.vertex(corner1, normal, uvs[0], uvs[1])
     this.vertex(corner2, normal, uvs[2], uvs[3])
@@ -717,7 +702,7 @@ export class Geo {
       place.map(([across, cornerY, dx, dy]) => {
         const x = across + dx * (cut - rise)
         const y = cornerY + dy * (cut - rise)
-        return this.vertex([x, y, back], VARIANT.norm([dx * along, dy * along, rows]), x + how, y + how * 1.7)
+        return this.vertex([x, y, back], V.unit([dx * along, dy * along, rows]), x + how, y + how * 1.7)
       })
     const inn = ring(edge, z, 0, 1)
     const out = ring(0, sunk, .7, 1)
@@ -734,7 +719,7 @@ export class Geo {
     if (back !== undefined) {
       for (let i = 0; i < count; i++) {
         const [corner, turn] = [place[i], place[(i + 1) % count]]
-        const normal = VARIANT.norm([turn[1] - corner[1], corner[0] - turn[0], 0])
+        const normal = V.unit([turn[1] - corner[1], corner[0] - turn[0], 0])
         const quad = [[corner, back], [turn, back], [turn, sunk], [corner, sunk]].map(([at, z]) =>
           this.vertex([at[0] + at[2] * cut, at[1] + at[3] * cut, z], normal, at[0] + at[1] + how, z + how)
         )
@@ -760,11 +745,11 @@ export class Geo {
         const u = i / stepsU
         const v = j / stepsV
         const pos = shape(u, v)
-        const alongU = VARIANT.sub(shape(Math.min(1, u + STEP), v), shape(Math.max(0, u - STEP), v))
-        const alongV = VARIANT.sub(shape(u, Math.min(1, v + STEP)), shape(u, Math.max(0, v - STEP)))
-        const normal = VARIANT.cross(alongU, alongV)
+        const alongU = V.sub(shape(Math.min(1, u + STEP), v), shape(Math.max(0, u - STEP), v))
+        const alongV = V.sub(shape(u, Math.min(1, v + STEP)), shape(u, Math.max(0, v - STEP)))
+        const normal = V.cross(alongU, alongV)
         id.push(
-          this.vertex(pos, VARIANT.len(normal) > 1e-12 ? VARIANT.norm(normal) : [0, 0, 1], u * uvScale, v * uvScale)
+          this.vertex(pos, V.len(normal) > 1e-12 ? V.unit(normal) : [0, 0, 1], u * uvScale, v * uvScale)
         )
       }
     }
@@ -807,10 +792,10 @@ export class Geo {
   }
 
   frame(dir) {
-    dir = VARIANT.norm(dir)
+    dir = V.unit(dir)
     const corner = Math.abs(dir[1]) < .9 ? [0, 1, 0] : [1, 0, 0]
-    const x = VARIANT.norm(VARIANT.cross(corner, dir))
-    return [x, VARIANT.cross(dir, x), dir]
+    const x = V.unit(V.cross(corner, dir))
+    return [x, V.cross(dir, x), dir]
   }
 
   few(seg, radius) {
@@ -848,8 +833,8 @@ export class Geo {
   cyl(start, end, radius0, radius1 = radius0, seg = 14, caps = true) {
     seg = this.few(seg, Math.max(radius0, radius1))
     if (this.low && radius0 < .012 && radius1 < .012) caps = false
-    const [across, cornerY, z] = this.frame(VARIANT.sub(end, start))
-    const long = VARIANT.len(VARIANT.sub(end, start))
+    const [across, cornerY, z] = this.frame(V.sub(end, start))
+    const long = V.len(V.sub(end, start))
     const how = this.dice ? this.dice.random() * 5 : 0
     const base = this.vertexCount
     const slope = (radius0 - radius1) / long
@@ -858,10 +843,10 @@ export class Geo {
       const corner = i / seg * Math.PI * 2
       const cosine = Math.cos(corner)
       const sine = Math.sin(corner)
-      const outward = VARIANT.add(VARIANT.mul(across, cosine), VARIANT.mul(cornerY, sine))
-      const normal = VARIANT.norm(VARIANT.add(outward, VARIANT.mul(z, slope)))
-      this.vertex(VARIANT.add(start, VARIANT.mul(outward, radius0)), normal, i / seg * circ + how, how)
-      this.vertex(VARIANT.add(end, VARIANT.mul(outward, radius1)), normal, i / seg * circ + how, how + long)
+      const outward = V.add(V.mul(across, cosine), V.mul(cornerY, sine))
+      const normal = V.unit(V.add(outward, V.mul(z, slope)))
+      this.vertex(V.add(start, V.mul(outward, radius0)), normal, i / seg * circ + how, how)
+      this.vertex(V.add(end, V.mul(outward, radius1)), normal, i / seg * circ + how, how + long)
     }
     for (let i = 0; i < seg; i++) {
       const corner = base + i * 2
@@ -869,7 +854,7 @@ export class Geo {
       this.tri(corner, corner + 3, corner + 1)
     }
     if (caps) {
-      for (const [pos, radius, normal, index] of [[start, radius0, VARIANT.mul(z, -1), 1], [end, radius1, z, 0]]) {
+      for (const [pos, radius, normal, index] of [[start, radius0, V.mul(z, -1), 1], [end, radius1, z, 0]]) {
         if (radius > .001) {
           const card = this.kind[0] === 19
           const hub = this.vertex(pos, normal, card ? .5 : how, card ? .5 : how)
@@ -877,7 +862,7 @@ export class Geo {
             const corner = i / seg * Math.PI * 2
             const x = Math.cos(corner) * radius
             const y = Math.sin(corner) * radius
-            this.vertex(VARIANT.add(pos, VARIANT.add(VARIANT.mul(across, x), VARIANT.mul(cornerY, y))), normal,
+            this.vertex(V.add(pos, V.add(V.mul(across, x), V.mul(cornerY, y))), normal,
               ...(card ? [.5 + x / radius * .49, .5 - y / radius * .49] : [how + x, how + y]))
           }
           for (let i = 0; i < seg; i++) {
@@ -886,7 +871,7 @@ export class Geo {
         }
       }
     }
-    const center = VARIANT.mul(VARIANT.add(start, end), .5)
+    const center = V.mul(V.add(start, end), .5)
     const radius = Math.max(radius0, radius1) * 1.8
     const edge = [0, 1, 2].map(i => Math.abs(z[i]) * long + (1 - Math.abs(z[i])) * radius)
     this.mark(...center, ...edge)
@@ -903,7 +888,7 @@ export class Geo {
     const radiusAt = typeof radius === 'function' ? radius : () => radius
     const base = this.vertexCount
     const how = this.dice ? this.dice.random() * 5 : 0
-    let across = this.frame(VARIANT.sub(points[1], points[0]))[0]
+    let across = this.frame(V.sub(points[1], points[0]))[0]
     let len = 0
     let walked = 0
     let last = null
@@ -911,23 +896,23 @@ export class Geo {
     const thin = this.low && pointCount > 3 && Math.max(radiusAt(0), radiusAt(.5)) < .05
     const circ = Math.max(.25, Math.round(2 * Math.PI * radiusAt(0) / .25) * .25)
     for (let i = 0; i < pointCount; i++) {
-      const z = VARIANT.norm(VARIANT.sub(points[Math.min(pointCount - 1, i + 1)], points[Math.max(0, i - 1)]))
-      across = VARIANT.norm(VARIANT.sub(across, VARIANT.mul(z, VARIANT.dot(across, z))))
-      const cornerY = VARIANT.cross(z, across)
+      const z = V.unit(V.sub(points[Math.min(pointCount - 1, i + 1)], points[Math.max(0, i - 1)]))
+      across = V.unit(V.sub(across, V.mul(z, V.dot(across, z))))
+      const cornerY = V.cross(z, across)
       const radius = radiusAt(i / (pointCount - 1))
-      if (i) len += VARIANT.len(VARIANT.sub(points[i], points[i - 1]))
+      if (i) len += V.len(V.sub(points[i], points[i - 1]))
       // phones: no ring where it runs straight on
       if (thin && i && i < pointCount - 1 &&
-        VARIANT.dot(last, VARIANT.norm(VARIANT.sub(points[i + 1], points[i]))) > .985)
+        V.dot(last, V.unit(V.sub(points[i + 1], points[i]))) > .985)
       {
         continue
       }
       walked++
-      if (i < pointCount - 1) last = VARIANT.norm(VARIANT.sub(points[i + 1], points[i]))
+      if (i < pointCount - 1) last = V.unit(V.sub(points[i + 1], points[i]))
       for (let index = 0; index <= seg; index++) {
         const corner = index / seg * 6.28318
-        const outward = VARIANT.add(VARIANT.mul(across, Math.cos(corner)), VARIANT.mul(cornerY, Math.sin(corner)))
-        this.vertex(VARIANT.add(points[i], VARIANT.mul(outward, radius)), outward, index / seg * circ + how, len + how)
+        const outward = V.add(V.mul(across, Math.cos(corner)), V.mul(cornerY, Math.sin(corner)))
+        this.vertex(V.add(points[i], V.mul(outward, radius)), outward, index / seg * circ + how, len + how)
       }
     }
     for (let i = 0; i < walked - 1; i++) {
@@ -941,8 +926,8 @@ export class Geo {
     if (radiusAt(0) > .09 && this.solid) {
       for (let i = 0; i < pointCount - 1; i += 2) {
         const j = Math.min(pointCount - 1, i + 2)
-        const scale = VARIANT.mul(VARIANT.add(points[i], points[j]), .5)
-        const dir = VARIANT.sub(points[j], points[i])
+        const scale = V.mul(V.add(points[i], points[j]), .5)
+        const dir = V.sub(points[j], points[i])
         this.mark(...scale, Math.abs(dir[0]) + radiusAt(0), Math.abs(dir[1]) + radiusAt(0),
           Math.abs(dir[2]) + radiusAt(0))
       }
@@ -958,13 +943,13 @@ export class Geo {
     const phase = how * 7
     const place = []
     const count = Math.max(1, Math.round(2 * Math.PI * reach(.4) / .5)) * .5
-    let across = this.frame(VARIANT.sub(points[1], points[0]))[0]
+    let across = this.frame(V.sub(points[1], points[0]))[0]
     let len = 0
     for (let i = 0; i < pointCount; i++) {
       const along = i / (pointCount - 1)
-      const z = VARIANT.norm(VARIANT.sub(points[Math.min(pointCount - 1, i + 1)], points[Math.max(0, i - 1)]))
-      across = VARIANT.norm(VARIANT.sub(across, VARIANT.mul(z, VARIANT.dot(across, z))))
-      const cornerY = VARIANT.cross(z, across)
+      const z = V.unit(V.sub(points[Math.min(pointCount - 1, i + 1)], points[Math.max(0, i - 1)]))
+      across = V.unit(V.sub(across, V.mul(z, V.dot(across, z))))
+      const cornerY = V.cross(z, across)
       const round = reach(along)
       const swell = amp * (1 + flare * Math.exp(-along * 8))
       const row = []
@@ -977,21 +962,18 @@ export class Geo {
               (.62 * Math.cos(lobes * wide + phase) + .3 * Math.cos((lobes + 3) * wide - phase * 2 + along * 3) +
                 .2 * Math.cos((2 * lobes + 1) * wide + phase * 3 - along * 5)))
         row.push(
-          VARIANT.add(points[i],
-            VARIANT.add(VARIANT.mul(across, Math.cos(corner) * radius),
-              VARIANT.mul(cornerY, Math.sin(corner) * radius)))
+          V.add(points[i], V.add(V.mul(across, Math.cos(corner) * radius), V.mul(cornerY, Math.sin(corner) * radius)))
         )
       }
       place.push(row)
     }
     const base = this.vertexCount
     for (let i = 0; i < pointCount; i++) {
-      if (i) len += VARIANT.len(VARIANT.sub(points[i], points[i - 1]))
+      if (i) len += V.len(V.sub(points[i], points[i - 1]))
       for (let index = 0; index <= seg; index++) {
-        const around = VARIANT.sub(place[i][index === seg ? 1 : index + 1], place[i][index ? index - 1 : seg - 1])
-        const dir = VARIANT.sub(place[Math.min(pointCount - 1, i + 1)][index], place[Math.max(0, i - 1)][index])
-        this.vertex(place[i][index], VARIANT.norm(VARIANT.cross(around, dir)), index / seg * count + how,
-          len * .5 + how)
+        const around = V.sub(place[i][index === seg ? 1 : index + 1], place[i][index ? index - 1 : seg - 1])
+        const dir = V.sub(place[Math.min(pointCount - 1, i + 1)][index], place[Math.max(0, i - 1)][index])
+        this.vertex(place[i][index], V.unit(V.cross(around, dir)), index / seg * count + how, len * .5 + how)
       }
     }
     for (let i = 0; i < pointCount - 1; i++) {
@@ -1005,8 +987,8 @@ export class Geo {
     if (this.solid) {
       for (let i = 0; i < pointCount - 1; i += 2) {
         const j = Math.min(pointCount - 1, i + 2)
-        const scale = VARIANT.mul(VARIANT.add(points[i], points[j]), .5)
-        const dir = VARIANT.sub(points[j], points[i])
+        const scale = V.mul(V.add(points[i], points[j]), .5)
+        const dir = V.sub(points[j], points[i])
         const innerRound = reach(0)
         this.mark(...scale, Math.abs(dir[0]) + innerRound, Math.abs(dir[1]) + innerRound, Math.abs(dir[2]) + innerRound)
       }
@@ -1026,7 +1008,7 @@ export class Geo {
         const along = i / 14 * end
         const section = Math.min(pointCount - 2, Math.floor(along * (pointCount - 1)))
         const share = along * (pointCount - 1) - section
-        const outward = VARIANT.add(VARIANT.mul(points[section], 1 - share), VARIANT.mul(points[section + 1], share))
+        const outward = V.add(V.mul(points[section], 1 - share), V.mul(points[section + 1], share))
         const corner = height + turn * along * 3 + Math.sin(i * 1.3 + index) * .16
         const radius = round(along) * (1.03 + .5 * Math.exp(-along * 16))
         strands.push([outward[0] + Math.cos(corner) * radius, outward[1], outward[2] + Math.sin(corner) * radius])
@@ -1122,10 +1104,10 @@ export class Geo {
     for (let i = 0; i <= rows; i++) {
       for (let column = 0; column <= seg; column++) {
         const at = pos(i, column)
-        const around = VARIANT.sub(pos(i, column + .1), pos(i, column - .1))
-        const alongV = VARIANT.sub(pos(i + .1, column), pos(i - .1, column))
-        let normal = VARIANT.cross(around, alongV)
-        normal = i === 0 ? [0, 1, 0] : VARIANT.norm(VARIANT.dot(normal, at) < 0 ? VARIANT.mul(normal, -1) : normal)
+        const around = V.sub(pos(i, column + .1), pos(i, column - .1))
+        const alongV = V.sub(pos(i + .1, column), pos(i - .1, column))
+        let normal = V.cross(around, alongV)
+        normal = i === 0 ? [0, 1, 0] : V.unit(V.dot(normal, at) < 0 ? V.mul(normal, -1) : normal)
         const flat = half && radiusX > .6
         this.vertex([x + at[0], y + at[1], z + at[2]], normal, flat ? at[0] : column / seg * 6.28 * radiusX * .7,
           flat ? at[2] : i / rows * 3 * radiusY)
@@ -1148,8 +1130,8 @@ export class Geo {
 
   // Curved two-sided leaf strip; ex carries the sway amount (0 at the root).
   leaf(spot, dir, length, width, droop, seg = 4, sway = 1) {
-    dir = VARIANT.norm(dir)
-    let side = VARIANT.norm(VARIANT.cross(dir, [0, 1, 0.01]))
+    dir = V.unit(dir)
+    let side = V.unit(V.cross(dir, [0, 1, 0.01]))
     let pos = spot
     let heading = dir
     const base = this.vertexCount
@@ -1157,24 +1139,22 @@ export class Geo {
     const twist = this.dice.between(-.4, .4)
     const thin = this.low && (length < .16 || width < .07)
     if (this.low && length < .5) seg = Math.min(seg, 3)
-    side = VARIANT.norm(VARIANT.add(side, [0, twist, 0]))
+    side = V.unit(V.add(side, [0, twist, 0]))
     // a small leaf on a phone: a diamond of four points, bent at the middle
     if (thin && length < .2 || this.far && this.low || this.flat) {
-      const normal0 = VARIANT.norm(VARIANT.cross(side, heading))
-      const normal = normal0[1] < 0 ? VARIANT.mul(normal0, -1) : normal0
+      const normal0 = V.unit(V.cross(side, heading))
+      const normal = normal0[1] < 0 ? V.mul(normal0, -1) : normal0
       const wide = width * .5
-      const mid = VARIANT.add(pos, VARIANT.mul(heading, length * .45))
-      const end = VARIANT.add(mid, VARIANT.mul(VARIANT.norm(VARIANT.add(heading, [0, -droop * .55, 0])), length * .55))
+      const mid = V.add(pos, V.mul(heading, length * .45))
+      const end = V.add(mid, V.mul(V.unit(V.add(heading, [0, -droop * .55, 0])), length * .55))
       const addVertex = (variant, normal, u, v) => {
         this.kind[3] = Math.min(255, sway * v * 60)
         this.packedKind = pack(this.kind)
         this.vertex(variant, normal, u, v)
       }
       addVertex(pos, normal, .5, 0)
-      addVertex(VARIANT.add(mid, VARIANT.mul(side, -wide)), VARIANT.norm(VARIANT.add(normal, VARIANT.mul(side, -.5))),
-        0, .45)
-      addVertex(VARIANT.add(mid, VARIANT.mul(side, wide)), VARIANT.norm(VARIANT.add(normal, VARIANT.mul(side, .5))), 1,
-        .45)
+      addVertex(V.add(mid, V.mul(side, -wide)), V.unit(V.add(normal, V.mul(side, -.5))), 0, .45)
+      addVertex(V.add(mid, V.mul(side, wide)), V.unit(V.add(normal, V.mul(side, .5))), 1, .45)
       addVertex(end, normal, .5, 1)
       this.tri(base, base + 1, base + 3)
       this.tri(base, base + 3, base + 2)
@@ -1187,17 +1167,15 @@ export class Geo {
     for (let i = 0; i <= seg; i++) {
       const along = i / seg
       const wide = width * Math.sin(Math.PI * Math.min(1, along * .88 + .1)) * .5
-      const facing = VARIANT.norm(VARIANT.cross(side, heading))
-      const normal = facing[1] < 0 ? VARIANT.mul(facing, -1) : facing
+      const facing = V.unit(V.cross(side, heading))
+      const normal = facing[1] < 0 ? V.mul(facing, -1) : facing
       this.kind[3] = Math.min(255, sway * along * 60)
       this.packedKind = pack(this.kind)
-      this.vertex(VARIANT.add(pos, VARIANT.mul(side, -wide)), VARIANT.norm(VARIANT.add(normal, VARIANT.mul(side, -.5))),
-        0, along)
-      if (!thin) this.vertex(VARIANT.add(pos, VARIANT.mul(normal, -wide * .35)), normal, .5, along)
-      this.vertex(VARIANT.add(pos, VARIANT.mul(side, wide)), VARIANT.norm(VARIANT.add(normal, VARIANT.mul(side, .5))),
-        1, along)
-      pos = VARIANT.add(pos, VARIANT.mul(heading, length / seg))
-      heading = VARIANT.norm(VARIANT.add(heading, [0, -droop / seg, 0]))
+      this.vertex(V.add(pos, V.mul(side, -wide)), V.unit(V.add(normal, V.mul(side, -.5))), 0, along)
+      if (!thin) this.vertex(V.add(pos, V.mul(normal, -wide * .35)), normal, .5, along)
+      this.vertex(V.add(pos, V.mul(side, wide)), V.unit(V.add(normal, V.mul(side, .5))), 1, along)
+      pos = V.add(pos, V.mul(heading, length / seg))
+      heading = V.unit(V.add(heading, [0, -droop / seg, 0]))
     }
     if (thin) {
       for (let i = 0; i < seg; i++) {

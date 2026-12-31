@@ -4,6 +4,7 @@ import { landmarks } from './sections.js'
 import { MATERIAL } from './geo.js'
 import { layout, roomAt } from './layout.js'
 import { nameOf, lookOf, sectionName, districtOf, DISTRICTS } from './plan.js'
+import { each } from '../rooms/index.js'
 
 // 16 per row in the atlas
 export const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:'?!+ ←→↑↓"
@@ -53,10 +54,8 @@ export function text(geo, str, x, y, z, height, back, { ink = 0, pad = .3, width
   return fullWidth
 }
 
-const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'planetarium', 'mall',
-  'diner', 'ladder', 'medbay', 'kitchen', 'galley', 'garden', 'reactor', 'machinehall', 'hold', 'mess', 'library',
-  'observation', 'cryo', 'chapel', 'utility', 'engine', 'hydro', 'washroom', 'quarters', 'control', 'lab', 'workshop',
-  'server', 'storage', 'lounge', 'office']
+// the worthiest first; 40 for what no file puts in order
+const RANK = each('rank')
 
 // For one corridor: what can be reached through each of its doors, nearest first.
 function routes(room, doors) {
@@ -133,7 +132,7 @@ function routes(room, doors) {
     }
   }
   return [...best].map(([name, v]) => ({ name, ...v,
-    rank: v.far ? 3.5 : RANK.indexOf(v.type) < 0 ? 40 : RANK.indexOf(v.type) + v.there * .8 })
+    rank: v.far ? 3.5 : v.type in RANK ? RANK[v.type] + v.there * .8 : 40 })
   ).sort((a, b) => a.rank - b.rank)
 }
 

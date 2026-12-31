@@ -5,17 +5,12 @@ import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { cushion } from './cushion.js'
 import { text } from './signs.js'
+import { TAU, smooth } from '../lib/numbers.js'
 
 const { STEEL, FABRIC, CERAMIC, TIMBER, DIRT } = MATERIAL
 const WOOD = [1.25, .95, .62]
 const WORN = { rust: .3, grow: .15 }
 const CLEAN = { rust: 0, grow: .15 }
-const TAU = 6.2832
-
-const smooth = (from, to, v) => {
-  const tilt = Math.max(0, Math.min(1, (v - from) / (to - from)))
-  return tilt * tilt * (3 - 2 * tilt)
-}
 
 function pallet(geo, width, z0, z1) {
   geo.set(TIMBER, WOOD.map(v => v * .85), WORN)

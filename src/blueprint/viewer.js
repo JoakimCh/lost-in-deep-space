@@ -224,7 +224,7 @@ export function blueprint({ plan: layout = null, nav = [], here = null, enter = 
     if (deck === layout.basin?.deck) {
       for (const room of seen) {
         if (drowned(layout, room)) {
-          const box = spot(room.x, room.z, room.width, room.height)
+          const box = spot(room.x, room.z, room.width, room.depth)
           pen.fillStyle = 'rgba(40,120,200,.42)'
           pen.fillRect(...box)
         }
@@ -264,7 +264,7 @@ export function blueprint({ plan: layout = null, nav = [], here = null, enter = 
     if (view === 'rooms' || view === 'damp' || view === 'wear') {
       for (const room of seen) {
         if (room.type !== 'corridor') {
-          const [left, top, wide, high] = spot(room.x, room.z, room.width, room.height)
+          const [left, top, wide, high] = spot(room.x, room.z, room.width, room.depth)
           const words = nameOf(room).split(' ')
           const below = room.deck < deck
           if (below) words.push('below')
@@ -279,7 +279,7 @@ export function blueprint({ plan: layout = null, nav = [], here = null, enter = 
       }
     }
     if (chosen && seen.includes(chosen)) {
-      const [left, top, wide, high] = spot(chosen.x, chosen.z, chosen.width, chosen.height)
+      const [left, top, wide, high] = spot(chosen.x, chosen.z, chosen.width, chosen.depth)
       pen.strokeStyle = '#fff'
       pen.lineWidth = 3
       pen.strokeRect(left, top, wide, high)
@@ -334,7 +334,7 @@ export function blueprint({ plan: layout = null, nav = [], here = null, enter = 
     for (const room of layout.rooms) {
       const feeds = ROOMS[room.type].feeds
       if (room.deck !== deck || !feeds) continue
-      const [left, top, wide, high] = spot(room.x, room.z, room.width, room.height)
+      const [left, top, wide, high] = spot(room.x, room.z, room.width, room.depth)
       pen.fillStyle = LINE[feeds]
       pen.fillRect(left + 2, top + 2, wide - 4, high - 4)
       pen.fillStyle = '#16211f'
@@ -450,7 +450,7 @@ export function blueprint({ plan: layout = null, nav = [], here = null, enter = 
       const kids = layout.rooms.filter(room => room.parent === target.id).map(nameOf)
       const sells = layout.kiosks.filter(kiosk => kiosk.room === target.id).map(kiosk => kiosk.sells)
       say(
-        `${target.width * CELL} x ${target.height * CELL} m, now ${target.state}. Damp ${
+        `${target.width * CELL} x ${target.depth * CELL} m, now ${target.state}. Damp ${
           Math.round(target.damp * 100)
         } %: ${little(target.rust)} rust, ${little(target.growth)} plants, ${little(target.mould)} mould${
           room.wood ? `, ${little(target.rot)} rot in the wood` : ''
@@ -458,7 +458,7 @@ export function blueprint({ plan: layout = null, nav = [], here = null, enter = 
           [target.tall > 1 && `${target.tall} decks high`, sells.length && 'Kiosk: ' + sells.join(', '),
             room.sleepers &&
             `Up to ${
-              Math.round(room.sleepers * target.width * target.height * target.tall / 2)
+              Math.round(room.sleepers * target.width * target.depth * target.tall / 2)
             } people slept frozen here`, layout.windows.some(window => window.room === target.id) && 'Has windows',
             layout.panes.some(pane => pane.room === target.id) && 'Can be looked into from the corridor',
             layout.nests.rooms.slice(0, layout.nests.usual).includes(target.id) && 'Something nests here',
@@ -467,8 +467,9 @@ export function blueprint({ plan: layout = null, nav = [], here = null, enter = 
             target.id === layout.basin?.pump && 'Its pump can empty the deck below',
             target.asks.lines.length && `Needs ${
               target.asks.lines.map(line => ({ drain: 'a drain', fire: 'sprinklers' })[line] || line).join(', ')
-            }`, target.asks.must.length && `By the regulations: ${target.asks.must.map(line => KIT[line]).join(', ')}`,
-            room.feeds && `Source of the ship's ${room.feeds}`,
+            }`, target.asks.must.length && `By the regulations: ${
+            target.asks.must.map(line => KIT[line]).join(', ')
+          }`, room.feeds && `Source of the ship's ${room.feeds}`,
             target.parent !== undefined && `Belongs to the ${nameOf(layout.rooms[target.parent])}`,
             kids.length && 'Comes with: ' + kids.join(', '), uses.length && 'Lines to it: ' + uses.join(', ')].filter(
               Boolean

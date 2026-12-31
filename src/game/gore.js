@@ -4,6 +4,7 @@
 // (Cats.spook)
 import { GUNS } from '../ship/guns.js'
 import { luckOf } from '../lib/chance.js'
+import { add, unit } from '../lib/vectors.js'
 
 const luck = luckOf('blood')
 // how often a rat comes apart, and how often there is blood on the wall behind it
@@ -11,13 +12,6 @@ const RED = [.3, .012, .01]
 const GOO = [.62, .5, .06]
 const BURST = { colt: .38, beretta: .14, mac: .1, mp7: .16 }
 const SPLASH = .55
-const swing = () => luck.random() * 2 - 1
-const alongRay = (points, v, time) => points.map((x, i) => x + v[i] * time)
-
-const unit = v => {
-  const distance = Math.hypot(...v) || 1
-  return v.map(x => x / distance)
-}
 
 export class Gore {
   constructor(game) {
@@ -55,7 +49,8 @@ export class Gore {
 
   spray(pos, dir, count, center, pow = 1) {
     for (let i = 0; i < count; i++) {
-      const u = [dir[0] * 1.6 * pow + swing() * .9, .5 + luck.random() * 1.5 * pow, dir[2] * 1.6 * pow + swing() * .9]
+      const u = [dir[0] * 1.6 * pow + luck.swing() * .9, .5 + luck.random() * 1.5 * pow,
+        dir[2] * 1.6 * pow + luck.swing() * .9]
       this.game.impacts.run([...pos], u, .3 + luck.random() * .25, center, .002 + luck.random() * .003, .9)
     }
   }
@@ -85,12 +80,12 @@ export class Gore {
       const angle = Math.atan2(dir[0], dir[2])
       this.stain(pos, [dir[0] / distance, .35 + luck.random() * .35, dir[2] / distance], 3, 8, .26)
       for (let i = 0; i < 6; i++) {
-        const bearing = angle + (i < 4 ? swing() * .9 : swing() * 3.14)
+        const bearing = angle + (i < 4 ? luck.swing() * .9 : luck.swing() * 3.14)
         this.stain(pos, [Math.sin(bearing), luck.random() * (i < 3 ? .9 : .35), Math.cos(bearing)], i < 4 ? 2.6 : 1.4,
           8, .06 + luck.random() * .1)
       } /* all over the walls round about */
       for (let i = 0; i < 3; i++) {
-        this.stain([pos[0] + swing() * .4, pos[1], pos[2] + swing() * .4], [0, -1, 0], .5, 8, .05)
+        this.stain([pos[0] + luck.swing() * .4, pos[1], pos[2] + luck.swing() * .4], [0, -1, 0], .5, 8, .05)
       }
       return
     }
@@ -125,11 +120,11 @@ export class Gore {
         const distance = Math.hypot(dir[0], dir[2]) || 1
         this.stain(pos, [dir[0] / distance, .28 + luck.random() * .4, dir[2] / distance], 2.2, 8, .14)
         if (luck.chance(.5)) {
-          this.stain(pos, [dir[0] / distance + swing() * .5, .1 + luck.random() * .4, dir[2] / distance + swing() * .5],
-            1.8, 8, .06)
+          this.stain(pos, [dir[0] / distance + luck.swing() * .5, .1 + luck.random() * .4,
+            dir[2] / distance + luck.swing() * .5], 1.8, 8, .06)
         }
       }
-      this.stain(alongRay(pos, [dir[0], 0, dir[2]], .25), [0, -1, 0], .5, 8, .09)
+      this.stain(add(pos, [dir[0], 0, dir[2]], .25), [0, -1, 0], .5, 8, .09)
     }
   }
 
@@ -159,6 +154,6 @@ export class Gore {
   // what was in it goes the way the bullet went
   spider(pos, dir, size) {
     this.spray(pos, dir, size > .2 ? 9 : 4, GOO)
-    this.stain(alongRay(pos, dir, .04), dir, 1.8, 9, size)
+    this.stain(add(pos, dir, .04), dir, 1.8, 9, size)
   }
 }

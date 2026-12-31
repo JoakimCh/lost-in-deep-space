@@ -13,7 +13,8 @@ import { toGeometry } from '../render/shape.js'
 import { Player } from './player.js'
 import { Fauna } from './fauna.js'
 import { Cats, COATS } from './cats.js'
-import { $, ITEMS, TABS } from './ui.js'
+import { $, TABS } from './ui.js'
+import { ITEMS } from './items.js'
 import { ShipMap, MiniMap, mapPanel } from './map.js'
 import { Insects } from './insects.js'
 import { Drips } from './drips.js'
@@ -90,11 +91,11 @@ import { PLAN as SHIP, liftOn, line, basinParts } from '../ship/sections.js'
 import { Grid } from './grid.js'
 import { Dice, diceFor, chanceOf, numberOf, luckOf, seedPlay } from '../lib/chance.js'
 import { after, tick, restart } from '../lib/clock.js'
+import { clamp, percent, wrap } from '../lib/numbers.js'
 
 const luck = luckOf('game')
 // one save per ship
 export const saveKey = () => 'erebos.save.1' + (SEED === seedOf(HOME) ? '' : '.' + (SEED >>> 0).toString(36))
-const clamp = (value, low = 0, high = 100) => Math.max(low, Math.min(high, value))
 const NEED = { power: 'fuse', air: 'filter', water: 'gasket', heat: 'coil' }
 const MACH = { power: 'Power regulator', air: 'Air scrubber', water: 'Water pump', heat: 'Heat exchanger' }
 const SAVE = 27 // goes up when an old save no longer fits
@@ -631,8 +632,8 @@ export class Game {
         const all = world.joined(sec)
         save.inventory.gasket--
         world.pour(all, 0)
-        save.ship.power = clamp(save.ship.power - 3)
-        save.ship.water = clamp(save.ship.water + 22)
+        save.ship.power = percent(save.ship.power - 3)
+        save.ship.water = percent(save.ship.water + 22)
         this.audio.pump(u.worldPos)
         this.shake = Math.max(this.shake, .5)
         this.ui.say(
@@ -1102,7 +1103,7 @@ export class Game {
       )
     }
     this.give(item.kind)
-    this.ui.say(`${ITEMS[item.kind][0]}. ${ITEMS[item.kind][1]}.`)
+    this.ui.say(`${ITEMS[item.kind].name}. ${ITEMS[item.kind].about}.`)
   }
 
   hurt(damage, from, who) {
@@ -1110,7 +1111,7 @@ export class Game {
     if (save.safe || this.dead) return
     this.death.struck(who)
     if (who === 'weaver') this.body.bitten()
-    save.health = clamp(save.health - damage)
+    save.health = percent(save.health - damage)
     this.ui.hurt()
     this.shake = Math.max(this.shake, damage > 15 ? .9 : .4)
     const pos = this.player.pos
@@ -1196,7 +1197,7 @@ export class Game {
     const aspect = camera.aspect
     const player = this.player
     const out = scope > 0 ? Math.PI : 0
-    const off = Math.atan2(Math.sin(player.yaw - out), Math.cos(player.yaw - out))
+    const off = wrap(player.yaw - out)
     player.yaw = out + clamp(off, -1.05, 1.05)
     player.pitch = clamp(player.pitch, -.9, .9)
     const half = Math.tan(.145)
@@ -1227,7 +1228,7 @@ export class Game {
     const [title, by, x] = BOOKS[i]
     if (left.length) books.push(i)
     this.audio.noise(null, .1, .35, 1800, .7, 'bandpass', .3, .08, 900)
-    save.rest = clamp(save.rest + 1)
+    save.rest = percent(save.rest + 1)
     this.ui.say(
       `${title}, ${by}\n${x}${
         left.length === 1 ? '\nYou have read them all now. You begin to know the hands that wrote them.' : ''
@@ -1270,7 +1271,7 @@ export class Game {
       player.pos[2] = sit.use.worldPos[2] +
         Math.sin(sit.time * 2.3) * .16 * Math.min(1, sit.time) * Math.exp(-sit.time * .025)
     }
-    if (!sit.scope && !sit.hide) save.rest = clamp(save.rest + dt / 150 * 8)
+    if (!sit.scope && !sit.hide) save.rest = percent(save.rest + dt / 150 * 8)
     if (this.drawing) {
       this.scribble(dt)
       if (save.health > sit.health - 1) return
@@ -1304,9 +1305,9 @@ export class Game {
       this.audio.step('x')
       this.audio.noise(null, .05, .2, 190, 1, 'lowpass', .2, .03)
     }
-    save.food = clamp(save.food - moving * dt * .02)
-    save.water = clamp(save.water - moving * dt * .03)
-    save.warmth = clamp(save.warmth + moving * dt * .05)
+    save.food = percent(save.food - moving * dt * .02)
+    save.water = percent(save.water - moving * dt * .03)
+    save.warmth = percent(save.warmth + moving * dt * .05)
     for (const [amount, title] of [[50, 'Fifty metres. The wall is as far away as when you started.'], [200,
       'Two hundred. You have found the rhythm. For a while you are only feet and breath.'], [500,
       'Five hundred metres. The ship is running too, under you, a good deal faster. You are both getting nowhere you can see.'],
@@ -1491,7 +1492,7 @@ export class Game {
       return { label: seed.ripe, sub: seed.count ? '' : 'In flower', act: () => {
         say(seed.got[plot.count++ % seed.got.length], 7)
         if (!seed.count) {
-          save.rest = clamp(save.rest + 3)
+          save.rest = percent(save.rest + 3)
           return
         }
         this.give(plot.kind, seed.count)
@@ -1517,7 +1518,7 @@ export class Game {
           )
         }
         if (save.ship.water > 4) {
-          save.ship.water = clamp(save.ship.water - .5)
+          save.ship.water = percent(save.ship.water - .5)
         } else if (save.inventory.bottle > 0) {
           save.inventory.bottle--
         } else {
@@ -1572,7 +1573,7 @@ export class Game {
       const was = save.soil
       save.soil = 0
       save.soak = 0
-      save.warmth = clamp(save.warmth + 8)
+      save.warmth = percent(save.warmth + 8)
       this.tally('dressed')
       this.audio.noise(null, .12, .5, 1400, .6, 'bandpass', .1, .1)
       return this.ui.say(
@@ -1585,39 +1586,21 @@ export class Game {
     this.body.ate(kind)
     this.body.cure(kind)
     if (kind === 'booze') this.body.drink()
-    const GIVES = {
-      booze: [2, 6, 0],
-      pills: [0, 0, 0],
-      can: [32, 4, 0],
-      bottle: [0, 40, 0],
-      rat: [16, 3, -9],
-      fish: [20, 8, -3],
-      grilled: [44, 6, 3],
-      cooked: [36, 0, 0],
-      algae: [14, 8, 0],
-      crisp: [18, -3, 0],
-      choc: [15, 0, 2],
-      tomato: [12, 12, 3],
-      strawberry: [9, 8, 4],
-      bean: [14, 4, 2],
-      radish: [8, 6, 1],
-      soup: [46, 22, 8],
-      meds: [0, 0, 60]
-    }[kind]
+    const [food, water, health] = ITEMS[kind].gives || [0, 0, 0]
     if (kind === 'battery') {
       save.lamp = 100
       this.audio.clunk(this.player.pos)
     } else {
-      save.food = clamp(save.food + GIVES[0])
-      save.water = clamp(save.water + GIVES[1])
-      save.health = clamp(save.health + GIVES[2])
+      save.food = percent(save.food + food)
+      save.water = percent(save.water + water)
+      save.health = percent(save.health + health)
       if (kind === 'booze') {
-        save.warmth = clamp(save.warmth + 12)
-      } else if (GIVES[0] + GIVES[1] > 0) this.tally(GIVES[0] >= GIVES[1] ? 'eaten' : 'drunk')
-      if (kind === 'choc') save.rest = clamp(save.rest + 4)
+        save.warmth = percent(save.warmth + 12)
+      } else if (food + water > 0) this.tally(food >= water ? 'eaten' : 'drunk')
+      if (kind === 'choc') save.rest = percent(save.rest + 4)
       if (kind === 'soup') {
-        save.warmth = clamp(save.warmth + 25)
-        save.rest = clamp(save.rest + 8)
+        save.warmth = percent(save.warmth + 25)
+        save.rest = percent(save.rest + 8)
       }
       this.audio.pick()
     }
@@ -1639,17 +1622,17 @@ export class Game {
           (lvl > 88
             ? 'Running well'
             : have
-            ? `Fit a ${ITEMS[need][0].toLowerCase()}`
-            : `Needs a ${ITEMS[need][0].toLowerCase()}`),
+            ? `Fit a ${ITEMS[need].name.toLowerCase()}`
+            : `Needs a ${ITEMS[need].name.toLowerCase()}`),
         act: () => {
           if (lvl > 88) return say('It is running as well as it ever will.')
           if (!have) {
             audio.clunk(use.worldPos)
-            return say(`Dead weight without a ${ITEMS[need][0].toLowerCase()}.`)
+            return say(`Dead weight without a ${ITEMS[need].name.toLowerCase()}.`)
           }
           save.inventory[need]--
           this.tally('fixed')
-          save.ship[kind] = clamp(lvl + 38)
+          save.ship[kind] = percent(lvl + 38)
           audio.clunk(use.worldPos)
           audio.boom(use.worldPos)
           say(
@@ -1680,8 +1663,8 @@ export class Game {
             audio.noise(use.worldPos, .1, .8, 300, 1)
             return say('It coughs up air and one brown drop.')
           }
-          save.water = clamp(save.water + 45)
-          save.ship.water = clamp(save.ship.water - 2.5)
+          save.water = percent(save.water + 45)
+          save.ship.water = percent(save.ship.water - 2.5)
           audio.noise(use.worldPos, .2, 1.4, 1400, .6, 'bandpass', .4, .1)
           say(luck.pick(['It tastes of pipe.', 'Cold. Clean enough.', 'You drink until your teeth hurt.']))
         }
@@ -1698,11 +1681,11 @@ export class Game {
             ? 'No power'
             : two[0] === two[1]
             ? { tomato: 'two tomatoes', bean: 'beans', radish: 'two radishes' }[two[0]]
-            : two.map(roll => ITEMS[roll][0].toLowerCase()).join(' and '),
+            : two.map(roll => ITEMS[roll].name.toLowerCase()).join(' and '),
           act: () => {
             if (save.ship.power < 8) return say('The plate stays cold.')
             if (save.ship.water > 4) {
-              save.ship.water = clamp(save.ship.water - .5)
+              save.ship.water = percent(save.ship.water - .5)
             } else if (save.inventory.bottle > 0) {
               save.inventory.bottle--
             } else {
@@ -1711,7 +1694,7 @@ export class Game {
             for (const kind of two) save.inventory[kind]--
             this.heat.plate(use.worldPos)
             this.give('soup')
-            save.warmth = clamp(save.warmth + 12)
+            save.warmth = percent(save.warmth + 12)
             for (let i = 0; i < 7; i++) {
               after(() => audio.noise(use.worldPos, .06, .16, 260 + i * 25, 3, 'bandpass', .1), i * 330)
             }
@@ -1803,9 +1786,9 @@ export class Game {
             )
           }
           save.printer = save.hours
-          save.food = clamp(save.food + 20)
-          save.water = clamp(save.water + 4)
-          save.warmth = clamp(save.warmth + 5)
+          save.food = percent(save.food + 20)
+          save.water = percent(save.water + 4)
+          save.warmth = percent(save.warmth + 5)
           audio.charge(use.worldPos)
           say(
             luck.pick(['Orange: carrot. Green: peas. Yellow: it says JOY, and tastes of custard.',
@@ -1955,7 +1938,7 @@ export class Game {
           this.radioT = this.elapsed + 21
           audio.clunk(use.worldPos)
           audio.radio(use.worldPos)
-          save.rest = clamp(save.rest + 4)
+          save.rest = percent(save.rest + 4)
           say(
             ['The needle finds something by itself. A slow tune, with a lot of sea in it.',
               'The same tune. There is no station that could be sending it.'][Math.min(1, save.felt.radio | 0)],
@@ -2148,7 +2131,7 @@ export class Game {
     }
     this.save.doors[gate(to)] = 0
     world.hold = to.id
-    this.save.ship.power = clamp(this.save.ship.power - 1)
+    this.save.ship.power = percent(this.save.ship.power - 1)
   }
 
   liftTick(dt) {
@@ -2314,7 +2297,7 @@ export class Game {
     const current = this.world.current
     this.resume()
     if (current?.type !== 'tram') return
-    save.ship.power = clamp(save.ship.power - 1.5)
+    save.ship.power = percent(save.ship.power - 1.5)
     save.hours += .1
     this.trams.start(current, stop.car, sectionName(secX(stop.station.cx), stop.station.cy, secZ(stop.station.cz)))
     this.ui.say('The door closes on its own. Nobody is driving.', 4)
@@ -2355,7 +2338,7 @@ export class Game {
         save.botDay = Math.floor(save.hours / 12)
         const kind = luck.pick(['fuse', 'fuse', 'gasket', 'filter', 'coil'])
         this.give(kind)
-        return this.ui.say(`It opens its tray. ${ITEMS[kind][0]}, polished. It has been saving it for someone.`, 7)
+        return this.ui.say(`It opens its tray. ${ITEMS[kind].name}, polished. It has been saving it for someone.`, 7)
       }
       this.ui.say(
         luck.pick(['MIND THE WET FLOOR.', 'GOOD MORNING. IT HAS BEEN 31,204 DAYS SINCE THE LAST COMPLAINT.',
@@ -2401,12 +2384,12 @@ export class Game {
     after(() => {
       save.rest = 100
       save.hours += 6.5
-      save.food = clamp(save.food - 13)
-      save.water = clamp(save.water - 15)
-      save.health = clamp(save.health + (save.home?.id === nearRoom.id ? 45 : 25))
-      for (const key in save.ship) save.ship[key] = clamp(save.ship[key] - 6)
-      save.warmth = clamp(save.warmth + (save.ship.heat > 20 ? 25 : -10))
-      save.lamp = clamp(save.lamp + 40)
+      save.food = percent(save.food - 13)
+      save.water = percent(save.water - 15)
+      save.health = percent(save.health + (save.home?.id === nearRoom.id ? 45 : 25))
+      for (const key in save.ship) save.ship[key] = percent(save.ship[key] - 6)
+      save.warmth = percent(save.warmth + (save.ship.heat > 20 ? 25 : -10))
+      save.lamp = percent(save.lamp + 40)
       for (const room of this.world.rooms.values()) {
         if (room.room.den) {
           const itemCount = room.items.length
@@ -2811,10 +2794,10 @@ export class Game {
       save.played += dt
       save.dist += Math.hypot(pos[0] - origin[0], pos[2] - origin[2])
       const run = inp.run && this.player.moving > 2.5 ? 1.8 : 1
-      save.food = clamp(save.food - hours * 2.6 * run)
-      save.water = clamp(save.water - hours * 3.4 * run)
-      save.rest = clamp(save.rest - hours * (this.player.swim ? 9 : 3.2) * (save.ship.air < 15 ? 2 : 1))
-      save.warmth = clamp(
+      save.food = percent(save.food - hours * 2.6 * run)
+      save.water = percent(save.water - hours * 3.4 * run)
+      save.rest = percent(save.rest - hours * (this.player.swim ? 9 : 3.2) * (save.ship.air < 15 ? 2 : 1))
+      save.warmth = percent(
         save.warmth + this.heat.change(dt, hours, cur, bath ? 0 : chill, bath > 0 ? tub.lit ? 2 : 1 : 0)
       )
       this.goals.update(dt)
@@ -2823,20 +2806,20 @@ export class Game {
       this.booze.update(dt)
       this.record.update(dt)
       for (const [roll, v] of [['power', 1.5], ['air', 1.15], ['water', .9], ['heat', 1.3]]) {
-        save.ship[roll] = clamp(save.ship[roll] - hours * v)
+        save.ship[roll] = percent(save.ship[roll] - hours * v)
       }
-      save.health = clamp(
+      save.health = percent(
         save.health + hours * ((save.food > 20 && save.water > 20 ? 5 : 0) - this.death.drain(bath > 0 ? 0 : deep, cur))
       )
       if (save.safe) save.health = Math.max(save.health, 60)
       if (this.lampOn) {
-        save.lamp = clamp(save.lamp - dt / 11)
+        save.lamp = percent(save.lamp - dt / 11)
         if (save.lamp <= 0 && !this.told) {
           this.told = 1
           this.ui.say('The lamp fades to an ember. It charges slowly while it is off.')
         }
       } else {
-        save.lamp = clamp(save.lamp + dt / 24)
+        save.lamp = percent(save.lamp + dt / 24)
       }
       if (save.health < .5) return this.death.go()
       this.watch(dt)

@@ -8,6 +8,7 @@ import { PROPS } from './props.js'
 import { MIDDLE } from './middle.js'
 import { drape } from './craft.js'
 import { text } from './signs.js'
+import { SHORT } from './names.js'
 
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, TIMBER, DIRT, GLOW } = MATERIAL
 const CLEAN = { rust: 0, grow: 0 }
@@ -17,7 +18,6 @@ const DARK = [.6, .6, .62]
 const WOOD = [1.35, 1.02, .7]
 const WHITE = [1, .98, .92]
 const GAY = [[.85, .2, .14], [.95, .7, .2], [.2, .45, .6], [.35, .55, .3], [.9, .5, .45], [.92, .88, .76]]
-const NAMES = ['MIA', 'OLE', 'ANA', 'JON', 'IDA', 'TOM', 'EVA', 'PER', 'LIV', 'SAM', 'NOA', 'KIM', 'ADA', 'BEN']
 const plate = (geo, x, y, z, radius = .11, tint = WHITE) =>
   geo.set(CERAMIC, tint, { ...CLEAN, variant: 2 }).lathe(x, y, z, [[0, .003], [radius * .6, 0], [radius, .016], [
     radius * .97,
@@ -360,7 +360,7 @@ Object.assign(PROPS, {
       const shade = GAY[(site.who[0] + i * 5) % 6]
       geo.set(CERAMIC, shade, { ...CLEAN, variant: 2 }).slab(x - .1, 1.305, .012, x + .1, 1.385, .02, .002)
       text(geo, ' ', x, 1.345, .0205, .078, shade, { width: .198, pad: 0 })
-      text(geo, NAMES[(site.who[1] + i * 3) % 14], x, 1.345, .0215, .05, shade, { ink: 1, pad: 0 })
+      text(geo, SHORT[(site.who[1] + i * 3) % 14], x, 1.345, .0215, .05, shade, { ink: 1, pad: 0 })
       geo.set(STEEL, [2, 1.5, .62], CLEAN).tube(curve([[x, 1.24, .03], [x, 1.22, .075], [x, 1.25, .1]], 6), .006, 5)
       const roll = dice.random()
       const tint = dice.pick(GAY)
@@ -422,7 +422,7 @@ Object.assign(PROPS, {
         geo.set(TIMBER, WOOD, CLEAN).cyl([x + .01, .66, .2], [x + .02, .75 + height, .19], .003, .002, 4)
       }
       geo.set(CERAMIC, WHITE, { ...CLEAN, variant: 2 }).slab(x - .04, .636, .28, x + .04, .67, .284, 0)
-      text(geo, NAMES[(site.who[1] + i * 3) % 14], x, .653, .2855, .024, WHITE, { ink: 1, pad: 0 })
+      text(geo, SHORT[(site.who[1] + i * 3) % 14], x, .653, .2855, .024, WHITE, { ink: 1, pad: 0 })
     }
     for (let i = 0; i < 6; i++) {
       const x = .42 + (i % 3) * .17

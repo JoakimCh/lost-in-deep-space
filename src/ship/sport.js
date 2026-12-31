@@ -3,9 +3,9 @@
 import { MATERIAL, curve, plank } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, RUBBER, FABRIC, CERAMIC, TIMBER } = MATERIAL
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: .04 }
 const HOUSE = { rust: .3, grow: .1, variant: 4 }
 const CHROME = [1.3, 1.3, 1.28]

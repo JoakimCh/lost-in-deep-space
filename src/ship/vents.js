@@ -7,15 +7,17 @@ import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { planned, airInto, outlet } from './pipes.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import { neverIn } from '../rooms/index.js'
 
 const { STEEL, RUBBER, LAMP, GLOW, CERAMIC } = MATERIAL
+const NEVER = neverIn('outlets')
 const WORN = { rust: .5, grow: .36 }
 const SPUN = { rust: .5, grow: 0 }
 const ZINC = [1.35, 1.38, 1.4]
 const SHELL = [.93, .93, .9]
 const STATE = { ...WORN, variant: 4 }
 const DARK = [.3, .31, .33]
-const TAU = Math.PI * 2
 
 // Blades of length `radius` round the z axis at [x, y, z]
 function rotor(site, x, y, z, radius, blades, v, tint = [1.1, 1.1, 1.08]) {
@@ -139,7 +141,7 @@ Object.assign(PROPS, alone({
 // brings air in. Called after everything else, and it hangs above everybody's head
 export function airways({ site, geo, room, width, depth, height, thick, sides, wet }) {
   if (wet || planned(room) || room.den || room.nest || room.space || room.sealed || thick < .15 || height < 2.8 ||
-    ['ladder', 'lift', 'quiet', 'upside', 'drift', 'station', 'duct', 'tram'].includes(room.type))
+    NEVER.has(room.type))
   {
     return
   }

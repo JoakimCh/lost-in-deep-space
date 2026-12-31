@@ -1,10 +1,10 @@
 // A hundred figures with a nodding head: twenty trades, each in five moods. body() stands on y = 0 and looks along +z,
 // head() hangs on its spring at NECK. Also their small portraits for the record page.
 import { MATERIAL } from './geo.js'
+import { TAU } from '../lib/numbers.js'
 
 const { CERAMIC, STEEL } = MATERIAL
 const SMOOTH = { rust: 0, grow: 0, variant: 2 }
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: 0 }
 export const NECK = .083
 export const MOODS = ['Cheerful', 'Sleepy', 'Furious', 'Worried', 'Proud']

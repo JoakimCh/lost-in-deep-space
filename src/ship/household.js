@@ -8,13 +8,13 @@ import { carton } from './carton.js'
 import { folded } from './bedding.js'
 import { LEFT } from './street.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC, CARPET } = MATERIAL
 const WOOD = [[1.25, .92, .6], [.78, .5, .32], [1.0, .68, .42]]
 const CLEAN = { rust: 0, grow: .05 }
 const WORN = { rust: .2, grow: .04 }
 const BRASS = [1.5, 1.12, .6]
-const TAU = Math.PI * 2
 const SCALE = .84
 const PAINT = [[1.1, .45, .12], [.18, .4, .5], [.75, .68, .5], [.5, .12, .08], [.28, .36, .2]]
 const STRAP = [.62, .34, .1]

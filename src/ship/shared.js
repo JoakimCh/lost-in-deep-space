@@ -3,9 +3,10 @@ import { MATERIAL, BLANK, curve } from './geo.js'
 import { PROPS, towel } from './props.js'
 import { alone } from './modern.js'
 import { text } from './signs.js'
+import { TAU } from '../lib/numbers.js'
+import { HOUSEHOLD } from './names.js'
 
 const { STEEL, TIMBER, CERAMIC, PAPER } = MATERIAL
-const TAU = Math.PI * 2
 const WOOD = [1.2, .9, .58]
 const CLEAN = { rust: 0, grow: .08 }
 const WORN = { rust: .2, grow: .05 }
@@ -15,8 +16,6 @@ const BRASS = [1.5, 1.12, .6]
 const CREAM = [.95, .92, .82]
 const GLAZE = [[.75, .2, .13], [.16, .4, .52], [.85, .6, .14], [.25, .45, .22], [.9, .87, .78], [.32, .3, .3], [.72,
   .45, .3], [.5, .62, .66]]
-const NAMES = ['ANNA', 'IVO', 'MILA', 'TOMAS', 'JUN', 'ELSE', 'OSKAR', 'NADIA', 'PIA', 'LEV', 'RUTH', 'SAMI', 'BO',
-  'INGA', 'KARL', 'YUN']
 const JOBS = ['COOK', 'WASH', 'DRY', 'SWEEP']
 
 const NOTE = [['WHO HAS', 'MY SPOON?'], ['THE PAN IS', 'NOT A LID'], ['LESS SALT', 'PLEASE'], ['HAPPY 70TH', 'RUTH!'], [
@@ -31,6 +30,11 @@ export const spin = (geo, stepsU, [[radius0, y0], [radius1, y1]]) =>
     const a = u * TAU
     return [Math.sin(a) * radius, y0 + (y1 - y0) * v, Math.cos(a) * radius]
   })
+
+// the same for a whole outline: [[radius, height], ...]
+export const turned = (geo, stepsU, place) => {
+  for (let i = 0; i + 1 < place.length; i++) spin(geo, stepsU, [place[i], place[i + 1]])
+}
 
 function mug(geo, dice, x, y, z, tint) { // hung up by its handle, open to the room; (x, y) is the hook
   const height = dice.between(.036, .043)
@@ -62,7 +66,7 @@ function mug(geo, dice, x, y, z, tint) { // hung up by its handle, open to the r
 Object.assign(PROPS, alone({
   mugs(site) {
     const { geo, dice } = site
-    const who = dice.shuffle([...NAMES]).slice(0, 9)
+    const who = dice.shuffle([...HOUSEHOLD]).slice(0, 9)
     const hue = who.map(() => dice.pick(GLAZE))
     const paint = dice.pick([[.42, .56, .5], [.75, .55, .22], [.62, .24, .16], [.4, .48, .56]])
     geo.solid = false

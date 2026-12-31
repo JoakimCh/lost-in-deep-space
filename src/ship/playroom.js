@@ -4,15 +4,15 @@ import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { cushion } from './cushion.js'
 import { text } from './signs.js'
+import { TAU } from '../lib/numbers.js'
+import { HOUSEHOLD } from './names.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC } = MATERIAL
-const TAU = Math.PI * 2
 const WOOD = [1.25, .98, .66]
 const CLEAN = { rust: 0, grow: .07 }
 const SMOOTH = { rust: 0, grow: .06, variant: 2 }
 const GAY = [[.75, .2, .13], [.16, .4, .52], [.85, .6, .14], [.25, .45, .22], [.55, .25, .45], [.85, .42, .18]]
 const CREAM = [.98, .95, .84]
-const NAMES = ['ANNA', 'IVO', 'MILA', 'TOMAS', 'JUN', 'ELSE', 'OSKAR', 'NADIA', 'PIA', 'LEV', 'RUTH', 'SAMI']
 
 export function rabbit(geo, dice, tint) { // sits, its back at z = 0; darned more than once
   // one eye is a button
@@ -230,7 +230,7 @@ Object.assign(PROPS, alone({
         text(geo, String(i * 50), wide - .058, i * .5 + .018, .021, .024, WOOD.map(v => v * .55), { ink: 1, pad: .1 })
       }
       let y = .78
-      const who = dice.shuffle([...NAMES]).slice(0, 5)
+      const who = dice.shuffle([...HOUSEHOLD]).slice(0, 5)
       while (y < 1.78) {
         const str = dice.pick(who)
         const tint = dice.pick([[.4, .08, .05], [.06, .12, .32], [.08, .08, .08]])

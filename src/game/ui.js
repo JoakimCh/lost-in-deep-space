@@ -10,6 +10,7 @@ import { hours } from './death.js'
 import { GUNS } from '../ship/guns.js'
 import { EASY, MAX, kilos } from './pack.js'
 import { zone, setZone } from './input.js'
+import { ITEMS } from './items.js'
 
 const icon = shapes => `<svg viewBox="0 0 24 24" aria-hidden="true">${shapes}</svg>`
 
@@ -931,46 +932,6 @@ const $ = (tag, props = {}, ...children) => {
   return element
 }
 
-export const ITEMS = {
-  tracker: ['Motion tracker', '', 0],
-  tape: ['Tape', 'Somebody recorded this', 0],
-  seeds: ['Packet of seeds', '', 0],
-  soup: ['Soup', 'Hot, and made by you', 'Eat'],
-  tomato: ['Tomato', 'Red all the way round', 'Eat'],
-  strawberry: ['Strawberry', 'Smell it first', 'Eat'],
-  bean: ['Beans', 'Good raw', 'Eat'],
-  radish: ['Radish', 'It bites back', 'Eat'],
-  fuse: ['Fuse', 'Restores a power machine', 0],
-  filter: ['Air filter', 'Restores an air scrubber', 0],
-  gasket: ['Gasket', 'Restores a water pump', 0],
-  coil: ['Heater coil', 'Restores a heat exchanger', 0],
-  crisp: ['Crispbread', 'Packed dry, stayed dry', 'Eat'],
-  choc: ['Chocolate', 'White with age. Still chocolate', 'Eat'],
-  seds: ['Sedatives', 'Stop the shaking for twelve hours. Never with alcohol', 'Take'],
-  vits: ['Vitamin B1', 'For somebody who has been drinking instead of eating', 'Take'],
-  clothes: ['Clean clothes', 'Folded by somebody who cared', 'Put on'],
-  pills: ['Antibiotics', 'For whatever is growing in you', 'Take'],
-  booze: ['Bottle of spirits', 'Made on board. Warms, and more', 'Drink'],
-  can: ['Ration can', 'Decades old. Still sealed', 'Eat'],
-  bottle: ['Water bottle', 'Clean enough', 'Drink'],
-  meds: ['Med kit', 'Closes wounds, stops venom', 'Use'],
-  battery: ['Battery cell', 'Fills the lamp, or a tracker', 'Load the lamp'],
-  drum: ['Drum magazine', 'Fifty rounds for the submachine gun. Good for one time', 0],
-  rounds: ['Magazine', 'For one of the guns', 0],
-  r_colt: ['Rounds, old pistol', 'Fat and slow. For that one only', 0],
-  r_beretta: ['Rounds, service pistol', 'The guards wore out their pockets with these', 0],
-  r_mac: ['Rounds, machine pistol', 'Long magazines, soon gone', 0],
-  r_mp7: ['Rounds, submachine gun', 'Thin and sharp. They go through things', 0],
-  pistol: ['Pistol', 'Slow and accurate', 0],
-  smg: ['Submachine gun', 'Fast, loud and hungry', 0],
-  crowbar: ['Crowbar', 'Opens what is stuck. Also breaks things', 0],
-  fish: ['Blind carp', 'Raw. A hot plate would help', 'Eat raw'],
-  grilled: ['Grilled carp', 'Better than you remember food', 'Eat'],
-  rat: ['Rat', 'Raw. A hot plate would help', 'Eat raw'],
-  cooked: ['Roast rat', 'Better than it should be', 'Eat'],
-  algae: ['Algae', 'Green, wet and filling', 'Eat']
-}
-
 // The menu: tabs, and the pages under two of them. A new page gets a line here and a case in game.menu (or `options`
 // for settings)
 const OPTIONS = [['set', 'Game'], ['gfx', 'Graphics'], ['keys', 'Controls'], ['dev', 'Test']]
@@ -1235,7 +1196,7 @@ export class UI {
         $('button', { className: 'btn', onclick: () => this.news() }, 'What’s new')))
     this.titleScreen = $('div', { id: 'title', className: 'full boot' }, $('h1', {}, 'Lost in Deep Space'),
       $('p', {},
-        'You went to sleep with everyone else. You wake up alone, more than a century late, on a ship half a kilometre long and seven decks high. Keep four things running, eat what you can catch, and see how far the corridors go.'),
+        'You went to sleep with everyone else. You wake up alone, more than a century late, on a ship that was built to be somebody’s whole world. Keep four things running, eat what you can catch, and see how far the corridors go.'),
       bar, row, saveState,
       $('div', { className: 'foot' }, this.build(), ...(ship ? [$('span', {}, 'Ship: ' + ship)] : [])))
     document.body.append(this.titleScreen)
@@ -1408,7 +1369,7 @@ export class UI {
         }`, 1, 0, null, key)
     }))
     for (const key of Object.keys(ITEMS).filter(kind => save.inventory[kind] > 0)) {
-      const [name, weight, act] = ITEMS[key]
+      const { name, about, act } = ITEMS[key]
       groups[
         act === 'Eat' || act === 'Drink'
           ? 'food'
@@ -1418,7 +1379,7 @@ export class UI {
           ? 'parts'
           : 'gear'
       ].push(
-        itemRow(name, `${weight}. ${kilos(game.pack.one(key) * save.inventory[key])}`, save.inventory[key], act, () =>
+        itemRow(name, `${about}. ${kilos(game.pack.one(key) * save.inventory[key])}`, save.inventory[key], act, () =>
           again(() => use(key)), key)
       )
     }

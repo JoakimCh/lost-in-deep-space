@@ -1,11 +1,12 @@
 // A carousel horse, carved: every part is a run of oval sections, so muscles, jaw and hocks are really in the wood.
 // Front +x, about 1.6 m long.
-import { MATERIAL, V, curve } from './geo.js'
+import { MATERIAL, curve } from './geo.js'
+import { TAU } from '../lib/numbers.js'
+import * as V from '../lib/vectors.js'
 
 const { CERAMIC, TIMBER, STEEL } = MATERIAL
 const CLEAN = { rust: 0, grow: 0 }
 const CANVAS = { ...CLEAN, variant: 4 }
-const TAU = Math.PI * 2
 
 const mix = (rings, v) => {
   const last = rings.length - 1
@@ -76,12 +77,12 @@ export function horse(geo, dice, tint) {
     geo.tube(curve(pts, 18), along => at(along, points), 12)
     const beforeLast = pts[pts.length - 2]
     const last = pts[pts.length - 1]
-    const dir = V.norm(V.sub(last, beforeLast))
+    const dir = V.unit(V.sub(last, beforeLast))
     return [last, V.add(last, V.mul(dir, .075))]
   }
   const hoof = ([start, end], after) => {
     geo.set(CERAMIC, after, CANVAS).cyl(start, end, .034, .052, 14)
-    geo.set(STEEL, [.8, .8, .8], { rust: .3, grow: 0 }).cyl(end, V.add(end, V.mul(V.norm(V.sub(end, start)), .007)),
+    geo.set(STEEL, [.8, .8, .8], { rust: .3, grow: 0 }).cyl(end, V.add(end, V.mul(V.unit(V.sub(end, start)), .007)),
       .053, .053, 14)
   }
   // the coat ends where the brush was put down

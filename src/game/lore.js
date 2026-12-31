@@ -228,7 +228,7 @@ export const LOOKS = {
     'You look for one you know. You are not sure which name you would be looking for.'
   ],
   holoship: ['The whole ship, as long as your arm. An orange speck near the middle. It moves when you move.',
-    'You put your hand through it. For a moment seven decks run over your knuckles.',
+    'You put your hand through it. For a moment every deck of it runs over your knuckles.',
     'From out there it looks like something that knows where it is going.'],
   aquarium: [
     'They come to the glass and look you over, and then they go back to what they were doing, which is going round.',
@@ -293,7 +293,7 @@ export const LOOKS = {
   menu: ['You read it twice. Your stomach answers.',
     'Under the last line, in chalk: seconds after seven, if you are nice.',
     'You push a tray along the rail to the end. It is just as satisfying as you remember.'],
-  teams: ['The deck nine choir. The deck nine choir, a year older. Two of them are holding hands in every one.',
+  teams: ['The upper deck choir. The upper deck choir, a year older. Two of them are holding hands in every one.',
     'A football team, eleven people and a dog. The dog has the ball.',
     'In the back row somebody has moved. A head with no face on it. It is only that they moved.'],
   cake: ['Three pieces are gone. The rest has gone as hard as a brick, and kept its cherries.',
@@ -308,9 +308,11 @@ export const LOOKS = {
   gallery: ['Houses. All of them have a sun. None of the ones who drew them had ever seen a house.',
     'The ship, from the outside, with a face in every window.',
     'A family of three, and to the left, not quite finished, a fourth.'],
-  madeboat: ['A rowing boat, planked by eye. The nearest water is four decks down. Somebody was going to carry it.',
+  madeboat: [
+    'A rowing boat, planked by eye. The nearest water it could float on is a long way from here. Somebody was going to carry it.',
     'You run a hand along the ribs. Not one of them is quite like the next, and all of them are right.',
-    'Under the seat, in pencil: room for three, if she sits still.'],
+    'Under the seat, in pencil: room for three, if she sits still.'
+  ],
   horse: [
     'It was going to go round and up and down. One half is painted. The other half is waiting for a second coat, and for somebody.',
     'The saddle is worn already. The work had to be tested.',

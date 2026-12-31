@@ -5,6 +5,7 @@ import { GLASS } from '../ship/still.js'
 import { Bits } from './drips.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { clamp } from '../lib/numbers.js'
 
 const luck = luckOf('still')
 const FILL = 6
@@ -13,7 +14,6 @@ const DONE = 40
 const FULL = .82
 const SMOOTH = { rust: 0, grow: 0, variant: 2 }
 const CLEAN = { rust: 0, grow: 0 }
-const clamp = v => Math.max(0, Math.min(1, v))
 const pick = list => luck.pick(list)
 const cyl = (layer, tint, options) => geo =>
   geo.set(layer, tint, options).lathe(0, 0, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 26)

@@ -3,7 +3,7 @@ export default {
   group: 'live',
   letter: 'n',
   notes: 'home',
-  plan: { zone: 'living', size: [2, 2], per: 250, damp: .45, uses: ['water'], loud: 1 },
+  plan: { work: 1, zone: 'living', size: [2, 2], per: 250, damp: .45, uses: ['water'], loud: 1 },
   drain: 1,
   floor: 'TILE',
   walls: 'PANEL',

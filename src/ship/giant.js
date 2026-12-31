@@ -2,13 +2,14 @@
 // and z = depth the hull,
 // whichever side of the ship it is.
 import { made } from './made.js'
-import { MATERIAL, V } from './geo.js'
+import { MATERIAL } from './geo.js'
 import { boat } from './boat.js'
 import { castings, container, folds } from './box.js'
 import { PROPS, pipe, cable } from './props.js'
 import { borer, gears, press } from './forge.js'
 import { LEFT } from './street.js'
 import { Dice, diceFor, numberOf } from '../lib/chance.js'
+import * as V from '../lib/vectors.js'
 
 const { DIRT, BARK, MOSS, WATER, LEAF, PANEL, STEEL, RUBBER, GRATE, CERAMIC, LAMP } = MATERIAL
 const YEL = [1.25, .85, .2]
@@ -268,8 +269,8 @@ const tuft = (key, pos, count, scale, tint, up = .5) =>
 
 // leaves in turn left and right of a line nobody can see, one at the end: as cheap as a single large leaf
 function twig(geo, dice, pos, dir, long) {
-  dir = V.norm(dir)
-  const side = V.norm(V.cross(dir, [0, 1, .01]))
+  dir = V.unit(dir)
+  const side = V.unit(V.cross(dir, [0, 1, .01]))
   const count = geo.low ? 4 : 6
   geo.flat = true
   for (let i = 0; i < count; i++) {

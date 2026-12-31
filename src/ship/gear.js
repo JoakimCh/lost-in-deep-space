@@ -2,10 +2,10 @@
 import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { cushion } from './cushion.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, RUBBER, FABRIC, CERAMIC, PAPER } = MATERIAL
 const IRON = [.13, .13, .14]
-const TAU = Math.PI * 2
 const HOUSE = { rust: .3, grow: .1, variant: 4 }
 
 // a cast plate, raised at the rim and the hub

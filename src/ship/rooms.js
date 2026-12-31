@@ -1,7 +1,7 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
 import { extinguisher, hose, HOSE } from './extinguisher.js'
 import { supplied, needs as needsOf } from '../plan/manifest.js'
-import { KINDS, each, those } from '../rooms/index.js'
+import { KINDS, each, those, neverIn } from '../rooms/index.js'
 import { groupOf } from '../plan/streets.js'
 import { hang as hangKit, HANGS, floorDrain } from './kit.js'
 import { viewport, opening } from './viewports.js'
@@ -106,6 +106,9 @@ const POSTERS = each('posters')
 // below, above
 const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55,
   .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]]
+const ONE_COLOUR = neverIn('two colours')
+const SEALED = neverIn('spills') // nothing of the floor beside it comes in
+const NOTHING_LENT = neverIn('lent')
 const SEEDED = those('seeds') // where a packet of seeds may lie
 // these need a whole wall behind them
 const HUNG = new Set(['wallbars', 'kit', 'wishes', 'dressings', 'coils', 'mugs', 'letters', 'warden', 'planner', 'pegs',
@@ -842,7 +845,7 @@ function raise(room, density, live, low, leave = -1) {
   const slots = [] // free wall positions for props
   // gloss paint to the shoulder, cream above it
   const duo = !lining && style[1] !== TILE &&
-      !['hearth', 'freezer', 'lift', 'den', 'quiet', 'cryo', 'drift', 'arbor', 'garden'].includes(room.type) &&
+      !ONE_COLOUR.has(room.type) &&
       !room.den && !home
     ? DUO[numberOf('two colours', corr ? numberOf('floor of the block', sx, room.cy, sz) : room.seed) % DUO.length]
     : null
@@ -1233,7 +1236,7 @@ function raise(room, density, live, low, leave = -1) {
     const pos = geo.point([x, 0, -1])
     const neighbour = roomAt(room.cx + Math.floor(pos[0] / CELL), room.cy, room.cz + Math.floor(pos[2] / CELL))
     return !!neighbour && neighbour !== room && (neighbour.type === 'corridor') !== corr &&
-      !['lift', 'ladder', 'stairs', 'duct', 'tram', 'freezer'].includes(corr ? neighbour.type : room.type)
+      !SEALED.has(corr ? neighbour.type : room.type)
   }
   function bays(left, right, side, inner) {
     const long = right - left
@@ -2668,7 +2671,7 @@ function raise(room, density, live, low, leave = -1) {
     // Something from next door has found its way in here: gumboots beside the grow bays, gas bottles beside the
     // machines (room.beside, src/plan/streets.js). In the place the dice leave empty
     const lent = room.beside && !corr && !room.den && !room.nest && !room.start && !home && !wet &&
-      condName !== 'foul' && !['quarters', 'washroom', 'brig', 'armory', 'closet'].includes(room.type) &&
+      condName !== 'foul' && !NOTHING_LENT.has(room.type) &&
       chanceOf('closed', room.seed) < .55
     if (count) {
       for (const slot of slots) {

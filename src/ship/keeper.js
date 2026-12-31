@@ -1,11 +1,12 @@
 // Round an aquarium: what the fish swam among, a painted chart of who lives in it, and the corner of whoever fed them.
-import { MATERIAL, V, curve } from './geo.js'
+import { MATERIAL, curve } from './geo.js'
 import { spin } from './shared.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import * as V from '../lib/vectors.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC, GLOW } = MATERIAL
-const TAU = Math.PI * 2
 const WOOD = [1.2, .9, .58]
 const CLEAN = { rust: 0, grow: .08 }
 const WORN = { rust: .2, grow: .05 }

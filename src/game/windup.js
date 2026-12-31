@@ -7,6 +7,7 @@ import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
 import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { wrap } from '../lib/numbers.js'
 
 const luck = luckOf('toys')
 
@@ -250,7 +251,7 @@ export class Windups {
           toy.phase += dt * 11 * (.3 + .7 * slack)
           if (toy.back === 1) {
             const toHim = Math.atan2(dx, dz)
-            const angle = Math.atan2(Math.sin(toHim - toy.yaw), Math.cos(toHim - toy.yaw))
+            const angle = wrap(toHim - toy.yaw)
             toy.yaw += Math.max(-dt * 1.6, Math.min(dt * 1.6, angle))
             if (distance < .85) {
               toy.back = 2

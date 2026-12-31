@@ -1,16 +1,17 @@
 // The small ship in the dock: plates over a dark hull, a cockpit in the nose, a black belly, wings with a real section
 // and three engines. Its own dice (stream 256), so a phone can leave details out.
 import { made } from './made.js'
-import { MATERIAL, V } from './geo.js'
+import { MATERIAL } from './geo.js'
 import { cable } from './props.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import * as V from '../lib/vectors.js'
 
 const { PANEL, STEEL, CERAMIC, RUBBER, TREAD } = MATERIAL
 const SHINE = { rust: .15, grow: .06 }
 const WORN = { rust: .5, grow: .12 }
 const DARK = [.45, .45, .45]
-const TAU = Math.PI * 2
 const HALF_LONG = 7.8
 const PROF = [[0, 1.3], [.3, 1.5], [1, 1.72], [2, 1.88], [3, 1.96], [4.5, 2], [9, 2], [10, 1.95], [11, 1.84], [12,
   1.66], [13, 1.4], [13.8, 1.13], [14.5, .83], [15, .55], [15.35, .32], [15.55, .12], [15.6, 0]]
@@ -121,7 +122,7 @@ function boat_(kit, col, name, state, stripe) {
   for (const side of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
       const start = at(11.4 + i * .24, side * 1.75, .01)
-      const FRONT = V.norm([0, start[1] - y, start[2]])
+      const FRONT = V.unit([0, start[1] - y, start[2]])
       geo.cyl(start, V.add(start, FRONT.map(v => v * .014)), .07, .07, 12)
     }
   }
@@ -294,7 +295,7 @@ function boat_(kit, col, name, state, stripe) {
     ], .022, 6)
     {
       const pos = at(x, turn + .2, .02)
-      const normal = V.norm([0, pos[1] - y, pos[2]])
+      const normal = V.unit([0, pos[1] - y, pos[2]])
       const edge = off => V.add(pos, normal.map(v => v * off))
       geo.set(STEEL, [.8, .78, .74], WORN).cyl(edge(0), edge(.045), .16, .15, 20)
       geo.set(CERAMIC, [.03, .042, .05], { rust: 0, grow: 0 }).cyl(edge(.04), edge(.05), .115, .115, 20)

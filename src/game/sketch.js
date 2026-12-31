@@ -3,6 +3,7 @@
 // measured, so a dark hall still leaves half the paper bare. Kept apart from the save, which is written every few
 // seconds.
 import { saveKey } from './game.js'
+import { smooth } from '../lib/numbers.js'
 
 const WIDE = 440
 const HIGH = 293
@@ -37,11 +38,6 @@ export function keep(page) {
       to.shift()
     }
   }
-}
-
-const smooth = (low, high, v) => {
-  v = Math.min(1, Math.max(0, (v - low) / (high - low)))
-  return v * v * (3 - 2 * v)
 }
 
 export async function pencil(renderer) { // call right after a frame has been drawn

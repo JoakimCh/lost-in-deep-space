@@ -5,6 +5,7 @@
 import { Geo, MATERIAL } from './geo.js'
 import { SHEET } from './posters.js'
 import { Dice } from '../lib/chance.js'
+import { smooth } from '../lib/numbers.js'
 
 // edge: how ragged. corner: how round. fold, scuff, fade, stain, brown: 0 to 1. tears: how many. curl: how far a loose
 // corner has come off the wall, metres
@@ -18,11 +19,6 @@ const WEAR = {
 }
 
 const PIXELS = 256
-
-const smooth = (from, to, x) => {
-  const share = x <= from ? 0 : x >= to ? 1 : (x - from) / (to - from)
-  return share * share * (3 - 2 * share)
-}
 
 let tile = null
 

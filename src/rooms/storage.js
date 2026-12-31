@@ -3,7 +3,9 @@ export default {
   group: 'store',
   letter: 's',
   notes: 'store',
-  plan: { zone: 'cargo', size: [3, 3], fill: 3, wood: 1 },
+  crumbs: 1,
+  rank: 33,
+  plan: { street: 'store', zone: 'cargo', size: [3, 3], fill: 3, wood: 1 },
   windows: 'few',
   burns: 1,
   floor: 'TREAD',
@@ -36,7 +38,7 @@ export default {
       wall: { cubbies: 3, sacks: 3, letters: 2.4, shelf: 2, crates: 1 } },
     archive: { plan: { zone: 'command', size: [2, 2], fill: 1, wood: 1, dry: 1, quiet: 1 },
       wall: { filing: 6, bookshelf: 2, shelf: 1.4 } },
-    pantry: { plan: { zone: 'living', size: [2, 1], inside: 1, wood: 1 },
+    pantry: { plan: { food: 1, zone: 'living', size: [2, 1], inside: 1, wood: 1 },
       wall: { tins: 4, sacks: 2.4, shelf: 2.4, fridge: 1 } },
     shop: { plan: { zone: 'living', size: [2, 2], per: 1, likes: 'atrium', wood: 1, glass: .9 }, kinds: {
       'general store': { wall: { wares: 3, tins: 2, shelf: 2, counter: 1 },
@@ -61,8 +63,10 @@ export default {
       'glassware store': { wall: { panes: 2, cabinet: 4, shelf: 3, tubes: 1.4 } },
       'equipment store': { wall: { medbed: 1.2, scanner: 1.6, crates: 2, trolley: 2, shelf: 2, xray: 1 } }
     } },
-    compost: { plan: { name: 'compost room', zone: 'life', size: [2, 2], fill: 1, most: 350, damp: .55, wood: 1 },
-      wall: { drums: 4, sacks: 3, tank: 1, tarp: 1, crates: .6 } },
+    compost: {
+      plan: { food: 1, name: 'compost room', zone: 'life', size: [2, 2], fill: 1, most: 350, damp: .55, wood: 1 },
+      wall: { drums: 4, sacks: 3, tank: 1, tarp: 1, crates: .6 }
+    },
     packing: { plan: { name: 'packing room', zone: 'life', size: [3, 2], fill: 1, most: 350, wood: 1 },
       wall: { crates: 4, sacks: 3, rolls: 1, tins: 1, scanner: .5 } },
     drying: { plan: { name: 'drying room', zone: 'life', size: [2, 2], fill: 1, most: 300, wood: 1 },
@@ -73,7 +77,7 @@ export default {
       wall: { toolchest: 4, shelf: 2.4, tubes: 1.4, coils: 1 } },
     fire: { plan: { name: 'damage control', zone: 'engineering', size: [2, 2], per: 700 },
       wall: { bottles: 3, suits: 2, coils: 2.4, lockers: 1.4, vests: 1 } },
-    parts: { plan: { name: 'parts store', zone: 'engineering', size: [2, 2], fill: 1 }, kinds: {
+    parts: { plan: { crew: 1, name: 'parts store', zone: 'engineering', size: [2, 2], fill: 1 }, kinds: {
       'parts store': { wall: { shelf: 5, crates: 1.4, cabinet: 1 } },
       'pipe store': { wall: { tubes: 6, pipes: 1, shelf: 1 } },
       'cable store': { wall: { coils: 6, shelf: 1.4, crates: 1 } },
@@ -86,14 +90,14 @@ export default {
     shelter: { plan: { name: 'storm shelter', zone: 'cargo', size: [3, 3], per: 700, likes: 'inner' },
       wall: { bedroll: 3, tins: 2, water: 1.4, bottles: 1.4, crates: 1, suits: 1 }, centre: { table: 1 } },
     cold: {
-      plan: { name: 'cold store', zone: 'cargo', size: [3, 2], per: 400, likes: 'inner', damp: .35, uses: ['coolant'],
-        dry: 1 },
+      plan: { never: ['robots'], name: 'cold store', zone: 'cargo', size: [3, 2], per: 400, likes: 'inner', damp: .35,
+        uses: ['coolant'], dry: 1 },
       wall: { fridge: 4, crates: 2, shelf: 2 },
       lamps: ['cold']
     },
     sorting: { plan: { name: 'sorting room', zone: 'cargo', size: [3, 2], fill: 1, most: 400 },
       wall: { cubbies: 2.4, crates: 3, scanner: 2, sacks: 1.4, shelf: 1 } },
-    crates: { plan: { name: 'crate store', zone: 'cargo', size: [3, 2], fill: 2, wood: 1 }, kinds: {
+    crates: { plan: { food: 1, name: 'crate store', zone: 'cargo', size: [3, 2], fill: 2, wood: 1 }, kinds: {
       'crate store': {},
       'tinned food': { wall: { tins: 6, shelf: 2, crates: 1 }, centre: { crates: 1 } },
       'grain store': { wall: { sacks: 6, drums: 2 } },
@@ -103,7 +107,7 @@ export default {
       'glass store': {},
       'household goods': { wall: { shelf: 2, winder: 1, sofa: 1, tarp: 2, dresser: 1, crates: 2 } }
     } },
-    stores: { plan: { name: 'small store', zone: 'cargo', size: [2, 1], fill: 1 }, kinds: {
+    stores: { plan: { crew: 1, name: 'small store', zone: 'cargo', size: [2, 1], fill: 1 }, kinds: {
       'tool cage': { wall: { toolchest: 4, shelf: 2, pegs: 1.4, workbench: 1 } },
       'linen store': {},
       'paper store': { wall: { filing: 3, rolls: 3, shelf: 2, crates: 1 } },

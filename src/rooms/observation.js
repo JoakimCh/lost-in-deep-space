@@ -3,6 +3,8 @@ export default {
   group: 'view',
   letter: 'O',
   notes: 'view',
+  never: ['nest'],
+  rank: 21,
   plan: { name: 'observation lounge', zone: 'living', size: [4, 2], hull: 1, view: 1, per: 700, optional: 1500,
     likes: 'window', wood: 1, quiet: 1 },
   floor: 'PANEL',

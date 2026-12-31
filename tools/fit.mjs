@@ -59,7 +59,7 @@ for (const r of P.rooms) {
   if (r.type !== 'corridor' && r.shaft === undefined) {
     let ok = false
     for (let x = r.x; x < r.x + r.width; x++) {
-      for (let z = r.z; z < r.z + r.height; z++) ok ||= live.has(P.at(x, z, r.deck))
+      for (let z = r.z; z < r.z + r.depth; z++) ok ||= live.has(P.at(x, z, r.deck))
     }
     if (!ok) say(`no power cable to ${r.type} ${r.id}`)
   }

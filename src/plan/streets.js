@@ -5,7 +5,6 @@
 import { ROOMS } from './aboard.js'
 
 const NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
-const SUITS = { storage: 'store', shop: 'social', lab: 'science', hydro: 'grow' }
 const ZONE = { command: 'command', living: 'social', medical: 'care', life: 'grow', engineering: 'plant',
   cargo: 'store' }
 
@@ -30,7 +29,7 @@ export const groupOf = room => {
     : room.zone === 'medical' && room.type === 'lab' || room.type === 'study'
     ? 'science'
     : room.zone === 'living'
-    ? SUITS[room.type] || 'social'
+    ? kind.street || 'social'
     : ZONE[room.zone]
 }
 
@@ -107,9 +106,9 @@ export function besides(plan) {
     const votes = {}
     let all = 0
     for (let x = room.x - 1; x <= room.x + room.width; x++) {
-      for (let z = room.z - 1; z <= room.z + room.height; z++) {
+      for (let z = room.z - 1; z <= room.z + room.depth; z++) {
         if ((x < room.x || x >= room.x + room.width) ===
-          (z < room.z || z >= room.z + room.height)) continue
+          (z < room.z || z >= room.z + room.depth)) continue
         all++
         const other = plan.rooms[plan.get(x, z, room.deck)]
         const group = other && other.type !== 'corridor' ? groupOf(other) : null

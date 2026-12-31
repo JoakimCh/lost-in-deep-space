@@ -4,8 +4,9 @@
 // was. (tools/reach.mjs checks the result in its own way.)
 import { CELL } from './core.js'
 import { doorsOf } from './layout.js'
+import { neverIn } from '../rooms/index.js'
 
-const SKIP = new Set(['ladder', 'lift', 'duct', 'drift', 'tram', 'arbor', 'station'])
+const SKIP = neverIn('checked')
 const STEP = .1
 const RAD = .27
 const ARM = 1.68

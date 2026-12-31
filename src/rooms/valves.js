@@ -11,7 +11,8 @@ export default {
   behind: [0, .1, .4, .4, 0, .1],
   moss: 'store',
   sorts: {
-    plant: { plan: { name: 'plant room', zone: 'engineering', size: [2, 2], every: 260, uses: ['water'], loud: 1 },
+    plant: {
+      plan: { crew: 1, name: 'plant room', zone: 'engineering', size: [2, 2], every: 260, uses: ['water'], loud: 1 },
       kinds: {
         'valve room': { as: 'valves' },
         'filter room': { wall: { airbox: 6, bottles: 1.4, pipes: 2 }, as: 'utility', centre: { handler: 1 } },
@@ -20,6 +21,7 @@ export default {
         'power distribution': { wall: { breaker: 6, coils: 2, console: 1.4, rack: 1.4 }, as: 'utility',
           centre: { rack: 1 }, lamps: ['cold'] },
         'telephone room': { wall: { rack: 5, breaker: 2, coils: 2.4, terminal: 1 }, as: 'server' }
-      } }
+      }
+    }
   }
 }

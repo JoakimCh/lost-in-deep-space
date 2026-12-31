@@ -2,6 +2,7 @@ export default {
   sign: 'AIRLOCK',
   group: 'guard',
   letter: 'A',
+  never: ['tour'],
   floor: 'TREAD',
   walls: 'PANEL',
   lamps: ['cold', 'red'],
@@ -10,7 +11,7 @@ export default {
   loot: { clothes: 1, battery: 3, filter: 2, gasket: 1, rounds: 1 },
   rail: 1,
   sorts: {
-    pods: { plan: { name: 'escape pods', zone: 'transit', size: [3, 2] } },
-    airlock: { plan: { zone: 'transit', size: [2, 2] } }
+    pods: { plan: { never: ['hatches'], name: 'escape pods', zone: 'transit', size: [3, 2] } },
+    airlock: { plan: { never: ['panes', 'hatches'], zone: 'transit', size: [2, 2] } }
   }
 }

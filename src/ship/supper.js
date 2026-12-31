@@ -5,9 +5,9 @@ import { chair } from './household.js'
 import { leg } from './turner.js'
 import { spin } from './shared.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC } = MATERIAL
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: .05 }
 const SMOOTH = { rust: 0, grow: .06, variant: 2 }
 const PAINTED = { rust: .12, grow: .1, variant: 4 }

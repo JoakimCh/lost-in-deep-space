@@ -1,13 +1,8 @@
 // Furniture under sheets, each with its own shape under the cloth.
 import { MATERIAL } from './geo.js'
+import { TAU, smooth } from '../lib/numbers.js'
 
 const { FABRIC } = MATERIAL
-const TAU = Math.PI * 2
-
-const smooth = (from, to, distance) => {
-  const share = Math.max(0, Math.min(1, (distance - from) / (to - from)))
-  return share * share * (3 - 2 * share)
-}
 
 // Each thing is a few boxes [x, z, half width, half depth, height]; the cloth hangs from the highest it can reach
 const UNDER = [

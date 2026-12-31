@@ -2,7 +2,7 @@
 // crowbar, one pistol and one bigger gun. What he puts down stays
 // where it is: save.lay = [{ number, kind, many, worldPos, y: which way it lies, room, hour,
 // and for a gun: rounds, finish, cocked, drum }]
-import { ITEMS } from './ui.js'
+import { nameOf, weightOf } from './items.js'
 import { GUNS } from '../ship/guns.js'
 import { MATERIAL } from '../ship/geo.js'
 import { deadRat } from '../ship/lair.js'
@@ -12,39 +12,6 @@ import { stop, after } from '../lib/clock.js'
 const luck = luckOf('bag')
 export const EASY = 14
 export const MAX = 22
-
-const WEIGHT = {
-  fuse: .3,
-  filter: 1.2,
-  gasket: .4,
-  coil: 1.1,
-  crisp: .25,
-  choc: .1,
-  seds: .05,
-  vits: .1,
-  pills: .1,
-  clothes: .8,
-  booze: .9,
-  can: .4,
-  bottle: .8,
-  meds: .9,
-  battery: .3,
-  drum: 1.1,
-  r_colt: .021,
-  r_beretta: .012,
-  r_mac: .012,
-  r_mp7: .007,
-  fish: .9,
-  grilled: .8,
-  rat: .3,
-  cooked: .25,
-  algae: .3,
-  tomato: .12,
-  strawberry: .05,
-  bean: .1,
-  radish: .08,
-  soup: .5
-}
 
 const GUN = { colt: 1.1, beretta: .95, mac: 2.8, mp7: 2, crowbar: 1.8 }
 const CLEAN = { rust: 0, grow: 0 }
@@ -64,7 +31,7 @@ export class Pack {
   }
   // ---- how heavy
   one(kind) {
-    return WEIGHT[kind] ?? .3
+    return weightOf(kind)
   }
 
   get kg() {
@@ -118,7 +85,7 @@ export class Pack {
         : '', act }
     }
     const many = lay?.many || 1
-    const name = (ITEMS[gun]?.[0] ||
+    const name = (nameOf(gun) ||
       (gun === 'tracker' ? 'motion tracker' : gun === 'tape' ? 'tape' : gun === 'seeds' ? 'paper packet' : 'it'))
       .toLowerCase()
     return { label: 'Take ' + (gun === 'rat' && lay ? 'the dead rat' : name),
@@ -307,7 +274,7 @@ export class Pack {
     return say(
       it.kind === 'rat'
         ? 'Still warm. It weighs next to nothing.'
-        : `${ITEMS[it.kind]?.[0] || 'It'}${lay.many > 1 ? `, ${lay.many}` : ''}.`,
+        : `${nameOf(it.kind) || 'It'}${lay.many > 1 ? `, ${lay.many}` : ''}.`,
       3
     )
   }

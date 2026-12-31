@@ -3,6 +3,8 @@ export default {
   group: 'store',
   letter: 'S',
   notes: 'store',
+  ring: 1,
+  rank: 18,
   plan: { name: 'cargo hold', zone: 'cargo', size: [5, 4], tall: 2, per: 500, with: ['bayoffice'], loud: 1 },
   floor: 'TREAD',
   walls: 'STEEL',

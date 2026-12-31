@@ -6,13 +6,15 @@ import { CELL } from '../ship/core.js'
 import { doorsOf, roomAt } from '../ship/layout.js'
 import { wetRoom } from '../ship/plan.js'
 import { luckOf } from '../lib/chance.js'
-import { each } from '../rooms/index.js'
+import { each, neverIn } from '../rooms/index.js'
+import { spread, trail } from '../lib/search.js'
+import { Floor } from '../lib/floor.js'
 
 const luck = luckOf('tour')
 const SIGHTS = each('sight')
 // FAR: no more rooms than this from where he sleeps, so that the bay is soon there again
 const OPEN = new Set(['open', 'open1', 'door', 'gate'])
-const SKIP = new Set(['ladder', 'lift', 'stairs', 'duct', 'fanroom', 'drift', 'tram', 'freezer', 'suitroom', 'pods'])
+const SKIP = neverIn('tour')
 const FAR = 9
 const STEP = .2
 const RAD = .33
@@ -87,33 +89,21 @@ export class Tour {
     }).filter(([row]) => row && row.id !== nextRoom.id && this.fit(row))
   }
 
-  spread(from, far) {
-    const reached = new Map([[from.id, { room: from, steps: 0 }]])
-    const queue = [from]
-    for (const nearRoom of queue) {
-      const entry = reached.get(nearRoom.id)
-      if (entry.steps >= far) continue
-      for (const [room, door] of this.next(nearRoom)) {
-        if (!reached.has(room.id)) {
-          reached.set(room.id, { room, steps: entry.steps + 1, by: nearRoom, door })
-          queue.push(room)
-        }
-      }
-    }
-    return reached
+  spread(from) {
+    return spread(from, room => this.next(room), { far: FAR })
   }
 
   around() {
-    return this.spread(this.home.room, FAR)
+    return this.spread(this.home.room)
   }
 
   choose() { // which room next: worth seeing, not seen lately, not too far
     const here = this.game.world.current
     if (!here) return
-    const reached = this.spread(here, FAR)
+    const reached = this.spread(here)
     let best = null
     let top = -1
-    for (const { room, steps } of reached.values()) {
+    for (const { thing: room, steps } of reached.values()) {
       if (!steps || !this.near.has(room.id)) continue
       const v = (SIGHTS[room.type] ?? (room.type === 'corridor' ? .05 : 1)) * (this.seen.has(room.id) ? .04 : 1) *
         luck.random() /
@@ -124,107 +114,14 @@ export class Tour {
       }
     }
     if (!best) return
-    this.way = []
-    for (let entry = reached.get(best.id); entry.by; entry = reached.get(entry.by.id)) {
-      this.way.unshift({ door: entry.door, from: entry.by, to: entry.room })
-    }
+    this.way = trail(reached, best.id)
     this.goal = best
   }
 
-  // Steps through a room round whatever stands in it: from where he is to a point, over a grid of 20 cm. Returns the
-  // corners, or null
+  // through a room round whatever stands in it, from where he is to a point. The corners to go by, or null
   route(loaded, to) {
-    const pos = this.game.player.pos
-    const [width, , farZ] = loaded.size
-    const origin = loaded.origin
-    const columns = Math.ceil(width / STEP)
-    const rows = Math.ceil(farZ / STEP)
-    const colliders = loaded.colliders
-    const no = new Uint8Array(columns * rows)
-    if (columns * rows > 90000) return null
-    for (let i = 0; i < colliders.length; i += 6) {
-      if (colliders[i + 4] < .42 || colliders[i + 1] > 1.75) continue
-      for (let z = Math.max(0, Math.floor((colliders[i + 2] - RAD) / STEP));
-        z < Math.min(rows, (colliders[i + 5] + RAD) / STEP); z++)
-      {
-        for (let x = Math.max(0, Math.floor((colliders[i] - RAD) / STEP));
-          x < Math.min(columns, (colliders[i + 3] + RAD) / STEP); x++)
-        {
-          const atX = (x + .5) * STEP
-          const atZ = (z + .5) * STEP
-          const dx = Math.max(colliders[i] - atX, 0, atX - colliders[i + 3])
-          const dz = Math.max(colliders[i + 2] - atZ, 0, atZ - colliders[i + 5])
-          if (dx * dx + dz * dz < RAD * RAD) no[z * columns + x] = 1
-        }
-      }
-    }
-    const free = pos => {
-      const x0 = Math.floor((pos[0] - origin[0]) / STEP)
-      const z0 = Math.floor((pos[2] - origin[2]) / STEP)
-      let best = -1
-      let length = 40
-      for (let step = -5; step <= 5; step++) {
-        for (let index = -5; index <= 5; index++) {
-          const x = x0 + step
-          const z = z0 + index
-          const distance = step * step + index * index
-          if (distance < length && x >= 0 && z >= 0 && x < columns && z < rows && !no[z * columns + x]) {
-            length = distance
-            best = z * columns + x
-          }
-        }
-      }
-      return best
-    }
-    const start = free(pos)
-    const goal = free(to)
-    if (start < 0 || goal < 0) return null
-    const by = new Int32Array(columns * rows).fill(-1)
-    const queue = [goal]
-    by[goal] = goal
-    for (let index = 0; index < queue.length && by[start] < 0; index++) {
-      const i = queue[index]
-      const x = i % columns
-      const z = (i / columns) | 0
-      for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-        const column = x + u
-        const row = z + v
-        const j = row * columns + column
-        if (column < 0 || row < 0 || column >= columns || row >= rows || no[j] || by[j] >= 0 ||
-          u && v && (no[z * columns + column] || no[row * columns + x]))
-        {
-          continue
-        }
-        by[j] = i
-        queue.push(j)
-      }
-    }
-    if (by[start] < 0) return null
-    const path = []
-    for (let i = start; i !== goal; i = by[i]) path.push(i)
-    path.push(goal)
-    // only the corners that are needed
-    const see = (i, j) => {
-      const x = i % columns
-      const z = (i / columns) | 0
-      const u = j % columns - x
-      const v = ((j / columns) | 0) - z
-      const layers = Math.ceil(Math.hypot(u, v) * 2) || 1
-      for (let step = 0; step <= layers; step++) {
-        if (no[Math.round(z + v * step / layers) * columns + Math.round(x + u * step / layers)]) return false
-      }
-      return true
-    }
-    const out = []
-    let reach = 0
-    while (reach < path.length - 1) {
-      let j = Math.min(path.length - 1, reach + 90)
-      while (j > reach + 1 && !see(path[reach], path[j])) j--
-      reach = j
-      out.push([origin[0] + (path[reach] % columns + .5) * STEP, 0,
-        origin[2] + (((path[reach] / columns) | 0) + .5) * STEP])
-    }
-    return out
+    return new Floor(loaded.origin, loaded.size, loaded.colliders, { step: STEP, radius: RAD, low: .42, high: 1.75 })
+      .way(this.game.player.pos, to)
   }
 
   door(way, room) { // the middle of a doorway, half a metre inside the room, and half a metre beyond it
@@ -316,7 +213,7 @@ export class Tour {
         }
         return none
       }
-      const [inside, beyond] = this.door(step.door, here)
+      const [inside, beyond] = this.door(step.by, here)
       const path = this.route(room, inside)
       if (!path) {
         this.seen.set(this.goal?.id, 1)
@@ -326,7 +223,7 @@ export class Tour {
         return none
       }
       this.path = [...path, inside, beyond]
-      this.gate = step.door.key
+      this.gate = step.by.key
     }
     if (this.gate) {
       const door = world.doors.get(this.gate)

@@ -2,19 +2,16 @@
 import { MATERIAL, curve } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
-import { spin } from './shared.js'
+import { spin, turned } from './shared.js'
 import { text } from './signs.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, FABRIC, CERAMIC, TIMBER, GLOW } = MATERIAL
-const TAU = Math.PI * 2
 const WOOD = [1.2, .92, .6]
 const CLEAN = { rust: 0, grow: .1 }
 const WORN = { rust: .25, grow: .06 }
 const PAINTED = { rust: .12, grow: .14, variant: 4 }
 const SMOOTH = { rust: 0, grow: .06, variant: 2 }
-const turned = (geo, stepsU, place) => {
-  for (let i = 0; i + 1 < place.length; i++) spin(geo, stepsU, [place[i], place[i + 1]])
-}
 
 Object.assign(PROPS, alone({
   drums(site) {

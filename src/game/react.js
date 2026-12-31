@@ -7,6 +7,7 @@
 import { MATERIAL } from '../ship/geo.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { add } from '../lib/vectors.js'
 
 const luck = luckOf('things that react')
 const POWER = { mp7: 1.5, colt: 1.05, beretta: .9, mac: .55 }
@@ -16,8 +17,6 @@ const WOOD = 2
 const SOFT = 3
 const SOIL = 4
 const NONE = 9
-const alongRay = (pos, normal, time) => pos.map((v, i) => v + normal[i] * time)
-const swing = () => luck.random() * 2 - 1
 
 const wipe = (index, start, end) => {
   index.array.fill(0, start, end)
@@ -80,9 +79,9 @@ export class React {
     if (left < .05) return null
     this.game.impacts.leave(hit, x, heading)
     const strength = .05 * (1 - left / POWER[gun])
-    const dir = heading.map(v => v + swing() * strength)
+    const dir = heading.map(v => v + luck.swing() * strength)
     const distance = Math.hypot(...dir)
-    return { eye: alongRay(x.pos, heading, .015), toward: dir.map(v => v / distance), power: left,
+    return { eye: add(x.pos, heading, .015), toward: dir.map(v => v / distance), power: left,
       strength: Math.max(.35, left / POWER[gun]) }
   }
 
@@ -111,7 +110,7 @@ export class React {
     const big = bar ? .6 : 1
     if (hold) {
       const y = pos[1] - loaded.origin[1]
-      if (hold.kind === 'foam') return this.foam(loaded, index, alongRay(pos, normal, .05), alongRay(normal, v, -.4))
+      if (hold.kind === 'foam') return this.foam(loaded, index, add(pos, normal, .05), add(normal, v, -.4))
       if (hold.kind === 'volts') return this.arc(loaded, index, pos, normal)
       if (hold.kind === 'books') {
         this.shed('page', loaded, pos, normal, bar ? 3 : 6)
@@ -128,7 +127,7 @@ export class React {
               (hold.to[1] - hold.from[1]) * (hold.kind === 'grain' ? .95 : hold.full ? 1 : .25 + full * .7))
         if (hold.kind === 'gas') { this.bottle(loaded, index, hold, pos, normal, top, full, hit.tank) }
         else if (top > y + .01) {
-          this.runs.push({ loaded, index, holder: hold, pos: alongRay(pos, normal, .006), normal, y, top, time: 0,
+          this.runs.push({ loaded, index, holder: hold, pos: add(pos, normal, .006), normal, y, top, time: 0,
             ticks: 0 })
           if (this.runs.length > 6) this.runs.shift()
           if (hold.kind === 'water') this.once('leak', 'It will run until it is down to the hole.')
@@ -207,7 +206,7 @@ export class React {
     }
     if (jet.holes.length > 5) return
     const lit = holder.fuel && (jet.holes.some(hole => hole.lit) || luck.chance(.55)) ? 1 : 0
-    const spray = { pos: alongRay(pos, normal, .02), normal, lit, puffWait: 0 }
+    const spray = { pos: add(pos, normal, .02), normal, lit, puffWait: 0 }
     if (lit) {
       for (const hole of jet.holes) hole.lit = 1
     }
@@ -238,24 +237,24 @@ export class React {
     const big = hot ? 1 : .5
     if (hot) {
       for (let index = 0; index < 18; index++) {
-        const v = [swing(), swing() * .7 + .35, swing()]
+        const v = [luck.swing(), luck.swing() * .7 + .35, luck.swing()]
         const distance = Math.hypot(...v)
         const strength = 1 + luck.random() * 3.5
-        impacts.flame(alongRay(spot, v, .15), v.map(x => x / distance * strength), .2 + luck.random() * .3,
+        impacts.flame(add(spot, v, .15), v.map(x => x / distance * strength), .2 + luck.random() * .3,
           .2 + luck.random() * .35)
       }
-      this.lamps.push({ pos: alongRay(spot, [0, .5, 0], 1), time: 0 })
+      this.lamps.push({ pos: add(spot, [0, .5, 0], 1), time: 0 })
     }
     impacts.sparks(spot, [0, .5, 0], (game.renderer.tier.low ? 14 : 34) * big | 0, 1.8)
     for (let index = 0; index < (hot ? 3 : 6); index++) {
-      impacts.puff(alongRay(spot, [swing(), swing(), swing()], .3), [swing() * .5, .8, swing() * .5],
-        hot ? [.07, .065, .06] : [.62, .65, .68], 4, 2.4)
+      impacts.puff(add(spot, [luck.swing(), luck.swing(), luck.swing()], .3), [luck.swing() * .5, .8,
+        luck.swing() * .5], hot ? [.07, .065, .06] : [.62, .65, .68], 4, 2.4)
     }
     if (hot) {
       for (const v of [[0, -1, 0], tank.normal.map(x => -x), [tank.normal[2], 0, -tank.normal[0]], [-tank.normal[2], 0,
         tank.normal[0]]])
       {
-        impacts.soot(impacts.find(alongRay(spot, [0, v[1] ? .2 : 0, 0], 1), v, 1.8), v[1] ? .9 : .7)
+        impacts.soot(impacts.find(add(spot, [0, v[1] ? .2 : 0, 0], 1), v, 1.8), v[1] ? .9 : .7)
       }
     }
     game.parts.burst('dark', loaded, spot, [0, 1, 0], 14, .3)
@@ -264,7 +263,7 @@ export class React {
       const v = robot.pos.map((x, index) => x - spot[index])
       const distance = Math.hypot(...v)
       if (distance < 4 * big + .5)
-        game.robots.hit(robot, v.map(x => x / distance), alongRay(robot.pos, [0, 1, 0], .2), 2)
+        game.robots.hit(robot, v.map(x => x / distance), add(robot.pos, [0, 1, 0], .2), 2)
     }
     game.balls.blast(spot, 5 * big)
     const see = (pos, up) => {
@@ -272,7 +271,7 @@ export class React {
       const v = eye.map((x, index) => x - spot[index])
       const distance = Math.hypot(...v) || 1
       return distance < 6
-        ? (this.world.ray(alongRay(spot, v, .3 / distance), v.map(x => x / distance), distance)[0] < distance - .5
+        ? (this.world.ray(add(spot, v, .3 / distance), v.map(x => x / distance), distance)[0] < distance - .5
           ? .25
           : 1) * (1 - distance / 6) ** 1.2 * big
         : 0
@@ -352,7 +351,7 @@ export class React {
     this.low(loaded, i, 0)
     const distance = Math.hypot(...normal) || 1
     this.clouds.push({ loaded, pos: [...pos], normal: normal.map(v => v / distance), time: 0, coughWait: 0, own,
-      radius: 0, at: alongRay(pos, normal, .8 / distance) })
+      radius: 0, at: add(pos, normal, .8 / distance) })
     game.uproar = Math.max(game.uproar || 0, .5)
     audio.noise(pos, .75, own ? 2.6 : 3.4, 2300, .5, 'bandpass', .7, .02, 900)
     if (!own) audio.clang(pos, 2.2, .3)
@@ -401,8 +400,8 @@ export class React {
       if (on && (cloud.coughWait -= dt) < 0 && fly.length < game.impacts.air.max - 8) {
         cloud.coughWait = low ? .16 : .085
         const strength = 1.8 + luck.random() * 2.6
-        fly.push({ kind: 1, pos: alongRay(cloud.pos, cloud.normal, .1), velocity: cloud.normal.map(v =>
-          v * strength + swing() * 1.5
+        fly.push({ kind: 1, pos: add(cloud.pos, cloud.normal, .1), velocity: cloud.normal.map(v =>
+          v * strength + luck.swing() * 1.5
         ), time: 0, lasts: 7 + luck.random() * 5.5, id: luck.random(), size: .09,
           grows: .62 + luck.random() * .4, /* bigger ones are cut off straight where they meet the wall */
           color: [.42, .43, .44], opacity: low ? .8 : .6 })
@@ -419,15 +418,15 @@ export class React {
     if (!(loaded.live || loaded.lampsW.some(lamp => lamp.burns && lamp.reach >= 4)) || game.save.ship.power < 3) {
       return audio.clang(pos, 2, .6)
     }
-    impacts.sparks(alongRay(pos, normal, .03), normal, game.renderer.tier.low ? 16 : 34, 1.2)
+    impacts.sparks(add(pos, normal, .03), normal, game.renderer.tier.low ? 16 : 34, 1.2)
     impacts.puff(pos, normal, [.3, .3, .32], 3, 1)
-    const x = { pos: alongRay(pos, normal, .3), time: .2, color: [.55, .75, 1], brightness: 4 }
+    const x = { pos: add(pos, normal, .3), time: .2, color: [.55, .75, 1], brightness: 4 }
     this.lamps.push(x)
     for (let index = 0; index < 7; index++) {
       after(() => {
         audio.noise(pos, .5, .06, 3000 + luck.random() * 3000, 1.3, 'bandpass', .5, .001)
         audio.tone(pos, .2, .1, 100, 97, 'sawtooth', .4, .001)
-        if (index && index < 6) impacts.sparks(alongRay(pos, normal, .03), normal, 5, .8)
+        if (index && index < 6) impacts.sparks(add(pos, normal, .03), normal, 5, .8)
       }, index * 85 + luck.random() * 60)
     }
     if (game.elapsed < (loaded.dip || 0)) return
@@ -475,7 +474,7 @@ export class React {
         if (!hole.lit) {
           if ((hole.puffWait -= dt) < 0 && hole.jet !== game.steam.at) {
             hole.puffWait = .07
-            game.impacts.puff(alongRay(hole.pos, normal, .08), normal, [.5, .52, .54], 1, .8 * time)
+            game.impacts.puff(add(hole.pos, normal, .08), normal, [.5, .52, .54], 1, .8 * time)
           }
           continue
         }
@@ -483,10 +482,11 @@ export class React {
         if ((hole.puffWait -= dt) < 0) {
           hole.puffWait = (renderer.tier.low ? .035 : .018) * Math.min(3, jet.holes.length)
           const v = 4.2 * time
-          game.impacts.flame(hole.pos, [normal[0] * v + swing() * .35, normal[1] * v + .5 + swing() * .3,
-            normal[2] * v + swing() * .35], .06 + .03 * luck.random(), (.2 + luck.random() * .16) * (.4 + .6 * time))
+          game.impacts.flame(hole.pos, [normal[0] * v + luck.swing() * .35, normal[1] * v + .5 + luck.swing() * .3,
+            normal[2] * v + luck.swing() * .35], .06 + .03 * luck.random(),
+            (.2 + luck.random() * .16) * (.4 + .6 * time))
           if (luck.chance(.12)) {
-            game.impacts.puff(alongRay(hole.pos, normal, .9 * time), [0, 1, 0], [.09, .085, .08], 1, .8)
+            game.impacts.puff(add(hole.pos, normal, .9 * time), [0, 1, 0], [.09, .085, .08], 1, .8)
           }
         }
         if (first && (jet.sparkWait = (jet.sparkWait || 0) - dt) < 0) {
@@ -495,7 +495,7 @@ export class React {
         }
         if (first) {
           this.lit.push(
-            light(alongRay(hole.pos, normal, .55 * time), [1, .52, .16],
+            light(add(hole.pos, normal, .55 * time), [1, .52, .16],
               (2.6 + Math.sin(renderer.time * 31) * .4 + Math.sin(renderer.time * 47) * .3) * time, 9)
           )
         }
@@ -546,7 +546,7 @@ export class React {
       if (use.type === 'bed' || use.type === 'piano' || use.type === 'organ' || use.type === 'radio' ||
         use.type === 'water')
       {
-        const worldPos = use.worldPos || alongRay(use.pos, loaded.origin, 1)
+        const worldPos = use.worldPos || add(use.pos, loaded.origin, 1)
         const distance = Math.hypot(worldPos[0] - pos[0], (worldPos[1] - pos[1]) * .8, worldPos[2] - pos[2])
         if (distance < apart) {
           apart = distance
@@ -565,12 +565,12 @@ export class React {
       if (herd.list.length >= herd.max) herd.list.shift()
       herd.list.push({
         loaded,
-        pos: pos.map(v => v + swing() * .05),
-        velocity: [normal[0] * (.6 + luck.random()) + swing() * .8,
-          (kind === 'feather' ? 1.4 : .3) + luck.random() * 1.5, normal[2] * (.6 + luck.random()) + swing() * .8],
-        yaw: swing() * 3,
-        phase: swing() * 3,
-        spin: swing() * 6,
+        pos: pos.map(v => v + luck.swing() * .05),
+        velocity: [normal[0] * (.6 + luck.random()) + luck.swing() * .8,
+          (kind === 'feather' ? 1.4 : .3) + luck.random() * 1.5, normal[2] * (.6 + luck.random()) + luck.swing() * .8],
+        yaw: luck.swing() * 3,
+        phase: luck.swing() * 3,
+        spin: luck.swing() * 6,
         speed: 0,
         id: 0,
         size: .7 + luck.random() * .7,
@@ -600,7 +600,7 @@ export class React {
     const v = holder.to.map((v, i) => v - holder.from[i])
     const distance = Math.hypot(...v) || 1
     const side = luck.chance(.5) ? -1 : 1
-    const pos = [...alongRay(spot, v, 16 * side / distance), 1500]
+    const pos = [...add(spot, v, 16 * side / distance), 1500]
     ;[3600, 4150, 4700].forEach(ms =>
       after(() => {
         if (!this.game.dead) this.game.audio.clang(pos, .8, .45)
@@ -635,18 +635,18 @@ export class React {
       }
       if (!now || Math.hypot(pos[0] - run.pos[0], pos[2] - run.pos[2]) > 16) continue
       const herd = game.parts.herds[wet ? 'drop' : 'grain']
-      run.floor ??= this.under(alongRay(run.pos, run.normal, .12), run.loaded)
+      run.floor ??= this.under(add(run.pos, run.normal, .12), run.loaded)
       const fall = Math.sqrt(Math.max(.02, run.pos[1] - run.floor) / 4.9)
-      game.impacts.run([...run.pos], [run.normal[0] * pace + swing() * .02, .03, run.normal[2] * pace + swing() * .02],
-        fall, wet ? [.62, .72, .76] : [1.05, .8, .42], (wet ? .009 : .008) * (.6 + Math.min(.6, head * 2)),
-        wet ? .62 : .9)
+      game.impacts.run([...run.pos], [run.normal[0] * pace + luck.swing() * .02, .03,
+        run.normal[2] * pace + luck.swing() * .02], fall, wet ? [.62, .72, .76] : [1.05, .8, .42],
+        (wet ? .009 : .008) * (.6 + Math.min(.6, head * 2)), wet ? .62 : .9)
       if (run.ticks % 2 === 0) {
         for (let i = 0; i < 1; i++) {
           if (herd.list.length >= herd.max) herd.list.shift()
-          herd.list.push({ loaded: run.loaded, pos: alongRay(run.pos, run.normal, i * .012),
-            velocity: [run.normal[0] * pace + swing() * .05, .05 + swing() * .04, run.normal[2] * pace + swing() * .05],
-            yaw: swing() * 3, phase: 0, spin: swing() * 4, speed: 0, id: 0,
-            size: wet ? .8 + luck.random() * .8 : .8 + luck.random() * .5,
+          herd.list.push({ loaded: run.loaded, pos: add(run.pos, run.normal, i * .012),
+            velocity: [run.normal[0] * pace + luck.swing() * .05, .05 + luck.swing() * .04,
+              run.normal[2] * pace + luck.swing() * .05], yaw: luck.swing() * 3, phase: 0, spin: luck.swing() * 4,
+            speed: 0, id: 0, size: wet ? .8 + luck.random() * .8 : .8 + luck.random() * .5,
             time: wet ? .1 + Math.sqrt(Math.max(.02, run.pos[1] - run.floor) / 4.9) : 60, floor: run.floor })
         }
       }

@@ -5,9 +5,9 @@
 import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, GLOW, LAMP, RUBBER } = MATERIAL
-const TAU = Math.PI * 2
 const SHELL = [.93, .93, .9]
 const PAINTED = { rust: .2, grow: .14, variant: 4 }
 const SMOOTH = { rust: 0, grow: .02, variant: 2 }

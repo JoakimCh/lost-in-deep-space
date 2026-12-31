@@ -4,9 +4,9 @@
 import { DECK } from '../ship/core.js'
 import { ROOMNAME } from '../ship/plan.js'
 import { diceFor, luckOf } from '../lib/chance.js'
+import { SHORT } from '../ship/names.js'
 
 const luck = luckOf('screens')
-const NAMES = ['IDA', 'TOMAS', 'MIA', 'OLE', 'PRIYA', 'JON', 'ANA', 'SAM', 'LIV', 'KIM', 'EVA', 'PER', 'NOA', 'BEN']
 const WIDE = 640
 const HIGH = 400
 const FONT = 'ui-monospace,Menlo,Consolas,monospace'
@@ -101,7 +101,7 @@ function table(save, game, sid) {
   const top = game === 'snake' ? 46 : 5200
   const lines = []
   for (let i = 0; i < 4; i++) {
-    lines.push([dice.pick(NAMES),
+    lines.push([dice.pick(SHORT),
       Math.round(top * [1, .72, .5, .3][i] * dice.between(.85, 1) / (game === 'snake' ? 1 : 10)) *
       (game === 'snake' ? 1 : 10)])
   }
@@ -597,7 +597,7 @@ export function patients(sid) {
   return ['WARD LIST', '',
     ...Array.from({ length: 7 },
       () =>
-        `  BED ${String(dice.whole(1, 40)).padStart(2)}   ${dice.pick(NAMES).padEnd(9)}YEAR ${dice.whole(40, 90)}   ${
+        `  BED ${String(dice.whole(1, 40)).padStart(2)}   ${dice.pick(SHORT).padEnd(9)}YEAR ${dice.whole(40, 90)}   ${
           dice.pick(['SENT HOME', 'SENT HOME', 'COUGH', 'BROKEN WRIST. PROUD OF IT', 'A GIRL. 3.4 KG. BOTH WELL',
             'CANNOT SLEEP', 'SLEEPS TOO WELL', 'HOMESICK, NEVER HAD ONE'])
         }`), '', 'WAITING ROOM: 1']
@@ -613,7 +613,7 @@ export function letters(sid, name) {
     'Can you teach me the song before Friday?']
   const chosen = dice.shuffle([...NOTES]).slice(0, 3)
   return [`${chosen.length} LETTERS FOR ${name}`, '',
-    ...chosen.flatMap(item => [`FROM ${dice.pick(NAMES)}`, '  ' + item, ''])]
+    ...chosen.flatMap(item => [`FROM ${dice.pick(SHORT)}`, '  ' + item, ''])]
 }
 
-export const owner = sid => diceFor('owner', sid).pick(NAMES)
+export const owner = sid => diceFor('owner', sid).pick(SHORT)

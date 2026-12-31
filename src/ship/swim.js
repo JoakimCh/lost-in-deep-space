@@ -3,14 +3,13 @@
 import { MATERIAL } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import { ON_LISTS } from './names.js'
 
 const { CERAMIC, STEEL, TIMBER } = MATERIAL
-const TAU = Math.PI * 2
 const WORN = { rust: .08, grow: .12 }
 const SMOOTH = { rust: 0, grow: .08, variant: 2 }
 const WHITE = [.95, .95, .9]
-const NAMES = ['T. ABARA', 'I. SOLBERG', 'M. ODA', 'K. LIND', 'R. VANCE', 'P. NOVAK', 'E. TANAKA', 'L. QUINN',
-  'S. HADDAD', 'J. MORENO']
 const PAIRS = [[[.8, .16, .1], [1.1, 1.05, .92]], [[.12, .32, .55], [1.1, .85, .25]], [[.1, .42, .36], [1.1, 1.05,
   .92]]]
 
@@ -55,7 +54,7 @@ export function records(geo, seed) {
   const wide = 1.85
   const height = 1.05
   const tint = dice.pick([[.05, .11, .2], [.05, .16, .14], [.2, .07, .06]])
-  const who = dice.shuffle([...NAMES])
+  const who = dice.shuffle([...ON_LISTS])
   const lapTime = (from, upper) => {
     const time = dice.between(from, upper)
     const minutes = time / 60 | 0

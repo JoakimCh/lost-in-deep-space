@@ -3,6 +3,8 @@ export default {
   group: 'live',
   letter: 'q',
   notes: 'home',
+  never: ['lent'],
+  rank: 28,
   floor: 'PANEL',
   walls: 'PANEL',
   lamps: ['warm', 'warm', 'sodium'],

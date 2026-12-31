@@ -164,6 +164,8 @@ export const each = what =>
   Object.fromEntries(
     Object.entries(KINDS).filter(([, kind]) => kind[what] !== undefined).map(([name, kind]) => [name, kind[what]])
   )
+// The kinds where something never happens, as their files say: neverIn('nest')
+export const neverIn = what => new Set(Object.keys(KINDS).filter(name => KINDS[name].never?.includes(what)))
 // The kinds that say so: those('rail'), those('door', 'wood')
 export const those = (what, value) =>
   new Set(Object.keys(KINDS).filter(name => value === undefined ? KINDS[name][what] : KINDS[name][what] === value))

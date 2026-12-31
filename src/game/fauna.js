@@ -7,6 +7,7 @@ import { Geo, MATERIAL, curve } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { touch } from './crawl.js'
 import { Dice, luckOf } from '../lib/chance.js'
+import { wrap } from '../lib/numbers.js'
 
 const luck = luckOf('rats')
 
@@ -209,7 +210,7 @@ export class Fauna {
     const through = Math.max(0, Math.min(1, animal.through))
     const deep = -.19 + through * .38
     const turn = Math.atan2(out ? normalX : -normalX, out ? normalZ : -normalZ) - animal.yaw
-    animal.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 14)
+    animal.yaw += wrap(turn) * Math.min(1, dt * 14)
     const ease = out ? 1 : Math.min(1, dt * 14)
     const pointX = x + normalX * deep
     const pointZ = z + normalZ * deep
@@ -245,7 +246,7 @@ export class Fauna {
       animal.avoid -= dt
     }
     let turn = angle - animal.yaw
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn))
+    turn = wrap(turn)
     animal.was = animal.yaw
     animal.yaw += turn * Math.min(1, dt * 9)
     animal.speed += (speed - animal.speed) * Math.min(1, dt * 6)

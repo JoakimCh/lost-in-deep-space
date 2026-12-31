@@ -4,10 +4,10 @@ import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { chanceOf } from '../lib/chance.js'
 import { each } from '../rooms/index.js'
+import { TAU } from '../lib/numbers.js'
 
 const { PANEL, STEEL, RUBBER, LAMP, GLOW, CERAMIC, CARPET } = MATERIAL
 const LIT = variant => ({ rust: 0, grow: 0, variant })
-const TAU = Math.PI * 2
 
 // What is in there suits the room: electronics only where something is run from. Chances for [modules, wiring, coolant,
 // water, wool, bare]

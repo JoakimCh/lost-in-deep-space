@@ -3,6 +3,7 @@
 // He sits (game.sit) with hide set to the kind of place: walking or the use button takes him out again.
 import { HOLE } from '../ship/bots.js'
 import { after } from '../lib/clock.js'
+import { wrap } from '../lib/numbers.js'
 
 const HINT = { hatch: 'You draw your knees up. It smells of machine oil and warm dust.',
   locker: 'You pull the door to, and breathe through your mouth.',
@@ -138,7 +139,7 @@ export class Hideouts {
     const sit = game.sit
     if (!sit?.hide) return
     const player = game.player
-    const angle = Math.atan2(Math.sin(player.yaw - sit.face), Math.cos(player.yaw - sit.face))
+    const angle = wrap(player.yaw - sit.face)
     const swing = sit.hide.kind === 'locker' ? .5 : .95
     player.yaw = sit.face + Math.max(-swing, Math.min(swing, angle))
     player.pitch = Math.max(-.4, Math.min(.6, player.pitch))

@@ -8,9 +8,9 @@ import { towel } from './lock.js'
 import { shoe } from './home.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, TILE, RUBBER, TIMBER, LAMP, GLOW, FABRIC } = MATERIAL
-const TAU = Math.PI * 2
 const PAINTED = { rust: .3, grow: .2, variant: 4 }
 const SMOOTH = { rust: 0, grow: .03, variant: 2 }
 const WORN = { rust: .25, grow: .05 }

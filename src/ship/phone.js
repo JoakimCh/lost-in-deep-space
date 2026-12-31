@@ -2,11 +2,11 @@
 import { MATERIAL, curve } from './geo.js'
 import { body } from './shops.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, GLOW, PAPER } = MATERIAL
 const PAINTED = { rust: 0, grow: .05, variant: 4 }
 const CARD = [.72, .69, .58]
-const TAU = Math.PI * 2
 
 export function phone(site, x, y, z, { hot, off }) { // on a board whose face is at z
   const { geo } = site

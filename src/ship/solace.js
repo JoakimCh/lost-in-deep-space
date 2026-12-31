@@ -3,12 +3,12 @@
 import { MATERIAL, curve, BLANK } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
-import { spin } from './shared.js'
+import { turned } from './shared.js'
 import { towel } from './lock.js'
 import { text } from './signs.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER, RUBBER } = MATERIAL
-const TAU = Math.PI * 2
 const THE_WORN = { rust: .1, grow: .08 }
 const CLEAN = { rust: 0, grow: 0 }
 const SMOOTH = { rust: 0, grow: .03, variant: 2 }
@@ -18,9 +18,6 @@ const WORN = { rust: .15, grow: .03 }
 const CHROME = [1.45, 1.45, 1.42]
 const BRASS = [1.5, 1.1, .5]
 const IVORY = [1.05, .98, .78]
-const turned = (geo, stepsU, place) => {
-  for (let i = 0; i + 1 < place.length; i++) spin(geo, stepsU, [place[i], place[i + 1]])
-}
 
 Object.assign(PROPS, alone({
   organ(site) { // blown by foot: two treadles, eleven stops, five octaves

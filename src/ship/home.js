@@ -6,9 +6,9 @@ import { cushion } from './cushion.js'
 import { shell } from './seats.js'
 import { body } from './shops.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, FABRIC, CERAMIC, RUBBER } = MATERIAL
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: .06 }
 const PAINTED = { rust: .2, grow: .14, variant: 4 }
 

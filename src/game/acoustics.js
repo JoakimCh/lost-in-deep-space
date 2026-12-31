@@ -6,6 +6,7 @@
 // (hear.js knows the way).
 import { MATERIAL } from '../ship/geo.js'
 import { touch } from './crawl.js'
+import { those } from '../rooms/index.js'
 
 // the rest is steel
 const EATS = { [MATERIAL.CARPET]: .42, [MATERIAL.FABRIC]: .5, [MATERIAL.PAPER]: .3, [MATERIAL.MOSS]: .5,
@@ -15,7 +16,7 @@ const FLOOR = { [MATERIAL.CARPET]: 'carpet', [MATERIAL.FABRIC]: 'soft', [MATERIA
   [MATERIAL.FLESH]: 'moss', [MATERIAL.MOSS]: 'moss', [MATERIAL.DIRT]: 'moss', [MATERIAL.TIMBER]: 'wood',
   [MATERIAL.BARK]: 'wood', [MATERIAL.TILE]: 'tile', [MATERIAL.CERAMIC]: 'tile', [MATERIAL.PAPER]: 'paper',
   [MATERIAL.GRATE]: 'grate' }
-const LOOSE = new Set(['utility', 'engine', 'hydro', 'server', 'corridor', 'duct', 'fanroom'])
+const LOOSE = those('rattles')
 
 const RAYS = Array.from({ length: 26 }, (_, i) => {
   const y = 1 - (i + .5) / 13

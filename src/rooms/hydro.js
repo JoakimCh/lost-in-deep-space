@@ -5,7 +5,10 @@ export default {
   group: 'food',
   letter: 'h',
   notes: 'grow',
-  plan: { name: 'grow bay', zone: 'life', size: [3, 2], fill: 3, damp: .55, light: .8, uses: ['water'], glass: .6 },
+  rattles: 1,
+  rank: 26,
+  plan: { food: 1, street: 'grow', name: 'grow bay', zone: 'life', size: [3, 2], fill: 3, damp: .55, light: .8,
+    uses: ['water'], glass: .6 },
   drain: 1,
   floor: 'TILE',
   walls: 'PANEL',
@@ -38,18 +41,18 @@ export default {
     'berry bay': { crop: 'berries', wall: GROWING, lamps: ['cold', 'warm'] }
   },
   sorts: {
-    algae: { plan: { name: 'algae tanks', zone: 'life', size: [3, 2], damp: .62, light: 1, uses: ['water'] },
+    algae: { plan: { food: 1, name: 'algae tanks', zone: 'life', size: [3, 2], damp: .62, light: 1, uses: ['water'] },
       wall: { tank: 6, pipes: 3, labbench: 1, terminal: .8 }, middle: null, lamps: ['green', 'cold'], crop: 'fish' },
     mushrooms: {
-      plan: { name: 'mushroom house', zone: 'life', size: [3, 2], fill: 1, most: 180, damp: .62, light: .1, wood: 1,
-        uses: ['water'] },
+      plan: { food: 1, name: 'mushroom house', zone: 'life', size: [3, 2], fill: 1, most: 180, damp: .62, light: .1,
+        wood: 1, uses: ['water'] },
       crop: 'mushrooms',
       wall: { crop: 5, sacks: 1.4, water: .6 },
       lamps: ['red', 'sodium']
     },
     fish: {
-      plan: { name: 'fish farm', zone: 'life', size: [4, 3], fill: 1, most: 300, damp: .6, light: .3, uses: ['water'],
-        glass: .6 },
+      plan: { food: 1, name: 'fish farm', zone: 'life', size: [4, 3], fill: 1, most: 300, damp: .6, light: .3,
+        uses: ['water'], glass: .6 },
       crop: 'fish',
       wall: { crop: 2.4, tank: 2, pipes: 2, airbox: 1, sink: .6 },
       lamps: ['cold']

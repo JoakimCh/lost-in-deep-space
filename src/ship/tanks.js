@@ -1,12 +1,13 @@
 // Pressure tanks: a welded shell on three feet, with a manhole, a level glass, a drain cock and the line that goes away
 // through the ceiling.
 import { made } from './made.js'
-import { MATERIAL, V } from './geo.js'
+import { MATERIAL } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import * as V from '../lib/vectors.js'
 
 const { STEEL, CERAMIC } = MATERIAL
-const TAU = Math.PI * 2
 const PAINT = [[.36, .42, .27], [.72, .54, .13], [.62, .64, .6], [.28, .38, .44], [.5, .17, .11], [.2, .24, .24]]
 const LIQUIDS = [['WATER', [.1, .22, .2]], ['COOLANT', [.06, .24, .13]], ['BRINE', [.2, .2, .15]], ['OIL', [.16, .09,
   .03]], ['GREY WATER', [.12, .13, .1]], ['FEED', [.2, .15, .05]]]

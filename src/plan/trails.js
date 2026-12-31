@@ -42,7 +42,7 @@ export function trailsOf(plan) {
     rooms.forEach(room => {
       if (room.type === type) {
         for (let x = room.x; x < room.x + room.width; x++) {
-          for (let z = room.z; z < room.z + room.height; z++) {
+          for (let z = room.z; z < room.z + room.depth; z++) {
             const cell = at(x, z, room.deck)
             next.set(cell, -1)
             queue.push(cell)
@@ -68,7 +68,7 @@ export function trailsOf(plan) {
           if (!own) continue
           let best = null
           for (let x = own.x; x < own.x + own.width; x++) {
-            for (let z = own.z; z < own.z + own.height; z++) {
+            for (let z = own.z; z < own.z + own.depth; z++) {
               NEXT.forEach(([u, v], index) => {
                 let start = at(x + u, z + v, source)
                 if (get(x + u, z + v, source) < 0 || !way(start) || !next.has(start) ||

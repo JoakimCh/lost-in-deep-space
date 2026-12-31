@@ -4,6 +4,7 @@ export default {
   letter: 'D',
   notes: 'work',
   enter: 'The deck drops away in front of you, and the far wall is stars.',
+  rank: 4,
   plan: { name: 'hangar', zone: 'cargo', size: [8, 5], tall: 2, hull: 1, once: 1, likes: 'window', with: ['flight'],
     fire: 1, uses: ['coolant'], loud: 1 },
   floor: 'TREAD',

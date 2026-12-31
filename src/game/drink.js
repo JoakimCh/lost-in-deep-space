@@ -8,9 +8,9 @@ import { poseFor, walkerGeo } from '../ship/walker.js'
 import { Herd } from './fauna.js'
 import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { clamp, percent } from '../lib/numbers.js'
 
 const luck = luckOf('drink')
-const clamp = (value, low = 0, high = 100) => Math.max(low, Math.min(high, value))
 const pick = list => luck.pick(list)
 const ramp = (value, low, high) => clamp((value - low) / (high - low), 0, 1)
 const HOOK = 45
@@ -74,7 +74,7 @@ export class Drink {
     const drunk = save.drunk || 0
     const ill = this.on
     this.risk(drunk > 58 ? (drunk - 48) / 60 : 0, 'booze')
-    drinking.habit = clamp(drinking.habit + (drinking.habit > HOOK && drinking.time > 4 ? 3 : 11))
+    drinking.habit = percent(drinking.habit + (drinking.habit > HOOK && drinking.time > 4 ? 3 : 11))
     if (ill) {
       this.calm()
       after(
@@ -113,7 +113,7 @@ export class Drink {
       save.rest = Math.min(save.rest, .3)
       return
     }
-    save.rest = clamp(save.rest - 12)
+    save.rest = percent(save.rest - 12)
     game.ui.say(
       this.on
         ? 'It takes half an hour. Then your hands belong to you again.\nRest now. Drink water. This will hold for twelve hours.'
@@ -158,7 +158,7 @@ export class Drink {
       drinking.time += since * (this.has('seds') ? 1.5 : 1)
     }
     const was = drinking.habit
-    drinking.habit = clamp(drinking.habit - since * (drinking.bad ? .3 : .9))
+    drinking.habit = percent(drinking.habit - since * (drinking.bad ? .3 : .9))
     if (was < 32 && drinking.habit >= 32 || !drinking.know && drinking.habit > 32) {
       drinking.know = 1
       game.ui.say('You notice that you know how many bottles are left, and where.', 7)
@@ -194,8 +194,8 @@ export class Drink {
     const strength = ramp(time, 5, 18) * (1 - ramp(time, end - 20, end)) * Math.min(1, .45 + bad * .6) *
       (seds ? .15 : 1)
     this.shake += (strength - this.shake) * Math.min(1, dt * .5)
-    save.water = clamp(save.water - since * 2.4 * strength)
-    save.rest = clamp(save.rest - since * 1.5 * strength)
+    save.water = percent(save.water - since * 2.4 * strength)
+    save.rest = percent(save.rest - since * 1.5 * strength)
     const say = (stage, seconds, text) => {
       if ((drinking.said || 0) < stage) {
         drinking.said = stage
@@ -276,7 +276,7 @@ export class Drink {
     }
     after(() => {
       game.paused = false
-      if (!save.safe) save.health = clamp(save.health - 16 - 14 * bad)
+      if (!save.safe) save.health = percent(save.health - 16 - 14 * bad)
       save.soil = Math.max(save.soil || 0, 1)
       save.soilAt = save.hours
       save.pee = 0

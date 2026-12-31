@@ -10,6 +10,7 @@ import { scarMat, flyMat } from '../render/scar.js'
 import { touch } from './crawl.js'
 import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { add, dot, cross, unit } from '../lib/vectors.js'
 
 const luck = luckOf('sparks')
 const IRON = 0
@@ -41,16 +42,6 @@ const plain = hit => hit.of === 'card' || hit.of === 'plastic'
 const HOLE = [.04, .06, .055, .024, .06]
 const BLOW = [.075, .075, .085, 0, .07]
 const DUST = [[.42, .4, .38], [.8, .77, .7], [.62, .5, .36], [.5, .48, .45], [.3, .24, .16]]
-const swing = () => luck.random() * 2 - 1
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-const dot = (first, second) => first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
-
-const unit = vector => {
-  const distance = Math.hypot(...vector) || 1
-  return vector.map(v => v / distance)
-}
-
-const alongRay = (from, dir, distance) => from.map((v, i) => v + dir[i] * distance)
 
 class Quads { // a handful of loose squares in one mesh
   constructor(renderer, mat, max, order) {
@@ -173,7 +164,7 @@ export class Impacts {
     }
     if (!best) return null
     if (dot(best.normal, v) > 0) best.normal = best.normal.map(scar => -scar)
-    best.pos = alongRay(from, v, nearest)
+    best.pos = add(from, v, nearest)
     const colors = best.geometry.attributes.color.array
     best.color = [0, 1, 2].map(index => colors[best.corner * 4 + index] / 63.75)
     best.kind = stuff(best.layer)
@@ -215,8 +206,8 @@ export class Impacts {
     const { kind, pos, normal } = hit
     const audio = this.game.audio
     const room = this.world.rooms.get(this.world.current?.id)
-    const out = unit(alongRay(normal, alongRay(v, normal, -2 * dot(v, normal)), .55))
-    const scar = alongRay(pos, normal, .02)
+    const out = unit(add(normal, add(v, normal, -2 * dot(v, normal)), .55))
+    const scar = add(pos, normal, .02)
     const parts = this.game.parts
     const far = hit.distance > 14
     if (kind === IRON) {
@@ -275,7 +266,7 @@ export class Impacts {
   // Where a line that goes in at hit comes out again: the nearest drawn face on the far side. null: nothing thin
   exit(hit, v) {
     for (const distance of [.03, .07, .15, .3, .5, .72]) {
-      const back = this.find(alongRay(hit.pos, v, distance), v.map(scar => -scar), distance - .002)
+      const back = this.find(add(hit.pos, v, distance), v.map(scar => -scar), distance - .002)
       if (back && back.distance < distance - .0015) {
         return { ...back, normal: dot(back.normal, v) < 0 ? back.normal.map(scar => -scar) : back.normal,
           thick: distance - back.distance }
@@ -291,12 +282,12 @@ export class Impacts {
     const loaded = x.loaded
     if (kind === WOOD) {
       this.dust(pos, normal, 2, kind, .7)
-      if (loaded) parts.burst('sliver', loaded, alongRay(pos, normal, .02), alongRay(v, [0, .2, 0], 1), 7, .03)
+      if (loaded) parts.burst('sliver', loaded, add(pos, normal, .02), add(v, [0, .2, 0], 1), 7, .03)
     } else if (kind === STONE) {
       this.dust(pos, normal, plain(x) ? 1 : 2, kind, plain(x) ? .4 : .8)
-      if (loaded) parts.burst('pale', loaded, alongRay(pos, normal, .02), v, 3, plain(x) ? .02 : .03)
+      if (loaded) parts.burst('pale', loaded, add(pos, normal, .02), v, 3, plain(x) ? .02 : .03)
     } else if (kind === IRON) {
-      this.sparks(alongRay(pos, normal, .02), v, 5, .8)
+      this.sparks(add(pos, normal, .02), v, 5, .8)
     } else {
       this.dust(pos, normal, 1, kind, .5)
     }
@@ -328,10 +319,10 @@ export class Impacts {
     if (pow > .5) {
       for (let i = 0; i < (low ? 3 : 6) && room(); i++) {
         const u = (2.6 + i * .28) * scale
-        this.run([pos[0] + swing() * .01, pos[1], pos[2] + swing() * .01], [swing() * .12, u, swing() * .12], u / 4.9,
-          center, .009 * scale, .62)
+        this.run([pos[0] + luck.swing() * .01, pos[1], pos[2] + luck.swing() * .01], [luck.swing() * .12, u,
+          luck.swing() * .12], u / 4.9, center, .009 * scale, .62)
       }
-      this.mist(alongRay(pos, [0, 1, 0], .07), [0, .5, 0], [.72, .78, .8], .05 * scale, .45, .13, .45)
+      this.mist(add(pos, [0, 1, 0], .07), [0, .5, 0], [.72, .78, .8], .05 * scale, .45, .13, .45)
     }
     // and the drops come down again
     if (quiet) return
@@ -350,9 +341,11 @@ export class Impacts {
     for (let i = 0, index = (this.renderer.tier.low ? 8 : 16) * pow | 0; i < index && this.fly.length < this.air.max;
       i++)
     {
-      this.run([pos[0] + swing() * .02, pos[1] + swing() * .02, pos[2] + swing() * .02], [v[0] * .9 + swing() * 1.1,
-        .5 + luck.random() * 1.5, v[2] * .9 + swing() * 1.1], .4 + luck.random() * .4, color,
-        .004 + luck.random() * .006, .8)
+      this.run([pos[0] + luck.swing() * .02, pos[1] + luck.swing() * .02, pos[2] + luck.swing() * .02], [
+        v[0] * .9 + luck.swing() * 1.1,
+        .5 + luck.random() * 1.5,
+        v[2] * .9 + luck.swing() * 1.1
+      ], .4 + luck.random() * .4, color, .004 + luck.random() * .006, .8)
     }
     this.mist(pos, [v[0] * .2, .15, v[2] * .2], color, .03 * pow, .5, .16, .25)
   }
@@ -379,8 +372,8 @@ export class Impacts {
       if (distance > .35 && (this.leg = (this.leg || 0) - dt * distance) < 0) {
         this.leg = .62
         const damp = player.swim ? .5 : .12
-        const scar = [player.pos[0] + player.velocity[0] / distance * damp + swing() * .12, surf,
-          player.pos[2] + player.velocity[2] / distance * damp + swing() * .12]
+        const scar = [player.pos[0] + player.velocity[0] / distance * damp + luck.swing() * .12, surf,
+          player.pos[2] + player.velocity[2] / distance * damp + luck.swing() * .12]
         distance > 2.4 && !player.swim ? this.splash(scar, .5, true) : this.ring(scar, .8)
       }
     } else {
@@ -416,8 +409,8 @@ export class Impacts {
 
   puff(from, dir, color, many, scale) {
     for (let i = 0; i < many && this.fly.length < this.air.max; i++) {
-      this.fly.push({ kind: 1, pos: alongRay(from, dir, .04), velocity: dir.map(scar =>
-        scar * (.2 + luck.random() * .5) * scale + swing() * .2
+      this.fly.push({ kind: 1, pos: add(from, dir, .04), velocity: dir.map(scar =>
+        scar * (.2 + luck.random() * .5) * scale + luck.swing() * .2
       ), time: 0, lasts: 1.4 + luck.random() * 1.6, id: luck.random(), size: (.06 + luck.random() * .06) * scale,
         grows: .5 * scale, color, opacity: .4 })
     }
@@ -428,11 +421,11 @@ export class Impacts {
   mark(struck, kind, scale, v) {
     const { pos, normal } = struck
     let u = Math.abs(normal[1]) > .9
-      ? unit(cross(normal, [luck.random() + .1, 0, swing()]))
+      ? unit(cross(normal, [luck.random() + .1, 0, luck.swing()]))
       : unit(cross([0, 1, 0], normal))
     let dir = cross(normal, u)
     if (kind === 5 || kind === 10 || kind === 1 || kind === 0) {
-      const angle = kind === 5 || kind === 10 ? .5 + swing() * .4 : luck.random() * 6.3
+      const angle = kind === 5 || kind === 10 ? .5 + luck.swing() * .4 : luck.random() * 6.3
       const cosine = Math.cos(angle)
       const sine = Math.sin(angle)
       ;[u, dir] = [u.map((x, i) => x * cosine + dir[i] * sine), dir.map((x, i) => x * cosine - u[i] * sine)]
@@ -442,8 +435,8 @@ export class Impacts {
     if (struck.loaded && !struck.on && !struck.sheet) {
       for (const [sideA, sideB] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const distance = kind === 8 || kind === 9 ? .3 : .7
-        const corner = alongRay(
-          alongRay(alongRay(pos, u, scale * sideA * distance), dir, scale * sideB * distance * flat),
+        const corner = add(
+          add(add(pos, u, scale * sideA * distance), dir, scale * sideB * distance * flat),
           normal,
           .03
         )
@@ -492,7 +485,7 @@ export class Impacts {
   sparks(pos, v, count, pow = 1) {
     for (let i = 0; i < count && this.fly.length < this.air.max; i++) {
       const scale = (1.2 + luck.random() ** 2 * 7) * pow
-      const dir = unit([v[0] + swing() * .75, v[1] + swing() * .75 + .15, v[2] + swing() * .75])
+      const dir = unit([v[0] + luck.swing() * .75, v[1] + luck.swing() * .75 + .15, v[2] + luck.swing() * .75])
       this.fly.push({ kind: 0, pos: [...pos], velocity: dir.map(scar => scar * scale), time: 0,
         lasts: .12 + luck.random() ** 2 * .75, id: luck.random(), size: .7 + luck.random() * .8, floor: undefined })
     }
@@ -500,8 +493,8 @@ export class Impacts {
 
   dust(pos, dir, share, life, scale) {
     for (let i = 0; i < share && this.fly.length < this.air.max; i++) {
-      this.fly.push({ kind: 1, pos: alongRay(pos, dir, .03 + i * .03 * scale), velocity: dir.map(scar =>
-        scar * (.15 + luck.random() * .7) * scale + swing() * .16
+      this.fly.push({ kind: 1, pos: add(pos, dir, .03 + i * .03 * scale), velocity: dir.map(scar =>
+        scar * (.15 + luck.random() * .7) * scale + luck.swing() * .16
       ), time: 0, lasts: (.6 + luck.random() * .9) * (.6 + scale * .4), id: luck.random(),
         size: (.05 + luck.random() * .05) * scale, grows: .3 * scale, color: DUST[life],
         opacity: life === SOFT ? .25 : life === IRON ? .16 : .42 })
@@ -509,12 +502,12 @@ export class Impacts {
   }
 
   muzzle(pos, dir, scale) {
-    this.fly.push({ kind: 2, pos: alongRay(pos, dir, .05 * scale), velocity: [0, 0, 0], time: 0, lasts: .045,
-      id: luck.random(), size: .13 * scale }, { kind: 2, pos: alongRay(pos, dir, .16 * scale), velocity: [0, 0, 0],
-      time: 0, lasts: .035, id: luck.random(), size: .085 * scale })
+    this.fly.push({ kind: 2, pos: add(pos, dir, .05 * scale), velocity: [0, 0, 0], time: 0, lasts: .045,
+      id: luck.random(), size: .13 * scale }, { kind: 2, pos: add(pos, dir, .16 * scale), velocity: [0, 0, 0], time: 0,
+      lasts: .035, id: luck.random(), size: .085 * scale })
     if (this.fly.length < this.air.max - 2) {
-      this.fly.push({ kind: 1, pos: alongRay(pos, dir, .06), velocity: alongRay(dir.map(v => v * .8), [0, .22, 0], 1),
-        time: 0, lasts: .9 + luck.random() * .5, id: luck.random(), size: .02, grows: .22, color: [.62, .62, .62],
+      this.fly.push({ kind: 1, pos: add(pos, dir, .06), velocity: add(dir.map(v => v * .8), [0, .22, 0], 1), time: 0,
+        lasts: .9 + luck.random() * .5, id: luck.random(), size: .02, grows: .22, color: [.62, .62, .62],
         opacity: .13 })
     }
   }
@@ -528,12 +521,12 @@ export class Impacts {
       puff.time += dt
       if (puff.kind === 3) {
         puff.velocity[1] -= 9.8 * dt
-        puff.pos = alongRay(puff.pos, puff.velocity, dt)
+        puff.pos = add(puff.pos, puff.velocity, dt)
       } else if (puff.kind === 0) {
         puff.velocity[1] -= 9.8 * dt
         const damp = Math.exp(-dt * 1.6)
         puff.velocity = puff.velocity.map(v => v * damp)
-        puff.pos = alongRay(puff.pos, puff.velocity, dt)
+        puff.pos = add(puff.pos, puff.velocity, dt)
         if (puff.floor === undefined) {
           const [distance] = this.world.ray(puff.pos, [0, -1, 0], 5)
           puff.floor = distance < 4.9 ? puff.pos[1] - distance : -1e9
@@ -546,9 +539,9 @@ export class Impacts {
         const damp = Math.exp(-dt * 3.2)
         puff.velocity = puff.velocity.map(v => v * damp)
         puff.velocity[1] += (puff.color === DUST[1] ? -.05 : .06) * dt
-        puff.pos = alongRay(puff.pos, puff.velocity, dt)
+        puff.pos = add(puff.pos, puff.velocity, dt)
       } else if (puff.time > 0) {
-        puff.pos = alongRay(puff.pos, puff.velocity, dt)
+        puff.pos = add(puff.pos, puff.velocity, dt)
         if (puff.grows) puff.size += puff.grows * dt
       }
     }
@@ -566,7 +559,7 @@ export class Impacts {
             puff.time > 0 ? puff.opacity * (1 - life) ** 1.3 : 0, life], puff.color)
         } else if (puff.kind === 0) {
           const first = unit(puff.velocity)
-          const to = alongRay(from, dir, -1)
+          const to = add(from, dir, -1)
           const distance = Math.hypot(...to)
           const halfLong = Math.max(.004, Math.min(.16, Math.hypot(...puff.velocity) * .016))
           const across = unit(cross(first, to))
@@ -574,8 +567,7 @@ export class Impacts {
           const up =
             Math.max(.0013, distance * (this.renderer.tier.low > 1 ? .004 : this.renderer.tier.low ? .0024 : .0017)) *
             puff.size
-          this.air.put(i, alongRay(dir, first, -halfLong), first.map(v => v * halfLong), across.map(v => v * up),
-            innerUp, [
+          this.air.put(i, add(dir, first, -halfLong), first.map(v => v * halfLong), across.map(v => v * up), innerUp, [
             0,
             puff.id,
             1,
@@ -583,7 +575,7 @@ export class Impacts {
           ], [24 * heat + .9, 15 * heat ** 1.6 + .12, 8 * heat ** 3])
         } else if (puff.kind === 3) {
           const first = unit(puff.velocity)
-          const to = alongRay(from, dir, -1)
+          const to = add(from, dir, -1)
           const distance = Math.hypot(...to)
           const halfLong = Math.max(.03, Math.hypot(...puff.velocity) * .03)
           const across = unit(cross(first, to))
@@ -645,7 +637,7 @@ export class Impacts {
           across = point(scar.localAcross, matrixWorld)
           up = point(scar.localUp, matrixWorld)
         }
-        this.scars.put(facing++, alongRay(pos, normal, .0016), across, up, normal, [scar.kind, scar.id, 1, scar.cut],
+        this.scars.put(facing++, add(pos, normal, .0016), across, up, normal, [scar.kind, scar.id, 1, scar.cut],
           scar.color)
       }
       this.scars.done(facing)

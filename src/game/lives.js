@@ -91,7 +91,7 @@ const LIVES = [
   ] },
   { who: 'Halvard Sethi', job: 'tram driver', pages: [
     [20,
-      'Out and back, out and back. Half a kilometre each way. My brother says it is no life for a man. My brother works in an office the size of a cupboard.'],
+      'Out and back, out and back. The same tunnel each way. My brother says it is no life for a man. My brother works in an office the size of a cupboard.'],
     [24,
       'There is a woman who rides to the last stop and does not get off. I asked where she was going. She said: I like it when it slows down.'],
     [24,

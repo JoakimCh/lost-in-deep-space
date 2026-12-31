@@ -1,13 +1,14 @@
 // The sickbay's couch: a pumped column on castors, a frame in two parts with the back raised, rails that fold, a drip
 // stand and the lamp over it. Head end at the wall (small z).
-import { MATERIAL, V, curve } from './geo.js'
+import { MATERIAL, curve } from './geo.js'
 import { cushion } from './cushion.js'
 import { pillow, blanket } from './bedding.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import * as V from '../lib/vectors.js'
 
 const { STEEL, CERAMIC, RUBBER, PAPER, FABRIC, LAMP } = MATERIAL
-const TAU = Math.PI * 2
 const WORN = { rust: .25, grow: .08 }
 const PAINTED = { rust: .35, grow: .14, variant: 4 }
 const WHITE = [.78, .76, .7]
@@ -258,7 +259,7 @@ export function couch(site) {
   const start = [.72, site.height - .16, .55]
   const finish = [.62, 2.28, .72]
   const end = [.12, 2.12, 1.12]
-  const normal = V.norm([-.12, -1, .02])
+  const normal = V.unit([-.12, -1, .02])
   geo.set(CERAMIC, WHITE, PAINTED).lathe(.72, 0, .55,
     [[.1, site.height], [.1, site.height - .03], [.045, site.height - .07], [.045, site.height - .16], [0,
       site.height - .17]].reverse(), 20).cyl(start, finish, .026, .022, 12).cyl(finish, end, .02, .018, 12)

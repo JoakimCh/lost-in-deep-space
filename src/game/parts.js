@@ -1285,14 +1285,14 @@ export class Parts {
     const herd = this.herds[kind]
     const [down] = this.ship.ray([pos[0], pos[1] + .02, pos[2]], [0, -1, 0], 6)
     const floor = down < 5.9 ? pos[1] + .02 - down : loaded.origin[1]
-    const swing = () => luck.random() * 2 - 1
     for (let i = 0; i < count; i++) {
       if (herd.list.length >= herd.max) herd.list.shift()
       const speed = kind === 'drop' ? 1.5 : 1.1
-      herd.list.push({ loaded, pos: pos.map((at, index) => at + swing() * spread * .5),
-        velocity: [v[0] * speed * .6 + swing() * speed, luck.random() * speed + .7,
-          v[2] * speed * .6 + swing() * speed], yaw: swing() * 3, phase: swing() * 3, spin: swing() * 14, speed: 0,
-        id: 0, size: .55 + luck.random() * .9, time: kind === 'drop' ? .5 + luck.random() * .4 : 90, floor })
+      herd.list.push({ loaded, pos: pos.map((at, index) => at + luck.swing() * spread * .5),
+        velocity: [v[0] * speed * .6 + luck.swing() * speed, luck.random() * speed + .7,
+          v[2] * speed * .6 + luck.swing() * speed], yaw: luck.swing() * 3, phase: luck.swing() * 3,
+        spin: luck.swing() * 14, speed: 0, id: 0, size: .55 + luck.random() * .9,
+        time: kind === 'drop' ? .5 + luck.random() * .4 : 90, floor })
     }
   }
 

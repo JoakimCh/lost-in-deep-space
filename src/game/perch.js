@@ -5,6 +5,9 @@
 import { touch } from './crawl.js'
 import { MATERIAL } from '../ship/geo.js'
 import { luckOf } from '../lib/chance.js'
+import { levelDistance } from '../lib/vectors.js'
+import { wrap } from '../lib/numbers.js'
+import { neverIn } from '../rooms/index.js'
 
 const luck = luckOf('perch')
 // of them up there at a time
@@ -13,7 +16,7 @@ const GRAVITY = 9.8
 const NOT = new Set([MATERIAL.LAMP, MATERIAL.SCREEN, MATERIAL.LEAF, MATERIAL.WATER, MATERIAL.GLOW, MATERIAL.EYE,
   MATERIAL.MOSS, MATERIAL.DIRT, MATERIAL.FLESH])
 const MOST = 2
-const flat = (spot, pos) => Math.hypot(spot[0] - pos[0], spot[2] - pos[2])
+const NEVER_UP = neverIn('rats up')
 
 export class Perch {
   constructor(game) {
@@ -98,7 +101,7 @@ export class Perch {
     const rooms = [...this.world.rooms.values()].filter(loaded =>
       !this.world.visible.has(loaded.id) && Math.abs(loaded.origin[1] - pos[1]) < 1 && loaded.holesW.length &&
       !loaded.wet && !loaded.brood && loaded.mesh &&
-      !(loaded.high > 40) && !['drift', 'lift', 'tram', 'ladder', 'planetarium', 'duct'].includes(loaded.room.type) &&
+      !(loaded.high > 40) && !NEVER_UP.has(loaded.room.type) &&
       !(loaded.room.web > .5) && !list.some(rat => rat.up && rat.room === loaded)
     )
     if (!rooms.length) return
@@ -170,7 +173,7 @@ export class Perch {
   step(rat, dt, noise, beam) {
     const game = this.game
     const pos = game.player.pos
-    const distance = flat(rat.pos, pos)
+    const distance = levelDistance(rat.pos, pos)
     if (rat.jump) {
       rat.pos = this.along(rat.jump, dt)
       rat.speed = .5
@@ -218,9 +221,9 @@ export class Perch {
       return true
     }
     const to = rat.up[rat.end]
-    const length = flat(to, rat.pos)
+    const length = levelDistance(to, rat.pos)
     const yaw = Math.atan2(to[0] - rat.pos[0], to[2] - rat.pos[2])
-    const angle = Math.atan2(Math.sin(yaw - rat.yaw), Math.cos(yaw - rat.yaw))
+    const angle = wrap(yaw - rat.yaw)
     rat.yaw += angle * Math.min(1, dt * 7)
     if (Math.abs(angle) > .5) {
       rat.speed = .15

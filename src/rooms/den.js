@@ -1,5 +1,6 @@
 export default {
   notes: 'home',
+  never: ['two colours'],
   floor: 'TREAD',
   walls: 'STEEL',
   lamps: ['warm'],

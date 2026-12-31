@@ -2,17 +2,18 @@
 // playground, kites. One kind to a room.
 // Same frame as middle.js: origin at the centre of the floor, x along the longer side, A and B half the usable length
 // and width.
-import { MATERIAL, curve, V } from './geo.js'
+import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
 import { PROPS } from './props.js'
 import { covered } from './covered.js'
+import { TAU } from '../lib/numbers.js'
+import * as V from '../lib/vectors.js'
 
 const { PANEL, STEEL, RUBBER, FABRIC, TIMBER } = MATERIAL
 const WOOD = [1.35, 1, .65]
 const WORN = { rust: .15, grow: .2 }
 const NEAT = { rust: .3, grow: .2 }
 const GAY = [[.85, .25, .15], [1.1, .8, .2], [.25, .5, .6], [.35, .55, .3], [1.15, 1.1, .95]]
-const TAU = 6.28318
 const ring = (row, many) =>
   Array.from({ length: many + 1 },
     (_, i) => [Math.cos(i / many * 6.28318) * row, Math.sin(i / many * 6.28318) * row, 0])
@@ -108,7 +109,7 @@ function boat(kit, col) { // a rowing boat three metres long, keel at y = 0
 }
 
 const oar = (geo, start, end) => {
-  const dir = V.norm(V.sub(end, start))
+  const dir = V.unit(V.sub(end, start))
   const corner = V.sub(end, V.mul(dir, .5))
   geo.set(TIMBER, WOOD, WORN).cyl(start, end, .017, .017, 7).push().move(...V.mul(V.add(end, corner), .5)).basis(
     ...(forward => [forward[0], forward[1], forward[2]])(geo.frame(dir))

@@ -5,12 +5,12 @@ import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, RUBBER, LAMP } = MATERIAL
 const WORN = { rust: .1, grow: .05 }
 const PAINTED = { rust: .12, grow: .08, variant: 4 }
 const OFF = [.13, .075, .05]
-const TAU = Math.PI * 2
 const SAY = ['ADDRESS', 'CONTENTS', 'COUNTER', 'STEP', 'CHANNEL', 'PARITY', 'STORE', 'INDEX']
 const NEON = [[1, .32, .08], [1, .32, .08], [1, .62, .2], [.3, 1, .5]]
 

@@ -6,11 +6,11 @@ import { shoe } from './home.js'
 import { suitcase } from './seats.js'
 import { rabbit } from './playroom.js'
 import { carton } from './carton.js'
-import { spin } from './shared.js'
+import { turned } from './shared.js'
 import { text } from './signs.js'
+import { TAU, smooth } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC, PAPER, LAMP } = MATERIAL
-const TAU = Math.PI * 2
 const WOOD = [1.15, .88, .6]
 const CHROME = [1.45, 1.45, 1.42]
 const CLEAN = { rust: 0, grow: .05 }
@@ -18,16 +18,8 @@ const WORN = { rust: .3, grow: .05 }
 const PAINTED = { rust: .1, grow: .12, variant: 4 }
 const SMOOTH = { rust: 0, grow: .03, variant: 2 }
 const SHEET = { rust: 0, grow: .03, variant: BLANK }
-const turned = (geo, stepsU, place) => {
-  for (let i = 0; i + 1 < place.length; i++) spin(geo, stepsU, [place[i], place[i + 1]])
-}
 
-const soft = (from, to, distance) => {
-  const share = Math.max(0, Math.min(1, (distance - from) / (to - from)))
-  return share * share * (3 - 2 * share)
-}
-
-const oval = (u, v, x, y, from, to) => 1 - soft(.8, 1.15, Math.hypot((u - x) / from, (v - y) / to))
+const oval = (u, v, x, y, from, to) => 1 - smooth(.8, 1.15, Math.hypot((u - x) / from, (v - y) / to))
 const mix = (from, to, share) => from + (to - from) * share
 
 // what is on the photographs: brightness by place, u to the right, v up
@@ -53,11 +45,11 @@ const SEEN = [
   // something round and very large, from a window
   (u, v) => {
     const distance = Math.hypot(u - .9, v + .5)
-    return distance < 1.02 ? mix(.9, .14, soft(1, .62, distance)) : .05
+    return distance < 1.02 ? mix(.9, .14, smooth(1, .62, distance)) : .05
   },
   // the cat
   (u, v) =>
-    mix(mix(mix(.7, .3, soft(.32, .26, v)), .12, oval(u, v, .48, .36, .22, .2)), .12,
+    mix(mix(mix(.7, .3, smooth(.32, .26, v)), .12, oval(u, v, .48, .36, .22, .2)), .12,
       Math.max(oval(u, v, .62, .62, .12, .12), oval(u, v, .55, .76, .04, .08), oval(u, v, .69, .76, .04, .08))),
   // a plant on a sill
   (u, v) =>

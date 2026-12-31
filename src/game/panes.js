@@ -9,13 +9,13 @@ import { conditionOf, wetRoom } from '../ship/plan.js'
 import { panesOf } from '../ship/layout.js'
 import { toGeometry } from '../render/shape.js'
 import { diceFor, chanceOf, numberOf } from '../lib/chance.js'
+import { clamp } from '../lib/numbers.js'
 
 const BOTTOM = .95
 const TOP = 2.25
 const NEAR = .018
 const FAR_SIDE = 1.21
 const WALL = { kept: 0, worn: 1, green: 2, foul: 3 }
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
 // by condition: how dirty, how often cracked, how often gone
 const FILM = [[.02, .1], [.15, .45], [.35, .7], [.55, .95]]
 const CRACK = [0, .07, .12, .2]

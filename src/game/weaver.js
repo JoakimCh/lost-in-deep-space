@@ -13,12 +13,12 @@ import { TUBE } from '../ship/tunnels.js'
 import { HOME, HOLE } from '../ship/lair.js'
 import { LOFT } from '../ship/loft.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
+import { wrap } from '../lib/numbers.js'
 
 const luck = luckOf('weaver')
 const MOST = 6 // in all the rooms that are loaded. Only those in sight are drawn
 // the turn of a that lies closest to `to`
 const PI = Math.PI
-const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle))
 const near = (angle, to) => to + wrap(angle - to)
 
 // ip: place, heading. ia.x step, ia.y 0-1 walking, 2-3 rearing up, below 0 curled up dead; ia.z size, ia.w angle round

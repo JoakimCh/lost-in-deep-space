@@ -39,6 +39,10 @@ export default {
 | **`floor`, `walls`** | a material from the list `MATERIAL` in `src/ship/geo.js`: `TILE`, `PANEL`, `STEEL`, `TREAD`, `GRATE`, `CARPET` … |
 | **`lamps`** | `warm`, `cold`, `green`, `red`, `sodium`. One is drawn for each lamp; named twice, twice as often |
 | **`wall`, `centre`** | what stands along the walls and in the middle, and how often next to the others |
+| `never` | what does not happen here, a list: `nest` (of the brood), `walkers`, `cats`, `rats up` (on shelves), `sensors` (lamps that come on for him), `pipes` (under the ceiling), `outlets` (of air), `leaks`, `tour` (the walk behind the menu goes round it), `two colours` (paint on the walls), `spills` (dirt over the threshold), `lent` (things from next door), `rules` (no first aid box and the like), `checked` (whether everything in it can be reached) |
+| `rattles`, `crumbs` | the floor is loose underfoot; cockroaches like it |
+| `ring` | high up, the walkway goes all the way round |
+| `rank` | how worthy of a place on the signs in the corridor: 0 first |
 | `letter` | its letter on the map in a terminal |
 | `enter` | what he thinks when he comes in for the first time |
 | `notes` | whose loose notes lie here: `home`, `food`, `grow`, `work`, `store`, `think`, `care`, `view`, `town` |
@@ -79,6 +83,9 @@ Sizes are in cells of 4 x 4 m.
 | `damp`, `light`, `wood`, `fire` | how wet it is by its own doing, 0 to 1; grows things; rots; may burn |
 | `glass`, `dry`, `splash` | how likely a window onto the corridor is; no sprinklers; something may splash (eye wash) |
 | `loud`, `quiet` | makes noise; needs peace. Rooms with `beds` count as quiet. The planner keeps the two apart |
+| `never` | what the planner keeps away from it, a list: `panes` (no windows of any kind), `hatches` (for robots), `robots` (they seldom come), `water` (must not lie in the flooded end) |
+| `work`, `crew`, `food` | robots have something to do here; the crew has a hatch here; draws the brood |
+| `street` | what a corridor beside it takes after in the living quarters, if not `social`: `store`, `science`, `grow` |
 | `beds`, `comfort`, `sleepers` | how many live here; 0 bunkroom to 4 captain; frozen ones for each cell |
 
 ### How the planner thinks

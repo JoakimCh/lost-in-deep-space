@@ -8,6 +8,8 @@ import { wetRoom, sectionName } from '../ship/plan.js'
 import { toGeometry } from '../render/shape.js'
 import { Herd } from './fauna.js'
 import { Dice, luckOf } from '../lib/chance.js'
+import { wrap } from '../lib/numbers.js'
+import { spread, trail } from '../lib/search.js'
 
 const luck = luckOf('spiders')
 
@@ -223,23 +225,15 @@ export class Brood {
 
   // First doorway on the way to the player, through open doors only. null: no way in.
   path(creature, from, to, deep = 6) {
-    if (from.id === to.id) return []
-    const queue = [[from, null, 0]]
-    const seen = new Set([from.id])
-    while (queue.length) {
-      const [nearRoom, first, steps] = queue.shift()
-      if (steps >= deep) continue
-      for (const [doorKey, room] of this.world.others(nearRoom)) {
-        if (!doorKey || !room || seen.has(room.id) || wetRoom(room)) continue /* they do not go into water */
-        const opening = this.pass(doorKey, creature)
-        if (!opening) continue
-        seen.add(room.id)
-        const firstDoor = first || opening
-        if (room.id === to.id) return [firstDoor, steps + 1]
-        queue.push([room, firstDoor, steps + 1])
-      }
-    }
-    return null
+    const beside = room =>
+      [...this.world.others(room)]
+        // they do not go into water
+        .filter(([doorKey, next]) => doorKey && next && !wetRoom(next))
+        .map(([doorKey, next]) => [next, this.pass(doorKey, creature)]).filter(([, opening]) => opening)
+    const reached = spread(from, beside, { far: deep, done: room => room.id === to.id })
+    if (!reached.found) return null
+    const way = trail(reached, to.id)
+    return way.length ? [way[0].by, way.length] : []
   }
 
   // five times a second is plenty
@@ -263,7 +257,7 @@ export class Brood {
       creature.avoid -= dt
     }
     let turn = angle - creature.yaw
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn))
+    turn = wrap(turn)
     creature.yaw += turn * Math.min(1, dt * (creature.big ? 5 : 9))
     creature.speed += (speed * (1 - Math.min(.7, Math.abs(turn) * .5)) - creature.speed) * Math.min(1, dt * 6)
     const radius = creature.big ? .42 : .22
@@ -444,7 +438,7 @@ export class Brood {
           if (level && way && distance < reach) {
             creature.speed *= 1 - Math.min(1, dt * 8)
             let turn = Math.atan2(dx, dz) - creature.yaw
-            creature.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 8)
+            creature.yaw += wrap(turn) * Math.min(1, dt * 8)
             if (creature.wind > 0) {
               if ((creature.wind -= dt) <= 0) {
                 creature.cooldown = creature.big ? 1.5 : 1

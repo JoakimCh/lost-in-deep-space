@@ -1,15 +1,11 @@
 // What lies on a bed: a mattress somebody has worn a hollow into, a pillow with a dent in it, and a blanket left the
 // way it was left.
 // Drawn in the bed's own frame: long along x, the wall at the back (small z), the front edge towards the room.
-import { MATERIAL, V } from './geo.js'
+import { MATERIAL } from './geo.js'
+import { TAU, smooth } from '../lib/numbers.js'
+import * as V from '../lib/vectors.js'
 
 const { FABRIC } = MATERIAL
-const TAU = Math.PI * 2
-
-const smooth = (from, to, x) => {
-  const top = Math.max(0, Math.min(1, (x - from) / (to - from)))
-  return top * top * (3 - 2 * top)
-}
 
 const WOOL = [[.35, .3, .26], [.3, .36, .4], [.5, .25, .18], [.28, .34, .27], [.46, .4, .3]]
 const TICK = [[.75, .7, .62], [.68, .7, .7], [.78, .72, .58]]

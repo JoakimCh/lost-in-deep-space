@@ -2,17 +2,8 @@
 // drawn between them, so any pose works.
 import { MATERIAL } from './geo.js'
 import { body } from './shops.js'
+import { add, sub, unit, cross } from '../lib/vectors.js'
 
-const add = (first, second, amount = 1) => first.map((v, i) => v + second[i] * amount)
-const sub = (a, b) => a.map((v, i) => v - b[i])
-const len = v => Math.hypot(...v)
-
-const unit = v => {
-  const length = len(v) || 1
-  return v.map(ring => ring / length)
-}
-
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const CLOTH = [.3, .36, .42]
 const SKIN = [.78, .6, .5]
 const HAIR = [.13, .1, .08]

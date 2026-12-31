@@ -3,6 +3,9 @@ export default {
   group: 'med',
   letter: 'z',
   notes: 'care',
+  never: ['nest', 'two colours', 'rules'],
+  ring: 1,
+  rank: 22,
   plan: { name: 'cryo hall', zone: 'cargo', vital: 1, size: [5, 4], tall: 2, per: 1000, likes: 'inner',
     with: ['revival', 'cryocontrol'], uses: ['coolant'], sleepers: 9 },
   windows: 'none',
@@ -19,8 +22,8 @@ export default {
   camera: 1,
   sorts: {
     suspension: {
-      plan: { name: 'suspension bay', zone: 'medical', vital: 1, size: [4, 2], per: 400, level: 1, uses: ['coolant'],
-        sleepers: 1, quiet: 1 }
+      plan: { never: ['panes', 'robots', 'water'], name: 'suspension bay', zone: 'medical', vital: 1, size: [4, 2],
+        per: 400, level: 1, uses: ['coolant'], sleepers: 1, quiet: 1 }
     }
   }
 }

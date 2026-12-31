@@ -8,6 +8,8 @@ import { MIDDLE } from './middle.js'
 import { screen, keys } from './props.js'
 import { carton } from './carton.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import { ON_LISTS } from './names.js'
 
 const { STEEL, CERAMIC, TIMBER, RUBBER, PAPER, LAMP, FABRIC } = MATERIAL
 const PAINTED = { rust: .28, grow: .12, variant: 4 }
@@ -15,7 +17,6 @@ const SMOOTH = { rust: 0, grow: .03, variant: 2 }
 const WORN = { rust: .25, grow: .03 }
 const CLEAN = { rust: 0, grow: .04 }
 const SHEET = { rust: 0, grow: .03, variant: BLANK }
-const TAU = Math.PI * 2
 const CHROME = [1.45, 1.45, 1.42]
 const BRASS = [1.4, 1.05, .5]
 const PAINT = [[.4, .46, .4], [.62, .6, .5], [.36, .42, .47], [.5, .46, .38]]
@@ -542,9 +543,6 @@ Object.assign(PROPS, alone({
   }
 }))
 
-const NAMES = ['M. ODA', 'R. VANCE', 'I. SOLBERG', 'T. ABARA', 'L. QUINN', 'J. MORENO', 'K. LIND', 'S. HADDAD',
-  'P. NOVAK', 'E. TANAKA']
-
 function tray(geo, dice) {
   for (const y of [.012, .1]) {
     geo.set(STEEL, [.5, .5, .5], WORN).slab(-.125, y, -.17, .125, y + .004, .17, 0).slab(-.125, y, -.17, -.121,
@@ -687,7 +685,7 @@ MIDDLE.office = (kit, halfWide) => {
   const top = dice.pick([[.8, .74, .6], [.62, .66, .64], [.72, .54, .38]])
   const paint = dice.pick(PAINT)
   const cloth = dice.pick([[.5, .28, .22], [.3, .42, .42], [.55, .48, .32], [.32, .36, .46]])
-  const who = dice.shuffle([...NAMES])
+  const who = dice.shuffle([...ON_LISTS])
   geo.own(dice, site)
   for (let i = 0; i < count; i++) {
     geo.push().move(count > 1 ? (i ? 1 : -1) * 1.3 : 0, 0, 0)

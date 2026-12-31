@@ -8,20 +8,15 @@ import { rabbit, picturebook } from './playroom.js'
 import { leg } from './turner.js'
 import { cushion } from './cushion.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU, smooth } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC } = MATERIAL
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: .05 }
 const SMOOTH = { rust: 0, grow: .06, variant: 2 }
 const WOOD = [[1.25, .92, .6], [.8, .52, .33], [1.0, .68, .42]]
 const GAY = [[.75, .18, .12], [.2, .36, .5], [.85, .65, .2], [.3, .45, .25], [.8, .42, .18]]
 const WOOL = [[.5, .16, .12], [.2, .3, .42], [.55, .42, .2], [.3, .38, .26]]
 const WASH = [[1.45, 1.4, 1.25], [.85, 1.05, 1.2], [1.2, .8, .6], [1.1, 1.0, .7], [.7, .9, .72]]
-
-const smooth = (reach, deep, v) => {
-  const share = Math.max(0, Math.min(1, (v - reach) / (deep - reach)))
-  return share * share * (3 - 2 * share)
-}
 
 const both = (geo, stepsU, stepsV, shape) => {
   geo.sheet(stepsU, stepsV, shape)

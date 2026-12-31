@@ -4,7 +4,7 @@
 // on the page and in every worker alike:
 // all dice come from the seed. Rooms keep their place and their number, only what they are and how one gets in changes.
 import { drowned } from '../plan/basin.js'
-import { LEVELS } from '../plan/infest.js'
+import { LEVELS, NEVER } from '../plan/infest.js'
 import { OPT, secX } from './core.js'
 import { serviceSide } from './crawlway.js'
 import { webs } from './webs.js'
@@ -13,8 +13,6 @@ import { diceFor } from '../lib/chance.js'
 import { KINDS, those } from '../rooms/index.js'
 
 const PLAIN = those('common') // rooms the ship has many of
-const NONEST = ['corridor', 'ladder', 'stairs', 'station', 'tram', 'observation', 'lift', 'duct', 'fanroom', 'reactor',
-  'cryo', 'armory', 'freezer']
 const STEP = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 // One person's five pages: cabin, work, meals, company, and a corner to be alone in. See game/lives.js.
 const PAGES = [0, 1, 2, 3, 4].map(i => Object.keys(KINDS).filter(tint => KINDS[tint].pages?.includes(i)))
@@ -173,7 +171,7 @@ export function later(plan, sections, starts, roomIn, link) {
     }
     if (section.nest === undefined && (section.rooms.some(room => room.start) || dice.chance(.3))) {
       const places = dice.shuffle(
-        section.rooms.filter(room => free(room) && !NONEST.includes(room.type) || room.type === 'station')
+        section.rooms.filter(room => free(room) && !NEVER.has(room.type) || room.type === 'station')
       )
       if (places.length > 8) {
         PAGES.forEach((page, i) => {

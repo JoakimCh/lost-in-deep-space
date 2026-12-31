@@ -6,9 +6,9 @@ import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, GLOW, LAMP, PAPER, SCREEN } = MATERIAL
-const TAU = Math.PI * 2
 const PAINTED = { rust: .2, grow: .16, variant: 4 }
 const SMOOTH = { rust: 0, grow: .03, variant: 2 }
 const WORN = { rust: .12, grow: .05 }

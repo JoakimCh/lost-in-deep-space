@@ -1,9 +1,10 @@
 // The suspension pods: a rounded shell on a plinth, a padded hollow, a lid on one hinge. Origin at the wall, z out into
 // the room.
-import { MATERIAL, HOOP, curve, V } from './geo.js'
+import { MATERIAL, HOOP, curve } from './geo.js'
 import { PROPS, pipe } from './props.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
+import * as V from '../lib/vectors.js'
 
 const { STEEL, RUBBER, FABRIC, LAMP, CERAMIC, GLOW } = MATERIAL
 const CLEAN = { rust: 0, grow: 0 }
@@ -21,7 +22,7 @@ function sheet(geo, steps, rows, shape) {
       const pos = place(i, j)
       const alongU = V.sub(place(i + 1, j), place(i - 1, j))
       const alongV = V.sub(place(i, Math.min(rows, j + 1)), place(i, Math.max(0, j - 1)))
-      const normal = V.norm(V.cross(alongU, alongV))
+      const normal = V.unit(V.cross(alongU, alongV))
       geo.vertex(pos, normal, i / steps * 3, j / rows)
     }
   }

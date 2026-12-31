@@ -10,15 +10,15 @@ import { Vec3, Quat } from '../lib/maths.js'
 import { scrubber, gardener, collector, HOLE, SCOOP } from '../ship/bots.js'
 import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { TAU, wrap } from '../lib/numbers.js'
+import { floorOf } from './floors.js'
 
 const luck = luckOf('robots')
 const WAIT = 25 /* seconds a dead rat is his to take */
-const TAU = Math.PI * 2
-const CELL_SIZE = .25
 
 const turn = (robot, yaw, pace) => {
   let place = yaw - robot.yaw
-  place = Math.atan2(Math.sin(place), Math.cos(place))
+  place = wrap(place)
   robot.yaw += place * Math.min(1, pace)
   return Math.abs(place)
 }
@@ -157,115 +157,6 @@ export class Robots {
     this.weld.unload(loaded)
   }
 
-  // which quarter metres of a room a robot fits on, from the room's own colliders
-  grid(loaded) {
-    if (loaded.fits) return loaded.fits
-    const total = Math.round(loaded.size[0] / CELL_SIZE)
-    const count = Math.round(loaded.size[2] / CELL_SIZE)
-    const blocked = new Uint8Array(total * count)
-    const colliders = loaded.colliders
-    const radius = .27
-    for (let x = 0; x < total; x++) blocked[x] = blocked[(count - 1) * total + x] = 1
-    for (let z = 0; z < count; z++) blocked[z * total] = blocked[z * total + total - 1] = 1
-    for (let i = 0; i < colliders.length; i += 6) {
-      if (colliders[i + 4] > .05 && colliders[i + 1] < 1.1) {
-        for (let z = Math.max(0, Math.ceil((colliders[i + 2] - radius) / CELL_SIZE - .5));
-          z < count && (z + .5) * CELL_SIZE < colliders[i + 5] + radius; z++)
-        {
-          for (let x = Math.max(0, Math.ceil((colliders[i] - radius) / CELL_SIZE - .5));
-            x < total && (x + .5) * CELL_SIZE < colliders[i + 3] + radius; x++)
-          {
-            blocked[z * total + x] = 1
-          }
-        }
-      }
-    }
-    return loaded.fits = { nx: total, nz: count, blocked }
-  }
-
-  cell(loaded, pos) {
-    const grid = this.grid(loaded)
-    return Math.max(0, Math.min(grid.nz - 1, Math.floor((pos[2] - loaded.origin[2]) / CELL_SIZE))) * grid.nx +
-      Math.max(0, Math.min(grid.nx - 1, Math.floor((pos[0] - loaded.origin[0]) / CELL_SIZE)))
-  }
-
-  // every cell's distance to pos, as far as it goes; null if nobody can stand there
-  flood(loaded, pos) {
-    const { nx: columns, blocked } = this.grid(loaded)
-    const steps = new Int32Array(blocked.length).fill(-1)
-    let queue = [this.cell(loaded, pos)]
-    steps[queue[0]] = 0
-    for (let distance = 1; queue.length; distance++) {
-      const nextQueue = []
-      for (const step of queue) {
-        for (const index of [1, -1, columns, -columns]) {
-          const next = step + index
-          if (next >= 0 && next < blocked.length && !blocked[next] && steps[next] < 0) {
-            steps[next] = distance
-            nextQueue.push(next)
-          }
-        }
-      }
-      queue = nextQueue
-    }
-    return steps
-  }
-
-  middle(loaded, i) {
-    const columns = this.grid(loaded).nx
-    return [loaded.origin[0] + (i % columns + .5) * CELL_SIZE, loaded.origin[1],
-      loaded.origin[2] + (Math.floor(i / columns) + .5) * CELL_SIZE]
-  }
-
-  way(loaded, from, to) { // walk downhill, then cut the corners
-    const { nx: columns, blocked } = this.grid(loaded)
-    const steps = this.flood(loaded, to)
-    const path = []
-    let i = this.cell(loaded, from)
-    if (steps[i] < 0) {
-      let best = -1
-      for (const index of [1, -1, columns, -columns, columns + 1, columns - 1, -columns + 1, -columns - 1, 2, -2,
-        2 * columns, -2 * columns, 3, -3, 3 * columns, -3 * columns])
-      {
-        if (steps[i + index] >= 0 && (best < 0 || steps[i + index] < steps[best])) best = i + index
-      }
-      if (best < 0) return null
-      i = best
-      path.push(this.middle(loaded, i))
-    }
-    while (steps[i] > 0) {
-      let cell = i
-      for (const index of [1, -1, columns, -columns]) {
-        if (steps[i + index] >= 0 && steps[i + index] < steps[cell]) cell = i + index
-      }
-      if (cell === i) break
-      i = cell
-      path.push(this.middle(loaded, i))
-    }
-    path.push([...to])
-    const see = (from, eye) => {
-      const rows = Math.ceil(Math.hypot(eye[0] - from[0], eye[2] - from[2]) / .1)
-      for (let j = 1; j < rows; j++) {
-        if (blocked[
-          this.cell(loaded, [from[0] + (eye[0] - from[0]) * j / rows, 0, from[2] + (eye[2] - from[2]) * j / rows])
-        ]) {
-          return false
-        }
-      }
-      return true
-    }
-    const out = []
-    let at = from
-    for (let j = 0; j < path.length;) {
-      let next = j
-      while (next + 1 < path.length && next - j < 40 && see(at, path[next + 1])) next++
-      out.push(path[next])
-      at = path[next]
-      j = next + 1
-    }
-    return out
-  }
-
   // ---- the collector. It comes for a dead rat nobody has picked up, in the room of its hatch or the next one, if the
   // door there is open
   doors(here, there) { // the open door between two rooms: [a place in front of it in `here`, one in `there`]
@@ -289,11 +180,11 @@ export class Robots {
   }
 
   route(here, from, there, to) {
-    if (here === there) return this.way(here, from, to)
+    if (here === there) return floorOf(here).way(from, to)
     const steps = this.doors(here, there)
     if (!steps) return null
-    const u = this.way(here, from, steps[0])
-    const v = u && this.way(there, steps[1], to)
+    const u = floorOf(here).way(from, steps[0])
+    const v = u && floorOf(there).way(steps[1], to)
     return v && [...u, steps[1], ...v]
   }
 
@@ -310,13 +201,13 @@ export class Robots {
       {
         continue
       }
-      const { blocked, nx: columns } = this.grid(item.room)
+      const { blocked, columns } = floorOf(item.room)
       const front = this.front(home)
       let best = null
       let nearest = 1e9
       for (let i = 0; i < blocked.length; i++) {
         if (blocked[i]) continue
-        const cell = this.middle(item.room, i)
+        const cell = floorOf(item.room).middle(i)
         const distance = Math.hypot(cell[0] - item.worldPos[0], cell[2] - item.worldPos[2])
         const cost = Math.abs(distance - .72) + Math.hypot(cell[0] - front[0], cell[2] - front[2]) * .02
         if (distance > .56 && distance < .95 && cost < nearest) {
@@ -464,7 +355,7 @@ export class Robots {
 
   jobs(home) { // where it means to go this round
     const { loaded } = home
-    const steps = this.flood(loaded, this.front(home))
+    const steps = floorOf(loaded).flood(this.front(home))
     const out = []
     let far = []
     for (let i = 0; i < steps.length; i++) {
@@ -477,19 +368,19 @@ export class Robots {
         let best = -1
         let nearest = .26
         for (const i of far) {
-          const cell = this.middle(loaded, i)
+          const cell = floorOf(loaded).middle(i)
           const cost = Math.abs(Math.hypot(cell[0] - pot[0], cell[2] - pot[2]) - .62)
           if (cost < nearest) {
             nearest = cost
             best = i
           }
         }
-        if (best >= 0) out.push({ pos: this.middle(loaded, best), pot })
+        if (best >= 0) out.push({ pos: floorOf(loaded).middle(best), pot })
         if (out.length > 3) break
       }
     }
     if (!out.length) {
-      for (let i = 0; i < 5; i++) out.push({ pos: this.middle(loaded, home.luck.pick(far)) })
+      for (let i = 0; i < 5; i++) out.push({ pos: floorOf(loaded).middle(home.luck.pick(far)) })
     }
     return out
   }
@@ -721,9 +612,9 @@ export class Robots {
 
   reel(robot, dt) { // spun and shoved, as far as the furniture lets it
     const loaded = robot.loaded
-    const grid = this.grid(loaded)
+    const grid = floorOf(loaded)
     const pos = [robot.pos[0] + robot.shove[0] * dt, 0, robot.pos[2] + robot.shove[1] * dt]
-    if (!grid.blocked[this.cell(loaded, pos)]) {
+    if (!grid.blocked[floorOf(loaded).cell(pos)]) {
       robot.pos[0] = pos[0]
       robot.pos[2] = pos[2]
     } else {
@@ -893,7 +784,7 @@ export class Robots {
     if (!robot.path) {
       const spot = robot.left[0]
       const to = spot ? spot.pos : this.front(hatch)
-      robot.path = this.way(robot.loaded, robot.pos, to)
+      robot.path = floorOf(robot.loaded).way(robot.pos, to)
       if (!robot.path) {
         if (!spot) return this.world.visible.has(robot.loaded.id)
         robot.left.shift()

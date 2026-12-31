@@ -5,9 +5,9 @@ import { cushion } from './cushion.js'
 import { CLOCKS } from './clocks.js'
 import { openbook } from './reading.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, TIMBER, CERAMIC, FABRIC, GLOW, LAMP } = MATERIAL
-const TAU = Math.PI * 2
 const SPOTLESS = { rust: 0, grow: .05 }
 const SMOOTH = { rust: 0, grow: .06, variant: 2 }
 const PAINTED = { rust: .1, grow: .12, variant: 4 }

@@ -10,13 +10,12 @@ import { start } from './insects.js'
 import { touch } from './crawl.js'
 import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { TAU, percent } from '../lib/numbers.js'
 
 const luck = luckOf('body')
 const { CERAMIC, TIMBER } = MATERIAL
-const TAU = Math.PI * 2
 const CLEAN = { rust: 0, grow: 0 }
 const pick = list => luck.pick(list)
-const clamp = v => Math.max(0, Math.min(100, v))
 // seconds: how long he can hold it, how long a mess lies there, how long he stays on his feet with no rest left
 const HOLD = 100
 const STAY = 480
@@ -331,8 +330,8 @@ export class Body {
     }
     game.shake = Math.max(game.shake, .5)
     game.player.pitch = Math.max(-1.1, game.player.pitch - .5)
-    save.food = clamp(save.food - 10)
-    save.water = clamp(save.water - 9)
+    save.food = percent(save.food - 10)
+    save.water = percent(save.water - 9)
     game.tally('puke')
     after(() => this.drop('sick'), 500)
     game.ui.say(
@@ -346,7 +345,7 @@ export class Body {
     const game = this.game
     const save = game.save
     game.booze.bottle()
-    save.drunk = clamp((save.drunk || 0) + 34)
+    save.drunk = percent((save.drunk || 0) + 34)
     const many = game.tally('booze')
     game.ui.say(
       save.drunk > 90
@@ -388,9 +387,9 @@ export class Body {
       }
       save.hours += 3
       save.rest = Math.max(save.rest, 36)
-      save.drunk = clamp((save.drunk || 0) - 45)
-      save.food = clamp(save.food - 8)
-      save.water = clamp(save.water - (why === 'drunk' ? 22 : 10))
+      save.drunk = percent((save.drunk || 0) - 45)
+      save.food = percent(save.food - 8)
+      save.water = percent(save.water - (why === 'drunk' ? 22 : 10))
       save.warmth = Math.max(cold ? 0 : 12, save.warmth - (cold ? 70 : 28))
       save.health = Math.max(6, save.health - 5)
       game.store()

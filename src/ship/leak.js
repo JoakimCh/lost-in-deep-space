@@ -3,14 +3,14 @@
 import { MATERIAL } from './geo.js'
 import { spin } from './shared.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import { neverIn } from '../rooms/index.js'
 
 const { CERAMIC, STEEL, TIMBER, GRATE, CARPET } = MATERIAL
-const TAU = Math.PI * 2
 const PAINTED = { rust: .3, grow: .1, variant: 4 }
 const WORN = { rust: .4, grow: .04 }
 const ODDS = { kept: .06, worn: .16, green: .26, foul: .3 }
-const NOT = new Set(['duct', 'tram', 'quiet', 'lift', 'ladder', 'drift', 'freezer', 'station', 'planetarium', 'pool',
-  'arbor', 'garden', 'upside', 'cinema'])
+const NOT = neverIn('leaks')
 
 // A puddle is a patch of the floor it lies on, with the same tiles and the same joints. How deep it stands is kept
 // where the shading is: 0 in the middle, 1 (dry) along the rim, see soak in render/lib.js

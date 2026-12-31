@@ -3,10 +3,10 @@
 // room.web: 0-1, how near. room.lair: its own length of tunnel. The animal itself is game/weaver.js.
 import { MATERIAL, curve } from './geo.js'
 import { LOFT } from './loft.js'
+import { TAU } from '../lib/numbers.js'
 
 const { RUBBER, FUR, FLESH, CERAMIC, FABRIC, PAPER } = MATERIAL
 const CLEAN = { rust: 0, grow: 0 }
-const TAU = Math.PI * 2
 const SILK = [1.25, 1.25, 1.2]
 const BONE = [.98, .92, .76]
 // the funnel: metres along the lair, and the angle on the tube (0 is level with the axis, on the hull side)

@@ -5,11 +5,7 @@
 import { growthAt } from './core.js'
 import { chanceOf } from '../lib/chance.js'
 import { each } from '../rooms/index.js'
-
-const smooth = (from, to, value) => {
-  value = Math.max(0, Math.min(1, (value - from) / (to - from)))
-  return value * value * (3 - 2 * value)
-}
+import { smooth } from '../lib/numbers.js'
 
 const SEED = 384
 // Chances for [from below, from above, from a spot, along the walls, from the middle, drifting]

@@ -5,22 +5,13 @@
 // per picture (BUDGET), however many of them there are; in between they simply glide from one foothold to the next.
 import { MATERIAL } from '../ship/geo.js'
 import { luckOf } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
+import { dot, add, unit, cross } from '../lib/vectors.js'
 
 const luck = luckOf('beetles')
-const TAU = Math.PI * 2
 const LIFT = .012
 const BUDGET = [3, 5, 10, 14]
-const dot = (first, second) => first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
-const add = (start, dir, length) => [start[0] + dir[0] * length, start[1] + dir[1] * length, start[2] + dir[2] * length]
 
-const unit = vector => {
-  const distance = Math.hypot(vector[0], vector[1], vector[2]) || 1
-  return [vector[0] / distance, vector[1] / distance, vector[2] / distance]
-}
-
-const cross = (first,
-  second) => [first[1] * second[2] - first[2] * second[1], first[2] * second[0] - first[0] * second[2],
-  first[0] * second[1] - first[1] * second[0]]
 const along = (start, normal) => unit(add(start, normal, -dot(start, normal)))
 const SOFT = new Set([MATERIAL.LEAF, MATERIAL.WATER, MATERIAL.GLOW, MATERIAL.FUR]) // nothing to hold on to
 const THIN = new Set([MATERIAL.LEAF, MATERIAL.FUR])

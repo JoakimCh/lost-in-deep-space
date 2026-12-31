@@ -3,7 +3,8 @@ export default {
   group: 'store',
   letter: ',',
   notes: 'store',
-  plan: { zone: 'engineering', size: [1, 1] },
+  never: ['lent'],
+  plan: { never: ['robots'], crew: 1, zone: 'engineering', size: [1, 1] },
   windows: 'none',
   drain: 1,
   floor: 'TREAD',
@@ -27,7 +28,8 @@ export default {
   },
   sorts: {
     janitor: {
-      plan: { name: "janitor's closet", zone: 'engineering', size: [1, 1], every: 500, damp: .35, uses: ['water'] }
+      plan: { crew: 1, name: "janitor's closet", zone: 'engineering', size: [1, 1], every: 500, damp: .35,
+        uses: ['water'] }
     }
   }
 }

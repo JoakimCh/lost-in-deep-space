@@ -1,8 +1,9 @@
 // What grows aboard: single plants, mushrooms and flesh, hanging vines, the tree in a great hall, and how all of it
 // spreads over the floor, the walls and the ceiling of a room.
 // How much grows at a spot comes from growth(x, y, z), which rooms.js makes from the condition of the section.
-import { MATERIAL, BULB, V, curve } from './geo.js'
+import { MATERIAL, BULB, curve } from './geo.js'
 import { diceFor } from '../lib/chance.js'
+import * as V from '../lib/vectors.js'
 
 const { DIRT, LEAF, BARK, FLESH, GLOW } = MATERIAL
 
@@ -42,14 +43,14 @@ export function plants({ geo, dice, site, growth, glowBudget }) {
         geo.set(LEAF, tint.map(v => v * dice.between(.75, 1.2)), { rust: dice.between(0, 1) })
         if (kind === 'fern') { // midrib with paired leaflets
           let pos = spot
-          let v = V.norm(dir)
+          let v = V.unit(dir)
           const width = far && geo.low ? 1.25 : 1
           const layers = Math.max(5, Math.min(9, Math.round(long * 16)))
           // on a phone every second pair, a bit bigger (the draws of the skipped ones are still made)
           for (let index = 1; index <= layers; index++) {
             pos = V.add(pos, V.mul(v, long / layers))
-            v = V.norm(V.add(v, [0, -1.5 / layers, 0]))
-            const hand = V.norm(V.cross(v, [0, 1, 0]))
+            v = V.unit(V.add(v, [0, -1.5 / layers, 0]))
+            const hand = V.unit(V.cross(v, [0, 1, 0]))
             const length = long * .34 * Math.sin(index / layers * 2.6 + .35)
             if (far && geo.low && (layers - index) & 1) {
               dice.random()

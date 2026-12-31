@@ -18,6 +18,9 @@ import { welder } from '../ship/bots.js'
 import { touch, facing, FACE } from './crawl.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { crowd, four } from '../lib/geometry.js'
+import { add, sub, dot, cross, len, unit, mix } from '../lib/vectors.js'
+import { floorOf } from './floors.js'
+import { elbow } from '../lib/numbers.js'
 
 const luck = luckOf('welders')
 // rig.x: how far along the leg, which can be pushed out like a telescope (a.y)
@@ -33,23 +36,7 @@ const POSE = pose(
     }
   `
 )
-const add = (start, dir,
-  length = 1) => [start[0] + dir[0] * length, start[1] + dir[1] * length, start[2] + dir[2] * length]
-const sub = (from, what) => add(from, what, -1)
-const dot = (first, second) => first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
-const cross = (first,
-  second) => [first[1] * second[2] - first[2] * second[1], first[2] * second[0] - first[0] * second[2],
-  first[0] * second[1] - first[1] * second[0]]
-const len = a => Math.hypot(a[0], a[1], a[2])
 
-const unit = vector => {
-  const length = len(vector) || 1
-  return [vector[0] / length, vector[1] / length, vector[2] / length]
-}
-
-const mix = (from, to,
-  share) => [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share,
-  from[2] + (to[2] - from[2]) * share]
 const mean = line => line.reduce((sum, spot) => add(sum, spot), [0, 0, 0]).map(v => v / line.length)
 const WAYS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]
 const FEMUR = .155
@@ -797,12 +784,12 @@ export class Welders {
     const from = add(welder.center, origin)
     if (welder.floor > .12) {
       if (welder.jumps++ < 4) {
-        const grid = bots.grid(loaded)
+        const grid = floorOf(loaded)
         let nearest = 9
         let goal = null
         for (let i = 0; i < grid.blocked.length; i++) {
           if (!grid.blocked[i]) {
-            const foot = bots.middle(loaded, i)
+            const foot = floorOf(loaded).middle(i)
             const distance = Math.hypot(foot[0] - from[0], foot[2] - from[2])
             if (distance < nearest) {
               nearest = distance
@@ -843,13 +830,13 @@ export class Welders {
     }
     // close to furniture, where the way-finding sees no floor: it starts from the nearest free place
     {
-      const grid = bots.grid(loaded)
-      if (grid.blocked[bots.cell(loaded, from)]) {
+      const grid = floorOf(loaded)
+      if (grid.blocked[floorOf(loaded).cell(from)]) {
         let nearest = 9
         let goal = null
         for (let i = 0; i < grid.blocked.length; i++) {
           if (!grid.blocked[i]) {
-            const foot = bots.middle(loaded, i)
+            const foot = floorOf(loaded).middle(i)
             const distance = Math.hypot(foot[0] - from[0], foot[2] - from[2])
             if (distance < nearest) {
               nearest = distance
@@ -863,14 +850,14 @@ export class Welders {
         }
       }
     }
-    const steps = bots.flood(loaded, from)
+    const steps = floorOf(loaded).flood(from)
     const cand = welder.untried.splice(0, 5)
     if (!welder.untried.length) welder.untried = null
     for (const [, node, start] of cand) {
       const thisWay = WAYS[node.face]
       const foot = add([start[0], 0, start[2]], thisWay, .38)
-      const cell = bots.cell(loaded, add(foot, origin))
-      if (bots.grid(loaded).blocked[cell] || steps[cell] < 0) continue
+      const cell = floorOf(loaded).cell(add(foot, origin))
+      if (floorOf(loaded).blocked[cell] || steps[cell] < 0) continue
       let stands = 0
       let ok = true
       for (let y = .2; y <= start[1] + .05 && ok; y += .15) {
@@ -884,7 +871,7 @@ export class Welders {
         }
       }
       if (!ok) continue
-      const way = bots.way(loaded, from, add(foot, origin))
+      const way = floorOf(loaded).way(from, add(foot, origin))
       if (!way) continue
       const normal = [0, 1, 0]
       const pts = [[...welder.ground], ...way.map(foot => [foot[0] - origin[0], welder.floor, foot[2] - origin[2]])]
@@ -1022,8 +1009,7 @@ export class Welders {
           const back = Math.max(.06, len(v))
           const away = v.map(foot => foot / back)
           const reach = Math.min(back, FEMUR + TIBIA - .012)
-          const x = (FEMUR * FEMUR - TIBIA * TIBIA + reach * reach) / (2 * reach)
-          const y = Math.sqrt(Math.max(0, FEMUR * FEMUR - x * x))
+          const [x, y] = elbow(reach, FEMUR, TIBIA)
           const out = add(welder.up, side, leg.side * .5)
           const dir = unit(add(out, away, -dot(out, away)))
           const knee = add(add(hip, away, x), dir, y)

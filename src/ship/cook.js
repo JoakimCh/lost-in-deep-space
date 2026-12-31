@@ -3,6 +3,7 @@
 import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { diceFor } from '../lib/chance.js'
+import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, LAMP, PAPER, RUBBER } = MATERIAL
 const RUSTY = { rust: .4, grow: .1 }
@@ -12,7 +13,6 @@ const IRON = [.2, .2, .2]
 const COPPER = [1.9, 1, .55]
 const BLACK = [.05, .05, .05]
 const CLEAN = { rust: 0, grow: .05 }
-const TAU = Math.PI * 2
 
 function knob(geo, x, y, z, angle, radius0 = .026) {
   geo.set(STEEL, BRIGHT, WORN).cyl([x, y, z], [x, y, z + .006], radius0 * 1.35, radius0 * 1.35, 12)

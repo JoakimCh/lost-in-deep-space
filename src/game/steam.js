@@ -7,10 +7,10 @@ import { enters } from './react.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 import { each } from '../rooms/index.js'
+import { add } from '../lib/vectors.js'
 
 const luck = luckOf('steam')
 const BREATH = .035
-const alongRay = (point, v, time) => point.map((distance, i) => distance + v[i] * time)
 
 export class Steam {
   constructor(game) {
@@ -73,7 +73,7 @@ export class Steam {
 
   // a bottle of gas
   vent(loaded, point, normal, line, fire) {
-    const jet = { loaded, pipe: {}, line, worldPos: alongRay(point, normal, .012), normal: [...normal], strength: .01,
+    const jet = { loaded, pipe: {}, line, worldPos: add(point, normal, .012), normal: [...normal], strength: .01,
       gas: 1, thin: fire ? .25 : 1 }
     this.holes.push(jet)
     this.at = jet

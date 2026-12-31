@@ -2,15 +2,11 @@
 // down.
 import { MATERIAL } from './geo.js'
 import { diceFor, numberOf } from '../lib/chance.js'
+import { smooth } from '../lib/numbers.js'
 
 const { CERAMIC } = MATERIAL
 const PAINTED = { rust: 0, grow: .1, variant: 4 }
 const SMOOTH = { rust: 0, grow: .05, variant: 2 }
-
-const soft = (from, to, x) => {
-  const share = Math.max(0, Math.min(1, (x - from) / (to - from)))
-  return share * share * (3 - 2 * share)
-}
 
 const NAVY = [.045, .075, .13]
 const BACK = [.07, .12, .19]
@@ -30,7 +26,8 @@ function whale(x, y, cx, cy, size, face) {
   const share = x / 5 + .5
   if (share < -.02 || share > 1.16) return null
   const along = Math.max(0, Math.min(1, share))
-  const thick = .8 * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - along / .26) ** 2.4)) * (1 - .9 * soft(.34, .98, along))
+  const thick = .8 * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - along / .26) ** 2.4)) *
+    (1 - .9 * smooth(.34, .98, along))
   const mid = .5 * along ** 3
   const dy = y - mid
   // the flukes
