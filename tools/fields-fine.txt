@@ -1,7 +1,1 @@
-entry.life
-man.falls
-other.away
-other.dx
-other.dy
-program.release
-record.scores
+VIEW.elements

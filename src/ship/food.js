@@ -205,7 +205,7 @@ export const FOOD = {
         site.surf([-1.1, .02, 1.1])
       } else {
         geo.set(STEEL, [1, 1, 1], { rust: cold ? .2 : .9, grow: .15 })
-        for (const y of [.15, .75, 1.35, 1.95]) geo.slab(-1.3, y, .04, 1.3, y + .03, .55, .006)
+        for (const y of [.15, .75, 1.35, 1.95]) geo.slab(-1.296, y, .04, 1.296, y + .03, .55, .006)
         for (const x of [-1.28, 0, 1.28]) {
           for (const z of [.07, .52]) geo.slab(x - .02, 0, z - .02, x + .02, 2.1, z + .02, .004)
         }

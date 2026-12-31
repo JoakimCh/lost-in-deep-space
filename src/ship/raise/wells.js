@@ -208,7 +208,7 @@ export function buildLift(build) {
     fullWidth - thick,
     fullDepth - thick
   ]]) {
-    geo.slab(x0, 0, z0, x1, .012, z1, .003)
+    geo.slab(x0, 0, z0, x1, .008, z1, .003)
   }
   geo.solid = true
   geo.set(STEEL, [1.1, 1.05, 1], { rust: .5 })

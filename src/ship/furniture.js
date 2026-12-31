@@ -72,7 +72,7 @@ Object.assign(PROPS, {
     for (const y of [.15, .75, 1.35, 1.95]) {
       const sag = dice.chance(.12) ? dice.between(-.12, .12) : 0
       geo.push().rotZ(sag * .5)
-      geo.set(STEEL, [1, .95, .85], { rust: .8 }).slab(-width / 2, y, .06, width / 2, y + .03, .57, .004)
+      geo.set(STEEL, [1, .95, .85], { rust: .8 }).slab(-width / 2, y, .064, width / 2, y + .03, .566, .004)
       let x = -width / 2 + .2
       while (x < width / 2 - .2) {
         const width = dice.between(.2, .5)

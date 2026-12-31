@@ -48,6 +48,8 @@ function corners(geo, place, left, right, y0, y1, wallThick, count) {
   })
 }
 
+const LIP = -.004 // so far a frame reaches into the opening: level with the wall round it the two would flicker
+
 // a moulding all the way round. prof: [how far out, how far into the room], from the wall inwards and back to the hull
 function rim(geo, place, prof) {
   for (let index = 0; index + 1 < prof.length; index++) {
@@ -89,16 +91,16 @@ export function viewport({ geo, thick: wallThick, height: roomHeight, tint, acce
   geo.set(PANEL, tint, worn).slab(breadth, 0, 0, wide, y0, wallThick, .02).slab(breadth, y1, 0, wide, roomHeight,
     wallThick, .02)
   if (style === 'port') {
-    geo.set(PANEL, accent, { rust: .7 }).slab(breadth - .1, y0 - .1, 0, wide + .1, y0, wallThick + .1, .02).slab(
+    const [left, right, low, high] = [breadth - LIP, wide + LIP, y0 - LIP, y1 + LIP]
+    geo.set(PANEL, accent, { rust: .7 }).slab(breadth - .1, y0 - .1, 0, wide + .1, low, wallThick + .1, .02).slab(
       breadth - .1,
-      y1,
+      high,
       0,
       wide + .1,
       y1 + .1,
       wallThick + .06,
       .02
-    ).slab(breadth - .1, y0, 0, breadth, y1, wallThick + .06, .02).slab(wide, y0, 0, wide + .1, y1, wallThick + .06,
-      .02)
+    ).slab(breadth - .1, y0, 0, left, y1, wallThick + .06, .02).slab(right, y0, 0, wide + .1, y1, wallThick + .06, .02)
     for (const [x, width] of [[breadth, 1], [wide, -1]]) {
       for (const [y, height] of [[y0, 1], [y1, -1]]) {
         geo.push().move(x + width * .06, y + height * .06, wallThick / 2).rotZ(width * height * -Math.PI / 4)
@@ -128,8 +130,8 @@ export function viewport({ geo, thick: wallThick, height: roomHeight, tint, acce
   // a turned steel ring with eight bolts, and the cover that is swung shut when dust is about
   if (style === 'round') {
     geo.set(STEEL, [1.15, 1.1, 1], { rust: .55 })
-    rim(geo, points, [[.15, wallThick], [.15, wallThick + .035], [.12, wallThick + .055], [.03, wallThick + .055], [0,
-      wallThick + .03], [0, 0]])
+    rim(geo, points, [[.15, wallThick], [.15, wallThick + .035], [.12, wallThick + .055], [.03, wallThick + .055], [LIP,
+      wallThick + .03], [LIP, 0]])
     geo.set(RUBBER, [.2, .2, .2], { rust: 0 })
     rim(geo, points, [[0, .07], [-.025, .06], [-.025, .02]])
     for (let i = 0; i < 8; i++) {
@@ -152,7 +154,8 @@ export function viewport({ geo, thick: wallThick, height: roomHeight, tint, acce
   }
   if (style === 'slit') {
     geo.set(PANEL, accent, { rust: .7 })
-    rim(geo, points, [[.09, wallThick], [.08, wallThick + .04], [.015, wallThick + .04], [0, wallThick + .02], [0, 0]])
+    rim(geo, points, [[.09, wallThick], [.08, wallThick + .04], [.015, wallThick + .04], [LIP, wallThick + .02], [LIP,
+      0]])
     for (const side of [-1, 1]) {
       geo.set(STEEL, [.9, .88, .85], worn).slab(hole.along + side * hole.width / 6 - .025, y0, .03,
         hole.along + side * hole.width / 6 + .025, y1, wallThick - .02, .008)
@@ -163,8 +166,8 @@ export function viewport({ geo, thick: wallThick, height: roomHeight, tint, acce
   const painted = { rust: .35, grow: .35, variant: 4 }
   if (style === 'smooth') {
     geo.set(CERAMIC, white, painted)
-    rim(geo, points, [[.17, wallThick], [.15, wallThick + .03], [.09, wallThick + .05], [.03, wallThick + .035], [0,
-      wallThick * .6], [0, 0]])
+    rim(geo, points, [[.17, wallThick], [.15, wallThick + .03], [.09, wallThick + .05], [.03, wallThick + .035], [LIP,
+      wallThick * .6], [LIP, 0]])
     geo.set(RUBBER, [.18, .18, .18], { rust: 0 })
     rim(geo, points, [[0, .09], [-.02, .08], [-.02, .03]])
     for (let i = 1, count = Math.round(hole.width / 1.6); i < count; i++) {
@@ -179,7 +182,7 @@ export function viewport({ geo, thick: wallThick, height: roomHeight, tint, acce
   const wood = style === 'bay'
   const bars = Math.max(1, Math.round(hole.width / 2.1))
   geo.set(wood ? STEEL : CERAMIC, wood ? [.9, .88, .85] : white, wood ? { rust: .6 } : painted)
-  rim(geo, points, [[.12, wallThick], [.12, wallThick + .07], [.02, wallThick + .07], [0, wallThick + .04], [0, 0]])
+  rim(geo, points, [[.12, wallThick], [.12, wallThick + .07], [.02, wallThick + .07], [LIP, wallThick + .04], [LIP, 0]])
   for (let i = 1; i < bars; i++) {
     const x = breadth + i * hole.width / bars
     geo.slab(x - .035, y0, .02, x + .035, y1, wallThick + .03, .012)

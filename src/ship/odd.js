@@ -651,7 +651,7 @@ export const ODD = {
           text(geo, 'ABCDEFGH'[(j * 2 + (side < 0 ? 1 : 0)) % 8] + String(i + 1).padStart(2, '0'), -.42, height - .22,
             .007, .13, (i % 4 === 3 ? paint : odd).map(v => v * .55), { ink: 0, pad: .1 })
           geo.set(LAMP, live ? [.45, .85, 1] : [.05, .07, .08], { variant: live, grow: 0 }).slab(.02, height - .235,
-            .006, .52, height - .205, .012, .002)
+            .006, .52, height - .205, .018, .002)
           front(site, i, j, side, { live, tape: kind < tapes, body,
             spin: kind < tapes && live && turned < 2 && (turned += 1) })
           geo.set(PANEL, body.map(v => v * .8), { rust: .4 }).slab(-.5, .22, 0, .5, .98, .015, .004)

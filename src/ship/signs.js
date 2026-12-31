@@ -136,7 +136,9 @@ function routes(room, doors) {
   ).sort((a, b) => a.rank - b.rank)
 }
 
-// Hanging boards along a corridor, a different list on each face.
+const HEADROOM = 2.2 // metres under a hanging board: nobody walks into it
+
+// Hanging boards along a corridor: one board, with a different list on each face.
 export function hangSigns(geo, room, doors, wide, depth, high, cond, lit, dice, runs = []) {
   const alongX = room.along === 'x'
   const long = alongX ? wide : depth
@@ -154,7 +156,7 @@ export function hangSigns(geo, room, doors, wide, depth, high, cond, lit, dice, 
     const gone = dice.chance({ kept: 0, worn: .06, green: .15, foul: .22 }[cond])
     const tilt = dice.chance({ kept: 0, worn: .1, green: .3, foul: .4 }[cond]) ? dice.between(-.16, .16) : 0
     if (gone) continue
-    for (const face of [1, -1]) { // face: the viewer walks towards +s (1) or -s (-1)
+    const lists = [1, -1].map(face => { // face: the viewer walks towards +s (1) or -s (-1)
       // what lies ahead along the whole corridor, with the distance: a hall is worth a sign long before one sees its
       // door
       const rows = []
@@ -190,37 +192,43 @@ export function hangSigns(geo, room, doors, wide, depth, high, cond, lit, dice, 
           rows.push([arrow, route.name])
         }
       }
-      if (!rows.length) continue
-      // below the pipes it would otherwise be cut by, but never where one walks into it
-      geo.push()
-      alongX
-        ? geo.move(along, 0, depth / 2).rotY(-face * Math.PI / 2)
-        : geo.move(wide / 2, 0, along).rotY(face > 0 ? Math.PI : 0)
-      geo.rotZ(tilt)
-      const height = .2
-      const width = Math.max(...rows.map(row => row[1].length + 2)) * height * .52 + .16
-      const under = runs.reduce(
-        (sum, [place, radius]) =>
-          Math.abs(place - (alongX ? depth : wide) / 2) < width / 2 + radius + .03
-            ? Math.min(sum, high - .2 - radius * 2.3)
-            : sum,
-        high
-      )
-      const top = Math.min(high - .15, 2.82, Math.max(under, 2 + rows.length * height))
-      const was = geo.solid
-      geo.solid = false
-      geo.set(MATERIAL.STEEL, [.9, .9, .9], { rust: .6 }).slab(-width / 2 - .02, top - rows.length * height - .03, 0,
-        width / 2 + .02, top + .03, .025, .006)
-      for (const index of [-width * .36, width * .36]) {
-        geo.cyl([index, top, .01], [index, high + .02, .01], .008, .008, 5, false)
-      }
-      geo.solid = was
-      rows.forEach((row, i) => {
-        const y = top - height * (i + .5)
-        text(geo, row[0] + ' ' + row[1].padEnd(Math.round((width - .16) / height / .52) - 2), 0, y, .028, height,
-          row[2] || (i === 0 ? col : col.map(v => v * .75)), { ink: lit ? 2 : 0, width, lamp: 1 })
-      })
-      geo.pop()
+      return rows
+    })
+    const count = Math.max(...lists.map(rows => rows.length))
+    if (!count) continue
+    const height = .16
+    const width = Math.max(...lists.flat().map(row => row[1].length + 2)) * height * .52 + .16
+    // below the pipes it would otherwise be cut by, but never where one walks into it
+    const under = runs.reduce(
+      (sum, [place, radius]) =>
+        Math.abs(place - (alongX ? depth : wide) / 2) < width / 2 + radius + .03
+          ? Math.min(sum, high - .2 - radius * 2.3)
+          : sum,
+      high
+    )
+    const top = Math.min(high - .15, 2.82, Math.max(under, HEADROOM + .03 + count * height))
+    geo.push()
+    alongX
+      ? geo.move(along, 0, depth / 2).rotY(-Math.PI / 2)
+      : geo.move(wide / 2, 0, along).rotY(Math.PI)
+    geo.rotZ(tilt)
+    const was = geo.solid
+    geo.solid = false
+    geo.set(MATERIAL.STEEL, [.9, .9, .9], { rust: .6 }).slab(-width / 2 - .02, top - count * height - .03, -.025,
+      width / 2 + .02, top + .03, .025, .006)
+    for (const place of [-width * .36, width * .36]) {
+      geo.cyl([place, top, 0], [place, high + .02, 0], .008, .008, 5, false)
     }
+    geo.solid = was
+    for (const rows of lists) {
+      // the shorter list leaves the rest of its face blank
+      for (let i = 0; i < count; i++) {
+        const [arrow, name, own] = rows[i] || ['', '']
+        text(geo, (arrow + ' ' + name).padEnd(Math.round((width - .16) / height / .52)), 0, top - height * (i + .5),
+          .028, height, own || (i === 0 ? col : col.map(v => v * .75)), { ink: lit ? 2 : 0, width, lamp: 1 })
+      }
+      geo.rotY(Math.PI)
+    }
+    geo.pop()
   }
 }

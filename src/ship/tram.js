@@ -488,11 +488,12 @@ export function stopGate(geo, name) {
 export function gate(geo, size) { // the car's own sliding door: white, two panes, a rubber edge
   const width = size.width / 2
   const height = size.height
+  const shell = width - .004 // the rubber ends the leaf, not the white: level with each other they flicker
   geo.place({ rust: .2, grow: .12, grime: .28 })
-  geo.set(CERAMIC, WHITE, SHELL).slab(-width, 0, -.035, width, SILL, .035, .012).slab(-width, HEAD, -.035, width,
+  geo.set(CERAMIC, WHITE, SHELL).slab(-shell, 0, -.035, shell, SILL, .035, .012).slab(-shell, HEAD, -.035, shell,
     height, .035, .012)
-  for (const x of [-width, -.07, width - .14]) geo.slab(x, SILL, -.035, x + .14, HEAD, .035, .012)
-  geo.set(CERAMIC, TEAL, { ...CLEAN, variant: 4 }).slab(-width, .7, -.04, width, .8, .04, .003)
+  for (const x of [-shell, -.07, shell - .14]) geo.slab(x, SILL, -.035, x + .14, HEAD, .035, .012)
+  geo.set(CERAMIC, TEAL, { ...CLEAN, variant: 4 }).slab(-shell, .7, -.038, shell, .8, .038, .003)
   geo.set(STEEL, [1.3, 1.3, 1.25], CLEAN)
   for (const side of [-1, 1]) {
     for (const x of [-.13, .13]) {

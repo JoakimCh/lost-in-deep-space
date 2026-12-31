@@ -64,6 +64,7 @@ All chance comes from seeds, so that the ship is the same every time.
 - **A row in the middle of a room ends 3 m from the walls**, or it meets the furniture there and cuts the room in two. `node tools/floor.mjs <room>` draws the floor plan.
 - **Fewer shapes on weak devices.** `geo.low` is 0 (full), 1 (simple) or 2 (simplest). It may never change dice or colliders. At 2, details thinner than a dot turn into specks: leave them out, close the gap or make them wider.
 - **Say what smooth things are made of.** CERAMIC is only a look, used for plastic, painted iron, cardboard and china. Without a word it counts as plastic when hit. See `made.js`.
+- **Never two faces in the same plane** where both can be seen: they flicker. That goes for the ends and sides of boxes too, not only the fronts. 2 mm between them is enough for letters on a plate, 4 mm for something seen from across a hall. `node tools/bench/fight.mjs` finds them.
 - **Put settings back.** `geo.tough` makes what is drawn unbreakable, and `plant()` leaves its own material behind.
 - **No imports in a circle.** `middle.js` and `covered.js` must not import anything that imports `modern.js`. If the game does not start after a new import, look there first.
 - **Nothing in the workers may look up a file by itself** (`import.meta.url`). It stops them all, and rooms are then quietly built on the main thread.

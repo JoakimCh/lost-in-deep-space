@@ -381,9 +381,9 @@ export function island(site, span) {
       geo.set(CERAMIC, [.3, .31, .31], PAINTED)
       for (let i = 0; i < 4; i++) {
         const [corner, nextCorner] = [basin[i], basin[(i + 1) % 4]]
-        geo.quad([corner[0], y, corner[1]], [nextCorner[0], y, nextCorner[1]], [nextCorner[0], .89, nextCorner[1]], [
+        geo.quad([corner[0], y, corner[1]], [nextCorner[0], y, nextCorner[1]], [nextCorner[0], .86, nextCorner[1]], [
           corner[0],
-          .89,
+          .86,
           corner[1]
         ], NORMALS[i])
       }

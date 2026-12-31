@@ -32,7 +32,9 @@ const members = fields =>
     `@location(${i}) ${name}: ${TYPE[type] || (type.startsWith('vec') || type === 'f32' ? type : 'vec4f')}`
   ).join(', ')
 
-// The two things every material's corners need, whatever the picture: where the camera is, and where the thing stands
+// The two things every material's corners need, whatever the picture: where the camera is, and where the thing stands.
+// view counts from the camera (at), not from the middle of the ship: 250 m from there the rounding of the numbers is as
+// much as the few millimetres between a plate and its letters, and signs flickered
 export const EYE = 'struct Eye { view: mat4x4f, at: vec4f, hatch: vec4f }'
 export const ME = 'struct Me { world: mat4x4f, rest: vec4f, number: vec4f }'
 // A direction on the shape, turned as the thing is. Squeezed things need more than the matrix: what gets narrower gets
@@ -63,7 +65,7 @@ export function shader(
     @vertex fn corners(v: Corner) -> Dot {
       var o: Dot;
       let wp = (me.world * vec4f(${place}, 1.)).xyz;
-      o.spot = eye.view * vec4f(wp, 1.);
+      o.spot = eye.view * vec4f(wp - eye.at.xyz, 1.);
       ${corner}
       return o;
     }

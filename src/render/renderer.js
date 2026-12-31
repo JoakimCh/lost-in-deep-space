@@ -260,8 +260,12 @@ export class Renderer {
 
   look(buffer, camera) {
     const looking = this.looking ||= new Float32Array(24)
+    const { x, y, z } = camera.position
     looking.set(VIEW.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements)
-    looking.set([...camera.position], 16)
+    // counted from the eye (EYE in lib/material.js)
+    const parts = VIEW.elements
+    for (let i = 0; i < 4; i++) looking[12 + i] = parts[i] * x + parts[4 + i] * y + parts[8 + i] * z + parts[12 + i]
+    looking.set([x, y, z], 16)
     looking.set(this.hatch, 20)
     this.device.queue.writeBuffer(buffer, 0, looking)
   }

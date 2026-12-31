@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [352, 'Signs no longer flicker',
+    'Far from the middle of the ship patches of a sign came and went when you moved: the exit signs, the boards in the corridors, labels on machines. Two boards back to back are now one board with writing on both sides, smaller and higher up, so nobody hits his head'],
   [349, 'Two larger games, and scores that last',
     'DIGGER: run, climb, hang from ropes, dig holes for the watchmen and take all the gold. CRATES: push everything to its place, 21 rooms. Which games a home computer has on its tape differs. All of them share one table of scores, and it stays when you die: type SCORES'],
   [348, 'Real computers',

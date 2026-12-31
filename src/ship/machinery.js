@@ -261,8 +261,8 @@ Object.assign(PROPS, {
   hydro(site) { // grow tray, long since gone wild
     const { geo, dice } = site
     for (const y of [.55, 1.45]) {
-      geo.set(PANEL, BONE, { rust: .5 }).slab(-1.35, y, .05, 1.35, y + .04, .75, .008)
-      for (const z of [.05, .72]) geo.slab(-1.35, y, z, 1.35, y + .2, z + .03, .008)
+      geo.set(PANEL, BONE, { rust: .5 }).slab(-1.346, y, .05, 1.346, y + .04, .75, .008)
+      for (const z of [.05, .72]) geo.slab(-1.346, y, z, 1.346, y + .2, z + .03, .008)
       geo.set(DIRT, [1, 1, 1], { grow: 1 }).slab(-1.32, y + .04, .08, 1.32, y + .16, .72, .02)
       for (let i = 0; i < 9; i++) {
         site.plant([dice.between(-1.25, 1.25), y + .15, dice.between(.15, .65)], dice.between(.2, .5))
@@ -335,7 +335,7 @@ Object.assign(PROPS, {
         geo.set(STEEL, [1.6, 1.2, .7], { rust: .2 }).cyl([side * .05, .55, .432], [side * .05, .55, .46], .016, .014, 8)
       }
       geo.push().move(0, .92, .21).rotX(.42)
-      geo.set(PANEL, OLIVE.map(v => v * 1.15), { rust: .4 }).slab(-.42, -.1, -.24, .42, .1, .22, .015)
+      geo.set(PANEL, OLIVE.map(v => v * 1.15), { rust: .4 }).slab(-.424, -.1, -.24, .424, .1, .22, .015)
       for (let index = 0; index < 3; index++) {
         const x = -.27 + index * .27
         geo.set(STEEL, [1.5, 1.45, 1.3], { rust: .2 }).cyl([x, .1, -.09], [x, .118, -.09], .095, .09, 20)

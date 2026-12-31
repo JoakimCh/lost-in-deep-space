@@ -292,7 +292,7 @@ function frozen_(geo, dice, x, y, width, height, cold) { // one thing on a freez
     for (const u of [-.3, .3]) geo.box(u * width, fullTop / 2, 0, .006, fullTop + .006, .326, 0)
     geo.box(0, fullTop / 2, 0, width * 1.9 + .006, fullTop + .006, .006, 0)
     geo.set(PAPER, [1, .97, .88], { rust: 0, variant: dice.whole(0, 7) % 3 }).slab(-width * .6, fullTop * .3, .16,
-      -width * .6 + .1, fullTop * .3 + .07, .163, 0)
+      -width * .6 + .1, fullTop * .3 + .07, .166, 0)
     geo.pop()
   } else {
     const tint = dice.pick([[.56, .42, .27], [.6, .47, .31], [.74, .74, .7], [.35, .46, .55]])

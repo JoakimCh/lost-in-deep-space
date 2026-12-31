@@ -29,6 +29,7 @@ Those that need no browser can run at the same time. `far` or `more` instead of 
 |---|---|
 | `node tools/bench/scene.mjs scene.js --ref HEAD` | one scene, photographed before and after. What the script may use stands at the top of `tools/bench/scene.mjs` |
 | `node tools/bench/survey.mjs` | many rooms, small. Look close up before deciding that something is wrong |
+| `node tools/bench/fight.mjs` | surfaces that flicker because they lie too close together: he turns by a third of a dot, and it names the lines of code that drew what jumps. `--rooms mess,lab`, `--part 0` to `5` for a share of all kinds, `--here 'HERE ...'` for a place the owner sent. A few dozen dots are nothing. A picture that has just been loaded can count as one jump: run it again |
 | `node tools/bench/computers.mjs` | the computers close up: random keys on a hundred of them, and a picture of every kind. `--size 412x800` as on a phone |
 | `node tools/bench/shots.mjs` | the pictures in the README |
 | `node tools/floor.mjs <room>` | a floor plan |

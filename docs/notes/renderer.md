@@ -69,6 +69,7 @@ Phones calculate much faster with 16-bit numbers, the owner's computer slightly 
 
 ### Other rules
 
+- Where something lands in the picture is counted from the eye (`wp - eye.at` in `src/lib/material.js`), never from the middle of the ship. At 250 m the rounding of 32-bit numbers is as large as the 2 or 3 mm between a plate and its letters: until build 352 signs flickered in patches, and only far from the middle.
 - The picture is stored squeezed. Anything that reads it goes through `hdr()`.
 - What is solid and large needs a way to draw only its depth first (`depthWay` in `material.js`), as `surfaces()` in `renderer.js` does for the ship.
 - Values that change every picture are read with `gl(i)`. The list of them stands at the top of `lib.js`.
