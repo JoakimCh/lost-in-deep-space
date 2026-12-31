@@ -61,7 +61,8 @@ export const DOME = {
     // seats, all leaning back towards the far side of the sky
     const red = dice.pick([[.12, .2, .42], [.12, .2, .42], [.46, .1, .07], [.1, .3, .2]])
     let nth = 0
-    for (let rad = 2.35; rad < radius - 1; rad += 1.2) {
+    // with room to walk between the rings
+    for (let rad = 2.35; rad < radius - 1; rad += 1.65) {
       const count = Math.floor(rad * 6.2832 / .78)
       for (let i = 0; i < count; i++) {
         // the sitter looks along -z, at the middle

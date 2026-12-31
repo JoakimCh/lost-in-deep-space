@@ -28,7 +28,7 @@ export function stand(build, slot, draw, must) {
 
 export function place(build, slot, draw, must) {
   const { leave, geo, lamps, uses, turns, surfs, parts, stash, crates, tears, pots, glowBudget, site, meets, cross,
-    stood, move3, fronts, frames } = build
+    stood, thrown, move3, fronts, frames } = build
   const [side, along, , [lower, upper]] = slot
   const colliders = geo.colliders
   const solids = geo.solids
@@ -89,6 +89,7 @@ export function place(build, slot, draw, must) {
   }
   if (go === null) {
     if (must && !out) return true
+    thrown.push([typeof slot[2] === 'string' ? slot[2] : '', geo.vertexCount - hand[0]])
     lists.forEach((list, i) => {
       list.length = counts[i]
     })

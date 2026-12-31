@@ -10,20 +10,23 @@ const SKIP = neverIn('checked')
 const STEP = .1
 const RAD = .27
 const ARM = 1.68
+const STAIR = .42 // as high as he steps up
 
 export function lost(room, loaded) { // what cannot be reached: [x, z] of each
   if (SKIP.has(room.type)) return []
-  // 0 free, 1 shut, 2 been there
   const colliders = loaded.colliders
   const [width, , depth] = loaded.size
   const columns = Math.round(width / STEP)
   const rows = Math.round(depth / STEP)
-  const blocked = new Uint8Array(columns * rows)
+  // how high one stands in every spot: a raised floor is fine when steps lead up to it
+  const tops = new Float32Array(columns * rows)
+  const been = new Uint8Array(columns * rows)
   const queue = new Int32Array(columns * rows)
   const out = []
-  const cell = (x, z) => x < 0 || z < 0 || x >= columns || z >= rows ? 1 : blocked[z * columns + x]
+  const isBeen = (x, z) => x >= 0 && z >= 0 && x < columns && z < rows && been[z * columns + x] === 1
   for (let i = 0; i < colliders.length; i += 6) {
-    if (colliders[i + 4] < .42 || colliders[i + 1] > 1.2) continue
+    if (colliders[i + 1] > 1.2) continue
+    const top = colliders[i + 4]
     const x0 = Math.max(0, Math.floor((colliders[i] - RAD) / STEP))
     const x1 = Math.min(columns, (colliders[i + 3] + RAD) / STEP)
     const z0 = Math.max(0, Math.floor((colliders[i + 2] - RAD) / STEP))
@@ -34,7 +37,7 @@ export function lost(room, loaded) { // what cannot be reached: [x, z] of each
         const atZ = (z + .5) * STEP
         const dx = Math.max(colliders[i] - atX, 0, atX - colliders[i + 3])
         const dz = Math.max(colliders[i + 2] - atZ, 0, atZ - colliders[i + 5])
-        if (dx * dx + dz * dz < RAD * RAD) blocked[z * columns + x] = 1
+        if (dx * dx + dz * dz < RAD * RAD && tops[z * columns + x] < top) tops[z * columns + x] = top
       }
     }
   }
@@ -62,50 +65,41 @@ export function lost(room, loaded) { // what cannot be reached: [x, z] of each
   }
   const fill = pos => {
     let waiting = 0
-    near(pos, (x, z) => {
-      if (!cell(x, z)) {
-        blocked[z * columns + x] = 2
-        queue[waiting++] = z * columns + x
-      }
-    })
+    const go = (x, z, from) => {
+      if (x < 0 || z < 0 || x >= columns || z >= rows) return
+      const i = z * columns + x
+      if (been[i] || tops[i] - from >= STAIR) return
+      been[i] = 1
+      queue[waiting++] = i
+    }
+    near(pos, (x, z) => go(x, z, 0))
     while (waiting) {
       const i = queue[--waiting]
       const x = i % columns
       const z = (i - x) / columns
-      if (!cell(x - 1, z)) {
-        blocked[i - 1] = 2
-        queue[waiting++] = i - 1
-      }
-      if (!cell(x + 1, z)) {
-        blocked[i + 1] = 2
-        queue[waiting++] = i + 1
-      }
-      if (!cell(x, z - 1)) {
-        blocked[i - columns] = 2
-        queue[waiting++] = i - columns
-      }
-      if (!cell(x, z + 1)) {
-        blocked[i + columns] = 2
-        queue[waiting++] = i + columns
-      }
+      go(x - 1, z, tops[i])
+      go(x + 1, z, tops[i])
+      go(x, z - 1, tops[i])
+      go(x, z + 1, tops[i])
     }
   }
   fill(at[0])
   for (const pos of at.slice(1)) {
-    if (!near(pos, (x, z) => cell(x, z) === 2)) {
+    if (!near(pos, isBeen)) {
       out.push(pos)
       fill(pos)
     }
   }
-  const arm = pos => {
+  // rim: a big round thing is used from its edge
+  const arm = (pos, rim = 0) => {
     if (!pos || pos[1] > 2.4) return
-    const rings = Math.ceil(ARM / STEP)
+    const rings = Math.ceil((ARM + rim) / STEP)
     const x0 = Math.floor(pos[0] / STEP)
     const z0 = Math.floor(pos[2] / STEP)
     for (let index = 0; index <= rings; index++) {
       for (let z = z0 - index; z <= z0 + index; z++) {
         for (let x = x0 - index; x <= x0 + index; x += z === z0 - index || z === z0 + index ? 1 : 2 * index || 1) {
-          if (cell(x, z) === 2 && Math.hypot((x + .5) * STEP - pos[0], (z + .5) * STEP - pos[2]) < ARM) {
+          if (isBeen(x, z) && Math.hypot((x + .5) * STEP - pos[0], (z + .5) * STEP - pos[2]) < ARM + rim) {
             return
           }
         }
@@ -113,7 +107,7 @@ export function lost(room, loaded) { // what cannot be reached: [x, z] of each
     }
     out.push([pos[0], pos[2]])
   }
-  for (const use of loaded.uses) arm(use.pos)
+  for (const use of loaded.uses) arm(use.pos, use.rim)
   for (const item of loaded.items || []) arm(item.pos)
   return out
 }
@@ -128,8 +122,10 @@ export function reachable(room, first, build) {
   const order = first.stood.map((spot, i) => [i, far(spot) + (spot[2] ? 50 : 0)]).sort((a, b) => a[1] - b[1])
   let best = first
   let total = before.length
+  let turn = 0
   for (const [i] of order.slice(0, 12)) {
     const built = build(i)
+    turn++
     const count = lost(room, built).length
     if (count < total) {
       best = built
@@ -137,5 +133,7 @@ export function reachable(room, first, build) {
       if (!count) break
     }
   }
+  best.rebuilt = turn
+  best.sought = before
   return best
 }

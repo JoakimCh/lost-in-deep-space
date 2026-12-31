@@ -19,6 +19,7 @@ const CHECKS = [
   ['phone and computer build the same rooms', 'node', 'tools/dice.mjs', day % 9],
   ['everything can be reached', 'node', 'tools/reach.mjs', (day + 3) % 9],
   ['and on a phone', 'node', 'tools/reach.mjs', (day + 6) % 9, 'low'],
+  ['no room is built again in vain', 'node', 'tools/waste.mjs', (day + 1) % 9],
   ['ships of every size can be planned', 'node', 'tools/plan.mjs']
 ]
 const IN_THE_BROWSER = [

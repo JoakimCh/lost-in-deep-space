@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [355, 'Real tool boards, and the cinema loads faster',
+    'The tool chests in workshops have a proper board and vice. Water plants in the aquariums look like plants. Labels on cases and lockers can be read, and the stickers say something sensible. In the planetarium one can walk between the rows. Cinema, mall, pool and planetarium were built a dozen times over before they appeared'],
   [354, 'Walls that go on over the doors',
     'Paint, tiles and boards run on over doors and round windows. Worn paint no longer shows the same chips on every plate. The deck signs in the stairs hang where one sees them, and the numbers in the lift can be read'],
   [353, 'Door openings no longer flicker',

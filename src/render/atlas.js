@@ -115,17 +115,22 @@ export function drawAtlas() {
     if (i > 7) {
       drawPrint(pen, i, dice)
     } else if (i >= 4) {
-      const [ground, ink, text] =
-        [['#d9a520', '#111', 'CAUTION'], ['#a32018', '#eee', 'SEAL IN'], ['#2a5a48', '#eee', 'EREBOS'], ['#ddd6c0',
-          '#222', 'DECK']][i % 4]
+      const [ground, ink, title, ...lines] =
+        [['#d9a520', '#111', 'CAUTION', 'KEEP CLEAR OF', 'MOVING DOORS'], ['#a32018', '#eee', 'IN A FIRE',
+          'CLOSE THE DOORS', 'CALL THE WATCH'], ['#2a5a48', '#eee', 'EREBOS', 'LEAVE IT AS YOU', 'WISH TO FIND IT'], [
+          '#ddd6c0',
+          '#222',
+          'LIGHTS',
+          'OFF WHEN YOU ARE',
+          'THE LAST ONE OUT'
+        ]][i % 4]
       pen.fillStyle = ground
       pen.fillRect(0, 0, 256, 256)
       pen.fillStyle = ink
       pen.font = 'bold 46px sans-serif'
-      pen.fillText(text, 14, 110)
+      pen.fillText(title, 14, 110, 228)
       pen.font = '22px sans-serif'
-      pen.fillText('KEEP CLEAR OF', 16, 160)
-      pen.fillText('PRESSURE DOOR', 16, 190)
+      lines.forEach((line, row) => pen.fillText(line, 16, 160 + row * 30, 224))
       pen.fillRect(14, 215, 228, 12)
     }
     pen.restore()

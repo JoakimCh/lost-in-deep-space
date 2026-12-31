@@ -171,6 +171,21 @@ export const plank = (dice, along, dark, bright) => {
   return along.map((v, i) => v * shade * (1 + (1 - i) * wide))
 }
 
+// Shapes drawn many times over (seats in a cinema, sweets in a jar) are only worked out once: every corner's place and
+// normal, by a name that holds all that changes the shape. '' for one of a kind
+const SHAPES = new Map()
+
+function remembered(name, make) {
+  const known = name && SHAPES.get(name)
+  if (known) return known
+  const corners = make()
+  if (name) {
+    if (SHAPES.size > 99) SHAPES.clear()
+    SHAPES.set(name, corners)
+  }
+  return corners
+}
+
 export class Geo {
   constructor(rng) {
     // phone detail: no bevels on small parts, fewer sides on thin round ones. 2: for old devices, no bevels at all and
@@ -734,28 +749,31 @@ export class Geo {
   }
 
   // A smooth cloth: shape(u, v) gives the point, u and v from 0 to 1. Seen from the side where u runs right and v runs
-  // up
-  sheet(stepsU, stepsV, shape, uvScale = 1) {
+  // up. known: its name, if it is drawn many times over (see remembered)
+  sheet(stepsU, stepsV, shape, uvScale = 1, known = '') {
     if (this.low) {
       const fewer = this.low > 1 && stepsU * stepsV > 40 ? .45 : .6
       stepsU = Math.max(3, Math.ceil(stepsU * fewer), stepsU > 17 && stepsV < 7 ? 14 : 0)
       stepsV = Math.max(2, Math.ceil(stepsV * fewer))
     }
     const STEP = .004
-    const id = []
-    for (let j = 0; j <= stepsV; j++) {
-      for (let i = 0; i <= stepsU; i++) {
-        const u = i / stepsU
-        const v = j / stepsV
-        const pos = shape(u, v)
-        const alongU = V.sub(shape(Math.min(1, u + STEP), v), shape(Math.max(0, u - STEP), v))
-        const alongV = V.sub(shape(u, Math.min(1, v + STEP)), shape(u, Math.max(0, v - STEP)))
-        const normal = V.cross(alongU, alongV)
-        id.push(
-          this.vertex(pos, V.len(normal) > 1e-12 ? V.unit(normal) : [0, 0, 1], u * uvScale, v * uvScale)
-        )
+    const corners = remembered(known && [known, stepsU, stepsV].join(' '), () => {
+      const list = []
+      for (let j = 0; j <= stepsV; j++) {
+        for (let i = 0; i <= stepsU; i++) {
+          const u = i / stepsU
+          const v = j / stepsV
+          const alongU = V.sub(shape(Math.min(1, u + STEP), v), shape(Math.max(0, u - STEP), v))
+          const alongV = V.sub(shape(u, Math.min(1, v + STEP)), shape(u, Math.max(0, v - STEP)))
+          const normal = V.cross(alongU, alongV)
+          list.push([shape(u, v), V.len(normal) > 1e-12 ? V.unit(normal) : [0, 0, 1]])
+        }
       }
-    }
+      return list
+    })
+    const id = corners.map(([pos, normal], i) =>
+      this.vertex(pos, normal, i % (stepsU + 1) / stepsU * uvScale, Math.floor(i / (stepsU + 1)) / stepsV * uvScale)
+    )
     for (let j = 0; j < stepsV; j++) {
       for (let i = 0; i < stepsU; i++) {
         const corner = j * (stepsU + 1) + i
@@ -1091,7 +1109,6 @@ export class Geo {
     const rows = half ? Math.ceil(seg / 2) : seg
     const base = this.vertexCount
     const seed = this.dice.random() * 99
-    const place = []
     const bump = (corner, at) =>
       1 +
       amp *
@@ -1104,19 +1121,26 @@ export class Geo {
       return [Math.sin(turn) * Math.cos(angle) * radiusX * radius, Math.cos(turn) * radiusY * radius,
         Math.sin(turn) * Math.sin(angle) * radiusZ * radius]
     }
-    for (let i = 0; i <= rows; i++) {
-      for (let column = 0; column <= seg; column++) {
-        const at = pos(i, column)
-        const around = V.sub(pos(i, column + .1), pos(i, column - .1))
-        const alongV = V.sub(pos(i + .1, column), pos(i - .1, column))
-        let normal = V.cross(around, alongV)
-        normal = i === 0 ? [0, 1, 0] : V.unit(V.dot(normal, at) < 0 ? V.mul(normal, -1) : normal)
-        const flat = half && radiusX > .6
-        this.vertex([x + at[0], y + at[1], z + at[2]], normal, flat ? at[0] : column / seg * 6.28 * radiusX * .7,
-          flat ? at[2] : i / rows * 3 * radiusY)
-        place.push(at)
+    const corners = remembered(amp ? '' : ['blob', radiusX, radiusY, radiusZ, seg, half].join(' '), () => {
+      const list = []
+      for (let i = 0; i <= rows; i++) {
+        for (let column = 0; column <= seg; column++) {
+          const at = pos(i, column)
+          const around = V.sub(pos(i, column + .1), pos(i, column - .1))
+          const alongV = V.sub(pos(i + .1, column), pos(i - .1, column))
+          const normal = V.cross(around, alongV)
+          list.push([at, i === 0 ? [0, 1, 0] : V.unit(V.dot(normal, at) < 0 ? V.mul(normal, -1) : normal)])
+        }
       }
-    }
+      return list
+    })
+    const flat = half && radiusX > .6
+    corners.forEach(([at, normal], index) => {
+      const column = index % (seg + 1)
+      const row = Math.floor(index / (seg + 1))
+      this.vertex([x + at[0], y + at[1], z + at[2]], normal, flat ? at[0] : column / seg * 6.28 * radiusX * .7,
+        flat ? at[2] : row / rows * 3 * radiusY)
+    })
     // none without an area at the tips
     for (let i = 0; i < rows; i++) {
       for (let index = 0; index < seg; index++) {

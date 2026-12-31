@@ -424,7 +424,7 @@ export function bays(build, left, right, side, inner) {
           }
         }
         if (index === 2 && !big) {
-          hang(build, x0, x1, tiled ? thick - .002 : z + (kind > .85 ? .028 : .004), left, right, side)
+          hang(build, x0, x1, tiled ? thick - .002 : z + (kind > .85 ? .032 : .008), left, right, side)
         }
         if (kind > .6 && kind < .66 && !top && (corr || index > 1)) {
           geo.solid = false

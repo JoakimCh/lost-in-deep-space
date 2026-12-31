@@ -16,7 +16,7 @@ import { DARK, BONE, RED, TEAL } from './palette.js'
 import { PROPS } from './props.js'
 import { body } from './shops.js'
 import { text } from './signs.js'
-import { workbench } from './tools.js'
+import { toolBoard, vice, workbench } from './tools.js'
 import { couch } from './ward.js'
 import { lavatory } from './lavatory.js'
 import { Dice, diceFor } from '../lib/chance.js'
@@ -144,55 +144,10 @@ Object.assign(PROPS, {
         y += height
       }
     }
-    geo.push().move(.98, .94, .46)
-    geo.set(STEEL, [.5, .62, .7], worn).slab(-.07, 0, -.09, .07, .05, .09, .01).slab(-.055, .05, -.05, .055, .15, 0,
-      .008)
-      .slab(-.055, .05, .035, .055, .15, .075, .008).cyl([0, .08, .07], [0, .08, .2], .012, .012, 8).cyl([-.08, .08,
-        .19], [.08, .08, .19], .006, .006, 6)
-    geo.pop()
-    geo.set(PANEL, [.62, .64, .58], worn).slab(-1.2, 1.18, .02, 1.2, 1.98, .04, .004)
-    for (let i = 0; i < 15; i++) {
-      const x = -1.08 + i * .155
-      const column = i % 5
-      const y = 1.86
-      if (dice.chance(.22)) {
-        geo.set(STEEL, DARK, worn).cyl([x, y, .04], [x, y, .07], .004, .004, 5)
-        continue
-      }
-      geo.set(STEEL, [1.15, 1.15, 1.18], { rust: .45 })
-      if (column === 0) {
-        const length = dice.between(.2, .42)
-        geo.slab(x - .011, y - length, .05, x + .011, y, .058, .003).cyl([x, y, .05], [x, y, .06], .024, .024, 10).cyl([
-          x,
-          y - length,
-          .05
-        ], [x, y - length, .06], .022, .022, 10)
-      } else if (column === 1) {
-        geo.slab(x - .055, y - .03, .045, x + .055, y + .015, .085, .006)
-        geo.set(MATERIAL.TIMBER, [1.3, .95, .6], { rust: 0, grow: .1 }).cyl([x, y - .32, .065], [x, y - .03, .065],
-          .014, .011, 8)
-      } else if (column === 2) {
-        geo.cyl([x, y - .22, .055], [x, y - .08, .055], .004, .004, 6)
-        geo.set(CERAMIC, dice.pick([[.8, .15, .1], [.9, .65, .1], [.15, .3, .5]]), { rust: 0, variant: 2 }).cyl([x,
-          y - .08, .055], [x, y + .02, .055], .014, .016, 10)
-      } else if (column === 3) {
-        for (const side of [-1, 1]) {
-          geo.tube(
-            curve([[x + side * .012, y, .055], [x + side * .004, y - .06, .055], [x + side * .035, y - .13, .055], [
-              x + side * .026,
-              y - .22,
-              .055
-            ]], 8),
-            .007,
-            6
-          )
-        }
-      } else {
-        geo.slab(x - .05, y - .3, .05, x + .05, y - .06, .053, .001)
-        geo.set(MATERIAL.TIMBER, [1.1, .7, .4], { rust: 0, grow: .1 }).slab(x - .045, y - .06, .045, x + .045, y + .03,
-          .062, .008)
-      }
-    }
+    geo.dice = diceFor('tool wall', site.seed, ...geo.spot())
+    toolBoard(geo, geo.dice, 1.18, [.68, .52, .35])
+    vice(geo, geo.dice, .9, .94, .642)
+    geo.dice = dice
     clutter(site, -.2, .94, .36, 1.7, .35, 6)
     geo.solid = was
     site.surf([dice.between(-.9, .6), .95, .4])

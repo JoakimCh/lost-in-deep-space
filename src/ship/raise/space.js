@@ -64,6 +64,7 @@ export function spaceOf(build) {
   // Draws something against a wall. If it ends up in something else it is moved along the wall until it is clear, and
   // taken away again if there is no room for it
   const stood = []
+  const thrown = [] // drawn and taken away again, for tools/waste.mjs: [its name, corners]
   const move3 = (pos, x, z) => {
     pos[0] += x
     pos[2] += z
@@ -80,5 +81,5 @@ export function spaceOf(build) {
     const halfZ = alongX ? 1.85 : reach
     fronts.push([fullWidth / 2 - halfX, .1, fullDepth / 2 - halfZ, fullWidth / 2 + halfX, 2, fullDepth / 2 + halfZ])
   }
-  return { late, meets, cross, taken, prints, posters, free, runLate, pinUp, along, stood, move3, fronts }
+  return { late, meets, cross, taken, prints, posters, free, runLate, pinUp, along, stood, thrown, move3, fronts }
 }

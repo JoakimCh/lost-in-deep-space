@@ -50,8 +50,7 @@ Object.assign(PROPS, alone({
         geo.slab(x + side * .13 - .025, 1.08, .06, x + side * .13 + .025, 1.53, here ? .172 : .175, .01)
       }
       geo.set(CERAMIC, [.9, .65, .12], SMOOTH).slab(x + .15, 1.44, .1, x + .24, 1.468, .16, .006)
-      text(geo, String(first + i), x, 2.22, .462, .11, site.tint2, { ink: site.tint2[0] + site.tint2[1] > 1 ? 0 : 1,
-        pad: 0 })
+      text(geo, String(first + i), x, 2.22, .462, .11, site.tint2, { pad: 0 })
       geo.set(on ? LAMP : CERAMIC, on ? [.85, .93, 1] : [.4, .4, .38], { ...SMOOTH, variant: on ? 1 : 2 }).slab(x - .3,
         2.128, .3, x + .3, 2.142, .36, .003)
       const x1 = x + .345

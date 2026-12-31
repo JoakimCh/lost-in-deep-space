@@ -367,12 +367,13 @@ export const SIGHTS = /* wgsl */ `
       if (v < 0. || v > 1. || p.y > lv) { continue; }
       let sd = (b.x - p.x) * rd.z / sqrt(l2) - (b.y - p.z) * rd.x / sqrt(l2) + .10 * v *
         sin(t * .7 + p.y * 2.6 + f * 1.7);
-      let lf = abs(sin(p.y * 17. + sign(sd) * .8 + f));
-      let w = .066 * (1. - v * .72) * (.14 + .86 * sqrt(lf));
+      // leaves on either side of a thin stem by turns, each pointing up and outwards
+      let lf = fract(p.y * 7. - abs(sd) * 11. + step(0., sd) * .5 + f * .37);
+      let w = max(.006, .085 * (1. - v * .7) * smoothstep(0., .3, lf) * smoothstep(.95, .4, lf));
       if (abs(sd) < w) {
         hit = s;
         c = mix(vec3f(.03, .16, .05), vec3f(.22, .42, .08), v * v) * (.55 + .6 * smoothstep(.0, .008, abs(sd))) *
-          (.55 + .45 * lf) * (.6 + ca * .3 + v * .7);
+          (.6 + .4 * lf) * (.6 + ca * .3 + v * .7);
       }
     }
     for (var i = 0; i < 13; i++) {

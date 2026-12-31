@@ -42,10 +42,12 @@ function pad_(geo, cloth, width, height,
     }
   }
   const vertexStart = geo.vertexCount
-  geo.set(FABRIC, cloth, { rust: 0, grow: .06 }).sheet(stepsU, stepsV, (u, v) => at(2 * u - 1, v, soft))
+  const known = ['pad', width, height, top, foot, soft, shell, wrap, sag].join(' ')
+  geo.set(FABRIC, cloth, { rust: 0, grow: .06 }).sheet(stepsU, stepsV, (u, v) => at(2 * u - 1, v, soft), 1,
+    known + ' front')
   flat(vertexStart, 1, 3.4)
   const firstVertex = geo.vertexCount
-  geo.set(...back).sheet(5, stepsV, (u, v) => at(1 - 2 * u, v, -shell))
+  geo.set(...back).sheet(5, stepsV, (u, v) => at(1 - 2 * u, v, -shell), 1, known + ' back')
   flat(firstVertex, -1, 1.5)
 }
 
@@ -75,7 +77,7 @@ export function standard(geo, aisle) {
     const swell = Math.max(.02, 1 - Math.abs(2 * v - 1) ** 9) ** .5
     return [-.21 + v * .4, .578 + Math.sin(edge) * .017 * swell + .012 * Math.sin(v * 3),
       Math.cos(edge) * (.031 - .006 * v) * swell]
-  })
+  }, 1, 'arm rest')
   geo.weave(firstVertex, .5, 1.2)
   if (aisle) {
     const firstVertex = geo.vertexCount

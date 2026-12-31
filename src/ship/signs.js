@@ -22,7 +22,9 @@ const cell = letter => {
 
 // Text on a coloured plate, centred on (x, y), facing +z. ink: 0 light, 1 dark, 2 lit from inside.
 // lamp: a sign lit from inside, which can be shot out
-export function text(geo, str, x, y, z, height, back, { ink = 0, pad = .3, width = 0, grow = .35, lamp = 0 } = {}) {
+// ink: 0 pale, 1 black, 2 lit from inside. Left out, it is the one that can be read on this plate
+export function text(geo, str, x, y, z, height, back, { ink, pad = .3, width = 0, grow = .35, lamp = 0 } = {}) {
+  ink ??= !lamp && back[0] * .21 + back[1] * .72 + back[2] * .07 > .36 ? 1 : 0
   const indexCount = geo.indexCount
   const firstVertex = geo.vertexCount
   const was = geo.solid

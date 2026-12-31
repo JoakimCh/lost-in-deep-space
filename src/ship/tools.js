@@ -183,7 +183,15 @@ function wall(geo, dice, x0, x1, y, z) {
   }
 }
 
-function vice(geo, dice, x, y, z) { // z: the front edge of the bench, y its top
+// the board itself, 2.4 m wide and .8 high, in a wooden frame, with its foot at `y`
+export function toolBoard(geo, dice, y, frame) {
+  geo.set(CERAMIC, [.3, .33, .27], { rust: .35, grow: .06, variant: 4 }).slab(-1.2, y, .02, 1.2, y + .8, .042, .003)
+  geo.set(TIMBER, frame, { rust: .4, grow: .08 }).slab(-1.22, y + .78, .018, 1.22, y + .82, .055, .004).slab(-1.22,
+    y - .02, .018, 1.22, y + .02, .055, .004)
+  wall(geo, dice, -1.14, 1.16, y + .7, .043)
+}
+
+export function vice(geo, dice, x, y, z) { // z: the front edge of the bench, y its top
   const tint = dice.pick([[.05, .15, .27], [.09, .22, .15], [.36, .07, .05]])
   const painted = { rust: .45, grow: .05, variant: 4 }
   const depth = .035
@@ -286,10 +294,7 @@ export function workbench(site, clutter) { // against the wall, 2.6 m wide, .78 
       }
     }
   }
-  geo.set(CERAMIC, [.3, .33, .27], { rust: .35, grow: .06, variant: 4 }).slab(-1.2, 1.1, .02, 1.2, 1.9, .042, .003)
-  geo.set(TIMBER, u, worn).slab(-1.22, 1.88, .018, 1.22, 1.92, .055, .004).slab(-1.22, 1.08, .018, 1.22, 1.12, .055,
-    .004)
-  wall(geo, dice, -1.14, 1.16, 1.8, .043)
+  toolBoard(geo, dice, 1.1, u)
   vice(geo, dice, .9, .9, .782)
   // shavings
   for (let i = 0; i < 9; i++) {

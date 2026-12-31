@@ -82,6 +82,7 @@ export function finish(build) {
     site,
     prints,
     stood,
+    thrown,
     doors,
     sides,
     grates,
@@ -173,6 +174,7 @@ export function finish(build) {
   const frag = geo.shards()
   return {
     stood,
+    thrown,
     gratings: grates,
     mapsAt,
     prints,
