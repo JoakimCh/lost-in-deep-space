@@ -99,6 +99,18 @@ What a kitchen is like used to stand in some 30 lists in as many files. Now it s
 
 It also showed what nobody read any more: entries for a bridge, an engine room and a music room that no longer exist under those names.
 
+## Three.js looked back at (build 339)
+
+What it did well: things that stand in other things, shapes and materials kept apart, and a turn that can be written as angles or as a quaternion. We kept those ideas. What it does because it must suit everybody, and we need not:
+
+- It asks everything in every picture whether it has moved, seen or not. We leave alone what is out of sight.
+- It draws one thing at a time with its own state. We draw all in one pass, with one long list of where things stand.
+- It decides about whole things. A room here is one thing, so we decide about pieces of 32 triangles.
+
+Measured in [SLOW-DEVICES.md](SLOW-DEVICES.md). The five copies of "write a list of many alike" are one now (`crowd` in `src/lib/geometry.js`), and it sends only as many as there are.
+
+**Left as they are on purpose:** the 380 places that switch `solid` off by hand. They are right, new furniture in `src/rooms/` does not need it, and changing them gains nobody anything.
+
 ## What is left, and how it is proven
 
 | Step | Proof |

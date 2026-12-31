@@ -12,6 +12,7 @@ import { VOX } from '../ship/core.js'
 import { welder } from '../ship/bots.js'
 import { touch, facing, FACE } from './crawl.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
+import { crowd, four } from '../lib/geometry.js'
 const luck = luckOf('welders')
 const POSE = pose(`fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.z += r.x * (a.y - 1.); } let c = cos(ip.w); let s = sin(ip.w); ${FACE} return q; }`) // rig.x: how far along the leg, which can be pushed out like a telescope (a.y)
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], mean = L => L.reduce((a, b) => add(a, b), [0, 0, 0]).map(v => v / L.length)
@@ -158,6 +159,6 @@ export class Welders {
         const f = b.feet[i], hip = add(add(add(b.C, side, l.s * .105), b.up, .085), b.fwd, l.z * .55), foot = add(f.p, f.n, .024), v = sub(foot, hip), D = Math.max(.06, len(v)), e = v.map(q => q / D), reach = Math.min(D, FEMUR + TIBIA - .012), x = (FEMUR * FEMUR - TIBIA * TIBIA + reach * reach) / (2 * reach), y = Math.sqrt(Math.max(0, FEMUR * FEMUR - x * x)), out = add(b.up, side, l.s * .5), q = unit(add(out, e, -dot(out, e))), knee = add(add(hip, e, x), q, y), a = unit(sub(knee, hip)), c = sub(foot, knee), m = len(c), cu = c.map(v => v / m), perp = u => unit(add(q, u, -dot(q, u)))
         put(this.thigh, hip, perp(a), a, o); put(this.shin, knee, perp(cu), cu, o, 1 + (m - TIBIA)); put(this.foot, f.p, f.n, unit(add(b.fwd, f.n, -dot(b.fwd, f.n))), o)
       }) }
-    const O = this.R.O; for (const H of all) { const L = H.list; H.crowd = H.fresh = true; H.g.instanceCount = L.length; H.mesh.visible = L.length > 0; L.forEach((a, i) => { H.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], i * 4); H.ia.array.set([0, a.y, 1, a.s], i * 4) }); H.ip.touch(); H.ia.touch() }
+    const O = this.R.O; for (const H of all) { H.crowd = H.fresh = true; crowd(H, H.list, (a, P, A, i) => { four(P, i, a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw); four(A, i, 0, a.y, 1, a.s) }) }
   }
 }

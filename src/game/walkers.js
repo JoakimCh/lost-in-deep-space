@@ -9,6 +9,7 @@ import { KINDS, poseFor, walkerGeo } from '../ship/walker.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { luckOf } from '../lib/chance.js'
+import { crowd, four } from '../lib/geometry.js'
 const luck = luckOf('walkers')
 const NEVER = ['ladder', 'lift', 'tram', 'duct', 'fanroom', 'drift', 'pool'], THROUGH = ['open', 'door', 'gate'], turned = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = L => luck.pick(L)
 const doorAt = k => { const ax = k.a[0] !== k.b[0]; return { ax: ax ? 0 : 2, p: [ax ? Math.max(k.a[0], k.b[0]) * CELL : (k.a[0] + .5) * CELL, k.a[1] * DECK, ax ? (k.a[2] + .5) * CELL : Math.max(k.a[2], k.b[2]) * CELL] } }
@@ -126,6 +127,6 @@ export class Walkers {
     for (const k in this.herds) this.herds[k].list = []; for (const a of this.list) if (this.w.visible.has(a.room.id) || a.legs[0]?.in && this.w.visible.has(a.legs[0].to.id)) this.herd(a.kind).list.push(a); else this.herd(a.kind)
     for (const k in this.herds) this.sync(this.herds[k]); if (this.drips.list.length || this.drips.g.instanceCount) this.drips.sync(this.R.O)
   }
-  sync(H) { const L = H.list, O = this.R.O; H.g.instanceCount = L.length; H.mesh.visible = L.length > 0; L.forEach((a, i) => { H.ip.array.set([a.p[0] - O[0], a.p[1] + .005, a.p[2] - O[2], a.yaw], i * 4); H.ia.array.set([a.ph % 6.28318, a.gait, a.head + 4 * Math.round(a.stoop * 16), a.up], i * 4) }); H.ip.touch(); H.ia.touch() }
+  sync(H) { const O = this.R.O; crowd(H, H.list, (a, P, A, i) => { four(P, i, a.p[0] - O[0], a.p[1] + .005, a.p[2] - O[2], a.yaw); four(A, i, a.ph % 6.28318, a.gait, a.head + 4 * Math.round(a.stoop * 16), a.up) }) }
   near(r = 60) { return this.list.some(a => a.st !== 'dead' && a.level && a.d < r) }
 }

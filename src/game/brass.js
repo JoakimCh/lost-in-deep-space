@@ -6,6 +6,7 @@ import { Herd } from './fauna.js'
 import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 import { luckOf } from '../lib/chance.js'
+import { crowd, four } from '../lib/geometry.js'
 const luck = luckOf('cartridges')
 // ia is a quaternion here, and ip.w the size
 const TURN = pose('fn poseiq(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { let q = p * mix(ip.w, 1., isN); let t = 2. * cross(a.xyz, q); return q + a.w * t + cross(a.xyz, t) + ip.xyz * (1. - isN); }')
@@ -15,7 +16,7 @@ class Cases extends Herd {
     const g = start(381), q = { rust: .05, grow: 0 }, n = 10; g.set(M.STEEL, [2, 1.35, .55], q).cyl([-.0095, 0, 0], [.0088, 0, 0], .0049, .0047, n).cyl([-.0102, 0, 0], [-.0092, 0, 0], .005, .005, n); g.set(M.RUBBER, [.12, .1, .08], q).cyl([.0088, 0, 0], [.0095, 0, 0], .0036, .0036, n); g.set(M.STEEL, [1.3, .8, .5], q).cyl([-.0106, 0, 0], [-.01, 0, 0], .0022, .0022, 7)
     super(R, 'q', max, instanced(g), TURN)
   }
-  sync(O) { const L = this.list; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.s], k); this.ia.array.set([a.q.x, a.q.y, a.q.z, a.q.w], k) } this.ip.touch(); this.ia.touch() }
+  sync(O) { crowd(this, this.list, (a, P, A, i) => { four(P, i, a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.s); four(A, i, a.q.x, a.q.y, a.q.z, a.q.w) }) }
 }
 const Q = () => new Quat().setFromEuler(new Euler(luck.f() * 6.3, luck.f() * 6.3, luck.f() * 6.3)), up = new Vec3(0, 1, 0)
 export class Brass {

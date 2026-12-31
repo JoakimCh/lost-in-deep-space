@@ -9,6 +9,7 @@ import { Herd } from './fauna.js'
 import { OPT } from '../ship/core.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { crowd, four } from '../lib/geometry.js'
 const luck = luckOf('cats')
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
 // rig: which part (0 trunk, 1 front leg, 2 back leg, 3 tail, 4 head, 5 eye), how far along it, step offset. a: step phase, walking 0-1, pose (0 up, 1 sitting, 2 loaf, 3 curled up), where the head looks.
@@ -114,7 +115,7 @@ export class Cats {
     const K = s.cat; if (K && !this.me && s.hours > (K.off || 0) && (this.back -= dt) < 0) this.back = this.appear() ? 0 : 3
     this.strays = this.strays.filter(a => flat(a.p, P) < 30 && Math.abs(a.p[1] - P[1]) < 6); for (const a of this.strays) this.idle(a, dt); if (this.me) this.mine(this.me, dt)
     const L = this.list = this.me ? [...this.strays, this.me] : this.strays, O = g.R.O; for (const a of L) { a.pose += clamp(a.want - a.pose, -dt * 2.4, dt * (a.pose < 1 ? 2 : 1.1)); if (a.v < .05) a.ph += dt * (a.st === 'stare' ? 3.4 : 1.5); a.look += (clamp(a.see || 0, -1.25, 1.25) * (a.pose > 2.4 ? 0 : 1) - a.look) * Math.min(1, dt * 5) }
-    for (let c = 0; c < COATS.length; c++) { const M = L.filter(a => a.c === c); if (!M.length && !this.herds[c]) continue; const H = this.herd(c); H.g.instanceCount = M.length; H.mesh.visible = M.length > 0; M.forEach((a, i) => { H.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], i * 4); H.ia.array.set([a.ph, Math.min(1, a.v / .5), a.pose, a.look], i * 4) }); H.ip.touch(); H.ia.touch() }
+    for (let c = 0; c < COATS.length; c++) { const M = L.filter(a => a.c === c); if (!M.length && !this.herds[c]) continue; const H = this.herd(c); crowd(H, M, (a, P, A, i) => { four(P, i, a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw); four(A, i, a.ph, Math.min(1, a.v / .5), a.pose, a.look) }) }
   }
   settle(a, dt, q, long = 1) { a.v = 0; a.rest += dt; a.want = a.rest < 1.4 ? 0 : a.rest < 15 * long ? 1 : a.rest < 45 * long ? 2 : 3; if (q) { const e = wrap(Math.atan2(q[0] - a.p[0], q[2] - a.p[2]) - a.yaw); a.see = e; if (Math.abs(e) > 1.3 && a.pose < 1.5) this.turn(a, a.yaw + e, dt, 2.5) } else a.see = Math.sin(a.ph * .17) * .7 }
   stray() {

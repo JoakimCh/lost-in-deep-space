@@ -14,6 +14,7 @@ import { P as SHIP, plain, mend, relit, basinParts } from '../ship/sections.js'
 import { levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
 import { Dice, numberOf, luckOf } from '../lib/chance.js'
+import { inView } from './inview.js'
 const luck = luckOf('world')
 
 const well = r => r.type === 'ladder' || r.type === 'stairs' // goes on through the decks
@@ -175,14 +176,7 @@ export class World {
   }
   // The runs of triangles in a room that can show up inside this part of the screen. Small gaps are drawn along, so there are never many runs.
   trim(m, r, v, key = 'runs') {
-    const B = m.boxes, F = m.fine, p = m.position, e = .02, E = [r[0] - e, r[1] - e, r[2] + e, r[3] + e], Q = this.planes ||= new Float64Array(20), R = this.runs ||= [], I = m.geometry.index.count, n = BLOCK * 3, f = FINE * 3, K = BLOCK / FINE, gap = 64 * 3
-    for (let k = 0; k < 5; k++) { const a = k & 1, s = k < 2 ? 1 : -1; for (let i = 0; i < 4; i++) Q[k * 4 + i] = k === 4 ? v[i * 4 + 3] : s * (v[i * 4 + a] - E[k] * v[i * 4 + 3]) } for (let k = 0; k < 20; k += 4) Q[k + 3] += Q[k] * p.x + Q[k + 1] * p.y + Q[k + 2] * p.z
-    // 0: a box outside one of the five planes, 2: inside all of them, 1: across
-    const inside = (B, b) => { let all = 2; for (let k = 0; k < 20; k += 4) { const x = Q[k], y = Q[k + 1], z = Q[k + 2], w = Q[k + 3]; if (x * B[b + (x > 0 ? 3 : 0)] + y * B[b + (y > 0 ? 4 : 1)] + z * B[b + (z > 0 ? 5 : 2)] + w < 0) return 0; if (all === 2 && x * B[b + (x > 0 ? 0 : 3)] + y * B[b + (y > 0 ? 1 : 4)] + z * B[b + (z > 0 ? 2 : 5)] + w < 0) all = 1 } return all }
-    let c = 0; const add = (s, l) => { const q = R[c - 1]; if (c && s - q.start - q.count <= gap) q.count = s + l - q.start; else { const q = R[c] ||= {}; q.start = s; q.count = l; c++ } }
-    for (let b = 0, i = 0; b < B.length; b += 6, i++) { const q = inside(B, b); if (q === 2) add(i * n, n); else if (q) for (let j = i * K, l = Math.min(j + K, F.length / 6); j < l; j++) if (inside(F, j * 6)) add(j * f, f) } // blocks of 256 triangles, and where the edge of the picture runs through one, its pieces of 32
-    while (c > 24) { let k = 1, b = 1e9; for (let i = 1; i < c; i++) { const q = R[i].start - R[i - 1].start - R[i - 1].count; if (q < b) { b = q; k = i } } R[k - 1].count = R[k].start + R[k].count - R[k - 1].start; R.push(...R.splice(k, 1)); c-- }
-    const put = (O, i, s, e) => { const q = O[i] ||= { start: 0, count: 0 }; q.start = s; q.count = e - s }, O = m[key] ||= []; O.length = c; for (let i = 0; i < c; i++) put(O, i, R[i].start, Math.min(R[i].start + R[i].count, I))
+    const O = inView(m.boxes, m.fine, m.position, r, v, m.geometry.index.count, m[key] ||= []), put = (L, i, s, e) => { const q = L[i] ||= { start: 0, count: 0 }; q.start = s; q.count = e - s }
     if (key === 'runs' && m.geometry.rare) { const X = m.rare ||= []; let k = 0; for (const q of m.geometry.rare) for (const o of O) { const a = Math.max(q.start, o.start), b = Math.min(q.start + q.count, o.start + o.count); if (b > a) { put(X, k, a, b); X[k++].hole = q.hole } } X.length = k } // the few surfaces that are drawn once more in full, as far as they are in view
   }
   // Rooms in view that reach past the light grid: how bright they are at the near and the far end of that piece, from their own lamps. What a lamp gives fades along the room, and a little less than a third comes back from the walls each time
@@ -218,7 +212,7 @@ export class World {
   }
   collectLamps(p) {
     const L = [], T = this.R.time, dt = Math.min(.1, Math.max(0, T - (this.lampT ?? T))), turn = this.lampN = (this.lampN || 0) + 1, t = this.R.t; this.lampT = T
-    for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id), fresh = v && d.inSight !== turn - 1, rect = this.seen?.get(d.id) || [-1, -1, 1, 1]; if (v) d.inSight = turn; for (const l of d.lampsW) {
+    for (const d of this.rooms.values()) { const v = this.visible.has(d.id); if (!v && Math.hypot(Math.max(d.lo[0] - p[0], 0, p[0] - d.hi[0]), Math.max(d.lo[2] - p[2], 0, p[2] - d.hi[2])) > 32) { if (!d.unlit) { d.unlit = true; for (const l of d.lampsW) { l.f = 0; l.show = false } } continue } /* too far off for any of its lamps to count */ d.unlit = false; const c = d === this.rooms.get(this.cur?.id), fresh = v && d.inSight !== turn - 1, rect = this.seen?.get(d.id) || [-1, -1, 1, 1]; if (v) d.inSight = turn; for (const l of d.lampsW) {
       if (fresh || !v) l.f = 0; const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30 || l.sense && !l.s) { l.f = 0; l.show = false; continue }
       if (l.strip) { if (fresh || !(l.next > T && l.next < T + 1)) { l.next = T + .4 + luck.f() * .2; l.idle = this.reaches(d, l, l.idle ? .1 : .15) } if (l.idle && (!l.f || !v)) { l.f = 0; l.show = false; continue } } // a line of light in a wall is only worth a lamp where little other light reaches it. Asked twice a second
       const was = l.show; l.show = v && this.shows(l, rect); if (l.show) l.last = T; l.now = fresh || l.show && !was && !l.f; const away = l.idle || !l.show && T - (l.last ?? -99) > HOLD

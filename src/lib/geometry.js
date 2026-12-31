@@ -47,3 +47,11 @@ export class Geometry {
     const geometry = new Geometry({ ...this.attributes, position: new Attribute(P, 3) }, this.index); geometry.rare = this.rare; return { geometry, mid: new Vec3(...mid) }
   }
 }
+
+// Many of the same shape in one go: two lists with four numbers for each, `ip` (where) and `ia` (how). Only as many are sent as there are.
+// `put(a, i)` writes the i-th with four(A, i, ...) for each of the lists
+export const four = (A, i, x, y, z, w) => { i *= 4; A[i] = x; A[i + 1] = y; A[i + 2] = z; A[i + 3] = w }
+export function crowd(h, L, put) {
+  const n = L.length, g = h.g; h.mesh.visible = n > 0; if (!n && !g.instanceCount) return; g.instanceCount = n
+  const P = h.ip.array, A = h.ia.array; for (let i = 0; i < n; i++) put(L[i], P, A, i); h.ip.touch(0, n * 4); h.ia.touch(0, n * 4)
+}

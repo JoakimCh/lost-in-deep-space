@@ -8,7 +8,7 @@ export class Thing {
   #was = new Float64Array(10).fill(NaN) // where it stood when its matrix was last worked out
   constructor() {
     this.position = new Vec3(); this.scale = new Vec3(1, 1, 1); this.parent = null; this.children = []; this.visible = true
-    this.matrix = new Mat4(); this.matrixWorld = new Mat4(); this.moves = 0; this.stale = true // moves: goes up whenever it has moved. stale: worked out anew even if it seems to stand still
+    this.matrix = new Mat4(); this.matrixWorld = new Mat4(); this.moves = 0; this.saw = -1; this.stale = true // saw: which move of what it stands in it has followed. moves: goes up whenever it has moved. stale: worked out anew even if it seems to stand still
   }
   get rotation() { if (this.#byTurn) { this.#angles.setFromQuaternion(this.#turn); this.#byTurn = false } return this.#angles }
   get quaternion() { if (!this.#byTurn) { this.#turn.setFromEuler(this.#angles); this.#byTurn = true } return this.#turn }
@@ -30,10 +30,10 @@ export class Thing {
     w[0] = p.x; w[1] = p.y; w[2] = p.z; w[3] = q.x; w[4] = q.y; w[5] = q.z; w[6] = k; w[7] = s.x; w[8] = s.y; w[9] = s.z
     this.matrix.compose(p, this.#byTurn ? q : ROLL.setFromEuler(q), s); return true
   }
-  // Where it and everything in it stands in the world. For what has not moved this costs next to nothing
+  // Where it and everything in it stands in the world. What is out of sight is left as it is, and catches up when it is seen again (or when it is asked itself): most of the ship is out of sight
   updateMatrixWorld(moved = false) {
-    if (this.#compose() || moved) { moved = true; this.stale = false; this.moves++; if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix) }
-    for (const c of this.children) c.updateMatrixWorld(moved); return moved
+    const up = this.parent; if (this.#compose() || moved || up && up.moves !== this.saw) { if (up) this.saw = up.moves; moved = true; this.stale = false; this.moves++; if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix) }
+    for (const c of this.children) if (c.visible || !c.moves) c.updateMatrixWorld(moved); return moved
   }
 }
 export class Group extends Thing {}

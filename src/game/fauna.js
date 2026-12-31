@@ -1,7 +1,7 @@
 // Rats. The cats are in cats.js, which puts itself in `cats` here so that the rats know. One instanced draw each; the skeleton is a few lines in the vertex shader.
 import { pose, poseNo } from '../render/poses.js'
 import { Mesh } from '../lib/things.js'
-import { Attribute } from '../lib/geometry.js'
+import { Attribute, crowd, four } from '../lib/geometry.js'
 import { Geo, M, curve } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { touch } from './crawl.js'
@@ -28,7 +28,7 @@ export class Herd {
     this.max = max; this.reach = still ? 3.5 : 1; const g = this.g = geo || build(cat); this.ip = g.attributes.ip = new Attribute(new Float32Array(max * 4), 4); this.ia = g.attributes.ia = new Attribute(new Float32Array(max * 4), 4); g.instanceCount = 0
     this.mesh = new Mesh(g, R.many); this.mesh.number = poseNo(how); this.mesh.frustumCulled = false; this.mesh.visible = false /* until there is one */; R.scene.add(this.mesh); this.list = []; (R.herds ||= []).push(this) /* World.herds */
   }
-  sync(O) { const L = this.list; this.fresh = true /* World.inSight may take some out again */; this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; for (let i = 0; i < L.length; i++) { const a = L[i], k = i * 4; this.ip.array.set([a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw], k); this.ia.array.set([a.ph, Math.min(1, a.v / .5), a.s, a.id], k) } this.ip.touch(); this.ia.touch() }
+  sync(O) { this.fresh = true /* World.inSight may take some out again */; crowd(this, this.list, (a, P, A, i) => { four(P, i, a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw); four(A, i, a.ph, Math.min(1, a.v / .5), a.s, a.id) }) }
 }
 const BODY = [[.115, .03], [0, .05], [-.07, .045]] // how far along the rat, how thick
 export class Fauna {

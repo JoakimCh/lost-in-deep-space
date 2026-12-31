@@ -89,6 +89,7 @@ Robot hatches and rat holes look as if there was a passage behind them. Nothing 
 ## What gets drawn
 
 - `World.cull` walks from the player's room through open doors and finds what can be seen, and in which part of the picture. It stops at shut doors, except kinds one can look through, such as fans. A new kind with openings must be added there.
+- What is out of sight does not have its place in the world worked out (`Thing.updateMatrixWorld`). Whoever needs `matrixWorld` of something hidden calls `updateMatrixWorld()` on it first.
 - It runs once more just before drawing, when the camera has its final place.
 - A room's triangles are in blocks of 256, each with a box round it, so that only the visible blocks are drawn. This works because rooms are built thing by thing: keep it that way.
 - An opening whose far side is not loaded gets a dark board (`World.boards`), so that corridors end in haze and never in nothing.

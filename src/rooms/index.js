@@ -74,6 +74,11 @@ export const KINDS = {
   medbay, mess, modelroom, morgue, observation, office, phones, planetarium, pool, pottery, quarters, quiet, reactor, school, server, shaftroom, shower,
   specimens, stairs, station, storage, suitroom, tank, tram, upside, utility, valves, washroom, works, workshop
 }
+// Furniture written in a room's file is called kiln there and 'pottery.kiln' by everybody else. So two rooms can both have a chair of their own, and the name says where to look
+for (const [name, kind] of Object.entries(KINDS)) if (kind.pieces) {
+  const own = kind.pieces, full = L => L && Object.fromEntries(Object.entries(L).map(([n, v]) => [own[n] ? name + '.' + n : n, v])), all = v => { for (const k of ['wall', 'centre']) if (v[k]) v[k] = full(v[k]); for (const k of ['kinds', 'sorts']) Object.values(v[k] || {}).forEach(all) }
+  all(kind); kind.pieces = full(own)
+}
 // What each kind says about one thing: each('posters') is { kitchen: [...], school: [...] }
 export const each = what => Object.fromEntries(Object.entries(KINDS).filter(([, k]) => k[what] !== undefined).map(([name, k]) => [name, k[what]]))
 // The kinds that say so: those('rail'), those('door', 'wood')

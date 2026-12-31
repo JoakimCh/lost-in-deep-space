@@ -287,6 +287,21 @@ Our own drawing (`src/lib/`, `src/render/picture.js`) against build 335 with Thr
 - **The walk gained less than hoped.** The graphics chip sets the pace there. Drawing, with the browser's part of it, is about 8 of the 29 ms the profiler counts (it slows things down itself). `src/game/world.js` alone is another 8: which rooms and triangles can be seen, and which lamps matter. That is the next place to look.
 - **A trap:** while the graphics process is busy making shaders it collects nothing, and a page that goes on sending data runs out of shared memory. `createBuffer` with `mappedAtCreation` then throws `RangeError ... too large for the implementation`. It happened once in the test page, which did not wait for the shaders. Now it waits, and both places that open such buffers fall back to the plain way (`openBuffer` in `src/lib/gpu.js`). Not seen in the ten walks after that.
 
+## Was there still something of Three.js in how we draw? (build 339)
+
+Old tablet, preset Low, 31 December 2026. Milliseconds of the processor for one picture, standing still, build 338 and 339 served from the computer:
+
+| | corridor | atrium |
+|---|---|---|
+| picking the triangles in view (`src/game/inview.js`) | 3.5 -> 2.4 | 4.1 -> 3.0 |
+| where everything stands (`Thing.updateMatrixWorld`) | 1.5 -> .7 | 1.7 -> .7 |
+
+- **Do not work out what nobody sees.** Three.js asks every thing in the scene in every picture whether it has moved. Now what is out of sight is left alone and catches up when it is seen again.
+- **A small box need only be held against the edges that its large box crosses**: mostly one of five.
+- **It does not give more pictures a second there.** On the walk the processor waits 54 of 70 ms for the graphics chip. It saves battery and heat, and helps where the processor is the slower half. On the computer: nothing one can measure.
+- Gained nothing: skipping the lamps of rooms far away; merging the runs of triangles in one go instead of one by one (faster on the computer only).
+- Not tried: one list with everything for each corner instead of five. Setting the lists takes about .4 ms a picture on the tablet, so there is little to win, and the depth pass wants the places by themselves.
+
 ## Taken over from ChatGPT's copy (build 306)
 ChatGPT worked on a copy of build 305. These numbers are its own, from the same tablet on the preset Old; they have not been measured again:
 

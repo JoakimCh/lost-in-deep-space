@@ -109,7 +109,7 @@ What a variation says replaces what the room says: `wall`, `centre`, `lamps`. Al
 
 **All furniture is shared.** Any room can name any piece. [rooms.md](rooms.md) lists them, and the page `models.html` shows them one by one.
 
-**A piece of your own** stands in the same file, under `pieces`, and is shared too. Its name must be new.
+**A piece of your own** stands in the same file, under `pieces`. In that file it is called by its own name, `samovar`. Every other room can have it too, as `'teahouse.samovar'`: `wall: { 'teahouse.samovar': 1 }`. So two rooms may each have their own `chair`. If the room is renamed, change it where it is borrowed; `tools/rooms.mjs` says where.
 
 ```js
 pieces: {
