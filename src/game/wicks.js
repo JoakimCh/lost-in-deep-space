@@ -3,13 +3,14 @@
 import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
-import { Dice } from '../lib/chance.js'
+import { Dice, luckOf } from '../lib/chance.js'
+const luck = luckOf('wicks')
 const LASTS = 9, FOR = ['For whoever folded the blankets.', 'For the one who painted fish on a wall with no water behind it.', 'For everybody who wrote “back soon”.', 'For the cat on the poster. And for whoever put the poster up.', 'For the cook. It smells of onions still.', 'For the ones who were born in here and never minded.', 'For the hands that mended the screen, the chair, the shoe.', 'For the one who counted the days on the wall, and stopped.', 'For whoever comes by after you.', 'For somebody whose name you had a moment ago.', 'For the ship. Nobody ever does.', 'The last one you light for yourself. It takes three tries.']
 export class Wicks {
   constructor(game) { this.g = game; this.on = new Map() }
-  load(d) {
+  load(d) { const luck = luckOf('candles', d.room.seed);
     const u = d.uses.find(u => u.t === 'wick'), s = this.g.save; if (!u) return; this.geo ||= (() => { const g = new Geo(new Dice(3)); g.solid = false; g.dirt = 0; g.set(M.LAMP, [1, .52, .17], { rust: 0, grow: 0, ex: 1 }).blob(0, .02, 0, .0105, .03, .0105, 7, 0); return toGeometry(g.finish()) })()
-    const q = s.wicks?.[d.id], t = { d, u, n: 0, other: 0 }; if (q) { t.n = s.hours - q[1] < LASTS ? q[0] : 0; if (!t.n && q[0]) { if (!q[2] && Math.random() < .35) { t.other = q[0]; t.n = 1; q[2] = 1 } else { q[0] = 0 } } }
+    const q = s.wicks?.[d.id], t = { d, u, n: 0, other: 0 }; if (q) { t.n = s.hours - q[1] < LASTS ? q[0] : 0; if (!t.n && q[0]) { if (!q[2] && luck.chance(.35)) { t.other = q[0]; t.n = 1; q[2] = 1 } else { q[0] = 0 } } }
     t.at = u.cups.map(c => c.map((v, i) => v + d.org[i])); t.m = t.at.map(() => { const m = new Mesh(this.geo, this.g.R.mat); m.visible = false; this.g.R.scene.add(m); return m }); const n = d.lampsW[0]; t.L = { p: [u.w[0], u.w[1] + .3, u.w[2]], c: [0, 0, 0], s: 1, r: 5, lo: n?.lo || d.lo, hi: n?.hi || d.hi, i: 0 }; d.lampsW.push(t.L); this.on.set(d.id, t)
   }
   unload(d) { const t = this.on.get(d.id); if (!t) return; for (const m of t.m) this.g.R.scene.remove(m); this.on.delete(d.id) }

@@ -1,3 +1,4 @@
+import { after } from '../lib/clock.js'
 // The microphone in the control rooms: it reaches every speaker on the ship. What comes back is mostly his own voice. Once in the whole game, long after he has tapped on
 // it, two taps come out of the speakers. Never explained.
 const ECHO = [0, .42, .95, 1.7, 2.6], SAY = [
@@ -9,7 +10,7 @@ const ECHO = [0, .42, .95, 1.7, 2.6], SAY = [
 export class Speak {
   constructor(game) { this.g = game; this.t = 0; this.busy = 0 }
   // One thump through the whole house: near speaker first, then the far ones
-  thump(v = 1, at = 0) { const A = this.g.audio; ECHO.forEach((e, i) => setTimeout(() => { const k = v / (1 + i * 1.1); A.tone(null, .22 * k, .12, 190, 96, 'sine', .5 + i * .35, .002); A.noise(null, .12 * k, .05, 850, 1.4, 'bandpass', .5 + i * .35, .001) }, (at + e) * 1000)) }
+  thump(v = 1, at = 0) { const A = this.g.audio; ECHO.forEach((e, i) => after(() => { const k = v / (1 + i * 1.1); A.tone(null, .22 * k, .12, 190, 96, 'sine', .5 + i * .35, .002); A.noise(null, .12 * k, .05, 850, 1.4, 'bandpass', .5 + i * .35, .001) }, (at + e) * 1000)) }
   open() { const A = this.g.audio; A.noise(null, .07, .04, 2300, 2, 'bandpass', .4, .001); A.tone(null, .018, 3.4, 100, 100, 'sawtooth', .7, .2); A.noise(null, .022, 3.2, 1500, .5, 'bandpass', .8, .3); A.tone(null, .02, .5, 1240, 1310, 'sine', 1.2, .3, .25) } // hum, and a short whistle before it settles
   voice(n) { const A = this.g.audio, W = [[0, .22, 128], [.26, .4, 112], [.8, .2, 120], [1.02, .3, 104], [1.4, .34, 98]].slice(0, n); for (const [i, e] of ECHO.entries()) for (const [t, l, f] of W) { const k = 1 / (1 + i * 1.3); A.tone(null, .05 * k, l, f, f * .86, 'sawtooth', .6 + i * .4, .04, t + e); A.tone(null, .035 * k, l, f * 4.2, f * 3.1, 'triangle', .6 + i * .4, .05, t + e) } }
   target(u) {

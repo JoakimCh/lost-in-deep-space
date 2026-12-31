@@ -4,6 +4,9 @@ import { ITEMS } from './ui.js'
 import { GUNS } from '../ship/guns.js'
 import { M } from '../ship/geo.js'
 import { deadRat } from '../ship/lair.js'
+import { luckOf } from '../lib/chance.js'
+import { stop, after } from '../lib/clock.js'
+const luck = luckOf('bag')
 export const EASY = 14, MAX = 22
 const KG = { fuse: .3, filter: 1.2, gasket: .4, coil: 1.1, crisp: .25, choc: .1, seds: .05, vits: .1, pills: .1, clothes: .8, booze: .9, can: .4, bottle: .8, meds: .9, battery: .3, drum: 1.1, r_colt: .021, r_beretta: .012, r_mac: .012, r_mp7: .007, fish: .9, grilled: .8, rat: .3, cooked: .25, algae: .3, tomato: .12, strawberry: .05, bean: .1, radish: .08, soup: .5 }
 const GUN = { colt: 1.1, beretta: .95, mac: 2.8, mp7: 2, crowbar: 1.8 }, NO = { rust: 0, grow: 0 }, S2 = { ...NO, ex: 2 }
@@ -39,13 +42,13 @@ export class Pack {
     const s = this.g.save; if (!s.lay?.length) return; s.lay = s.lay.filter(q => q.r !== d.id || q.t !== 'rat' || s.hours - q.h < 3); for (const q of s.lay) if (q.r === d.id && !d.items.some(o => o.lay === q)) this.put(d, q); this.g.placeItems(d)
   }
   lay(t, n, w, d, more) { // something comes to lie at w
-    const s = this.g.save, L = this.L, rec = { i: s.laid = (s.laid || 0) + 1, t, n, w: w.map(v => +v.toFixed(3)), y: Math.random() * 6.28, r: d.id, h: s.hours, ...more }; L.push(rec); if (L.length > 80) { const i = L.findIndex(q => !GUNS[q.t]), old = L.splice(Math.max(0, i), 1)[0]; for (const it of this.g.items.keys()) if (it.lay === old) this.g.dropMesh(it) }
+    const s = this.g.save, L = this.L, rec = { i: s.laid = (s.laid || 0) + 1, t, n, w: w.map(v => +v.toFixed(3)), y: luck.f() * 6.28, r: d.id, h: s.hours, ...more }; L.push(rec); if (L.length > 80) { const i = L.findIndex(q => !GUNS[q.t]), old = L.splice(Math.max(0, i), 1)[0]; for (const it of this.g.items.keys()) if (it.lay === old) this.g.dropMesh(it) }
     this.put(d, rec); this.g.placeItems(d, [d.items.at(-1)]); return rec
   }
   gone(it) { const s = this.g.save; if (it.lay) { s.lay = this.L.filter(q => q !== it.lay); const L = it.room.items, i = L.indexOf(it); if (i >= 0) L.splice(i, 1) } else s.taken[it.key] = 1; this.g.dropMesh(it) }
   spot() { // a free bit of floor, or table, in front of him. null: there is only water
     const g = this.g, P = g.pl.p, w = g.w, d = w.rooms.get(w.cur?.id); if (!d || g.pl.onLadder || g.pl.swim) return null; let best = null
-    for (let i = 0; i < 9 && !best; i++) { const a = g.pl.yaw + (Math.random() - .5) * (.5 + i * .5), v = [-Math.sin(a), 0, -Math.cos(a)], [far] = w.ray([P[0], P[1] + .5, P[2]], v, 1.1), l = Math.min(.45 + Math.random() * .4, far - .2); if (l < .15) continue; const q = [P[0] + v[0] * l, P[1] + 1.15, P[2] + v[2] * l], [t] = w.ray(q, [0, -1, 0], 2); if (t < 1.9 && t > .1) best = [q[0], q[1] - t + .004, q[2]] }
+    for (let i = 0; i < 9 && !best; i++) { const a = g.pl.yaw + (luck.f() - .5) * (.5 + i * .5), v = [-Math.sin(a), 0, -Math.cos(a)], [far] = w.ray([P[0], P[1] + .5, P[2]], v, 1.1), l = Math.min(.45 + luck.f() * .4, far - .2); if (l < .15) continue; const q = [P[0] + v[0] * l, P[1] + 1.15, P[2] + v[2] * l], [t] = w.ray(q, [0, -1, 0], 2); if (t < 1.9 && t > .1) best = [q[0], q[1] - t + .004, q[2]] }
     best ||= [P[0], P[1] + .004, P[2]]; const y = w.surfAt(best); return y !== undefined && y > best[1] + .02 ? null : [best, d]
   }
   drop(k) { // from the bag. false: not here
@@ -64,9 +67,9 @@ export class Pack {
     if (it.t === 'tracker') { if (s.tracker) { g.give('battery'); return say('You already have one. You keep the cell.') } s.tracker = { c: L.m, on: 1 }; return say('The motion tracker.', 3) } s.inv[it.t] = (s.inv[it.t] || 0) + L.n; this.told(); g.arms.hud(); return say(it.t === 'rat' ? 'Still warm. It weighs next to nothing.' : `${ITEMS[it.t]?.[0] || 'It'}${L.n > 1 ? `, ${L.n}` : ''}.`, 3)
   }
   spill(k, n) { // it was handed to him, and there is no room for it: it goes on the floor. false: nowhere to put it
-    const at = this.spot(); if (!at) return false; this.lay(k, n, at[0], at[1]); clearTimeout(this.st); this.st = setTimeout(() => this.g.ui.say('Your bag is full. You put it down at your feet.', 5), 2600); return true
+    const at = this.spot(); if (!at) return false; this.lay(k, n, at[0], at[1]); stop(this.st); this.st = after(() => this.g.ui.say('Your bag is full. You put it down at your feet.', 5), 2600); return true
   }
-  told() { clearTimeout(this.ht); this.ht = setTimeout(() => this.strap(), 3200) }
+  told() { stop(this.ht); this.ht = after(() => this.strap(), 3200) }
   strap() { const s = this.g.save, v = this.kg; if (v > EASY && !s.felt.heavy) { s.felt.heavy = 1; this.g.ui.say(`The strap cuts into your shoulder. ${Math.round(v)} kilos, and you walk slower for it.\nYou can put things down from your bag.`, 8) } }
   // ---- what it looks like on the floor, for things nothing else had a shape for. true: drawn
   shape(t, g) {

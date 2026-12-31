@@ -10,7 +10,10 @@ import { burn } from './sketch.js'
 import { touch } from './crawl.js'
 import { closing } from './record.js'
 import { Outside } from './outside.js'
-const key = () => saveKey() + '.lives', pick = L => L[Math.random() * L.length | 0]
+import { luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('death')
+const key = () => saveKey() + '.lives', pick = L => luck.pick(L)
 export const lives = () => { try { return { n: 0, best: 0, ...JSON.parse(localStorage.getItem(key())) } } catch { return { n: 0, best: 0 } } }
 export const keepLives = L => { try { localStorage.setItem(key(), JSON.stringify(L)) } catch {} }
 export const nextStart = () => { const { last } = lives(), L = starts().map((_, i) => i).filter(i => i !== last); return last === undefined ? 0 : pick(L) } // the very first life begins where it always has
@@ -67,7 +70,7 @@ export class Death {
   }
   film(dt) { // after the player's own camera has been set
     const o = this.on, g = this.g, cam = g.R.camera, O = g.R.O; o.t += dt
-    if (o.why === 'airlock' && !this.out) { this.out = new Outside(g, g.lock); g.fade = 1; g.fadeTo = 0; setTimeout(() => this.show(), 5000) }
+    if (o.why === 'airlock' && !this.out) { this.out = new Outside(g, g.lock); g.fade = 1; g.fadeTo = 0; after(() => this.show(), 5000) }
     if (o.t < 2 && !this.out) { const k = Math.min(1, o.t / .9) ** 2; cam.position.y -= (g.pl.h - .25) * k; cam.rotation.z += k * 1.1; cam.updateMatrixWorld(); return }
     if (this.out) return this.out.film(dt)
     if (!this.m) { this.settle(); g.fadeTo = 0; this.show() }

@@ -11,6 +11,8 @@ import { burn } from './game/sketch.js'
 import { loadConfig, planning, planTime, devPanel, findRoom } from './game/dev.js'
 import { allRooms } from './ship/sections.js'
 import { HOME } from './ship/core.js'
+import { seedPlay } from './lib/chance.js'
+import { restart } from './lib/clock.js'
 
 const cfg = loadConfig()
 const Q = new URLSearchParams(location.search), store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } }
@@ -54,7 +56,7 @@ async function boot() {
     const waited = performance.now(); await planning; if (planning) console.log(`ship planned in ${Math.round(planTime.ms)} ms, waited ${Math.round(performance.now() - waited)} ms for it`)
     game = window.erebos = new Game(R, ui, audio, test) /* a test page neither reads nor writes a save: every run starts from the same */; input = new Input(ui, canvas, game.pl); game.input = input; input.armed = () => game.save.gun; game.arms.hud(); input.ev = { use: () => game.use(), jump: () => { if (!game.paused && !game.sit) game.pl.jump() }, gun: () => game.arms.cycle(), reload: () => game.arms.reload(), aim: () => game.arms.aim(), raise: v => game.arms.raise(v), track: () => game.tracker.toggle(), fire: v => { game.arms.held = v }, lamp: () => game.toggleLamp(), bag: () => game.bag(), map: () => game.openMap(), full: () => fullscreen.ok && fullscreen.toggle(), esc: () => { ui.crtClose?.(); ui.close() } }; input.sens = +(store.get('erebos.sens') ?? 1)
     addEventListener('resize', () => R.resize()); addEventListener('visibilitychange', () => { if (document.hidden && input.enabled) game.store(); audio.away(document.hidden); last = performance.now() }); R.env.fade = 1
-    const frameTest = dt => game.update(dt); if (test) { await Promise.all([...R.wait]); game.later.length = 0 /* or it gets into the measurements */; window.G = { R, Tour, get w() { return game.w }, get pl() { return game.pl }, game, input, ui, frame: frameTest, find: findRoom, all: allRooms }; if (models) (await import('./models.js')).start(window.G, gfx); return }
+    const frameTest = dt => game.update(dt); if (test) { await Promise.all([...R.wait]); game.later.length = 0 /* or it gets into the measurements */; window.G = { R, Tour, get w() { return game.w }, get pl() { return game.pl }, game, input, ui, frame: frameTest, again: n => { restart(); seedPlay(n) }, find: findRoom, all: allRooms }; if (models) (await import('./models.js')).start(window.G, gfx); return }
     ui.progress('Waking the ship', .75); for (let i = 0; i < 400; i++) { game.w.update(game.pl.p, .016, R.camera); game.later.shift()?.(); await new Promise(r => setTimeout(r, 12)); if (game.w.rooms.has(game.w.cur?.id) && game.w.rooms.size >= 3) break; ui.progress('Waking the ship', .75 + Math.min(.2, i / 400)) }
     // Everything the first picture needs is made behind the loading screen, side by side (R.together). One after the other took the old tablet ten seconds, at every start: the browser has too little
     // room to keep our shaders there (docs/SLOW-DEVICES.md, build 334)

@@ -6,6 +6,8 @@ import { start } from './insects.js'
 import { folds } from './ui.js'
 import { lives, keepLives, END, hours } from './death.js'
 import { bobbleBody, bobbleHead, bobbleName, bobbleKinds, portrait, MOODS, NECK } from '../ship/bobble.js'
+import { luckOf } from '../lib/chance.js'
+const luck = luckOf('record')
 const HEADS = bobbleKinds * MOODS.length
 const len = o => o ? Object.keys(o).length : 0
 export const counts = s => ({ ...s.tally, time: s.played || 0, rooms: s.seen || 0, km: (s.dist || 0) / 1000, notes: s.notes?.length || 0, walkers: Object.values(s.walk || {}).filter(v => v === 0).length, weavers: Object.keys(s.taken || {}).filter(k => k.endsWith(':w')).length, chalk: s.chalk?.length || 0, broken: Object.values(s.broken || {}).reduce((a, l) => a + (l?.length || 0), 0), plans: len(s.plans), post: s.post?.out?.length || 0, cat: s.cat?.n || 0, aims: Object.values(s.done || {}).reduce((a, b) => a + b, 0) })
@@ -39,7 +41,7 @@ export class Record {
   }
   gone(it) { this.on.delete(it) }
   look(dt) { // they nod when somebody walks past
-    const g = this.g, P = g.pl.p; for (const [it, o] of this.on) { const d = Math.hypot(P[0] - it.w[0], P[1] - it.w[1], P[2] - it.w[2]); if (d > 7) continue; if (g.pl.stepped || g.shake > .3) { const k = Math.max(0, 1 - d / 5) * (g.pl.crouch ? .3 : 1) * 1.5; o.v[0] += k * (.7 + Math.random() * .6); o.v[1] += k * (Math.random() - .5) } const h = Math.min(.04, dt); for (const i of [0, 1]) { o.v[i] += (-o.a[i] * 210 - o.v[i] * 1.5) * h; o.a[i] += o.v[i] * h } o.head.rotation.set(o.a[0], 0, o.a[1]) }
+    const g = this.g, P = g.pl.p; for (const [it, o] of this.on) { const d = Math.hypot(P[0] - it.w[0], P[1] - it.w[1], P[2] - it.w[2]); if (d > 7) continue; if (g.pl.stepped || g.shake > .3) { const k = Math.max(0, 1 - d / 5) * (g.pl.crouch ? .3 : 1) * 1.5; o.v[0] += k * (.7 + luck.f() * .6); o.v[1] += k * (luck.f() - .5) } const h = Math.min(.04, dt); for (const i of [0, 1]) { o.v[i] += (-o.a[i] * 210 - o.v[i] * 1.5) * h; o.a[i] += o.v[i] * h } o.head.rotation.set(o.a[0], 0, o.a[1]) }
   }
   target(it) { return { label: 'Take the bobblehead', sub: bobbleName(this.on.get(it)?.n || 0) } }
   take(it) { const o = this.on.get(it); if (!o) return; const L = lives(), H = { ...L.heads, [o.n]: it.room.id }, n = len(H); keepLives({ ...L, heads: H }); this.L = lives(); this.gone(it); this.g.ui.say(`${bobbleName(o.n)}. ${n === 1 ? 'Somebody made these, a whole crew of them. This one agrees with everything.' : ['It nods.', 'It nods, slowly, as if it had known all along.', 'It shakes its head, then thinks better of it.', 'Its head will not stay still. Whose does.'][o.n % 4]}\n${n} of ${HEADS} found.`, 7) }

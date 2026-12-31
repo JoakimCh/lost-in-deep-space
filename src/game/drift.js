@@ -2,7 +2,9 @@
 import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
-import { Dice, diceFor } from '../lib/chance.js'
+import { Dice, diceFor, luckOf } from '../lib/chance.js'
+import { clock } from '../lib/clock.js'
+const luck = luckOf('drift')
 const O = { rust: 0, grow: 0 }
 const MAKE = {
   ball: g => g.set(M.FABRIC, [.85, .3, .15], O).blob(0, 0, 0, .13, .13, .13, 16, 0).set(M.FABRIC, [1.1, 1, .8], O).cyl([0, -.012, 0], [0, .012, 0], .132, .132, 20, false),
@@ -22,9 +24,9 @@ export class Drift {
     if (id !== this.id && (id || !this.w.rooms.has(this.id) || !this.w.visible.has(this.id))) { for (const a of this.list) this.R.scene.remove(a.m); this.list = []; this.id = id; if (id) { const d = this.w.rooms.get(id), r = diceFor('drifting', room.seed); for (const [i, t] of KINDS.entries()) { const m = new Mesh(this.geo(t), this.R.mat); m.rotation.set(r.r(0, 6), r.r(0, 6), r.r(0, 6)); this.R.scene.add(m); this.list.push({ t, m, r: t === 'water' ? .09 : .15, p: [d.org[0] + r.r(1, d.size[0] - 1), d.org[1] + r.r(.6, d.size[1] - .8), d.org[2] + r.r(1, d.size[2] - 1)], v: [r.r(-.09, .09), r.r(-.05, .05), r.r(-.09, .09)], w: [r.r(-.35, .35), r.r(-.35, .35), r.r(-.3, .3)], s: t === 'water' ? r.r(.45, 1.4) : 1 }) } } }
     const d = this.id && this.w.rooms.get(this.id); if (!d) return
     for (const a of this.list) {
-      const q = [a.p[0] - P[0], a.p[1] - Math.min(P[1] + h, Math.max(P[1], a.p[1])), a.p[2] - P[2]], l = Math.hypot(...q); if (l < .42 && l > .001) for (let i = 0; i < 3; i++) { a.v[i] += q[i] / l * dt * 5; a.w[i] += (Math.random() - .5) * dt * 6 }
+      const q = [a.p[0] - P[0], a.p[1] - Math.min(P[1] + h, Math.max(P[1], a.p[1])), a.p[2] - P[2]], l = Math.hypot(...q); if (l < .42 && l > .001) for (let i = 0; i < 3; i++) { a.v[i] += q[i] / l * dt * 5; a.w[i] += (luck.f() - .5) * dt * 6 }
       const sp = Math.hypot(...a.v), k = Math.exp(-dt * (sp > .14 ? .5 : 0)); for (let i = 0; i < 3; i++) { a.v[i] *= k; a.p[i] += a.v[i] * dt; const lo = d.org[i] + .28 + a.r, hi = d.org[i] + d.size[i] - .28 - a.r; if (a.p[i] < lo && a.v[i] < 0 || a.p[i] > hi && a.v[i] > 0) { a.v[i] *= -.8; a.p[i] = Math.min(hi, Math.max(lo, a.p[i])) } }
-      a.m.position.set(a.p[0] - O[0], a.p[1] - O[1], a.p[2] - O[2]); a.m.rotation.x += a.w[0] * dt; a.m.rotation.y += a.w[1] * dt; a.m.rotation.z += a.w[2] * dt; const wob = a.t === 'water' ? Math.sin(performance.now() * .002 + a.s * 9) * .07 : 0; a.m.scale.set(a.s * (1 + wob), a.s * (1 - wob), a.s * (1 + wob * .5))
+      a.m.position.set(a.p[0] - O[0], a.p[1] - O[1], a.p[2] - O[2]); a.m.rotation.x += a.w[0] * dt; a.m.rotation.y += a.w[1] * dt; a.m.rotation.z += a.w[2] * dt; const wob = a.t === 'water' ? Math.sin(clock.now * 2 + a.s * 9) * .07 : 0; a.m.scale.set(a.s * (1 + wob), a.s * (1 - wob), a.s * (1 + wob * .5))
     }
   }
 }

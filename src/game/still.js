@@ -2,8 +2,10 @@
 import { M } from '../ship/geo.js'
 import { GLASS } from '../ship/still.js'
 import { Bits } from './drips.js'
-import { chanceOf } from '../lib/chance.js'
-const FILL = 6, BOIL = 20, DONE = 40, FULL = .82, C = { rust: 0, grow: 0, ex: 2 }, G = { rust: 0, grow: 0 }, cl = v => Math.max(0, Math.min(1, v)), pick = a => a[Math.random() * a.length | 0]
+import { chanceOf, luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('still')
+const FILL = 6, BOIL = 20, DONE = 40, FULL = .82, C = { rust: 0, grow: 0, ex: 2 }, G = { rust: 0, grow: 0 }, cl = v => Math.max(0, Math.min(1, v)), pick = a => luck.pick(a)
 const cyl = (m, t, o) => g => g.set(m, t, o).lathe(0, 0, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 26), ball = (m, t, o) => g => g.set(m, t, o).blob(0, 0, 0, 1, 1, 1, 8, 0)
 export class Still {
   constructor(game) {
@@ -29,7 +31,7 @@ export class Still {
     const g = this.g, s = g.save; if (this.pour) return; this.pour = { u, v: st.v, own: st.own, t: 0 }; g.audio.noise(u.w, .1, 1.6, 900, 1.2, 'bandpass', .3, .1, 1700)
   }
   drunk({ u, v, own }) {
-    const g = this.g, s = g.save; s.still[this.key(u)] = [s.hours, 0, 1]; s.water = Math.min(100, s.water + 2 + v * 34); g.tally('drunk'); for (let i = 0; i < 3; i++) setTimeout(() => g.audio.noise(null, .1, .12, 420 - i * 30, 1.4, 'lowpass', .05, .02), i * 260)
+    const g = this.g, s = g.save; s.still[this.key(u)] = [s.hours, 0, 1]; s.water = Math.min(100, s.water + 2 + v * 34); g.tally('drunk'); for (let i = 0; i < 3; i++) after(() => g.audio.noise(null, .1, .12, 420 - i * 30, 1.4, 'lowpass', .05, .02), i * 260)
     if (!own) return g.ui.say('It is cold and clean. You wonder whose it was, and then you stop wondering.', 7); const n = g.tally('recycled'); g.ui.say(n === 1 ? 'It tastes of nothing at all. It is the cleanest water you have had on this ship.\nYou will tell nobody.' : pick(['A good year.', 'Round and round it goes.', 'You raise the cup to the machine. It has seen you at your worst.', 'You and the ship have this in common now: nothing is thrown away.']), 8); g.store()
   }
   update(dt) {
@@ -44,7 +46,7 @@ export class Still {
       const froth = (i, n, sp) => { const [, R, h] = GLASS[i]; for (let j = 0; j < n; j++) { const s1 = Math.sin(j * 12.9) * .5 + .5, q = (T * sp * (.6 + s1 * .7) + j * .37) % 1, w = j * 2.4 + Math.sin(T * 3 + j) * .15, r = R - .0015, s = .0018 + .0028 * s1 * (.5 + q); H.air.list.push([at[i][0] + Math.sin(w) * r, at[i][1] + q * lev[i] * h, at[i][2] + Math.cos(w) * r, s, s]) } }
       if (t > FILL && t < BOIL) { H.heat.list.push([at[0][0], at[0][1] - .034, at[0][2], GLASS[0][1] + .0175, .006]); if (a > .03) froth(0, 26, 1.5); fall(1, H.drop, 3, .004) } if (t > FILL + 4 && b > .03) froth(1, 14, .8); if (t > BOIL && t < DONE) fall(2, H.wet, 3, .004)
       if (pour > 0 && pour < 1) { const p = W(u.tap); H.clean.list.push([p[0], p[1] - .185, p[2], .004, .185]) }
-      if (far < 9 && t < DONE + .5 && (this.blip -= dt) < 0) { this.blip = t < BOIL ? .09 + Math.random() * .16 : .5 + Math.random() * .3; if (t > FILL && t < BOIL) A.tone(u.w, .02 + Math.random() * .025, .06, 240 + Math.random() * 260, 520 + Math.random() * 300, 'sine', .3, .004); else if (t > BOIL && t < DONE) A.tone(u.w, .035, .06, 900 + Math.random() * 200, 1700, 'sine', .4, .002); else if (t >= DONE) A.noise(u.w, .14, .05, 1700, 2, 'bandpass', .3, .002) }
+      if (far < 9 && t < DONE + .5 && (this.blip -= dt) < 0) { this.blip = t < BOIL ? .09 + luck.f() * .16 : .5 + luck.f() * .3; if (t > FILL && t < BOIL) A.tone(u.w, .02 + luck.f() * .025, .06, 240 + luck.f() * 260, 520 + luck.f() * 300, 'sine', .3, .004); else if (t > BOIL && t < DONE) A.tone(u.w, .035, .06, 900 + luck.f() * 200, 1700, 'sine', .4, .002); else if (t >= DONE) A.noise(u.w, .14, .05, 1700, 2, 'bandpass', .3, .002) }
     }
     for (const k in H) if (H[k].list.length || H[k].g.instanceCount) H[k].sync(O)
   }

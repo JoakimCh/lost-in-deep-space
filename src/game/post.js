@@ -7,7 +7,9 @@ import { Geo } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { sectionName, address, where, floodAt } from '../ship/plan.js'
 import { cap } from './dev.js'
-import { Dice } from '../lib/chance.js'
+import { Dice, luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('post')
 const WAIT = 5, DEAD = 14 // ship hours before an answer, and between lost letters
 const SLIPS = {
   any: ['Is anybody there?', 'Three words, and you read them over twice.'], here: [null, 'It feels strange to have an address.'], thanks: ['Thank you.', 'You do not know who for. It seemed due.'], where: ['Where did everybody go?', 'You fold it before you can think better of it.'], good: ['Good morning.', 'It may well be, somewhere along the pipe.']
@@ -37,7 +39,7 @@ export class Post {
   due(at) { const p = this.g.save.post, h = this.g.save.hours, own = p.out.findIndex(o => o[2] && o[2] === at && h - o[1] > .02); if (own >= 0) return own; const i = p.out.findIndex(o => h - o[1] > WAIT); return i >= 0 ? i : p.dead < LOST.length && h - p.last > DEAD ? -2 : -1 }
   update(dt) { // something arrives only while he is close enough to hear it
     const g = this.g, P = g.pl.p, A = g.audio; if (this.here) { const w = this.here.w, O = g.R.O; this.m.position.set(w[0] - O[0], w[1] - O[1], w[2] - O[2]); if (!g.w.rooms.has(this.here.id)) { this.here = null; this.m.visible = false } }
-    if (this.in) { const q = this.in; q.t += dt; if (q.t > q.k * .22 && q.t < 2.5) { q.k++; const a = 1 - q.t / 2.6; A.noise([q.w[0] + a * 7, q.w[1] + 1.6, q.w[2] + a * 5], .1 + .2 * (1 - a), .09, 1500 + Math.random() * 900, 2.2, 'bandpass', .6, .004); A.tone([q.w[0] + a * 7, q.w[1] + 1.6, q.w[2]], .06, .2, 300 + 160 * (1 - a), 340 + 160 * (1 - a), 'triangle', .6, .05) } if (q.t > 2.7) { this.in = null; this.here = q; this.m.rotation.set(0, q.f, 1.35); this.m.visible = true; A.clunk(q.w); A.noise(q.w, .3, .5, 3300, .8, 'bandpass', .5, .02, 900); g.ui.say('Something drops into the tray.', 4) } return }
+    if (this.in) { const q = this.in; q.t += dt; if (q.t > q.k * .22 && q.t < 2.5) { q.k++; const a = 1 - q.t / 2.6; A.noise([q.w[0] + a * 7, q.w[1] + 1.6, q.w[2] + a * 5], .1 + .2 * (1 - a), .09, 1500 + luck.f() * 900, 2.2, 'bandpass', .6, .004); A.tone([q.w[0] + a * 7, q.w[1] + 1.6, q.w[2]], .06, .2, 300 + 160 * (1 - a), 340 + 160 * (1 - a), 'triangle', .6, .05) } if (q.t > 2.7) { this.in = null; this.here = q; this.m.rotation.set(0, q.f, 1.35); this.m.visible = true; A.clunk(q.w); A.noise(q.w, .3, .5, 3300, .8, 'bandpass', .5, .02, 900); g.ui.say('Something drops into the tray.', 4) } return }
     if (this.here || (this.near -= dt) > 0) return; this.near = 1; let b = null; for (const r of g.w.collidersNear(P)) for (const u of r.uses) if (u.t === 'post' && Math.hypot(u.w[0] - P[0], u.w[1] - P[1] - 1, u.w[2] - P[2]) < 7) b = u
     if (!b || this.due(addrOf(b)) === -1) { this.stood = 0; return } if ((this.stood = (this.stood || 0) + 1) < 4) return; this.stood = 0; this.in = { id: b.room.id, w: [b.w[0], b.w[1] - .47, b.w[2]], f: b.face ?? 0, t: 0, k: 0, u: b }
   }
@@ -58,6 +60,6 @@ export class Post {
     for (const k of [...'1234567890', ...LETTERS, '<']) { const b = el('button', 'btn', k === '<' ? 'Clear' : k); b.dataset.k = k; b.onclick = () => press(k); keys.append(b) } g.freeze(); for (const [k, [t]] of Object.entries(SLIPS)) { const b = el('button', 'btn', t || at); b.onclick = () => { pick = k; g.ui.close() }; slips.append(b) }
     const typed = e => { if (!box.isConnected) return removeEventListener('keydown', typed, true); const k = e.key === 'Backspace' ? '<' : e.key.toUpperCase(); if (k === '<' || /^[0-9A-Z]$/.test(k)) { e.preventDefault(); e.stopPropagation(); press(k) } }; addEventListener('keydown', typed, true)
     box.append(scr, keys, el('h3', '', 'What the slip says'), slips); show()
-    g.ui.panel('Pneumatic post', box, () => { g.resume(); if (!pick) return; const A = g.audio, w = u.w, up = [w[0], w[1] + 1.5, w[2]]; p.out.push([pick, s.hours, full()]); p.sent[pick] = (p.sent[pick] || 0) + 1; A.clunk(w); setTimeout(() => { A.noise(w, .4, .7, 900, .8, 'bandpass', .6, .02, 4200); for (let i = 0; i < 14; i++) setTimeout(() => A.noise([up[0] + i * .9, up[1] + i * .3, up[2]], .26 * (1 - i / 15), .08, 1500 + Math.random() * 900, 2.2, 'bandpass', .7, .004), 250 + i * (120 + i * 5)) }, 380); g.ui.say(p.n || p.out.length > 1 ? SLIPS[pick][1] : 'It takes the capsule out of your fingers. You listen to it rattle away through the walls, for longer than you would have thought.', 8); g.store() })
+    g.ui.panel('Pneumatic post', box, () => { g.resume(); if (!pick) return; const A = g.audio, w = u.w, up = [w[0], w[1] + 1.5, w[2]]; p.out.push([pick, s.hours, full()]); p.sent[pick] = (p.sent[pick] || 0) + 1; A.clunk(w); after(() => { A.noise(w, .4, .7, 900, .8, 'bandpass', .6, .02, 4200); for (let i = 0; i < 14; i++) after(() => A.noise([up[0] + i * .9, up[1] + i * .3, up[2]], .26 * (1 - i / 15), .08, 1500 + luck.f() * 900, 2.2, 'bandpass', .7, .004), 250 + i * (120 + i * 5)) }, 380); g.ui.say(p.n || p.out.length > 1 ? SLIPS[pick][1] : 'It takes the capsule out of your fingers. You listen to it rattle away through the walls, for longer than you would have thought.', 8); g.store() })
   }
 }

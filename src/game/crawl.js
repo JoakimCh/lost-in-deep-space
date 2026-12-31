@@ -2,6 +2,8 @@
 // They feel their way over the triangles that are really drawn. A step is planned a few centimetres at a time, and only so many steps are planned
 // per picture (BUDGET), however many of them there are; in between they simply glide from one foothold to the next.
 import { M } from '../ship/geo.js'
+import { luckOf } from '../lib/chance.js'
+const luck = luckOf('beetles')
 const TAU = Math.PI * 2, LIFT = .012, BUDGET = [3, 5, 10, 14], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
 const unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], along = (h, n) => unit(add(h, n, -dot(h, n)))
 const SOFT = new Set([M.LEAF, M.WATER, M.GLOW, M.FUR]) // nothing to hold on to
@@ -49,9 +51,9 @@ export class Crawlers {
   constructor(bugs) { this.b = bugs; this.left = 0; this.turn = 0; this.max = BUDGET[bugs.R.t.life] }
   // Somewhere on any surface of the room, but never where he would see it appear.
   put(h, d, more) {
-    const S = d.size, o = [.4 + Math.random() * (S[0] - .8), .3 + Math.random() * (Math.min(S[1], 3.2) - .5), .4 + Math.random() * (S[2] - .8)], z = Math.random() * 2 - 1, a = Math.random() * TAU, q = Math.sqrt(1 - z * z), r = [q * Math.cos(a), z, q * Math.sin(a)], t = touch(d, o, r, 5); if (!t || !this.inside(d, add(o, r, t[0]))) return
+    const S = d.size, o = [.4 + luck.f() * (S[0] - .8), .3 + luck.f() * (Math.min(S[1], 3.2) - .5), .4 + luck.f() * (S[2] - .8)], z = luck.f() * 2 - 1, a = luck.f() * TAU, q = Math.sqrt(1 - z * z), r = [q * Math.cos(a), z, q * Math.sin(a)], t = touch(d, o, r, 5); if (!t || !this.inside(d, add(o, r, t[0]))) return
     const p = add(o, r, t[0]), w = p.map((v, i) => v + d.org[i]), P = this.b.pl.p, dist = Math.hypot(w[0] - P[0], w[1] - P[1] - 1.2, w[2] - P[2]); if (dist < 2 || dist < 9 && this.seen(w, dist, d)) return
-    const n = t[1]; if (d.wet && p[1] < this.b.w.level(d) + .02) return; const c = add(w, n, .12); if (this.b.w.solid(c, .01, c[1] - .01, c[1] + .01, this.b.buf, d.room).length) return; const g = along([Math.random() - .5, Math.random() - .5, Math.random() - .5], n); this.b.add(h, d, w, { p0: p, n, h: g, a: null, k: 1, n0: Math.random(), v: 0, s: 1 + Math.random() * .5, st: 'sit', t: Math.random() * 6, ...more })
+    const n = t[1]; if (d.wet && p[1] < this.b.w.level(d) + .02) return; const c = add(w, n, .12); if (this.b.w.solid(c, .01, c[1] - .01, c[1] + .01, this.b.buf, d.room).length) return; const g = along([luck.f() - .5, luck.f() - .5, luck.f() - .5], n); this.b.add(h, d, w, { p0: p, n, h: g, a: null, k: 1, n0: luck.f(), v: 0, s: 1 + luck.f() * .5, st: 'sit', t: luck.f() * 6, luck: luck.split(), ...more })
   }
   seen(w, dist) { const e = this.b.pl, f = e.dir(), o = [e.p[0], e.p[1] + e.h, e.p[2]], v = [w[0] - o[0], w[1] - o[1], w[2] - o[2]], l = Math.hypot(...v); return this.b.w.ray(o, v.map(x => x / l), l)[0] > l - .1 && ((w[0] - e.p[0]) * f[0] + (w[1] - e.p[1] - e.h) * f[1] + (w[2] - e.p[2]) * f[2]) / dist > .35 }
   begin() { this.left = this.max; this.beat = (this.beat || 0) + 1 } // one purse of footholds for all of them, every picture
@@ -68,14 +70,14 @@ export class Crawlers {
     if (a.st === 'slip') { a.s -= dt * 7; a.v = .5; a.ph += dt * 60; return a.s > .1 } // flat as a coin, in under the edge of the wall
     if (a.st === 'fall' && a.dead) return this.tumble(a, dt, D)
     if (a.st === 'fall') { a.vy += dt * 9.8; a.p0 = [a.p0[0], a.p0[1] - a.vy * dt, a.p0[2]]; a.h = along(add(a.h, cross(a.n, a.h), dt * 9), a.n); if (a.p0[1] <= a.y) { a.p0[1] = a.y; a.n = a.m; a.h = along(a.h, a.m); a.st = 'run'; a.t = 1.5; if (D < 6) this.b.audio.patter(a.p) } return this.show(a) }
-    if (a.st !== 'run' && (a.fear || D < Math.max(K.shy, noise * 1.5) || beam && D < 7 && Math.random() < dt * 5 && beam(a.p))) { a.fear = 0; if (K.dash && D < 5) this.b.audio.patter(a.p); a.st = 'run'; a.t = K.dash ? .5 + Math.random() * .9 : 1.5 + Math.random() * 3; const w = [a.p[0] - P[0], a.p[1] - P[1] - 1, a.p[2] - P[2]], e = along(w, a.n); a.h = along(add(e, cross(a.n, e), Math.random() * 1.4 - .7), a.n); a.a = null } // away from him, never quite straight
-    if (a.st === 'sit') { a.v = 0; if (a.t > 0) return this.show(a); if (a.n[1] < -.8 && Math.random() < K.lose && this.drop(a)) return this.show(a); a.st = 'walk'; a.t = 1 + Math.random() * 6; a.h = along(add(a.h, cross(a.n, a.h), Math.random() * 4 - 2), a.n) }
-    if (a.t < 0) { a.st = 'sit'; a.t = Math.random() * K.rest }
+    if (a.st !== 'run' && (a.fear || D < Math.max(K.shy, noise * 1.5) || beam && D < 7 && a.luck.chance(dt * 5) && beam(a.p))) { a.fear = 0; if (K.dash && D < 5) this.b.audio.patter(a.p); a.st = 'run'; a.t = K.dash ? .5 + a.luck.f() * .9 : 1.5 + a.luck.f() * 3; const w = [a.p[0] - P[0], a.p[1] - P[1] - 1, a.p[2] - P[2]], e = along(w, a.n); a.h = along(add(e, cross(a.n, e), a.luck.f() * 1.4 - .7), a.n); a.a = null } // away from him, never quite straight
+    if (a.st === 'sit') { a.v = 0; if (a.t > 0) return this.show(a); if (a.n[1] < -.8 && a.luck.chance(K.lose) && this.drop(a)) return this.show(a); a.st = 'walk'; a.t = 1 + a.luck.f() * 6; a.h = along(add(a.h, cross(a.n, a.h), a.luck.f() * 4 - 2), a.n) }
+    if (a.t < 0) { a.st = 'sit'; a.t = a.luck.f() * K.rest }
     const run = a.st === 'run', sp = (run ? K.run : K.walk) * (.8 + a.n0 * .4); a.ph += dt * (run ? K.legs : K.legs * .25); a.v = .5
     if (!a.a) { // the next foothold
       if (this.left <= 0) return this.show(a); this.left--; const bend = Math.sin(T * (run ? 5 : 1.7) + a.n0 * 40) * (run ? .22 : .16), w = along(add(a.h, cross(a.n, a.h), bend), a.n), s = step(a.room, a.p0, a.n, w, run ? K.hop * 1.7 : K.hop), S = a.room.size, k = s?.p, wet = a.room.wet ? this.b.w.level(a.room) + .02 : -1
-      if (!s || k[1] < wet || !this.inside(a.room, k) || s.edge && !touch(a.room, add(k, s.n, LIFT), s.n, 30)) { a.fail = (a.fail || 0) + 1; if (a.fail > 7) { a.fail = 0; if (a.n[1] < .8 && this.drop(a)) return true; if (!this.probe(a.room, a)) return false; a.st = 'sit'; a.t = 2 + Math.random() * 5 } a.h = along(add(a.h, cross(a.n, a.h), (Math.random() < .5 ? -1 : 1) * (.6 + Math.random() * 2)), a.n); return this.show(a) }
-      a.fail = 0; if (run && s.up && a.n[1] > .8 && a.p0[1] < .3 && Math.abs(s.n[1]) < .3 && Math.random() < K.slip) { a.st = 'slip'; return true }
+      if (!s || k[1] < wet || !this.inside(a.room, k) || s.edge && !touch(a.room, add(k, s.n, LIFT), s.n, 30)) { a.fail = (a.fail || 0) + 1; if (a.fail > 7) { a.fail = 0; if (a.n[1] < .8 && this.drop(a)) return true; if (!this.probe(a.room, a)) return false; a.st = 'sit'; a.t = 2 + a.luck.f() * 5 } a.h = along(add(a.h, cross(a.n, a.h), (a.luck.chance(.5) ? -1 : 1) * (.6 + a.luck.f() * 2)), a.n); return this.show(a) }
+      a.fail = 0; if (run && s.up && a.n[1] > .8 && a.p0[1] < .3 && Math.abs(s.n[1]) < .3 && a.luck.chance(K.slip)) { a.st = 'slip'; return true }
       a.a = { p: a.p0, n: a.n, h: w }; a.b = s; a.k = 0; a.len = Math.max(.012, Math.hypot(...add(s.p, a.p0, -1)))
     }
     a.k = Math.min(1, a.k + sp * dt / a.len); const A = a.a, B = a.b, k = a.k; a.p0 = add(A.p, add(B.p, A.p, -1), k); const n = unit(add(A.n.map(v => v * (1 - k)), B.n, k)); a.n = n; a.h = along(add(A.h.map(v => v * (1 - k)), B.h, k), n); if (k >= 1) { a.p0 = B.p; a.n = B.n; a.h = B.h; a.a = null }
@@ -86,7 +88,7 @@ export class Crawlers {
   probe(d, a) { return touch(d, add(a.p0, a.n, LIFT), a.n.map(v => -v), .03) }
   open(d, a) { return touch(d, add(a.p0, a.n, LIFT), a.n, 30) }
   // Hit or shot: it lets go, turns over on the way down and lies on its back with its legs folded in
-  kill(a, push) { const t = touch(a.room, add(a.p0, a.n, .03), [0, -1, 0], 30); a.y = t ? a.p0[1] - t[0] + a.n[1] * .03 : 0; a.p0 = add(a.p0, a.n, .03); a.dead = 1; a.vy = -.4; a.u = push || [0, 0, 0]; a.a = null; a.st = 'fall'; a.t = 150; a.r0 = Math.random() * 6 }
+  kill(a, push) { const t = touch(a.room, add(a.p0, a.n, .03), [0, -1, 0], 30); a.y = t ? a.p0[1] - t[0] + a.n[1] * .03 : 0; a.p0 = add(a.p0, a.n, .03); a.dead = 1; a.vy = -.4; a.u = push || [0, 0, 0]; a.a = null; a.st = 'fall'; a.t = 150; a.r0 = a.luck.f() * 6 }
   tumble(a, dt) {
     a.vy += dt * 9.8; const q = [a.p0[0] + a.u[0] * dt, a.p0[1], a.p0[2] + a.u[2] * dt]; if (this.inside(a.room, q) && !(touch(a.room, a.p0, unit([a.u[0], 0, a.u[2] + 1e-6]), .06))) a.p0 = q; const t = touch(a.room, [a.p0[0], a.p0[1] + .02, a.p0[2]], [0, -1, 0], .04 + a.vy * dt); const hit = t && t[1][1] > .4; a.p0 = [a.p0[0], hit ? a.p0[1] + .02 - t[0] : a.p0[1] - a.vy * dt, a.p0[2]]
     const down = hit ? t[1].map(v => -v) : [0, -1, 0]; a.v = -1; a.n = unit(add(a.n, down, hit ? 40 : dt * 14).map((v, i) => v + (i ? 0 : 1e-4))); a.h = along(add(a.h, cross(a.n, a.h), dt * 7), a.n); if (hit) { a.st = 'dead'; a.p0 = add(a.p0, t[1], (a.tall || .012) * a.s); this.b.audio.noise(a.p, .1, .05, 700, 1, 'lowpass', .3, .002) } else if (a.p0[1] < -.5) return false

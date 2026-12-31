@@ -1,3 +1,5 @@
+import { luckOf } from '../lib/chance.js'
+const luck = luckOf('dive')
 // Deep water: breath, what one sees and hears down there, and the sounds of getting in and out. How he moves is Player.swims.
 const HOLD = 32 // seconds from full lungs to empty, swimming calmly
 export class Dive {
@@ -9,7 +11,7 @@ export class Dive {
     if (!g.paused) {
       s.breath = on ? Math.max(0, s.breath - dt * 100 / HOLD * (P.moving > 1.4 ? 1.35 : 1)) : Math.min(100, s.breath + dt * 32)
       if (on && s.breath < 34 && !this.warn) { this.warn = 1; g.ui.say('Your chest wants to breathe. Up.', 4) } if (on && s.breath <= 0 && this.warn < 2) { this.warn = 2; g.ui.say('Air. Now.', 4); this.t = 0 }
-      if (on && (this.bub = (this.bub || 0) - dt) < 0) { this.bub = 1.6 + Math.random() * 2.4; for (let i = 0; i < 3; i++) A.tone(null, .02, .07, 340 + Math.random() * 300, 620 + Math.random() * 500, 'sine', .3, .01, i * .07) }
+      if (on && (this.bub = (this.bub || 0) - dt) < 0) { this.bub = 1.6 + luck.f() * 2.4; for (let i = 0; i < 3; i++) A.tone(null, .02, .07, 340 + luck.f() * 300, 620 + luck.f() * 500, 'sine', .3, .01, i * .07) }
       if (P.swim && !s.felt.swim) { s.felt.swim = 1; g.ui.say(clear ? 'Your feet leave the bottom. So you can swim. Good to know.' : 'The floor is gone. You can swim, it turns out. The cold does not care.', 6) }
     }
     this.k += ((on ? 1 : 0) - this.k) * Math.min(1, dt * 14); const E = g.R.env; E.under = this.k * (clear ? .7 : 1); if (on) E.fog = clear ? .05 : .34

@@ -7,7 +7,9 @@ import { M } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
 import { OPT } from '../ship/core.js'
-import { chanceOf } from '../lib/chance.js'
+import { chanceOf, luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('cats')
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
 // rig: which part (0 trunk, 1 front leg, 2 back leg, 3 tail, 4 head, 5 eye), how far along it, step offset. a: step phase, walking 0-1, pose (0 up, 1 sitting, 2 loaf, 3 curled up), where the head looks.
 const POSE = pose(`fn poseicat(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
@@ -79,7 +81,7 @@ export class Cats {
   get known() { return this.g.save.cat }
   get friend() { return this.known?.n > 2 }
   herd(c) { return this.herds[c] ||= new Herd(this.g.R, 'c', 3, build(c, this.g.R.t.low), POSE) }
-  make(c, p) { return { c, p: [...p], yaw: Math.random() * TAU, ph: Math.random() * 6, v: 0, pose: 0, want: 0, look: 0, rest: 0, t: 0, st: 'idle', path: [], n: -1 } }
+  make(c, p) { return { c, p: [...p], yaw: luck.f() * TAU, ph: luck.f() * 6, v: 0, pose: 0, want: 0, look: 0, rest: 0, t: 0, st: 'idle', path: [], n: -1, luck: luck.split() } }
   leave(t) { this.me = null; this.back = t }
   unseen(p) { const r = this.w.roomAtPos(...p); if (!r || !this.w.visible.has(r.id)) return true; const P = this.g.pl.p, d = this.g.pl.dir(), v = [p[0] - P[0], p[2] - P[2]], l = Math.hypot(...v); return l > 5 && (v[0] * d[0] + v[1] * d[2]) / l < -.1 }
   // ---- where he has walked
@@ -116,19 +118,19 @@ export class Cats {
   }
   settle(a, dt, q, long = 1) { a.v = 0; a.rest += dt; a.want = a.rest < 1.4 ? 0 : a.rest < 15 * long ? 1 : a.rest < 45 * long ? 2 : 3; if (q) { const e = wrap(Math.atan2(q[0] - a.p[0], q[2] - a.p[2]) - a.yaw); a.see = e; if (Math.abs(e) > 1.3 && a.pose < 1.5) this.turn(a, a.yaw + e, dt, 2.5) } else a.see = Math.sin(a.ph * .17) * .7 }
   stray() {
-    if (this.strays.length > 1 || this.g.save.hours < (this.g.save.felt.nocats || 0) || Math.random() > .1 * Math.min(1.5, OPT.creatures)) return; const P = this.g.pl.p, R = [...this.w.rooms.values()].filter(d => Math.abs(d.org[1] - P[1]) < 1 && !d.wet && !d.brood && !d.room.web && !d.room.odd && !NOT.includes(d.room.type) && !this.w.visible.has(d.id) && !this.strays.some(a => a.d === d)), d = R[Math.random() * R.length | 0]; if (!d || Math.random() > { kept: .15, worn: .7, green: .8, foul: .8 }[d.cond]) return
-    const { nx, nz, b } = this.g.robots.grid(d); for (let k = 0; k < 20; k++) { const i = Math.random() * nx * nz | 0; if (b[i]) continue; let c = chanceOf('coat of a cat', d.room.cx / 12 | 0, d.room.cy, d.room.cz / 12 | 0) * COATS.length | 0; if (c === this.known?.c) c = (c + 1) % COATS.length; const a = this.make(c, this.g.robots.mid(d, i)); a.d = d; a.rest = Math.random() * 60; a.want = a.pose = a.rest > 45 ? 3 : a.rest > 15 ? 2 : 1; a.t = 5 + Math.random() * 20; this.strays.push(a); return }
+    if (this.strays.length > 1 || this.g.save.hours < (this.g.save.felt.nocats || 0) || luck.f() > .1 * Math.min(1.5, OPT.creatures)) return; const P = this.g.pl.p, R = [...this.w.rooms.values()].filter(d => Math.abs(d.org[1] - P[1]) < 1 && !d.wet && !d.brood && !d.room.web && !d.room.odd && !NOT.includes(d.room.type) && !this.w.visible.has(d.id) && !this.strays.some(a => a.d === d)), d = luck.pick(R); if (!d || luck.f() > { kept: .15, worn: .7, green: .8, foul: .8 }[d.cond]) return
+    const { nx, nz, b } = this.g.robots.grid(d); for (let k = 0; k < 20; k++) { const i = luck.f() * nx * nz | 0; if (b[i]) continue; let c = chanceOf('coat of a cat', d.room.cx / 12 | 0, d.room.cy, d.room.cz / 12 | 0) * COATS.length | 0; if (c === this.known?.c) c = (c + 1) % COATS.length; const a = this.make(c, this.g.robots.mid(d, i)); a.d = d; a.rest = luck.f() * 60; a.want = a.pose = a.rest > 45 ? 3 : a.rest > 15 ? 2 : 1; a.t = 5 + luck.f() * 20; this.strays.push(a); return }
   }
   idle(a, dt) { // one that does not know him
-    if (a.st === 'bolt') return this.bolt(a, dt); const P = this.g.pl.p, d = flat(a.p, P); a.t -= dt; if (a.st === 'walk') { const sp = d < 2.2 && this.g.pl.moving > 2 ? 2.4 : .75; if (!this.walk(a, sp, dt) || !a.path.length) { a.st = 'idle'; a.path = []; a.t = 8 + Math.random() * 30 } a.see = 0; return }
-    this.settle(a, dt, d < 7 ? P : null, 1); if (d < 7 && a.want > 2) a.want = 2; if (d < 1.9 && this.g.pl.moving > 2) a.t = Math.min(a.t, 0); if (a.t < 0) { a.t = 6; const { nx, nz, b } = this.g.robots.grid(a.d), i = Math.random() * nx * nz | 0; if (!b[i]) { const p = this.nav(a, this.g.robots.mid(a.d, i)); if (p) { a.path = p; a.st = 'walk'; if (d < 12 && Math.random() < .25) this.g.audio.meow(a.p) } } }
+    if (a.st === 'bolt') return this.bolt(a, dt); const P = this.g.pl.p, d = flat(a.p, P); a.t -= dt; if (a.st === 'walk') { const sp = d < 2.2 && this.g.pl.moving > 2 ? 2.4 : .75; if (!this.walk(a, sp, dt) || !a.path.length) { a.st = 'idle'; a.path = []; a.t = 8 + a.luck.f() * 30 } a.see = 0; return }
+    this.settle(a, dt, d < 7 ? P : null, 1); if (d < 7 && a.want > 2) a.want = 2; if (d < 1.9 && this.g.pl.moving > 2) a.t = Math.min(a.t, 0); if (a.t < 0) { a.t = 6; const { nx, nz, b } = this.g.robots.grid(a.d), i = a.luck.f() * nx * nz | 0; if (!b[i]) { const p = this.nav(a, this.g.robots.mid(a.d, i)); if (p) { a.path = p; a.st = 'walk'; if (d < 12 && a.luck.chance(.25)) this.g.audio.meow(a.p) } } }
   }
   mine(a, dt) {
     const g = this.g, s = g.save, P = g.pl.p, d = flat(a.p, P), level = Math.abs(a.p[1] - P[1]) < 1.2, A = g.audio; a.t -= dt; this.chk -= dt
     if (a.st === 'bolt') return this.bolt(a, dt)
-    if (d > 28 || !level && a.away > 20) { if (this.unseen(a.p)) return this.leave(20 + Math.random() * 30) } a.away = level ? 0 : (a.away || 0) + dt
+    if (d > 28 || !level && a.away > 20) { if (this.unseen(a.p)) return this.leave(20 + a.luck.f() * 30) } a.away = level ? 0 : (a.away || 0) + dt
     if (this.chk < 0) { this.chk = .5; const q = this.uneasy(a), loud = (g.uproar || 0) > .5 && d < 14; if (q?.[1] || loud) { if (a.st !== 'flee') { a.st = 'flee'; a.path = []; if (q) A.hiss(a.p) } } else if (q && d < 6) { if (a.st !== 'stare') A.noise(a.p, .03, .5, 900, 1, 'bandpass', .3, .1); a.st = 'stare'; a.at = q[0]; a.t = 1.2 } else if (a.st === 'follow' && a.rest > 1 && this.friend) this.whim(a) }
-    if (a.st === 'flee') { a.see = 0; const back = a.path.length ? null : this.point(a.n - 1); let ok = true; if (a.path.length) ok = this.walk(a, 4.2, dt); else if (back) { ok = this.go(a, back.p, 4.2, dt); if (flat(a.p, back.p) < .15) a.n-- } else ok = false; if (this.unseen(a.p) && d > 6 || !ok && this.unseen(a.p)) return this.leave(45 + Math.random() * 50); if (!ok) { this.settle(a, dt, null); if ((g.uproar || 0) < .1 && !this.uneasy(a)) { a.st = 'follow'; a.n = -1 } } return }
+    if (a.st === 'flee') { a.see = 0; const back = a.path.length ? null : this.point(a.n - 1); let ok = true; if (a.path.length) ok = this.walk(a, 4.2, dt); else if (back) { ok = this.go(a, back.p, 4.2, dt); if (flat(a.p, back.p) < .15) a.n-- } else ok = false; if (this.unseen(a.p) && d > 6 || !ok && this.unseen(a.p)) return this.leave(45 + a.luck.f() * 50); if (!ok) { this.settle(a, dt, null); if ((g.uproar || 0) < .1 && !this.uneasy(a)) { a.st = 'follow'; a.n = -1 } } return }
     if (a.st === 'stare') { if (a.t < 0) a.st = 'follow'; a.v = 0; a.want = 1; a.rest = 5; const e = wrap(Math.atan2(a.at[0] - a.p[0], a.at[2] - a.p[2]) - a.yaw); a.see = e; if (Math.abs(e) > .5) this.turn(a, a.yaw + e, dt, 4); return }
     if (a.st === 'nothing') { a.v = 0; a.want = 1; a.see = -1 + 2 * soft(5, 13, 16 - a.t); if (a.t < 0) { a.st = 'follow'; a.rest = 2 } return }
     if (a.st === 'eat') { a.v = 0; a.want = 0; a.see = 0; if (a.t < 0) { a.st = 'follow'; a.rest = 0; a.n = -1 } return }
@@ -136,30 +138,30 @@ export class Cats {
     if (a.st === 'hunt') { const r = a.rat; if (a.t < 0 || !g.fauna.rats.list.includes(r)) { a.st = 'follow'; a.n = -1; a.path = []; return } a.see = 0; if ((a.re = (a.re || 0) - dt) < 0) { a.re = .35; a.path = this.nav(a, r.p) || [] } if (a.path.length < 2) a.path = [[r.p[0], a.p[1], r.p[2]]]; this.walk(a, 3.4, dt)
       if (flat(a.p, r.p) < .38) { g.fauna.rats.list = g.fauna.rats.list.filter(x => x !== r); A.squeak(r.p); s.cat.h = s.hours; a.st = 'eat'; a.t = 7; a.path = [] } return }
     // going where he goes
-    a.see = 0; const here = this.w.roomAtPos(...a.p)?.id === this.w.cur?.id, shy = !this.friend, stop = (a.v > .1 ? 1.7 : 3) + (shy ? 1.2 : 0); if (shy && (a.stay -= dt) < 0 && this.unseen(a.p)) return this.leave(150 + Math.random() * 150)
+    a.see = 0; const here = this.w.roomAtPos(...a.p)?.id === this.w.cur?.id, shy = !this.friend, stop = (a.v > .1 ? 1.7 : 3) + (shy ? 1.2 : 0); if (shy && (a.stay -= dt) < 0 && this.unseen(a.p)) return this.leave(150 + a.luck.f() * 150)
     if (level && d < stop && (here || d < .9)) { a.path = []; a.stuck = 0; return this.settle(a, dt, P, g.sit ? .5 : 1) }
     if (a.wait > 0) { a.wait -= dt; this.settle(a, dt, a.at); a.see = 0; return }
     let ok = true; const run = d > 6 ? 3.5 : Math.max(1.3, Math.min(3, (g.pl.moving || 0) + .3)); if (a.path.length) ok = this.walk(a, run, dt); else { const q = a.n > 0 && this.point(a.n); if (!q || flat(a.p, q.p) > 1.4) { ok = this.join(a) } else { const m = this.point(a.n + 1); if (!m) return this.settle(a, dt, P); if (m.wet || Math.abs(m.p[1] - a.p[1]) > .7) ok = false; else { ok = this.go(a, m.p, run, dt); if (flat(a.p, m.p) < .13) a.n++ } if (!ok) a.at = m.p } }
-    if (ok) a.stuck = 0; else { a.wait = 1; a.stuck = (a.stuck || 0) + 1; if (a.stuck === 2 || a.stuck === 9) A.meow(a.p); if (a.stuck > 25 && this.unseen(a.p)) this.leave(20 + Math.random() * 20) }
+    if (ok) a.stuck = 0; else { a.wait = 1; a.stuck = (a.stuck || 0) + 1; if (a.stuck === 2 || a.stuck === 9) A.meow(a.p); if (a.stuck > 25 && this.unseen(a.p)) this.leave(20 + a.luck.f() * 20) }
   }
   // Shot at, or struck at. Nothing ever hits it: it is out of the room at once, and stays away for some hours
   spook(a) {
-    const g = this.g, s = g.save, K = s.cat, LEFT = ['Eight', 'Seven', 'Six', 'Five', 'Four', 'Three', 'Two', 'One']; if (a.st === 'bolt') return; g.audio.hiss(a.p); setTimeout(() => g.audio.meow(a.p), 160); a.st = 'bolt'; a.pose = a.want = 0; a.v = 3; a.re = 0; a.path = this.out(a)
-    if (a === this.me) K.off = s.hours + 4 + Math.random() * 3; else s.felt.nocats = s.hours + 2; const n = s.felt.nine = (s.felt.nine || 0) + 1; g.ui.say(LEFT[n - 1] ? `Nothing there but the place where it was. ${LEFT[n - 1]} left.` : 'It should not be possible. You stop counting.', 6)
+    const g = this.g, s = g.save, K = s.cat, LEFT = ['Eight', 'Seven', 'Six', 'Five', 'Four', 'Three', 'Two', 'One']; if (a.st === 'bolt') return; g.audio.hiss(a.p); after(() => g.audio.meow(a.p), 160); a.st = 'bolt'; a.pose = a.want = 0; a.v = 3; a.re = 0; a.path = this.out(a)
+    if (a === this.me) K.off = s.hours + 4 + a.luck.f() * 3; else s.felt.nocats = s.hours + 2; const n = s.felt.nine = (s.felt.nine || 0) + 1; g.ui.say(LEFT[n - 1] ? `Nothing there but the place where it was. ${LEFT[n - 1]} left.` : 'It should not be possible. You stop counting.', 6)
   }
   hidden(p) { const P = this.g.pl.p, e = [P[0], P[1] + this.g.pl.h, P[2]], v = [p[0] - e[0], p[1] + .15 - e[1], p[2] - e[2]], l = Math.hypot(...v); return this.w.ray(e, v.map(x => x / l), l)[0] < l - .3 } // something stands between him and it
   out(a) { // through an open door, away from him; or the far corner
     const w = this.w, r = w.roomAtPos(...a.p), P = this.g.pl.p, d = r && w.rooms.get(r.id); if (!d) return []; let best = [], m = 1e9; for (const o of w.doors.values()) { if (o.lock || o.kind === 'pane' || o.kind === 'vent' || o.kind === 'fan' || o.leaf && o.t < .7 || o.ra?.id !== r.id && o.rb?.id !== r.id || Math.abs(o.p[1] - a.p[1]) > 1) continue
       const i = o.ax === 'x' ? 0 : 2, k = Math.sign(o.p[i] - (d.org[i] + d.size[i] / 2)), q = l => { const v = [o.p[0], a.p[1], o.p[2]]; v[i] += k * l; return v }, c = flat(a.p, o.p) - 1.3 * flat(P, o.p); if (c > m) continue; const p = this.nav(a, q(-.6)); if (p) { m = c; best = [...p, q(.7), q(1.6)] } }
-    if (best.length) return best; const { b } = this.g.robots.grid(d); let far = 0, to = null; for (let i = 0; i < 40; i++) { const j = Math.random() * b.length | 0; if (b[j]) continue; const q = this.g.robots.mid(d, j), l = flat(q, P); if (l + (this.hidden(q) ? 30 : 0) > far) { far = l + (this.hidden(q) ? 30 : 0); to = q } } return to && this.nav(a, to) || []
+    if (best.length) return best; const { b } = this.g.robots.grid(d); let far = 0, to = null; for (let i = 0; i < 40; i++) { const j = a.luck.f() * b.length | 0; if (b[j]) continue; const q = this.g.robots.mid(d, j), l = flat(q, P); if (l + (this.hidden(q) ? 30 : 0) > far) { far = l + (this.hidden(q) ? 30 : 0); to = q } } return to && this.nav(a, to) || []
   }
   bolt(a, dt) {
     a.see = 0; a.gone = this.hidden(a.p) ? (a.gone || 0) + dt : 0; if (a.gone > .2 || this.unseen(a.p) || flat(a.p, this.g.pl.p) > 17) { if (a === this.me) return this.leave(20); this.strays = this.strays.filter(q => q !== a); return } const ok = a.path.length && this.walk(a, 5.4, dt); if (!ok || !a.path.length) { a.v = 0; if ((a.re -= dt) < 0) { a.re = .6; a.path = this.out(a) } }
   }
   whim(a) {
-    const g = this.g, s = g.save, r = this.w.roomAtPos(...a.p)?.id, rat = g.fauna.rats.list.find(q => !q.up && q.room.id === r && flat(q.p, a.p) < 6); if (rat && Math.random() < .3) { a.st = 'hunt'; a.rat = rat; a.t = 6; a.re = 0; return }
-    if (!s.felt.catsaw && s.hours > 20 && a.rest > 6 && g.pl.moving < .1 && !g.sit && Math.random() < .006) { s.felt.catsaw = 1; a.st = 'nothing'; a.t = 16; a.rest = 5 }
-    if (this.hungry && a.rest > 5 && Math.random() < .008) g.audio.meow(a.p)
+    const g = this.g, s = g.save, r = this.w.roomAtPos(...a.p)?.id, rat = g.fauna.rats.list.find(q => !q.up && q.room.id === r && flat(q.p, a.p) < 6); if (rat && a.luck.chance(.3)) { a.st = 'hunt'; a.rat = rat; a.t = 6; a.re = 0; return }
+    if (!s.felt.catsaw && s.hours > 20 && a.rest > 6 && g.pl.moving < .1 && !g.sit && a.luck.chance(.006)) { s.felt.catsaw = 1; a.st = 'nothing'; a.t = 16; a.rest = 5 }
+    if (this.hungry && a.rest > 5 && a.luck.chance(.008)) g.audio.meow(a.p)
   }
   get hungry() { return !this.known || this.g.save.hours - this.known.h > (this.friend ? 5 : 1) }
   // ---- what he can do
@@ -171,14 +173,14 @@ export class Cats {
   }
   feed(a, k) {
     const s = this.g.save; s.inv[k]--; if (a !== this.me) { this.strays = this.strays.filter(q => q !== a); this.me = a; s.cat = { c: a.c, n: 0, h: 0 }; a.n = -1 } const K = s.cat; K.n++; K.h = s.hours; a.st = 'eat'; a.t = 8; a.path = []; a.stay = 40; this.g.store(); this.g.audio.purr(a.p, 5)
-    this.g.ui.say(K.n === 1 ? 'It eats all of it, looking at you the whole time. Then it washes, as if you had already left.' : K.n === 2 ? 'The same one. It eats quicker this time, and does not look up.' : K.n === 3 ? 'It eats, sits down beside your foot, and begins to wash.\nIt seems to have been decided.' : ['It eats with its eyes shut.', 'Gone before the tin has stopped rolling.', 'It puts one paw on your hand, so that you do not take it back.'][Math.random() * 3 | 0], 8)
+    this.g.ui.say(K.n === 1 ? 'It eats all of it, looking at you the whole time. Then it washes, as if you had already left.' : K.n === 2 ? 'The same one. It eats quicker this time, and does not look up.' : K.n === 3 ? 'It eats, sits down beside your foot, and begins to wash.\nIt seems to have been decided.' : a.luck.pick(['It eats with its eyes shut.', 'Gone before the tin has stopped rolling.', 'It puts one paw on your hand, so that you do not take it back.']), 8)
   }
   pet(a) {
     const s = this.g.save, mine = a === this.me && this.friend; if (a.st === 'idle' || a.st === 'follow') { a.t = 12; a.path = []; a.rest = Math.max(a.rest, 3) } if (this.g.t - (this.pt ?? -99) > 60) { this.pt = this.g.t; s.rest = clamp(s.rest + 6, 0, 100); s.warmth = clamp(s.warmth + 4, 0, 100) } this.g.audio.purr(a.p, mine ? 6 : 3)
-    this.g.ui.say((mine ? ['It pushes its forehead into your palm and leaves it there.', 'You find the place behind the ear. It has a small old scar there.', 'You tell it where you mean to go next. It has no objections.', 'It smells of dust and warm machinery.'] : ['It leans into your hand. It is so warm.', 'It allows this.', 'You can feel it purring through the deck plates.'])[Math.random() * (mine ? 4 : 3) | 0], 5)
+    this.g.ui.say((mine ? ['It pushes its forehead into your palm and leaves it there.', 'You find the place behind the ear. It has a small old scar there.', 'You tell it where you mean to go next. It has no objections.', 'It smells of dust and warm machinery.'] : ['It leans into your hand. It is so warm.', 'It allows this.', 'You can feel it purring through the deck plates.'])[a.luck.f() * (mine ? 4 : 3) | 0], 5)
   }
   slept(u) { // it has found him in the night. Returns what there is to say about it, if anything
-    if (!this.friend || this.g.save.hours < (this.known.off || 0) || !u || u.mod || u.room.wet || !this.me && Math.random() < .4 || this.me && flat(this.me.p, this.g.pl.p) > 22) return ''; const s = this.g.save, y = u.w[1] + .5, [t] = this.w.ray([u.w[0], y, u.w[2]], [0, -1, 0], 2), a = this.me = this.make(this.known.c, [u.w[0], y - t, u.w[2]]); a.st = 'bed'; a.t = 3; a.pose = a.want = 3; a.rest = 60; const n = s.felt.catbed = (s.felt.catbed || 0) + 1
-    if (n > 1 && Math.random() < .3) { this.g.give('rat'); return 'There is a rat beside your shoes, laid out neatly.\nIt is meant kindly, and it is watching to see what you do with it.' } return n === 1 ? 'Something warm is lying against your legs. It opened the door by itself, or it was never shut.' : Math.random() < .5 ? ['You wake because it is standing on you.', 'It is asleep in the hollow where your knees were.', 'It has been awake for a while, looking at the door. Now that you are up, it shuts its eyes.'][n % 3] : ''
+    if (!this.friend || this.g.save.hours < (this.known.off || 0) || !u || u.mod || u.room.wet || !this.me && luck.chance(.4) || this.me && flat(this.me.p, this.g.pl.p) > 22) return ''; const s = this.g.save, y = u.w[1] + .5, [t] = this.w.ray([u.w[0], y, u.w[2]], [0, -1, 0], 2), a = this.me = this.make(this.known.c, [u.w[0], y - t, u.w[2]]); a.st = 'bed'; a.t = 3; a.pose = a.want = 3; a.rest = 60; const n = s.felt.catbed = (s.felt.catbed || 0) + 1
+    if (n > 1 && luck.chance(.3)) { this.g.give('rat'); return 'There is a rat beside your shoes, laid out neatly.\nIt is meant kindly, and it is watching to see what you do with it.' } return n === 1 ? 'Something warm is lying against your legs. It opened the door by itself, or it was never shut.' : luck.chance(.5) ? ['You wake because it is standing on you.', 'It is asleep in the hollow where your knees were.', 'It has been awake for a while, looking at the door. Now that you are up, it shuts its eyes.'][n % 3] : ''
   }
 }

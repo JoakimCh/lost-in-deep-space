@@ -6,7 +6,8 @@ import { eggshell } from '../ship/props.js'
 import { wetRoom, sectionName } from '../ship/plan.js'
 import { toGeometry } from '../render/shape.js'
 import { Herd } from './fauna.js'
-import { Dice } from '../lib/chance.js'
+import { Dice, luckOf } from '../lib/chance.js'
+const luck = luckOf('spiders')
 
 const inst = (g, rig) => toGeometry(g.finish(), new Float32Array(g.n * 4).map((_, i) => rig[i] || 0))
 // One body plan at two ages. Pale, eyeless, six legs, a mouth that opens sideways. Built one metre long, scaled per animal.
@@ -40,7 +41,7 @@ export class Brood {
     if (d.nest) this.check(d.id); if (this.cleared(d.id) || !d.spots.length) return; const n = d.nest ? 3 : (d.id.charCodeAt(d.id.length - 1) * 7 + d.id.length) % 10 < 3 ? 1 : 0
     for (let i = 0; i < n; i++) { const big = d.nest && i === 0, k = d.id + ':b' + i; if (s.taken[k] || this.live.some(a => a.key === k)) continue; this.add(big, at(d.spots[i % d.spots.length]), d.id, k) }
   }
-  add(big, p, home, key, s) { const h = big ? this.big : this.small; if (h.list.length >= h.max) return; const a = { big, key, home, p: [...p], yaw: Math.random() * 6.28, ph: Math.random() * 6, v: 0, s: s || (big ? 1.75 : .72 + Math.random() * .2), id: this.id++ % 97, hp: big ? 260 : s ? 20 : 46, st: 'lurk', t: Math.random() * 4, aware: 0, cd: 0, lay: 25 + Math.random() * 30 }; h.list.push(a); return a }
+  add(big, p, home, key, s) { const h = big ? this.big : this.small; if (h.list.length >= h.max) return; const a = { big, key, home, p: [...p], yaw: luck.f() * 6.28, ph: luck.f() * 6, v: 0, s: s || (big ? 1.75 : .72 + luck.f() * .2), id: this.id++ % 97, hp: big ? 260 : s ? 20 : 46, st: 'lurk', t: luck.f() * 4, aware: 0, cd: 0, lay: 25 + luck.f() * 30, luck: luck.split() }; h.list.push(a); return a }
   room(p) { return this.w.roomAtPos(p[0], p[1], p[2]) }
   pass(k, a) { const o = this.w.doors.get(k); return o && (!o.leaf || o.t > .5 && !((o.kind === 'stuck' || o.kind === 'vent') && a.big)) ? o : null }
   // First doorway on the way to the player, through open doors only. null: no way in.
@@ -50,7 +51,7 @@ export class Brood {
   route(a, room, here, near, dt) { if (!near) return a.way = null; if ((a.wt = (a.wt || 0) - dt) > 0 && a.wr === room.id && a.wh === here.id) return a.way; a.wt = .2; a.wr = room.id; a.wh = here.id; return a.way = this.path(a, room, here) } // five times a second is plenty
   walk(a, dt, speed, tg, room) {
     const dx = tg[0] - a.p[0], dz = tg[2] - a.p[2], d = Math.hypot(dx, dz); let y = Math.atan2(dx, dz); if (a.avoid > 0) { y += a.side * 1.25; a.avoid -= dt } let e = y - a.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); a.yaw += e * Math.min(1, dt * (a.big ? 5 : 9)); a.v += (speed * (1 - Math.min(.7, Math.abs(e) * .5)) - a.v) * Math.min(1, dt * 6); const r = a.big ? .42 : .22, q = [...a.p]
-    let hit = 0; for (const ax of [0, 2]) { q[ax] = a.p[ax] + (ax ? Math.cos(a.yaw) : Math.sin(a.yaw)) * a.v * dt; this.w.solid(q, r, a.p[1] + (a.big ? .3 : .16), a.p[1] + a.s * .5, this.buf, room); if (this.buf.length) { q[ax] = a.p[ax]; hit++ } } a.p[0] = q[0]; a.p[2] = q[2]; if (hit && !(a.avoid > 0) && (hit > 1 || Math.random() < dt * 2)) { a.avoid = .45; a.side = Math.random() < .5 ? 1 : -1 } a.ph += a.v * dt * (a.big ? 5.5 : 13) / a.s; return d
+    let hit = 0; for (const ax of [0, 2]) { q[ax] = a.p[ax] + (ax ? Math.cos(a.yaw) : Math.sin(a.yaw)) * a.v * dt; this.w.solid(q, r, a.p[1] + (a.big ? .3 : .16), a.p[1] + a.s * .5, this.buf, room); if (this.buf.length) { q[ax] = a.p[ax]; hit++ } } a.p[0] = q[0]; a.p[2] = q[2]; if (hit && !(a.avoid > 0) && (hit > 1 || a.luck.chance(dt * 2))) { a.avoid = .45; a.side = a.luck.chance(.5) ? 1 : -1 } a.ph += a.v * dt * (a.big ? 5.5 : 13) / a.s; return d
   }
   hear(p, range) { this.game.walkers?.hear(p, range); this.noiseAt = { p: [...p], range, t: this.R.time }; for (const a of this.live) if (Math.hypot(a.p[0] - p[0], a.p[2] - p[2]) < range && Math.abs(a.p[1] - p[1]) < 2) { a.aware = Math.max(a.aware, 1.2); a.last = [...p] } }
   hurt(a, dmg, from) {
@@ -82,11 +83,11 @@ export class Brood {
         if (level && way && d < reach) { a.v *= 1 - Math.min(1, dt * 8); let e = Math.atan2(dx, dz) - a.yaw; a.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 8); if (a.wind > 0) { if ((a.wind -= dt) <= 0) { a.cd = a.big ? 1.5 : 1; if (d < reach * 1.1 && !G.paused) this.attack(a) } } else if (a.cd < 0) { a.wind = a.big ? .5 : .32; this.audio.hiss(a.p) } return true } a.wind = 0
         const sp = a.big ? 2.5 : 3.05 + a.id % 4 * .1; if (way && way.length) { const o = way[0], ax = o.ax === 'x' ? 0 : 2, sgn = Math.sign(o.p[ax] - (room.id === o.ra?.id ? (o.a[ax] + .5) : (o.b[ax] + .5)) * 4) || 1, off = o.kind === 'stuck' ? -o.w * .25 : 0, tg = [o.p[0] + (ax ? off : 0), 0, o.p[2] + (ax ? 0 : off)], lat = ax ? a.p[0] - tg[0] : a.p[2] - tg[2]; if (Math.abs(lat) < .3) tg[ax] += sgn * .9; else tg[ax] -= sgn * .55; this.walk(a, dt, sp, tg, room) }
         else if (way) this.walk(a, dt, sp, P, room); else { // shut out: it tries the door for a while
-          if (a.last && this.walk(a, dt, 1.4, a.last, room) < 1.2) a.v = 0; if (level && d < 9 && (this.scratch -= dt) < 0) { this.scratch = 1.6 + Math.random() * 2; this.audio.scratch(a.p) } }
+          if (a.last && this.walk(a, dt, 1.4, a.last, room) < 1.2) a.v = 0; if (level && d < 9 && (this.scratch -= dt) < 0) { this.scratch = 1.6 + a.luck.f() * 2; this.audio.scratch(a.p) } }
         return true
       }
-      if (a.big && a.st === 'lurk' && (a.lay -= dt) < 0) { a.lay = 70 + Math.random() * 60; if (this.eggs.list.filter(e => e.home === a.home).length < 12 && this.eggs.list.length < this.eggs.max) { const b = [a.p[0] - Math.sin(a.yaw) * 1.5, a.p[1], a.p[2] - Math.cos(a.yaw) * 1.5]; if (!this.w.solid(b, .25, b[1] + .1, b[1] + .4, this.buf, room).length) { this.eggs.list.push({ home: a.home, nest: true, p: b, yaw: 0, ph: 0, v: 0, s0: 1, s: .3, id: this.id++ % 97, t: 0, age: 0 }); this.audio.squelch(b, .6) } } }
-      if (a.t < 0 || a.tg && this.walk(a, dt, a.big ? .5 : .7, a.tg, room) < .5) { a.t = 3 + Math.random() * 7; a.tg = Math.random() < .4 ? null : [(room.cx + .25 + Math.random() * (room.w - .5)) * 4, 0, (room.cz + .25 + Math.random() * (room.d - .5)) * 4]; if (Math.random() < .3 && d < 26) this.audio.click(a.p, a.big) } if (!a.tg) a.v *= 1 - Math.min(1, dt * 5); return true
+      if (a.big && a.st === 'lurk' && (a.lay -= dt) < 0) { a.lay = 70 + a.luck.f() * 60; if (this.eggs.list.filter(e => e.home === a.home).length < 12 && this.eggs.list.length < this.eggs.max) { const b = [a.p[0] - Math.sin(a.yaw) * 1.5, a.p[1], a.p[2] - Math.cos(a.yaw) * 1.5]; if (!this.w.solid(b, .25, b[1] + .1, b[1] + .4, this.buf, room).length) { this.eggs.list.push({ home: a.home, nest: true, p: b, yaw: 0, ph: 0, v: 0, s0: 1, s: .3, id: this.id++ % 97, t: 0, age: 0 }); this.audio.squelch(b, .6) } } }
+      if (a.t < 0 || a.tg && this.walk(a, dt, a.big ? .5 : .7, a.tg, room) < .5) { a.t = 3 + a.luck.f() * 7; a.tg = a.luck.chance(.4) ? null : [(room.cx + .25 + a.luck.f() * (room.w - .5)) * 4, 0, (room.cz + .25 + a.luck.f() * (room.d - .5)) * 4]; if (a.luck.chance(.3) && d < 26) this.audio.click(a.p, a.big) } if (!a.tg) a.v *= 1 - Math.min(1, dt * 5); return true
     })
     this.danger = danger; for (const h of this.all()) h.sync(this.R.O)
   }

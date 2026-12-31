@@ -3,7 +3,8 @@
 import { DECK } from '../ship/core.js'
 import { layout } from '../ship/layout.js'
 import { ROOMNAME, sectionName } from '../ship/plan.js'
-import { diceFor } from '../lib/chance.js'
+import { diceFor, luckOf } from '../lib/chance.js'
+const luck = luckOf('screens')
 const NAMES = ['IDA', 'TOMAS', 'MIA', 'OLE', 'PRIYA', 'JON', 'ANA', 'SAM', 'LIV', 'KIM', 'EVA', 'PER', 'NOA', 'BEN'], W = 640, H = 400, FONT = 'ui-monospace,Menlo,Consolas,monospace'
 const PHOS = { green: '#8dffb0', amber: '#ffc163', white: '#d5e9ff' }
 
@@ -23,7 +24,7 @@ function keep(save, game, sid, n) { const S = ((save.scores ||= {})[game] ||= {}
 function over(x, save, game, sid, n) { x.fillStyle = '#010402'; x.globalAlpha = .86; x.fillRect(W / 2 - 130, 62, 260, 280); x.globalAlpha = 1; x.strokeRect(W / 2 - 130, 62, 260, 280); x.fillStyle = x.strokeStyle; mid(x, 'GAME OVER', 98, 22); mid(x, String(n), 128, 20); table(save, game, sid).forEach(([w, v], i) => { x.font = `16px ${FONT}`; x.fillText(w, W / 2 - 80, 170 + i * 24); x.textAlign = 'right'; x.fillText(String(v), W / 2 + 80, 170 + i * 24); x.textAlign = 'left' }); mid(x, 'ENTER OR TAP TO PLAY AGAIN', 324, 13) }
 
 export function snake(game, sid) {
-  const N = 32, M = 18, C = 20, s = game.save, A = game.audio; let S, dir, turns, food, dead, acc, grow; const put = () => { do food = [Math.random() * N | 0, Math.random() * M | 0]; while (S.some(q => q[0] === food[0] && q[1] === food[1])) }, D = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }
+  const N = 32, M = 18, C = 20, s = game.save, A = game.audio; let S, dir, turns, food, dead, acc, grow; const put = () => { do food = [luck.f() * N | 0, luck.f() * M | 0]; while (S.some(q => q[0] === food[0] && q[1] === food[1])) }, D = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }
   const reset = () => { S = [[8, 9], [7, 9], [6, 9], [5, 9]]; dir = [1, 0]; turns = []; dead = 0; acc = 0; grow = 0; put() }; reset()
   return app(game.ui, (x, dt) => {
     if (!dead && (acc += dt) > Math.max(.065, .15 - S.length * .0018)) { acc = 0; const n = turns.shift(); if (n) dir = n; const h = [S[0][0] + dir[0], S[0][1] + dir[1]]; if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= M || S.slice(0, -1).some(q => q[0] === h[0] && q[1] === h[1])) { dead = 1; keep(s, 'snake', sid, S.length - 4); A.buzz?.(); A.tone(null, .08, .5, 220, 70, 'square', .1) } else { S.unshift(h); if (h[0] === food[0] && h[1] === food[1]) { grow += 2; put(); A.beep(990) } if (grow) grow--; else S.pop() } }
@@ -32,7 +33,7 @@ export function snake(game, sid) {
 }
 const SHAPES = [[[0, 1], [1, 1], [2, 1], [3, 1]], [[1, 0], [2, 0], [1, 1], [2, 1]], [[1, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]]], SIZE = [4, 0, 3, 3, 3, 3, 3]
 export function blocks(game, sid) { // things that must be stowed without gaps
-  const N = 10, M = 20, C = 18, X0 = 230, Y0 = 22, s = game.save, A = game.audio; let B, P, next, bag, acc, dead, score, lines; const draw = () => { if (!bag.length) bag = [0, 1, 2, 3, 4, 5, 6].sort(() => Math.random() - .5); return bag.pop() }
+  const N = 10, M = 20, C = 18, X0 = 230, Y0 = 22, s = game.save, A = game.audio; let B, P, next, bag, acc, dead, score, lines; const draw = () => { if (!bag.length) bag = luck.shuffle([0, 1, 2, 3, 4, 5, 6]); return bag.pop() }
   const fits = (c, x, y) => c.every(([a, b]) => a + x >= 0 && a + x < N && b + y < M && (b + y < 0 || !B[b + y][a + x])), take = () => { P = { k: next, c: SHAPES[next].map(q => [...q]), x: 3, y: 0 }; next = draw(); if (!fits(P.c, P.x, P.y)) { dead = 1; keep(s, 'blocks', sid, score); A.tone(null, .08, .7, 180, 60, 'square', .1) } }
   const reset = () => { B = Array.from({ length: M }, () => Array(N).fill(0)); bag = []; next = draw(); acc = 0; dead = 0; score = 0; lines = 0; take() }; const land = () => { for (const [a, b] of P.c) if (b + P.y >= 0) B[b + P.y][a + P.x] = P.k + 1; const K = B.filter(r => r.some(v => !v)), n = M - K.length; if (n) { score += [0, 40, 100, 300, 1200][n] * (1 + (lines / 10 | 0)); lines += n; while (K.length < M) K.unshift(Array(N).fill(0)); B = K; A.beep(700 + n * 220) } else A.tone(null, .04, .05, 140, 110, 'square', .1); take() }; reset()
   const cell = (x, k, a, b, q = 1) => { x.globalAlpha = q; x.strokeRect(X0 + a * C + 1.5, Y0 + b * C + 1.5, C - 3, C - 3); x.globalAlpha = q * [.95, .2, .6, .35, .75, .12, .5][k]; x.fillRect(X0 + a * C + 3, Y0 + b * C + 3, C - 6, C - 6); x.globalAlpha = 1 }
@@ -55,7 +56,7 @@ export function dump(game, sid, asm) {
 export function trends(game, sid) { // four pens on endless paper. The last one is you
   const r = diceFor('charts', sid), ch = ['AIR FLOW', 'LOAD', 'COOLANT', 'BUS B', 'CORE TEMP', 'PRESSURE', 'NOISE', 'TIDE'].sort(() => r.f() - .5).slice(0, 3).map((n, i) => ({ n, a: r.r(.3, 1.4), b: r.r(2, 6), p: r.r(0, 9), j: r.r(.02, .3) })), D = [[], [], [], []], near = Math.round(game.pl.p[1] / DECK); let acc = 0, tt = r.r(0, 900), beat = 0
   for (let i = 0; i < 300; i++) { tt += .05; ch.forEach((c, j) => D[j].push(Math.sin(tt * c.a + c.p) * .55 + Math.sin(tt * c.b) * .2 + (r.f() - .5) * c.j)); D[3].push(i > 262 && i < 281 && i % 9 < 2 ? .8 : i > 60 && i < 130 && i % 8 < 2 ? .45 : 0) }
-  return app(game.ui, (x, dt, t) => { acc += dt; while (acc > .05) { acc -= .05; tt += .05; ch.forEach((c, j) => { D[j].push(Math.sin(tt * c.a + c.p) * .55 + Math.sin(tt * c.b) * .2 + (Math.random() - .5) * c.j); D[j].shift() }); if (t > 9 && Math.random() < .002) beat = 60; beat--; D[3].push(beat > 0 && beat % 10 < 2 ? .35 + (60 - beat) * .008 : 0); D[3].shift() } // somebody walks past. You are sitting still
+  return app(game.ui, (x, dt, t) => { acc += dt; while (acc > .05) { acc -= .05; tt += .05; ch.forEach((c, j) => { D[j].push(Math.sin(tt * c.a + c.p) * .55 + Math.sin(tt * c.b) * .2 + (luck.f() - .5) * c.j); D[j].shift() }); if (t > 9 && luck.chance(.002)) beat = 60; beat--; D[3].push(beat > 0 && beat % 10 < 2 ? .35 + (60 - beat) * .008 : 0); D[3].shift() } // somebody walks past. You are sitting still
     for (let j = 0; j < 4; j++) { const y = 52 + j * 96; x.globalAlpha = .16; for (let q = -40; q <= 40; q += 20) x.strokeRect(0, y + q, W, .1); x.globalAlpha = 1; x.beginPath(); D[j].forEach((v, i) => x.lineTo(i * 2.14, y - v * 36)); x.stroke(); x.font = `13px ${FONT}`; x.fillText(j < 3 ? ch[j].n : `FOOTFALL, DECK ${near}`, 6, y - 34); x.textAlign = 'right'; x.fillText(j < 3 ? (50 + D[j][299] * 30).toFixed(1) : '1 REGISTERED', W - 6, y - 34); x.textAlign = 'left' } x.globalAlpha = .12; for (let i = 0; i < 9; i++) x.strokeRect(W - (t * 43 + i * 80) % 720, 0, .1, H); x.globalAlpha = 1 })
 }
 export function chart(game, sid) { // the road so far, among stars nobody ever visited

@@ -1,4 +1,6 @@
-import { diceFor } from '../lib/chance.js'
+import { diceFor, luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('tapes')
 // Tapes people recorded for each other, and the small player they are heard on. Every piece is composed here from a few numbers and a seed, so a tape
 // always plays the same music. Scheduled a little ahead on the audio clock; ends by itself after three or four minutes.
 const MODE = { major: [0, 2, 4, 5, 7, 9, 11], lydian: [0, 2, 4, 6, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10], minor: [0, 2, 3, 5, 7, 8, 10], mixo: [0, 2, 4, 5, 7, 9, 10] }
@@ -30,7 +32,7 @@ export class Tape {
     const S = compose(i), g = v => { const n = c.createGain(); n.gain.value = v; return n }, lp = c.createBiquadFilter(), hp = c.createBiquadFilter(); lp.frequency.value = 3400; lp.Q.value = .3; hp.type = 'highpass'; hp.frequency.value = 90
     const wow = c.createDelay(.1), lfo = c.createOscillator(), dep = g(.0011), l2 = c.createOscillator(), d2 = g(.00016); wow.delayTime.value = .02; lfo.frequency.value = .55; l2.frequency.value = 6.3; lfo.connect(dep); dep.connect(wow.delayTime); l2.connect(d2); d2.connect(wow.delayTime); lfo.start(); l2.start() // a motor that is not quite steady
     const echo = c.createDelay(1), fb = g(.28), ew = g(.22); echo.delayTime.value = S.beat * .75 % 1 || .5; this.bus = g(1); this.out = g(0); this.bus.connect(wow); wow.connect(lp); lp.connect(hp); hp.connect(this.out); hp.connect(echo); echo.connect(fb); fb.connect(echo); echo.connect(ew); ew.connect(this.out); this.out.connect(to)
-    const hiss = c.createBufferSource(), hb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), h = hb.getChannelData(0); for (let k = 0; k < h.length; k++) h[k] = (Math.random() * 2 - 1) * .006; hiss.buffer = hb; hiss.loop = true; hiss.connect(this.out); hiss.start()
+    const hiss = c.createBufferSource(), hb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), h = hb.getChannelData(0); for (let k = 0; k < h.length; k++) h[k] = (luck.f() * 2 - 1) * .006; hiss.buffer = hb; hiss.loop = true; hiss.connect(this.out); hiss.start()
     Object.assign(this, { c, S, i, k: 0, t0: c.currentTime + .7, live: [lfo, l2, hiss] }); this.out.gain.setTargetAtTime(.32, c.currentTime, .25); this.end = this.t0 + S.beats * S.beat + 4
   }
   run(ahead = 1.2) { const { c, S } = this; while (this.k < S.notes.length && this.t0 + S.notes[this.k][0] * S.beat < c.currentTime + ahead) { const [b, v, m, l, a] = S.notes[this.k++]; this.play(v, 440 * 2 ** ((m - 69) / 12), Math.max(c.currentTime, this.t0 + b * S.beat), l * S.beat, a) } if (c.currentTime > this.end) this.stop(); return !this.dead }
@@ -41,5 +43,5 @@ export class Tape {
     else if (v === 'reed') { tail = l + .9; hold(.09, .16); osc('triangle', 1, .6, 4); osc('sine', 2, .22, -4); osc('sine', 3, .1) } else if (v === 'air') { tail = l + 2.4; hold(.9, .6); osc('triangle', 1, .5, -7); osc('triangle', 1, .5, 7); osc('sine', 2, .14) } else if (v === 'bass') { tail = l + .8; hold(.03, .2); osc('sine', 1, .9); osc('triangle', 2, .12) } else { tail = .3; hit(.001, .03); osc('sine', 1, .6); osc('sine', 2.76, .4) }
     e.connect(this.bus)
   }
-  stop() { if (this.dead) return; this.dead = 1; const t = this.c.currentTime; this.out.gain.setTargetAtTime(0, t, .12); for (const o of this.live) o.stop(t + 1); setTimeout(() => this.out.disconnect(), 1300) }
+  stop() { if (this.dead) return; this.dead = 1; const t = this.c.currentTime; this.out.gain.setTargetAtTime(0, t, .12); for (const o of this.live) o.stop(t + 1); after(() => this.out.disconnect(), 1300) }
 }

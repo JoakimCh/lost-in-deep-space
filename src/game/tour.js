@@ -3,6 +3,8 @@
 import { CELL } from '../ship/core.js'
 import { doorsOf, roomAt } from '../ship/layout.js'
 import { wetRoom } from '../ship/plan.js'
+import { luckOf } from '../lib/chance.js'
+const luck = luckOf('tour')
 const SIGHTS = { aquarium: 9, garden: 8, arbor: 8, atrium: 9, observation: 7, reactor: 7, cryo: 6, machinehall: 6, planetarium: 6, pool: 6, hydro: 5, library: 5, lounge: 4, cinema: 4, mess: 4, diner: 5, mall: 5, dock: 6, cargobay: 4, works: 6, datahall: 5, chapel: 4, station: 4, hearth: 5, galley: 3, medbay: 3, lab: 3, gym: 2, school: 3, quarters: 2, control: 4, music: 3 }
 const OPEN = new Set(['open', 'open1', 'door', 'gate']), SKIP = new Set(['ladder', 'lift', 'stairs', 'duct', 'fanroom', 'drift', 'tram', 'freezer', 'suitroom', 'pods']), FAR = 9, S = .2, RAD = .33 // FAR: no more rooms than this from where he sleeps, so that the bay is soon there again
 const turn = (a, b) => { const d = (b - a + Math.PI) % (Math.PI * 2); return (d < 0 ? d + Math.PI * 2 : d) - Math.PI }
@@ -24,7 +26,7 @@ export class Tour {
   spread(from, far) { const M = new Map([[from.id, { r: from, n: 0 }]]), Q = [from]; for (const r of Q) { const m = M.get(r.id); if (m.n >= far) continue; for (const [q, d] of this.next(r)) if (!M.has(q.id)) { M.set(q.id, { r: q, n: m.n + 1, by: r, d }); Q.push(q) } } return M }
   around() { return this.spread(this.home.room, FAR) }
   choose() { // which room next: worth seeing, not seen lately, not too far
-    const here = this.g.w.cur; if (!here) return; const M = this.spread(here, FAR); let best = null, top = -1; for (const { r, n } of M.values()) { if (!n || !this.near.has(r.id)) continue; const v = (SIGHTS[r.type] ?? (r.type === 'corridor' ? .05 : 1)) * (this.seen.has(r.id) ? .04 : 1) * Math.random() / (2 + n * .35); if (v > top) { top = v; best = r } }
+    const here = this.g.w.cur; if (!here) return; const M = this.spread(here, FAR); let best = null, top = -1; for (const { r, n } of M.values()) { if (!n || !this.near.has(r.id)) continue; const v = (SIGHTS[r.type] ?? (r.type === 'corridor' ? .05 : 1)) * (this.seen.has(r.id) ? .04 : 1) * luck.f() / (2 + n * .35); if (v > top) { top = v; best = r } }
     if (!best) return; this.way = []; for (let m = M.get(best.id); m.by; m = M.get(m.by.id)) this.way.unshift({ d: m.d, from: m.by, to: m.r }); this.goal = best
   }
   // Steps through a room round whatever stands in it: from where he is to a point, over a grid of 20 cm. Returns the corners, or null
@@ -59,7 +61,7 @@ export class Tour {
       this.path = [...L, inside, beyond]; this.gate = s.d.key
     }
     if (this.gate) { const o = w.doors.get(this.gate); if (o?.leaf && o.target < .5 && Math.hypot(o.p[0] - P.p[0], o.p[2] - P.p[2]) < 2.6) { (this.opened ||= new Set()).add(o.key); if (!w.toggle(o)) { this.path = []; this.way = []; this.seen.set(this.goal?.id, 1); this.goal = this.gate = null; return none } } }
-    const t = this.path[0], x = t[0] - P.p[0], z = t[2] - P.p[2], l = Math.hypot(x, z); if (l < .22) { this.path.shift(); if (!this.path.length) { this.gate = null; if (this.after) { this.after = 0; this.rest = 6 + Math.random() * 3; const [W, , Z] = d.size, a = Math.atan2(P.p[0] - d.org[0] - W / 2, P.p[2] - d.org[2] - Z / 2); this.want = Math.hypot(P.p[0] - d.org[0] - W / 2, P.p[2] - d.org[2] - Z / 2) > 1.2 ? a : P.yaw } } return none }
+    const t = this.path[0], x = t[0] - P.p[0], z = t[2] - P.p[2], l = Math.hypot(x, z); if (l < .22) { this.path.shift(); if (!this.path.length) { this.gate = null; if (this.after) { this.after = 0; this.rest = 6 + luck.f() * 3; const [W, , Z] = d.size, a = Math.atan2(P.p[0] - d.org[0] - W / 2, P.p[2] - d.org[2] - Z / 2); this.want = Math.hypot(P.p[0] - d.org[0] - W / 2, P.p[2] - d.org[2] - Z / 2) > 1.2 ? a : P.yaw } } return none }
     { this.t = (this.t || 0) + dt; if (this.t > 2.5) { const m = this.mark; this.t = 0; this.mark = [...P.p]; if (m && Math.hypot(m[0] - P.p[0], m[2] - P.p[2]) < .15) { this.path = []; this.way = []; this.seen.set(this.goal?.id, 1); this.goal = this.gate = null; if (++this.stuck > 6) this.back(); return none } this.stuck = Math.max(0, this.stuck - .3) } }
     let ax = x, az = z, left = 2.2; for (let i = 0, p = P.p; i < this.path.length; i++) { const q = this.path[i], k = Math.hypot(q[0] - p[0], q[2] - p[2]); if (k >= left) { ax = p[0] + (q[0] - p[0]) * left / k - P.p[0]; az = p[2] + (q[2] - p[2]) * left / k - P.p[2]; break } left -= k; ax = q[0] - P.p[0]; az = q[2] - P.p[2]; p = q } // he looks a little ahead of his feet
     const yaw = Math.hypot(ax, az) > .5 ? Math.atan2(-ax, -az) : P.yaw; look(yaw + .1 * Math.sin(g.t * .47), 1.3); const slow = .62 * Math.max(.3, Math.cos(Math.min(1.4, Math.abs(turn(P.yaw, yaw))))), c = Math.cos(P.yaw), s = Math.sin(P.yaw), u = x / l * slow, v = z / l * slow; return { x: c * u - s * v, y: -s * u - c * v }

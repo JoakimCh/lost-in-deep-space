@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [337, 'A ship dealt anew', 'All chance now follows one standard, so the ship is a new one and old saves start over. In the tests animals and robots now do exactly the same thing every time'],
   [336, 'An engine of its own', 'The game now draws everything with its own code instead of the large library it used to stand on. It should look exactly as before. The download is smaller and the processor has less to do, which helps most on phones'],
   [335, 'Stalls in the great halls', 'Old containers, cut open and turned into kiosks: coffee, noodles, magazines, small repairs. They stand where the blueprint has them. There are fewer shops now, and even a small ship has one'],
   [335, 'Follow the line', 'Coloured lines on the floor of the medical decks lead from the lifts and stairs to the sickbay, the examination rooms, the wards and the dentist. A board on the wall says which is which'],

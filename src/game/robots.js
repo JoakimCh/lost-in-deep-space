@@ -7,6 +7,9 @@ import { M } from '../ship/geo.js'
 import { Welders } from './welders.js'
 import { Vec3, Quat } from '../lib/maths.js'
 import { scrubber, gardener, collector, HOLE, SCOOP } from '../ship/bots.js'
+import { luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('robots')
 const WAIT = 25 /* seconds a dead rat is his to take */, TAU = Math.PI * 2, C = .25, turn = (a, y, k) => { let e = y - a.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); a.yaw += e * Math.min(1, k); return Math.abs(e) }
 // rig.x: rides on the telescope, rig.y: nods with the spout. ia.x: how far tipped, ia.w: metres of telescope
 const GPOSE = pose(`/*hatch*/fn poseg(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (r.y > .5) { q.z = select(.16 + (q.z - .16) * (1. + min(a.w, 0.) * 1.65), q.z, isN > .5); let t = a.x * .62; let c = cos(t); let s = sin(t); let o = vec3f(0., .92, .16) * (1. - isN); q -= o; q = vec3f(q.x, c * q.y - s * q.z, s * q.y + c * q.z); q += o; } q.y += r.x * a.w * (1. - isN); let c = cos(ip.w); let s = sin(ip.w); q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
@@ -27,7 +30,7 @@ export class Robots {
     w.listeners.push((e, d) => e === 'load' ? this.load(d) : this.unload(d))
   }
   load(d) {
-    for (const h of d.hatches || []) { const pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, tag: h.tag, pots, n: h.n, side: h.side, deep: h.deep, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + Math.random() * 25, fresh: Math.random() < .5, s: 1, v: 0, id: 0 }) }
+    for (const h of d.hatches || []) { const own = luckOf('robot', d.room.seed, h.tag), pots = (d.pots || []).filter(p => p[1] < 1.5), kind = pots.length ? 'water' : 'scrub'; this.homes.push({ d, kind, tag: h.tag, pots, n: h.n, side: h.side, deep: h.deep, yaw: Math.atan2(...h.n), p: h.p.map((v, i) => v + d.org[i]), open: 0, bot: null, t: 2 + own.f() * 25, fresh: own.chance(.5), s: 1, v: 0, id: 0, luck: own }) }
     this.weld.load(d)
   }
   unload(d) { this.homes = this.homes.filter(h => h.d !== d); this.crew = this.crew.filter(b => b.d !== d && b.h.d !== d || this.empty(b)); this.weld.unload(d) }
@@ -56,7 +59,7 @@ export class Robots {
       const { b, nx } = this.grid(it.room), F = this.front(h); let best = null, m = 1e9; for (let i = 0; i < b.length; i++) { if (b[i]) continue; const q = this.mid(it.room, i), l = Math.hypot(q[0] - it.w[0], q[2] - it.w[2]), e = Math.abs(l - .72) + Math.hypot(q[0] - F[0], q[2] - F[2]) * .02; if (l > .56 && l < .95 && e < m) { m = e; best = q } } if (!best) continue; const way = this.route(h.d, F, it.room, best); if (way) return { it, at: best, way } } return null
   }
   fetch(h) { // send it out, if there is something to fetch. true: it is on its way
-    if (this.crew.some(b => b.kind === 'sweep') || this.peeks(h)) return false; const job = this.dead(h); if (!job) return false; job.it.claimed = 1; const b = { kind: 'sweep', h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 1, s: 1, id: 0, st: 'out', path: [...job.way], job, left: [], t: 0, snd: 0 }; this.servo(h.p); h.bot = b; this.crew.push(b); return true
+    if (this.crew.some(b => b.kind === 'sweep') || this.peeks(h)) return false; const job = this.dead(h); if (!job) return false; job.it.claimed = 1; const b = { kind: 'sweep', luck: h.luck, h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 1, s: 1, id: 0, st: 'out', path: [...job.way], job, left: [], t: 0, snd: 0 }; this.servo(h.p); h.bot = b; this.crew.push(b); return true
   }
   empty(b) { b.h.bot = null; b.h.t = 30; if (b.cargo) this.R.scene.remove(b.cargo); if (b.job && !b.cargo) b.job.it.claimed = 0; b.cargo = null; return false } // it is gone, and what it carried with it
   carry(b) { // the rat lies across the scoop and goes where that goes
@@ -76,8 +79,8 @@ export class Robots {
   }
   jobs(h) { // where it means to go this round
     const { d } = h, D = this.flood(d, this.front(h)), out = []; let far = []; for (let i = 0; i < D.length; i++) if (D[i] > 4) far.push(i); if (!far.length) return out
-    if (h.kind === 'water') { const L = h.pots.map(p => p.map((v, i) => v + d.org[i])).sort(() => Math.random() - .5); for (const p of L) { let best = -1, m = .26; for (const i of far) { const q = this.mid(d, i), e = Math.abs(Math.hypot(q[0] - p[0], q[2] - p[2]) - .62); if (e < m) { m = e; best = i } } if (best >= 0) out.push({ p: this.mid(d, best), pot: p }); if (out.length > 3) break } }
-    if (!out.length) for (let i = 0; i < 5; i++) out.push({ p: this.mid(d, far[Math.random() * far.length | 0]) }); return out
+    if (h.kind === 'water') { const L = h.luck.shuffle(h.pots.map(p => p.map((v, i) => v + d.org[i]))); for (const p of L) { let best = -1, m = .26; for (const i of far) { const q = this.mid(d, i), e = Math.abs(Math.hypot(q[0] - p[0], q[2] - p[2]) - .62); if (e < m) { m = e; best = i } } if (best >= 0) out.push({ p: this.mid(d, best), pot: p }); if (out.length > 3) break } }
+    if (!out.length) for (let i = 0; i < 5; i++) out.push({ p: this.mid(d, h.luck.pick(far)) }); return out
   }
   // Inside the wall: just behind the hatch, and further along to the side its passage goes (k metres)
   inside(h, k = 0) { const r = h.side; return [h.p[0] - h.n[0] * h.deep + h.n[1] * r * k, h.d.org[1], h.p[2] - h.n[1] * h.deep - h.n[0] * r * k] }
@@ -89,12 +92,12 @@ export class Robots {
   update(dt) {
     const P = this.pl.p, A = this.audio, near = (d, p, r) => Math.hypot(p[0] - P[0], p[2] - P[2]) < r && Math.abs(d.org[1] - P[1]) < 4; if (!dt) return
     for (const h of this.homes) {
-      if (!h.bot && !h.peek && (h.look = (h.look ?? Math.random() * 4) - dt) < 0) { h.look = 4; if (near(h.d, h.p, 26)) this.fetch(h) } if (h.bot) { h.open = Math.max(0, Math.min(1, h.open + (h.bot.st === 'out' || h.bot.st === 'in' ? dt : -dt) * 1.4)); continue } h.open = h.peek ? Math.min(.85, h.open + dt * 1.6) : Math.max(0, h.open - dt * 1.4); if (h.peek || !near(h.d, h.p, 26) || (h.t -= dt) > 0 && !h.fresh) continue
+      if (!h.bot && !h.peek && (h.look = (h.look ?? h.luck.f() * 4) - dt) < 0) { h.look = 4; if (near(h.d, h.p, 26)) this.fetch(h) } if (h.bot) { h.open = Math.max(0, Math.min(1, h.open + (h.bot.st === 'out' || h.bot.st === 'in' ? dt : -dt) * 1.4)); continue } h.open = h.peek ? Math.min(.85, h.open + dt * 1.6) : Math.max(0, h.open - dt * 1.4); if (h.peek || !near(h.d, h.p, 26) || (h.t -= dt) > 0 && !h.fresh) continue
       if (!h.fresh && this.fetch(h)) continue; if (this.peeks(h)) { h.t = 5; h.fresh = false; continue } const seen = this.w.visible.has(h.d.id), busy = this.crew.filter(b => b.kind === h.kind).length > 1; if (busy) { h.t = 10; continue } if (h.fresh && seen) { h.fresh = false; continue }
-      const b = { kind: h.kind, h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 0, s: 1, id: h.kind === 'water' ? TUCK : 0, st: 'out', path: null, gift: h.kind === 'scrub', left: this.jobs(h), t: 0, snd: 0 }; if (!b.left.length) { h.t = 1e9; h.fresh = false; continue }
-      if (h.fresh) { b.p = [...b.left[0].p]; b.yaw = Math.random() * TAU; b.st = 'work'; b.id = 0; h.fresh = false } else { A.door && this.servo(h.p); } h.bot = b; this.crew.push(b)
+      const b = { kind: h.kind, luck: h.luck, h, d: h.d, p: this.inside(h, 1.15), yaw: h.yaw - h.side * 1.5708, v: 0, ph: 0, s: 1, id: h.kind === 'water' ? TUCK : 0, st: 'out', path: null, gift: h.kind === 'scrub', left: this.jobs(h), t: 0, snd: 0 }; if (!b.left.length) { h.t = 1e9; h.fresh = false; continue }
+      if (h.fresh) { b.p = [...b.left[0].p]; b.yaw = b.luck.f() * TAU; b.st = 'work'; b.id = 0; h.fresh = false } else { A.door && this.servo(h.p); } h.bot = b; this.crew.push(b)
     }
-    this.crew = this.crew.filter(b => { const go = this.drive(b, dt, P); if (b.cargo) go ? this.carry(b) : 0; if (!go) { this.empty(b); b.h.bot = null; b.h.t = 35 + Math.random() * 80 } return go }); this.weld.update(dt, P)
+    this.crew = this.crew.filter(b => { const go = this.drive(b, dt, P); if (b.cargo) go ? this.carry(b) : 0; if (!go) { this.empty(b); b.h.bot = null; b.h.t = 35 + b.luck.f() * 80 } return go }); this.weld.update(dt, P)
     const fly = (H, dt, g, floor) => { H.list = H.list.filter(a => { a.w[1] -= g * dt; for (let i = 0; i < 3; i++) a.p[i] += a.w[i] * dt; if (a.p[1] < a.y0) { if (!floor || a.hop++) return false; a.p[1] = a.y0; a.w[1] *= -.35; a.w[0] *= .6; a.w[2] *= .6 } a.life -= dt; a.s = Math.min(1, a.life * 4); return a.life > 0 }) }; fly(this.spark, dt, 7, 1); fly(this.drop, dt, 6, 0)
     { const b = this.crew.filter(b => b.st === 'in' || b.st === 'out').sort((a, c) => Math.hypot(a.h.p[0] - P[0], a.h.p[2] - P[2]) - Math.hypot(c.h.p[0] - P[0], c.h.p[2] - P[2]))[0], O = this.R.O; this.R.hatch = b ? [b.h.p[0] - O[0] + b.h.n[0] * .076, b.h.d.org[1], b.h.p[2] - O[2] + b.h.n[1] * .076, b.h.yaw] : [0, 0, 0, -99] } // the nearest one that is on its way through (poses.js)
     this.scrub.list = this.crew.filter(b => b.kind === 'scrub'); this.water.list = this.crew.filter(b => b.kind === 'water'); this.sweep.list = this.crew.filter(b => b.kind === 'sweep'); this.flap.list = this.homes.filter(h => this.w.visible.has(h.d.id)).sort((a, b) => Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) - Math.hypot(b.p[0] - P[0], b.p[2] - P[2])).slice(0, 12); for (const h of this.flap.list) h.ph = h.open;
@@ -107,8 +110,8 @@ export class Robots {
   }
   // They are built to last and mean no harm. A knock throws the welder off its wall, spins the scrubber round, and opens the gardener's tank; then the two on wheels go home
   hit(b, v, p, f = 1) {
-    const A = this.audio, g = this.game; A.clang(p, 1.7, .4); g?.impacts.sparks(p, v.map(q => -q * .6), f < 1 ? 5 : 12, .8); if (b.kind === 'weld') { this.weld.knock(b, v, f); setTimeout(() => A.chirp(b.p), 350); return g?.react.once('welder', 'It lets go.') }
-    if (b.h?.d === undefined || b.st === 'in' || b.st === 'out') return; b.dizzy = 1.1 + .5 * f; b.turn = Math.random() < .5 ? -1 : 1; b.shove = [v[0] * 1.6 * f, v[2] * 1.6 * f]; b.left = []; b.path = null; b.pot = null; b.st = 'work'; b.gift = false; if (b.kind === 'sweep') this.spill(b); setTimeout(() => A.chirp(b.p), 500); if (b.kind === 'water' && f >= 1 && !b.leak) { b.leak = 11; b.side = [-v[0], -v[2]]; g?.react.once('gardener', 'Water runs out of it. It turns to look where it is going.') }
+    const A = this.audio, g = this.game; A.clang(p, 1.7, .4); g?.impacts.sparks(p, v.map(q => -q * .6), f < 1 ? 5 : 12, .8); if (b.kind === 'weld') { this.weld.knock(b, v, f); after(() => A.chirp(b.p), 350); return g?.react.once('welder', 'It lets go.') }
+    if (b.h?.d === undefined || b.st === 'in' || b.st === 'out') return; b.dizzy = 1.1 + .5 * f; b.turn = b.luck.chance(.5) ? -1 : 1; b.shove = [v[0] * 1.6 * f, v[2] * 1.6 * f]; b.left = []; b.path = null; b.pot = null; b.st = 'work'; b.gift = false; if (b.kind === 'sweep') this.spill(b); after(() => A.chirp(b.p), 500); if (b.kind === 'water' && f >= 1 && !b.leak) { b.leak = 11; b.side = [-v[0], -v[2]]; g?.react.once('gardener', 'Water runs out of it. It turns to look where it is going.') }
   }
   spill(b) { // knocked: what was in the scoop lies on the floor again, and it goes home without it
     const g = this.game, { it } = b.job; b.st = 'home'; b.path = []; if (b.cargo) { const s = b.cargo.scale.x; this.R.scene.remove(b.cargo); b.cargo = null; const d = this.w.rooms.get(this.w.roomAtPos(...b.p)?.id); if (d) g.pack.lay('rat', 1, [b.p[0] + Math.sin(b.yaw) * .4, d.org[1] + .002, b.p[2] + Math.cos(b.yaw) * .4], d, { y: b.yaw + 1, z: s, at: g.t }) } else it.claimed = 0
@@ -128,7 +131,7 @@ export class Robots {
     if (b.kind === 'sweep') return this.collect(b, dt, go)
     if (b.st === 'pour') { // nod, pour, and a little pause to look at it
       const q = b.pot; b.v = 0; turn(b, Math.atan2(q[0] - b.p[0], q[2] - b.p[2]), dt * 4); b.t += dt; const up = Math.max(0, Math.min(.62, q[1] - b.p[1] - .52)), k = b.t < 1 ? b.t : b.t < 4.2 ? 1 : Math.max(0, 5 - b.t); b.id += Math.max(-dt * .5, Math.min(dt * .5, (b.t < 5 ? up : 0) - b.id)); b.ph = k * k * (3 - 2 * k)
-      if (b.t > 1 && b.t < 4.2) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), f = .56, y = b.p[1] + .79 + b.id; for (let i = 0; i < 2; i++) if (this.drop.list.length < 40 && Math.random() < dt * 34) { const x = Math.random() * .05 - .025; this.drop.list.push({ p: [b.p[0] + s * f + c * x, y, b.p[2] + c * f - s * x], w: [s * .16, -.2, c * .16], y0: Math.max(b.p[1], q[1]), life: 1, s: 1, yaw: 0, ph: 0, v: 0, id: 0, hop: 0 }) } if ((b.snd -= dt) < 0 && dp < 9) { b.snd = .4; A.noise(q, .035, .5, 2600, 1.2, 'bandpass', .3, .1) } }
+      if (b.t > 1 && b.t < 4.2) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), f = .56, y = b.p[1] + .79 + b.id; for (let i = 0; i < 2; i++) if (this.drop.list.length < 40 && b.luck.chance(dt * 34)) { const x = b.luck.f() * .05 - .025; this.drop.list.push({ p: [b.p[0] + s * f + c * x, y, b.p[2] + c * f - s * x], w: [s * .16, -.2, c * .16], y0: Math.max(b.p[1], q[1]), life: 1, s: 1, yaw: 0, ph: 0, v: 0, id: 0, hop: 0 }) } if ((b.snd -= dt) < 0 && dp < 9) { b.snd = .4; A.noise(q, .035, .5, 2600, 1.2, 'bandpass', .3, .1) } }
       if (b.t > 6) { b.st = 'work'; b.pot = null; b.path = null } return true
     }
     if (b.id < 0) { b.id = Math.min(0, b.id + dt * .45); b.v = 0; b.ph = 0; return true } // up with the head first, then a look at where to go

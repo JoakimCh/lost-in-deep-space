@@ -1,6 +1,7 @@
 // Places to hide: empty robot hatches, lockers and under bunks. In there nothing finds him, unless it saw him go in or he puts the lamp on.
 // He sits (game.sit) with hide set to the kind of place: walking or the use button takes him out again.
 import { HOLE } from '../ship/bots.js'
+import { after } from '../lib/clock.js'
 const HINT = { hatch: 'You draw your knees up. It smells of machine oil and warm dust.', locker: 'You pull the door to, and breathe through your mouth.', bed: 'You lie flat, with your cheek against the deck.' }
 export class Hideouts {
   constructor(game) { this.g = game; this.beat = 0 }
@@ -14,7 +15,7 @@ export class Hideouts {
   enter(kind, eye, yaw, home, door) { // door: the locker's own. It is shut behind him, left out of the picture while he looks out through the slits, and opened again when he leaves
     const g = this.g, P = g.pl, s = g.save, known = g.walkers.list.some(a => a.st === 'hunt' && a.level && a.lost < 1.2), n = s.felt['hid_' + kind] = (s.felt['hid_' + kind] || 0) + 1; g.tally('hid'); this.lamp = g.lampOn; g.lampOn = false; g.arms.aiming = false; this.home = home; if (home) home.peek = 1; if (this.door = door) { const [d, i] = door; d.parts[i].woke = 1; d.parts.forEach((q, k) => { if (q.name === 'locker' && g.parts.open(d, k) && Math.hypot(q.at[0] - d.parts[i].at[0], q.at[2] - d.parts[i].at[2]) < 1) g.parts.use(d, k) }); const a = this.leaf = g.parts.lift(d, i); a.hid = 1; g.parts.place(a) }
     g.sit = { u: { what: 'hide', w: eye, face: yaw, n: 0, room: g.w.rooms.get(g.w.cur?.id) }, back: [...P.p], t: 0, hp: s.health, n: 0, hide: { kind, known }, eye: .3, face: yaw }; P.p = [eye[0], eye[1] - .3, eye[2]]; P.h = .3; P.v = [0, 0, 0]; P.moving = 0; P.stepped = null; P.yaw = yaw; P.pitch = 0
-    document.body.classList.add('hid', kind); g.audio.noise(null, .12, .4, kind === 'locker' ? 900 : 420, .8, 'bandpass', .3, .05); if (kind !== 'bed') setTimeout(() => g.audio.clunk(eye), 300); if (n === 1) g.ui.say(known ? 'It saw you.' : HINT[kind], 5)
+    document.body.classList.add('hid', kind); g.audio.noise(null, .12, .4, kind === 'locker' ? 900 : 420, .8, 'bandpass', .3, .05); if (kind !== 'bed') after(() => g.audio.clunk(eye), 300); if (n === 1) g.ui.say(known ? 'It saw you.' : HINT[kind], 5)
   }
   out(dragged) { const g = this.g, q = g.sit; if (!q?.hide) return; g.pl.p = q.back; g.pl.h = .9; g.sit = null; this.done(); if (dragged) g.ui.say('It has you by the arm.', 3) }
   done() { const g = this.g; document.body.classList.remove('hid', 'hatch', 'locker', 'bed'); if (this.home) this.home.peek = 0; this.home = null; if (this.door) { const [d, i] = this.door; this.leaf.hid = 0; this.door = null; if (g.w.rooms.get(d.id) === d && !g.parts.open(d, i)) g.parts.use(d, i); g.parts.place(this.leaf) } if (this.lamp && !g.lampOn) g.lampOn = true; this.lamp = false }

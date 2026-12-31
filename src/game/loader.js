@@ -2,6 +2,9 @@
 // save.loader[room] = how many are in the drum already
 import { $ } from './ui.js'
 import { GUNS } from '../ship/guns.js'
+import { luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('loader')
 const NAMES = Object.keys(GUNS).filter(k => !GUNS[k].melee)
 export class Loader {
   constructor(game) { this.g = game }
@@ -16,7 +19,7 @@ export class Loader {
   }
   much(k) { return Math.min(this.g.save.inv['r_' + k] || 0, GUNS[k].mag, this.to === 'drum' ? 50 - this.in : 99) }
   feed(k) {
-    const g = this.g, s = g.save, A = g.audio, w = this.u.w, n = this.much(k); if (!n) return; s.inv['r_' + k] -= n; this.fed = 1; for (let i = 0; i < n; i++) setTimeout(() => A.noise(w, .08 + .05 * Math.random(), .035, 2300 + i * 30, 2.4, 'bandpass', .3, .001), i * 38)
+    const g = this.g, s = g.save, A = g.audio, w = this.u.w, n = this.much(k); if (!n) return; s.inv['r_' + k] -= n; this.fed = 1; for (let i = 0; i < n; i++) after(() => A.noise(w, .08 + .05 * luck.f(), .035, 2300 + i * 30, 2.4, 'bandpass', .3, .001), i * 38)
     if (this.to !== 'drum') { s.inv['r_' + this.to] = (s.inv['r_' + this.to] || 0) + n; this.last = `${n} go in one side and come out the other, a little shorter or a little longer.`; g.tally('pressed', n) } else if ((this.in += n) >= 50) { this.in = 0; g.give('drum'); g.tally('drums'); A.gun('in', 'mp7'); this.last = 'The last one clicks home and the lid turns shut. Fifty rounds, for one time.' } else this.last = `${n} more. ${50 - this.in} to go.`
     this.draw()
   }

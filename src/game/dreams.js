@@ -1,3 +1,5 @@
+import { luckOf } from '../lib/chance.js'
+const luck = luckOf('dreams')
 // What he dreams. Put together from where he has been; each dream comes once. Weather, rooms, people without faces. Never a word about why he was left.
 const D = [
   [s => s.felt.pool, 'You dreamed that the water went on past the end of the pool, and that there was a beach there, with nobody on it but the lifeguard.'],
@@ -24,4 +26,4 @@ const D = [
   [() => true, 'You dreamed that you were late for something. When you woke you were glad, for a moment.'],
   [() => true, 'You did not dream. Or you dreamed of this room, in the dark, for six hours.']
 ]
-export function dream(s) { const T = s.dreamt ||= [], L = D.map((_, i) => i).filter(i => !T.includes(i) && D[i][0](s)); if (!L.length) return ''; const i = L[Math.random() * Math.min(L.length, 6) | 0]; T.push(i); return D[i][1] }
+export function dream(s) { const T = s.dreamt ||= [], L = D.map((_, i) => i).filter(i => !T.includes(i) && D[i][0](s)); if (!L.length) return ''; const i = L[luck.f() * Math.min(L.length, 6) | 0]; T.push(i); return D[i][1] }

@@ -6,7 +6,8 @@ import { Geo, M } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { Herd } from './fauna.js'
 import { Crawlers, FACE, KIND } from './crawl.js'
-import { Dice } from '../lib/chance.js'
+import { Dice, luckOf } from '../lib/chance.js'
+const luck = luckOf('insects')
 
 const TAU = Math.PI * 2, o = { rust: 0, grow: 0 }
 // ia.w: 0 on the floor, 1-4 on a wall facing +x -x +z -z, where the yaw becomes the heading on that wall.
@@ -43,8 +44,8 @@ export class Insects {
     w.listeners.push((e, d) => { if (e === 'unload') for (const h of this.all()) h.list = h.list.filter(a => a.room !== d) })
   }
   all() { return [this.moths, this.flies, this.beetles, this.roaches, this.spiders, this.hang, this.glow] }
-  add(h, room, p, more) { if (h.list.length < h.max) h.list.push({ room, p: [...p], c: [...p], yaw: Math.random() * TAU, ph: Math.random() * TAU, v: .5, s: .8 + Math.random() * .5, id: 0, n: this.id++ % 97, r: Math.random() * TAU, t: 0, ...more }) }
-  spot(d, y) { const [x, , z] = d.org, m = .5; return [x + m + Math.random() * (d.size[0] - 2 * m), d.org[1] + y, z + m + Math.random() * (d.size[2] - 2 * m)] }
+  add(h, room, p, more) { if (h.list.length < h.max) h.list.push({ room, p: [...p], c: [...p], yaw: luck.f() * TAU, ph: luck.f() * TAU, v: .5, s: .8 + luck.f() * .5, id: 0, n: this.id++ % 97, r: luck.f() * TAU, t: 0, luck: luck.split(), ...more }) }
+  spot(d, y) { const [x, , z] = d.org, m = .5; return [x + m + luck.f() * (d.size[0] - 2 * m), d.org[1] + y, z + m + luck.f() * (d.size[2] - 2 * m)] }
   dist(p) { const P = this.pl.p; return Math.hypot(P[0] - p[0], P[2] - p[2]) }
   // The nearest small thing along a line: { a, h, t }. Whoever swings at one means it, so they are a little wider than they look
   aim(e, d, max, assist = 0) {
@@ -58,15 +59,15 @@ export class Insects {
   scare(p, r) { for (const h of [this.spiders, this.roaches, this.beetles]) for (const a of h.list) if (!a.dead && Math.hypot(a.p[0] - p[0], a.p[1] - p[1], a.p[2] - p[2]) < r) a.fear = 1 }
   spawn() {
     const P = this.pl.p, near = [...this.w.rooms.values()].filter(d => d.org[1] - 1 < P[1] && d.org[1] + d.size[1] > P[1] && this.dist([Math.max(d.org[0], Math.min(P[0], d.org[0] + d.size[0])), 0, Math.max(d.org[2], Math.min(P[2], d.org[2] + d.size[2]))]) < 14); if (!near.length) return
-    const front = near.filter(d => this.w.visible.has(d.id)), pick = front.length && Math.random() < .6 ? front : near, d = pick[Math.random() * pick.length | 0], count = h => h.list.reduce((n, a) => n + (a.room === d), 0), area = d.size[0] * d.size[2] / 16
-    const lamps = d.lampsW.filter(l => l.s > 0 && l.r >= 4 && this.dist(l.p) < 16 && !this.moths.list.some(a => a.l === l)); if (lamps.length && count(this.moths) < 9 && Math.random() < { kept: .2, worn: .5, green: .9, foul: .5 }[d.cond]) { const l = lamps[Math.random() * lamps.length | 0]; for (let i = 1 + Math.random() * 3 | 0; i--;) this.add(this.moths, d, l.p, { l }) }
+    const front = near.filter(d => this.w.visible.has(d.id)), pick = front.length && luck.chance(.6) ? front : near, d = luck.pick(pick), count = h => h.list.reduce((n, a) => n + (a.room === d), 0), area = d.size[0] * d.size[2] / 16
+    const lamps = d.lampsW.filter(l => l.s > 0 && l.r >= 4 && this.dist(l.p) < 16 && !this.moths.list.some(a => a.l === l)); if (lamps.length && count(this.moths) < 9 && luck.chance({ kept: .2, worn: .5, green: .9, foul: .5 }[d.cond])) { const l = luck.pick(lamps); for (let i = 1 + luck.f() * 3 | 0; i--;) this.add(this.moths, d, l.p, { l }) }
     if (d.room.type !== 'ladder' && d.room.type !== 'drift') {
       const C = d.cond, few = area * { kept: 0, worn: .5, green: 1.3, foul: .8 }[C]; for (let i = 2; i-- && count(this.beetles) < few;) this.crawlers.put(this.beetles, d)
       const many = area * { kept: 0, worn: 1.2, green: .7, foul: 3.5 }[C] * (['galley', 'kitchen', 'mess', 'diner', 'washroom', 'shower', 'storage'].includes(d.room.type) ? 2 : 1); for (let i = 4; i-- && count(this.roaches) < many;) this.crawlers.put(this.roaches, d)
-      if (Math.random() < { kept: 0, worn: .05, green: .12, foul: .2 }[C] && !count(this.spiders) && this.spiders.list.filter(a => !a.dead).length < 5) this.crawlers.put(this.spiders, d, { s: .6 + Math.random() * .75 })
-      if (d.room.h === 1 && Math.random() < { kept: .02, worn: .25, green: .5, foul: .5 }[C] && count(this.hang) < Math.min(4, area)) { const p = this.spot(d, 0); if (this.dist(p) > 2 && !this.w.solid(p, .25, p[1] + 1.2, p[1] + 2.4, this.buf, d.room).length) this.add(this.hang, d, p, { len: 1.35 + Math.random() * .9, y: 2.6, s: .6 + Math.random() * .6, v: .1 }) }
+      if (luck.chance({ kept: 0, worn: .05, green: .12, foul: .2 }[C]) && !count(this.spiders) && this.spiders.list.filter(a => !a.dead).length < 5) this.crawlers.put(this.spiders, d, { s: .6 + luck.f() * .75 })
+      if (d.room.h === 1 && luck.chance({ kept: .02, worn: .25, green: .5, foul: .5 }[C]) && count(this.hang) < Math.min(4, area)) { const p = this.spot(d, 0); if (this.dist(p) > 2 && !this.w.solid(p, .25, p[1] + 1.2, p[1] + 2.4, this.buf, d.room).length) this.add(this.hang, d, p, { len: 1.35 + luck.f() * .9, y: 2.6, s: .6 + luck.f() * .6, v: .1 }) }
     }
-    if (d.cond === 'green') { const night = d.dim ??= !d.lampsW.some(l => l.s > 0 && l.r >= 4); if (count(this.glow) < area * (night ? 5 : 2)) for (let i = 0; i < 3; i++) this.add(this.glow, d, this.spot(d, .4 + Math.random() * 1.7)); if (!night && count(this.flies) < area * .8) this.add(this.flies, d, this.spot(d, .7 + Math.random())) }
+    if (d.cond === 'green') { const night = d.dim ??= !d.lampsW.some(l => l.s > 0 && l.r >= 4); if (count(this.glow) < area * (night ? 5 : 2)) for (let i = 0; i < 3; i++) this.add(this.glow, d, this.spot(d, .4 + luck.f() * 1.7)); if (!night && count(this.flies) < area * .8) this.add(this.flies, d, this.spot(d, .7 + luck.f())) }
   }
   update(dt, noise, beam, lampOn, danger) {
     const P = this.pl.p, T = this.R.time; if ((this.t -= dt) < 0) { this.t = .25; this.spawn() }
@@ -77,14 +78,14 @@ export class Insects {
       const c = mine ? eye : a.l.p, r = (.14 + .3 * Math.abs(Math.sin(T * .9 + a.n))) * (mine ? .8 : 1); fly(a, [c[0] + Math.cos(a.r) * r, c[1] - .08 + Math.sin(a.r * 2.3 + a.n) * (mine ? .25 : .1), c[2] + Math.sin(a.r) * r], 1.7); return true
     })
     this.flies.list = this.flies.list.filter(a => { // butterflies wander, and rest with slow wings
-      if (far(a)) return false; a.t -= dt; if (a.t < 0) { a.t = 1.5 + Math.random() * 4; a.rest = Math.random() < .3; a.c = this.spot(a.room, .6 + Math.random() * 1.2) } a.ph += dt * (a.rest ? 2.5 : 21); if (!a.rest) fly(a, [a.c[0], a.c[1] + Math.sin(T * 5 + a.n) * .25, a.c[2]], .75); return true
+      if (far(a)) return false; a.t -= dt; if (a.t < 0) { a.t = 1.5 + a.luck.f() * 4; a.rest = a.luck.chance(.3); a.c = this.spot(a.room, .6 + a.luck.f() * 1.2) } a.ph += dt * (a.rest ? 2.5 : 21); if (!a.rest) fly(a, [a.c[0], a.c[1] + Math.sin(T * 5 + a.n) * .25, a.c[2]], .75); return true
     })
     this.glow.list = this.glow.list.filter(a => { if (far(a)) return false; const b = Math.sin(T * .8 + a.n * 1.7); a.s = .15 + 1.1 * Math.max(0, b) ** 2; a.p[0] = a.c[0] + Math.sin(T * .31 + a.n) * .5; a.p[1] = a.c[1] + Math.sin(T * .47 + a.n * 2) * .22; a.p[2] = a.c[2] + Math.cos(T * .27 + a.n * 3) * .5; return true })
     const C = this.crawlers; C.begin(); C.update(this.spiders, dt, noise * .7, beam, far, KIND.spider); C.update(this.roaches, dt, noise, beam, far, KIND.roach); C.update(this.beetles, dt, noise, beam, far, KIND.beetle)
     this.hang.list = this.hang.list.filter(a => { // lets itself down, and hauls up when you get close
       if (far(a)) return false; const up = this.dist(a.c) < 1.1, to = up ? 2.7 : a.len + Math.sin(T * .13 + a.n) * .3, k = Math.max(-dt * .25, Math.min(dt * 1.1, to - a.y)); a.y += k; a.v = Math.abs(k) > dt * .1 ? .5 : .06; a.ph += dt * (Math.abs(k) > dt * .1 ? 24 : 2); a.yaw += Math.sin(T * .4 + a.n) * dt * .5; const w = (2.9 - a.y) * .012; a.p = [a.c[0] + Math.sin(T * 1.1 + a.n) * w, a.room.org[1] + a.y, a.c[2] + Math.cos(T * .9 + a.n) * w]; return true
     })
-    this.hush = danger > 0 ? 9 : noise > 1.2 ? Math.max(this.hush, 4) : this.hush - dt; if ((this.song -= dt) < 0) { this.song = .5 + Math.random() * 1.6; if (this.hush < 0) { const L = this.glow.list, a = L[Math.random() * L.length | 0]; if (a && this.dist(a.p) > 2) this.audio.cricket(a.p, a.n) } }
+    this.hush = danger > 0 ? 9 : noise > 1.2 ? Math.max(this.hush, 4) : this.hush - dt; if ((this.song -= dt) < 0) { this.song = .5 + luck.f() * 1.6; if (this.hush < 0) { const L = this.glow.list, a = luck.pick(L); if (a && this.dist(a.p) > 2) this.audio.cricket(a.p, a.n) } }
     for (const l of this.all()) l.sync(this.R.O)
   }
 }

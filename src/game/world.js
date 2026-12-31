@@ -13,7 +13,8 @@ import { doorGeo } from '../ship/doors.js'
 import { P as SHIP, plain, mend, relit, basinParts } from '../ship/sections.js'
 import { levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
-import { Dice, numberOf } from '../lib/chance.js'
+import { Dice, numberOf, luckOf } from '../lib/chance.js'
+const luck = luckOf('world')
 
 const well = r => r.type === 'ladder' || r.type === 'stairs' // goes on through the decks
 export const secOf = id => id.split(',').slice(0, 3).join()
@@ -219,7 +220,7 @@ export class World {
     const L = [], T = this.R.time, dt = Math.min(.1, Math.max(0, T - (this.lampT ?? T))), turn = this.lampN = (this.lampN || 0) + 1, t = this.R.t; this.lampT = T
     for (const d of this.rooms.values()) { const v = this.visible.has(d.id), c = d === this.rooms.get(this.cur?.id), fresh = v && d.inSight !== turn - 1, rect = this.seen?.get(d.id) || [-1, -1, 1, 1]; if (v) d.inSight = turn; for (const l of d.lampsW) {
       if (fresh || !v) l.f = 0; const q = Math.hypot(l.p[0] - p[0], l.p[1] - p[1] - 1, l.p[2] - p[2]); if (q > 30 || l.sense && !l.s) { l.f = 0; l.show = false; continue }
-      if (l.strip) { if (fresh || !(l.next > T && l.next < T + 1)) { l.next = T + .4 + Math.random() * .2; l.idle = this.reaches(d, l, l.idle ? .1 : .15) } if (l.idle && (!l.f || !v)) { l.f = 0; l.show = false; continue } } // a line of light in a wall is only worth a lamp where little other light reaches it. Asked twice a second
+      if (l.strip) { if (fresh || !(l.next > T && l.next < T + 1)) { l.next = T + .4 + luck.f() * .2; l.idle = this.reaches(d, l, l.idle ? .1 : .15) } if (l.idle && (!l.f || !v)) { l.f = 0; l.show = false; continue } } // a line of light in a wall is only worth a lamp where little other light reaches it. Asked twice a second
       const was = l.show; l.show = v && this.shows(l, rect); if (l.show) l.last = T; l.now = fresh || l.show && !was && !l.f; const away = l.idle || !l.show && T - (l.last ?? -99) > HOLD
       l.k = q + (v ? 0 : 40) - (c ? 5 : 0) - l.r * .4 - (l.sense && c ? 40 : 0); l.v = v; l.away = away; l.i = flick(l.s, T % 3600) * (l.c[1] > l.c[0] * 2 || l.s === FLAME ? 1 : this.R.env.power) * (l.r > 5 ? 3.2 : 1.1); L.push(l) } }
     const k = (a, b) => a.k - b.k, stay = l => l.k - (l.f ? l.r > SOFT ? 2.5 : 1.5 : 0), near1 = (a, b) => stay(a) - stay(b), lit = L.filter(l => l.v && l.s)

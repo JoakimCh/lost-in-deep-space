@@ -1,3 +1,5 @@
+import { luckOf } from '../lib/chance.js'
+const luck = luckOf('lives')
 // People, one at a time. Each left five pages in one section of the ship: cabin, work, meals, and wherever they went to be alone.
 // Which person a section gets is decided when its first page is found, so nobody turns up twice (save.lives).
 // Only ordinary lives in here. Nothing about why he was left asleep.
@@ -66,7 +68,7 @@ export const LIVES = [
 export const PAGE = 5e6 // item seeds from here up are pages, not loose notes: PAGE + part
 const FULL = ['That was the last of the five. You read them again from the beginning, standing up.', 'All five. You put them in order and square off the corners.', 'Five pages, and a whole life. You look around the corridor as if somebody might come along it.']
 export function page(save, room, part) { // null: everybody has been met already
-  const sec = room.id.split(',').slice(0, 3).join(), L = save.lives ||= {}; if (!(sec in L)) { const n = Object.keys(L).length; if (n >= LIVES.length) return null; L[sec] = (n + (save.lifeAt ??= Math.random() * LIVES.length | 0)) % LIVES.length }
+  const sec = room.id.split(',').slice(0, 3).join(), L = save.lives ||= {}; if (!(sec in L)) { const n = Object.keys(L).length; if (n >= LIVES.length) return null; L[sec] = (n + (save.lifeAt ??= luck.f() * LIVES.length | 0)) % LIVES.length }
   const i = L[sec], a = LIVES[i], [year, text] = a.pages[part], have = save.notes.filter(n => n.life === i).length + 1
   return { who: a.who, job: a.job, year, text, life: i, part, end: have === 5 ? FULL[i % FULL.length] : have === 1 ? `Torn from a diary. There should be more pages in this section.` : `${have} of 5 pages.` }
 }

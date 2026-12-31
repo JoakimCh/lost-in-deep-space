@@ -49,8 +49,9 @@ Ready-made pieces to use instead of boxes: `cushion` (`cushion.js`) for anything
 All chance comes from seeds, so that the ship is the same every time.
 
 - `c.r` is the room's dice. **`slab`, `cyl`, `tube`, `lathe` and `blob` also throw it, once each.** One shape more or fewer changes everything drawn after it in that room.
-- To keep a change from reshuffling the rest, give the thing its own dice: `alone()` in `modern.js`, or `new Rng(hash(room.seed, number))`. That number is called a **stream**. The highest used is 397. Take 398 next, and update it here.
-- `hashf(seed, number)` gives one random number without touching any dice. Use it in the list in `furnish`, which every room reads.
+- To keep a change from reshuffling the rest, give the thing its own dice, by name: `diceFor('loot', room.seed)`. The name says what it is for, and what follows says where. One name, one purpose. No numbers to keep count of.
+- Draw a piece with other dice: `g.loose(dice, f)`, or `g.own(dice)` … `g.back()`. The room's own dice are untouched, and he does not bump into the piece.
+- `chanceOf('steam', room.seed)` gives one random number without touching any dice. Use it in the list in `furnish`, which every room reads.
 - **Phone and computer must throw equally often**, or the same room is furnished differently on the two. Anything that draws less on a phone, or draws differently with the power on, goes inside `r.apart(() => ...)`.
 
 `node tools/dice.mjs` checks this and names the line where the two part.

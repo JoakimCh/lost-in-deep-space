@@ -4,18 +4,21 @@ import { layout, doorsOf, roomAt } from '../ship/layout.js'
 import { allRooms } from '../ship/sections.js'
 import { buildRoom, holeSize } from '../ship/rooms.js'
 import { sectionName, ROOMNAME, nameOf } from '../ship/plan.js'
+import { luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('terminals')
 
 const secOf = r => r.id.split(',').slice(0, 3).map(Number), SEEN = ['drift', 'mess', 'hold', 'library', 'datahall', 'dock', 'arbor', 'cargobay', 'works', 'cinema', 'planetarium', 'pool', 'aquarium', 'mall', 'diner', 'cryo', 'gym', 'chapel', 'school', 'station', 'machinehall', 'engine', 'hydro', 'medbay', 'lounge', 'quarters', 'galley', 'kitchen', 'freezer', 'hearth', 'upside', 'corridor']
-function pickRoom(from) { const L = allRooms().filter(r => r.w * r.d >= 4 && !r.den && !r.sealed && r.id !== from.id && SEEN.includes(r.type) && (r.type !== 'corridor' || Math.random() < .15)); return L[Math.random() * L.length | 0] }
+function pickRoom(from) { const L = allRooms().filter(r => r.w * r.d >= 4 && !r.den && !r.sealed && r.id !== from.id && SEEN.includes(r.type) && (r.type !== 'corridor' || luck.chance(.15))); return luck.pick(L) }
 
 // A camera feed as a vector display draws it: solid boxes from the room's own colliders, far to near, black inside and green at the edges.
 export function camera(game, from) {
   const room = pickRoom(from), el = game.ui.crt; if (!room || !el) return ['NO CAMERA ANSWERS.']; const cv = document.createElement('canvas'), W = 640, H = 400; cv.width = W; cv.height = H; cv.className = 'cam'; const x = cv.getContext('2d'); el.querySelector('pre').before(cv)
-  const label = `CAM ${String(100 + room.seed % 900)}   ${sectionName(...secOf(room))}   DECK ${room.cy}   ${nameOf(room) || 'STREET'}`; let d = null, t0 = performance.now(), last = 0; const ghost = Math.random() < .22 ? 4 + Math.random() * 5 : 0; let seen = false
-  setTimeout(() => { d = buildRoom(room, 0) }, 60)
+  const label = `CAM ${String(100 + room.seed % 900)}   ${sectionName(...secOf(room))}   DECK ${room.cy}   ${nameOf(room) || 'STREET'}`; let d = null, t0 = performance.now(), last = 0; const ghost = luck.chance(.22) ? 4 + luck.f() * 5 : 0; let seen = false
+  after(() => { d = buildRoom(room, 0) }, 60)
   const step = now => {
     if (!cv.isConnected) return; requestAnimationFrame(step); if (now - last < 66) return; last = now; const t = (now - t0) / 1000; x.fillStyle = '#010402'; x.fillRect(0, 0, W, H); x.lineJoin = 'round'
-    const snow = !d || t < 1.1 ? 700 : Math.random() < .03 ? 500 : 40; if (d && t > .9) {
+    const snow = !d || t < 1.1 ? 700 : luck.chance(.03) ? 500 : 40; if (d && t > .9) {
       const [A, B, C] = d.size, h = Math.min(B, 5) - .35, e = [.55, h, .55], yaw = Math.atan2(A * .55 - e[0], C * .55 - e[2]) + Math.sin(t * .35) * .28, pit = Math.atan2(h - .9, Math.hypot(A, C) * .5), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), F = W * .62
       const view = p => { const a = p[0] - e[0], b = p[1] - e[1], c = p[2] - e[2], u = a * cy - c * sy, w = a * sy + c * cy; return [-u, b * cp + w * sp, w * cp - b * sp] }, scr = v => [W / 2 + v[0] / v[2] * F, H / 2 - v[1] / v[2] * F]
       const line = (p, q, k = .5) => { let a = view(p), b = view(q); if (a[2] < .1 && b[2] < .1) return; if (a[2] < .1 || b[2] < .1) { const f = (.1 - a[2]) / (b[2] - a[2]), m = a.map((v, i) => v + (b[i] - v) * f); a[2] < .1 ? a = m : b = m } a = scr(a); b = scr(b); x.strokeStyle = `rgba(110,255,160,${k})`; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke() }
@@ -29,7 +32,7 @@ export function camera(game, from) {
         for (const [q, on] of [[[0, 1, 3, 2], e[2] < b[2]], [[4, 5, 7, 6], e[2] > b[5]], [[0, 2, 6, 4], e[0] < b[0]], [[1, 3, 7, 5], e[0] > b[3]], [[2, 3, 7, 6], e[1] > b[4]]]) if (on) { x.beginPath(); q.forEach((i, j) => j ? x.lineTo(...S[i]) : x.moveTo(...S[i])); x.closePath(); x.fill(); x.stroke() } }
       for (const l of d.lamps) if (l[6]) { const v = view(l); if (v[2] < .3) continue; const s = scr(v), R = 90 / v[2] * (l[6] > 1 && Math.sin(t * 9 + l[6]) < -.3 ? .3 : 1), gr = x.createRadialGradient(...s, 0, ...s, R); gr.addColorStop(0, 'rgba(190,255,210,.5)'); gr.addColorStop(1, 'rgba(120,255,170,0)'); x.fillStyle = gr; x.fillRect(s[0] - R, s[1] - R, R * 2, R * 2) }
     }
-    x.fillStyle = 'rgba(140,255,180,.35)'; for (let i = 0; i < snow; i++) x.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 1); x.fillStyle = 'rgba(120,255,170,.07)'; x.fillRect(0, (t * 90) % (H + 60) - 60, W, 60); x.fillStyle = '#8dffb0'; x.font = '15px ui-monospace,Menlo,Consolas,monospace'; x.fillText(d ? label : 'TUNING', 12, 22); if (Math.sin(t * 5) > 0) x.fillText('LIVE', W - 50, 22)
+    x.fillStyle = 'rgba(140,255,180,.35)'; for (let i = 0; i < snow; i++) x.fillRect(luck.f() * W, luck.f() * H, 1 + luck.f() * 3, 1); x.fillStyle = 'rgba(120,255,170,.07)'; x.fillRect(0, (t * 90) % (H + 60) - 60, W, 60); x.fillStyle = '#8dffb0'; x.font = '15px ui-monospace,Menlo,Consolas,monospace'; x.fillText(d ? label : 'TUNING', 12, 22); if (Math.sin(t * 5) > 0) x.fillText('LIVE', W - 50, 22)
   }; requestAnimationFrame(step); return null
 }
 

@@ -5,7 +5,8 @@ import { Attribute } from '../lib/geometry.js'
 import { Geo, M, curve } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { touch } from './crawl.js'
-import { Dice } from '../lib/chance.js'
+import { Dice, luckOf } from '../lib/chance.js'
+const luck = luckOf('rats')
 
 function build(cat) {
   const r = new Dice(cat ? 5 : 3), g = new Geo(r), rig = [], mark = (n0, f) => { for (let i = n0; i < g.n; i++) rig[i] = f(i) }, fur = (c, k = 1) => g.set(M.FUR, c.map(v => v * k), { rust: 0, grow: 0 })
@@ -34,10 +35,10 @@ export class Fauna {
   constructor(R, world, player, audio, max) { this.R = R; this.w = world; this.pl = player; this.audio = audio; this.rats = new Herd(R, false, max); this.rats.crowd = true; this.cats = { list: [] }; this.t = 0; this.id = 0; world.listeners.push((e, d) => { if (e === 'unload') this.rats.list = this.rats.list.filter(a => a.room !== d) }) }
   spawn() {
     const P = this.pl.p, w = this.w, rooms = [...w.rooms.values()].filter(d => Math.abs(d.org[1] - P[1]) < 1 && d.holesW.length && !d.wet && d.room.type !== 'drift'); if (!rooms.length) return
-    const d = rooms[Math.random() * rooms.length | 0]; if (d.brood && Math.random() < .7 || d.room.web > .5) return; if (Math.random() > { kept: .12, worn: .7, green: .8, foul: 1 }[d.cond]) return; const h = d.holesW[Math.random() * d.holesW.length | 0], q = Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < 3 || q > 22) return
-    for (let i = 0, n = 1 + (Math.random() * 3 | 0); i < n && this.rats.list.length < this.rats.max; i++) { const a = this.make(d, [h[0], d.org[1], h[2]], .8 + Math.random() * .7); this.hole(a, h, 'out'); a.q = -i * .8; this.rats.list.push(a) }
+    const d = luck.pick(rooms); if (d.brood && luck.chance(.7) || d.room.web > .5) return; if (luck.f() > { kept: .12, worn: .7, green: .8, foul: 1 }[d.cond]) return; const h = luck.pick(d.holesW), q = Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < 3 || q > 22) return
+    for (let i = 0, n = 1 + (luck.f() * 3 | 0); i < n && this.rats.list.length < this.rats.max; i++) { const a = this.make(d, [h[0], d.org[1], h[2]], .8 + luck.f() * .7); this.hole(a, h, 'out'); a.q = -i * .8; this.rats.list.push(a) }
   }
-  make(room, p, s) { return { room, p: [...p], home: [...p], yaw: Math.random() * 6.28, ph: Math.random() * 6, v: 0, s, id: this.id++ % 97, st: 'idle', t: Math.random() * 2, tg: null, tries: 0 } }
+  make(room, p, s) { return { room, p: [...p], home: [...p], yaw: luck.f() * 6.28, ph: luck.f() * 6, v: 0, s, id: this.id++ % 97, st: 'idle', t: luck.f() * 2, tg: null, tries: 0, luck: luck.split() } }
   // In and out of the wall: along the way through the hole, smaller where nobody can see it, or a long tail would stick out in the next room
   hole(a, h, st) {
     const o = a.room.org, S = a.room.size, x = h[0] - o[0], z = h[2] - o[2], m = Math.min(x, S[0] - x, z, S[2] - z), n = m === x ? [1, 0] : m === S[0] - x ? [-1, 0] : m === z ? [0, 1] : [0, -1]
@@ -47,11 +48,11 @@ export class Fauna {
     const [x, z, nx, nz] = a.hole, out = a.st === 'out', v = out ? .45 : 1.4; a.q += (out ? dt : -dt) * v / .38; const q = Math.max(0, Math.min(1, a.q)), f = -.19 + q * .38, e = Math.atan2(out ? nx : -nx, out ? nz : -nz) - a.yaw; a.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 14)
     const k = out ? 1 : Math.min(1, dt * 14), px = x + nx * f, pz = z + nz * f; a.p[0] += (px - a.p[0]) * k; a.p[2] += (pz - a.p[2]) * k; a.s = a.full * (.35 + .65 * Math.min(1, q * 1.6)); a.v = v; a.ph += v * dt * 42; if (out && a.q >= 1) { a.st = 'roam'; a.s = a.full; a.t = 6; a.tg = this.some(a) } return out || a.q > 0
   }
-  some(a) { const o = a.room.org, s = a.room.size, m = a.room.T + .15; return [o[0] + m + Math.random() * (s[0] - 2 * m), 0, o[2] + m + Math.random() * (s[2] - 2 * m)] }
+  some(a) { const o = a.room.org, s = a.room.size, m = a.room.T + .15; return [o[0] + m + a.luck.f() * (s[0] - 2 * m), 0, o[2] + m + a.luck.f() * (s[2] - 2 * m)] }
   step(a, dt, speed, tg) { // straight at it, along whatever is in the way
     const dx = tg[0] - a.p[0], dz = tg[2] - a.p[2], d = Math.hypot(dx, dz); let y = Math.atan2(dx, dz); if (a.avoid > 0) { y += a.side * 1.5; a.avoid -= dt } let e = y - a.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); a.was = a.yaw; a.yaw += e * Math.min(1, dt * 9); a.v += (speed - a.v) * Math.min(1, dt * 6)
     const m = a.v * dt, x = a.p[0], z = a.p[2], ux = Math.sin(a.yaw), uz = Math.cos(a.yaw); a.p[0] += ux * m; a.p[2] += uz * m; a.ph += m * 42 / a.s
-    let hit = this.squeeze(a); if (this.sniff(a, ux, uz)) hit = true; if (this.tight) { if (a.fits) { a.p[0] = x; a.p[2] = z; a.yaw = a.was } } else a.fits = 1 /* no room between two things: back to where it did fit */; if (hit && (a.p[0] - x) * ux + (a.p[2] - z) * uz < m * .5) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > .1 && !(a.avoid > 0)) { a.stuck = 0; a.avoid = .3 + Math.random() * .4; a.side = a.tries % 3 ? a.side : Math.random() < .5 ? 1 : -1; if (++a.tries > 6) { a.tries = 0; return -1 } } } else a.stuck = 0
+    let hit = this.squeeze(a); if (this.sniff(a, ux, uz)) hit = true; if (this.tight) { if (a.fits) { a.p[0] = x; a.p[2] = z; a.yaw = a.was } } else a.fits = 1 /* no room between two things: back to where it did fit */; if (hit && (a.p[0] - x) * ux + (a.p[2] - z) * uz < m * .5) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > .1 && !(a.avoid > 0)) { a.stuck = 0; a.avoid = .3 + a.luck.f() * .4; a.side = a.tries % 3 ? a.side : a.luck.chance(.5) ? 1 : -1; if (++a.tries > 6) { a.tries = 0; return -1 } } } else a.stuck = 0
     return d
   }
   sniff(a, ux, uz) { // what is drawn but stops nobody (a table leg, a skirting board) it finds with its nose, where he may see it
@@ -71,10 +72,10 @@ export class Fauna {
     this.beat = (this.beat || 0) + 1; if ((this.t -= dt) < 0) { this.t = .5; this.spawn(); this.perch?.spawn() } const P = this.pl.p
     this.rats.list = this.rats.list.filter(a => {
       const dx = P[0] - a.p[0], dz = P[2] - a.p[2], d = Math.hypot(dx, dz); if (d > 26 || Math.abs(P[1] - a.p[1]) > 6) return false; let k = dt; if (a.st !== 'flee' && !this.w.visible.has(a.room.id)) { a.lag = (a.lag || 0) + dt; if (this.beat + a.id & 3) return true } if (a.lag) { k = Math.max(dt, Math.min(.1, a.lag)); a.lag = 0 } /* as with the beetles in crawl.js */ if (a.up) return this.perch.step(a, k, noise, beam); if (a.st === 'out' && a.q > 0 && (d < noise * 3.4 || d < 4 && beam && beam(a.p))) a.st = 'in' /* thinks better of it */; if (a.st === 'out' || a.st === 'in') return this.slip(a, k); a.t -= k; const cat = this.cats.list.find(c => Math.hypot(c.p[0] - a.p[0], c.p[2] - a.p[2]) < 1.8)
-      if (a.st !== 'flee' && (cat || d < noise * 3.4 || d < 4 && beam && beam(a.p) && Math.random() < k * 1.5)) { a.st = 'flee'; a.t = 0; let b = 1e9; for (const h of a.room.holesW) { const q = Math.hypot(h[0] - a.p[0], h[2] - a.p[2]) - .7 * Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < b) { b = q; a.tg = h } } a.tg ||= this.some(a); if (Math.random() < .5) this.audio.squeak(a.p) }
-      if (a.st === 'idle') { a.v *= 1 - Math.min(1, k * 8); if (a.t < 0) { a.st = 'roam'; a.tg = this.some(a); if (Math.random() < .7) { const i = Math.random() < .5 ? 0 : 2, m = a.room.T + .12; a.tg[i] = a.room.org[i] + (Math.random() < .5 ? m : a.room.size[i] - m) } /* rather along a wall than across the floor */ a.t = 6 } }
-      else if (a.st === 'roam') { const q = this.step(a, k, .55 + a.id % 5 * .12, a.tg); if (q < .15 || a.t < 0) { a.st = 'idle'; a.t = Math.random() * 3.5 } }
-      else { const q = this.step(a, k, 2.7, a.tg); if (a.t < -9) { a.t = 0; a.st = 'idle' } /* it finds no way out, and sits still instead */ else if (q < 0) a.tg = Math.random() < .4 ? a.room.holesW[Math.random() * a.room.holesW.length | 0] : this.some(a); /* no way through here */ else if (a.tg && q < .16 + .16 * a.s && a.room.holesW.includes(a.tg)) { if (!this.rats.list.some(b => b.st === 'in' && b.q > .45 && b.hole.at === a.tg)) this.hole(a, a.tg, 'in') } /* its nose is at the hole long before its middle is; one after the other */ else if (q < .14) a.tg = null; if (!a.tg) { a.st = 'idle'; a.t = 1 } } return true
+      if (a.st !== 'flee' && (cat || d < noise * 3.4 || d < 4 && beam && beam(a.p) && a.luck.chance(k * 1.5))) { a.st = 'flee'; a.t = 0; let b = 1e9; for (const h of a.room.holesW) { const q = Math.hypot(h[0] - a.p[0], h[2] - a.p[2]) - .7 * Math.hypot(h[0] - P[0], h[2] - P[2]); if (q < b) { b = q; a.tg = h } } a.tg ||= this.some(a); if (a.luck.chance(.5)) this.audio.squeak(a.p) }
+      if (a.st === 'idle') { a.v *= 1 - Math.min(1, k * 8); if (a.t < 0) { a.st = 'roam'; a.tg = this.some(a); if (a.luck.chance(.7)) { const i = a.luck.chance(.5) ? 0 : 2, m = a.room.T + .12; a.tg[i] = a.room.org[i] + (a.luck.chance(.5) ? m : a.room.size[i] - m) } /* rather along a wall than across the floor */ a.t = 6 } }
+      else if (a.st === 'roam') { const q = this.step(a, k, .55 + a.id % 5 * .12, a.tg); if (q < .15 || a.t < 0) { a.st = 'idle'; a.t = a.luck.f() * 3.5 } }
+      else { const q = this.step(a, k, 2.7, a.tg); if (a.t < -9) { a.t = 0; a.st = 'idle' } /* it finds no way out, and sits still instead */ else if (q < 0) a.tg = a.luck.chance(.4) ? a.luck.pick(a.room.holesW) : this.some(a); /* no way through here */ else if (a.tg && q < .16 + .16 * a.s && a.room.holesW.includes(a.tg)) { if (!this.rats.list.some(b => b.st === 'in' && b.q > .45 && b.hole.at === a.tg)) this.hole(a, a.tg, 'in') } /* its nose is at the hole long before its middle is; one after the other */ else if (q < .14) a.tg = null; if (!a.tg) { a.st = 'idle'; a.t = 1 } } return true
     })
     this.rats.sync(this.R.O)
   }

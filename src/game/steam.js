@@ -3,7 +3,9 @@
 import { coldRoom } from '../ship/plan.js'
 const DAMP = { utility: .6, engine: .6, engineroom: .6, laundry: .6, shower: .5, washroom: .4, shaftroom: .5, kitchen: .4, hydro: .4, corridor: .3, workshop: .3 } // how many lines still have steam in them
 import { enters } from './react.js'
-import { chanceOf } from '../lib/chance.js'
+import { chanceOf, luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('steam')
 const BREATH = .035
 const at = (p, v, t) => p.map((q, i) => q + v[i] * t)
 export class Steam {
@@ -25,7 +27,7 @@ export class Steam {
     const g = this.g, w = g.w, P = g.pl.p, s = g.save, R = g.R; let best = null, bd = 15
     if (this.holes.length) { this.holes = this.holes.filter(h => w.rooms.get(h.d.id) === h.d && h.line.left > 0); if (!g.paused) for (const h of this.holes) { h.line.left -= dt; const f = Math.max(0, h.line.left / h.line.all); h.k = .62 * (h.thin || 1) * Math.min(1, f * 1.25) ** .8 * (f < .25 ? .75 + .25 * Math.sin(R.time * 23) * Math.sin(R.time * 9.1) : 1); const q = Math.hypot(h.w[0] - P[0], (h.w[1] - P[1] - 1) * 2, h.w[2] - P[2]) - (h.d.id === w.cur?.id ? 4 : 0); if (q < bd && (w.visible.has(h.d.id) || h.d.id === w.cur?.id)) { bd = q; best = h } } else if (this.at?.line) best = this.at } // the pressure falls, and near the end it coughs
     // The fog draws one jet, the nearest. The others blow too, as loose puffs
-    if (!g.paused) for (const h of this.holes) if (!h.gas && h !== this.at && w.visible.has(h.d.id) && (h.c = (h.c || 0) - dt) < 0) { h.c = R.t.low ? .1 : .05; const v = 1.2 + h.k * 4; g.impacts.mist(h.w, h.n.map(x => x * v + (Math.random() - .5) * .25), [.5, .53, .55], .022, .8, .24, .4); if (Math.random() < .12) g.audio.noise(h.w, .1 * h.k, .9, 3600, .5, 'bandpass', .25, .2) }
+    if (!g.paused) for (const h of this.holes) if (!h.gas && h !== this.at && w.visible.has(h.d.id) && (h.c = (h.c || 0) - dt) < 0) { h.c = R.t.low ? .1 : .05; const v = 1.2 + h.k * 4; g.impacts.mist(h.w, h.n.map(x => x * v + (luck.f() - .5) * .25), [.5, .53, .55], .022, .8, .24, .4); if (luck.chance(.12)) g.audio.noise(h.w, .1 * h.k, .9, 3600, .5, 'bandpass', .25, .2) }
     for (const d of w.rooms.values()) for (const a of d.airs) if (a.t === 'steam') { a.w ||= a.p.map((v, i) => v + d.org[i]); a.k ??= s.steam?.[d.id] ? 0 : 1; const live = g.parts.live.get(d.id + ':' + a.part), to = s.steam?.[d.id] ? live ? 1 - live.k : 0 : live ? 1 - live.k : 1; a.k += (to - a.k) * Math.min(1, dt * 5); const q = Math.hypot(a.w[0] - P[0], (a.w[1] - P[1] - 1) * 2, a.w[2] - P[2]) - (d.id === w.cur?.id ? 4 : 0); if (q < bd && a.k > .01 && (w.visible.has(d.id) || d.id === w.cur?.id)) { bd = q; best = a } }
     if (best !== this.at) { this.k -= dt * 3; if (this.k <= 0 || !this.at) { this.at = best; this.k = 0 } } else this.k = Math.min(1, this.k + dt * 3)
     const a = this.at, e = R.env; if (!a || this.k <= 0) { e.plume = g.showers.plume || this.breath(dt); return }
@@ -39,5 +41,5 @@ export class Steam {
     b.hard = Math.max((b.hard || 0) - dt * .08, Math.min(1, P.moving / 3.5)); if ((b.t -= dt) < 0) { b.t = 4.1 - b.hard * 2.5; b.at = 0; const d = P.dir(), f = [Math.sin(P.yaw) * -1, 0, -Math.cos(P.yaw)]; b.n = [d[0], d[1] - .32, d[2]]; b.p = [P.p[0] + f[0] * .16, P.p[1] + P.h - .11, P.p[2] + f[2] * .16]; b.v = [...P.v]; g.audio.noise(null, .012 + b.hard * .03, .9, 700, .7, 'bandpass', .1, .3, 420) }
     if (b.at === undefined) return null; b.at += dt; const k = Math.min(1, b.at * 2.6) * Math.max(0, 1 - b.at / 2.3) ** 1.5; for (const i of [0, 2]) b.p[i] += b.v[i] * dt * .8; if (k < .004) return null; const go = .28 * Math.max(0, b.at - .5), n = Math.hypot(...b.n); return { p: b.p.map((v, i) => v + b.n[i] / n * go), n: b.n, k: BREATH * cold * k } // it drifts off as it thins
   }
-  turn(d, shut) { const s = this.g.save, S = s.steam ||= {}; if (shut) { if (!S[d.id]) this.g.tally('pipes'); S[d.id] = 1 } else delete S[d.id]; if (shut && !s.felt.valve) { s.felt.valve = 1; setTimeout(() => this.g.ui.say('The hiss thins out and stops. The pipe is as split as before, but quiet.', 6), 1800) } }
+  turn(d, shut) { const s = this.g.save, S = s.steam ||= {}; if (shut) { if (!S[d.id]) this.g.tally('pipes'); S[d.id] = 1 } else delete S[d.id]; if (shut && !s.felt.valve) { s.felt.valve = 1; after(() => this.g.ui.say('The hiss thins out and stops. The pipe is as split as before, but quiet.', 6), 1800) } }
 }

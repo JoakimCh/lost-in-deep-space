@@ -5,6 +5,7 @@ import { Mesh, Ray } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { Dice, diceFor, numberOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
 const ring = (x, y, r, n = 14, a0 = 0, a1 = 6.4) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r * (1 + .05 * Math.sin(a * 2 + 1)), y + Math.sin(a) * r] })
 const turn = (L, a) => L.map(P => P.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)])), ARROW = [[[-.15, 0], [-.03, .008], [.15, -.004]], [[.06, .085], [.155, 0], [.065, -.08]]]
 export const SIGNS = { // strokes, about thirty centimetres across. Name as the bag shows it
@@ -49,7 +50,7 @@ export class Chalk {
     for (const r of g.w.rooms.values()) if (g.w.visible.has(r.id) || r.id === g.w.cur?.id) { r.mesh.updateMatrixWorld(); const h = ray.hit(r.mesh); if (h && (!hit || h.distance < hit.distance)) { hit = h; at = r } }
     const n = hit?.normal; if (!hit || Math.abs(n.y) > .35 || hit.distance > near + .45) return g.ui.say('It needs a bare piece of wall.', 4)
     const l = Math.hypot(n.x, n.z), s = Math.sign(-(n.x * d[0] + n.z * d[2])) || 1, m = { r: at.id, w: [hit.point.x + O[0], hit.point.y + O[1], hit.point.z + O[2]].map(v => +v.toFixed(3)), n: [+(n.x / l * s).toFixed(3), 0, +(n.z / l * s).toFixed(3)], s: this.sign, h: g.save.hours }; g.save.chalk.push(m); if (g.save.chalk.length > 400) g.save.chalk.shift(); this.show(at, m); this.t = 90
-    for (let i = 0; i < SIGNS[m.s][2].length; i++) setTimeout(() => g.audio.noise(m.w, .12, .22, 2600, 1.4, 'bandpass', .3, .03, 1900), i * 260); g.map.save.map[at.id]?.push(['chalk', +m.w[0].toFixed(1), +m.w[2].toFixed(1)]); if (!g.save.felt.chalked) { g.save.felt.chalked = 1; g.ui.say('The stub fits your fingers as if it had been worn down there.', 7) }
+    for (let i = 0; i < SIGNS[m.s][2].length; i++) after(() => g.audio.noise(m.w, .12, .22, 2600, 1.4, 'bandpass', .3, .03, 1900), i * 260); g.map.save.map[at.id]?.push(['chalk', +m.w[0].toFixed(1), +m.w[2].toFixed(1)]); if (!g.save.felt.chalked) { g.save.felt.chalked = 1; g.ui.say('The stub fits your fingers as if it had been worn down there.', 7) }
   }
   wipe(e) { const g = this.g; this.drop(e); this.list = this.list.filter(q => q !== e); g.save.chalk = g.save.chalk.filter(q => q !== e.m); const L = g.map.save.map[e.d.id], x = +e.m.w[0].toFixed(1), z = +e.m.w[2].toFixed(1), i = L ? L.findIndex(q => q[0] === 'chalk' && q[1] === x && q[2] === z) : -1; if (i >= 0) L.splice(i, 1); g.audio.noise(e.m.w, .1, .3, 700, .8, 'bandpass', .3, .06) }
 }

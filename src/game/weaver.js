@@ -7,7 +7,8 @@ import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { TUBE } from '../ship/tunnels.js'
 import { HOME, HOLE } from '../ship/lair.js'
-import { chanceOf } from '../lib/chance.js'
+import { chanceOf, luckOf } from '../lib/chance.js'
+const luck = luckOf('weaver')
 const PI = Math.PI, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (a, to) => to + wrap(a - to) // the turn of a that lies closest to `to`
 // ip: place, heading. ia.x step, ia.y 0-1 walking, 2-3 rearing up, below 0 curled up dead; ia.z size, ia.w angle round the tube. rig: swing, lift, step offset, how far out on a leg (front pair below 0)
 const POSE = pose(`fn posew(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; let rear = clamp(a.y - 2., 0., 1.); let walk = select(clamp(a.y, 0., 1.), 0., a.y > 1.5); let curl = clamp(-a.y, 0., 1.); let k = abs(r.w); if (isN < .5) { let c = sin(a.x + r.z); q.z += c * r.x * walk; q.y += max(0., cos(a.x + r.z)) * r.y * walk; if (r.w < 0.) { q.y += k * k * .62 * rear; q.z -= k * .1 * rear; } if (k < .01) { q.y += (p.z * .55 + .05) * rear; } q = mix(q, vec3f(p.x * (1. - .74 * k), p.y + .12 * sin(k * 3.) - .1 * k, p.z * (1. - .7 * k)), curl); q *= a.z; }
@@ -81,7 +82,7 @@ export class Weavers {
       if (a.st === 'hunt') {
         if (can) a.lost = 0; else a.lost = (a.lost || 0) + dt; const reach = a.big ? 1.5 : .95
         if (a.mad && a.lit > .9 && !a.rage) this.rage(a) // some of them are past being afraid
-        if (a.show > 0) { a.show -= dt; up = 1; go = [P[0], this.on(a, P)]; if (Math.random() < dt * 5) A.hiss(a.p) }
+        if (a.show > 0) { a.show -= dt; up = 1; go = [P[0], this.on(a, P)]; if (luck.chance(dt * 5)) A.hiss(a.p) }
         else if (!a.mad && a.lit > (a.big ? 2.6 : 2)) { this.flee(a, 22 + a.o[0] % 7); if (++a.tries > 1) { a.mad = true; a.hp += 25 } if (!s.felt.weaverlamp) { s.felt.weaverlamp = 1; G.ui.say('It goes backwards, into its hole. Not for long.', 6) } }
         else if (a.lost > 3) this.flee(a, 5)
         else if (a.off > 0) { a.off -= dt; go = [a.x + (a.x > P[0] ? 3 : -3), near(a.side > 0 ? 1.35 : PI - 1.35, a.th)]; sp = 2.4 } // after a bite it climbs away

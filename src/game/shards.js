@@ -9,7 +9,8 @@ import { M } from '../ship/geo.js'
 import { Y0, Y1 } from '../ship/aqua.js'
 import { toGeometry } from '../render/shape.js'
 import { touch } from './crawl.js'
-import { Dice, diceFor } from '../lib/chance.js'
+import { Dice, diceFor, luckOf } from '../lib/chance.js'
+const luck = luckOf('glass')
 const at = (p, v, t) => p.map((q, i) => q + v[i] * t), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l) }
 class Sheet { // triangles of clear glass. uv.y over 2: a broken edge or a crack, which catches the light
   constructor() { this.p = []; this.n = []; this.u = []; this.i = [] }
@@ -63,7 +64,7 @@ export class Shards {
   }
   lid(h, v, all) { // cracks it, or takes it out
     const { q, p, n } = h, d = q.d, g = this.g, A = g.audio, w = p.map((x, i) => x + d.org[i]), was = this.S[q.key]; if (!was && !all) { this.S[q.key] = [1, ...p.map(x => +x.toFixed(3)), ...n.map(x => +x.toFixed(3)), ...(h.bar ? [1] : [])]; A.clang(w, 3.1, .6); A.noise(w, .4, .09, 4200, .7, 'highpass', .5, .001); g.parts.burst('glass', d, w, v, 4, .05); this.shape(q); return { loud: 13 } }
-    this.S[q.key] = [2]; this.trim(); this.shape(q); A.shatter(w); for (let i = 0; i < 4; i++) g.parts.burst('glass', d, [w[0] + (Math.random() - .5) * .5, w[1] + (Math.random() - .5) * 1.1, w[2] + (Math.random() - .5) * .3], v, 9, .3); g.uproar = Math.max(g.uproar || 0, .8); g.shake = Math.max(g.shake, .12); g.tally('panes'); if (!g.save.felt.lid) { g.save.felt.lid = 1; g.ui.say('It was made to keep the cold in, and it takes longer to stop falling than you would think.', 7) } return { loud: 20 }
+    this.S[q.key] = [2]; this.trim(); this.shape(q); A.shatter(w); for (let i = 0; i < 4; i++) g.parts.burst('glass', d, [w[0] + (luck.f() - .5) * .5, w[1] + (luck.f() - .5) * 1.1, w[2] + (luck.f() - .5) * .3], v, 9, .3); g.uproar = Math.max(g.uproar || 0, .8); g.shake = Math.max(g.shake, .12); g.tally('panes'); if (!g.save.felt.lid) { g.save.felt.lid = 1; g.ui.say('It was made to keep the cold in, and it takes longer to stop falling than you would think.', 7) } return { loud: 20 }
   }
   trim() { const k = Object.keys(this.S); if (k.length > 200) delete this.S[k[0]] }
   // An open lid has a box round it, or he would walk through it. Bullets take no notice of that box: only of the glass and the rim, which are drawn. Hands back how to put them up again
@@ -84,7 +85,7 @@ export class Shards {
   // A tank as it was before the first hit: where its middle is, how big, how full. The uv of its glass counts metres from the middle, plus ten
   fill(h, k) { const U = h.g.attributes.uv.array, P = h.g.attributes.position.array, i = h.i, sw = k >= 60, q = k % 60, a = .5 + q % 12 * .25, b = .3 + (q / 12 | 0) * .2; return { hits: 0, level: 1, c: [P[i * 3] - U[i * 2] + 10, P[i * 3 + 2] - U[i * 2 + 1] + 10].map(v => +v.toFixed(3)), area: +(4 * a * b).toFixed(2), sw, holes: [] } }
   pierce(h, w, bar) {
-    const d = h.d, p = h.p.map((x, i) => +(x - d.org[i]).toFixed(3)), n = h.n.map(x => +x.toFixed(3)), q = [...p, ...n, Math.random() * 1e6 | 0, bar ? .5 : .16, bar ? 1 : 0, M.WATER]; (this.S['c:' + d.id + ':tank'] ||= []).push(q); if (!bar) w.holes.push([p, n]); this.trim(); this.scratch(d, q); this.tap(d, bar ? 0 : 1); d.leak.slosh = Math.min(1, d.leak.slosh + (bar ? .8 : .4)); d.leak.fear = 1
+    const d = h.d, p = h.p.map((x, i) => +(x - d.org[i]).toFixed(3)), n = h.n.map(x => +x.toFixed(3)), q = [...p, ...n, luck.f() * 1e6 | 0, bar ? .5 : .16, bar ? 1 : 0, M.WATER]; (this.S['c:' + d.id + ':tank'] ||= []).push(q); if (!bar) w.holes.push([p, n]); this.trim(); this.scratch(d, q); this.tap(d, bar ? 0 : 1); d.leak.slosh = Math.min(1, d.leak.slosh + (bar ? .8 : .4)); d.leak.fear = 1
     if (!bar && p[1] < d.leak.top - d.org[1]) this.g.react.once('leak', 'It will run until it is down to the hole.')
   }
   tap(d, last) { // opens the holes of a tank: all of them when the room is loaded, or only the last one
@@ -99,7 +100,7 @@ export class Shards {
   // save.glass['c:' + room + place] = the marks on it: [x, y, z, normal, seed, how far the cracks run, 1 = the bar]
   screen(h, v, bar) {
     const g = this.g, d = h.d, p = h.p.map((x, i) => x - d.org[i]), F = d.frag || []; let c = p.map(x => Math.round(x * 3) / 3); for (let k = 0; k < F.length; k += 11) if (F[k] === h.l && [0, 1, 2].every(i => p[i] > F[k + 5 + i] - .03 && p[i] < F[k + 8 + i] + .03)) { c = [0, 1, 2].map(i => (F[k + 5 + i] + F[k + 8 + i]) / 2); break }
-    const L = this.S['c:' + d.id + ':' + c.map(x => x.toFixed(2))] ||= [], was = L.some(q => q[7]), R = was ? bar ? .12 : 0 : bar || L.length || Math.random() < .35 ? .5 : 0; if (L.length < 8) { const q = [...p.map(x => +x.toFixed(3)), ...h.n.map(x => +x.toFixed(3)), Math.random() * 1e6 | 0, R, bar ? 1 : 0]; L.push(q); if (!h.on) this.scratch(d, q, h.l) } this.trim()
+    const L = this.S['c:' + d.id + ':' + c.map(x => x.toFixed(2))] ||= [], was = L.some(q => q[7]), R = was ? bar ? .12 : 0 : bar || L.length || luck.chance(.35) ? .5 : 0; if (L.length < 8) { const q = [...p.map(x => +x.toFixed(3)), ...h.n.map(x => +x.toFixed(3)), luck.f() * 1e6 | 0, R, bar ? 1 : 0]; L.push(q); if (!h.on) this.scratch(d, q, h.l) } this.trim()
     g.audio.clang(h.p, R ? 3.1 : 3.8, .8); if (R > .2) g.audio.noise(h.p, .4, .1, 4200, .7, 'highpass', .5, .001); g.parts.burst('glass', d, h.p, h.n, R > .2 ? 6 : 3, .03); return { loud: 13 }
   }
   scratch(d, q, l = q[9] ?? M.SCREEN) {
@@ -108,7 +109,7 @@ export class Shards {
   }
   hull(p, n, d) { const h = { p, n, d, l: 0, flat: 1 }; this.mark(h, .3); this.g.audio.clang(p, 1.4, .8); if (!this.g.save.felt.hullpane) { this.g.save.felt.hullpane = 1; this.g.ui.say('A star the size of a hand, in the first of seven layers. Whoever built this had thought about somebody like you.', 8) } return { loud: 15 } }
   mark(h, R, bar) {
-    const d = h.d, S = new Sheet(), p = h.p.map((x, i) => x - d.org[i]), r = new Dice(Math.random() * 1e9 | 0); star(S, at(p, h.n, .002), h.n, r, R, this.thin, (q, n) => { if (h.flat) return [q, n]; const t = touch(d, at(q, n, .05), n.map(x => -x), .1, true); return t && (t[2] === h.l) && dot(t[1], n) > .4 ? [at(at(q, n, .05), n, -t[0] + .002), t[1]] : null }, bar)
+    const d = h.d, S = new Sheet(), p = h.p.map((x, i) => x - d.org[i]), r = new Dice(luck.f() * 1e9 | 0); star(S, at(p, h.n, .002), h.n, r, R, this.thin, (q, n) => { if (h.flat) return [q, n]; const t = touch(d, at(q, n, .05), n.map(x => -x), .1, true); return t && (t[2] === h.l) && dot(t[1], n) > .4 ? [at(at(q, n, .05), n, -t[0] + .002), t[1]] : null }, bar)
     const s = { id: d.id, m: S.mesh(this.R) }; if (this.stars.length > 30) this.w.group.remove(this.stars.shift().m); this.stars.push(s); this.w.group.add(s.m); this.set(s.m, d)
   }
   update(dt) { this.leaks(dt); for (const d of this.w.rooms.values()) if (d.scratches) for (const m of d.scratches) this.set(m, d); for (const s of this.stars) { const d = this.w.rooms.get(s.id); if (d) this.set(s.m, d) } for (const id of this.w.visible) for (const q of this.w.rooms.get(id)?.lids || []) if (q.m) this.set(q.m, q.d); for (const d of this.w.rooms.values()) if (d.lids && !d.mesh.visible) for (const q of d.lids) if (q.m) q.m.visible = false }

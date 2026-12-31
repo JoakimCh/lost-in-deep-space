@@ -3,7 +3,9 @@
 import { Mesh } from '../lib/things.js'
 import { Geometry, Attribute } from '../lib/geometry.js'
 import { sampler } from '../lib/gpu.js'
-import { numberOf } from '../lib/chance.js'
+import { numberOf, luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('cinema')
 
 const LIB = `
 fn fh(p: vec2f) -> f32 { let q = fract(p * vec2f(.1031, .1030)); let d = q + dot(q, q.yx + 33.33); return fract((d.x + d.y) * d.x * 7.13 + d.y); }
@@ -111,7 +113,7 @@ export class Cinema {
   end(t) {
     const g = this.g, s = g.save, F = FILMS[t.i], here = g.w.cur?.id === t.d.id; (s.reels ||= {})[t.d.id] = (s.reels[t.d.id] || 0) + 1; t.t = -1; t.gone = true
     if (here) { (s.films ||= {})[t.i] = (s.films[t.i] || 0) + 1; s.rest = Math.min(100, s.rest + 8); g.ui.say(F[6], 9)
-      if (Math.random() < .4) setTimeout(() => { const p = g.pl.p, b = [p[0] + (t.eye[0] - t.w[0]) * .25, p[1] + 1, p[2] + (t.eye[2] - t.w[2]) * .25]; g.audio.noise(b, .5, .09, 340, 1.2, 'lowpass', .9); g.audio.tone(b, .35, .12, 150, 90, 'triangle', .8); setTimeout(() => g.audio.noise(b, .3, .06, 420, 1.2, 'lowpass', .9), 190); s.hints++; setTimeout(() => g.ui.say('Behind you, a few rows up, a seat folds shut.', 7), 900) }, 10500) }
+      if (luck.chance(.4)) after(() => { const p = g.pl.p, b = [p[0] + (t.eye[0] - t.w[0]) * .25, p[1] + 1, p[2] + (t.eye[2] - t.w[2]) * .25]; g.audio.noise(b, .5, .09, 340, 1.2, 'lowpass', .9); g.audio.tone(b, .35, .12, 150, 90, 'triangle', .8); after(() => g.audio.noise(b, .3, .06, 420, 1.2, 'lowpass', .9), 190); s.hints++; after(() => g.ui.say('Behind you, a few rows up, a seat folds shut.', 7), 900) }, 10500) }
     t.i = (t.i + 1) % 5
   }
   update(dt) {
@@ -123,7 +125,7 @@ export class Cinema {
     const n = .93 + .07 * Math.sin(fr * 7.7), c = F[3]; T = Math.floor(T * 18) / 18; this.k.now.set(...scene, k, T, mode, card, 1.15, fr, ...c, 1, ...c.map(v => v * lum * n * .1), R.time); t.ray.visible = lum > 0; for (const q of this.on.values()) q.pic.visible = q === t && mode > 0; for (const l of t.L) l.c = c.map(v => v * lum * n * 6)
   }
   sound(t, a, j, dt) { // the projector at the back, and somebody long ago at a piano below the screen
-    const A = this.g.audio, F = FILMS[t.i]; t.tk = (t.tk || 0) - dt; if (t.tk < 0) { t.tk = .11; A.noise(t.eye, .16, .02, 2300 + Math.random() * 400, 3, 'bandpass', .3, .001) } if (j < 1 || j > 7) return; t.nt = (t.nt || 0) - dt; if (t.nt > 0) return; const n = t.n++, S = F[5], slow = t.i === 3 ? .62 : t.i === 4 ? .54 : .74; t.nt = slow * (n % 8 === 7 ? 1.7 : 1)
+    const A = this.g.audio, F = FILMS[t.i]; t.tk = (t.tk || 0) - dt; if (t.tk < 0) { t.tk = .11; A.noise(t.eye, .16, .02, 2300 + luck.f() * 400, 3, 'bandpass', .3, .001) } if (j < 1 || j > 7) return; t.nt = (t.nt || 0) - dt; if (t.nt > 0) return; const n = t.n++, S = F[5], slow = t.i === 3 ? .62 : t.i === 4 ? .54 : .74; t.nt = slow * (n % 8 === 7 ? 1.7 : 1)
     const bar = Math.floor(n / 8), root = F[4] + [0, -4, 3, -2, 0, 5, -4, -5][bar % 8], hz = m => 440 * 2 ** ((m - 69) / 12), hit = (m, v, len) => { const f = hz(m) * (1 + ((m * 7) % 5 - 2) * .0009); A.tone(t.w, v, len, f, f * .999, 'triangle', .9, .004); A.tone(t.w, v * .3, len * .5, f * 2, f * 1.998, 'sine', .9, .004) }
     if (n % 8 === 0) { hit(root - 12, .34, 4.2); hit(root - 5, .16, 3.4) } const pat = [0, 2, 3, 2, 4, 3, 1, 2], q = numberOf('tune', t.i * 31 + bar % 4, n % 8) % 7; if (q !== 6) hit(root + S[(pat[n % 8] + (q === 5 ? 1 : 0)) % 5] + (q === 4 ? 12 : 0), .2, 2.6)
   }

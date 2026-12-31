@@ -97,6 +97,7 @@ Habits that have paid off. Change them when something better turns up.
 - **Notes:** write for somebody who has never seen the project, in short sentences, and explain words that only make sense here. Write down what the code cannot say: why, what fails, what was tried and gained nothing. What a file does stands in the comment at its top. Correct or remove the old note instead of adding a second one. It goes in `docs/notes/`; this file only gets what always applies. Anything measured on a phone or tablet goes in `docs/SLOW-DEVICES.md`, also what gained nothing: the owner wants it for later games too.
 
 ## Traps that cost the most time
+- No `Math.random`, `setTimeout` or `performance.now` in the game itself: chance comes from `src/lib/chance.js` by name, later moments from `src/lib/clock.js`. `node tools/repeat.mjs` proves that a journey repeats.
 - A shader that does not compile draws nothing and says nothing. The test browser prints SHADERS THAT DO NOT COMPILE when it closes.
 - Every `slab`, `cyl`, `tube`, `lathe` and `blob` throws the dice once. One more or fewer changes everything that comes after it in the room, and phone and computer must throw equally often.
 - `slab` alone stops nobody: anything solid needs `g.hit`, the call that makes a box he bumps into.

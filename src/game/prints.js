@@ -4,7 +4,8 @@ import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { doorsOf } from '../ship/layout.js'
 import { toGeometry } from '../render/shape.js'
-import { Dice } from '../lib/chance.js'
+import { Dice, luckOf } from '../lib/chance.js'
+const luck = luckOf('footprints')
 const EVERY = 5, DRY = 110 // ship hours between two trails; seconds from the first look until the last one is gone
 const TEXT = [
   'Bare feet, smaller than yours. The water has not had time to dry.', 'The same feet. Whoever it is does not run.', 'You put your own foot beside one. It is still wet at the edges.',
@@ -21,11 +22,11 @@ export class Prints {
   clear() { for (const f of this.list) this.R.scene.remove(f.m); this.list = []; this.id = null }
   path(d) { // from one door to another, or to the middle of nowhere
     const r = d.room, P = doorsOf(r).filter(o => o.kind !== 'vent').map(o => { const a = [o.a, o.b].find(q => q[0] >= r.cx && q[0] < r.cx + r.w && q[2] >= r.cz && q[2] < r.cz + r.d), e = a === o.a ? o.b : o.a; return a && [(a[0] - r.cx + .5) * 4 + (e[0] - a[0]) * 1.15, (a[2] - r.cz + .5) * 4 + (e[2] - a[2]) * 1.15] }).filter(Boolean)
-    let best = null; for (let t = 0; t < 8; t++) { const a = P[Math.random() * P.length | 0], b = P[Math.random() * P.length | 0]; if (!a || a === b) continue; const l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l > 7 && l < 26) { best = [a, b]; break } } if (!best) return null
-    const [a, b] = best, X = r.along === 'x', mid = X ? r.d * 2 : r.w * 2, o = (Math.random() - .5) * .7, k = X ? 0 : 1, s = Math.sign(b[k] - a[k]) || 1, p = q => X ? [q, mid + o] : [mid + o, q]; return [a, p(a[k] + s * .9), p(b[k] - s * .9), b]
+    let best = null; for (let t = 0; t < 8; t++) { const a = luck.pick(P), b = luck.pick(P); if (!a || a === b) continue; const l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l > 7 && l < 26) { best = [a, b]; break } } if (!best) return null
+    const [a, b] = best, X = r.along === 'x', mid = X ? r.d * 2 : r.w * 2, o = (luck.f() - .5) * .7, k = X ? 0 : 1, s = Math.sign(b[k] - a[k]) || 1, p = q => X ? [q, mid + o] : [mid + o, q]; return [a, p(a[k] + s * .9), p(b[k] - s * .9), b]
   }
   lay(d) {
-    const W = this.path(d); if (!W) return false; const stop = Math.random() < .3, cat = Math.random() < .25; this.id = d.id; this.stop = stop; this.cat = cat; this.age = this.seen = 0; const t = d.hush === M.TIMBER ? M.CARPET : d.hush, G = (this.geos ||= {})[t] ||= [foot(1, WET[t]), foot(-1, WET[t]), paw(WET[t])]
+    const W = this.path(d); if (!W) return false; const stop = luck.chance(.3), cat = luck.chance(.25); this.id = d.id; this.stop = stop; this.cat = cat; this.age = this.seen = 0; const t = d.hush === M.TIMBER ? M.CARPET : d.hush, G = (this.geos ||= {})[t] ||= [foot(1, WET[t]), foot(-1, WET[t]), paw(WET[t])]
     const L = W.slice(1).map((q, i) => Math.hypot(q[0] - W[i][0], q[1] - W[i][1])), all = L.reduce((a, b) => a + b), end = all * (stop ? .6 : 1), at = t => { let i = 0; while (i < L.length - 1 && t > L[i]) t -= L[i++]; const a = W[i], b = W[i + 1], f = L[i] ? t / L[i] : 0; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] }
     const add = (g, x, z, a, o) => { const m = new Mesh(G[g], this.R.mat); m.rotation.y = a; this.R.scene.add(m); this.list.push({ m, o, w: [d.org[0] + x, d.org[1] + .013, d.org[2] + z] }) }
     let n = 0; const put = (t, s, turn = 0) => { const p = at(Math.min(t, all)), q = at(Math.min(all, t + .25)), b = at(Math.max(0, t - .25)), a = Math.atan2(q[0] - b[0], q[1] - b[1]), e = .075; add(s > 0 ? 0 : 1, p[0] - Math.cos(a) * e * s, p[1] + Math.sin(a) * e * s, a - s * .1 + turn, t / end) }
@@ -37,8 +38,8 @@ export class Prints {
     const w = this.w, s = this.save; if (this.id && !w.rooms.has(this.id)) this.clear()
     if (this.id) { this.age += dt; const vis = w.visible.has(this.id), here = cur?.id === this.id; if (here) this.seen += dt; if (this.seen > DRY || this.age > 900 && !vis) return this.clear(); const O = this.R.O
       for (const f of this.list) { const left = 1 - Math.max(0, this.seen / DRY * 1.5 - f.o * .5); f.m.visible = vis && left > .05; const k = Math.sqrt(Math.max(.01, Math.min(1, left * 1.6))); f.m.scale.set(k, 1, k); f.m.position.set(f.w[0] - O[0], f.w[1], f.w[2] - O[2]) } return }
-    if ((this.T -= dt) > 0) return; this.T = 4; if (s.asleep || s.seen < 14 || s.hours - (s.wetT ?? 0) < EVERY || Math.random() > .3) return
-    const L = [...w.rooms.values()].filter(d => d.room.type === 'corridor' && d.hush && !d.wet && d.id !== cur?.id && !w.visible.has(d.id) && ['kept', 'worn'].includes(d.cond) && !d.nest); if (L.length) this.lay(L[Math.random() * L.length | 0])
+    if ((this.T -= dt) > 0) return; this.T = 4; if (s.asleep || s.seen < 14 || s.hours - (s.wetT ?? 0) < EVERY || luck.f() > .3) return
+    const L = [...w.rooms.values()].filter(d => d.room.type === 'corridor' && d.hush && !d.wet && d.id !== cur?.id && !w.visible.has(d.id) && ['kept', 'worn'].includes(d.cond) && !d.nest); if (L.length) this.lay(luck.pick(L))
   }
   look() { // what he says when he looks closely
     const s = this.save, n = s.felt.prints = (s.felt.prints || 0) + 1; s.hints++; return this.cat ? TEXT[4] : this.stop && n > 1 ? STOP : TEXT[(n - 1) % 4]

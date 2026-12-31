@@ -4,6 +4,8 @@ import { pose } from '../render/poses.js'
 import { M } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
+import { luckOf } from '../lib/chance.js'
+const luck = luckOf('birds')
 // rig: 1 wing vertex, shoulder x, shoulder z, 2 = leg. a: wing beat, flying (0 sits with folded wings, 1 flies), size, how far it bends down to peck
 const POSE = pose(`fn poseb(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
   var q = p; let f = a.y; let P = 1. - isN;
@@ -21,15 +23,15 @@ function bird(back, belly, wing, beak) {
   for (const s of [-1, 1]) { n = g.n; g.set(M.FUR, wing, o); g.leaf([s * .016, .046, .008], [s, 0, -.12], .062, .027, 0, 4, 0); g.leaf([s * .016, .047, .004], [s, 0, -.5], .056, .022, 0, 3, 0); for (let i = n; i < g.n; i++) { rig[i * 4] = 1; rig[i * 4 + 1] = s * .016; rig[i * 4 + 2] = .006; rig[i * 4 + 3] = 0 } }
   return inst(g, rig)
 }
-const N = 9, pick = a => a[Math.random() * a.length | 0]
+const N = 9, pick = L => luck.pick(L)
 export class Birds {
   constructor(game) {
     this.g = game; const k = [.4, .7, 1, 1.2][game.R.t.life], n = Math.round(N * k); this.herds = [new Herd(game.R, 'b', n, bird([4.2, 3, .5], [4.6, 3.8, 1], [2.6, 1.8, .4], [.95, .55, .35]), POSE), new Herd(game.R, 'b', n, bird([1.7, 1.05, .68], [3.4, 2.6, 2], [.85, .55, .38], [.95, .28, .12]), POSE)]; this.still = 0; this.song = 3; this.hush = 0
     game.w.listeners.push((e, d) => { if (e === 'load' && d.perch?.length) this.load(d); else if (e === 'unload') for (const h of this.herds) h.list = h.list.filter(a => a.d !== d) })
   }
-  load(d) { const L = d.perch.map(q => ({ p: q.slice(0, 3).map((v, i) => v + d.org[i]), low: q[3] || 0, by: null })); for (const [i, h] of this.herds.entries()) for (let n = h.max - h.list.length; n--;) { const q = pick(L); if (!q.by) h.list.push(q.by = { d, L, i, at: q, p: [...q.p], yaw: Math.random() * 6.28, ph: 0, v: 0, s: .95 + Math.random() * .2, id: 0, t: Math.random() * 12, peck: 0 }) } }
+  load(d) { const luck = luckOf('birds here', d.room.seed); const L = d.perch.map(q => ({ p: q.slice(0, 3).map((v, i) => v + d.org[i]), low: q[3] || 0, by: null })); for (const [i, h] of this.herds.entries()) for (let n = h.max - h.list.length; n--;) { const q = luck.pick(L); if (!q.by) h.list.push(q.by = { d, L, i, at: q, p: [...q.p], yaw: luck.f() * 6.28, ph: 0, v: 0, s: .95 + luck.f() * .2, id: 0, t: luck.f() * 12, peck: 0, luck: luck.split() }) } }
   go(a, q, fast) { if (!q || q.by) return; a.at.by = null; if (!q.once) q.by = a; a.from = [...a.p]; a.at = q; a.u = 0; a.dur = Math.max(.5, Math.hypot(...q.p.map((v, i) => v - a.p[i])) / (fast ? 6.5 : 4.2)); a.lift = Math.min(1.6, a.dur * .45); a.id = 0; const m = Math.hypot(a.p[0] - this.g.pl.p[0], a.p[2] - this.g.pl.p[2]); if (m < 9) for (let i = 0; i < 5; i++) this.g.audio.noise(a.p, .05 * (1 - m / 10), .03, 900 + i * 90, 1.2, 'bandpass', .2, .004, 600) }
-  call(a) { const A = this.g.audio, b = (a.i ? 3100 : 3700) + a.s * 400, p = [...a.p]; if (a.i) for (let i = 0, n = 2 + Math.random() * 4 | 0; i < n; i++) A.tone(p, .035, .05, b * 1.25, b * .85, 'sine', .55, .006, i * .16); else { let t = 0; for (const [n, f, st] of [[2, 1, .17], [7 + Math.random() * 6 | 0, 1.22, .055], [3, .82, .12]]) for (let i = 0; i < n; i++) { A.tone(p, .032, st * .7, b * f, b * f * (i & 1 ? 1.12 : .94), 'sine', .6, .008, t); t += st } } }
+  call(a) { const A = this.g.audio, b = (a.i ? 3100 : 3700) + a.s * 400, p = [...a.p]; if (a.i) for (let i = 0, n = 2 + a.luck.f() * 4 | 0; i < n; i++) A.tone(p, .035, .05, b * 1.25, b * .85, 'sine', .55, .006, i * .16); else { let t = 0; for (const [n, f, st] of [[2, 1, .17], [7 + a.luck.f() * 6 | 0, 1.22, .055], [3, .82, .12]]) for (let i = 0; i < n; i++) { A.tone(p, .032, st * .7, b * f, b * f * (i & 1 ? 1.12 : .94), 'sine', .6, .008, t); t += st } } }
   update(dt) {
     const g = this.g, P = g.pl.p, w = g.w, A = this.herds.flatMap(h => h.list); if (!A.length) { for (const h of this.herds) if (h.mesh.visible) h.sync(g.R.O); return } if (!dt) return
     const loud = g.uproar > 0 || g.brood.danger > 0, d0 = A[0].d, here = w.cur?.id === d0.id; this.still = g.pl.moving > .1 && !g.sit ? 0 : this.still + dt; this.hush = loud ? 12 : this.hush - dt; const fear = loud ? 14 : g.sit ? .35 : g.pl.moving > 2.5 ? 4.2 : g.pl.crouch || this.still > 5 ? 1.3 : 2.7, wet = g.rain.k > .2
@@ -38,12 +40,12 @@ export class Birds {
     for (const a of A) {
       const dx = P[0] - a.p[0], dz = P[2] - a.p[2], m = Math.hypot(dx, dz, (P[1] + .8 - a.p[1]) * .7); if (a.u !== undefined) { // in the air
         a.u += dt / a.dur; const u = Math.min(1, a.u), e = u * u * (3 - 2 * u), q = a.at.p, y = Math.atan2(q[0] - a.from[0], q[2] - a.from[2]) - a.yaw; a.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * Math.min(1, dt * 9); a.ph += dt * 62; const beat = Math.sin(a.u * a.dur * 7) > -.45 || u > .8; if (!beat) a.ph = Math.round(a.ph / 6.283) * 6.283
-        for (let i = 0; i < 3; i++) a.p[i] = a.from[i] + (q[i] - a.from[i]) * e; a.p[1] += Math.sin(u * 3.1416) * a.lift; a.v = .5 * Math.min(1, u * 8, (1 - u) * 9); if (u >= 1) { a.u = undefined; a.v = 0; a.p = [...q]; a.t = a.at.low ? 3 + Math.random() * 9 : 6 + Math.random() * 26 } continue
+        for (let i = 0; i < 3; i++) a.p[i] = a.from[i] + (q[i] - a.from[i]) * e; a.p[1] += Math.sin(u * 3.1416) * a.lift; a.v = .5 * Math.min(1, u * 8, (1 - u) * 9); if (u >= 1) { a.u = undefined; a.v = 0; a.p = [...q]; a.t = a.at.low ? 3 + luck.f() * 9 : 6 + luck.f() * 26 } continue
       }
-      if (m < fear && !(a === this.guest && !loud) || (a.t -= dt) < 0 && a !== this.guest) { const free = a.L.filter(q => !q.by && Math.hypot(q.p[0] - P[0], q.p[2] - P[2]) > (m < fear ? 5 : 2.5)), low = free.filter(q => q.low), up = free.filter(q => !q.low); this.go(a, pick(m >= fear && !wet && this.hush < 0 && Math.random() < .5 && low.length ? low : up), m < fear); if (a.u === undefined) a.t = 1; continue }
+      if (m < fear && !(a === this.guest && !loud) || (a.t -= dt) < 0 && a !== this.guest) { const free = a.L.filter(q => !q.by && Math.hypot(q.p[0] - P[0], q.p[2] - P[2]) > (m < fear ? 5 : 2.5)), low = free.filter(q => q.low), up = free.filter(q => !q.low); this.go(a, pick(m >= fear && !wet && this.hush < 0 && luck.chance(.5) && low.length ? low : up), m < fear); if (a.u === undefined) a.t = 1; continue }
       if (a === this.guest) { a.look += dt; const y = Math.atan2(dx, dz) + (Math.floor(a.look / 1.7) & 1 ? .9 : -.9); a.yaw = y; a.id = 0; if (a.look > 2 && !g.save.felt.bird) { g.save.felt.bird = 1; g.ui.say('It looks at you with one eye, then with the other. You try to breathe as little as possible.', 9) } if (a.look > 25) { this.guest = {}; a.t = 0 } continue }
-      if ((a.peck -= dt) < 0) { a.peck = .15 + Math.random() * (a.at.low ? .7 : 2.6); if (a.at.low && Math.random() < .6) a.id = a.id ? 0 : 1; else { a.id = 0; a.yaw += (Math.random() - .5) * 1.7; if (a.at.low === 1) { const q = [a.p[0] + Math.sin(a.yaw) * .07, a.p[1], a.p[2] + Math.cos(a.yaw) * .07]; if (Math.hypot(q[0] - a.at.p[0], q[2] - a.at.p[2]) < .35) a.p = q } } }
+      if ((a.peck -= dt) < 0) { a.peck = .15 + luck.f() * (a.at.low ? .7 : 2.6); if (a.at.low && luck.chance(.6)) a.id = a.id ? 0 : 1; else { a.id = 0; a.yaw += (luck.f() - .5) * 1.7; if (a.at.low === 1) { const q = [a.p[0] + Math.sin(a.yaw) * .07, a.p[1], a.p[2] + Math.cos(a.yaw) * .07]; if (Math.hypot(q[0] - a.at.p[0], q[2] - a.at.p[2]) < .35) a.p = q } } }
     }
-    if ((this.song -= dt) < 0) { this.song = 1.2 + Math.random() * (wet ? 14 : 5); const a = pick(A); if (this.hush < 0 && a.u === undefined && Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) < 26) this.call(a) } for (const h of this.herds) h.sync(g.R.O)
+    if ((this.song -= dt) < 0) { this.song = 1.2 + luck.f() * (wet ? 14 : 5); const a = pick(A); if (this.hush < 0 && a.u === undefined && Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) < 26) this.call(a) } for (const h of this.herds) h.sync(g.R.O)
   }
 }

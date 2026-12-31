@@ -4,6 +4,9 @@ import { pose } from '../render/poses.js'
 import { M } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
+import { luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('toys')
 // rig.x: 1 left leg, 2 right leg, 3 the key, 0 the rest. a: step phase, how wound (0-1), size, -
 const POSE = pose(`fn posew(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
   var q = p; let on = a.y; let sw = sin(a.x) * on; let pv = select(0., 1., isN < .5);
@@ -35,17 +38,17 @@ const RUN = 14, WHAT = { tin: 'tin man', duck: 'tin duck' }
 export class Windups {
   constructor(game) { this.g = game; this.herds = { tin: new Herd(game.R, 'x', 6, man(), POSE), duck: new Herd(game.R, 'x', 6, duck(), POSE) }; this.buf = []; game.w.listeners.push((e, d) => { if (e === 'load') this.load(d); else if (e === 'unload') for (const h of Object.values(this.herds)) h.list = h.list.filter(a => a.d !== d) }) }
   load(d) {
-    for (const q of d.balls || []) { const H = this.herds[q.k]; if (!H || H.list.length >= H.max) continue; const W = this.g.save.wound ||= {}; for (const s of q.ps) { const p = [d.org[0] + s[0], d.org[1] + .012, d.org[2] + s[1]]; if (this.g.w.solid(p, .2, p[1] + .03, p[1] + .5, this.buf, d.room).length) continue; H.list.push({ d, k: q.k, p, yaw: q.s % 6.28, ph: 0, v: 0, s: 1, id: 0, left: 0, away: W[d.id] ? 99 : 0, his: !!W[d.id] }); break } }
+    for (const q of d.balls || []) { const H = this.herds[q.k]; if (!H || H.list.length >= H.max) continue; const W = this.g.save.wound ||= {}; for (const s of q.ps) { const p = [d.org[0] + s[0], d.org[1] + .012, d.org[2] + s[1]]; if (this.g.w.solid(p, .2, p[1] + .03, p[1] + .5, this.buf, d.room).length) continue; H.list.push({ d, k: q.k, p, yaw: q.s % 6.28, ph: 0, v: 0, s: 1, id: 0, luck: luckOf('toy', d.room.seed, q.s), left: 0, away: W[d.id] ? 99 : 0, his: !!W[d.id] }); break } }
   }
   see(see) { const P = this.g.pl.p; for (const k in this.herds) for (const a of this.herds[k].list) if (Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) < 2.4 && Math.abs(a.p[1] - P[1]) < 1) see([a.p[0], a.p[1] + .08, a.p[2]], 2.6, .3, () => a.back === 2 ? { label: 'The ' + WHAT[k], f: () => { a.back = 3; this.g.ui.say(`The ${WHAT[k]} has stopped in front of you. The key gives one more small click.\nThe spring lasts a quarter of a minute. You have been gone a good deal longer than that.`, 10) } } : { label: `Wind the ${WHAT[k]}`, sub: a.left > 1 ? 'It is walking' : '', f: () => this.wind(a) }) }
-  wind(a) { const g = this.g, P = g.pl.p, A = g.audio; for (let i = 0; i < 5; i++) setTimeout(() => A.noise(a.p, .1, .03, 2600 + i * 160, 2, 'bandpass', .2, .001), i * 130); a.wait = .8; a.left = RUN; a.his = true; a.away = 0; a.yaw = Math.atan2(a.p[0] - P[0], a.p[2] - P[2]) + (Math.random() - .5) * .5; (g.save.wound ||= {})[a.d.id] = 1; g.save.felt.wind = (g.save.felt.wind || 0) + 1 }
+  wind(a) { const g = this.g, P = g.pl.p, A = g.audio; for (let i = 0; i < 5; i++) after(() => A.noise(a.p, .1, .03, 2600 + i * 160, 2, 'bandpass', .2, .001), i * 130); a.wait = .8; a.left = RUN; a.his = true; a.away = 0; a.yaw = Math.atan2(a.p[0] - P[0], a.p[2] - P[2]) + (a.luck.f() - .5) * .5; (g.save.wound ||= {})[a.d.id] = 1; g.save.felt.wind = (g.save.felt.wind || 0) + 1 }
   update(dt) {
     const g = this.g, P = g.pl.p, w = g.w; for (const H of Object.values(this.herds)) { if (!H.list.length && !H.mesh.visible) continue; for (const a of H.list) {
       const dx = P[0] - a.p[0], dz = P[2] - a.p[2], d = Math.hypot(dx, dz), seen = w.visible.has(a.d.id) && d < 14; if (a.his && !seen && a.left <= 0) a.away += dt
       if (!a.back && a.his && a.away > 45 && seen && d < 6.5 && d > 2.2 && !g.save.felt.toy && w.cur?.id === a.d.id) { a.back = 1; a.left = 40; g.save.felt.toy = 1; g.save.hints++ } if (seen && a.away && !a.back && d < 5) a.away = Math.max(0, a.away - dt * 4)
       if ((a.wait = (a.wait || 0) - dt) > 0) continue; if (a.left > 0) {
         a.left -= dt; const f = Math.min(1, a.left / 3), v = .17 * (.25 + .75 * f); a.v = .5 * (.4 + .6 * f); a.ph += dt * 11 * (.3 + .7 * f); if (a.back === 1) { const y = Math.atan2(dx, dz), e = Math.atan2(Math.sin(y - a.yaw), Math.cos(y - a.yaw)); a.yaw += Math.max(-dt * 1.6, Math.min(dt * 1.6, e)); if (d < .85) { a.back = 2; a.left = 0 } }
-        if (a.turn) { const t = Math.sign(a.turn) * Math.min(Math.abs(a.turn), dt * 1.8); a.yaw += t; a.turn -= t; if (Math.abs(a.turn) < .01) a.turn = 0 } else { const q = [a.p[0] + Math.sin(a.yaw) * v * dt, a.p[1], a.p[2] + Math.cos(a.yaw) * v * dt], fr = [q[0] + Math.sin(a.yaw) * .04, q[1], q[2] + Math.cos(a.yaw) * .04], r = w.roomAtPos(q[0], q[1], q[2]); if (r?.id !== a.d.id || w.solid(fr, .045, q[1] + .03, q[1] + .16, this.buf, a.d.room).length) a.turn = (Math.random() < .5 ? -1 : 1) * (.7 + Math.random() * 1.3); else if (d > .3) a.p = q }
+        if (a.turn) { const t = Math.sign(a.turn) * Math.min(Math.abs(a.turn), dt * 1.8); a.yaw += t; a.turn -= t; if (Math.abs(a.turn) < .01) a.turn = 0 } else { const q = [a.p[0] + Math.sin(a.yaw) * v * dt, a.p[1], a.p[2] + Math.cos(a.yaw) * v * dt], fr = [q[0] + Math.sin(a.yaw) * .04, q[1], q[2] + Math.cos(a.yaw) * .04], r = w.roomAtPos(q[0], q[1], q[2]); if (r?.id !== a.d.id || w.solid(fr, .045, q[1] + .03, q[1] + .16, this.buf, a.d.room).length) a.turn = (luck.chance(.5) ? -1 : 1) * (.7 + luck.f() * 1.3); else if (d > .3) a.p = q }
         if (Math.floor(a.ph / 3.1416) !== a.tk) { a.tk = Math.floor(a.ph / 3.1416); g.audio.noise(a.p, .045, .018, a.tk & 1 ? 3100 : 2500, 3, 'bandpass', .25, .001) }
       } else a.v = 0
     } H.sync(g.R.O) }

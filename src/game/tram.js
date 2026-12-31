@@ -11,7 +11,9 @@ import { line } from '../ship/sections.js'
 import { tube, rail, hatch, stopGate, lampsAlong, PANES } from '../ship/tram.js'
 import { toGeometry } from '../render/shape.js'
 import { cap } from './dev.js'
-import { Dice, numberOf } from '../lib/chance.js'
+import { Dice, numberOf, luckOf } from '../lib/chance.js'
+import { after } from '../lib/clock.js'
+const luck = luckOf('tram')
 const GLASS = `fn pane(p: vec3f, cam: vec3f, n: vec3f, u: vec2f, on: f32) -> vec4f {
   let V = normalize(p - cam); let c = abs(dot(V, n)); let fr = .04 + .96 * pow(1. - c, 5.); let R = reflect(V, n); var l = 0.;
   if (R.y > .02) { let h = p + R * ((2.54 - p.y) / R.y); l = smoothstep(.07, .025, abs(abs(h.z - 2.54) - .57)) * step(2.62, h.x) * step(h.x, 17.38); }
@@ -37,7 +39,7 @@ export class Trams {
   }
   mesh(k, f) { const m = new Mesh(this.geo[k] ||= this.make(f), this.g.R.mat); m.rest = [(numberOf('carriage', this.group.children.length) % 97), 60, 100]; this.group.add(m); return m }
   start(from, to, name) { // from, to: the rooms the car stands in
-    const w = this.g.w, dx = (to.cx - from.cx) * CELL, L = Math.abs(dx), key = r => doorsOf(r)[0].key; this.on = { from, to, name, L, dir: Math.sign(dx), s: 0, v: 0, t: 0, V: 14.5, said: 0, clack: 0, hum: 0, lines: new Dice(Math.random() * 1e9).shuffle([...LINES]) }
+    const w = this.g.w, dx = (to.cx - from.cx) * CELL, L = Math.abs(dx), key = r => doorsOf(r)[0].key; this.on = { from, to, name, L, dir: Math.sign(dx), s: 0, v: 0, t: 0, V: 14.5, said: 0, clack: 0, hum: 0, lines: new Dice(luck.f() * 1e9).shuffle([...LINES]) }
     const o = w.doors.get(key(from)); if (o && o.target > .5) { w.toggle(o); this.g.audio.door(o.p) } delete this.g.save.doors[key(from)]; this.g.save.doors[key(to)] = 0; w.hold = to.id
   }
   hurry() { const o = this.on; if (o && !o.skip && o.go) { o.skip = 1; this.g.fadeTo = 1; this.g.ui.say('You close your eyes. The rails sing.', 3) } }
@@ -66,7 +68,7 @@ export class Trams {
     if (o.skip === 1 && g.fade > .97) { o.skip = 2; o.s = Math.max(o.s, o.L - 9); o.v = 3; g.fadeTo = 0 }
     const a = 1.25, left = o.L - o.s; o.v = Math.min(o.v + a * .85 * dt, o.V, Math.sqrt(2 * a * Math.max(0, left)) + .12); o.s = Math.min(o.L, o.s + o.v * dt); const f = o.v / 21
     if ((o.hum -= dt) < 0) { o.hum = .45; A.noise(null, .035 + .11 * f, 1.1, 120 + 260 * f, .6, 'lowpass', .3, .35); A.tone(null, .012 + .018 * f, .9, 62 + 190 * f, 62 + 190 * f, 'sawtooth', .3, .3); }
-    if ((o.clack += o.v * dt) > 8) { o.clack -= 8; A.noise(null, .05 + .06 * f, .05, 480, 1, 'lowpass', .4); setTimeout(() => A.noise(null, .04 + .05 * f, .05, 400, 1, 'lowpass', .4), 130) }
+    if ((o.clack += o.v * dt) > 8) { o.clack -= 8; A.noise(null, .05 + .06 * f, .05, 480, 1, 'lowpass', .4); after(() => A.noise(null, .04 + .05 * f, .05, 400, 1, 'lowpass', .4), 130) }
     const say = (o.s / o.L > .3 && !o.said) || (o.said === 1 && o.L > 200 && o.s / o.L > .62); if (say && !o.skip) { g.ui.say(o.lines[o.said++], 7); A.tone(null, .02, .3, 520, 500, 'sine', .5, .05) }
     g.shake = Math.max(g.shake, .05 + .1 * f); g.lean = this.lean = Math.sin(o.s / 23) * .008 * f + Math.sin(g.t * 2.1) * .0025 * f
     if (left < 9 && g.R.light.alone) { g.R.light.solo(null, w.rooms.values()); for (const d of w.doors.values()) w.stamp(d) }

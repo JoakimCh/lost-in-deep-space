@@ -9,7 +9,7 @@ export const seedOf = word => { let h = 0x811C9DC5; for (const c of word) h = Ma
 
 function stir(h, v) { h = Math.imul(h ^ v, 0x9E3779B1); h ^= h >>> 15; h = Math.imul(h, 0x85EBCA77); return h ^ h >>> 13 }
 const known = new Map(), word = w => { let h = known.get(w); if (h === undefined) known.set(w, h = seedOf(w)); return h }
-export function numberFrom(seed, what, ...where) { let h = stir(seed | 0, word(what)); for (const v of where) h = stir(h, v | 0); h = Math.imul(h, 0xC2B2AE3D); return (h ^ h >>> 16) >>> 0 } // for a ship that is only being planned
+export function numberFrom(seed, what, ...where) { let h = stir(seed | 0, word(what)); for (const v of where) h = stir(h, typeof v === 'string' ? seedOf(v) : v | 0); h = Math.imul(h, 0xC2B2AE3D); return (h ^ h >>> 16) >>> 0 } // for a ship that is only being planned
 export const numberOf = (...a) => numberFrom(ship, ...a)
 export const chanceOf = (...a) => numberOf(...a) / 4294967296
 export const diceFor = (...a) => new Dice(numberOf(...a))
@@ -25,5 +25,13 @@ export class Dice {
   pick(list) { return list[Math.floor(this.f() * list.length)] }
   weighted(of) { let sum = 0; for (const k in of) sum += of[k]; let x = this.f() * sum; for (const k in of) if ((x -= of[k]) <= 0) return k; return Object.keys(of)[0] } // { oak: 3, pine: 1 }: oak three times out of four
   shuffle(list) { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(this.f() * (i + 1)); [list[i], list[j]] = [list[j], list[i]] } return list }
+  split() { return new Dice(this.f() * 4294967296) } // new dice, for somebody who goes a way of his own
   apart(f) { const s = this.f() * 4294967296 >>> 0; f(); this.s = s } // for whatever throws less often on a phone: afterwards the dice stand the same, however often they were thrown
 }
+
+// While playing the dice go on from throw to throw. Every kind of thing has its own, so a sound more or less never sends a rat somewhere else:
+//   const luck = luckOf('rats')        at the top of a file; or luckOf('robots', room.seed) for what belongs to one room, whichever room comes first
+//   a.luck = luck.split()              a creature decides with dice of its own, however many others there are
+let play = 0; const all = new Map(), start = q => { q.dice.s = numberFrom(play, q.what, ...q.where) }
+export const seedPlay = seed => { play = seed; for (const q of all.values()) start(q) } // which journey, and from where on. The same number and the same steps: the same journey
+export function luckOf(what, ...where) { const k = [what, ...where].join(); let q = all.get(k); if (!q) { all.set(k, q = { what, where, dice: new Dice(0) }); start(q) } return q.dice }

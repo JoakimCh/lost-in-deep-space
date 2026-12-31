@@ -6,6 +6,8 @@
 |---|---|---|
 | `node tools/names.mjs` | names used but never defined, or defined twice. The build does not notice a forgotten import | 1 s |
 | `node tools/dice.mjs 0` | rooms are the same on phone and computer: every ninth room, 0 to 8 says which. Must say 0 differ | about a minute |
+| `node tools/same.mjs keep`, then `node tools/same.mjs` | a rewrite that should change nothing: remembers every ninth room as it is, and compares afterwards. A number from 0 to 8 says which. Must say 0 differ | 25 seconds |
+| `node tools/repeat.mjs 200` | the same steps give the same journey: three runs of the walk, the last one held up at random. Animals, robots, save, lamps and pictures must agree | half a minute |
 | `node tools/plan.mjs` | the plan of the new ship, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |
 | `node tools/reach.mjs 0 low` | everything can be reached, every ninth room in the same way. Must list nothing | about a minute |
 | `node tools/bench/start.mjs` | how long a start takes, and how long it waits for the ship to be planned | half a minute |
@@ -94,3 +96,15 @@ Rules:
 - Write the result in [SLOW-DEVICES.md](../SLOW-DEVICES.md), also when nothing was gained.
 
 Comparing with build 335 or older (`npm run bench -- --ref ...`) needs Three.js, which is no longer installed with the rest: `npm install --no-save three@0.188.0` first.
+
+## The same journey every time
+
+All chance comes from `src/lib/chance.js`, and everything that happens later in the game from `src/lib/clock.js`. `Math.random`, `setTimeout` and `performance.now` have no place in the game itself, only in the page round it (menus, fingers, loading). `repeat.mjs` names what differs first if one slips in.
+
+- **The ship:** `diceFor`, `chanceOf`, `numberOf`, by name and place. Always the same for one ship.
+- **While playing:** `luckOf('rats')`, dice that go on from throw to throw, one set for each kind of thing. A creature gets its own with `luck.split()`, so one rat more does not change the others. `seedPlay` says which journey it is.
+- **The picture** may differ by one step of 255 in one pixel of a thousand. That is the graphics chip rounding, not chance.
+
+The test walk repeats because every step is a thirtieth of a second. In real play a step is as long as the picture took (never more than a twentieth of a second: below 20 pictures a second the game slows down instead of skipping). The odds stay the same, since chances that come up in every picture are scaled by time, but the order of things does not.
+
+**Still missing for several players:** steps of a fixed length, apart from the drawing; creatures that live round every player and not round one (they are made and removed by distance to him, and by what he sees); and the same rooms loaded in the same order.
