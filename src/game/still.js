@@ -11,7 +11,7 @@ export class Still {
   }
   key(u) { return `${u.room.id}|${u.n}` }
   state(u) { // seconds since he started, and how much. One in four was left ready by somebody
-    const S = this.g.save.still ||= {}, q = S[this.key(u)], o = this.g.stream.on; if (o?.aim?.u === u) return { t: 0, v: o.in / 100, own: 1, live: this.g.t - o.seen < .25 ? 2 : 1 }; if (q) return q[1] ? { t: (this.g.save.hours - q[0]) * 150, v: q[1], own: 1 } : null; return chanceOf('still', u.room.room.seed, 2) < .25 ? { t: 1e9, v: .7, own: 0 } : null
+    const S = this.g.save.still ||= {}, q = S[this.key(u)], o = this.g.stream.on; if (o?.aim?.u === u) return { t: 0, v: o.in / 100, own: 1, live: this.g.t - o.seen < .25 ? 2 : 1 }; if (q) return q[1] ? { t: (this.g.save.hours - q[0]) * 150, v: q[1], own: 1 } : null; return chanceOf('somebody at the still', u.room.room.seed) < .25 ? { t: 1e9, v: .7, own: 0 } : null
   }
   target(u) {
     const g = this.g, s = g.save, st = this.state(u), say = (t, n = 6) => g.ui.say(t, n)

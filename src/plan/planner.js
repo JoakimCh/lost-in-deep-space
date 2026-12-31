@@ -3,6 +3,7 @@
 // A cell is one 4 x 4 m square of one deck. x runs from the stern (0) to the bow, z across the ship, deck from the lowest up.
 // In order: hull, corridors, shafts, districts, rooms, doors, lines, damp, condition. The rooms themselves are listed in aboard.js.
 // It follows the planner of the owner's project procedural-webgpu-voxel-engine (js/ship.js there).
+import { Dice, numberFrom } from '../lib/chance.js'
 import { rulesFor, mustSprinkle } from './rules.js'
 import { safetyOf } from './safety.js'
 import { wallsOf, sketch, allow, wayWindows } from './sketch.js'
@@ -30,7 +31,6 @@ export const deckLetter = (deck, decks) => String.fromCharCode(64 + decks - deck
 export const codeAt = (P, x, z, deck) => { const m = (P.W - 1) / 2; return `${deckLetter(deck, P.D)} ${P.L - x} ${z < m ? 'P' + (m - z) : z > m ? 'S' + (z - m) : 'C'}` }
 const codeOf = (P, r) => { const m = (P.W - 1) / 2; return codeAt(P, r.x + r.w - 1, Math.min(Math.max(m, r.z), r.z + r.h - 1), r.deck) }
 
-export function random(seed) { let a = Math.imul(seed | 0, 0x9E3779B1) ^ 0x5bf03635; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 const ramp = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
 
 export function fit(options = {}) { // options as they can be built
@@ -43,7 +43,7 @@ export function fit(options = {}) { // options as they can be built
 export function planShip(options) { let P; for (let turn = 0; turn < 8; turn++) if ((P = layOut(options, turn))) return P; return layOut(options, 0, true) }
 function layOut(options, turn, anyway) {
   const o = fit(options), lacks = new Set(o.without), gone = new Set(o.without.flatMap(k => FEATURES[k].rooms || [])), possible = Object.values(ROOMS).filter(t => !gone.has(t.id))
-  const L = o.length, W = o.width, D = o.decks, N = L * W * D, dice = random(o.seed + turn * 104729), pick = a => a[Math.floor(dice() * a.length)], middle = (W - 1) / 2
+  const L = o.length, W = o.width, D = o.decks, N = L * W * D, luck = (what, ...where) => { const d = new Dice(numberFrom(o.seed, what, turn, ...where)); return () => d.f() }, dice = luck('layout'), pick = a => a[Math.floor(dice() * a.length)], middle = (W - 1) / 2
   const at = (x, z, deck) => x + L * (z + W * deck), inside = (x, z, deck) => x >= 0 && z >= 0 && deck >= 0 && x < L && z < W && deck < D
   const cell = new Int32Array(N).fill(OUT), above = new Int32Array(N).fill(-1) // the room of each cell; and which tall room a VOID belongs to
   const get = (x, z, deck) => inside(x, z, deck) ? cell[at(x, z, deck)] : OUT, own = a => cell[a] === VOID ? above[a] : cell[a]
@@ -284,7 +284,7 @@ function layOut(options, turn, anyway) {
     seen = walk(); if (!done && k > 20) break
   }
   if (seen.size < rooms.length && !anyway) return null
-  const basin = lacks.has('bilge') ? null : basinOf({ rooms, doors, linked, key, near, join, get, walk, relinked: relink, dice: random(o.seed + 821) }); relink()
+  const basin = lacks.has('bilge') ? null : basinOf({ rooms, doors, linked, key, near, join, get, walk, relinked: relink, dice: luck('basin') }); relink()
   // A bedroom that still lies behind another one is part of the same home
   for (const r of rooms) if ((r.type === 'cabin' || r.type === 'cabins') && next[r.id].length === 1) { const p = rooms[next[r.id][0]]; if (['cabin', 'cabins'].includes(p.type) && !p.kind) { r.kind = r.w * r.h > 2 ? 'second bedroom' : "children's room"; r.parent = p.id } }
   // In a tall room ladders lead from walkway to walkway and down to its floor, on a wall that is blank on both decks
@@ -305,7 +305,7 @@ function layOut(options, turn, anyway) {
   const sorts = new Map(); for (const r of rooms) { const K = ROOMS[r.type].kinds; if (!K) continue
     let best = -1; for (const k of K) { let far = 60; for (const q of sorts.get(k) || []) far = Math.min(far, Math.abs(q.x - r.x) + Math.abs(q.z - r.z) + Math.abs(q.deck - r.deck) * 3); far += dice() * 6; if (far > best) { best = far; r.kind = k } }
     sorts.has(r.kind) ? sorts.get(r.kind).push(r) : sorts.set(r.kind, [r]) }
-  const kiosks = lacks.has('shops') ? [] : kiosksOf(rooms, people, CELL, random(o.seed + 823))
+  const kiosks = lacks.has('shops') ? [] : kiosksOf(rooms, people, CELL, luck('kiosks'))
 
   // ---- lines: air, water, coolant and power, each from its source to every room that needs it, along corridors, up and down in shafts
   // (straight through the floor of a corridor only where a deck has no shaft).
@@ -322,8 +322,8 @@ function layOut(options, turn, anyway) {
     return { dist, back }
   }
   // ---- the rooms are asked. First the planner hangs up what the regulations want in the corridors; then every room sketches itself, knowing its walls, and says what it needs and where it wants windows
-  const safety = safetyOf({ rooms, doors, L, W, D, at, get, service, dice: random(o.seed + 819) }), early = { basin, L, W, D, rooms, doors, safety, service, cross, at, get }
-  for (const r of rooms) if (r.type === 'corridor') r.asks = { lines: [], must: [], sprinkler: false }; else { r.asks = sketch(r, wallsOf(early, r, OUT), random(o.seed * 7919 + r.id), mustSprinkle(r)); r.asks.must = rulesFor(r) }
+  const safety = safetyOf({ rooms, doors, L, W, D, at, get, service, dice: luck('safety') }), early = { basin, L, W, D, rooms, doors, safety, service, cross, at, get }
+  for (const r of rooms) if (r.type === 'corridor') r.asks = { lines: [], must: [], sprinkler: false }; else { r.asks = sketch(r, wallsOf(early, r, OUT), luck('room', r.id), mustSprinkle(r)); r.asks.must = rulesFor(r) }
   const lines = {}, ends = [], power = wire({ rooms, W, at, get, districts, spread }); lines.power = power.edges
   for (const line of Object.keys(SOURCES)) {
     if (line === 'power') continue
@@ -367,12 +367,12 @@ function layOut(options, turn, anyway) {
   for (const r of rooms) r.code = codeOf(P, r); wearOut(P, dice, !lacks.has('faults'))
   if (tram) tram.stops.forEach((s, k) => { s.name = `T${k + 1} ${districts.find(q => q.deck === tram.deck + 1 && s.x >= q.x0 && s.x <= q.x1).zone}` })
   // Some lifts are stuck and some stairs buried. If a room could then not be reached without a lift, the rubble is taken away again
-  const luck = random(o.seed + 4711), climb = () => walk((a, b) => a.type === 'lift' && b.type === 'lift').size
+  const lot = luck('lifts'), climb = () => walk((a, b) => a.type === 'lift' && b.type === 'lift').size
   for (const s of shafts) {
     if (s.type === 'stairs' && lacks.has('stairs')) for (let deck = s.from; deck <= s.to; deck++) rooms[get(s.x, s.z, deck)].kind = 'ladder well'
-    else if (s.type === 'stairs' && !lacks.has('broken')) { for (let deck = s.from; deck < s.to; deck++) if (luck() < .3) s.blocked.push(deck) } else if (s.type === 'lift' && !lacks.has('broken')) s.stuck = luck() < .35
-    if (s.type === 'lift') s.car = s.stuck ? s.from + Math.floor(luck() * (s.to - s.from)) + .35 + .3 * luck() : s.from + Math.floor(luck() * (s.to - s.from + 1)) // where it stands, in decks: a stuck one hangs in between
+    else if (s.type === 'stairs' && !lacks.has('broken')) { for (let deck = s.from; deck < s.to; deck++) if (lot() < .3) s.blocked.push(deck) } else if (s.type === 'lift' && !lacks.has('broken')) s.stuck = lot() < .35
+    if (s.type === 'lift') s.car = s.stuck ? s.from + Math.floor(lot() * (s.to - s.from)) + .35 + .3 * lot() : s.from + Math.floor(lot() * (s.to - s.from + 1)) // where it stands, in decks: a stuck one hangs in between
   }
   P.climbable = climb(); if (P.climbable < rooms.length) { for (const s of shafts) s.blocked = []; P.climbable = climb() }
-  P.crawl = crawlways(P, random(o.seed + 815)); P.air = lofts(P, random(o.seed + 816)); P.doorAt = early.doorAt; P.hungAt = early.hungAt; P.streets = streetsOf(P, random(o.seed + 820)); P.windows = [...rooms.flatMap(r => r.asks.windows || []), ...wayWindows(P, OUT)]; P.panes = allow(P, rooms.flatMap(r => r.asks.panes || [])); besides(P); P.nests = nestsOf(P); P.trails = trailsOf(P); delete P.doorAt; delete P.hungAt; for (const r of rooms) { delete r.asks.windows; delete r.asks.panes } P.reached = walk().size; return P
+  P.crawl = crawlways(P, luck('crawlways')); P.air = lofts(P, luck('air')); P.doorAt = early.doorAt; P.hungAt = early.hungAt; P.streets = streetsOf(P, luck('streets')); P.windows = [...rooms.flatMap(r => r.asks.windows || []), ...wayWindows(P, OUT)]; P.panes = allow(P, rooms.flatMap(r => r.asks.panes || [])); besides(P); P.nests = nestsOf(P); P.trails = trailsOf(P); delete P.doorAt; delete P.hungAt; for (const r of rooms) { delete r.asks.windows; delete r.asks.panes } P.reached = walk().size; return P
 }

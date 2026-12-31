@@ -14,7 +14,7 @@ const jar = (g, x, R, h) => {
   g.set(STEEL, CHROME, N).lathe(x, FLOOR - .03, Z, [[R + .016, 0], [R + .016, .02], [R + .006, .032], [0, .029]], 28)
 }
 export const recycler = c => {
-  const { g } = c, r = diceFor('still', c.seed, 1); g.own(r)
+  const { g } = c, r = diceFor('still', c.seed); g.own(r)
   g.set(CERAMIC, SHELL, S2).slab(-.62, .05, .02, .62, .87, .5, .035).slab(-.62, .87, .02, .62, 1.72, .13, .02).slab(-.62, 1.5, .02, .62, 1.84, .44, .05); g.set(RUBBER, [.3, .3, .32], N).slab(-.58, 0, .05, .58, .05, .46, 0); g.set(STEEL, [1.2, 1.2, 1.18], N).slab(-.6, .87, .13, .6, .885, .49, .004)
   g.set(LAMP, [.8, .92, 1], { ...G, ex: 1 }).slab(-.5, 1.488, .36, .5, 1.499, .385, 0); g.set(CERAMIC, [.62, .72, .74], K).slab(-.56, .91, .13, .56, 1.46, .134, 0) // a cool panel behind the glasses, so what is in them shows
   for (const [x, R, h] of GLASS) { g.set(CERAMIC, [.1, .11, .12], K).cyl([x, .885, Z], [x, FLOOR - .03, Z], R + .026, R + .022, 28); jar(g, x, R, h) }

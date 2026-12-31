@@ -71,5 +71,5 @@ export const ROOMNAME = {
 export const beatOf = (sx, sy, sz) => [Math.floor((sx + 1) / 3), sy, sz >= 0 ? 1 : 0, 0]
 export function walkersAt(bx, sy, side, row) { // kinds, or none
   if (starts().some(([x, y, z]) => beatOf(x, y, z).join() === [bx, y, side, row].join() && Math.abs(sy - y) <= 1)) return []; const h = chanceOf('walker', bx, sy, side, row), p = .14 * OPT.walkers; if (h >= p) return []
-  return Array.from({ length: h < p * .16 ? 2 : 1 }, (_, i) => { const k = chanceOf('walker home', bx, sy, side * 8 + row, 252 + i); return k < .56 ? 'lean' : k < .82 ? 'pale' : 'old' })
+  return Array.from({ length: h < p * .16 ? 2 : 1 }, (_, i) => { const k = chanceOf('walker home', bx, sy, side, row, i); return k < .56 ? 'lean' : k < .82 ? 'pale' : 'old' })
 }

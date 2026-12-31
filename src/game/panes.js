@@ -23,8 +23,8 @@ export class Panes {
   // ---- how it stands
   worst(o) { return Math.max(...[o.ra, o.rb].map(r => r ? WALL[conditionOf(r)] ?? 1 : 0)) }
   first(o, h) { // before anybody touched it. A room that was sealed has all its glass, or it would not have been sealed
-    const s = numberOf('pane', ...o.key.match(/-?\d+/g).map(Number), o.ax === 'x' ? 1 : 2), c = this.worst(o), f = chanceOf('hole', s, h), x = (X0 + .2 + chanceOf('hole across', s, h, 1) * .8) * (h ? 1 : -1), y = Y0 + .25 + chanceOf('hole up', s, h, 2) * .8
-    return [o.ra?.sealed || o.rb?.sealed ? 0 : f < GONE[c] ? chanceOf('hole kind', s, h, 3) < .25 ? 3 : 2 : f < GONE[c] + CRACK[c] ? 1 : 0, x, y]
+    const s = numberOf('pane', ...o.key.match(/-?\d+/g).map(Number), o.ax === 'x' ? 1 : 2), c = this.worst(o), f = chanceOf('hole', s, h), x = (X0 + .2 + chanceOf('hole across', s, h) * .8) * (h ? 1 : -1), y = Y0 + .25 + chanceOf('hole up', s, h) * .8
+    return [o.ra?.sealed || o.rb?.sealed ? 0 : f < GONE[c] ? chanceOf('hole kind', s, h) < .25 ? 3 : 2 : f < GONE[c] + CRACK[c] ? 1 : 0, x, y]
   }
   of(o, h) { return this.g.save.glass?.[o.key]?.[h] || (o.was ||= [0, 1].map(k => this.first(o, k)))[h] }
   set(o, h, v) { const S = this.g.save.glass ||= {}; (S[o.key] ||= [0, 0])[h] = v; const k = Object.keys(S); if (k.length > 200) delete S[k[0]]; this.apply(o); this.draw(o) }
@@ -40,7 +40,7 @@ export class Panes {
   from(o, q) { return o.ax === 'x' ? [o.p[0] + q[2], o.p[1] + q[1], o.p[2] - q[0]] : [o.p[0] + q[0], o.p[1] + q[1], o.p[2] + q[2]] }
   // ---- its shape
   draw(o) {
-    const G = new Sheet(), c = this.worst(o), s = numberOf('film much', ...o.key.match(/-?\d+/g).map(Number), 388), film = FILM[c][0] + chanceOf('film low', s, 1) * (FILM[c][1] - FILM[c][0]), low = this.R.t.low; for (const h of [0, 1]) this.half(G, o, h, film, c === 2 || c === 3 && chanceOf('film dice', s, 2) < .4 ? 4 : 2, low, diceFor('film much', s, h + 5))
+    const G = new Sheet(), c = this.worst(o), s = numberOf('film much', ...o.key.match(/-?\d+/g).map(Number), 388), film = FILM[c][0] + chanceOf('film', s) * (FILM[c][1] - FILM[c][0]), low = this.R.t.low; for (const h of [0, 1]) this.half(G, o, h, film, c === 2 || c === 3 && chanceOf('film full height', s) < .4 ? 4 : 2, low, diceFor('film edge', s, h))
     if (o.mesh && !G.i.length) { o.mesh.geometry.dispose(); o.mesh.removeFromParent(); o.mesh = undefined } /* both halves knocked clean: nothing left to draw. A shape without corners stopped every picture (builds 266 to 291) */ if (!G.i.length) return; if (o.mesh) { o.mesh.geometry.dispose(); o.mesh.geometry = G.done(); return }
     const m = o.mesh = new Mesh(G.done(), glassMat(this.R)); m.shadowless = true; m.renderOrder = 6; m.visible = false; if (o.ax === 'x') m.rotation.y = Math.PI / 2; this.w.group.add(m); this.w.place(o)
   }
@@ -89,7 +89,7 @@ export class Panes {
     const P = this.g.pl.p; for (const o of this.w.doors.values()) { if (o.kind !== 'pane' || !o.ra || !o.rb || Math.abs(o.p[1] - P[1]) > 1.5 || Math.hypot(o.p[0] - P[0], o.p[2] - P[2]) > 3) continue
       for (const h of [0, 1]) { const q = this.of(o, h), a = this.into(o, P); if (q[0] > 1) see(this.from(o, [h ? .6 : -.6, 1.4, 0]), 1.9, .55, () => this.way(o, h)); else { const c = this.into(o, e), b = this.into(o, e.map((v, i) => v + d[i])), t = -c[2] / (b[2] - c[2] || 1e-9), x = c[0] + (b[0] - c[0]) * t, y = c[1] + (b[1] - c[1]) * t; if (t < 0 || t > 1.35 || y < Y0 + .1 || y > Y1 - .1 || Math.abs(x) > X1 - .1 || x > 0 !== !!h || q.length > 12 || q.slice(3).some((v, i, L) => i % 2 === 0 && Math.hypot(v - x, L[i + 1] - y) < .22) || !this.dull(o)) continue; see(this.from(o, [x, y, 0]), 1.5, .3, () => ({ label: 'Wipe the glass', f: () => this.wipe(o, h, x, y) })) } } }
   }
-  dull(o) { const c = this.worst(o), s = numberOf('film much', ...o.key.match(/-?\d+/g).map(Number), 388); return FILM[c][0] + chanceOf('film much', s, 1) * (FILM[c][1] - FILM[c][0]) > .4 }
+  dull(o) { const c = this.worst(o), s = numberOf('film much', ...o.key.match(/-?\d+/g).map(Number), 388); return FILM[c][0] + chanceOf('film', s) * (FILM[c][1] - FILM[c][0]) > .4 }
   wipe(o, h, x, y) { const g = this.g, q = this.of(o, h); this.set(o, h, [...q, +x.toFixed(2), +y.toFixed(2)]); g.audio.noise(this.from(o, [x, y, 0]), .1, .45, 1500, 2.2, 'bandpass', .1, .1, 900); if (!g.save.felt.wipe) { g.save.felt.wipe = 1; g.ui.say('Your sleeve comes away black. There is a room behind it.', 5) } }
   way(o, h) {
     const g = this.g, teeth = this.of(o, h)[0] === 2; return { label: 'Climb through', sub: teeth ? 'Glass in the frame. It will cut' : '', f: () => {

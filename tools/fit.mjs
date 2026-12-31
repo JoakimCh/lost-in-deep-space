@@ -7,11 +7,12 @@ import { panesOf } from '../src/ship/layout.js'
 import { buildRoom } from '../src/ship/rooms.js'
 import { PROPS } from '../src/ship/props.js'
 import { supplied, needs } from '../src/plan/manifest.js'
+import { SOURCES } from '../src/plan/aboard.js'
 const part = +process.argv[2] || 0, low = process.argv.includes('low') ? 2 : 0; let bad = 0, rooms = 0, things = 0; const say = t => { if (bad++ < 25) console.log(t) }
 usePlan(planShip()); let now = null, has = null
 for (const n in PROPS) if (needs(n)) { const f = PROPS[n]; PROPS[n] = function (...a) { if (now?.has) { things++; if (!supplied(n, has)) say(`${now.id} (${now.sort || now.type}): ${n} without ${needs(n)}`) } return f.apply(this, a) } }
 const laid = new Map(); for (const e of P.ends) (laid.get(e.room) || laid.set(e.room, new Set()).get(e.room)).add(e.line)
-for (const r of P.rooms) if (r.shaft === undefined) for (const l of r.asks.lines) if (!laid.get(r.id)?.has(l)) say(`${r.type} ${r.id} asked for ${l} and did not get it`)
+for (const r of P.rooms) if (r.shaft === undefined) for (const l of r.asks.lines) if (SOURCES[l] !== r.type /* it comes from there */ && !laid.get(r.id)?.has(l)) say(`${r.type} ${r.id} asked for ${l} and did not get it`)
 const live = new Set(P.lines.power.flatMap(e => [e.a, e.b])); for (const r of P.rooms) if (r.type !== 'corridor' && r.shaft === undefined) { let ok = false; for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) ok ||= live.has(P.at(x, z, r.deck)); if (!ok) say(`no power cable to ${r.type} ${r.id}`) }
 for (const e of P.ends) { const L = linesAt(e.cell % P.L, Math.floor(e.cell / P.L) % P.W, Math.floor(e.cell / P.L / P.W)); if (!L?.[e.line]) say(`no ${e.line} at the end of its line in ${P.rooms[e.room].type}`) }
 const glass = new Set(allRooms().flatMap(r => panesOf(r).map(d => d.key))); for (const w of P.panes) if (!glass.delete(`${w.x},${w.deck},${w.z},${w.axis ? 'z' : 'x'}`)) say(`no window where the blueprint has one: ${w.x},${w.deck},${w.z}`); for (const k of glass) say(`window at ${k} is not on the blueprint`)
