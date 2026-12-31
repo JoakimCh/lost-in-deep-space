@@ -3,11 +3,12 @@
 import { diceFor } from '../../lib/chance.js'
 import { MATERIAL } from '../geo.js'
 import { viewport } from '../viewports.js'
+import { infill } from './infill.js'
 
-const { PANEL, STEEL, RUBBER, TILE, CERAMIC } = MATERIAL
+const { PANEL, STEEL, RUBBER, CERAMIC } = MATERIAL
 
 export function windowWall(build, hole, len) {
-  const { room, geo, style, corr, thick, fullHeight, surfs, panes, accent, wallTint, sides, duo, over, TILED } = build
+  const { room, geo, corr, thick, fullHeight, surfs, panes, accent, wallTint, sides, duo } = build
   const side0 = Object.values(sides).flat()
   // between a corridor and a room: thick glass in a rounded frame, and on the room's side perhaps a blind
   if (hole.pane) {
@@ -27,14 +28,8 @@ export function windowWall(build, hole, len) {
         thick)
     }
     panes.push(glass)
-    const own = style[1] === TILE && TILED ? [TILE, TILED.wall] : null
-    if (duo) {
-      geo.set(PANEL, duo[0], { rust: .6 })
-    } else {
-      geo.set(...(own || over), { rust: .6 })
-    }
-    geo.slab(left, 0, 0, right, y0 - .04, thick, .012)
-    geo.set(...(own || over), { rust: .6 }).slab(left, tall + .04, 0, right, fullHeight, thick, .012)
+    infill(build, left, right, 0, y0 - .04, { rust: .6, bevel: .012 })
+    infill(build, left, right, tall + .04, fullHeight, { rust: .6, bevel: .012 })
     geo.set(CERAMIC, [.93, .92, .88], painted).slab(left - .05, y0 - .09, .02, right + .05, y0, thick + .05, .02)
       .slab(left - .05, tall, .02, right + .05, tall + .09, thick + .05, .02).slab(left - .05, y0, .02, left + .04,
         tall, thick + .045, .02).slab(right - .04, y0, .02, right + .05, tall, thick + .045, .02)
@@ -93,8 +88,9 @@ export function windowWall(build, hole, len) {
     return
   }
   if (hole.port) {
-    return viewport({ geo, thick, height: fullHeight, tint: wallTint, accent, surf: pos => surfs.push(geo.point(pos)) },
-      hole)
+    const wall = (...edges) => infill(build, ...edges, { plain: [PANEL, wallTint], rust: .6, bevel: .02 })
+    return viewport({ geo, wall, thick, height: fullHeight, tint: duo ? duo[1] : wallTint, accent, surf: pos =>
+      surfs.push(geo.point(pos)) }, hole)
   }
   const left = hole.along - hole.width / 2
   const width = hole.along + hole.width / 2

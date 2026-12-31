@@ -78,7 +78,7 @@ function rim(geo, place, prof) {
   }
 }
 
-export function viewport({ geo, thick: wallThick, height: roomHeight, tint, accent, surf }, hole) {
+export function viewport({ geo, wall, thick: wallThick, height: roomHeight, tint, accent, surf }, hole) {
   const breadth = hole.along - hole.width / 2
   const wide = hole.along + hole.width / 2
   const y0 = hole.y0
@@ -88,8 +88,8 @@ export function viewport({ geo, thick: wallThick, height: roomHeight, tint, acce
   const style = hole.port
   const big = style === 'bay' || style === 'deck'
   geo.hit(hole.along, roomHeight / 2, wallThick / 2, hole.width, roomHeight, wallThick)
-  geo.set(PANEL, tint, worn).slab(breadth, 0, 0, wide, y0, wallThick, .02).slab(breadth, y1, 0, wide, roomHeight,
-    wallThick, .02)
+  wall(breadth, wide, 0, y0)
+  wall(breadth, wide, y1, roomHeight)
   if (style === 'port') {
     const [left, right, low, high] = [breadth - LIP, wide + LIP, y0 - LIP, y1 + LIP]
     geo.set(PANEL, accent, { rust: .7 }).slab(breadth - .1, y0 - .1, 0, wide + .1, low, wallThick + .1, .02).slab(

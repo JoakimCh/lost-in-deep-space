@@ -152,11 +152,14 @@ export function cab(
     geo.set(STEEL, [.7, .7, .68], { rust: .2, grow: 0 }).slab(-.26, .76, .08, .26, 1.94, .086, .004)
     text(geo, 'DECK', 0, 1.86, .088, .1, [.02, .025, .02], { ink: 2, width: .36 })
     const columns = Math.ceil(DECKS / 10)
+    // they share the height of the plate, and the numbers are as large as there is room for
+    const pitch = Math.min(.17, .9 / Math.min(10, DECKS))
+    const low = 1.72 - (Math.min(10, DECKS) - 1) * pitch
     for (let deck = 0; deck < DECKS; deck++) {
       const x = (Math.floor(deck / 10) - (columns - 1) / 2) * .18 - .05
-      const y = .84 + deck % 10 * .098
+      const y = low + deck % 10 * pitch
       const u = dice.random() ** 2
-      text(geo, String(deck), x + .09, y, .088, .045, [.02, .025, .02], { ink: 2, pad: 0 })
+      text(geo, String(deck), x + .09, y, .088, Math.min(.09, pitch * .7), [.02, .025, .02], { ink: 2, pad: 0 })
       geo.set(STEEL, [.5, .5, .5], CLEAN).cyl([x, y, .086], [x, y, .09], .029, .029, 12)
       geo.set(CERAMIC, [.8 - u * .1, .75 - u * .2, .64 - u * .3], { rust: 0, grow: 0, variant: 2 }).cyl([x, y, .09], [
         x,

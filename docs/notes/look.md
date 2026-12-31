@@ -57,6 +57,8 @@ The owner's rules: moss grows where the water is, never changes abruptly, and ag
 
 ## Dirt and patterns
 
+- **The same chip on every plate:** the paint has few large chips. `press` in `geo.js` turns and mirrors the paint in eight ways, plate for plate. It costs nothing in the shader.
+- **Wall over or under an opening** is drawn by `infill` (`src/ship/raise/infill.js`), never by a slab of its own: it goes on with the skirting, the two colours, the steel at the top or the tiles of the wall beside it.
 - **Moss, rust, damp and grime are read in the corners of each triangle** and spread between them. A wide surface without corners in the middle loses them.
 - **Repeating stains:** a baked texture may not contain large soft patterns, because they come back about once a metre. Large variation belongs in the shader's noise.
 - **Things that move** remember where they were first seen (`mesh.rest`), or stains would slide over them like shadows. Rooms and water use their real place (`mesh.fixed`).

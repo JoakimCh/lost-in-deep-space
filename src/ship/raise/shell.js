@@ -143,14 +143,15 @@ function ownBuilder(build) {
     )
   BUILD[room.type]({ site, geo, dice: roomDice, width: fullWidth, depth: fullDepth, height: fullHeight, thick, room,
     each: draw =>
-      slots.forEach((slot, i) =>
-        stand(build, slot, u =>
+      slots.forEach((slot, i) => {
+        const stands = stand(build, slot, u =>
           inWall(slot[0], () => {
             geo.push().move(u, 0, thick)
             draw(u, i, slot[0])
             geo.pop()
           }), i < 1)
-      ), hull: room.open, innerSide: room.open === 'z0' ? 'z1' : 'z0', inner: free(room.open === 'z0' ? 'z1' : 'z0'),
+        if (stands) slot[2] ||= room.type // taken: no terminal or lamp is hung in front of it
+      }), hull: room.open, innerSide: room.open === 'z0' ? 'z1' : 'z0', inner: free(room.open === 'z0' ? 'z1' : 'z0'),
     turn: draw => {
       geo.push()
       if (room.open === 'z0')

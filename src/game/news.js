@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [354, 'Walls that go on over the doors',
+    'Paint, tiles and boards run on over doors and round windows. Worn paint no longer shows the same chips on every plate. The deck signs in the stairs hang where one sees them, and the numbers in the lift can be read'],
   [353, 'Door openings no longer flicker',
     'Where a door leads past the robots’ passage in the wall, grey patches came and went on the inside of the frame'],
   [352, 'Signs no longer flicker',

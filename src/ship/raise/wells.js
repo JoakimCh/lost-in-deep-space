@@ -169,26 +169,32 @@ export function buildLadder(build) {
   grow(.6)
 }
 
-// on the wall above the landing: which deck this is, and what is above and below
+// on the far wall, over the landing: which deck this is, and what is above and below. He sees it from the door, past the
+// steps going up. On the top deck there is no landing and it hangs lower. The side walls will not do: there the landing
+// cuts it in two
 export function deckSigns(build, door) {
   const { room, geo, fullWidth, fullDepth, sx, sz, thick, inWall, grow } = build
-  inWall(door === 'z1' ? 'x0' : 'x1', len => {
-    const u = door === 'z1' ? len - 1.5 : 1.5
+  inWall(door === 'z1' ? 'z0' : 'z1', len => {
+    const u = room.up ? len - 1.05 : len / 2
+    const low = room.up ? DECK / 2 + .85 : 1.5
     const deckAt = y => {
       const there = roomAt(room.cx, y, room.cz)
       return there && there !== room ? there : room
     }
+    const both = room.up && room.down
     geo.solid = false
-    geo.set(STEEL, [.32, .33, .34], { rust: .4, grow: .2 }).slab(u - 1.05, 1.5, thick + .01, u + 1.05, 2.5, thick + .03,
-      .006)
+    geo.set(STEEL, [.32, .33, .34], { rust: .4, grow: .2 }).slab(u - .82, low + (both ? 0 : .24), thick + .01, u + .82,
+      low + .98, thick + .03, .006)
     geo.solid = true
-    text(geo, 'DECK ' + room.cy, u, 2.25, thick + .036, .34, [.03, .035, .03], { width: 2 })
-    const row = (y, words, room) =>
-      text(geo, `${words} ${room.cy} ${sectionName(sx, room.cy, sz)}`, u, y, thick + .036, .2, lookOf(room).color, {
-        width: 2
+    text(geo, 'DECK ' + room.cy, u, low + .75, thick + .036, .34, [.03, .035, .03], { width: 1.56 })
+    const row = (y, arrow, room) => {
+      const words = `${arrow} ${room.cy} ${sectionName(sx, room.cy, sz)}`
+      text(geo, words, u, low + y, thick + .036, Math.min(.2, 1.56 / (words.length * .52 + .6)), lookOf(room).color, {
+        width: 1.56
       })
-    if (room.up) row(1.92, '↑', deckAt(room.cy + 1))
-    if (room.down) row(1.66, '↓', deckAt(room.cy - 1))
+    }
+    if (room.up) row(.42, '↑', deckAt(room.cy + 1))
+    if (room.down) row(both ? .16 : .42, '↓', deckAt(room.cy - 1))
   })
   const [x, z] = door === 'z1' ? [fullWidth / 2, fullDepth - 1.5] : [fullWidth / 2, 1.5]
   ceilingLamp(build, x, z, .85)

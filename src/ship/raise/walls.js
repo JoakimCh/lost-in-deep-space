@@ -12,8 +12,9 @@ import { planned } from '../pipes.js'
 import { lookOf, wetRoom, COAMING, sectionName, nameOf, DISTRICTS, districtOf } from '../plan.js'
 import { PICTURED } from '../posters.js'
 import { text } from '../signs.js'
-import { bay } from '../walls.js'
+import { bay, crown } from '../walls.js'
 import { codeTint } from './common.js'
+import { LINED, bandsOf, infill, shoulder } from './infill.js'
 import { torn, rathole } from './torn.js'
 import { windowWall } from './windows.js'
 
@@ -106,24 +107,7 @@ export function wall(build, side) {
           jamb(right, right + .16, 0, hole.height + .16, .02)
           geo.slab(left, hole.height, halfWide, right, hole.height + .16, thick + .06, .02)
           if (fullHeight > hole.height + .16) {
-            geo.set(...over, { rust: .55 }).slab(left - .16, hole.height + .16, 0, right + .16, lid(hole), thick, .01)
-            // boards, not one wide sheet that looks bought yesterday
-            if (over[0] === MATERIAL.TIMBER) {
-              const was = geo.dice
-              const dice = geo.dice = diceFor('door frame', room.seed, hole.along * 4 | 0,
-                side.charCodeAt(0) * 2 + +side[1])
-              const y0 = hole.height + .16
-              const count = Math.max(1, Math.round((Math.min(fullHeight, 9) - y0) / .17))
-              const height = (Math.min(fullHeight, 9) - y0) / count
-              const solid = geo.solid
-              geo.solid = false
-              for (let i = 0; i < count; i++) {
-                geo.set(MATERIAL.TIMBER, plank(dice, over[1], .6, .98)).slab(left - .16, y0 + i * height + .002,
-                  thick - .02, right + .16, y0 + (i + 1) * height - .003, thick + .008 + (i & 1) * .004, .004)
-              }
-              geo.dice = was
-              geo.solid = solid
-            }
+            overDoor(build, hole, left - .16, right + .16, hole.height + .16, lid(hole), side)
           }
           if (!corr && hole.kind === 'door' && !build.switched && !wet && !room.den && !room.nest &&
             room.type !== 'lift')
@@ -166,7 +150,9 @@ export function wall(build, side) {
           const low = side === 'z0' || side === 'x1'
           const end = edge => goesOn(room, low === !!edge ? 1 : 0)
           const shut = [breadth === 0 && !end(0), wide === len && !end(1)]
-          passage({ site, geo, room, thick, live: live || !cut, cond: condName, doors: ways }, breadth, wide, shut)
+          // 4 mm behind the wall across its end: level with it the two flicker
+          passage({ site, geo, room, thick, live: live || !cut, cond: condName, doors: ways },
+            breadth + (shut[0] ? .004 : 0), wide - (shut[1] ? .004 : 0), shut)
           shut.forEach((shutter, i) => {
             if (shutter) {
               geo.set(...over, { rust: .6 }).slab(i ? wide - .06 : breadth, 0, -HALF_WIDE, i ? wide : breadth + .06,
@@ -218,15 +204,43 @@ export function wall(build, side) {
   })
 }
 
+// The wall over a door. Where the walls are wood it is boards, not one wide sheet that looks bought yesterday, and they
+// end under the same rail as beside the door
+function overDoor(build, hole, x0, x1, bottom, top, side) {
+  const { room, geo, big, thick, fullHeight, lining, over } = build
+  if (over[0] !== MATERIAL.TIMBER) return infill(build, x0, x1, bottom, top)
+  const [up, rail, wash] = lining.flip ? [9, 0] : crown(lining.kind, big ? LINED : fullHeight)
+  const end = Math.min(up, top)
+  if (up + rail < top - .04) infill(build, x0, x1, Math.max(bottom, up + rail), top, { plain: [PANEL, wash] })
+  if (end - bottom < .06) return
+  infill(build, x0, x1, bottom, end)
+  const was = geo.dice
+  const dice = geo.dice = diceFor('door frame', room.seed, hole.along * 4 | 0, side.charCodeAt(0) * 2 + +side[1])
+  const count = Math.max(1, Math.round((end - bottom) / .17))
+  const height = (end - bottom) / count
+  const solid = geo.solid
+  geo.solid = false
+  for (let i = 0; i < count; i++) {
+    geo.set(MATERIAL.TIMBER, plank(dice, over[1], .6, .98)).slab(x0, bottom + i * height + .002, thick - .02, x1,
+      bottom + (i + 1) * height - .003, thick + .008 + (i & 1) * .004, .004)
+  }
+  if (rail && up < top) {
+    geo.set(MATERIAL.TIMBER, over[1], { rust: 0 }).slab(x0, up, thick - .1, x1, Math.min(up + rail, top), thick + .02,
+      .008)
+  }
+  geo.dice = was
+  geo.solid = solid
+}
+
 // one above the other in the same stretch of wall. below: the door on the floor there, if there is one
 export function highDoors(build, col, below, len) {
-  const { room, geo, thick, fullHeight, site, fronts, sides, over } = build
+  const { room, geo, thick, fullHeight, site, fronts, sides } = build
   const wide = Math.max(...col.map(hole => hole.width), below?.width || 0)
   const left = col[0].along - wide / 2
   const width = col[0].along + wide / 2
   const fill = (y0, top) => {
     if (top - y0 < .05) return
-    geo.set(...over, { rust: .55 }).slab(left - .16, y0, 0, width + .16, top, thick, .01)
+    infill(build, left - .16, width + .16, y0, top)
     geo.hit((left + width) / 2, (y0 + top) / 2, thick / 2, wide, top - y0, thick)
   }
   if (!below) fill(0, col[0].bottom * DECK)
@@ -338,16 +352,10 @@ export function bays(build, left, right, side, inner) {
         ? .02
         : 0) /* into the corner, or a black line shows where two walls do not quite meet */
     const missing = width > .5 && roomDice.chance(.13 * cond.broken)
-    const height = big ? 4.2 : fullHeight
+    const height = big ? LINED : fullHeight
     const liningHigh = lining
-      ? (big ? [0, 2.2, 4.2, 6.3, fullHeight] : [0, fullHeight])
-      : fullHeight > 9
-      ? [0, .3, 2.2, 5.2, 9, 13, fullHeight]
-      : big
-      ? [0, .3, 2.2, 4.2, 6.3, fullHeight]
-      : tiled
-      ? [0, PITCH * 2, PITCH * 7, PITCH * 15, fullHeight]
-      : [0, .28, 1.12, 2.35, fullHeight]
+      ? (big ? bandsOf(build) : [0, fullHeight])
+      : bandsOf(build)
     if (!lining || missing) strip(x0)
     if (lining && !missing) {
       if (bay(geo, liningDice, lining, x0, x1, thick, height, i)) {
@@ -381,7 +389,7 @@ export function bays(build, left, right, side, inner) {
       }
       const kind = roomDice.random()
       const lay = layer === TILE || !top || duo ? layer : STEEL
-      const wallTint = duo ? duo[y1 < (big ? 2.4 : 1.3) ? 0 : 1] : tone
+      const wallTint = duo ? duo[y1 < shoulder(big) ? 0 : 1] : tone
       // louvred: used air goes back through it, from the room to the corridor
       if (kind < .1 && width > .6 && lay === PANEL && spill((x0 + x1) / 2)) {
         geo.set(STEEL, [.7, .7, .7], { occlusion: .5 }).slab(x0 + .01, y0 + .01, thick - .1, x1 - .01, y1 - .01,

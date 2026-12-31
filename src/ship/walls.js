@@ -72,6 +72,16 @@ export function liningOf(room, sx, sz, district, col) { // null: bare metal
   }
 }
 
+// Where wood on a wall ends: how high it goes, how wide the rail on top of it is, and the paint from there to the ceiling
+export function crown(kind, height) {
+  const top = Math.min(height, 9)
+  return {
+    boards: [Math.min(top, 2.35), .05, [1.05, 1, .86]],
+    panelled: [Math.min(top - .1, big(top)), .1, [.9, .84, .7]],
+    slats: [Math.min(top, big(top) + .1), .06, [.5, .47, .42]]
+  }[kind]
+}
+
 // One bay from x0 to x1, wall face at z = `thick`, up to the height `height`.
 export function bay(geo, dice, lin, x0, x1, thick, height, i) { // true if its strip of light is on
   let glows = false
@@ -119,7 +129,7 @@ export function bay(geo, dice, lin, x0, x1, thick, height, i) { // true if its s
     skirt(lin.wash)
     const count = Math.max(1, Math.round(otherWidth / .19))
     const wide = otherWidth / count
-    const upper = Math.min(top, 2.35)
+    const [upper, rail, wash] = crown(lin.kind, height)
     const gap = geo.low > 1 ? 0 : .002 /* thinner than a dot there: it breaks up into bright specks */
     for (let width = 0; width < count; width++) {
       geo.set(TIMBER, plank(dice, lin.wash, .88, 1.06), CLEAN).slab(x0 + width * wide + gap, .13, thick - .1,
@@ -127,11 +137,11 @@ export function bay(geo, dice, lin, x0, x1, thick, height, i) { // true if its s
     }
     geo.set(lin.line ? PANEL : TIMBER, lin.line || lin.wash.map(v => v * .8), CLEAN).slab(left, 1.2, thick - .02, span,
       1.3, thick + out(.022), .008)
-    geo.set(TIMBER, lin.wash, CLEAN).slab(left, upper, thick - .1, span, upper + .05, thick + out(.02), .008)
-    paint(upper + .05, height, [1.05, 1, .86])
+    geo.set(TIMBER, lin.wash, CLEAN).slab(left, upper, thick - .1, span, upper + rail, thick + out(.02), .008)
+    paint(upper + rail, height, wash)
   } else if (lin.kind === 'panelled') { // framed panels, floor to cornice
     skirt(wood)
-    const up = Math.min(top - .1, big(top))
+    const [up, rail, wash] = crown(lin.kind, height)
     geo.set(TIMBER, wood, CLEAN).slab(left, .13, thick - .1, span, up, thick - .016, .003)
     const rows = lin.line ? [.13, 1.05, up] : [.13, .82, 1.0, up]
     geo.set(TIMBER, wood.map(v => v * .9), CLEAN)
@@ -155,10 +165,10 @@ export function bay(geo, dice, lin, x0, x1, thick, height, i) { // true if its s
           Math.min(rows[index + 1], up - .09) - .05, thick - .004, .014)
       }
     }
-    geo.set(TIMBER, wood, CLEAN).slab(left, up, thick - .1, span, up + .1, thick + out(.05), .02)
-    paint(up + .1, height, [.9, .84, .7])
+    geo.set(TIMBER, wood, CLEAN).slab(left, up, thick - .1, span, up + rail, thick + out(.05), .02)
+    paint(up + rail, height, wash)
   } else if (lin.kind === 'slats') { // upright battens over black cloth
-    const upper = Math.min(top, big(top) + .1)
+    const [upper, rail, wash] = crown(lin.kind, height)
     const count = Math.max(2, Math.round(otherWidth / .115))
     const breadth = otherWidth / count
     geo.set(CARPET, [.16, .16, .17], { grow: .3 }).slab(left, 0, thick - .1, span, upper, thick - .034, .003)
@@ -180,8 +190,8 @@ export function bay(geo, dice, lin, x0, x1, thick, height, i) { // true if its s
     geo.solid = solid
     geo.set(STEEL, [.6, .6, .6], CLEAN).slab(left, 0, thick - .1, span, .1, thick + .008, .006)
     if (lin.line) geo.set(PANEL, lin.line, CLEAN).slab(left, 1.2, thick - .03, span, 1.27, thick + out(.02), .01)
-    geo.set(TIMBER, wood, CLEAN).slab(left, upper, thick - .1, span, upper + .06, thick + out(.015), .008)
-    paint(upper + .06, height, [.5, .47, .42])
+    geo.set(TIMBER, wood, CLEAN).slab(left, upper, thick - .1, span, upper + rail, thick + out(.015), .008)
+    paint(upper + rail, height, wash)
   } else if (lin.kind === 'moulded') { // white shells with soft corners, and a line of colour in the seam between them
     const innerPaint = [.98, .97, .92].map(v => v * dice.between(.95, 1.02))
     const up = Math.min(top - .14, 2.62)

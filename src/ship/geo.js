@@ -682,6 +682,8 @@ export class Geo {
       this.mark((x0 + x1) / 2, (y0 + y1) / 2, (z + back) / 2, x1 - x0, y1 - y0, z - back)
     }
     const how = this.dice ? this.dice.random() * 7 : 0
+    // paint has few large chips: turned and mirrored in eight ways, plate for plate, nobody sees the same one again
+    const turned = this.kind[0] === MATERIAL.PANEL ? Math.floor(how * 997) & 7 : 0
     const firstIndex = this.indexCount
     const rows = cut ? this.low > 1 ? 2 : this.low ? 3 : 5 : 1
     const place = []
@@ -701,7 +703,9 @@ export class Geo {
       place.map(([across, cornerY, dx, dy]) => {
         const x = across + dx * (cut - rise)
         const y = cornerY + dy * (cut - rise)
-        return this.vertex([x, y, back], V.unit([dx * along, dy * along, rows]), x + how, y + how * 1.7)
+        const [alongU, alongV] = turned & 4 ? [y, x] : [x, y]
+        return this.vertex([x, y, back], V.unit([dx * along, dy * along, rows]), (turned & 1 ? -alongU : alongU) + how,
+          (turned & 2 ? -alongV : alongV) + how * 1.7)
       })
     const inn = ring(edge, z, 0, 1)
     const out = ring(0, sunk, .7, 1)

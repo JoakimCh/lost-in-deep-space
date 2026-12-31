@@ -291,7 +291,7 @@ const HOBBY = [
     boat(-.72, 1.35, .16, .42, 1)
     boat(-.12, 1.35, .15, .34, 0)
     boat(.48, 1.35, .16, .46, 1)
-    boat(-.35, .78, .28, .62, 0)
+    boat(-.35, .78, .4, .62, 0) // in front of the shelf: its mast is taller than the space below
     geo.set(PAPER, [.75, .85, 1], { ...CLEAN, variant: 1 }).slab(.15, .782, .12, .6, .784, .44, 0)
     for (let i = 0; i < 5; i++) {
       geo.set(TIMBER, WOODS[1], CLEAN).slab(.7 + i * .03, .78, .14 + dice.between(0, .04), .72 + i * .03, .79, .4, .002)
