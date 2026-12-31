@@ -1,7 +1,8 @@
 // Checks the plan of the new ship (src/plan) without a browser: node tools/plan.mjs [first seed] [how many ships]
 // Every room must be reachable, also without lifts; nothing may overlap; what the ship cannot do without must be there;
 // robots must get home.
-import { planShip, LIMITS, VOID } from '../src/plan/planner.js'
+import { planShip, LIMITS } from '../src/plan/planner.js'
+import { VOID } from '../src/plan/cells.js'
 import { drowned } from '../src/plan/basin.js'
 import { ROOMS, FEATURES } from '../src/plan/aboard.js'
 

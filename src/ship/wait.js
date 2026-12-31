@@ -1,6 +1,7 @@
 // Places for waiting: the tram platform and the telephone exchange. Own random stream, given in as r.
 import { MATERIAL, curve } from './geo.js'
-import { PROPS, cable } from './props.js'
+import { PROPS } from './props.js'
+import { cable } from './fittings.js'
 import { shell, suitcase } from './seats.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'

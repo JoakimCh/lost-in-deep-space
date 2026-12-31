@@ -1,7 +1,8 @@
 // The ship map page: plans a ship (src/plan) and shows its blueprint (viewer.js), with settings for size, number and
 // what is aboard.
 // The address holds the settings, so a ship can be shared as a link.
-import { planShip, fit, DEFAULTS, LIMITS, CELL } from '../plan/planner.js'
+import { planShip, fit, DEFAULTS, LIMITS } from '../plan/planner.js'
+import { CELL } from '../plan/cells.js'
 import { ROOMS, FEATURES } from '../plan/aboard.js'
 import { blueprint, node as element } from './viewer.js'
 

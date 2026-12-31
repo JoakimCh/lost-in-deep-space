@@ -3,7 +3,7 @@
 
 import { Geo, MATERIAL, curve } from '../ship/geo.js'
 import { roomById } from '../ship/layout.js'
-import { eggshell } from '../ship/props.js'
+import { eggshell } from '../ship/eggs.js'
 import { wetRoom, sectionName } from '../ship/plan.js'
 import { toGeometry } from '../render/shape.js'
 import { Herd } from './fauna.js'

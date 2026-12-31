@@ -1,7 +1,7 @@
 // What crept in: cobwebs in the upper corners, and nests. Shells and scratches are the warning, live eggs are the
 // problem.
 import { MATERIAL } from './geo.js'
-import { eggshell } from './props.js'
+import { eggshell } from './eggs.js'
 import { diceFor } from '../lib/chance.js'
 
 const { STEEL, PAPER, CERAMIC } = MATERIAL

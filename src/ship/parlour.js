@@ -4,7 +4,9 @@
 import { blanket } from './bedding.js'
 import { MATERIAL, curve } from './geo.js'
 import { cushion } from './cushion.js'
-import { PROPS, screen, clutter } from './props.js'
+import { PROPS } from './props.js'
+import { screen } from './controls.js'
+import { clutter } from './loose.js'
 import { text } from './signs.js'
 
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, GLOW } = MATERIAL

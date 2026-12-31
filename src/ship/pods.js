@@ -1,7 +1,8 @@
 // The suspension pods: a rounded shell on a plinth, a padded hollow, a lid on one hinge. Origin at the wall, z out into
 // the room.
 import { MATERIAL, HOOP, curve } from './geo.js'
-import { PROPS, pipe } from './props.js'
+import { PROPS } from './props.js'
+import { pipe } from './fittings.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
 import * as V from '../lib/vectors.js'

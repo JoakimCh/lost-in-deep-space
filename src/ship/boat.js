@@ -2,7 +2,7 @@
 // and three engines. Its own dice (stream 256), so a phone can leave details out.
 import { made } from './made.js'
 import { MATERIAL } from './geo.js'
-import { cable } from './props.js'
+import { cable } from './fittings.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
 import { TAU } from '../lib/numbers.js'

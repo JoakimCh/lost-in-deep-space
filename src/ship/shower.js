@@ -1,7 +1,8 @@
 // Shower cubicles, and the corner in a galley where two could sit down with what they had cooked.
 import { MATERIAL, curve, plank } from './geo.js'
 import { cushion } from './cushion.js'
-import { PROPS, drape, towel as hung } from './props.js'
+import { PROPS } from './props.js'
+import { drape, towel as hung } from './cloth.js'
 import { alone } from './modern.js'
 import { MIDDLE } from './middle.js'
 import { towel } from './lock.js'

@@ -57,7 +57,7 @@ All in `src/ship/` unless a path is given. The comment at the top of each file s
 
 | What | File | Good to know |
 |---|---|---|
-| Most wall furniture | `props.js` | |
+| Most wall furniture | `furniture.js`, `machinery.js`, `camp.js` | `props.js` is only the list they all add to |
 | Middle of ordinary rooms | `middle.js` | always leaves room to walk round |
 | The ship's own white things | `modern.js` | |
 | Beds, cushions, public seats | `bedding.js`, `cushion.js`, `seats.js`, `theatre.js` | |

@@ -3,7 +3,7 @@
 // walks through. Units are metres: the caller scales and turns the canvas. Nothing here knows about screens or fingers.
 import { TRAILS, sidesOf } from './trails.js'
 import { ROOMS, ZONES } from './aboard.js'
-import { CELL, OUT, VOID } from './planner.js'
+import { CELL, OUT, VOID } from './cells.js'
 import { DEEP, SLIM, LANE, NEXT } from './crawl.js'
 
 export const INK = {

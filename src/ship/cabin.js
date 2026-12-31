@@ -4,7 +4,9 @@
 import { garment, shoe } from './home.js'
 import { mattress, pillow, blanket } from './bedding.js'
 import { MATERIAL, curve } from './geo.js'
-import { PROPS, clutter, cable } from './props.js'
+import { PROPS } from './props.js'
+import { clutter } from './loose.js'
+import { cable } from './fittings.js'
 import { numberOf } from '../lib/chance.js'
 
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, LEAF, GLOW } = MATERIAL

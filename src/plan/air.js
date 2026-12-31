@@ -3,11 +3,13 @@
 // big fans across them. Small ones to crawl in lie between the decks, above the ceiling of the corridors, where many
 // rooms share one duct.
 // Everything smaller is only a line in the plan (see `lines` in planner.js) and a pipe under the ceiling.
+import { FREE } from './cells.js'
+
 const CRAWL = 10 // so many rooms must hang on a duct before it is large enough to crawl in
 
 // Takes the outermost row of cells in a few districts. Returns [{ x0, x1, z, deck, decks, inward, parts, wells }];
 // parts are the rooms, stern to bow, for each deck
-export function tunnels({ districts, empty, get, add, floor, deckCount, cellsWide, dice, FREE }) {
+export function tunnels({ districts, empty, get, add, floor, deckCount, cellsWide, dice }) {
   const out = []
   const LIKES = { life: 4, engineering: 3, cargo: 3, medical: 1, command: 0, living: 0 }
   const spots = []

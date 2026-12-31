@@ -6,7 +6,7 @@
 // of the tunnel towards -z.
 import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
-import { rose } from './props.js'
+import { rose } from './fittings.js'
 
 const { PANEL, STEEL, RUBBER, FABRIC, CERAMIC, LAMP, GLOW, PAPER } = MATERIAL
 // the middle of the car, and of the rail

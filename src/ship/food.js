@@ -1,6 +1,7 @@
 // Where the ship's food was made and kept. Same kit as the rooms in odd.js.
 import { MATERIAL } from './geo.js'
-import { PROPS, pipe } from './props.js'
+import { PROPS } from './props.js'
+import { pipe } from './fittings.js'
 import { coldRoom } from './plan.js'
 import { burners, controls, flue, hang, kettle, trough } from './cook.js'
 import { carcass, frozen } from './gear.js'

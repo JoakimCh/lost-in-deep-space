@@ -6,7 +6,7 @@ Read this before adding or changing anything that is drawn in a room. To find an
 
 `buildRoom` in `src/ship/rooms.js` draws the walls, floor and ceiling, then furniture along the walls, then the middle of the room, then loose things and wall decorations. Everything ends up in one mesh. What grows is in `growth.js`, cobwebs and nests in `nest.js`.
 
-A piece of furniture is a function. Pieces along a wall are listed in `PROPS` (`props.js`), pieces in the middle of a room in `MIDDLE` (`middle.js`). A wall piece is drawn as if it stood at the origin: `x` along the wall, `y` up, `z` out into the room.
+A piece of furniture is a function. Pieces along a wall are listed in `PROPS` (`props.js`; `furniture.js`, `machinery.js` and others add theirs to it), pieces in the middle of a room in `MIDDLE` (`middle.js`). A wall piece is drawn as if it stood at the origin: `x` along the wall, `y` up, `z` out into the room.
 
 The function is given `site`, which holds all it may use:
 
@@ -108,5 +108,5 @@ All chance comes from seeds, so that the ship is the same every time.
 
 - Lamps, screens and small round china break by themselves when hit. Set `geo.tough` while drawing something that has a reaction of its own.
 - Something lit that can be shot out is marked with `geo.lit(kind, firstIndex, firstVertex)` right after it is drawn.
-- `screen` (`props.js`) brings its own lamp. Pass 0 as its last argument (`glow`) if the thing round it already has one.
+- `screen` (`controls.js`) brings its own lamp. Pass 0 as its last argument (`glow`) if the thing round it already has one.
 - Expensive: mirrors and lit street lamps, about 1 ms each on the computer. The kitchen, the largest laboratory and the lookouts are already heavy: remove triangles there before adding any.

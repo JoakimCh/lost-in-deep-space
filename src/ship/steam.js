@@ -1,7 +1,7 @@
 // A pipe that has burst, and the handwheel below the burst that still shuts it. Behind it: src/game/steam.js. It is
 // most of the reason these places are damp.
 import { MATERIAL } from './geo.js'
-import { pipe } from './props.js'
+import { pipe } from './fittings.js'
 import { chanceOf } from '../lib/chance.js'
 import { each } from '../rooms/index.js'
 

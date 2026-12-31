@@ -1,7 +1,8 @@
 // Where the crew slept: a welded bunk with a ladder and a rail, and the pegs by the door with coats, a shelf and the
 // shoes underneath.
 import { MATERIAL, curve } from './geo.js'
-import { PROPS, drape } from './props.js'
+import { PROPS } from './props.js'
+import { drape } from './cloth.js'
 import { alone } from './modern.js'
 import { bedding } from './bedding.js'
 import { shoe } from './home.js'

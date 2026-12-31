@@ -6,7 +6,9 @@ import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
 import { front } from './mainframe.js'
-import { PROPS, valve, gauge, pipe, screen, keys, lights } from './props.js'
+import { PROPS } from './props.js'
+import { valve, gauge, pipe } from './fittings.js'
+import { screen, keys, lights } from './controls.js'
 
 const { PANEL, STEEL, RUBBER, CERAMIC, GLOW, PAPER } = MATERIAL
 const DARK = [.7, .7, .72]

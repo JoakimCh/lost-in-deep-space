@@ -2,7 +2,8 @@
 // (src/plan/power.js): what is broken there darkens what hangs below it,
 // and he can mend it (src/game/grid.js). A whole one is shut, with a small lamp; a dead one hangs open.
 import { MATERIAL } from './geo.js'
-import { PROPS, pipe, dangling } from './props.js'
+import { PROPS } from './props.js'
+import { pipe, dangling } from './fittings.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
 

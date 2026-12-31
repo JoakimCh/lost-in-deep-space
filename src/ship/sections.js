@@ -5,7 +5,7 @@
 // here.
 import { linesOf } from '../plan/manifest.js'
 import { ROOMS } from '../plan/aboard.js'
-import { VOID } from '../plan/planner.js'
+import { VOID } from '../plan/cells.js'
 import { settle } from '../plan/power.js'
 import { setShip } from './core.js'
 import { VARIANTS, those } from '../rooms/index.js'

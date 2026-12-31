@@ -1,7 +1,8 @@
 // What stands in the corners of a small room whose walls are all doors: no wall there is long enough for ordinary
 // furniture, and a washroom still needs its toilet.
 import { MATERIAL, curve, BLANK } from './geo.js'
-import { wc, pipe, rose } from './props.js'
+import { wc } from './wc.js'
+import { pipe, rose } from './fittings.js'
 import { basin } from './home.js'
 import { carton } from './carton.js'
 

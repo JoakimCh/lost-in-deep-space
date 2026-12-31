@@ -3,7 +3,7 @@
 // Everything looks towards -z, where he comes from. Dice of their own (stream 299); solid parts are given by hand.
 import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
-import { pipe, gauge } from './props.js'
+import { pipe, gauge } from './fittings.js'
 import { text } from './signs.js'
 import { Dice, diceFor } from '../lib/chance.js'
 import { TAU } from '../lib/numbers.js'

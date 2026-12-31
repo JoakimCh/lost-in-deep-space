@@ -3,7 +3,7 @@
 import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { bedding } from './bedding.js'
-import { drape } from './props.js'
+import { drape } from './cloth.js'
 import { drip, chart } from './ward.js'
 import { openbook } from './reading.js'
 import { text } from './signs.js'

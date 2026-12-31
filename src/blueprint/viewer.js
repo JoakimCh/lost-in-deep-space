@@ -4,7 +4,8 @@
 //   here()  [x, z, deck, yaw] in cells: draws where he stands  enter(room)  goes to a room: a button in the text about
 //     it
 //   mend    the power view may mend and break parts. Never in the game: there it is the real ship
-import { CELL, OUT, deckLetter, codeAt } from '../plan/planner.js'
+import { deckLetter, codeAt } from '../plan/planner.js'
+import { CELL, OUT } from '../plan/cells.js'
 import { ROOMS, ZONES } from '../plan/aboard.js'
 import { KIT } from '../plan/rules.js'
 import { PARTS, settle } from '../plan/power.js'

@@ -2,7 +2,7 @@
 // and a blanket, washing on a line.
 import { MATERIAL, curve } from './geo.js'
 import { MIDDLE, rug, pendant } from './middle.js'
-import { cable } from './props.js'
+import { cable } from './fittings.js'
 import { chair } from './household.js'
 import { rabbit, picturebook } from './playroom.js'
 import { leg } from './turner.js'

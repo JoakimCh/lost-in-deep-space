@@ -6,7 +6,7 @@
 // marking bands are ours.
 import { MATERIAL } from './geo.js'
 import { CELL } from './core.js'
-import { pipe, valve, cable } from './props.js'
+import { pipe, valve, cable } from './fittings.js'
 import { linesAt, roomIn } from './sections.js'
 import { diceFor } from '../lib/chance.js'
 import { neverIn } from '../rooms/index.js'

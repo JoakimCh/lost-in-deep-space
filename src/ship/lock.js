@@ -2,7 +2,8 @@
 // bench to sit down on.
 // The laundry: the ironing board, and a case of clean linen nobody came for.
 import { MATERIAL, curve } from './geo.js'
-import { PROPS, gauge } from './props.js'
+import { PROPS } from './props.js'
+import { gauge } from './fittings.js'
 import { MIDDLE } from './middle.js'
 import { alone } from './modern.js'
 import { cushion } from './cushion.js'
