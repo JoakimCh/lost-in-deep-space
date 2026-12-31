@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 const L = await import('../src/render/lib.js')
+const { LOOKS } = await import('../src/looks/index.js')
 const { given } = await import('../src/lib/gpu.js')
 const { EYE } = await import('../src/lib/material.js')
 
@@ -15,13 +16,16 @@ const head = (h, l) =>
 const C = []
 
 for (const [h, l] of [[0, 0], [1, 0], [1, 1]]) {
-  for (const [k, more, code] of [['PLAIN', '', L.PLAIN], ['FULL', L.SIGHTS, L.FULL], ['BARE', '', L.BARE[0]], [
-    'BARE FULL',
-    L.SIGHTS,
-    L.BARE[1]
-  ], ['HOLE', L.HOLES, L.HOLE]]) {
-    C.push([`${k} ${h}${l}`, head(h, l) + more + code])
+  const tryOut = (name, ...code) => C.push([`${name} ${h}${l}`, head(h, l) + code.join('')])
+  for (const [name, { look }] of Object.entries(LOOKS)) {
+    const [plain, full] = L.surfaceShaders(look, false)
+    const [barePlain, bareFull] = L.surfaceShaders(look, true)
+    tryOut(`${name} PLAIN`, plain)
+    tryOut(`${name} FULL`, L.SIGHTS, full)
+    tryOut(`${name} BARE`, barePlain)
+    tryOut(`${name} BARE FULL`, L.SIGHTS, bareFull)
   }
+  tryOut('HOLE', L.HOLES, L.HOLE)
 }
 
 writeFileSync('.bench/wgsl.js',

@@ -2,23 +2,26 @@
 // what one looks at or times. Colour, wear, distance, light, marks and shader are each a value in `state`.
 //
 // Everything on the panel can be done from outside through window.wallLab, without loading the page again:
-//   set({ material: 'TILE', dirt: 1, distance: 1.5 })     any of `state`
-//   await use('laid')                                     another way of painting (systems.js)
-//   await shader('mine', code => code.replace(...))       a changed surface shader, made on the spot, to be used by name
-//   await measure([{}, { dirt: 1 }, { system: 'mine' }])  what each costs, by turns with the first
+//   set({ material: 'TILE', wear: 1, distance: 1.5 })     any of `state`
+//   await use('laid')                                     another look (src/looks)
+//   await shader('mine', code => code.replace(...))       a changed surface shader, made on the spot, to be used by name.
+//                                                         A third word: the look it starts from
+//   await measure([{}, { wear: 1 }, { system: 'mine' }])  what each costs, by turns with the first
 import { Renderer } from '../render/renderer.js'
 import { Gfx, PRESETS } from '../render/gfx.js'
 import { picked } from '../render/pick.js'
 import { scarMat } from '../render/scar.js'
 import { toGeometry } from '../render/shape.js'
-import { repeatOf, NEAR } from '../render/look.js'
+import { repeatOf, NEAR } from '../looks/common.js'
+import { LOOKS } from '../looks/index.js'
 import { Geo, MATERIAL } from '../ship/geo.js'
 import { COND } from '../ship/plan.js'
 import { Quads, stuff, lie, flatOf, barMark, HOLE, BLOW } from '../game/marks.js'
 import { Mesh } from '../lib/things.js'
 import { diceFor } from '../lib/chance.js'
 import { CATALOGUE } from './catalogue.js'
-import { SYSTEMS, dressers } from './systems.js'
+import { dressers, rival } from './systems.js'
+import { HELP } from './help.js'
 import { compare } from './measure.js'
 import { CSS, make, button, select, row, title, note, slider, inPicture } from './panel.js'
 
@@ -40,13 +43,14 @@ const over = make('canvas', { id: 'lab-over' })
 const switches = make('div', { id: 'lab-switch' })
 document.body.append(over, switches, box)
 
-const state = { system: 'now', material: 'PANEL', look: 0, tint: null, dirt: .5, rust: .25, moss: .15, water: 0,
-  spot: 0, flat: false, distance: 5, slant: 0, tilt: 0, lamps: 'on', torch: false, swing: 0, sway: false, detail: 1,
-  grid: false, twins: false, tool: '' }
+const state = { system: 'now', material: 'PANEL', look: 0, tint: null, wear: .5, moisture: .25, moss: .15, flesh: false,
+  wetness: 0, spot: 0, flat: false, distance: 5, slant: 0, tilt: 0, lamps: 'on', torch: false, swing: 0, sway: false,
+  detail: 1, grid: false, twins: false, tool: '' }
 const marks = [] // { at: where on the wall, bar: by the crowbar }
 let wall = null
 let busy = true
 let pointer = null // where on the wall one points
+let help = false // the panel shows the help
 let stale = false // the panel shows old numbers
 
 const store = { get: key => {
@@ -84,11 +88,14 @@ async function start() {
 
   function build() {
     const geo = new Geo(diceFor('wall'))
-    const { material, dirt, rust, moss, water } = state
-    geo.dirt = Math.round(Math.min(127, dirt * 64))
-    // below .35 a corner stands in water, and is no darker for it (look.js)
-    geo.set(MATERIAL[material], tint(), { variant: looks()[state.look][2], rust, grow: moss,
-      occlusion: water ? .34 * (1 - water) : 1 })
+    const { material, wear, moisture, moss, flesh, wetness } = state
+    // the shader calls wear dirt and moisture rust, after what they do to steel
+    const dirt = Math.round(Math.min(127, wear * 64))
+    // below 0 living mat grows instead of moss (looks/common.js). Too near 0 it would not be noticed
+    geo.dirt = flesh ? -Math.max(3, dirt) : dirt
+    // below .35 a corner stands in water, and is no darker for it
+    geo.set(MATERIAL[material], tint(), { variant: looks()[state.look][2], rust: moisture, grow: moss,
+      occlusion: wetness ? .34 * (1 - wetness) : 1 })
     if (state.flat) geo.rotX(-Math.PI / 2)
     const piece = (x0, y0, x1, y1, uvs) => geo.quad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], [0, 0, 1], uvs)
     if (CATALOGUE[material].picture) {
@@ -132,8 +139,12 @@ async function start() {
     const swing = state.sway ? 60 * Math.sin(renderer.time * .7) : state.swing
     renderer.lamps = on
       ? lamps.map(lamp =>
-        Object.assign(lamp, { pos: [lamp.at + (state.torch ? 0 : swing / 20), HIGH - .2, state.flat ? -1.6 : 2.2],
-          brightness: on, min: inside[0], max: inside[1] })
+        Object.assign(lamp, {
+          pos: [lamp.at + (state.torch ? 0 : swing / 20), state.flat ? 2.4 : HIGH - .2, state.flat ? -1.7 : 2.2],
+          brightness: on,
+          min: inside[0],
+          max: inside[1]
+        })
       )
       : []
     renderer.lamps.near = Math.min(renderer.lamps.length, renderer.tier.lamps)
@@ -155,9 +166,16 @@ async function start() {
     const away = Math.cos(lift) * distance
     return place([MIDDLE[0] + Math.sin(turn) * away, MIDDLE[1] + Math.sin(lift) * distance], Math.cos(turn) * away)
   }
+  // Laid flat he walks round it, and looks down more or less steeply
+  function above() {
+    const [turn, lift] = [state.slant, Math.min(88, 50 + state.tilt)].map(degrees => degrees * Math.PI / 180)
+    const away = Math.cos(lift) * state.distance
+    return place([MIDDLE[0] + Math.sin(turn) * away, MIDDLE[1] - Math.cos(turn) * away],
+      Math.sin(lift) * state.distance)
+  }
   let middle = [0, 0]
   function stand() {
-    camera.position.set(...round(state.slant, state.tilt - (state.flat ? 40 : 0), state.distance))
+    camera.position.set(...state.flat ? above() : round(state.slant, state.tilt, state.distance))
     camera.lookAt(...place(MIDDLE))
     // the middle of what the panel leaves free
     const { offsetWidth, offsetHeight } = box
@@ -173,14 +191,16 @@ async function start() {
   }
 
   // ---- changing something
-  const SHAPED = ['material', 'look', 'tint', 'dirt', 'rust', 'moss', 'water', 'spot', 'flat']
+  const SHAPED = ['material', 'look', 'tint', 'wear', 'moisture', 'moss', 'flesh', 'wetness', 'spot', 'flat']
   const put = more => {
     if (more.material && more.material !== state.material) {
-      Object.assign(state, { look: 0, tint: null, flat: more.material === 'WATER' })
+      more = { look: 0, tint: null, flat: more.material === 'WATER', ...more }
     }
+    if ('flat' in more && more.flat !== state.flat) Object.assign(state, { slant: 0, tilt: 0 })
     Object.assign(state, more)
     state.distance = Math.max(REACH[1], Math.min(REACH[0], state.distance))
-    state.slant = Math.max(-80, Math.min(80, state.slant))
+    // all the way round a floor, but never behind a wall
+    state.slant = state.flat ? (state.slant % 360 + 540) % 360 - 180 : Math.max(-80, Math.min(80, state.slant))
     state.tilt = Math.max(-40, Math.min(40, state.tilt))
     systems.use(state.system)
     if (SHAPED.some(key => key in more)) build()
@@ -206,16 +226,16 @@ async function start() {
     )
     set({ system: key })
   }
-  const shader = (key, change) =>
+  const shader = (key, change, from = 'now') =>
     working(async () => {
-      if (key in SYSTEMS && !SYSTEMS[key].sent) throw new Error(`"${key}" is taken`)
+      if (key in LOOKS && !LOOKS[key].change) throw new Error(`"${key}" is taken`)
       if (state.system === key) put({ system: 'now' })
       delete systems.made[key]
-      SYSTEMS[key] = { name: key, draw: change, sent: true }
+      LOOKS[key] = { ...LOOKS[from], name: key, change }
       try {
         await systems.need(key)
       } catch (error) {
-        delete SYSTEMS[key]
+        delete LOOKS[key]
         throw error
       }
     })
@@ -338,6 +358,9 @@ async function start() {
         ))
     ]
   }
+  // what is only decided at the start
+  const again = more =>
+    location.search = new URLSearchParams({ gfx: renderer.gfx.base, half: renderer.half ? 1 : 0, ...more })
   const next = distance =>
     set({ material: NAMES[(NAMES.indexOf(state.material) + distance + NAMES.length) % NAMES.length] })
   // the same scale as the small squares on the buttons
@@ -348,14 +371,13 @@ async function start() {
       oninput: () => put({ tint: [1, 3, 5].map(i => Number.parseInt(input.value.slice(i, i + 2), 16) / 255 / .55) }) })
     return input
   }
-  const wear = ({ grime: dirt, rust, grow }) => ({ dirt, rust: Math.min(1, rust * .5), moss: Math.min(1, grow * .5) })
+  const condition = ({ grime, rust, grow, flesh }) => ({ wear: grime, moisture: Math.min(1, rust * .5),
+    moss: Math.min(1, grow * .5), flesh: !!flesh })
 
   function draw() {
     stale = false
-    const { words, baked } = CATALOGUE[state.material]
-    const every = baked && repeatOf(MATERIAL[state.material])
     switches.replaceChildren(
-      ...Object.entries(SYSTEMS).map(([key, { name }]) => button(name, () => use(key), state.system === key)),
+      ...Object.entries(LOOKS).map(([key, { name }]) => button(name, () => use(key), state.system === key)),
       make('span', { textContent: 'Space: the next one. Q, E: material' })
     )
     if (busy) {
@@ -363,7 +385,29 @@ async function start() {
       return
     }
     const { scrollTop } = box
-    box.replaceChildren(
+    box.replaceChildren(tabs(), ...help ? explained() : controls())
+    box.scrollTop = scrollTop
+  }
+  const tabs = () => {
+    const tab = (words, which) =>
+      button(words, () => {
+        help = which
+        draw()
+        box.scrollTop = 0
+      }, help === which)
+    return row(tab('Wall', false), tab('Help', true))
+  }
+  const explained = () =>
+    HELP.flatMap((
+      [words, text, examples]
+    ) => [title(words), note(text), row(...Object.entries(examples).map(([name, more]) =>
+      button(name, () =>
+        set(more), Object.entries(more).every(([key, value]) => state[key] === value))
+    ))])
+  const controls = () => {
+    const { words, baked } = CATALOGUE[state.material]
+    const every = baked && repeatOf(MATERIAL[state.material])
+    return [
       title(`Material, ${NAMES.indexOf(state.material) + 1} of ${NAMES.length}: ${words}`),
       select('Material', Object.fromEntries(NAMES.map(key => [key, CATALOGUE[key].words])), state.material,
         material => set({ material })),
@@ -374,28 +418,37 @@ async function start() {
         ),
         ownColour()
       ),
-      title('Wear'),
+      title('State of the place'),
       row(
         ...Object.entries({ kept: 'Kept clean', worn: 'Worn', green: 'Overgrown', foul: 'Foul' }).map(([key, name]) =>
-          button(name, () => set(wear(COND[key])))
+          button(name, () => set(condition(COND[key])))
         )
       ),
-      drag('Dirt', 'dirt', 1.7),
-      drag('Damp and rust', 'rust', 1),
-      drag('Moss', 'moss', 1),
-      drag('Water', 'water', 1),
+      drag('Wear', 'wear', 1.7),
+      drag('Moisture', 'moisture', 1),
+      drag(state.flesh ? 'Living mat' : 'Moss', 'moss', 1),
+      row(button('Moss', () => set({ flesh: false }), !state.flesh),
+        button('Living mat', () => set({ flesh: true }), state.flesh)),
+      drag('Wetness', 'wetness', 1),
       row(button('Another spot in the ship', () => set({ spot: state.spot + 1 }))),
-      note('Where rust and moss break out also depends on the spot.'),
+      note('How it all works stands under Help.'),
       title('Camera'),
       ...closeness(),
-      angle('Turned to the side', 'slant', 80),
-      angle('Turned up or down', 'tilt', 40),
+      angle(state.flat ? 'Walked round it' : 'Turned to the side', 'slant', state.flat ? 180 : 80),
+      angle(state.flat ? 'Steeper or flatter' : 'Turned up or down', 'tilt', 40),
       row(toggle('Lay it flat', 'flat')),
       title('Detail'),
       renderer.tier.bare ? note('This quality has only the simplest surfaces.') : choose(DETAIL, 'detail'),
       select('Quality', Object.fromEntries(Object.keys(PRESETS).map(key => [key, QUALITY[key]])), renderer.gfx.base,
-        gfx => location.search = `gfx=${gfx}`),
-      note('Another quality loads the page again.'),
+        gfx => again({ gfx })),
+      ...renderer.device.features.has('shader-f16')
+        ? [
+          row(button('32-bit numbers', () => again({ half: 0 }), !renderer.half),
+            button('16-bit numbers', () => again({ half: 1 }), renderer.half)),
+          note('How exactly the shader counts colours and patterns. Phones use 16 bits, which is faster there.')
+        ]
+        : [note('This graphics chip only knows 32-bit numbers.')],
+      note('Quality and numbers load the page again.'),
       title('Light'),
       choose({ on: 'Ceiling light on', dim: 'Dim', off: 'Off' }, 'lamps'),
       row(toggle('Flashlight', 'torch'), toggle('Swings by itself', 'sway')),
@@ -426,8 +479,11 @@ async function start() {
         'Pick one and click the wall. They stay when you change the material. Glass and water take none, cloth only bullets.'
       ),
       title('What it costs'),
-      row(button('Current against new', () => measure([{ system: 'now' }, { system: 'laid' }])),
-        button('Clean against this wear', () => measure([{ dirt: 0, rust: 0, moss: 0, water: 0 }, {}]))),
+      row(
+        button(`Current against ${LOOKS[rival(state.system)].name}`,
+          () => measure([{ system: 'now' }, { system: rival(state.system) }])),
+        button('Clean against this state', () => measure([{ wear: 0, moisture: 0, moss: 0, wetness: 0 }, {}]))
+      ),
       ...costs.length
         ? [note(costs.map(({ first, second, more, sure }, i) =>
           i
@@ -436,10 +492,9 @@ async function start() {
         ).join(' '))]
         : [],
       title('Keys'),
-      note('Wheel or two fingers: closeness. Drag: turn. Space: the other system. Q and E: material.'),
+      note('Wheel or two fingers: closeness. Drag: turn. Space: the next look. Q and E: material.'),
       make('p', {}, make('a', { href: './texture-lab.html', textContent: 'The lab with furnished rooms' }))
-    )
-    box.scrollTop = scrollTop
+    ]
   }
 
   // ---- fingers, mouse and keys. The sliders follow them, once in every picture at most (stale)
@@ -500,7 +555,7 @@ async function start() {
   addEventListener('keydown', event => {
     if (busy || ['SELECT', 'INPUT'].includes(event.target.tagName)) return
     if (event.repeat) return
-    const all = Object.keys(SYSTEMS)
+    const all = Object.keys(LOOKS)
     if (event.code === 'Space') {
       event.preventDefault()
       use(all[(all.indexOf(state.system) + 1) % all.length])

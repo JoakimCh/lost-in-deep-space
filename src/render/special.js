@@ -1,5 +1,5 @@
 // Things that are more than a painted surface: leaves, screens, lamps, mirrors, fur, eyes, paper, water and signs.
-// A piece of the surface shader (uber in lib.js), after look.js and before the light. It paints over what look.js gave,
+// A piece of the surface shader (uber in lib.js), after the look (src/looks) and before the light. It paints over what the look gave,
 // and tells the light what is unusual about this dot: shine, mirrors, shows, eyes.
 // full, water: with the big effects, and with water, see uber()
 export const SPECIAL = (full, water, bare) => /* wgsl */ `

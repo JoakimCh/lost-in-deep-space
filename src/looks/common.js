@@ -1,15 +1,19 @@
-// What the baked materials look like in one dot: their pictures, and the grime, rust, moss and puddles that lie on them.
-// A piece of the surface shader (uber in lib.js), which puts it between what it knows about the dot and the light.
+// The frame every look is built in: the pictures, close-ups, grime, rust, moss or living mat, and puddles, in that order.
+// A piece of the surface shader (uber in render/lib.js), which puts it between what it knows about the dot and the
+// light. A look fills in four places:
+//   read     reads the picture into a (rgb, height)
+//   mended   what somebody still keeps in order
+//   noise    n1 and n2, the slow noise
+//   worn     wear that is not baked, after all noise is there
 //
-// Another way of painting would be another function like this one. It gets the same and must give the same, under these
-// names:
-//   gets   id, ex: material and variant. ch: colour, ch.a how wet. mh: y how damp, z moss. dirt, filth: how neglected.
-//          fld: moss, rust and water of this place. wp, ap: where, in the window and in the ship. uv with ux and uy, px
-//          and py: how they change from dot to dot. N0, V, dist: which way it faces, where he is. q: 0 to 2, how much
-//          detail. time
+// A look with nothing in common with this can give a function of its own instead: (full, bare) => WGSL. It gets the same
+// and must give the same, under these names:
+//   gets   id, ex: material and variant. ch: colour, ch.a how wet. mh: y how damp, z moss. dirt, filth: how neglected
+//          (dirt below 0: living mat instead of moss). fld: moss, rust and water of this place. wp, ap: where, in the
+//          window and in the ship. uv with ux and uy, px and py: how they change from dot to dot. N0, V, dist: which way
+//          it faces, where he is. q: 0 to 2, how much detail. time
 //   gives  N, alb, rough, metal, h (height, low is darker) as var. Fills in emis and trans (light shines through)
-//   gives  n1, n2, n3, n4 (noise, coarse to fine), spots, grow and gm (moss): special.js reads them
-// The pictures A, B and C come from bake.js
+//   gives  n1, n2, n3, n4 (noise, coarse to fine), spots, grow and gm (moss): render/special.js reads them
 
 // Which picture each material takes (MATERIAL in ship/geo.js), and how often each picture is repeated in a metre
 const LAYERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 5, 10, 9, 7, 5, 9, 0, 5, 12, 13, 14]
@@ -20,7 +24,7 @@ export const repeatOf = material => 1 / SCALES[LAYERS[material]] // in metres
 export const NEAR = { begin: 5, full: 1.5, relief: 4 }
 const [BEGIN, FULL, RELIEF] = Object.values(NEAR).map(metres => metres.toFixed(1))
 
-export const LOOK = (full, bare) => /* wgsl */ `
+export const framed = ({ read, mended, noise, worn }) => (full, bare) => /* wgsl */ `
     // cotangent frame, no stored tangents
     let pyn = cross(py, N0);
     let pxn = cross(N0, px);
@@ -56,7 +60,7 @@ export const LOOK = (full, bare) => /* wgsl */ `
       }
       suv -= duv;
     }
-    var a = h4(textureSampleGrad(A, As, suv, layer, gx, gy));
+    ${read}
     var b = h4(textureSampleGrad(B, As, suv, layer, gx, gy));
     var alb = a.rgb * ch.rgb * 1.0;
     var nt = b.xy * 2. - 1.;
@@ -72,19 +76,7 @@ export const LOOK = (full, bare) => /* wgsl */ `
       h = mix(h, .8, st);
       metal = mix(metal, .72, st);
     }
-    // where someone still paints over the chips
-    if (id == 0) {
-      let bare = smoothstep(.75, .64, h) * smoothstep(filth - .09, filth + .09,
-        h4(textureSampleLevel(N3, Vs, ap * .13, 0.)).z);
-      h = mix(h, .8, bare);
-      nt *= 1. - bare * .75;
-      alb = mix(alb, h3(.40, .41, .38) * ch.rgb, bare);
-      metal *= 1. - bare;
-      rough = mix(rough, .42, bare);
-      let even = smoothstep(.3, .75, clean);
-      nt *= 1. - even * .88;
-      h = mix(h, .8, even);
-    }
+    ${mended}
     var fine = h3(0.);
     if (q > .5 && dist < select(${BEGIN}, 2.5, id == 15) && (bk || id == 15)) {
       // close up every material has a second picture, of scratches, threads and pores (CLOSE1 in bake.js)
@@ -102,8 +94,7 @@ export const LOOK = (full, bare) => /* wgsl */ `
     let grow = hf(smoothstep(.40, .68, fld.x));
     let rust = hf(smoothstep(.25, .75, fld.y));
     let wet = hf(smoothstep(.42, .66, fld.z)) * min(filth * 1.1, 1.25);
-    let n1 = h4(textureSampleLevel(N3, Vs, ap * .055, 0.));
-    let n2 = h4(textureSampleLevel(N3, Vs, ap * .27, 0.));
+    ${noise}
     let n3 = h4(textureSampleLevel(N3, Vs, ap * 1.37, 0.));
     ${
   full
@@ -119,6 +110,7 @@ export const LOOK = (full, bare) => /* wgsl */ `
     ? 'n1.zxyw * .5 + n2.yzwx * .5'
     : 'h4(textureSampleLevel(N3, Vs, vec3f(ap.x * .32, ap.y * .012, ap.z * .32), 0.))'
 }; // vertical run-off streaks
+    ${worn}
     // the ship's own white housings: they age with the room they stand in, by the same rules as walls
     let white = id == 15 && ex > 3.5 && ex < 5.5;
     if (id == 15) {

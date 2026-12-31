@@ -1,37 +1,36 @@
-// The ways of painting the lab can switch between. Each is the present shader, or a list of changes to it (laid.js), so
-// the game itself never holds a proposal. A new idea is a file beside laid.js and one more name here
+// Lets the labs switch between looks (src/looks) in the same picture. A look here may also have
+//   change   code => code: the finished shader changed on the spot, to try something (wall.js)
 import { bakeMaterials } from '../render/bake.js'
-import { LAID } from './laid.js'
+import { LOOKS } from '../looks/index.js'
 
-export const SYSTEMS = { now: { name: 'Current', says: 'As the game is: large damage is baked into the pictures.' },
-  laid: LAID }
-
-// Keeps what each system needs, so that a switch is only another set of pictures and shaders
+// Keeps what each look needs, so that a switch is only another set of pictures and shaders
 export function dressers(renderer) {
-  const { surface, many, stage, tier, device, codes } = renderer
+  const { surface, many, stage, tier, device } = renderer
   const made = {
-    now: { plain: surface.ways[0], full: surface.full, many: many.ways[0], group: stage.scene.group,
-      baked: renderer.baked }
+    now: { paints: LOOKS.now.paints, plain: surface.ways[0], full: surface.full, many: many.ways[0],
+      group: stage.scene.group, baked: renderer.baked }
   }
   return {
     made,
     // Only when it is asked for: a second set takes as much memory again, and an old tablet long to make
     async need(key, progress) {
       if (made[key]) return
-      const system = SYSTEMS[key]
+      const { paints, change, ...look } = LOOKS[key]
+      const codes = renderer.codesOf(look)
       // a piece of the code without the surface shader stays as it is
-      const changed = code => code.includes('fn uber(') ? system.draw(code) : code
+      const changed = code => change && code.includes('fn uber(') ? change(code) : code
       const way = (material, code) =>
         material.way('back', { name: `${material.name}, ${key}`, code: code.map(changed) })
-      // only the shader is changed: the same pictures do
-      const baked = system.bake
-        ? await bakeMaterials(device, tier.tex, progress, tier.close || 8, system.bake)
-        : renderer.baked
-      const ways = { plain: way(surface, codes.plain), full: way(surface, codes.full),
-        many: way(many, many.options.code) }
+      const ways = { plain: way(surface, codes.plain), full: way(surface, codes.full), many: way(many, codes.many) }
+      // the same paints: the same pictures do
+      let pictures = Object.values(made).find(other => other.paints === paints)
+      if (!pictures) {
+        const baked = await bakeMaterials(device, tier.tex, progress, tier.close || 8, paints)
+        pictures = { baked, group: renderer.dress(baked) }
+      }
       await Promise.all([...renderer.wait])
       if (!Object.values(ways).every(way => way.ready)) throw new Error(`the shaders of "${key}" could not be made`)
-      made[key] = { ...ways, group: system.bake ? renderer.dress(baked) : made.now.group, baked }
+      made[key] = { ...ways, paints, group: pictures.group, baked: pictures.baked }
     },
     use(key) {
       const { plain, full, many: herd, group } = made[key]
@@ -42,6 +41,9 @@ export function dressers(renderer) {
     }
   }
 }
+
+// what today's look is timed against: the one that is switched on, or else the next in the list
+export const rival = key => key === 'now' ? Object.keys(LOOKS)[1] : key
 
 // how much room the baked pictures take on the graphics chip, in MB
 export const memory = ({ baked }) =>

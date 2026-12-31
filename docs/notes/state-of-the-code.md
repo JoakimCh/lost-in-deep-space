@@ -6,7 +6,7 @@ Every file in `src/` was read on 30 and 31 December 2026, and what was found was
 
 ## What could be better
 
-- **Long functions.** The surface shader (`uber` in `src/render/lib.js`, with `look.js` and `special.js` some 750 lines), the page with the map (`src/blueprint/viewer.js`, 520), and the largest pieces of furniture (`bath`, `tunnels`, `guns`: 350 to 390, simply long lists of shapes). They read from top to bottom, and cutting them would not make them clearer.
+- **Long functions.** The surface shader (`uber` in `src/render/lib.js`, with `src/looks/common.js` and `special.js` some 750 lines), the page with the map (`src/blueprint/viewer.js`, 520), and the largest pieces of furniture (`bath`, `tunnels`, `guns`: 350 to 390, simply long lists of shapes). They read from top to bottom, and cutting them would not make them clearer.
 - **No file needs another one in a circle,** since build 350. Before, 42 files in `src/ship/` did, over three imports. If a file ever says "Cannot access ... before initialization", that is why: move what both need into a file of its own, as `save.js`, `endings.js` and `icons.js` in `src/game/` were.
 - **Footprints are made in two files on purpose:** `prints.js` lays the trail of somebody else in rooms he has not seen yet, `tracks.js` follows his own wet boots.
 

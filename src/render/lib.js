@@ -3,7 +3,6 @@
 // It used to be a float texture, and reading that cost every pixel more than any single light. GL_DRAW is for whatever
 // is drawn (GB is given to it, see `stage` in renderer.js), GL_COMPUTE for the compute passes. What stands where:
 // numbers.js
-import { LOOK } from './look.js'
 import { SPECIAL } from './special.js'
 
 export const G_SIZE = 296
@@ -868,9 +867,9 @@ export const HOLE = /* wgsl */ `
 // bare: for old devices (`surf: simple` in gfx.js). Grime, rust, moss and puddles stay; the thin films and streaks on
 // top of them, the relief of moss and rust, and the shine that lamps give, go. A fifth of the time of a picture on an
 // old tablet, and hardly to be seen there
-// Three parts, one after the other in one function: what a surface looks like (look.js), the things that are more than a
+// Three parts, one after the other in one function: what a surface looks like (a look, src/looks), the things that are more than a
 // surface (special.js), and the light on it, which knows nothing of materials
-export const uber = (full, water = full, bare = false) => /* wgsl */ `
+export const uber = (look, full, water = full, bare = false) => /* wgsl */ `
   fn uber(wp: vec3f, ap: vec3f, nrm: vec3f, uv: vec2f, col0: vec4f, mat: vec4f, frag: vec4f, dirt: f32,
     fld: vec3f) -> vec4f {
     let col = vec4f(col0.rgb * 4., col0.a);
@@ -896,7 +895,7 @@ export const uber = (full, water = full, bare = false) => /* wgsl */ `
     var emis = h3(0.);
     var trans = hf(0.);
     let filth = hf(abs(dirt) * 1.984);
-    ${LOOK(full, bare)}
+    ${look(full, bare)}
     ${SPECIAL(full, water, bare)}
     alb = min(alb, h3(.62)); // nothing on board is whiter than old paint
     // ---- lighting
@@ -1050,9 +1049,9 @@ export const SMALL = (halves, lights) =>
     return `alias ${key}f = ${file}; alias ${key}2 = vec2<${file}>; alias ${key}3 = vec3<${file}>; alias ${key}4 = vec4<${file}>;`
   }).join('\n')
 
-export const PLAIN = uber(false)
-export const FULL = uber(true)
-export const BARE = [uber(false, false, true), uber(true, true, true)]
+// [the ordinary one, the one for rare surfaces]
+export const surfaceShaders = (look, bare) =>
+  bare ? [uber(look, false, false, true), uber(look, true, true, true)] : [uber(look, false), uber(look, true)]
 // For see-through things with a lamp loop of their own (m: where the lamp's numbers begin, lo, hi: its box). The box
 // reaches half a metre past the walls of the lamp's room, for the doorways: there it shines only in front of an opening
 export const OPENING = `

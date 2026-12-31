@@ -210,8 +210,9 @@ async function test(again) {
 // src/render/lib.js as it is in this folder, put into the published page's shader
 const mine = async () => {
   const L = await import('../../src/render/lib.js')
-  return { small: [L.SMALL(0, 0), L.SMALL(1, 0), L.SMALL(1, 1)], plain: L.PLAIN, wet: L.uber(false, true),
-    full: L.FULL }
+  const { look } = (await import('../../src/looks/today.js')).TODAY
+  const [plain, full] = L.surfaceShaders(look, false)
+  return { small: [L.SMALL(0, 0), L.SMALL(1, 0), L.SMALL(1, 1)], plain, full, wet: L.uber(look, false, true) }
 }
 
 const go = k => ev(`return await goto('${k}', ${lamp})`)

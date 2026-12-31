@@ -304,6 +304,7 @@ Old tablet, preset Old, 368 x 511, a wall of painted plate from 2 m, by turns wi
 
 - A shader that paints everything plain grey and only does the light: 7.2 instead of 9.2 ms, the middle of the differences 2.6. **So all rust, moss, dirt and pictures together are about a quarter.**
 - Foul and mossy instead of clean: .6 ms more, not sure. Tiles, wood and white plastic against paint: no difference one can be sure of.
+- Wear laid across the ship by noise (`src/looks/laid.js`) instead of baked, with 16-bit numbers: paint 8.4 instead of 9.5 ms (-1.1 ± .3), steel and tiles no difference one can be sure of.
 
 ## Taken over from ChatGPT's copy (build 306)
 ChatGPT worked on a copy of build 305. These numbers are its own, from the same tablet on the preset Old; they have not been measured again:

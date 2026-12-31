@@ -6,11 +6,12 @@ import { openDevice, pictureOf, repaint, sampler, Target, Given, Uniform, making
 import { Material } from '../lib/material.js'
 import { carry } from '../lib/carry.js'
 import { Sender } from '../lib/send.js'
-import { LIB, FIELD, BRDF, PLAIN, FULL, BARE, SMALL, SIGHTS, HOLES, HOLE, GL_DRAW, NUMBERS, GIVEN, SHEET,
+import { LIB, FIELD, BRDF, surfaceShaders, SMALL, SIGHTS, HOLES, HOLE, GL_DRAW, NUMBERS, GIVEN, SHEET,
   SLOTS } from './lib.js'
 import { DIALS } from './gfx.js'
 import { Pick } from './pick.js'
 import { bakeMaterials } from './bake.js'
+import { TODAY } from '../looks/today.js'
 import { LightField } from './lightfield.js'
 import { Shade } from './shade.js'
 import { FarMemory } from './farmemory.js'
@@ -37,6 +38,7 @@ const liveNumbers = gfx => {
 // What the builder (ship/geo.js) gives every corner
 const LISTS = { position: 'float32x3', normal: 'snorm8x4', uv: 'float32x2', color: 'unorm8x4', mat: 'unorm8x4' }
 
+const MOVING = [poseAny()] // how animals and people move, for what is drawn as a herd
 const SURFACE = {
   // ap: the spot in the ship its dirt belongs to. uvd: uv, and how dirty
   attributes: LISTS,
@@ -100,7 +102,7 @@ export class Renderer {
     ])
     progress('baking surfaces', 0)
     const baked = this.baked = await bakeMaterials(dev, tier.tex, part => progress('baking surfaces', part),
-      tier.close || 8)
+      tier.close || 8, TODAY.paints)
     this.light = new LightField(dev, this.numbers.buffer, this.noise, tier)
     this.shade = new Shade(dev, this.light, tier.cells)
     this.far = new FarMemory(dev, this.noise, baked.A, tier.far, tier.tpf)
@@ -151,16 +153,20 @@ export class Renderer {
       lamp: into(this.shadowRT, new Given(dev, 0, { GB: NUMBERS, eye: 'uniform Eye' })) }
   }
 
+  // The shaders for a look (src/looks), as text
+  codesOf({ look }, half = this.half) {
+    const code = (...more) => [GL_DRAW, LIB, SMALL(half, half), BRDF, FIELD, ...more]
+    const [plain, full] = surfaceShaders(look, this.tier.bare)
+    return { plain: code(plain), full: code(SIGHTS, full), many: code(SIGHTS, full, ...MOVING) }
+  }
+
   // Nearly everything in the ship is one material, told apart by a number in each corner (MATERIAL in ship/geo.js)
   surfaces() {
-    const { tier, stage } = this
+    const { stage } = this
     const small = this.half
-    const code = (more, half = small) => [GL_DRAW, LIB, SMALL(half, half), BRDF, FIELD, ...more]
-    const [plain, full] = tier.bare ? BARE : [PLAIN, FULL]
     const own = this.sheets = new Given(this.device, 2, SHEET)
     const base = { ...SURFACE, own, small }
-    // kept for the texture lab (src/lab), which draws the same surfaces with changed shaders
-    const codes = this.codes = { plain: code([plain]), full: code([SIGHTS, full]) }
+    const codes = this.codesOf(TODAY)
     const surface = this.surface = new Material(stage, { ...base, name: 'surface', code: codes.plain })
     surface.depth = surface.depthWay()
     surface.full = surface.way('back', { name: 'surface, full', code: codes.full })
@@ -168,19 +174,18 @@ export class Renderer {
       small: false })
     // pick.js tries it
     this.otherHalf = () =>
-      surface.way('back', { name: 'surface, other numbers', code: code([plain], !small), small: !small })
+      surface.way('back', { name: 'surface, other numbers', code: this.codesOf(TODAY, !small).plain, small: !small })
     // What moves by a shader of its own is small: all of it takes the big one, or each kind of animal would need two to
     // be made ready
-    const moving = [poseAny()]
     const many = this.many = new Material(stage, {
       ...base,
       name: 'herd',
       attributes: { ...LISTS, rig: 'float32x4', ip: 'float32x4', ia: 'float32x4' },
       each: ['ip', 'ia'],
       placed: ['position', 'rig', 'ip', 'ia'],
-      moving,
+      moving: MOVING,
       place: posed('v.position', '0.'),
-      code: code([SIGHTS, full, ...moving]),
+      code: codes.many,
       corner: SURFACE.corner.replace('turned(v.normal.xyz)', posed('v.normal.xyz', '1.')).replace('v.normal.w', '1.')
     })
     many.depth = many.depthWay()

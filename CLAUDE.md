@@ -23,7 +23,7 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 
 How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run goes: [IMPROVE.md](docs/IMPROVE.md). Loose ideas: [IDEAS.md](docs/IDEAS.md).
 
-`src/rooms/` says what every kind of room is like, `src/ship/` builds the ship (in workers), `src/plan/` plans it, `src/game/` is play, `src/computer/` the ship's computers close up, `src/render/` is the picture, `src/lib/` is our library (sums, chance, maths, shapes, materials, passes), `tools/` is for testing.
+`src/rooms/` says what every kind of room is like, `src/ship/` builds the ship (in workers), `src/plan/` plans it, `src/game/` is play, `src/computer/` the ship's computers close up, `src/render/` is the picture, `src/looks/` how materials are painted, `src/lib/` is our library (sums, chance, maths, shapes, materials, passes), `tools/` is for testing.
 
 **No build tools, no packages.** The game is plain modern JavaScript that any web server can hand out as it lies there: no `package.json`, no `node_modules`, nothing to install. The tools and tests use Node by itself.
 

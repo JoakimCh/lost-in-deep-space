@@ -1,10 +1,11 @@
 // texture-lab.html: every material of the ship and all its variations, in a furnished room, in the game's own light and
-// dirt. One switch goes between the present way of painting surfaces and a proposal (systems.js), in the same picture
+// dirt. One switch goes between the present way of painting surfaces and a proposal (src/looks), in the same picture
 // and from the same spot, and both can be timed on this very device (measure.js).
 import { doorsOf, layout, panesOf } from '../ship/layout.js'
 import { moodOf, starts } from '../ship/plan.js'
 import { CATALOGUE } from './catalogue.js'
-import { SYSTEMS, dressers, memory } from './systems.js'
+import { LOOKS } from '../looks/index.js'
+import { dressers, memory, rival } from './systems.js'
 import { put } from './room.js'
 import { alone, compare } from './measure.js'
 import { CSS, make, button, select, row, title, note, inPicture } from './panel.js'
@@ -56,7 +57,7 @@ export async function start(page) {
   document.body.append(labels, switches, box)
   const pick = (key, list, usual) => list.includes(query.get(key)) ? query.get(key) : usual
   const state = {
-    system: pick('system', Object.keys(SYSTEMS), 'now'),
+    system: pick('system', Object.keys(LOOKS), 'now'),
     material: pick('m', Object.keys(CATALOGUE), 'PANEL'),
     look: 0,
     cond: pick('cond', Object.keys(CONDITIONS), 'worn'),
@@ -213,14 +214,15 @@ export async function start(page) {
   const thisView = () =>
     measuring(async () => {
       result.textContent = 'Measuring this view ...'
-      await systems.need('laid')
+      const other = rival(state.system)
+      await systems.need(other)
       const control = await compare(renderer, systems.use, 'now', 'now')
-      const both = await compare(renderer, systems.use, 'now', 'laid')
+      const both = await compare(renderer, systems.use, 'now', other)
       state.result = { control, both }
       result.replaceChildren(
         table(['', 'ms a picture', 'more'], [
-          [SYSTEMS.now.name, both.first.toFixed(2), ''],
-          ['New', both.second.toFixed(2), signed(both)],
+          [LOOKS.now.name, both.first.toFixed(2), ''],
+          [LOOKS[other].name, both.second.toFixed(2), signed(both)],
           ['Current against itself', control.second.toFixed(2), signed(control)]
         ]),
         make('p', {
@@ -242,7 +244,8 @@ export async function start(page) {
       const kept = { material: state.material, look: state.look }
       const was = { pos: player.pos, yaw: player.yaw, pitch: player.pitch }
       const rows = state.rows = []
-      await systems.need('laid')
+      const other = rival(state.system)
+      await systems.need(other)
       try {
         for (const material of Object.keys(CATALOGUE).filter(key => key !== 'POSTER')) {
           Object.assign(state, { material,
@@ -251,10 +254,10 @@ export async function start(page) {
           build(true)
           spot(.5, across() / 2 + 1.5, 0, 0)
           await settle()
-          const found = await compare(renderer, systems.use, 'now', 'laid', 7)
+          const found = await compare(renderer, systems.use, 'now', other, 7)
           rows.push({ material, ...found })
           result.replaceChildren(
-            table(['Fills the view', 'current', 'new', 'more'], rows.map(
+            table(['Fills the view', 'current', 'other', 'more'], rows.map(
               row => [CATALOGUE[row.material].words.split(',')[0], row.first.toFixed(2), row.second.toFixed(2),
                 signed(row)]
             ))
@@ -312,8 +315,8 @@ export async function start(page) {
       new URLSearchParams({ ...Object.fromEntries(query), system: state.system, m: state.material, cond: state.cond,
         walls: state.lining }))
     switches.replaceChildren(
-      ...Object.entries(SYSTEMS).map(([key, { name }]) => button(name, () => flick(key), state.system === key)),
-      make('span', { textContent: 'Space: current or new. Q, E: material' })
+      ...Object.entries(LOOKS).map(([key, { name }]) => button(name, () => flick(key), state.system === key)),
+      make('span', { textContent: 'Space: the next look. Q, E: material' })
     )
     const { scrollTop } = box
     box.replaceChildren(
@@ -360,9 +363,9 @@ export async function start(page) {
         button('Measure the standard views', standard)),
       note(
         `Baked pictures: ${
-          Object.entries(systems.made).map(([key, made]) =>
-            `${key === 'now' ? 'current' : 'new'} ${Math.round(memory(made))} MB`
-          ).join(', ')
+          Object.entries(systems.made).map(([key, made]) => `${LOOKS[key].name}: ${Math.round(memory(made))} MB`).join(
+            ', '
+          )
         }. Leave the computer alone while it measures.`
       ),
       result,
@@ -418,7 +421,7 @@ export async function start(page) {
     if (event.target.tagName === 'SELECT') return
     if (event.code === 'Space') {
       event.preventDefault()
-      const all = Object.keys(SYSTEMS)
+      const all = Object.keys(LOOKS)
       if (!busy && !event.repeat) flick(all[(all.indexOf(state.system) + 1) % all.length])
     } else if (event.code === 'KeyQ') {
       next(-1)
