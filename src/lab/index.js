@@ -41,12 +41,13 @@ const CSS = `
   #lab td:first-child, #lab th:first-child { text-align: left; padding-left: 0 }
   #lab-switch { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; display: flex }
   #lab-switch button { font-size: 16px; min-height: 44px; padding: 8px 16px }
+  #lab-switch span { align-self: center; margin-left: 12px; font-size: 13px; text-shadow: 0 0 3px #000 }
   #lab-labels span { position: fixed; transform: translate(-50%, 2px); color: #e8e2d0; pointer-events: none;
     font: 12px "Roboto Condensed", system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap }
   @media (max-width: 760px) {
     #lab { inset: auto 0 0 0; width: auto; height: 46% }
     #lab-switch button { font-size: 14px; padding: 6px 10px }
-    #lab-labels { display: none }
+    #lab-labels, #lab-switch span { display: none }
   }
 `
 
@@ -331,7 +332,8 @@ export async function start(page) {
       new URLSearchParams({ ...Object.fromEntries(query), system: state.system, m: state.material, cond: state.cond,
         walls: state.lining }))
     switches.replaceChildren(
-      ...Object.entries(SYSTEMS).map(([key, { name }]) => button(name, () => flick(key), state.system === key))
+      ...Object.entries(SYSTEMS).map(([key, { name }]) => button(name, () => flick(key), state.system === key)),
+      make('span', { textContent: 'Space: current or new. Q, E: material' })
     )
     const { scrollTop } = box
     box.replaceChildren(
@@ -385,7 +387,7 @@ export async function start(page) {
       result,
       title('Keys'),
       note(
-        'Space: switch system. Drag: look round. W A S D or the wheel: move. Q and E: the material before and after.'
+        'Space: switch system. Click the picture: look round with the mouse, Escape or a right click lets go of it. W A S D or the wheel: move. Q and E: the material before and after.'
       )
     )
     box.scrollTop = scrollTop
@@ -395,19 +397,29 @@ export async function start(page) {
   const canvas = document.getElementById('c')
   const touches = new Map()
   let pinch = 0
+  const turn = (right, down, speed) => {
+    player.yaw -= right * speed
+    player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - down * speed))
+  }
+  const captured = () => document.pointerLockElement === canvas // the browser itself lets go on Escape
+  canvas.oncontextmenu = event => event.preventDefault()
   canvas.onpointerdown = event => {
+    if (event.button === 2) return document.exitPointerLock()
+    if (event.pointerType === 'mouse') {
+      document.activeElement?.blur() // or the keys would still go to a list
+      // refused right after Escape: until the next click dragging turns too
+      if (!captured()) canvas.requestPointerLock()?.catch(() => {})
+    }
     touches.set(event.pointerId, [event.clientX, event.clientY])
     pinch = 0
   }
   addEventListener('pointerup', event => touches.delete(event.pointerId))
   addEventListener('pointercancel', event => touches.delete(event.pointerId))
   addEventListener('pointermove', event => {
+    if (captured() && !busy) return turn(event.movementX, event.movementY, .0021)
     const from = touches.get(event.pointerId)
     if (!from || busy) return
-    if (touches.size === 1) {
-      player.yaw += (event.clientX - from[0]) * .004
-      player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (event.clientY - from[1]) * .004))
-    }
+    if (touches.size === 1) turn(event.clientX - from[0], event.clientY - from[1], .004)
     touches.set(event.pointerId, [event.clientX, event.clientY])
     if (touches.size === 2) {
       const [one, other] = [...touches.values()]
