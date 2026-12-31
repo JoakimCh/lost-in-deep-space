@@ -1,0 +1,11 @@
+export default {
+  sign: 'THE TANK', group: 'odd',
+  enter: 'Blue light, and something slow moving in it.',
+  plan: { name: 'water tank', zone: 'life', size: [3, 2], per: 500, likes: 'treatment', damp: .5, uses: ['water'] },
+  windows: 'none',
+  floor: 'TREAD', walls: 'STEEL', lamps: ['cold'], light: 'rest',
+  behind: 'plant', moss: 'store',
+  sorts: {
+    fuel: { plan: { name: 'fuel tank', zone: 'engineering', size: [3, 3], dry: 1 } }
+  }
+}

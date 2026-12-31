@@ -3,6 +3,7 @@
 import { M, curve } from './geo.js'
 import { text } from './signs.js'
 import { diceFor, numberOf } from '../lib/chance.js'
+import { each } from '../rooms/index.js'
 const { STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC } = M, O = { rust: .04, grow: .02 }, SHELL = [.93, .93, .9], S2 = { ...O, ex: 2 }, GREY = [.62, .64, .66]
 
 export function scrubber(g, on = 1) { // low and round: brushes under a dark skirt, a white shell, and a sensor that sees all the way round
@@ -45,7 +46,7 @@ export function welder(g, leg = () => {}, on = 1) { // flat on a wall: y points 
 }
 export const HOLE = { w: .66, h: .74 } // of a hatch; the shutter itself is drawn by game/robots.js
 
-const WANTS = { corridor: .55, garden: .8, hydro: .8, lounge: .6, quarters: .32, mess: .5, medbay: .6, library: .5, school: .5, chapel: .4, kitchen: .5, galley: .35, laundry: .5, workshop: .4, station: .7, mall: .7, diner: .5, gym: .3, server: .4, datahall: .5, engine: .3, utility: .4, cryo: .4 }
+const WANTS = each('robots')
 // Where its wheels go in and out every day the floor is darker: a patch of that same floor, blackened along two lines and fading out on all sides
 function tracks({ g, floors, uvo, grow }, u, T, r) {
   const at = g.pt([0, 0, .7]), f = floors.find(q => q.k[0] !== M.GRATE && at[0] > q.b[0] && at[0] < q.b[2] && at[2] > q.b[1] && at[2] < q.b[3]); if (!f) return

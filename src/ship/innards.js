@@ -2,14 +2,12 @@
 import { made } from './made.js'
 import { M, curve } from './geo.js'
 import { chanceOf } from '../lib/chance.js'
+import { each } from '../rooms/index.js'
 const { PANEL, STEEL, RUBBER, LAMP, GLOW, CERAMIC, CARPET } = M, LIT = ex => ({ rust: 0, grow: 0, ex }), TAU = Math.PI * 2
 
 // What is in there suits the room: electronics only where something is run from. Chances for [modules, wiring, coolant, water, wool, bare]
-const TECH = [.5, .3, .2, 0, 0, 0], PLANT = [0, .35, .3, .05, 0, .3], WET = [0, .05, .1, .7, .15, 0], HOME = [0, .08, 0, .14, .68, .1], STORE = [0, .15, .08, .07, .1, .6], BY = {
-  corridor: [.1, .3, .2, .1, .05, .25], server: [.7, .2, .1, 0, 0, 0], datahall: [.7, .2, .1, 0, 0, 0], control: TECH, lab: [.3, .25, .25, .2, 0, 0], phones: [.25, .65, 0, 0, .1, 0], reactor: [.25, .25, .5, 0, 0, 0], engine: [.2, .35, .35, 0, 0, .1], planetarium: TECH, bridge: TECH, cryo: [.15, .3, .5, .05, 0, 0],
-  medbay: [.05, .2, .2, .3, .25, 0], morgue: [0, .1, .5, .3, .1, 0], freezer: [0, .05, .35, 0, .6, 0], utility: PLANT, valves: [0, .1, .4, .4, 0, .1], workshop: PLANT, shaftroom: PLANT, ladder: PLANT, lift: PLANT, fanroom: PLANT, machinehall: PLANT, works: PLANT, dock: PLANT, suitroom: PLANT, armory: PLANT, tank: PLANT, duct: PLANT, station: [0, .4, 0, .1, .1, .4],
-  washroom: WET, shower: WET, laundry: WET, kitchen: WET, galley: WET, pool: WET, hydro: WET, garden: WET, arbor: WET, aquarium: WET, specimens: WET, storage: STORE, closet: STORE, hold: STORE, cargobay: STORE, brig: STORE, mall: [0, .2, 0, .15, .3, .35] }
-const kindFor = (type, k) => { const w = BY[type] || HOME; let i = 0; for (; i < 5; i++) if ((k -= w[i]) < 0) break; return i }
+const TECH = [.5, .3, .2, 0, 0, 0], PLANT = [0, .35, .3, .05, 0, .3], WET = [0, .05, .1, .7, .15, 0], HOME = [0, .08, 0, .14, .68, .1], STORE = [0, .15, .08, .07, .1, .6], NAMED = { tech: TECH, plant: PLANT, wet: WET, store: STORE }, BY = each('behind') // `behind` in src/rooms
+const kindFor = (type, k) => { const w = NAMED[BY[type]] || BY[type] || HOME; let i = 0; for (; i < 5; i++) if ((k -= w[i]) < 0) break; return i }
 // Wool between the studs, and the wire to the lamp. The place where people lived
 function wool(g, r, x0, x1, y0, y1, T, cond) {
   const w = x1 - x0, h = y1 - y0, n = w > .8 ? 2 : 1, at = i => x0 + .03 + (w - .06) * i / n, tint = r.pick([[2.3, 1.7, .62], [2.2, 1.5, 1.05], [1.6, 1.52, 1.3]]), dirt = { kept: 1, worn: .8, green: .55, foul: .45 }[cond]

@@ -2,6 +2,7 @@
 import { OPT, BAY, secX, secZ } from './core.js'
 import { sectionAt, bays, basinAt, basinLevel } from './sections.js'
 import { diceFor, chanceOf, numberOf } from '../lib/chance.js'
+import { each } from '../rooms/index.js'
 
 export const lookOf = room => DISTRICTS[room.district || districtOf(secX(room.cx), room.cy, secZ(room.cz))] // whose colours it wears
 export const DISTRICTS = { // sign colour (linear), wall paints
@@ -52,8 +53,7 @@ export function conditionOf(room) { // single rooms can differ from the corridor
 }
 // What a room is for, in seven groups. The map, the plan boards and the legend all use these.
 const CATS = { way: ['Passage', '#4b4e47'], live: ['Living', '#735a35'], food: ['Food and growing', '#456a2b'], tech: ['Machines', '#24606b'], med: ['Medical and labs', '#50508a'], store: ['Stores', '#3a3b34'], guard: ['Security', '#7a3028'], view: ['Trams and views', '#6b4566'], odd: ['Not on any plan', '#7a6414'] }
-const GROUP = { way: 'corridor ladder stairs atrium lift duct tram', live: 'aquarium planetarium pool drift cinema mall diner quarters lounge washroom shower laundry gym school library chapel', food: 'galley kitchen freezer mess hydro garden arbor', tech: 'fanroom dock works valves datahall utility engine workshop control server reactor machinehall shaftroom', med: 'medbay lab cryo morgue', store: 'cargobay storage closet office hold', guard: 'armory brig suitroom', view: 'station observation', odd: 'hearth modelroom clockroom quiet specimens upside phones tank' }, CAT = {}
-for (const k in GROUP) for (const t of GROUP[k].split(' ')) CAT[t] = k
+const CAT = each('group')
 export const catOf = type => CATS[CAT[type]] || CATS.store
 // Every section wears its age differently. Rooms join in most of the time.
 export function moodOf(room) {
@@ -61,11 +61,7 @@ export function moodOf(room) {
   if (room.power === 'off') return 'dark'; if (room.power === 'emergency') return 'alarm'
   const l = Math.max(.1, OPT.light); return diceFor('light', sx, sy, sz).weighted(sectorCondition(sx, sy, sz) === 'kept' ? { plain: 6, amber: 2, bright: 3 * l } : { plain: 5.2, amber: 1.3, bright: .7 * l, dying: 1.6 / l })
 }
-export const ROOMNAME = {
-  stairs: 'STAIRS', atrium: 'GREAT HALL', corridor: '', quarters: 'BUNKS', washroom: 'WASHROOM', galley: 'GALLEY', kitchen: 'KITCHEN', freezer: 'FREEZER', lounge: 'LOUNGE', closet: 'LOCKER', shaftroom: 'SHAFT', storage: 'STORES', utility: 'UTILITY', medbay: 'MEDBAY', lab: 'LAB', office: 'OFFICE',
-  engine: 'ENGINES', workshop: 'WORKSHOP', control: 'CONTROL', server: 'SERVERS', hydro: 'GROW BAY', ladder: 'LADDER', duct: 'AIR TUNNEL', fanroom: 'FAN ROOM', observation: 'VIEWPORT', reactor: 'REACTOR', machinehall: 'MACHINE HALL', hold: 'CARGO HOLD', garden: 'GARDEN', arbor: 'GREAT GARDEN', station: 'TRAM', tram: 'TRAM CAR', chapel: 'CHAPEL', cryo: 'SUSPENSION',
-  mess: 'MESS HALL', gym: 'GYM', library: 'LIBRARY', school: 'SCHOOL', shower: 'SHOWERS', laundry: 'LAUNDRY', armory: 'ARMOURY', brig: 'BRIG', morgue: 'MORGUE', suitroom: 'AIRLOCK', lift: 'LIFT', dock: 'DOCK', cargobay: 'CARGO BAY', works: 'MACHINE WORKS', diner: 'DINER', cinema: 'CINEMA', pool: 'BATHS', planetarium: 'PLANETARIUM', aquarium: 'AQUARIUM', mall: 'ARCADE', drift: 'FLYING HALL', datahall: 'DATA HALL', valves: 'PLANT ROOM', hearth: 'LIVING ROOM', modelroom: 'MODEL ROOM', clockroom: 'CLOCKS', quiet: 'QUIET CHAMBER', specimens: 'SPECIMENS', upside: 'WRONG WAY UP', phones: 'EXCHANGE', tank: 'THE TANK'
-}
+export const ROOMNAME = each('sign')
 
 // What walks the ship keeps to its own few sections: three along the ship, on one side of one deck. A pure function, so it is the same ones every time.
 export const beatOf = (sx, sy, sz) => [Math.floor((sx + 1) / 3), sy, sz >= 0 ? 1 : 0, 0]

@@ -6,6 +6,7 @@
 |---|---|---|
 | `node tools/names.mjs` | names used but never defined, or defined twice. The build does not notice a forgotten import | 1 s |
 | `node tools/dice.mjs 0` | rooms are the same on phone and computer: every ninth room, 0 to 8 says which. Must say 0 differ | about a minute |
+| `node tools/rooms.mjs` | the files of the rooms are in order: spelling, furniture, sizes. With a name after it: where that room lies. Must say 0 wrong | a second |
 | `node tools/same.mjs keep`, then `node tools/same.mjs` | a rewrite that should change nothing: remembers every ninth room as it is, and compares afterwards. A number from 0 to 8 says which. Must say 0 differ | 25 seconds |
 | `node tools/repeat.mjs 200` | the same steps give the same journey: three runs of the walk, the last one held up at random. Animals, robots, save, lamps and pictures must agree | half a minute |
 | `node tools/plan.mjs` | the plan of the new ship, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |

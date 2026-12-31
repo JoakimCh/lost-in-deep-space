@@ -225,6 +225,17 @@ function layOut(options, turn, anyway) {
   for (const t of TYPES) if (t.vital && !rooms.some(r => r.type === t.id)) {
     const could = rooms.filter(r => ROOMS[r.type].fill && r.w * r.h > 1 && r.parent === undefined && !rooms.some(q => q.parent === r.id)), worth = r => (r.zone === t.zone ? 3 : 0) + Math.min(area(t), r.w * r.h) - Math.max(0, r.w * r.h - area(t)); could.sort((a, b) => worth(b) - worth(a)); if (could.length) { could[0].type = t.id; could[0].zone = t.zone }
   }
+  // Now that everything lies somewhere: no noise against a room where people sleep or think, no water over what must stay dry. Two rooms of a zone and of about the same size trade places
+  // where that helps. (Weighing it while they are placed was tried: the space is nearly full by then, and it gained nothing)
+  const cellsAround = (r, f) => { around(r.x, r.z, r.w, r.h, (a, b) => f(get(a, b, r.deck) === VOID ? -1 : get(a, b, r.deck), 0)); for (let a = r.x; a < r.x + r.w; a++) for (let b = r.z; b < r.z + r.h; b++) { if (r.deck) f(own(at(a, b, r.deck - 1)), 1); if (r.deck + r.tall < D) f(own(at(a, b, r.deck + r.tall)), 2) } }
+  const touching = new Map(), touch = r => { let L = touching.get(r.id); if (!L) { const S = new Map(); cellsAround(r, (c, how) => { if (c >= 0 && c !== r.id && rooms[c].type !== 'corridor') S.set(c * 3 + how, 1) }); touching.set(r.id, L = [...S.keys()].map(k => [rooms[Math.floor(k / 3)], k % 3])) } return L }
+  const hush = t => t.quiet || t.beds, harm = (t, o, how) => (t.loud && hush(o) || o.loud && hush(t) ? how ? .7 : 1 : 0) + (how === 1 && t.uses?.includes('water') && o.dry || how === 2 && o.uses?.includes('water') && t.dry ? 1.5 : 0)
+  const stretch = r => cross.findIndex(x => x > r.x) // which stretch of its deck: what every stretch must have stays in it
+  const bother = (r, type, skip) => { const t = ROOMS[type]; let sum = 0; for (const [o, how] of touch(r)) if (o !== skip) sum += harm(t, ROOMS[o.type], how); return sum }
+  const free = rooms.filter(r => { const t = ROOMS[r.type]; return (t.fill || t.per || t.every) && !t.with && !t.hull && !t.front && !t.level && !t.vital && !t.likes && !t.tall && r.shaft === undefined && r.tall === 1 && r.parent === undefined && r.w * r.h > 1 }); { const kids = new Set(rooms.map(r => r.parent)); for (let i = free.length; i--;) if (kids.has(free[i].id)) free.splice(i, 1) }
+  for (let round = 0; round < 3; round++) for (const r of free) { const now = bother(r, r.type); if (!now) continue
+    let best = null, won = .5; for (const o of free) if (o.type !== r.type && (o.zone === r.zone || o.deck === r.deck && stretch(o) === stretch(r)) && Math.abs(o.w * o.h - r.w * r.h) < 2 && Math.min(o.w, o.h) === Math.min(r.w, r.h)) { const gain = now + bother(o, o.type, r) - bother(r, o.type, o) - bother(o, r.type, r); if (gain > won) { won = gain; best = o } }
+    if (best) [r.type, r.zone, best.type, best.zone] = [best.type, best.zone, r.type, r.zone] }
   // On every deck a room or two at the hull becomes an airlock, with the suits in it
   const neighbours = r => { const out = new Map(); around(r.x, r.z, r.w, r.h, (a, b, u, v) => { const c = get(a, b, r.deck); if (c >= 0) (out.get(c) || out.set(c, []).get(c)).push([a, b, u, v]) }); return out }
   for (let deck = 0; deck < D; deck++) {

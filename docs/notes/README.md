@@ -4,6 +4,7 @@ These notes are for whoever changes the game. Read this page once, then only the
 
 | Page | About |
 |---|---|
+| [new-room.md](new-room.md) | adding a kind of room or a piece of furniture, step by step |
 | [building.md](building.md) | how a room is made, the drawing kit, and its rules |
 | [rooms.md](rooms.md) | which file draws what |
 | [ship.md](ship.md) | layout, water, lifts, trams, windows |
@@ -21,7 +22,7 @@ The notes say **why** things are as they are, and what goes wrong. What a file d
 
 ## How the game hangs together
 
-1. **The plan.** `src/plan/` plans the whole ship once: corridors, rooms, doors, windows, pipes. `src/ship/sections.js` cuts it into sections, and `layout.js` answers what lies where.
+1. **The plan.** `src/rooms/` says what kinds of room there are, a file for each. `src/plan/` plans the whole ship once: corridors, rooms, doors, windows, pipes. `src/ship/sections.js` cuts it into sections, and `layout.js` answers what lies where.
 2. **The rooms.** `src/ship/rooms.js` turns one room into a single mesh with its walls, furniture, lamps, colliders and things to use. This runs in background workers (`worker.js`).
 3. **The world.** `src/game/world.js` loads rooms round the player, removes them again, and decides which can be seen.
 4. **The rules.** `src/game/game.js` holds needs, items and everything the player can use, and calls the other files in `src/game/`.

@@ -1,5 +1,6 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [338, 'The pottery', 'Where the plates and cups of the ship were made: a kiln, a wheel with the clay still on it, and shelves of pots. On the usual ship it is on deck 5. Workshops, halls and pumps no longer lie against cabins and sickrooms, where another room could take their place. The ship is dealt anew once more, so old saves start over'],
   [337, 'A ship dealt anew', 'All chance now follows one standard, so the ship is a new one and old saves start over. In the tests animals and robots now do exactly the same thing every time'],
   [336, 'An engine of its own', 'The game now draws everything with its own code instead of the large library it used to stand on. It should look exactly as before. The download is smaller and the processor has less to do, which helps most on phones'],
   [335, 'Stalls in the great halls', 'Old containers, cut open and turned into kiosks: coffee, noodles, magazines, small repairs. They stand where the blueprint has them. There are fewer shops now, and even a small ship has one'],

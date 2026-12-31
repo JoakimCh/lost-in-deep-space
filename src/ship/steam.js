@@ -2,8 +2,9 @@
 import { M } from './geo.js'
 import { pipe } from './props.js'
 import { chanceOf } from '../lib/chance.js'
+import { each } from '../rooms/index.js'
 const { STEEL, PANEL, RUBBER } = M
-const DAMP = { utility: 2, shower: 2, washroom: 1.6, laundry: 2.4, hydro: 1.6, engine: 2, corridor: 1, shaftroom: 2.4, workshop: 1, storage: .7, closet: .7, mess: .7, server: .6 }
+const DAMP = each('steam')
 // In the planned ship: where the plan has a leak. A few more in rooms that are damp anyhow and have water laid on
 export const burstIn = (room, cond, wet) => !wet && !room.start && !!room.leak || !wet && !room.start && !room.den && !room.nest && !room.main && !room.along?.air && chanceOf('steam', room.seed) < (room.power ? .4 : 1) * ({ green: .3, foul: .2, worn: .08 }[cond] || 0) * (DAMP[room.type] || 0)
 export function burst(c, r) {

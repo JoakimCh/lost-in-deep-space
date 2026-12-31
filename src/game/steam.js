@@ -1,10 +1,11 @@
 // Steam from a burst pipe (built by ship/steam.js). The nearest jet is drawn by the fog itself (gl(125) and gl(126) in lightfield.js), so lamps shine into it.
 // Its handwheel turns it off and on again, kept in save.steam. Turning it mends nothing.
 import { coldRoom } from '../ship/plan.js'
-const DAMP = { utility: .6, engine: .6, engineroom: .6, laundry: .6, shower: .5, washroom: .4, shaftroom: .5, kitchen: .4, hydro: .4, corridor: .3, workshop: .3 } // how many lines still have steam in them
+const DAMP = each('steamLeft') // how many lines still have steam in them
 import { enters } from './react.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { each } from '../rooms/index.js'
 const luck = luckOf('steam')
 const BREATH = .035
 const at = (p, v, t) => p.map((q, i) => q + v[i] * t)

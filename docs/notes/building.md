@@ -25,7 +25,7 @@ The function is given `c`, which holds all it may use:
 
 `c` also tells about the room: its size (`c.W`, `c.D`, `c.H`), type, seed, and whether the player restored the power (`c.live`).
 
-A new room type needs a builder, a style, a name and a place on the map. Search for an existing type to see where. A room that must contain something, such as a toilet, belongs in the fixed list in `furnish`: chance alone left a third of the washrooms without one.
+**A new kind of room, or a piece of furniture for it: see [new-room.md](new-room.md).** What a room is like stands in its file in `src/rooms/`, and nowhere else. A room that must contain something, such as a toilet, belongs in the fixed list in `furnish`: chance alone left a third of the washrooms without one.
 
 ## The drawing kit
 

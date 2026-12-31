@@ -16,7 +16,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 
 | File in `src/plan/` | |
 |---|---|
-| `aboard.js` | every kind of room: size, how many, where it likes to be, what it needs. New rooms go here |
+| `aboard.js` | the zones, and all kinds of room together. The rooms themselves stand in `src/rooms/`: see [new-room.md](new-room.md) |
 | `planner.js` | puts it all in place, from the hull inwards, and works out pipes, damp and decay |
 | `power.js` | the electricity, from the reactor to the fuse of each room. `settle` says what still has power after something broke |
 | `crawl.js` | the robots' ways inside the walls |
@@ -31,7 +31,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 - **A crawlway inside one wall of a main corridor** (`src/ship/crawlway.js`). That wall stands 48 cm further in than the other one: 73 cm for the robots, 13 cm of wall, and 2.7 m left to walk in. Of the two sides the planner takes the one with the fewest rooms behind it. A doorway in this wall is a deep recess, and the passage opens into it on both sides: the robot crosses there, and there a crouched person gets in. Pressure doors end it. A first try put the passage in a low white casing in front of the wall; the owner wanted it inside the wall, and that is better. The passage is 1.06 m high, as low as somebody crouching fits. Every robot hatch on the ship, in corridors and in rooms, is one from the plan and opens into a passage; furniture keeps clear of it. More than 48 cm would cover part of the pressure doors and the pipes. `node tools/crawl.mjs [0-4] [low]` measures how much of it a person can get through (98 %).
 - **The space above the crawlway is empty**: about 80 cm deep and 2 m high, cut by every doorway. No air mains there for that reason. Ideas are in [IDEAS.md](../IDEAS.md).
 - **Side corridors have no crawlway**, just two slim walls and 2.8 m between them. They are dug into deep blocks wherever they reach enough rooms, best of all where they join two corridors. The settings of the other project suit its 6 m cells: on ours they dug almost nothing, and 43 % of the rooms could only be reached through another room.
-- **Optional rooms.** `optional` in `aboard.js` is how many cells of floor a ship must have before it carries that room. The page lists what a small ship leaves out. `vital` is the opposite: if there was no space, an ordinary room gives way.
+- **Optional rooms.** `optional` in a room's file is how many cells of floor a ship must have before it carries that room. The page lists what a small ship leaves out. `vital` is the opposite: if there was no space, an ordinary room gives way.
 - **`as`** says which of the furnished rooms in `src/ship/rooms.js` a planned room will use. A tailor and a crate store are both a `storage` until somebody makes them their own.
 - **Few tiny rooms.** Vents, heating and valves of a district share one plant room. Leftover cells go to the room beside them if a whole side of it can move out; only then do they become closets.
 - **Air tunnels to walk in** take the outermost row of a district, two or three decks above each other, joined by ladders. Big fans stand in them and in their fan rooms.
@@ -53,7 +53,8 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 | `shipmap.js` | the two maps on the corridor walls |
 | `gallery.js` | high up in the halls: walkways all the way round, a balcony with a ladder where those do not fit, and the great hall |
 
-- **Lookouts and observation lounges lie with their whole long side at the hull** (`view` in `aboard.js`), as deep as it takes to reach a corridor. Turned the other way the benches faced a wall.
+- **Noise and sleep are kept apart** by letting rooms trade places at the end (`loud`, `quiet`). Counted over ten ships, a noisy room lay against a quiet one in some 2000 places, now in some 200. What is left mostly has no room of its size to trade with. Weighing it while rooms are being placed gained nothing: by then there is hardly a choice of spot.
+- **Lookouts and observation lounges lie with their whole long side at the hull** (`view` in the room's file), as deep as it takes to reach a corridor. Turned the other way the benches faced a wall.
 - **What one sees outside is this ship's own hull** (`small` in `farmemory.js`): housings, masts and handrails of a few metres. Nothing larger than a deck or two: a ring 640 m wide, tried earlier, hung over a ship of 90 m like a black wall.
 - **No twins side by side.** The planner gives a room the kind whose nearest like is farthest away.
 - A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `rooms.js`).
@@ -102,4 +103,4 @@ The planner knows nothing of what happened later. `src/ship/later.js` adds that,
 
 It only takes rooms with a single door, that the ship has many of, and that no robot hatch leads into. Rooms keep their number and place.
 
-What `later.js` changes is on no blueprint, on purpose. Everything else is built exactly as drawn: `tools/ways.mjs` compares the two, door by door. When something drawn cannot be built, mend the planner. So halls without a walkway are marked `bare` in `aboard.js` and get no doors up there, and the tram tunnel, which nobody can walk in, has no service doors.
+What `later.js` changes is on no blueprint, on purpose. Everything else is built exactly as drawn: `tools/ways.mjs` compares the two, door by door. When something drawn cannot be built, mend the planner. So halls without a walkway are marked `bare` in their file and get no doors up there, and the tram tunnel, which nobody can walk in, has no service doors.

@@ -3,15 +3,11 @@
 import { TILES } from './stop.js'
 import { M, plank } from './geo.js'
 import { diceFor, numberOf } from '../lib/chance.js'
+import { each } from '../rooms/index.js'
 const { DIRT, PANEL, STEEL, TILE, LAMP, CERAMIC, TIMBER, WALLPAPER, CARPET } = M, CLEAN = { rust: .1, grow: .35 }
 const OAK = [[1.35, 1.2, 1], [.85, .62, .48], [1.7, 1.45, 1.15], [1.1, .72, .5]], WASH = [[2, 2.75, 3.4], [1.25, 2.25, 2.7], [2.1, 2.5, 2.3], [1.2, 1.95, 3]]
 const ROLL = [[[.62, .6, .45], 0], [[.35, .5, .42], 0], [[.62, .36, .24], 4], [[.7, .62, .44], 1], [[.44, .5, .58], 1], [[.8, .55, .24], 2], [[.7, .66, .56], 6], [[.36, .44, .3], 0], [[.6, .34, .3], 1]]
-const BY = { // chances by kind of room; metal: as the yard left it
-  quarters: { papered: 3, boards: 3, moulded: 1.4, metal: 2 }, lounge: { papered: 4, slats: 2, panelled: 1, moulded: 1, metal: 1 }, library: { panelled: 4, papered: 2 }, office: { papered: 2, slats: 2, moulded: 2.5, metal: 1.5 }, chapel: { slats: 3, panelled: 3, metal: 1 },
-  aquarium: { moulded: 3, slats: 2 }, hearth: { papered: 1 }, clockroom: { papered: 2, panelled: 2 }, modelroom: { panelled: 2, slats: 2 }, phones: { panelled: 1 }, school: { boards: 3, papered: 1, metal: 1 }, diner: { tiled: 3, boards: 1 }, planetarium: { slats: 3, panelled: 1 }, cinema: { slats: 2, papered: 2 }, mess: { boards: 2, tiled: 2, metal: 2 },
-  galley: { tiled: 4, boards: 1, metal: 1 }, lab: { moulded: 4, metal: 1 }, control: { moulded: 3, slats: 2, metal: 2 }, observation: { slats: 2, panelled: 1, metal: 1 }, station: { tiled: 3, moulded: 1 }, laundry: { tiled: 2, boards: 1, metal: 1 }, gym: { boards: 4, metal: 1 }, 
-  upside: { papered: 1 }, mall: { tiled: 2, slats: 1, metal: 1 }, workshop: { boards: 1, metal: 4 }
-}
+const BY = each('lining') // metal: as the yard left it
 
 // The lining of a corridor stands in the plan (src/plan/streets.js), so it tells which part of the ship one is in. Plated: dark steel bolted on in sheets, where the engines are. Poured: concrete, with the marks of its boards, where the cargo went.
 const RANK = [{ metal: 5, moulded: 1 }, { metal: 2, moulded: 3, boards: 2 }, { papered: 4, boards: 3 }, { panelled: 4, slats: 2, papered: 2 }] // cabins by how well people lived there (comfort in src/plan/aboard.js): bunkroom, crew, family, officer

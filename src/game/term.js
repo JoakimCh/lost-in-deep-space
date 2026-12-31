@@ -6,10 +6,11 @@ import { buildRoom, holeSize } from '../ship/rooms.js'
 import { sectionName, ROOMNAME, nameOf } from '../ship/plan.js'
 import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
+import { those } from '../rooms/index.js'
 const luck = luckOf('terminals')
 
-const secOf = r => r.id.split(',').slice(0, 3).map(Number), SEEN = ['drift', 'mess', 'hold', 'library', 'datahall', 'dock', 'arbor', 'cargobay', 'works', 'cinema', 'planetarium', 'pool', 'aquarium', 'mall', 'diner', 'cryo', 'gym', 'chapel', 'school', 'station', 'machinehall', 'engine', 'hydro', 'medbay', 'lounge', 'quarters', 'galley', 'kitchen', 'freezer', 'hearth', 'upside', 'corridor']
-function pickRoom(from) { const L = allRooms().filter(r => r.w * r.d >= 4 && !r.den && !r.sealed && r.id !== from.id && SEEN.includes(r.type) && (r.type !== 'corridor' || luck.chance(.15))); return luck.pick(L) }
+const secOf = r => r.id.split(',').slice(0, 3).map(Number), SEEN = those('camera')
+function pickRoom(from) { const L = allRooms().filter(r => r.w * r.d >= 4 && !r.den && !r.sealed && r.id !== from.id && SEEN.has(r.type) && (r.type !== 'corridor' || luck.chance(.15))); return luck.pick(L) }
 
 // A camera feed as a vector display draws it: solid boxes from the room's own colliders, far to near, black inside and green at the edges.
 export function camera(game, from) {

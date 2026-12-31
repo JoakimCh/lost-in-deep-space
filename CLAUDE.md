@@ -6,6 +6,7 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 
 | About to change | Read first |
 |---|---|
+| a new kind of room, or what a kind is like (`src/rooms/`) | [new-room.md](docs/notes/new-room.md) |
 | a room, furniture, anything drawn | [building.md](docs/notes/building.md), and [rooms.md](docs/notes/rooms.md) for what exists |
 | layout, water, lifts, trams, windows | [ship.md](docs/notes/ship.md) |
 | the plan of the new ship, its map | [new-ship.md](docs/notes/new-ship.md) |
@@ -20,7 +21,7 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 
 How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run goes: [IMPROVE.md](docs/IMPROVE.md). Loose ideas: [IDEAS.md](docs/IDEAS.md).
 
-`src/ship/` builds the ship (in workers), `src/plan/` plans the new one, `src/game/` is play, `src/render/` is the picture, `src/lib/` is our library (maths, shapes, materials, passes), `tools/` is for testing.
+`src/rooms/` says what every kind of room is like, `src/ship/` builds the ship (in workers), `src/plan/` plans the new one, `src/game/` is play, `src/render/` is the picture, `src/lib/` is our library (maths, shapes, materials, passes), `tools/` is for testing.
 
 # Decided by the owner
 
@@ -89,7 +90,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 Habits that have paid off. Change them when something better turns up.
 
-- **Before every push:** `node tools/names.mjs`, `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `node tools/fit.mjs` (nothing stands without the pipe, drain or air it needs; 0 wrong; a number from 0 to 4 picks which fifth), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
+- **Before every push:** `node tools/names.mjs`, `node tools/rooms.mjs` (0 wrong), `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `node tools/fit.mjs` (nothing stands without the pipe, drain or air it needs; 0 wrong; a number from 0 to 4 picks which fifth), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
 - **Before and after a change to the picture:** `npm run bench -- --ref HEAD`. Under half a millisecond is noise.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.
@@ -97,6 +98,7 @@ Habits that have paid off. Change them when something better turns up.
 - **Notes:** write for somebody who has never seen the project, in short sentences, and explain words that only make sense here. Write down what the code cannot say: why, what fails, what was tried and gained nothing. What a file does stands in the comment at its top. Correct or remove the old note instead of adding a second one. It goes in `docs/notes/`; this file only gets what always applies. Anything measured on a phone or tablet goes in `docs/SLOW-DEVICES.md`, also what gained nothing: the owner wants it for later games too.
 
 ## Traps that cost the most time
+- What a kind of room is like goes in its file in `src/rooms/`, never in a list of room names somewhere else. Only lifts, shafts, tunnels and trams still stand in such lists, as exceptions.
 - No `Math.random`, `setTimeout` or `performance.now` in the game itself: chance comes from `src/lib/chance.js` by name, later moments from `src/lib/clock.js`. `node tools/repeat.mjs` proves that a journey repeats.
 - A shader that does not compile draws nothing and says nothing. The test browser prints SHADERS THAT DO NOT COMPILE when it closes.
 - Every `slab`, `cyl`, `tube`, `lathe` and `blob` throws the dice once. One more or fewer changes everything that comes after it in the room, and phone and computer must throw equally often.

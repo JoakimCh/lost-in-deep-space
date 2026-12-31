@@ -2,12 +2,13 @@
 // ceiling, frames, torn spots and things read where they are. So they agree wherever they meet, and nothing changes faster than over a metre or two
 import { growthAt } from './core.js'
 import { chanceOf } from '../lib/chance.js'
+import { each } from '../rooms/index.js'
 const st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, SEED = 384
 // Chances for [from below, from above, from a spot, along the walls, from the middle, drifting]
 const HOME = [.15, .15, .2, .2, .05, .25], WET = [.1, .45, .2, .1, .05, .1], STORE = [.35, .1, .15, .2, .05, .15], HALL = [.2, .05, .15, .15, .3, .15]
-const BY = { corridor: [.15, .15, .1, .4, 0, .2], kitchen: WET, shower: WET, laundry: WET, washroom: WET, galley: WET, pool: WET, hydro: WET, storage: STORE, closet: STORE, hold: STORE, utility: STORE, shaftroom: STORE, tank: STORE, valves: STORE, gym: HALL, mess: HALL, library: HALL, chapel: HALL, lounge: HALL, cinema: HALL, machinehall: HALL, works: HALL, dock: HALL, cargobay: HALL, mall: HALL }
+const NAMED = { wet: WET, store: STORE, hall: HALL }, BY = each('moss')
 export const KINDS = ['below', 'above', 'spot', 'walls', 'middle', 'drift']
-export function kindOf(room, low) { const w = BY[room.type] || HOME; let k = chanceOf('moss rocks', room.seed, SEED) * (low ? 1.5 : 1), i = 0; if (low && (k -= .5) < 0) return 0; for (; i < 5; i++) if ((k -= w[i]) < 0) break; return i }
+export function kindOf(room, low) { const w = NAMED[BY[room.type]] || BY[room.type] || HOME; let k = chanceOf('moss rocks', room.seed, SEED) * (low ? 1.5 : 1), i = 0; if (low && (k -= .5) < 0) return 0; for (; i < 5; i++) if ((k -= w[i]) < 0) break; return i }
 // doors: [x, z, level], the level both rooms ease towards. springs: { p, r, hot } leaks and burst pipes, in the room's own metres
 export function mossMap({ room, W, D, H, T, org, hold, foul, low, doors, springs, plate, tide = -1, fresh = false, kind = kindOf(room, low) }) {
   const h = n => chanceOf('moss rocks', room.seed, SEED, n), ph = [h(1) * 9, h(2) * 9, h(3) * 9], much = (.8 + h(4) * .4) * (foul ? .85 : 1) * (tide >= 0 ? 1 : .25 + .75 * hold), reach = Math.min(4, Math.min(W, D) * .4), top = Math.min(H, 3.4)

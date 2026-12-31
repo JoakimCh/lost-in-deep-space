@@ -96,7 +96,7 @@ Robot hatches and rat holes look as if there was a passage behind them. Nothing 
 
 Traps:
 
-- **Never give a mesh an empty geometry.** It causes an error in every picture and the view freezes. Take the mesh away instead.
+- **An empty shape is allowed, but pointless.** Nothing is drawn and nothing breaks (with Three.js the view froze). Better to leave the mesh out.
 
 ## Loading without a stop
 

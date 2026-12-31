@@ -1,6 +1,7 @@
 // How cold he is. Ordinary rooms leave him alone; black water and freezers do not. Afterwards his clothes are wet, and he only gets properly warm where it is warm.
 import { coldRoom, conditionOf } from '../ship/plan.js'
-const COSY = new Set(['quarters', 'lounge', 'hearth', 'galley', 'mess', 'diner', 'library', 'laundry', 'chapel'])
+import { those } from '../rooms/index.js'
+const COSY = those('cosy')
 export class Warmth {
   constructor(game) { this.g = game; this.hot = [] }
   plate(p) { const o = this.hot.find(h => Math.hypot(h.p[0] - p[0], h.p[2] - p[2]) < .5); if (o) o.t = 90; else this.hot.push({ p: [...p], t: 90 }) } // a hot plate stays on for a while

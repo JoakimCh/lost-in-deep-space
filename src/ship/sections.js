@@ -6,7 +6,7 @@ import { ROOMS } from '../plan/aboard.js'
 import { VOID } from '../plan/planner.js'
 import { settle } from '../plan/power.js'
 import { setShip } from './core.js'
-import { VARIANTS } from './variants.js'
+import { VARIANTS, those } from '../rooms/index.js'
 import { later } from './later.js'
 import { numberOf } from '../lib/chance.js'
 
@@ -91,7 +91,7 @@ export function usePlan(plan) {
 export const liftOn = (r, k) => { const s = P.shafts[P.rooms[r.plan].shaft]; return s.stuck || k < s.from || k > s.to ? null : roomIn(r.cx, k, r.cz) }
 // What one meets walking on along a corridor from cell (x, z), a cell at a time in direction (u, v): [room, metres, turn]. turn: 0 straight ahead, 1 towards larger x or z, -1 smaller.
 // Only what is worth a sign: halls, lifts, stairs, and what everybody needs now and then
-const WORTH = new Set(['lift', 'stairs', 'station', 'mess', 'medbay', 'chapel', 'library', 'garden', 'control', 'observation', 'gym', 'laundry', 'school', 'armory', 'reactor', 'server', 'cinema'])
+const WORTH = those('worth')
 export function landmarks(x, y, z, u, v) {
   const out = [], seen = new Set()
   for (let n = 0; n < 45; n++) {

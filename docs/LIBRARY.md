@@ -93,6 +93,12 @@ So the shaders were left as they are: what is not used is compiled away anyway (
 - Change how anything looks without the owner seeing it. `parts.js` does change things (one kind of cup instead of six), so it comes last, with pictures, BEFORE and AFTER.
 - Level out variety. Shared parts take size, colour, wear and shape, or the ship gets duller.
 
+## The rooms, done in build 338
+
+What a kitchen is like used to stand in some 30 lists in as many files. Now it stands in `src/rooms/kitchen.js`, and the lists read from there (`each`, `those` in `src/rooms/index.js`). Proof: 1344 rooms built exactly as before. Furniture can be written in the room's file too (`src/ship/pieces.js`), and there the traps are taken care of: own dice, solid, pipes, the right way round. How: [new-room.md](notes/new-room.md).
+
+It also showed what nobody read any more: entries for a bridge, an engine room and a music room that no longer exist under those names.
+
 ## What is left, and how it is proven
 
 | Step | Proof |

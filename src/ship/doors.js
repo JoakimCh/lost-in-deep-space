@@ -4,7 +4,7 @@ import { LAST } from './names.js'
 import { text } from './signs.js'
 import { gate } from './tram.js'
 
-const WOODEN = 'quarters lounge library office chapel hearth school clockroom phones modelroom observation cinema', SHELL = 'lab medbay morgue cryo galley kitchen washroom shower laundry diner mess', kindOf = t => WOODEN.includes(t) ? 'wood' : SHELL.includes(t) ? 'shell' : 'metal'
+const DOOR = each('door'), kindOf = t => DOOR[t] || 'metal'
 // Doors slide into the wall towards +x, so nothing sticks out: a hollow for the fingers, in the edge that is the last to go in. A frame round a dark floor, from depth `lo` to `hi`, x0 to x1 from that edge
 function grip(g, w, z, lo, hi, t, { x0 = 0, x1 = .1, y = 1.07, h = .15, o = { rust: .25, grow: .05 } } = {}) {
   const a = -w / 2 + x0, b = -w / 2 + x1, u = (b - a) * .24, v = .022, q = (x0, y0, x1, y1, d0, d1, e) => g.slab(x0, y0, z > 0 ? d0 : -d1, x1, y1, z > 0 ? d1 : -d0, e), l = lo - .004
@@ -28,6 +28,7 @@ import { roomAt } from './layout.js'
 import { blades } from './tunnels.js'
 import { lookOf, COND, conditionOf } from './plan.js'
 import { Dice } from '../lib/chance.js'
+import { each } from '../rooms/index.js'
 
 // A narrow window at eye height: a screwed frame and wired glass, too scratched and dark to see through
 function lookThrough(g, r, w, h, z) {

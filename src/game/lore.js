@@ -1,9 +1,10 @@
 import { secX, secZ } from '../ship/core.js'
 import { layout, roomAt } from '../ship/layout.js'
 import { sectionName } from '../ship/plan.js'
-import { NOTES, PLACE } from './notes.js'
+import { NOTES } from './notes.js'
 import { FIRST, LAST } from '../ship/names.js'
 import { diceFor } from '../lib/chance.js'
+import { KINDS, each } from '../rooms/index.js'
 const OLD = [
   'Deck seals at the aft end are holding, but I can hear them. Metal should not breathe. I have stopped mentioning it at the briefings, because there are no more briefings.',
   'The gardens were meant to stay in the trays. Dr. {n} says they still are, in a sense. The trays are just bigger now.',
@@ -43,11 +44,11 @@ const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   us
 export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
 // The next note he has not read: used holds the numbers already read. What fits the room comes first, and nothing repeats before everything has been read.
 export function note(seed, used = [], type = '') {
-  const r = diceFor('diary', seed), who = person(r), year = r.i(38, 97), had = new Set(used), left = ALL.map((_, i) => i).filter(i => !had.has(i)), near = left.filter(i => ALL[i][0] === PLACE[type]), any = left.filter(i => ALL[i][0] === 'any')
+  const r = diceFor('diary', seed), who = person(r), year = r.i(38, 97), had = new Set(used), left = ALL.map((_, i) => i).filter(i => !had.has(i)), near = left.filter(i => ALL[i][0] === KINDS[type]?.notes), any = left.filter(i => ALL[i][0] === 'any')
   const i = near.length && r.chance(.75) ? r.pick(near) : any.length ? r.pick(any) : left.length ? r.pick(left) : r.i(0, ALL.length - 1); return { who, year, i, text: ALL[i][1].replace(/\{n\}/g, person(r)) }
 }
 export const lastLogin = seed => { const r = diceFor('last login', seed); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
-const CH = { corridor: '.', tram: 't', quarters: 'q', washroom: 'w', galley: 'G', kitchen: 'K', freezer: 'f', dock: 'D', arbor: 'Y', cargobay: 'B', works: 'W', diner: 'd', cinema: 'c', pool: 'p', planetarium: '*', aquarium: 'e', mall: 'A', drift: '~', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', observation: 'O', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', hold: 'S', garden: 'H' }
+const CH = each('letter')
 export function map(room, p) { // the section he is in
   const sx = secX(room.cx), sz = secZ(room.cz), L = layout(sx, room.cy, sz), out = [], R = L.rooms, x0 = Math.min(...R.map(r => r.cx)), x1 = Math.max(...R.map(r => r.cx + r.w)), z0 = Math.min(...R.map(r => r.cz)), z1 = Math.max(...R.map(r => r.cz + r.d)), px = Math.floor(p[0] / 4), pz = Math.floor(p[2] / 4)
   for (let z = z0; z < z1; z++) { let s = '  '; for (let x = x0; x < x1; x++) { const q = roomAt(x, room.cy, z); s += (x === px && z === pz ? '@' : !q || !R.includes(q) ? q && q.cy < room.cy ? 'H' : ' ' : CH[q.type] || '?') + ' ' } out.push(s) }
@@ -68,6 +69,7 @@ export const DRAWINGS = [
 
 // Things to look at in the rooms that do not belong. Read in order, then around again.
 export const LOOKS = {
+  ...Object.fromEntries(Object.values(KINDS).flatMap(k => Object.entries(k.pieces || {})).filter(([, p]) => p.look).map(([name, p]) => [name, p.look.slice(1)])), // furniture written in a room's own file
   gunboard: ['An outline is painted for every gun, so that anyone could see at a glance which were out. Nearly all of them are out.', 'The ones that still hang here have no firing pin. The red tags say WAITING FOR PARTS.', 'Somebody has dusted the board, but not the guns.'],
   tramdrive: ['No lever, no wheel. A pane of dark glass that wakes when you lean over it, and shows you a line with a dot on it.', 'It has never needed anybody. There is a shallow dent in the edge of the desk all the same, where people have leaned to look out.', 'Somebody has written “good girl” on the glass with a finger. It only shows from the side.'],
   tramseat: ['The shell is one piece, wall and seat together. The cloth is worn pale in the shape of a very great many people looking the same way.', 'You sit down. From here you see what the seat was put here for.'],
@@ -278,7 +280,7 @@ export const LOOKS = {
 }
 export const CALLS = ['A dial tone. After a century, a dial tone.', 'Breathing. Then, politely, whoever it is waits for you to speak first.', 'A recorded voice reads out section numbers. It leaves out the one you are in.', 'Somebody is humming. They stop when you do not say anything.', 'The line is open to a large room. Far off in it, a telephone is ringing.']
 // First words on entering, once per kind of room.
-export const ENTER = { planetarium: 'A round white ceiling, and rings of seats all leaning back to look at it.', aquarium: 'The light in here moves. Something small and orange turns, and everything behind it turns too.', pool: 'Tiles, and the smell of a summer indoors. Your steps come back to you a moment late.', duct: 'It is round, and it breathes. Everything anybody ever cooked, coughed or sang on these decks went past here.', fanroom: 'The big fan, and behind it a dark round tunnel that goes on. The blades turn slowly enough to count.', drift: 'Your feet leave the floor and do not come back. Somebody padded every wall in here, so that you could stop being careful. Look where you want to go, and push off.', kitchen: 'A kitchen for hundreds. One pot is still on the range, and it has been scrubbed.', freezer: '', dock: 'The deck drops away in front of you, and the far wall is stars.', arbor: 'Air. Real air, with earth in it. They built a forest, and it has gone on without them.', cargobay: 'Stacks of containers, and the night behind them. A light is on in one.', works: 'Machines too big to have been carried in. The ship must have been built around them.', diner: 'Booths, stools, a counter. Any moment somebody will ask what you are having.', cinema: 'Red seats in rows. You sit down in your head before you do anything else.', mall: 'A street of shops, under a roof, inside a ship. Everything is still in the windows.', valves: 'No plan shows this many pipes. Behind them there is a draught.', hearth: 'Somebody has lived well in here. The lamp is on.', modelroom: 'The ship, whole, and no longer than you are. One red light in it.', clockroom: 'Ticking, from every wall.', quiet: 'The hatch shuts and the ship is gone. No hum. No air. Only you.', specimens: 'Lit glass, and what they kept in it.', upside: 'Your stomach turns over before your eyes do.', phones: 'An exchange. Every wire on the ship once came through here.', tank: 'Blue light, and something slow moving in it.', datahall: 'Two decks of machines, still remembering.' }
+export const ENTER = each('enter')
 
 export const BOTSAY = {
   water: ['It holds the can very still until you have passed.', 'THIS ONE LIKES THE MORNING, it says, and there is no morning.', 'It turns the pot a quarter, so that both sides get some light.', 'TWO HUNDRED MILLILITRES. NOT MORE. It sounds like something it was told by a person.', 'It looks at you, then at the can, then at you. It decides that you are not a plant.'],

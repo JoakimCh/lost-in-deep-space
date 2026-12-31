@@ -1,6 +1,7 @@
 // Turns a room description from layout.js into geometry, colliders, lamps, voxels, loot and things to use.
 import { extinguisher, hose, HOSE } from './extinguisher.js'
-import { FURNITURE, supplied, needs as needsOf } from '../plan/manifest.js'
+import { supplied, needs as needsOf } from '../plan/manifest.js'
+import { KINDS, each, those } from '../rooms/index.js'
 import { groupOf } from '../plan/streets.js'
 import { hang as hangKit, HANGS, floorDrain } from './kit.js'
 import { viewport, opening } from './viewports.js'
@@ -85,88 +86,22 @@ import { balcony, railing, around, RING, HALL } from './gallery.js'
 import { variantOf, cropWall, wares, CROPS } from './variants.js'
 import { MIDDLE, homeWall, rug } from './middle.js'
 import { Dice, diceFor, chanceOf, numberOf } from '../lib/chance.js'
+import { PIECES } from './pieces.js' // after the others: it adds to PROPS
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING, ...BATH, ...AQUA, ...DOME, ...HALL }
 const { PANEL, STEEL, TREAD, GRATE, RUBBER, BARK, FABRIC, TILE, DIRT, LEAF, SCREEN, LAMP, CERAMIC, GLOW, EYE, PAPER } = M
 
 const TINTS = [[.95, .92, .8], [.62, .72, .68], [.8, .72, .5], [.6, .64, .7], [.74, .56, .44], [.85, .87, .85]]
 const LAMPCOL = { warm: [1, .72, .4], cold: [.75, .9, 1], green: [.5, 1, .6], red: [1, .2, .1], sodium: [1, .55, .18] }
 
-const STYLE = { // floor, wall, lamp colour. What stands along the walls and in the middle: src/plan/manifest.js
-  atrium: [TILE, PANEL, ['warm'], ...FURNITURE.atrium],
-  stairs: [TREAD, PANEL, ['cold', 'warm', 'sodium'], ...FURNITURE.stairs],
-  corridor: [TREAD, PANEL, ['warm', 'cold', 'sodium', 'warm', 'cold', 'red'], ...FURNITURE.corridor],
-  quarters: [PANEL, PANEL, ['warm', 'warm', 'sodium'], ...FURNITURE.quarters],
-  washroom: [TILE, TILE, ['cold', 'green'], ...FURNITURE.washroom],
-  galley: [TILE, PANEL, ['warm', 'cold'], ...FURNITURE.galley],
-  lounge: [PANEL, PANEL, ['warm', 'sodium'], ...FURNITURE.lounge],
-  closet: [TREAD, STEEL, ['sodium', 'red'], ...FURNITURE.closet],
-  shaftroom: [GRATE, STEEL, ['red', 'green', 'sodium'], ...FURNITURE.shaftroom],
-  storage: [TREAD, STEEL, ['sodium', 'cold'], ...FURNITURE.storage],
-  duct: [GRATE, STEEL, ['cold'], ...FURNITURE.duct],
-  fanroom: [GRATE, PANEL, ['cold', 'sodium'], ...FURNITURE.fanroom],
-  utility: [GRATE, STEEL, ['sodium', 'warm', 'green'], ...FURNITURE.utility],
-  medbay: [TILE, TILE, ['cold', 'cold', 'green'], ...FURNITURE.medbay],
-  lab: [TILE, PANEL, ['cold', 'green'], ...FURNITURE.lab],
-  office: [PANEL, PANEL, ['warm', 'cold'], ...FURNITURE.office],
-  engine: [GRATE, STEEL, ['sodium', 'red', 'warm'], ...FURNITURE.engine],
-  workshop: [TREAD, PANEL, ['warm', 'cold'], ...FURNITURE.workshop],
-  control: [PANEL, PANEL, ['green', 'cold', 'red'], ...FURNITURE.control],
-  server: [GRATE, STEEL, ['cold', 'green', 'red'], ...FURNITURE.server],
-  hydro: [TILE, PANEL, ['cold', 'green', 'warm'], ...FURNITURE.hydro],
-  ladder: [GRATE, STEEL, ['red', 'sodium', 'green'], ...FURNITURE.ladder],
-  observation: [PANEL, PANEL, ['sodium', 'green'], ...FURNITURE.observation],
-  reactor: [GRATE, STEEL, ['green', 'red'], ...FURNITURE.reactor],
-  machinehall: [GRATE, STEEL, ['sodium', 'warm'], ...FURNITURE.machinehall],
-  hold: [TREAD, STEEL, ['sodium', 'cold'], ...FURNITURE.hold],
-  garden: [DIRT, PANEL, ['cold', 'warm'], ...FURNITURE.garden],
-  tram: [TREAD, PANEL, ['warm'], ...FURNITURE.tram],
-  station: [TREAD, PANEL, ['cold', 'warm'], ...FURNITURE.station],
-  datahall: [GRATE, STEEL, ['cold'], ...FURNITURE.datahall],
-  valves: [GRATE, STEEL, ['sodium'], ...FURNITURE.valves],
-  hearth: [PANEL, PANEL, ['warm'], ...FURNITURE.hearth],
-  modelroom: [PANEL, PANEL, ['warm'], ...FURNITURE.modelroom],
-  clockroom: [PANEL, PANEL, ['warm'], ...FURNITURE.clockroom],
-  quiet: [GRATE, PANEL, ['cold'], ...FURNITURE.quiet],
-  specimens: [TILE, TILE, ['green'], ...FURNITURE.specimens],
-  upside: [PANEL, PANEL, ['warm'], ...FURNITURE.upside],
-  phones: [PANEL, PANEL, ['warm'], ...FURNITURE.phones],
-  tank: [TREAD, STEEL, ['cold'], ...FURNITURE.tank],
-  kitchen: [TILE, TILE, ['cold'], ...FURNITURE.kitchen],
-  freezer: [PANEL, PANEL, ['cold'], ...FURNITURE.freezer],
-  dock: [TREAD, STEEL, ['cold'], ...FURNITURE.dock],
-  arbor: [DIRT, PANEL, ['warm'], ...FURNITURE.arbor],
-  cargobay: [TREAD, STEEL, ['sodium'], ...FURNITURE.cargobay],
-  works: [TREAD, STEEL, ['sodium'], ...FURNITURE.works],
-  diner: [TILE, PANEL, ['warm'], ...FURNITURE.diner],
-  cinema: [M.CARPET, PANEL, ['warm'], ...FURNITURE.cinema],
-  mall: [TILE, PANEL, ['warm'], ...FURNITURE.mall],
-  pool: [TILE, PANEL, ['warm'], ...FURNITURE.pool],
-  planetarium: [M.CARPET, PANEL, ['warm'], ...FURNITURE.planetarium],
-  aquarium: [M.CARPET, PANEL, ['warm'], ...FURNITURE.aquarium],
-  drift: [PANEL, PANEL, ['warm'], ...FURNITURE.drift],
-  lift: [TREAD, STEEL, ['warm', 'warm'], ...FURNITURE.lift],
-  chapel: [PANEL, PANEL, ['warm', 'sodium'], ...FURNITURE.chapel],
-  mess: [TILE, PANEL, ['warm', 'cold'], ...FURNITURE.mess],
-  den: [TREAD, STEEL, ['warm'], ...FURNITURE.den],
-  school: [PANEL, PANEL, ['warm', 'cold'], ...FURNITURE.school],
-  library: [PANEL, PANEL, ['warm', 'warm', 'sodium'], ...FURNITURE.library],
-  gym: [TREAD, PANEL, ['cold', 'warm'], ...FURNITURE.gym],
-  shower: [TILE, TILE, ['cold', 'green'], ...FURNITURE.shower],
-  laundry: [TILE, PANEL, ['cold', 'sodium'], ...FURNITURE.laundry],
-  armory: [TREAD, STEEL, ['red', 'cold'], ...FURNITURE.armory],
-  brig: [TREAD, STEEL, ['cold', 'red'], ...FURNITURE.brig],
-  morgue: [TILE, TILE, ['cold'], ...FURNITURE.morgue],
-  suitroom: [TREAD, PANEL, ['cold', 'red'], ...FURNITURE.suitroom],
-  cryo: [TILE, PANEL, ['cold', 'cold'], ...FURNITURE.cryo]
-}
+const STYLE = Object.fromEntries(Object.entries(KINDS).map(([name, k]) => [name, [M[k.floor], M[k.walls], k.lamps, k.wall || {}, k.centre || {}]]))
 // how often a wall panel has something on it, and what (the numbers are in posters.js)
-const POSTERS = { corridor: [.045, [9, 10, 11, 12, 13, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 25]], quarters: [.12, [10, 11, 13, 15, 15, 17, 20, 23]], lounge: [.1, [8, 9, 10, 11, 13, 16, 19, 23, 25]], mess: [.15, [9, 10, 11, 16, 17, 22, 25, 25]], galley: [.08, [11, 14, 25]], kitchen: [.06, [11, 14, 20, 25]], diner: [.13, [10, 11, 9, 25, 25]], school: [.16, [15, 15, 13, 14, 18, 20, 21, 22, 22]], gym: [.08, [11, 14, 17, 17, 18]], laundry: [.1, [9, 9, 11, 14, 24, 16]], office: [.1, [8, 12, 13, 15, 23, 25]], washroom: [.08, [14, 14, 18]], shower: [.08, [14, 18]], station: [.15, [12, 12, 10, 13, 9, 17, 23]], cinema: [.12, [10, 10, 22]], workshop: [.1, [10, 24, 24, 15]], medbay: [.08, [14, 15, 25]], library: [.08, [8, 19, 19, 22]], hydro: [.08, [20, 21]], garden: [.08, [21, 20]], storage: [.03, [24, 17]], armory: [.05, [24, 25]], lab: [.05, [21, 24, 25]] }
+const POSTERS = each('posters')
 const DUO = [[[.2, .36, .29], [1, .96, .78]], [[.21, .31, .42], [.94, .95, .9]], [[.42, .15, .1], [1, .93, .76]], [[.55, .39, .14], [.98, .93, .78]], [[.34, .38, .36], [.9, .9, .84]], [[.16, .34, .36], [.98, .94, .8]]] // below, above
-const SEEDED = ['quarters', 'kitchen', 'school', 'lab', 'lounge', 'office', 'galley', 'storage'] // where a packet of seeds may lie
-const HUNG = new Set(['wallbars', 'kit', 'wishes', 'dressings', 'coils', 'mugs', 'letters', 'warden', 'planner', 'pegs', 'vests', 'frames', 'hobby', 'mirror', 'bones']) // these need a whole wall behind them
+const SEEDED = those('seeds') // where a packet of seeds may lie
+const HUNG = new Set(['wallbars', 'kit', 'wishes', 'dressings', 'coils', 'mugs', 'letters', 'warden', 'planner', 'pegs', 'vests', 'frames', 'hobby', 'mirror', 'bones', ...Object.keys(PIECES).filter(n => PIECES[n].hung)]) // these need a whole wall behind them
 const DEEP = { medbed: 'cabinet', scanner: 'cabinet', terminal: 'shelf', console: 'rack', typist: 'bookshelf' } // these reach far into the room: in a narrow one never two face to face
-const ONCE = new Set(['single', 'recycler', 'winder', 'treadmill', 'bicycle', 'kit', 'weights', 'organ', 'wishes', 'dressings', 'cooler', 'hamper', 'loo', 'mugs', 'nookbooks', 'letters', 'warden', 'planner', 'pegs', 'bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl']) // one of a kind: where one hangs already, something else is chosen
-const TAPED = ['quarters', 'lounge', 'office', 'cinema', 'mall', 'diner', 'school', 'chapel', 'gym', 'laundry', 'library', 'hearth', 'control', 'workshop'] // where somebody would have had music
+const ONCE = new Set(['single', 'recycler', 'winder', 'treadmill', 'bicycle', 'kit', 'weights', 'organ', 'wishes', 'dressings', 'cooler', 'hamper', 'loo', 'mugs', 'nookbooks', 'letters', 'warden', 'planner', 'pegs', 'bottles', 'ironing', 'nook', 'fumehood', 'incubator', 'cubbies', 'nature', 'gallery', 'frames', 'plates', 'trolley', 'tub', 'vanity', 'airbox', 'printer', 'scanner', 'fridge', 'aquawall', 'bones', 'xray', 'piano', 'bar', 'telly', 'fishbowl', ...Object.keys(PIECES).filter(n => PIECES[n].once)]) // one of a kind: where one hangs already, something else is chosen
+const TAPED = those('tapes') // where somebody would have had music
 const JOINT = [.012, .02, .032] // how wide a plate's soft edge is: wider where the picture is coarse
 export const holeSize = (kind, big) => kind === 'open' ? [2.6, 2.9] : kind === 'pane' ? [2.5, 2.25] : kind === 'gate' ? [1.9, 2.4] : kind === 'vent' ? [.92, 1.16] : kind === 'duct' ? big ? [3.24, 3.04] : [1.4, 1.34] : kind === 'fan' ? big ? [3.1, 3.1] : [1.3, 1.3] : [1.3, 2.25]
 
@@ -183,7 +118,7 @@ const frost = (g, H, W, D, T) => { for (let i = 0; i < g.n; i++) {
   const k = Math.max(0, Math.min(.92, .12 + (n - .5) * 1.7 + Math.max(0, y / H - .6) * .9 + Math.max(0, .5 - y) * .5 * (edge < .5 ? 1.6 : .35) + Math.max(0, up) * (y > .1 ? .45 : .22 + (n - .5) * 1.5))); for (let q = 0; q < 3; q++) g.col[i * 4 + q] += ([150, 163, 172][q] - g.col[i * 4 + q]) * k; g.mat[i * 4 + 1] *= 1 - k; g.mat[i * 4 + 2] = 0
 } }
 // How much of the most a room could have it was given: where work needs light nearly always all of it, where people rest or things are stored often half, or a single lamp
-const WORK = new Set(['kitchen', 'medbay', 'lab', 'shower', 'mess', 'school', 'gym', 'workshop', 'hydro', 'washroom']), REST = new Set(['storage', 'lounge', 'hearth', 'chapel', 'utility', 'valves', 'library', 'armory', 'clockroom', 'tank', 'cryo', 'brig', 'specimens', 'server'])
+const WORK = those('light', 'work'), REST = those('light', 'rest')
 const lampShare = room => { const h = chanceOf('window', room.seed), [a, b] = WORK.has(room.type) ? [.75, .97] : REST.has(room.type) ? [.3, .75] : [.5, .85]; return h < a ? 1 : h < b ? .6 : 0 }
 // At the most one ceiling lamp for about 24 square metres, more floor each under a high ceiling, where the light spreads wider before it lands. Of the
 // grids that come close, the one whose fields are nearest to square
@@ -191,7 +126,7 @@ function lampGrid(L, Q, H, share = 1) {
   const want = share * L * Q / (24 * Math.max(.9, Math.min(1.6, H / 3.4))); let best = [1, 1], d = 1e9
   for (let n = 1; n < 9; n++) for (let m = 1; m <= n; m++) { const e = Math.abs(Math.log(n * m / Math.max(1, want))) + (share < 1 ? .2 : .5) * Math.abs(Math.log(L / n / (Q / m))); if (e < d - 1e-6) { d = e; best = [n, m] } } return best
 }
-const NODDERS = ['office', 'quarters', 'lounge', 'lab', 'library', 'control', 'galley', 'server', 'clockroom', 'phones', 'diner', 'mall', 'modelroom']
+const NODDERS = those('bobble')
 const codeTint = col => col.map(v => .1 + v * 1.35) // the ship's colour code: ribs of a corridor and door frames towards it wear the colour of the section, old and chipped, so quieter than the signs
 const doorTint = to => lookOf(to).col.map(v => Math.min(1.5, .12 + v * 2)) // a door frame wears the colour of what lies behind it
 const NEARBY = { homes: { can: .5, clothes: .5 }, social: { bottle: .8, choc: .5 }, care: { meds: 1, pills: .7 }, science: { battery: .8, note: .5 }, grow: { bottle: .8, filter: .5 }, plant: { fuse: .7, coil: .7, gasket: .7 }, store: { can: .8, battery: .5 }, command: { note: .7, battery: .5 } } // what else lies about, by what is next door
@@ -206,7 +141,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
   const sx = secX(room.cx), sz = secZ(room.cz), condName = home ? 'kept' : conditionOf(room), told = room.told, C0 = COND[condName], cond = !told || home || room.nest ? C0 : { ...C0, rust: C0.rust * (.75 + .5 * told.rust), grow: C0.grow * (.7 + .8 * told.growth), plants: C0.plants * (.7 + .8 * told.growth), wet: C0.wet * (.7 + .7 * told.damp) }, /* the plan knows how damp, rusty and overgrown it is; the word for its state is only the rough of it */ district = isLift || isTram ? DISTRICTS.cargo : lookOf(room), tide = levelAt(sx, room.cy, sz); g.place(cond)
   const keypads = [], runs = []; let switched = false, track = null, sheets = null; const duct = room.type === 'duct', T = duct ? .5 : room.air ? room.big ? .5 : .8 : room.main ? .42 : corr ? .6 : room.type === 'ladder' ? .5 : .2, H = duct ? room.big ? 3.05 : 1.5 : room.type === 'fanroom' ? 3.7 : big ? room.h * DECK - .7 : room.main ? 3.35 : corr ? 3.15 : room.type === 'ladder' || room.type === 'stairs' ? DECK : r.pick([3.1, 3.4, 3.7])
   const F = (x, y, z) => field(org[0] + x, org[1] + y, org[2] + z)
-  const lushMul = { garden: 1.8, hydro: 1.5, medbay: .8, server: .85, washroom: 1.25 }[room.type] ?? 1
+  const lushMul = KINDS[room.type].lush ?? 1
   const growth = (x, y, z) => { const f = F(x, y, z); f.growth = Math.min(1, (f.growth * lushMul + (room.type === 'garden' || room.type === 'arbor' ? .35 : condName === 'green' ? .42 : 0)) * cond.plants); f.flesh = cond.flesh; f.wet *= cond.wet; return f }
   if (room.has) { const has = new Set(room.has), keep = list => Object.fromEntries(Object.entries(list).filter(([n]) => supplied(n, has))); st[3] = keep(st[3]); st[4] = keep(st[4]) } const kept = [] /* wall that must stay clear, because of what the regulations hung there */, flow = new Set([...carries(room), ...room.has || []]), gets = n => !room.has || supplied(n, new Set(room.has)), taps = [] // nothing that needs a line the plan did not lay
   if (room.type === 'quarters' && room.comfort !== undefined && !room.den && !room.start) st[2] = [['cold'], ['cold', 'warm', 'sodium'], ['warm', 'warm', 'sodium'], ['warm']][Math.min(3, room.comfort)]
@@ -618,7 +553,7 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
       const name = r.weighted(cp), home = name === 'containers' ? cells[numberOf('open container', room.seed) % cells.length] : null // one container stands open
       if (name === 'reactor') { g.push().move(W / 2, 0, D / 2); PROPS.reactor(c, Math.min(W, D) / 9); g.pop() } else if (name === 'tree') { const x = W / 2 + r.r(-1, 1), z = D / 2 + r.r(-1, 1); tree(x, z, H); if (room.type === 'garden' && condName !== 'foul') yard(c, g, room, x, z, W, D) } 
       else if (name === 'engine') { const X = W >= D; for (let q = -1; q <= 1; q += 2) if (Math.min(W, D) >= 14 || q < 0) { g.push().move(W / 2, 0, D / 2); if (!X) g.rotY(1.5708); g.move(0, 0, Math.min(W, D) >= 14 ? q * 2.6 : 0); const eL = Math.max(3, Math.max(W, D) - 6.5), eR = big ? 1.5 : Math.min(1, (Math.min(W, D) - 5) / 3); PROPS.engine(c, eL, eR); const gr = g.rng, cr = c.r; g.rng = c.r = diceFor('engine room', room.seed); engineroom({ c, g, r: c.r, H }, eL, eR, q < 0); g.rng = gr; c.r = cr; g.pop() } }
-      else for (const at of name === 'holo' ? [[W / 2, D / 2]] : cells) { const [x, z] = at; if (name === 'holo' || at === home || r.chance(big ? .85 : .6) || room.pump || name === 'replicator') { g.push().move(x, 0, z).rotY(r.i(0, 3) * 1.5708 + r.r(-.06, .06)); if (name === 'hydro2') PROPS.hydro({ ...c }); else if (name === 'sofa') PROPS.sofa(c); else if (name === 'crates' || name === 'rack') g.move(0, 0, -.4), fit(PROPS, name)(c); else fit(PROPS, name)(c, at === home); g.pop() } }
+      else for (const at of name === 'holo' ? [[W / 2, D / 2]] : cells) { const [x, z] = at; if (name === 'holo' || at === home || r.chance(big ? .85 : .6) || room.pump || name === 'replicator') { g.push().move(x, 0, z).rotY(r.i(0, 3) * 1.5708 + r.r(-.06, .06)); if (name === 'hydro2') PROPS.hydro({ ...c }); else if (name === 'sofa') PROPS.sofa(c); else if (name === 'crates' || name === 'rack' || PIECES[name]) g.move(0, 0, -(PIECES[name]?.size[2] / 2 || .4)), fit(PROPS, name)(c); else fit(PROPS, name)(c, at === home); g.pop() } }
     }
     if (big && (room.type === 'mess' || room.type === 'library')) { // low pendants under a high ceiling, and the name in letters a metre tall
       const col = LAMPCOL[st[2][0]]; for (let z = 4; z < D - 2; z += 4) for (let x = 4; x < W - 2; x += 4) { const y = 3 + r.r(-.05, .05), s = c.lampState(.7), a = r.chance(.12) ? r.r(-.3, .3) : 0; g.solid = false; g.set(STEEL, [.6, .6, .6], { rust: .6 }).cyl([x, y + .3, z], [x + a, H, z], .012, .012, 6, false); g.set(PANEL, accent, { rust: .6 }).lathe(x, y, z, [[.42, 0], [.4, .05], [.14, .24], [.05, .32], [0, .32]], 26); g.set(PANEL, [1.1, 1.05, .95], { rust: .2 }).lathe(x, y - .004, z, [[0, .24], [.12, .23], [.39, .04], [.42, 0]], 26); g.set(LAMP, s ? col : [.09, .085, .08], { ex: s }).blob(x, y + .1, z, .07, .08, .07, 12, 0); g.solid = true; if ((x + z) % 8 === 0) c.lamp([x, y - .12, z], col.map(v => v * 1.6), s, 9) }
@@ -658,15 +593,15 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     ribs.forEach(([m, x], k) => { const e = B[k]; if (N[k] || signs.some(b => [0, 1, 2].every(j => b[j] < e[j + 3] && b[j + 3] > e[j]))) return; if (c.keep) { g.push(); g.m = m; const f = g.aabb(x, H / 2, T, .1, H, .3); g.pop(); if (c.keep.some(b => [0, 1, 2].every(j => b[j] < f[j + 3] && b[j + 3] > f[j]))) return } g.push(); g.m = m; g.set(STEEL, [.75, .73, .7], { rust: .85, grow: .5 }).slab(x - .05, 0, T - .05, x + .05, H, T + .09, .018); g.pop() })
     g.ribs = [ribs.length, N.filter(Boolean).length]
   }
-  if (['workshop', 'storage', 'lab', 'server', 'medbay', 'laundry', 'hold', 'armory', 'suitroom'].includes(room.type) && room.h === 1 && Math.max(W, D) >= 8 && Math.min(W, D) >= 4 && !wet && !room.nest && !room.pump && (condName !== 'foul' || c.mend)) { const q = diceFor('ceiling rail', room.seed); if (c.mend || q.chance(condName === 'kept' ? .5 : .28)) track = rail({ over: c.mend, job: c.job, tray: c.tray, g, H, T, W, D, r: q, runs, alongX: room.along ? room.along === 'x' : W >= D }) }
-  { const k = { school: .75, quarters: .07, lounge: .06, mall: .8, library: .06, laundry: .08, washroom: .02 }[room.type], q = diceFor('lost toy', room.seed); if (k && !wet && !room.nest && q.chance(k)) { const kind = q.chance(.55) ? 'tin' : 'duck'; c.balls.push({ k: kind, ps: Array.from({ length: 14 }, () => [T + .4 + q.f() * (W - 2 * T - .8), T + .4 + q.f() * (D - 2 * T - .8)]), s: q.f() * 30 }) } } // a wind-up toy left on the floor
+  if (KINDS[room.type].rail && room.h === 1 && Math.max(W, D) >= 8 && Math.min(W, D) >= 4 && !wet && !room.nest && !room.pump && (condName !== 'foul' || c.mend)) { const q = diceFor('ceiling rail', room.seed); if (c.mend || q.chance(condName === 'kept' ? .5 : .28)) track = rail({ over: c.mend, job: c.job, tray: c.tray, g, H, T, W, D, r: q, runs, alongX: room.along ? room.along === 'x' : W >= D }) }
+  { const k = KINDS[room.type].toy, q = diceFor('lost toy', room.seed); if (k && !wet && !room.nest && q.chance(k)) { const kind = q.chance(.55) ? 'tin' : 'duck'; c.balls.push({ k: kind, ps: Array.from({ length: 14 }, () => [T + .4 + q.f() * (W - 2 * T - .8), T + .4 + q.f() * (D - 2 * T - .8)]), s: q.f() * 30 }) } } // a wind-up toy left on the floor
   if (corr && !duct && Math.max(W, D) >= 16 && !wet && !room.nest) { const q = diceFor('red ball', room.seed); if (q.chance(.16)) c.balls.push({ k: 'red', p: [T + .5 + q.f() * (W - 2 * T - 1), 0, T + .5 + q.f() * (D - 2 * T - 1)], s: q.f() * 30 }) }
   const hatches = duct || isTram || room.type === 'quiet' ? [] : homes({ nearFrame, service: service ? [service, ways[0]] : back || ['z0', []], c, g, room, W, D, T, sides, crossing, inWall, wet, cond: condName, live, tears: gone, uses, floors, uvo, grow: patchy && (() => 1) })
   if (!duct && !isTram) leaks({ c, g, room, W, D, H, T, corr, wet, cond: condName, meets, crossing, floors, uvo, grow: patchy && (() => 1) })
 
   // ---- loot & hints --------------------------------------------------------------------------
   const lr = diceFor('loot', room.seed) // own stream: loot must not depend on graphics quality
-  const items = [], table = { drift: { meds: 2, battery: 2, fuse: 2, coil: 2, filter: 2, note: 3 }, corridor: { can: 1, battery: 1 }, galley: { can: 4, bottle: 2, crisp: 2 }, kitchen: { can: 5, bottle: 3, coil: 1 }, freezer: { can: 9, meds: 1 }, dock: { battery: 3, fuse: 2, coil: 2, can: 1, filter: 1 }, arbor: { can: 1, bottle: 3, note: 2, filter: 2, meds: 1 }, cargobay: { can: 4, battery: 2, bottle: 2, meds: 1, rounds: 1 }, works: { coil: 3, gasket: 3, fuse: 3 }, diner: { can: 4, bottle: 2, booze: 3 }, cinema: { bottle: 2, choc: 2, note: 2 }, aquarium: { bottle: 1, note: 2 }, planetarium: { note: 3, bottle: 1, battery: 1 }, pool: { bottle: 3, meds: 1, can: 1, note: 1 }, mall: { battery: 3, bottle: 2, meds: 1, can: 2, note: 1 }, medbay: { meds: 5, pills: 4, bottle: 1, seds: 2.5, vits: 1.5 }, utility: { fuse: 2, filter: 2, coil: 2, gasket: 2 }, engine: { fuse: 2, coil: 2, gasket: 2 }, hydro: { filter: 1, bottle: 1, gasket: 1 }, quarters: { can: 2, battery: 1, note: 2, bottle: 1, choc: 1, crisp: 1, clothes: 1.2, booze: .7, pills: .4, seds: .2 }, office: { note: 3, battery: 1, choc: 1.4, crisp: 1, booze: .8 }, control: { fuse: 1, note: 2, battery: 1, choc: 1, crisp: .7 }, armory: { rounds: 7, battery: 1, meds: 1 }, brig: { rounds: 2, note: 2, can: 1 }, mess: { can: 3, bottle: 2, crisp: 2 }, school: { note: 3, battery: 1, choc: .8 }, library: { note: 4, choc: .6 }, shower: { clothes: 3, bottle: 1, gasket: 1 }, laundry: { clothes: 6, gasket: 1 }, washroom: { pills: 2, vits: 1, seds: .6, clothes: 1.5, bottle: 1 }, lounge: { booze: 2.5, note: 2, choc: 1, crisp: 1, battery: 1 }, morgue: { meds: 2, pills: 1, seds: 1, note: 1 }, suitroom: { clothes: 1, battery: 3, filter: 2, gasket: 1, rounds: 1 }, gym: { bottle: 2, meds: 1, clothes: 2 } }[room.type] || { fuse: 1, filter: 1, coil: 1, gasket: 1, battery: 1, can: 1, note: 1 }
+  const items = [], table = { ...KINDS[room.type].loot || { fuse: 1, filter: 1, coil: 1, gasket: 1, battery: 1, can: 1, note: 1 } }
   if (!corr) for (const [k, v] of Object.entries(NEARBY[room.beside] || {})) table[k] = (table[k] || 0) + v
   lr.shuffle(surfs); for (const p of surfs.slice(0, 5)) if (lr.chance(.42)) items.push({ t: lr.weighted(table), p, n: items.length, s: lr.i(0, 1e6) })
   const put = (t, k) => { const p = surfs[surfs.length - 1 - k % surfs.length]; if (p) items.push({ t, p: [p[0] + k * .16, p[1], p[2]], n: 90 + k, s: numberOf('stash', room.seed, k) % 1e6 }) }
@@ -677,12 +612,12 @@ function raise(room, density, live, low, leave = -1) { // leave: this piece of f
     if (!hit) { items.push({ t: lr.weighted({ fuse: 3, coil: 2, filter: 2, can: 3, rounds: 1, meds: 1, battery: 2 }), p: [x, .015, z], n: 70 + i, s: lr.i(0, 1e6) }); break }
   }
   if (room.page >= 0) items.push({ t: 'note', p: surfs[0] ? [surfs[0][0], surfs[0][1], surfs[0][2] + .08] : g.pt([crossing[0][0], .02, crossing[0][1]]), n: 95, s: 5e6 + room.page }) // a page of somebody's diary
-  if (surfs.length && (room.page === 0 && sx === 0 && room.cy === 25 && sz === 2 || TAPED.includes(room.type) && chanceOf('taped', room.seed) < .07)) { const p = surfs[surfs.length >> 1]; items.push({ t: 'tape', p: [p[0] + .1, p[1], p[2] - .06], n: 94, s: numberOf('tape', room.seed) % 1e6 }) }
-  if (surfs.length && (room.type === 'hydro' || SEEDED.includes(room.type) && chanceOf('seeds', room.seed) < .1)) { const p = surfs[0]; items.push({ t: 'seeds', p: [p[0] - .11, p[1], p[2] + .05], n: 95, s: numberOf('which seeds', room.seed) % 1e6 }) }
+  if (surfs.length && (room.page === 0 && sx === 0 && room.cy === 25 && sz === 2 || TAPED.has(room.type) && chanceOf('taped', room.seed) < .07)) { const p = surfs[surfs.length >> 1]; items.push({ t: 'tape', p: [p[0] + .1, p[1], p[2] - .06], n: 94, s: numberOf('tape', room.seed) % 1e6 }) }
+  if (surfs.length && (room.type === 'hydro' || SEEDED.has(room.type) && chanceOf('seeds', room.seed) < .1)) { const p = surfs[0]; items.push({ t: 'seeds', p: [p[0] - .11, p[1], p[2] + .05], n: 95, s: numberOf('which seeds', room.seed) % 1e6 }) }
   stash.forEach(([p, k, sure], i) => { const f = diceFor('food', room.seed, i); if (k >= 0 && f.chance(sure ? 1 : .38)) items.push({ t: f.weighted(sure ? { rounds: 3, meds: 2, battery: 3, fuse: 2, can: 1, choc: 1 } : f.chance(.45) ? { choc: 3, crisp: 2, battery: 2, rounds: 2, note: 1, pills: .6, booze: .5 } : table), p, n: 200 + i, s: f.i(0, 1e6), shut: k }) })
-  const first = room.first && room.type !== 'armory'; if (first || ['closet', 'storage', 'utility', 'workshop', 'works', 'shaftroom'].includes(room.type) && !wet && chanceOf('crowbar', room.seed) < .09) items.push({ t: 'crowbar', p: surfs[1] || g.pt([crossing[0][0], .02, crossing[0][1]]), n: 97, s: numberOf('which crowbar', room.seed) % 1e6 })
-  if (surfs.length && (room.type === 'armory' && (room.first || chanceOf('cupboard front', room.seed) < .5) || ['control', 'medbay', 'workshop', 'server'].includes(room.type) && chanceOf('cupboard front', room.seed) < .05)) { const p = surfs[surfs.length - 1]; items.push({ t: 'tracker', p: [p[0] - .3, p[1], p[2]], n: 98, s: 1 }) }
-  if (surfs.length && chanceOf('bobble', room.seed) < (NODDERS.includes(room.type) ? .075 : .02)) { const k = stash.findIndex(q => q[1] >= 0), p = k >= 0 && chanceOf('hidden bobble', room.seed) < .4 ? stash[k][0] : null, q = surfs[Math.min(5, surfs.length - 1)]; items.push({ t: 'bobble', p: p || [q[0] - .13, q[1], q[2] - .04], n: 97, s: numberOf('which bobble', room.seed) % 1e6, ...(p ? { shut: stash[k][1] } : {}) }) } // a figure with a nodding head (game/record.js)
+  const first = room.first && room.type !== 'armory'; if (first || KINDS[room.type].crowbar && !wet && chanceOf('crowbar', room.seed) < .09) items.push({ t: 'crowbar', p: surfs[1] || g.pt([crossing[0][0], .02, crossing[0][1]]), n: 97, s: numberOf('which crowbar', room.seed) % 1e6 })
+  if (surfs.length && (room.type === 'armory' && (room.first || chanceOf('cupboard front', room.seed) < .5) || KINDS[room.type].tracker && chanceOf('cupboard front', room.seed) < .05)) { const p = surfs[surfs.length - 1]; items.push({ t: 'tracker', p: [p[0] - .3, p[1], p[2]], n: 98, s: 1 }) }
+  if (surfs.length && chanceOf('bobble', room.seed) < (NODDERS.has(room.type) ? .075 : .02)) { const k = stash.findIndex(q => q[1] >= 0), p = k >= 0 && chanceOf('hidden bobble', room.seed) < .4 ? stash[k][0] : null, q = surfs[Math.min(5, surfs.length - 1)]; items.push({ t: 'bobble', p: p || [q[0] - .13, q[1], q[2] - .04], n: 97, s: numberOf('which bobble', room.seed) % 1e6, ...(p ? { shut: stash[k][1] } : {}) }) } // a figure with a nodding head (game/record.js)
   if (room.lair) for (const [i, t] of ['rounds', 'meds', 'battery'].entries()) items.push({ t, p: g.pt([6.2 + i * .75, .02, D / 2 + (i & 1 ? .12 : -.1)]), n: 90 + i, s: numberOf('last bag', room.seed, i) % 1e6 }) // its last visitor carried a bag
   if (surfs.length > 1 && chanceOf('mug', room.seed) < .035) items.push({ t: 'mug', p: surfs[surfs.length - 1], n: 99, s: 1 }) // still warm
 
