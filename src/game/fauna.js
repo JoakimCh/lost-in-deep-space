@@ -3,12 +3,12 @@ import { pose, poseNo } from '../render/poses.js'
 import { Mesh } from '../lib/things.js'
 import { Attribute } from '../lib/geometry.js'
 import { Geo, M, curve } from '../ship/geo.js'
-import { Rng } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
 import { touch } from './crawl.js'
+import { Dice } from '../lib/chance.js'
 
 function build(cat) {
-  const r = new Rng(cat ? 5 : 3), g = new Geo(r), rig = [], mark = (n0, f) => { for (let i = n0; i < g.n; i++) rig[i] = f(i) }, fur = (c, k = 1) => g.set(M.FUR, c.map(v => v * k), { rust: 0, grow: 0 })
+  const r = new Dice(cat ? 5 : 3), g = new Geo(r), rig = [], mark = (n0, f) => { for (let i = n0; i < g.n; i++) rig[i] = f(i) }, fur = (c, k = 1) => g.set(M.FUR, c.map(v => v * k), { rust: 0, grow: 0 })
   const body = cat ? [1.5, 1.35, 1.2] : [1.5, 1.25, 1.05], s = cat ? 1 : .5, y = cat ? .245 : .062; let n = 0; g.solid = false
   fur(body); const spine = cat ? [[0, y, -.2], [0, y + .01, -.12], [0, y - .005, 0], [0, y + .005, .12], [0, y + .06, .2]] : [[0, y - .012, -.1], [0, y + .008, -.055], [0, y + .004, 0], [0, y - .006, .05], [0, y - .004, .085]]
   g.tube(curve(spine, 14), t => (cat ? .072 : .043) * Math.pow(Math.sin(Math.PI * (.10 + t * .82)), .6) * (cat ? 1 : 1.12 - t * .38), 12); mark(n, () => [0, 0, 0, 0]); n = g.n

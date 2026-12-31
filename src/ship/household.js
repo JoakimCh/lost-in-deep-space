@@ -1,12 +1,12 @@
 // The stacks in the cargo holds, and the one container that stands open: a family's things, tied down and kept for the arrival.
 import { M, curve, plank } from './geo.js'
-import { Rng, hash } from './core.js'
 import { PROPS } from './props.js'
 import { text } from './signs.js'
 import { container } from './box.js'
 import { carton } from './carton.js'
 import { folded } from './bedding.js'
 import { LEFT } from './street.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, TIMBER, CERAMIC, FABRIC, CARPET } = M, WOOD = [[1.25, .92, .6], [.78, .5, .32], [1.0, .68, .42]], N = { rust: 0, grow: .05 }, S = { rust: .2, grow: .04 }, BRASS = [1.5, 1.12, .6], TAU = Math.PI * 2, K = .84, PAINT = [[1.1, .45, .12], [.18, .4, .5], [.75, .68, .5], [.5, .12, .08], [.28, .36, .2]]
 const STRAP = [.62, .34, .1]
 function chest(g, r, t, w, h, d) { // four drawers, wrapped round the middle so they stay shut
@@ -25,7 +25,7 @@ function rolled(g, r, h, R) { const t = r.pick([[.5, .14, .12], [.2, .3, .42], [
 function lamp(g, r) { // for beside a chair that is packed further in
   const t = r.pick([[.9, .72, .42], [.5, .62, .55], [.8, .42, .3]]); g.set(STEEL, BRASS, S).lathe(0, 0, 0, [[.13, 0], [.13, .014], [.03, .03], [.011, .05], [.011, 1.3], [0, 1.3]], 20); g.set(FABRIC, t, N).lathe(0, 1.22, 0, [[.19, 0], [.11, .24]], 26).lathe(0, 1.22, 0, [[.108, .238], [.188, 0]], 26); g.tube(curve([[.12, .02, 0], [.05, .3, .03], [-.02, .6, .018], [.02, .9, -.018], [0, 1.15, .014]], 14), .004, 5) }
 function goods(c) { // floor at y = 0, the back at -x, the doors at +x; 2.7 by 1.9 and 1.85 high. A way in is left down the middle
-  const { g } = c, r = new Rng(hash(c.seed, 306)), was = [g.solid, g.rng], w = r.pick(WOOD); g.solid = false; g.rng = r; const at = (x, y, z, a, f) => { g.push().move(x, y, z).rotY(a); f(); g.pop() }, strap = (P, w) => { g.set(FABRIC, STRAP, N); const q = P.map(p => [p.map((v, k) => v - w[k]), p.map((v, k) => v + w[k])]); for (let k = 0; k < P.length - 1; k++) { const [a, b] = q[k], [d, e] = q[k + 1], l = Math.hypot(...P[k + 1].map((v, m) => v - P[k][m])) * 3; g.quad(a, b, e, d, null, [0, 0, .1, 0, .1, l, 0, l]); g.quad(b, a, d, e, null, [.1, 0, 0, 0, 0, l, .1, l]) } } // flat webbing: w is half its width
+  const { g } = c, r = diceFor('household', c.seed), w = r.pick(WOOD); g.own(r); const at = (x, y, z, a, f) => { g.push().move(x, y, z).rotY(a); f(); g.pop() }, strap = (P, w) => { g.set(FABRIC, STRAP, N); const q = P.map(p => [p.map((v, k) => v - w[k]), p.map((v, k) => v + w[k])]); for (let k = 0; k < P.length - 1; k++) { const [a, b] = q[k], [d, e] = q[k + 1], l = Math.hypot(...P[k + 1].map((v, m) => v - P[k][m])) * 3; g.quad(a, b, e, d, null, [0, 0, .1, 0, .1, l, 0, l]); g.quad(b, a, d, e, null, [.1, 0, 0, 0, 0, l, .1, l]) } } // flat webbing: w is half its width
   at(-1.33, 0, -.42, Math.PI / 2, () => { chest(g, r, w, .86, .84, .44); g.push().move(-.16, .862, .2); carton(g, r, .44, .3, .34, 'CURTAINS'); g.move(.02, .3, 0); carton(g, r, .4, .24, .32, 'FRAGILE'); g.pop(); g.push().move(.28, .862, .2).rotY(.4); g.set(CERAMIC, r.pick([[.62, .3, .2], [.3, .42, .5]]), { rust: 0, grow: .05, ex: 2 }).lathe(0, 0, 0, [[0, 0], [.05, 0], [.085, .06], [.09, .12], [.05, .2], [.036, .23], [.045, .26], [.036, .258], [.028, .23], [0, .2]], 22); g.pop() })
   at(-1.2, 0, .32, .1, () => { g.push().rotX(.05); rolled(g, r, 1.72, .105); g.pop() }); at(-1.14, 0, .72, 0, () => lamp(g, r))
   at(-.38, 0, -.67, 0, () => { carton(g, r, .56, .4, .46, 'BOOKS'); g.move(.02, .4, 0).rotY(.05); carton(g, r, .54, .38, .44, 'KITCHEN'); g.move(-.03, .38, .01).rotY(-.09); carton(g, r, .46, .3, .4, r.pick(['WINTER', 'LETTERS', 'SUNDAYS'])) }); at(.27, 0, -.68, .04, () => { carton(g, r, .58, .42, .44, 'BOOKS'); g.move(-.01, .42, 0).rotY(-.06); carton(g, r, .48, .3, .4, 'BALCONY') })
@@ -33,7 +33,7 @@ function goods(c) { // floor at y = 0, the back at -x, the doors at +x; 2.7 by 1
   for (const x of [-.52, -.24]) strap([[x, 1.1, -.94], [x, 1.1, -.46], [x, .79, -.44], [x, .02, -.425]], [.018, 0, 0]); for (const x of [.12, .42]) strap([[x, .74, -.94], [x, .74, -.47], [x, .43, -.455], [x, .02, -.45]], [.018, 0, 0])
   strap([[-1.36, .52, -.862], [-.868, .52, -.862], [-.868, .52, .022], [-1.36, .52, .022]], [0, .018, 0]); strap([[-.78, .62, .95], [-.7, .62, .5], [-.3, .62, .5], [-.22, .62, .95]], [0, .018, 0])
   g.push().move(1.02, 1.28, -.965); g.set(CERAMIC, [.8, .77, .66], { rust: .1, grow: .08, ex: 4 }).slab(-.26, -.17, -.012, .26, .17, -.001, .002); const bg = [.8, .77, .66]; for (let y = -.15; y < .13; y += .05) text(g, ' ', 0, y + .025, 0, .05, bg, { ink: 1, pad: 0, width: .5 }); text(g, 'HOUSEHOLD ' + r.i(12, 988), 0, .1, .001, .055, bg, { ink: 1, pad: 0 }); text(g, r.i(2, 6) + ' PERSONS', 0, .015, .001, .036, bg, { ink: 1, pad: 0 }); text(g, 'OPEN ON ARRIVAL', 0, -.085, .001, .044, bg, { ink: 1, pad: 0 }); g.pop()
-  if (r.chance(.7)) at(.72, 0, .62, Math.PI / 2, () => LEFT.trike(c, g, r)); [g.solid, g.rng] = was
+  if (r.chance(.7)) at(.72, 0, .62, Math.PI / 2, () => LEFT.trike(c, g, r)); g.back()
   g.hit(-1.12, .7, -.42, .48, 1.4, .88); g.hit(-1.18, .85, .5, .36, 1.7, .72); g.hit(-.04, .55, -.68, 1.24, 1.1, .5); g.hit(-.1, .45, .7, 1.2, .9, .46); c.surf([-.1, .725, -.62]); c.surf([.62, .01, -.25]); c.use('look', [-.5, 1.05, 0], { what: 'household', label: 'Somebody\'s things' })
 }
 PROPS.containers = (c, home) => { // freight, up to three high

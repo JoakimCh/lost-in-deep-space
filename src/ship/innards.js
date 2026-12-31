@@ -1,7 +1,7 @@
 // What a missing wall panel shows, and the little plate beside a door that knows whether it will open (its light: game/doorlights.js).
 import { made } from './made.js'
 import { M, curve } from './geo.js'
-import { hashf } from './core.js'
+import { chanceOf } from '../lib/chance.js'
 const { PANEL, STEEL, RUBBER, LAMP, GLOW, CERAMIC, CARPET } = M, LIT = ex => ({ rust: 0, grow: 0, ex }), TAU = Math.PI * 2
 
 // What is in there suits the room: electronics only where something is run from. Chances for [modules, wiring, coolant, water, wool, bare]
@@ -41,7 +41,7 @@ function ribs_(g, r, x0, x1, y0, y1, T) {
 
 // Own dice (r). Everything lies between the back of the wall (T - .13) and its face
 export function innards(c, r, x0, x1, y0, y1, T, live, cond, free, top = y1, low = y0) {
-  const { g } = c, was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false; const own = r.f(), k = kindFor(c.type, r.chance(.72) ? hashf(c.seed, 366) : own), pw = r.f(), on = live || pw < { kept: .85, worn: .5, green: .4, foul: .25 }[cond], w = x1 - x0, h = y1 - y0
+  const { g } = c; g.own(r, c); const own = r.f(), k = kindFor(c.type, r.chance(.72) ? chanceOf('innards kind', c.seed) : own), pw = r.f(), on = live || pw < { kept: .85, worn: .5, green: .4, foul: .25 }[cond], w = x1 - x0, h = y1 - y0
   if (k > 2) (k === 3 ? water : k === 4 ? wool : ribs)(g, r, x0, x1, low, top, T, cond)
   else if (k === 0) { // blocks that slide into a rack, most of them still thinking
     const n = Math.max(2, Math.round(w / .17)), m = Math.max(2, Math.round(h / .22)), a = w / n, b = h / m; g.set(PANEL, [.16, .24, .2], { rust: .2, grow: .4 }).slab(x0 + .01, y0 + .01, T - .125, x1 - .01, y1 - .01, T - .115, 0)
@@ -56,7 +56,7 @@ export function innards(c, r, x0, x1, y0, y1, T, live, cond, free, top = y1, low
     free([x0 + .05, y0 + .1, T, x1 - .05, y1, T + .2], r => { for (let i = 0; i < 5; i++) { const x = X + .06 + r.r(0, .3) * (x1 - X), y = ya + r.r(-.12, .12), L = r.r(.2, .5) * Math.min(1.3, h), e = [x + r.r(-.14, .14), Math.max(.06, y - L), T + r.r(.05, .16)], f = [e[0] + r.r(-.015, .015), e[1] - .02, e[2] + r.r(0, .015)], R = r.r(.005, .008); W(C[r.i(0, 7)]).tube(curve([[x, y, T - .07], [x + .02, y + .03, T + .01], [(x + e[0]) / 2, (y + e[1]) / 2, T + .07], e], 8), R, 6); g.set(STEEL, [2.6, 1.3, .6], LIT(0)); for (let q = 0; q < 3; q++) g.cyl(e, [f[0] + (q - 1) * .004, f[1], f[2]], .0016, .001, 4, false) } })
   } else { // the cold side of something
     const n = w > .9 ? 3 : 2; for (let i = 0; i < n; i++) { const x = x0 + w * (i + .5) / n, R = .046, z = T - .068, m = y0 + h * r.r(.35, .65), q = r.f(); g.set(CERAMIC, [.86, .88, .88], { rust: .35, grow: .4, ex: 4 }).cyl([x, y0, z], [x, m - .13, z], R, R, 16, false).cyl([x, m + .13, z], [x, y1, z], R, R, 16, false); g.set(on ? GLOW : RUBBER, on ? [.2, .52, .5] : [.05, .07, .07], LIT(on ? 1 : 0)).cyl([x, m - .13, z], [x, m + .13, z], R * .8, R * .8, 16, false); g.set(STEEL, [1.3, 1.32, 1.35], { rust: .3, grow: .3 }); for (const y of [m - .14, m + .14, y0 + h * .12, y1 - h * .12]) g.cyl([x, y - .016, z], [x, y + .016, z], R * 1.28, R * 1.28, 16); for (let j = 0; j < 3; j++) g.cyl([x + Math.cos(j * TAU / 3 + .5) * R, m - .13, z + Math.sin(j * TAU / 3 + .5) * R], [x + Math.cos(j * TAU / 3 + .5) * R, m + .13, z + Math.sin(j * TAU / 3 + .5) * R], .004, .004, 5, false); g.set(CERAMIC, q < .5 ? [.9, .45, .08] : [.15, .4, .5], LIT(2)).cyl([x, y0 + h * .2, z], [x, y0 + h * .2 + .05, z], R * 1.03, R * 1.03, 16, false) }
-  } [g.rng, g.solid, c.r] = was
+  } g.back()
 }
 // On the frame of a door, z towards whoever is about to press it. Returns where its light belongs
 export function doorPlate(g, x, z, key) {

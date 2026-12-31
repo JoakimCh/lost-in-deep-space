@@ -2,11 +2,10 @@
 // Everything looks towards -z, where he comes from. Dice of their own (stream 299); solid parts are given by hand.
 import { made } from './made.js'
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { pipe, gauge } from './props.js'
 import { text } from './signs.js'
+import { Dice, diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, RUBBER } = M, TAU = Math.PI * 2, P4 = { rust: .5, grow: .16, ex: 4 }, OIL = { rust: .3, grow: .06 }, BARE = { rust: .1, grow: .03 }, IRON = [.62, .6, .57], BRIGHT = [1.25, 1.25, 1.22], YEL = [1, .68, .12], INK = [.09, .09, .085], WORN = [.5, .5, .48], C = Math.cos, N = Math.sin
-export const alone = (c, n, fn) => { const { g } = c, was = [g.solid, g.rng], r = new Rng(hash(c.seed, 299, n)); g.solid = false; g.rng = r; fn(r); [g.solid, g.rng] = was }
 const nut = (g, x, y, z, R, h) => g.cyl([x, y, z], [x, y + h, z], R, R, 6).cyl([x, y + h, z], [x, y + h + .02, z], R * .82, R * .8, 12)
 const stripes = (g, x0, x1, y0, y1, z) => { const w = .22, s = y1 - y0; for (let x = x0, i = 0; x < x1 - .01; x += w, i++) { const e = Math.min(x1, x + w), t = v => Math.min(x1, v + s * .8); g.set(CERAMIC, i & 1 ? INK : YEL, P4).quad([t(e), y1, z], [e, y0, z], [x, y0, z], [t(x), y1, z].map((v, k) => v), [0, 0, -1]) } }
 function wheel(g, x, y, z, n, w, paint, a0) { // n teeth of the same size on every wheel, so they fit each other
@@ -18,7 +17,7 @@ function wheel(g, x, y, z, n, w, paint, a0) { // n teeth of the same size on eve
 }
 export function gears(...a) { return made('iron', gears_, a) }
 function gears_(c, x, z) { // three wheels in line, still in mesh, and the motor that drove them
-  const { g } = c; alone(c, 1, r => { const w = .2, paint = r.pick([[.34, .5, .42], [.42, .5, .54], [.66, .3, .16]]), big = [x, 3.05], hop = (o, n, a) => [o[0] + C(a) * (30 + n) * .09, o[1] + N(a) * (30 + n) * .09], mesh = (n, a) => { const t = Math.PI / 2 - a, k = (t / (TAU / 30)) % 1; return t + Math.PI + (.5 + k) * TAU / n } // a gap where the other has a tooth
+  const { g } = c; c.g.loose(diceFor('forge', c.seed, 1), (_, r) => { const w = .2, paint = r.pick([[.34, .5, .42], [.42, .5, .54], [.66, .3, .16]]), big = [x, 3.05], hop = (o, n, a) => [o[0] + C(a) * (30 + n) * .09, o[1] + N(a) * (30 + n) * .09], mesh = (n, a) => { const t = Math.PI / 2 - a, k = (t / (TAU / 30)) % 1; return t + Math.PI + (.5 + k) * TAU / n } // a gap where the other has a tooth
     const A = .36, B = Math.PI - .7, e = hop(big, 16, A), f = hop(big, 17, B); wheel(g, ...big, z, 30, w, paint, 0); wheel(g, ...e, z, 16, w * 1.15, paint, mesh(16, A)); wheel(g, ...f, z, 17, w * 1.15, paint, mesh(17, B))
     g.set(CERAMIC, paint.map(v => v * .7), P4).slab(x - 5, 0, z + .42, x + 7.2, .34, z + 1.25, .03).slab(x - 5.1, 0, z - .5, x + 7.3, .09, z + 1.4, .02)
     for (const [a, b, q] of [[...big, .27], [...e, .15], [...f, .16]]) { const s = .5 + b * .1; for (const zz of [z + .5, z + 1.02]) { g.set(CERAMIC, paint.map(v => v * .7), P4).quad([a + s, .3, zz], [a - s, .3, zz], [a - .24, b, zz], [a + .24, b, zz], [0, 0, -1]).quad([a - s, .3, zz + .1], [a + s, .3, zz + .1], [a + .24, b, zz + .1], [a - .24, b, zz + .1], [0, 0, 1]); for (const k of [-1, 1]) { const u = [[a + k * s, .3, zz + .1], [a + k * s, .3, zz], [a + k * .24, b, zz], [a + k * .24, b, zz + .1]]; g.quad(...(k > 0 ? u : u.reverse()), null) } } for (let y = 1.1; y < b - .4; y += 1.05) g.slab(a - s + (s - .24) * y / b + .02, y, z + .55, a + s - (s - .24) * y / b - .02, y + .09, z + 1.08, .01)
@@ -31,7 +30,7 @@ function gears_(c, x, z) { // three wheels in line, still in mesh, and the motor
 }
 export function press(...a) { return made('iron', press_, a) }
 function press_(c, x, z, y, t) { // y: how far down the ram has come
-  const { g } = c, dark = t.map(v => v * .72); alone(c, 2, r => { const Y0 = 1.05, T = 8.5
+  const { g } = c, dark = t.map(v => v * .72); c.g.loose(diceFor('forge', c.seed, 2), (_, r) => { const Y0 = 1.05, T = 8.5
     g.set(CERAMIC, dark, P4).slab(x - 3.15, 0, z - 2.35, x + 3.15, .3, z + 2.35, .04); g.set(CERAMIC, t, P4).slab(x - 2.95, .3, z - 2.15, x + 2.95, Y0, z + 2.15, .06); for (let i = 0; i < 9; i++) { const u = x - 2.6 + i * .65; g.slab(u - .05, .3, z - 2.28, u + .05, .8, z - 2.1, .012) } stripes(g, x - 2.93, x + 2.93, .84, 1, z - 2.156)
     for (const a of [-2.4, 2.4]) for (const b of [-1.6, 1.6]) { g.set(STEEL, BRIGHT, BARE).cyl([x + a, Y0, z + b], [x + a, T + 2.5, z + b], .27, .27, 26); g.set(CERAMIC, dark, P4).lathe(x + a, Y0, z + b, [[.46, 0], [.46, .1], [.36, .2], [.31, .22], [.3, .3], [.27, .3]], 22); g.set(STEEL, IRON, OIL); nut(g, x + a, T + 2.12, z + b, .46, .34); nut(g, x + a, T - .32, z + b, .46, .3); for (let i = 0; i < 4; i++) g.cyl([x + a, T + 2.48 + i * .035, z + b], [x + a, T + 2.5 + i * .035, z + b], .285, .285, 20) }
     g.set(CERAMIC, t, P4).slab(x - 3, T, z - 2.15, x + 3, T + 2.1, z + 2.15, .16).slab(x - 3.1, T + 1.85, z - 2.25, x + 3.1, T + 2.1, z + 2.25, .04).slab(x - 3.1, T, z - 2.25, x + 3.1, T + .22, z + 2.25, .04); for (const s of [-1, 1]) for (const u of [-2.9, -1.75, 1.75, 2.9]) g.slab(x + u - .06, T + .2, z + s * 2.2 - .07, x + u + .06, T + 1.87, z + s * 2.2 + .07, .01)
@@ -51,7 +50,7 @@ function press_(c, x, z, y, t) { // y: how far down the ram has come
 }
 export function borer(...a) { return made('iron', borer_, a) }
 function borer_(c, x, z) { // it lies along x, its face to +x, its tail to -x
-  const { g } = c, R = 2.12, y = 3.25; alone(c, 3, r => { const col = r.pick([[.86, .5, .12], [.82, .56, .16], [.7, .26, .1]]), sh = { ...P4, rust: .55 }; g.push().move(x, y, z)
+  const { g } = c, R = 2.12, y = 3.25; c.g.loose(diceFor('forge', c.seed, 3), (_, r) => { const col = r.pick([[.86, .5, .12], [.82, .56, .16], [.7, .26, .1]]), sh = { ...P4, rust: .55 }; g.push().move(x, y, z)
     g.push().rotZ(-Math.PI / 2); g.set(CERAMIC, col, sh).lathe(0, 0, 0, [[R - .1, -4.4], [R, -4.34], [R, 2.45], [R - .06, 2.5]], 48); g.set(CERAMIC, col.map(v => v * .72), sh); for (const u of [-4.34, -2.35, -.35, 1.6]) g.lathe(0, u, 0, [[R, -.1], [R + .09, -.09], [R + .09, .09], [R, .1]], 48)
     g.set(CERAMIC, WORN, { ...P4, rust: .6 }).lathe(0, 2.5, 0, [[R - .3, 0], [R + .18, 0], [R + .2, .06], [R + .2, .4], [R + .12, .5], [R * .72, .72], [R * .4, .82], [R * .3, 1.02], [0, 1.08]], 44) // the face
     for (let k = 0; k < 6; k++) { g.push().rotY(k / 6 * TAU); g.set(CERAMIC, INK, P4).quad([.75, .815, .16], [1.95, .56, .3], [1.95, .56, -.3], [.75, .815, -.16].map(v => v), null); g.pop() } g.pop()

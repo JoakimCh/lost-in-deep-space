@@ -1,7 +1,7 @@
 // Every clock that was ever taken off a wall. Each is drawn round its own middle (x, y) with its back at z = 0.
 import { M } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, TIMBER } = M, TAU = Math.PI * 2, N = { rust: .1, grow: .05 }, W = { rust: 0, grow: .05 }, C = { rust: .05, grow: .05, ex: 4 }, BRASS = [2.1, 1.45, .6], INK = [.04, .035, .03], WOOD = [[.62, .36, .19], [.36, .19, .1], [.85, .56, .3], [.24, .14, .09]], FACE = [[1.3, 1.24, 1.08], [1.2, 1.2, 1.15], [1.15, 1.02, .76]], PAINT = [[.5, .1, .06], [.13, .32, .3], [.62, .5, .16], [.7, .68, .6], [.16, .24, .36]]
 const bar = (g, x, y, z, a, r0, r1, w0, w1) => { const s = Math.sin(a), c = Math.cos(a), P = (r, w) => [x + s * r + c * w, y + c * r - s * w, z]; g.quad(P(r0, -w0), P(r0, w0), P(r1, w1), P(r1, -w1), [0, 0, 1]) } // a stroke from the middle outwards, clockwise from twelve
 export function dial(g, r, x, y, z, R, h, m, { face = r.pick(FACE), ink = INK } = {}) {
@@ -34,14 +34,14 @@ export const CLOCKS = {
     const t = r.pick(PAINT); g.set(TIMBER, r.pick(WOOD), W).slab(x - .12, y - .11, 0, x + .12, y - .092, .13, .004); for (const s of [-1, 1]) g.slab(x + s * .085 - .006, y - .16, 0, x + s * .085 + .006, y - .11, .08, .003); g.set(CERAMIC, t, C); bezel(g, x, y - .005, .03, .064, .011, .065, 24); g.cyl([x, y - .005, .028], [x, y - .005, .032], .074, .074, 20); dial(g, r, x, y - .005, .08, .066, h, m); g.set(STEEL, BRASS, N); for (const s of [-1, 1]) { g.push().move(x + s * .042, y + .062, .06).rotZ(-s * .5).lathe(0, 0, 0, [[.03, 0], [.027, .013], [.014, .023], [0, .026]], 14).pop(); g.cyl([x + s * .04, y - .055, .06], [x + s * .058, y - .092, .06], .005, .005, 6) } }]
 }
 export function wallOf(c, L, H, h, m, wrong, i) { // as many as the wall takes, side by side and never over each other
-  const { g } = c, r = new Rng(hash(c.seed, 289, i)), was = [g.solid, g.rng], used = [], chance = Object.fromEntries(Object.entries(CLOCKS).map(([k, v]) => [k, v[3]])); g.solid = false; g.rng = r; let odd = null
+  const { g } = c, r = diceFor('clock wall', c.seed, i), used = [], chance = Object.fromEntries(Object.entries(CLOCKS).map(([k, v]) => [k, v[3]])); g.own(r); let odd = null
   for (let t = 0; t < 90 && used.length < 13; t++) { const k = r.weighted(chance), [w, up, dn, , draw] = CLOCKS[k], x = r.r(-L + w, L - w), y = r.r(.98 + dn, H - .35 - up); if (y - dn < .95 || used.some(q => x - w < q[1] + .035 && x + w > q[0] - .035 && y - dn < q[3] + .035 && y + up > q[2] - .035)) continue; used.push([x - w, x + w, y - dn, y + up]); if (k === 'alarm' || k === 'cuckoo' || k === 'sun') chance[k] *= .3
     const bad = wrong && !odd && y > 1.25 && y < 1.75 && (k === 'office' || k === 'kitchen' || k === 'ship'); if (bad) odd = [x, y]; g.hit(x, y + (up - dn) / 2, .04, w * 2, up + dn, .08); draw(c, r, x, y, bad ? (h + 5) % 12 : h, bad ? (m + 21) % 60 : m) }
-  ;[g.solid, g.rng] = was; return odd
+  ;g.back(); return odd
 }
 export function tall(c, h, m) { // taller than he is, standing on the floor, its back to z = 0
-  const { g } = c, r = new Rng(hash(c.seed, 290)), was = [g.solid, g.rng], t = r.pick(WOOD), o = t.map(v => v * .8), z = .3; g.solid = false; g.rng = r; g.set(TIMBER, o, W).slab(-.27, 0, 0, .27, .1, z + .03, .012); g.set(TIMBER, t, W).slab(-.24, .1, 0, .24, .52, z, .008); g.set(TIMBER, o, W).slab(-.17, .16, z, .17, .46, z + .012, .008).slab(-.26, .52, 0, .26, .56, z + .02, .012)
+  const { g } = c, r = diceFor('clock case', c.seed), t = r.pick(WOOD), o = t.map(v => v * .8), z = .3; g.own(r); g.set(TIMBER, o, W).slab(-.27, 0, 0, .27, .1, z + .03, .012); g.set(TIMBER, t, W).slab(-.24, .1, 0, .24, .52, z, .008); g.set(TIMBER, o, W).slab(-.17, .16, z, .17, .46, z + .012, .008).slab(-.26, .52, 0, .26, .56, z + .02, .012)
   g.set(TIMBER, t, W).slab(-.19, .56, 0, .19, 1.52, .03, .004); for (const s of [-1, 1]) g.slab(s * .175 - .02, .56, .03, s * .175 + .02, 1.52, z - .03, .006); g.set(CERAMIC, INK, C).quad([-.155, .57, .032], [.155, .57, .032], [.155, 1.52, .032], [-.155, 1.52, .032], [0, 0, 1]); g.set(TIMBER, o, W).slab(-.27, 1.52, 0, .27, 1.565, z + .02, .012); g.set(TIMBER, t, W).slab(-.24, 1.565, 0, .24, 2.04, z - .01, .006).slab(-.27, 2.04, 0, .27, 2.075, z + .02, .012)
   for (const s of [-1, 1]) { g.set(TIMBER, o, W).lathe(s * .215, 1.57, z + .005, [[.022, 0], [.022, .03], [.013, .05], [.017, .23], [.013, .41], [.022, .43], [.022, .465]], 12); g.push().move(s * .015, 2.075, 0); const n = 14; g.sheet(n, 1, (u, v) => { const q = s > 0 ? u : 1 - u, X = s * .25 * q, Y = .05 + .13 * Math.sin(q * 2.2) ** 2 * (1 - q * .55); return [X, Y * (1 - v), z - .02] }); g.pop() } g.set(STEEL, BRASS, N).lathe(0, 2.1, z - .02, [[.018, 0], [.03, .03], [.012, .06], [.02, .09], [0, .15]], 12)
-  bezel(g, 0, 1.8, z - .01, .172, .018, .022); dial(g, r, 0, 1.8, z + .004, .174, h, m); g.set(STEEL, BRASS, N); for (const x of [-.075, .075]) { const y = r.r(.75, 1.05); g.cyl([x, y + .2, .13], [x, 1.5, .13], .003, .003, 5, false).cyl([x, y, .13], [x, y + .2, .13], .027, .027, 14) } pendulum(c, 0, 1.45, .085, .62, .07); [g.solid, g.rng] = was; g.hit(0, 1, z / 2, .54, 2.1, z)
+  bezel(g, 0, 1.8, z - .01, .172, .018, .022); dial(g, r, 0, 1.8, z + .004, .174, h, m); g.set(STEEL, BRASS, N); for (const x of [-.075, .075]) { const y = r.r(.75, 1.05); g.cyl([x, y + .2, .13], [x, 1.5, .13], .003, .003, 5, false).cyl([x, y, .13], [x, y + .2, .13], .027, .027, 14) } pendulum(c, 0, 1.45, .085, .62, .07); g.back(); g.hit(0, 1, z / 2, .54, 2.1, z)
 }

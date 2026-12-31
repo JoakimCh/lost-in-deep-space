@@ -3,8 +3,8 @@
 import { Vec3 } from '../lib/maths.js'
 import { Mesh, Ray } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
-import { Rng, hash } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
+import { Dice, diceFor, numberOf } from '../lib/chance.js'
 const ring = (x, y, r, n = 14, a0 = 0, a1 = 6.4) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r * (1 + .05 * Math.sin(a * 2 + 1)), y + Math.sin(a) * r] })
 const turn = (L, a) => L.map(P => P.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)])), ARROW = [[[-.15, 0], [-.03, .008], [.15, -.004]], [[.06, .085], [.155, 0], [.065, -.08]]]
 export const SIGNS = { // strokes, about thirty centimetres across. Name as the bag shows it
@@ -19,7 +19,7 @@ const ANSWER = { // what is there afterwards, drawn by somebody whose arm reache
 }
 const SAID = { same: ['Under your mark there is another, the same, a hand’s width lower. You drew one.', 'It has been copied again. The line is steadier than yours.'], flower: ['A small flower, next to your mark. You did not draw a flower.'], tick: ['Somebody has ticked it. As if you had handed it in.'], smile: ['A face. It looks pleased with you.'], cat: ['A cat, drawn by someone who has looked at cats.'] }
 function draw(strokes, seed, k = 1) { // chalk skips: every stroke is a few thin ribbons with gaps in them
-  const r = new Rng(seed), g = new Geo(r); g.solid = false; g.dirt = 0
+  const r = new Dice(seed), g = new Geo(r); g.solid = false; g.dirt = 0
   for (const P of strokes) for (let q = 0; q < 4; q++) { const o = (q - 1.5) * .0036 * k; for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, n = Math.max(1, Math.round(l * k / .011)); for (let j = 0; j < n; j++) { if (r.chance(q === 0 || q === 3 ? .34 : .1)) continue; const t0 = j / n, t1 = Math.min(1, (j + 1.06) / n), w = .0021 * r.r(.7, 1.3) * k, c = r.r(.72, 1.1), W = o + Math.sin(j * .7 + q) * .0006, at = (t, e) => [(a[0] + dx * t) * k + nx * (W + e), (a[1] + dy * t) * k + ny * (W + e), 0]
     g.set(M.CERAMIC, [c, c, c * .96], { rust: 0, grow: 0, ex: 2 }); g.quad(at(t0, -w), at(t1, -w), at(t1, w), at(t0, w), [0, 0, 1]) } } }
   return toGeometry(g.finish())
@@ -31,10 +31,10 @@ export class Chalk {
     const n = m.n, X = [n[2], 0, -n[0]], o = new Mesh(draw(strokes, seed, k), this.g.R.mat), w = [m.w[0] + X[0] * dx + n[0] * .004, m.w[1] + dy, m.w[2] + X[2] * dx + n[2] * .004]; o.rotation.y = Math.atan2(n[0], n[2]); this.g.R.scene.add(o); return { o, w }
   }
   show(d, m) {
-    const p = [this.mesh(d, m, SIGNS[m.s][2], hash(Math.round(m.h * 1e3), 1), 1, 0, 0)]; if (m.a) { const same = m.a === 'same'; p.push(this.mesh(d, m, same ? SIGNS[m.s][2] : ANSWER[m.a], hash(Math.round(m.h * 1e3), 2), same ? .55 : .9, same ? .03 : .2, same ? -.24 : -.16)) } this.list.push({ m, d, p }); this.place()
+    const p = [this.mesh(d, m, SIGNS[m.s][2], numberOf('chalk', Math.round(m.h * 1e3)), 1, 0, 0)]; if (m.a) { const same = m.a === 'same'; p.push(this.mesh(d, m, same ? SIGNS[m.s][2] : ANSWER[m.a], numberOf('chalk answer', Math.round(m.h * 1e3)), same ? .55 : .9, same ? .03 : .2, same ? -.24 : -.16)) } this.list.push({ m, d, p }); this.place()
   }
   load(d) {
-    for (const m of this.g.save.chalk) if (m.r === d.id) { const s = this.g.save; if (m.a === undefined && s.hours - m.h > 12) { const r = new Rng(hash(Math.round(m.h * 1e3), 3)); m.a = r.chance(.25) ? r.pick(['same', 'same', 'flower', 'tick', 'smile', 'cat']) : null } this.show(d, m) }
+    for (const m of this.g.save.chalk) if (m.r === d.id) { const s = this.g.save; if (m.a === undefined && s.hours - m.h > 12) { const r = diceFor('chalk reply', Math.round(m.h * 1e3)); m.a = r.chance(.25) ? r.pick(['same', 'same', 'flower', 'tick', 'smile', 'cat']) : null } this.show(d, m) }
   }
   drop(e) { for (const q of e.p) { this.g.R.scene.remove(q.o); q.o.geometry.dispose() } }
   unload(d) { this.list = this.list.filter(e => e.d !== d || this.drop(e)) }

@@ -3,9 +3,10 @@
 // all dice come from the seed. Rooms keep their place and their number, only what they are and how one gets in changes.
 import { drowned } from '../plan/basin.js'
 import { LEVELS } from '../plan/infest.js'
-import { Rng, hash, OPT } from './core.js'
+import { OPT } from './core.js'
 import { serviceSide } from './crawlway.js'
 import { DEPTH, ROOMY } from './odd.js'
+import { diceFor } from '../lib/chance.js'
 const PLAIN = ['storage', 'office', 'lab', 'medbay', 'workshop', 'control', 'server', 'library', 'galley', 'utility', 'quarters'] // rooms the ship has many of
 const NONEST = ['corridor', 'ladder', 'stairs', 'station', 'tram', 'observation', 'lift', 'duct', 'fanroom', 'reactor', 'cryo', 'armory', 'freezer', 'botbay'], STEP = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 // One person's five pages: cabin, work, meals, company, and a corner to be alone in. See game/lives.js.
@@ -22,7 +23,7 @@ export function later(P, sections, starts, roomIn, link) {
     left--; q.nest = 1; S.nest = q.i; const hive = [S.sx, S.sy, S.sz].join(); let ring = [q]; q.infest = 0
     for (const level of LEVELS) { const next = []; for (const a of ring) { if (a.infest > level) continue; a.infest = level; a.hive = hive; if (level > .6 && !a.start) a.cond = 'foul'; for (const d of a._doors) { const n = other(d, a); if (n && !n.start && !n.kept && !drowned(P, P.rooms[n.plan]) && n.type !== 'tram' && !((n.infest || 0) >= level)) next.push(n) } } ring = next } }
   for (const S of all) {
-    const r = new Rng(hash(S.sx, S.sy, S.sz, 83)), leaves = r.shuffle(S.rooms.filter(q => leaf(q) && PLAIN.includes(q.type) && q.w * q.d > 1 && q.w * q.d < 13)), used = new Set(), calm = S.nest === undefined && !near(S)
+    const r = diceFor('later', S.sx, S.sy, S.sz), leaves = r.shuffle(S.rooms.filter(q => leaf(q) && PLAIN.includes(q.type) && q.w * q.d > 1 && q.w * q.d < 13)), used = new Set(), calm = S.nest === undefined && !near(S)
     // A plant room with a hatch behind the pipes, and each hatch leads on to something stranger. Or an odd room behind an ordinary door
     const become = (q, n) => { const T = DEPTH[n].filter(t => !used.has(t) && (!ROOMY.includes(t) || q.w > 1 && q.d > 1)); q.type = r.pick(T.length ? T : ['quiet']); used.add(q.type); q.odd = n + 1; delete q.sort; delete q.name; delete q.port; delete q.ports; delete q.out }
     const beside = q => { const out = []; for (let z = q.cz; z < q.cz + q.d; z++) for (let x = q.cx; x < q.cx + q.w; x++) for (const [a, b] of STEP) { const p = roomIn(x + a, q.cy, z + b); if (p && p !== q && leaves.includes(p) && leaf(p)) out.push([x, z, x + a, z + b, p]) } return out }

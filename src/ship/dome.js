@@ -3,12 +3,12 @@
 import { M, curve } from './geo.js'
 import { recliner } from './seats.js'
 import { starchart } from './starchart.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { PANEL, STEEL, CERAMIC, GLOW, PAPER } = M, NEAT = { rust: .1, grow: .15 }, O = { rust: .35, grow: .22 }, WHITE = [.93, .92, .88], SHIP = { rust: .3, grow: .3, ex: 4 }
 const RIM = 2.55
 export const DOME = {
   planetarium(k) {
-    const { c, g, W, D, H, T, room } = k, r = new Rng(hash(room.seed, 230)), X = W / 2, Z = D / 2, R = Math.min(X, Z, 7.9) - T - .7, V = H - .62 - RIM, on = c.lampState(.85), ring = (rad, y, w, n = 72) => g.tube(Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * 6.2832) * rad, y, Math.sin(i / n * 6.2832) * rad]), w, 8)
+    const { c, g, W, D, H, T, room } = k, r = diceFor('dome', room.seed), X = W / 2, Z = D / 2, R = Math.min(X, Z, 7.9) - T - .7, V = H - .62 - RIM, on = c.lampState(.85), ring = (rad, y, w, n = 72) => g.tube(Array.from({ length: n + 1 }, (_, i) => [Math.cos(i / n * 6.2832) * rad, y, Math.sin(i / n * 6.2832) * rad]), w, 8)
     g.push().move(X, 0, Z); g.solid = false
     const at = (u, v, a) => { const t = u * 6.2832, q = v * Math.PI / 2, x = Math.cos(q) * Math.cos(t), y = Math.sin(q), z = Math.cos(q) * Math.sin(t); return [x * (R + a), RIM + y * (V + a), z * (R + a)] }
     g.set(CERAMIC, [.9, .9, .88], { rust: 0, grow: 0, ex: 7 }).sheet(64, 18, (u, v) => at(u, v * .999, 0), 1); g.set(PANEL, [1.2, 1.18, 1.1], O).sheet(48, 12, (u, v) => at(1 - u, v * .999, .1), 8) // the sky, and the outside of it

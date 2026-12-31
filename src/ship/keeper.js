@@ -2,7 +2,7 @@
 import { M, V, curve } from './geo.js'
 import { spin } from './shared.js'
 import { text } from './signs.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, TIMBER, CERAMIC, FABRIC, GLOW } = M, TAU = Math.PI * 2, WOOD = [1.2, .9, .58], N = { rust: 0, grow: .08 }, S = { rust: .2, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .12, grow: .14, ex: 4 }, CREAM = [.74, .71, .6], INK = { ink: 1, pad: 0, grow: .07 }
 export const FISH = ['CARP', 'TETRA', 'BLEAK', 'LOACH', 'MINNOW']
 function limb(g, pts, r0, r1) { // a branch along pts, thinner towards the end; it may not run straight up
@@ -24,13 +24,13 @@ function fish(g, x, y, z, L, k, back, belly, i) { // painted from the side, head
   const disc = (a, b, R, t, w) => { g.set(CERAMIC, t, C2).sheet(12, 1, (u, v) => { const e = -u * TAU; return [a + Math.cos(e) * R * (v * .99 + .01), b + Math.sin(e) * R * (v * .99 + .01), w] }) }; disc(X(.12), y + h(.12) * .25, L * .026 + .002, [.85, .75, .4], z + .0014); disc(X(.12), y + h(.12) * .25, L * .014 + .001, [.02, .02, .02], z + .002)
 }
 export function fishchart(c) { // who lives here, painted by somebody who had looked at them for a long time
-  const { g } = c, r = new Rng(hash(c.seed, 307)); g.solid = false; g.set(TIMBER, WOOD.map(v => v * .7), N).slab(-.82, 1.08, .008, .82, 2.02, .03, .005); for (let i = 0; i < 9; i++) text(g, ' ', 0, 1.16 + i * .0975, .031, .0975, CREAM, { width: 1.56, pad: 0, grow: .07 })
+  const { g } = c, r = diceFor('fish chart', c.seed); g.solid = false; g.set(TIMBER, WOOD.map(v => v * .7), N).slab(-.82, 1.08, .008, .82, 2.02, .03, .005); for (let i = 0; i < 9; i++) text(g, ' ', 0, 1.16 + i * .0975, .031, .0975, CREAM, { width: 1.56, pad: 0, grow: .07 })
   text(g, 'WHO LIVES HERE', 0, 1.925, .0318, .05, CREAM, INK); const P = [[-.42, 1.7, .5, .42, [.62, .3, .08], [.95, .75, .4]], [.36, 1.74, .22, .36, [.35, .12, .1], [.9, .6, .5]], [.42, 1.48, .34, .26, [.2, .34, .4], [.85, .88, .86]], [-.38, 1.3, .44, .16, [.4, .28, .14], [.8, .66, .4]], [.42, 1.24, .19, .24, [.28, .32, .16], [.85, .8, .55]]]
   P.forEach(([x, y, L, k, a, b], i) => { fish(g, x, y, .0325, L, k, a, b, i); text(g, FISH[i], x, y - L * k * .5 - .055, .0318, .026, CREAM, INK) }); if (r.chance(.6)) fish(g, .0, 1.5, .0325, .1, .4, r.pick([[.75, .1, .06], [.1, .3, .6]]), [.95, .9, .5], 0) // a sixth, added by a child
   g.solid = true; g.hit(0, 1.55, .02, 1.64, .94, .04); c.use('look', [0, 1.5, .1], { what: 'fishchart', label: 'Painted fish' })
 }
 export function feeding(c) { // food, two nets, a bucket, and the count
-  const { g } = c, r = new Rng(hash(c.seed, 308)), dice = g.rng; g.rng = r; g.solid = false
+  const { g } = c, r = diceFor('fish food', c.seed), dice = g.rng; g.rng = r; g.solid = false
   g.set(TIMBER, WOOD, N).slab(-.75, 1.4, .01, .15, 1.424, .22, .004); g.set(STEEL, [.4, .4, .4], S); for (const x of [-.62, .02]) g.slab(x - .012, 1.22, .008, x + .012, 1.4, .014, 0).tube([[x, 1.24, .014], [x, 1.392, .18]], .006, 6)
   const T = r.shuffle([[.7, .5, .16], [.2, .42, .5], [.6, .2, .14]]); ['FLAKE', 'WORMS', 'SALT'].forEach((n, i) => { if (!r.chance(.9)) return; const h = r.r(.15, .22), w = .078; g.push().move(-.6 + i * .24 + r.r(-.02, .02), 1.4245, .115); g.set(CERAMIC, T[i], L4); spin(g, 26, [[w, 0], [w, h]]); g.set(STEEL, [1.3, 1.28, 1.2], S); spin(g, 26, [[w + .003, h - .014], [w + .003, h + .008]]); spin(g, 26, [[w + .003, h + .008], [.001, h + .012]]); text(g, n, 0, h * .5, w + .001, .022, CREAM, { ink: 1, pad: .3 }); g.pop() })
   // two nets, hung up by the handle to drip

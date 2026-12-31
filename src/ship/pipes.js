@@ -2,9 +2,10 @@
 // Every system has its own lane and height, the same on every deck, so lines cross without touching and meet from room to room. Thickness follows how many
 // rooms hang on it. The idea and the lanes are from the voxel engine (js/lines.js); the sheet metal, the rust and the marking bands are ours.
 import { M } from './geo.js'
-import { CELL, Rng, hash } from './core.js'
+import { CELL } from './core.js'
 import { pipe, valve, cable } from './props.js'
 import { linesAt, roomIn } from './sections.js'
+import { diceFor } from '../lib/chance.js'
 const { PANEL, STEEL, RUBBER, CERAMIC } = M, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], O = { rust: .5, grow: .36 }
 // lane: metres from the edge of the cell. y: the middle of the pipe under a ceiling of LOW metres with beams 14 cm deep; under a higher one everything hangs that much higher (heightIn)
 const LOW = 2.95, LANE = { water: .96, drain: 1.1, coolant: 1.26, fire: 1.38, power: 1.52, network: 1.665 }, Y0 = { water: 2.75, drain: 2.75, fire: 2.7, coolant: 2.655, power: 2.585, network: 2.585 }, AIR0 = { edge: 2.96, top: 2.565, h: .15 }
@@ -33,7 +34,7 @@ export function outlet({ c, g, T, size, sides, r }, k, v, y) {
 export function plumb({ c, g, room, W, D, H, T, corr, cond, sides, foot }) { // foot: metres from the edge of the cell to a pipe that goes down at the wall
   if (!planned(room)) return
   const lift = H - LOW, Y = Object.fromEntries(Object.entries(Y0).map(([k, y]) => [k, y + lift])), AIR = { ...AIR0, top: AIR0.top + lift }
-  const r = new Rng(hash(room.seed, 411)), was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false
+  const r = diceFor('duct', room.seed); g.own(r, c)
   const rusty = { kept: 0, worn: .5, green: .5, foul: .95 }[cond] ?? .5, old = { green: [1.04, 1.07, 1.09], foul: [.93, .95, .97] }[cond] || ZINC, size = [W, D]
   const open = (k, u) => { const s = ['x0', 'x1', 'z0', 'z1'][k], v = s === 'z0' || s === 'x1' ? u : (k < 2 ? D : W) - u; return sides[s].some(h => h.kind === 'open' && Math.abs(h.u - v) < h.w / 2) } // is there a passage and no wall here
   const lower = k => (u => { const [dx, dz] = [[-1, 0], [1, 0], [0, -1], [0, 1]][k], q = roomIn(room.cx + (k === 1 ? room.w : k ? u : 0) + (k ? 0 : dx), room.cy, room.cz + (k === 3 ? room.d : k === 2 ? 0 : u) + (k === 2 ? dz : 0)); return room.main && q?.type === 'corridor' && !q.main ? H - 3.15 : 0 }) // a side corridor has a lower ceiling: what goes in there steps down first
@@ -90,7 +91,7 @@ export function plumb({ c, g, room, W, D, H, T, corr, cond, sides, foot }) { // 
         const X = room.along !== 'z', p = y => X ? [x, y, foot] : [foot, y, z]; if (sys !== 'power') { pipe(c, [[x, y, z], p(y), p(0)], R, COAT[sys], PANEL); g.solid = true; g.hit(...p(1.2), .1, 2.4, .1); g.solid = false } }
     }
   }
-  [g.rng, g.solid, c.r] = was
+  g.back()
 }
 // What runs up and down a shaft: [[colour, radius]]
 export function risers(room) { const L = linesAt(room.cx, room.cz, room.cy), out = []; for (const k of ['water', 'drain', 'coolant', 'fire', 'power', 'network']) if (L?.[k] && (L[k].up || L[k].down)) out.push([COAT[k] || [.8, .78, .7], k === 'power' ? .035 : k === 'network' ? .018 : radius(Math.max(L[k].up, L[k].down), k), BAND[k]]); return out }
@@ -105,7 +106,7 @@ function head(g, x, y, z, rose = false) {
 // The way from where a line enters the room to everything in it that asked for one: along the ceiling to that wall, along the wall, and down beside the thing.
 // taps: { need, wall (0 to 3), at: metres along the wall, lo, hi: how far the thing reaches, deep: false if it only wants to be met at the ceiling }. Runs after the room is furnished
 export function branches({ c, g, room, W, D, H, T, sides, lamps, fitted, kept = [] }, taps) { // kept: pieces of wall that must stay clear: { wall, lo, hi }
-  if (!planned(room)) return; const r = new Rng(hash(room.seed, 412)), was = [g.rng, g.solid, c.r], lift = H - LOW; g.rng = c.r = r; g.solid = false
+  if (!planned(room)) return; const r = diceFor('pipes', room.seed), lift = H - LOW; g.own(r, c)
   const ends = sys => { const out = []; for (let i = 0; i < room.w; i++) for (let j = 0; j < room.d; j++) { const q = linesAt(room.cx + i, room.cz + j, room.cy)?.[sys]; if (q) out.push([i * CELL + LANE[sys], j * CELL + LANE[sys], q.side.filter(Boolean).length, Math.max(...q.side)]) } return out.sort((a, b) => a[2] - b[2])[0] }
   const lit = (x, z) => lamps.some(l => l[1] > H - .8 && Math.abs(l[0] - x) < .75 && Math.abs(l[2] - z) < .75), size = [W, D]
   const clear = (wall, v) => { const s = ['x0', 'x1', 'z0', 'z1'][wall], len = wall < 2 ? D : W; return v > T + .04 && v < len - T - .04 && !sides[s].some(h => Math.abs((s === 'z0' || s === 'x1' ? h.u : len - h.u) - v) < h.w / 2 + .12) && !taps.some(t => t.wall === wall && v > t.lo - .03 && v < t.hi + .03) && !kept.some(t => t.wall === wall && v > t.lo - .06 && v < t.hi + .06) }
@@ -143,15 +144,15 @@ export function branches({ c, g, room, W, D, H, T, sides, lamps, fitted, kept = 
     }
   }
   if (room.sprinkler) { // the room decides how: over every four metres of floor, staggered in two rows, or one row down the middle of a narrow one. Under a ceiling that somebody lined the pipe is hidden above it
-    const from = ends('fire'), y = H - .055, long = W >= D, L = long ? W : D, B = long ? D : W, q = new Rng(hash(room.seed, 418)), rows = B < 5 || B < 9 && q.chance(.55) ? [B / 2] : Array(Math.round(B / 4)).fill(B / Math.round(B / 4)).map((d, i) => (i + .5) * d), step = rows.length > 1 ? 4 : q.pick([3, 3.6, 4]), shift = rows.length > 1 && q.chance(.4), at = []
+    const from = ends('fire'), y = H - .055, long = W >= D, L = long ? W : D, B = long ? D : W, q = diceFor('sprinklers', room.seed), rows = B < 5 || B < 9 && q.chance(.55) ? [B / 2] : Array(Math.round(B / 4)).fill(B / Math.round(B / 4)).map((d, i) => (i + .5) * d), step = rows.length > 1 ? 4 : q.pick([3, 3.6, 4]), shift = rows.length > 1 && q.chance(.4), at = []
     rows.forEach((v, k) => { const n = Math.max(1, Math.round((L - (shift && k & 1 ? step : 0)) / step)); for (let i = 0; i < n; i++) { let u = (i + .5) * L / n, w = v; for (const [a, b] of [[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]]) if (!(long ? lit(u + a, w + b) : lit(w + b, u + a))) { u += a; w += b; break } at.push([u, w]) } })
     if (from) { const [x0, z0] = from, P = (...p) => pipe(c, p, .016, COAT.fire, PANEL), Q = (u, v) => long ? [u, y, v] : [v, y, u], u0 = long ? x0 : z0, v0 = long ? z0 : x0; P([x0, Y0.fire + lift, z0], [x0, fitted ? H + .02 : y, z0])
       if (!fitted) { const a = Math.min(u0, ...at.map(p => p[0])), b = Math.max(u0, ...at.map(p => p[0])); if (b - a > .05) P(Q(a, v0), Q(b, v0)); for (const [u, v] of at) if (Math.abs(v - v0) > .02) P(Q(u, v0), Q(u, v)) }
       for (const [u, v] of at) { const p = Q(u, v); head(g, p[0], fitted ? H : y - .012, p[2], fitted) } } }
-  [g.rng, g.solid, c.r] = was
+  g.back()
 }
 // From the main in the corridor to the hose cabinet at p, whose wall looks along n
 export function hosePipe({ c, g, room, H }, spot, p, n, top) {
-  const L = linesAt(spot.x, spot.z, room.cy)?.fire; if (!L) return; const y = Y0.fire + H - LOW, ox = (spot.x - room.cx) * CELL, oz = (spot.z - room.cz) * CELL, X = Math.abs(n[2]) > .5, e = LANE.fire, a = X ? ox + e : oz + e, v = X ? oz + e : ox + e, t = X ? p[0] : p[2], on = t > a ? L.side[X ? 1 : 3] : L.side[X ? 0 : 2], F = (s, w, h = y) => X ? [s, h, w] : [w, h, s], w = (X ? p[2] + n[2] * .06 : p[0] + n[0] * .06), was = [g.rng, g.solid, c.r]; g.rng = c.r = new Rng(hash(room.seed, 413, spot.cell)); g.solid = false
+  const L = linesAt(spot.x, spot.z, room.cy)?.fire; if (!L) return; const y = Y0.fire + H - LOW, ox = (spot.x - room.cx) * CELL, oz = (spot.z - room.cz) * CELL, X = Math.abs(n[2]) > .5, e = LANE.fire, a = X ? ox + e : oz + e, v = X ? oz + e : ox + e, t = X ? p[0] : p[2], on = t > a ? L.side[X ? 1 : 3] : L.side[X ? 0 : 2], F = (s, w, h = y) => X ? [s, h, w] : [w, h, s], w = (X ? p[2] + n[2] * .06 : p[0] + n[0] * .06), was = [g.rng, g.solid, c.r]; g.rng = c.r = diceFor('pipe drop', room.seed, spot.cell); g.solid = false
   pipe(c, [...on || Math.abs(t - a) < .05 ? [] : [F(a, v)], F(t, v), F(t, w), F(t, w, top)], .018, COAT.fire, PANEL); [g.rng, g.solid, c.r] = was
 }

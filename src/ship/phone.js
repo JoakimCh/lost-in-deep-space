@@ -1,10 +1,10 @@
 // A telephone for the wall: a body with a waist, a dial with ten holes, a handset on its hook or hanging from its cord.
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { body } from './shops.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, GLOW, PAPER } = M, NO = { rust: 0, grow: .05, ex: 4 }, CARD = [.72, .69, .58], TAU = Math.PI * 2
 export function phone(c, x, y, z, { hot, off }) { // on a board whose face is at z
-  const { g } = c, was = [g.solid, g.rng], r = g.rng = new Rng(hash(c.seed, 275, ...g.pt([x, y, z]).map(v => Math.round(v * 20)))), t = hot ? [.62, .05, .035] : r.weighted({ black: 6, ivory: 1, green: 1 }) === 'black' ? [.045, .043, .042] : r.pick([[.55, .5, .38], [.13, .2, .15]]); g.solid = false; g.push().move(x, y, z)
+  const { g } = c, was = [g.solid, g.rng], r = g.rng = diceFor('telephone', c.seed, ...g.spot([x, y, z])), t = hot ? [.62, .05, .035] : r.weighted({ black: 6, ivory: 1, green: 1 }) === 'black' ? [.045, .043, .042] : r.pick([[.55, .5, .38], [.13, .2, .15]]); g.solid = false; g.push().move(x, y, z)
   const dot = (x, y, z, R, n) => g.sheet(n, 1, (u, v) => [x + Math.cos(u * TAU) * v * R, y - Math.sin(u * TAU) * v * R, z]) // a flat disc: a small cylinder loses its sides on a phone
   g.set(CERAMIC, t.map(v => v * .8), NO).slab(-.095, -.15, 0, .095, .15, .012, .004); g.set(CERAMIC, t, NO); body(g, 0, 0, 0, [[-.142, .082, .02, .03], [-.13, .088, .034, .043], [-.09, .086, .036, .045], [0, .076, .03, .039], [.06, .07, .026, .035], [.095, .072, .027, .036], [.112, .064, .02, .03], [.118, .04, .01, .028]], g.low ? 12 : 18)
   // the dial, tipped a little upwards

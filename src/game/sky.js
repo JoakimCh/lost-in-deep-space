@@ -1,6 +1,6 @@
+import { numberOf } from '../lib/chance.js'
 // What the planetariums show. Three skies: the one over the harbour they left, the way there, and the one they are going to, with pictures in it by class four.
 // The projector draws them (dome() in render/lib.js); a voice on an old tape talks a little in between. Numbers for the stars are real where the sky is the old one.
-import { hash } from '../ship/core.js'
 const rad = Math.PI / 180, V = (ra, de) => [Math.cos(de * rad) * Math.cos(ra * rad), Math.sin(de * rad), -Math.cos(de * rad) * Math.sin(ra * rad)] // y: the north pole
 const OLD = [[165.9, 61.8, .9], [165.5, 56.4, .8], [178.5, 53.7, .8], [183.9, 57, .6], [193.5, 56, 1], [201, 54.9, .9], [206.9, 49.3, .95], [37.9, 89.3, .8], [2.3, 59.1, .8], [10.1, 56.5, .8], [14.2, 60.7, .8], [21.5, 60.2, .7], [28.6, 63.7, .6], [310.4, 45.3, 1.1], [305.6, 40.3, .8], [292.7, 28, .7], [311.6, 34, .7], [296.2, 45.1, .6], [279.2, 38.8, 1.6], [88.8, 7.4, 1.4, 1], [81.3, 6.3, 1], [83, -.3, .8], [84.1, -1.2, .9], [85.2, -1.9, .8], [86.9, -9.7, .8], [78.6, -8.2, 1.5], [213.9, 19.2, 1.5, 1], [297.7, 8.9, 1.2], [68.9, 16.5, 1.2, 1], [79.2, 46, 1.3]]
 const OLDL = [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6], [8, 9], [9, 10], [10, 11], [11, 12], [13, 14], [14, 15], [16, 14], [14, 17], [19, 20], [20, 21], [21, 22], [22, 23], [23, 19], [23, 24], [24, 25], [25, 21]]
@@ -16,7 +16,7 @@ const SKIES = [
 const END = ['The light comes back a little at a time, so that nobody has to be seen crying.', 'The dome is only a dome again. You look at it a while longer.', 'The machine clicks twice and rests. Somebody has written on the desk: AGAIN!']
 export class Sky {
   constructor(game) {
-    this.g = game; this.on = new Map(); game.w.listeners.push((e, d) => { const u = d.uses?.find(u => u.t === 'dome'); if (!u) return; if (e === 'load') { const h = hash(d.room.seed, 231), was = game.save.skies?.[d.id] || 0; this.on.set(d.id, { d, u, i: (h + was) % 3, t: -1, house: 1, a: 0, loop: u.on && !was && h % 100 < 45, n: 0, L: d.lampsW.map(l => [l, l.c]) }) } else if (e === 'unload') this.on.delete(d.id) })
+    this.g = game; this.on = new Map(); game.w.listeners.push((e, d) => { const u = d.uses?.find(u => u.t === 'dome'); if (!u) return; if (e === 'load') { const h = numberOf('sky', d.room.seed), was = game.save.skies?.[d.id] || 0; this.on.set(d.id, { d, u, i: (h + was) % 3, t: -1, house: 1, a: 0, loop: u.on && !was && h % 100 < 45, n: 0, L: d.lampsW.map(l => [l, l.c]) }) } else if (e === 'unload') this.on.delete(d.id) })
   }
   target(u) {
     const t = this.on.get(u.room.id), g = this.g, s = g.save; if (!t) return null; const stop = () => { t.t = -1; t.loop = false; g.audio.clunk(u.w) }

@@ -1,9 +1,9 @@
 // Places for waiting: the tram platform and the telephone exchange. Own random stream, given in as r.
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { PROPS, cable } from './props.js'
 import { shell, suitcase } from './seats.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { PANEL, STEEL, RUBBER, CERAMIC, LAMP, GLOW, TIMBER, PAPER } = M, NEAT = { rust: .15, grow: .2 }, O = { rust: .45, grow: .22 }, DARK = [.7, .7, .72], INK = [.015, .017, .015]
 
 const CASES = [[.42, .24, .13], [.2, .28, .24], [.5, .42, .24], [.16, .18, .3], [.45, .14, .12]]
@@ -57,6 +57,6 @@ export function switchboard({ c, g, r }, W, D) { // one operator's place, cords 
   for (let i = 0; i < 16; i++) { const lit = i === 5 || r.chance(.08); g.set(GLOW, lit ? [1.2, .55, .1] : [.07, .06, .05], { ex: 1, rust: 0 }).cyl([P(i, 0)[0], .92, -.183], [P(i, 0)[0], .92, -.174], .011, .011, 7) }
   g.set(STEEL, [1.4, 1.4, 1.4], NEAT).tube(curve([[.55, .83, .2], [.56, .93, .18], [.64, .99, .17], [.72, .93, .18], [.73, .83, .2]], 11), .008, 6); g.set(RUBBER, [1.5, 1.5, 1.5], { rust: 0 }).cyl([.54, .82, .2], [.565, .82, .2], .038, .038, 14).cyl([.715, .82, .2], [.74, .82, .2], .038, .038, 14); g.set(PAPER, [1, .95, .78], { rust: 0 }).push().move(-.5, .783, .24).rotY(.12).box(0, 0, 0, .4, .012, .27, .003).pop()
   g.set(CERAMIC, [1.2, 1.1, .9], NEAT).lathe(-.92, .78, .28, [[0, 0], [.036, 0], [.04, .085], [.035, .085], [.031, .01], [0, .01]], 14); g.set(STEEL, [.5, .42, .3], NEAT).cyl([.98, .78, .05], [.98, 1.12, .05], .012, .012, 8).cyl([.98, .78, .05], [.98, .795, .05], .07, .07, 16); g.set(PANEL, [.15, .4, .28], NEAT).lathe(.98, 1.1, .05, [[.11, 0], [.07, .09], [0, .1]], 18); g.set(LAMP, [1, .8, .5], { ex: 1 }).blob(.98, 1.11, .05, .035, .03, .035, 10, 0); c.lamp([.7, 1.25, .5], [1.3, .9, .5], 1, 5); g.solid = true
-  { const q = new Rng(hash(c.seed, 367)), was = [c.r, g.rng, g.solid]; c.r = g.rng = q; g.solid = false; g.push().move(0, 0, -.5).rotY(Math.PI); behind(c, g, q); g.pop(); [c.r, g.rng, g.solid] = was }
+  { const q = diceFor('waiting things', c.seed); g.own(q, c); g.push().move(0, 0, -.5).rotY(Math.PI); behind(c, g, q); g.pop(); g.back() }
   PROPS.chair({ ...c, g, r }, 0, .95); c.surf([.2, .785, .3]); c.use('look', [0, 1.2, -.1], { what: 'switchboard', label: 'The switchboard' }); g.pop()
 }

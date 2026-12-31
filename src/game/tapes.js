@@ -1,6 +1,6 @@
+import { diceFor } from '../lib/chance.js'
 // Tapes people recorded for each other, and the small player they are heard on. Every piece is composed here from a few numbers and a seed, so a tape
 // always plays the same music. Scheduled a little ahead on the audio clock; ends by itself after three or four minutes.
-import { Rng, hash } from '../ship/core.js'
 const MODE = { major: [0, 2, 4, 5, 7, 9, 11], lydian: [0, 2, 4, 6, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10], minor: [0, 2, 3, 5, 7, 8, 10], mixo: [0, 2, 4, 5, 7, 9, 10] }
 // key: midi note, bpm: beats a minute, bar: beats in a bar, prog: chord roots as scale steps, voices: who plays, rest: how often the melody is silent
 export const TAPES = [
@@ -16,7 +16,7 @@ export const TAPES = [
 const BARS = 48
 // The whole piece as a list of [beat, voice, midi, beats long, loudness].
 function compose(i) {
-  const T = TAPES[i], r = new Rng(hash(i, 733)), S = MODE[T.mode], at = (d, o = 0) => T.key + 12 * (Math.floor(d / 7) + o) + S[((d % 7) + 7) % 7], out = []
+  const T = TAPES[i], r = diceFor('tape music', i), S = MODE[T.mode], at = (d, o = 0) => T.key + 12 * (Math.floor(d / 7) + o) + S[((d % 7) + 7) % 7], out = []
   const motif = Array.from({ length: 2 }, () => { const m = []; let b = 0; while (b < T.bar) { const l = r.pick([.5, 1, 1, 1.5, 2]); m.push([b, Math.min(l, T.bar - b), r.chance(T.rest), r.i(-2, 2)]); b += l } return m }); let d = r.pick([7, 9, 11])
   for (let q = 0; q < BARS; q++) {
     const c = T.prog[q % 8], B = q * T.bar, part = Math.floor(q / 8), last = q === BARS - 1, soft = part === 3 ? .6 : 1 // one thinner stretch before the end

@@ -2,10 +2,10 @@
 import { Vec3 } from '../lib/maths.js'
 import { Mesh } from '../lib/things.js'
 import { Geo } from '../ship/geo.js'
-import { Rng, hash } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
 import { PIECES, LINK, DROP, LIMBS, TOOLS, JOBS, ARM, TIP } from '../ship/rail.js'
 import { ITEMS } from './ui.js'
+import { Dice, numberOf } from '../lib/chance.js'
 const V = (...a) => new Vec3(...a), Z = V(0, 0, 1), rnd = (a, b) => a + Math.random() * (b - a)
 const NAME = { bots: 'Repair arm', surgery: 'Surgeon' }, SAID = {
   bots: ['HELD TOGETHER BY HABIT. It means the robot on the table, probably.', 'It turns the welder away from you before it turns to you.', 'It holds a small screw up to the light, and puts it back where it was.'],
@@ -13,9 +13,9 @@ const NAME = { bots: 'Repair arm', surgery: 'Surgeon' }, SAID = {
 const SAY = ['STOCK COUNT. PLEASE HOLD STILL.', 'ITEM: ONE PERSON. SHELF: NONE. It thinks about that for a while.', 'It looks at your shoes, then at the floor behind you, then at your shoes.', 'It comes down until its eye is level with yours, and stays there. You are the first to blink.', 'EVERYTHING IS WHERE IT WAS LEFT. It does not sound pleased about it.', 'It tilts its head one way. You tilt yours. It tilts the other way.']
 export class RailArms {
   constructor(game) { const { R, w } = Object.assign(this, { game, R: game.R, w: game.w }); this.list = []; w.listeners.push((e, d) => { if (e === 'load') this.add(d); else this.list = this.list.filter(a => a.d !== d || ([...a.m, ...a.hands.flatMap(h => h.m)].forEach(m => R.scene.remove(m)), this.off(a), false)) }) }
-  shape(key, f) { return (this.shapes ||= new Map()).get(key) || (() => { const g = new Geo(new Rng(360 + this.shapes.size)); g.solid = false; g.dirt = 10; f(g); const q = toGeometry(g.finish()); this.shapes.set(key, q); return q })() }
+  shape(key, f) { return (this.shapes ||= new Map()).get(key) || (() => { const g = new Geo(new Dice(360 + this.shapes.size)); g.solid = false; g.dirt = 10; f(g); const q = toGeometry(g.finish()); this.shapes.set(key, q); return q })() }
   add(d) {
-    if (!d.rail) return; this.geo ||= PIECES.map((f, i) => { const g = new Geo(new Rng(340 + i)); g.solid = false; g.dirt = 10; f(g); return toGeometry(g.finish()) }); const wp = p => V(...p.map((v, i) => v + d.org[i])), m = this.geo.map(q => { const m = new Mesh(q, this.R.mat); m.visible = false; this.R.scene.add(m); return m }), A = wp(d.rail.a), B = wp(d.rail.b), n = B.clone().sub(A), L = n.length(); n.divideScalar(L)
+    if (!d.rail) return; this.geo ||= PIECES.map((f, i) => { const g = new Geo(new Dice(340 + i)); g.solid = false; g.dirt = 10; f(g); return toGeometry(g.finish()) }); const wp = p => V(...p.map((v, i) => v + d.org[i])), m = this.geo.map(q => { const m = new Mesh(q, this.R.mat); m.visible = false; this.R.scene.add(m); return m }), A = wp(d.rail.a), B = wp(d.rail.b), n = B.clone().sub(A), L = n.length(); n.divideScalar(L)
     const u = rnd(0, L), a = { d, m, A, n, L, u, v: 0, to: u, st: 'rest', t: rnd(0, 3), bored: 0, met: 0, shy: 0, eye: V(), look: V(), alongX: Math.abs(n.x) > .5, key: d.id + ':arm', hands: (JOBS[d.rail.job] || []).map((tool, i) => ({ s: i ? 1 : -1, tool, t: 0, at: null, tip: null, m: [['upper', LIMBS[0]], ['fore', LIMBS[1]], [tool, TOOLS[tool]]].map(([k, f]) => { const q = new Mesh(this.shape(k, f), this.R.mat); q.visible = false; this.R.scene.add(q); return q }) })) }; a.eye.copy(A).addScaledVector(n, u).add(V(0, -.6, 0)); a.look.copy(a.eye).add(V(0, -1, 0)); this.list.push(a); this.pick(a)
   }
   base(a, u = a.u) { return a.A.clone().addScaledVector(a.n, u).add(V(0, -DROP, 0)) }
@@ -26,7 +26,7 @@ export class RailArms {
   hurt(a) { a.shy = 18; a.bored = 30; a.to = Math.hypot(...['x', 'z'].map(k => this.base(a, 0)[k] - this.game.pl.p[k === 'x' ? 0 : 2])) > a.L / 2 ? 0 : a.L; a.st = 'shy'; this.game.audio.tone([...a.eye], .06, .3, 900, 420, 'square', .4) }
   struck(e, d, max) { for (const a of this.list) { const v = a.eye.clone().sub(V(...e)), t = v.dot(V(...d)); if (t > 0 && t < max && v.lengthSq() - t * t < .035) { this.hurt(a); return t } } return 0 }
   see(see) { for (const a of this.list) if (!a.shy) see([a.eye.x, a.eye.y, a.eye.z], 1.9, .3, () => { const s = this.game.save, gift = !s.taken[a.key]; return { label: NAME[a.d.rail.job] || 'Stockkeeper', sub: gift && a.bored > 1.5 ? 'It is holding something out to you' : 'It is looking at you', f: () => {
-    this.game.audio.chirp([...a.eye]); a.bored = Math.min(a.bored, 5); if (gift && a.bored > 1.5) { s.taken[a.key] = 1; const k = ['battery', 'fuse', 'can', 'coil', 'meds', 'filter'][hash(a.d.room.seed, 218) % 6]; this.game.give(k); return this.game.ui.say(`${ITEMS[k][0]}. It must have come from the top of a shelf, right at the back.\nSOMEBODY SHOULD USE THIS, it says.`, 7) } const L = SAID[a.d.rail.job] || SAY; this.game.ui.say(L[Math.random() * L.length | 0], 6) } } }) }
+    this.game.audio.chirp([...a.eye]); a.bored = Math.min(a.bored, 5); if (gift && a.bored > 1.5) { s.taken[a.key] = 1; const k = ['battery', 'fuse', 'can', 'coil', 'meds', 'filter'][numberOf('gift', a.d.room.seed) % 6]; this.game.give(k); return this.game.ui.say(`${ITEMS[k][0]}. It must have come from the top of a shelf, right at the back.\nSOMEBODY SHOULD USE THIS, it says.`, 7) } const L = SAID[a.d.rail.job] || SAY; this.game.ui.say(L[Math.random() * L.length | 0], 6) } } }) }
   off(a) { const L = a.d.lampsW, i = L?.indexOf(a.lamp) ?? -1; if (i >= 0) L.splice(i, 1) }
   update(dt) {
     const G = this.game, P = G.pl.p, O = this.R.O, A = G.audio, his = V(P[0], P[1] + G.pl.h, P[2]); for (const a of this.list) {

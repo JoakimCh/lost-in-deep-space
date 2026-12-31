@@ -3,10 +3,10 @@
 // measured in the frame of the window: x along the wall, y up from the deck, z through it.
 import { Mesh } from '../lib/things.js'
 import { glassMat } from '../render/glass.js'
-import { Rng, hash, hashf } from '../ship/core.js'
 import { conditionOf, wetRoom } from '../ship/plan.js'
 import { panesOf } from '../ship/layout.js'
 import { toGeometry } from '../render/shape.js'
+import { diceFor, chanceOf, numberOf } from '../lib/chance.js'
 const Y0 = .95, Y1 = 2.25, X0 = .018, X1 = 1.21, WALL = { kept: 0, worn: 1, green: 2, foul: 3 }, clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const FILM = [[.02, .1], [.15, .45], [.35, .7], [.55, .95]], CRACK = [0, .07, .12, .2], GONE = [0, .06, .12, .26] // by condition: how dirty, how often cracked, how often gone
 const deep = r => r?.type === 'corridor' ? r.main ? .42 : .6 : .2
@@ -23,8 +23,8 @@ export class Panes {
   // ---- how it stands
   worst(o) { return Math.max(...[o.ra, o.rb].map(r => r ? WALL[conditionOf(r)] ?? 1 : 0)) }
   first(o, h) { // before anybody touched it. A room that was sealed has all its glass, or it would not have been sealed
-    const s = hash(...o.key.match(/-?\d+/g).map(Number), o.ax === 'x' ? 1 : 2, 387), c = this.worst(o), f = hashf(s, h), x = (X0 + .2 + hashf(s, h, 1) * .8) * (h ? 1 : -1), y = Y0 + .25 + hashf(s, h, 2) * .8
-    return [o.ra?.sealed || o.rb?.sealed ? 0 : f < GONE[c] ? hashf(s, h, 3) < .25 ? 3 : 2 : f < GONE[c] + CRACK[c] ? 1 : 0, x, y]
+    const s = numberOf('pane', ...o.key.match(/-?\d+/g).map(Number), o.ax === 'x' ? 1 : 2), c = this.worst(o), f = chanceOf('hole', s, h), x = (X0 + .2 + chanceOf('hole across', s, h, 1) * .8) * (h ? 1 : -1), y = Y0 + .25 + chanceOf('hole up', s, h, 2) * .8
+    return [o.ra?.sealed || o.rb?.sealed ? 0 : f < GONE[c] ? chanceOf('hole kind', s, h, 3) < .25 ? 3 : 2 : f < GONE[c] + CRACK[c] ? 1 : 0, x, y]
   }
   of(o, h) { return this.g.save.glass?.[o.key]?.[h] || (o.was ||= [0, 1].map(k => this.first(o, k)))[h] }
   set(o, h, v) { const S = this.g.save.glass ||= {}; (S[o.key] ||= [0, 0])[h] = v; const k = Object.keys(S); if (k.length > 200) delete S[k[0]]; this.apply(o); this.draw(o) }
@@ -40,14 +40,14 @@ export class Panes {
   from(o, q) { return o.ax === 'x' ? [o.p[0] + q[2], o.p[1] + q[1], o.p[2] - q[0]] : [o.p[0] + q[0], o.p[1] + q[1], o.p[2] + q[2]] }
   // ---- its shape
   draw(o) {
-    const G = new Sheet(), c = this.worst(o), s = hash(...o.key.match(/-?\d+/g).map(Number), 388), film = FILM[c][0] + hashf(s, 1) * (FILM[c][1] - FILM[c][0]), low = this.R.t.low; for (const h of [0, 1]) this.half(G, o, h, film, c === 2 || c === 3 && hashf(s, 2) < .4 ? 4 : 2, low, new Rng(hash(s, h + 5)))
+    const G = new Sheet(), c = this.worst(o), s = numberOf('film much', ...o.key.match(/-?\d+/g).map(Number), 388), film = FILM[c][0] + chanceOf('film low', s, 1) * (FILM[c][1] - FILM[c][0]), low = this.R.t.low; for (const h of [0, 1]) this.half(G, o, h, film, c === 2 || c === 3 && chanceOf('film dice', s, 2) < .4 ? 4 : 2, low, diceFor('film much', s, h + 5))
     if (o.mesh && !G.i.length) { o.mesh.geometry.dispose(); o.mesh.removeFromParent(); o.mesh = undefined } /* both halves knocked clean: nothing left to draw. A shape without corners stopped every picture (builds 266 to 291) */ if (!G.i.length) return; if (o.mesh) { o.mesh.geometry.dispose(); o.mesh.geometry = G.done(); return }
     const m = o.mesh = new Mesh(G.done(), glassMat(this.R)); m.shadowless = true; m.renderOrder = 6; m.visible = false; if (o.ax === 'x') m.rotation.y = Math.PI / 2; this.w.group.add(m); this.w.place(o)
   }
   half(G, o, h, film, tint, low, r) {
     const [st, cx, cy, ...W] = this.of(o, h), a = h ? X0 : -X1, b = h ? X1 : -X0, N = [0, 0, 1], F = p => [p[0], p[1], 0], w = low > 1 ? .007 : low ? .0036 : .0022
     if (st < 2) { // whole: a net of squares, each corner as dirty as its place, thickest at the rim. Where a sleeve went over it, one can see through
-      const nx = 10, ny = 11, xs = Array.from({ length: nx + 1 }, (_, i) => a + (b - a) * (i / nx)), ys = Array.from({ length: ny + 1 }, (_, i) => Y0 + (Y1 - Y0) * (i / ny)), at = (i, j) => { const x = xs[i], y = ys[j], e = Math.min(x - a, b - x, y - Y0, Y1 - y); const c = clamp(1 - Math.hypot(Math.min(x - a, b - x), Math.min(y - Y0, Y1 - y) * .8) / .42, 0, 1); let k = film * (.7 + .3 * hashf(i, j, h, 389)) * (1.15 - .3 * (y - Y0)) * (.82 + .6 * c * c); // most of all in the corners, where no cloth gets
+      const nx = 10, ny = 11, xs = Array.from({ length: nx + 1 }, (_, i) => a + (b - a) * (i / nx)), ys = Array.from({ length: ny + 1 }, (_, i) => Y0 + (Y1 - Y0) * (i / ny)), at = (i, j) => { const x = xs[i], y = ys[j], e = Math.min(x - a, b - x, y - Y0, Y1 - y); const c = clamp(1 - Math.hypot(Math.min(x - a, b - x), Math.min(y - Y0, Y1 - y) * .8) / .42, 0, 1); let k = film * (.7 + .3 * chanceOf('film on the pane', i, j, h)) * (1.15 - .3 * (y - Y0)) * (.82 + .6 * c * c); // most of all in the corners, where no cloth gets
         for (let q = 0; q < W.length; q += 2) k *= clamp((Math.hypot((x - W[q]) * .8, y - W[q + 1]) - .1) / .17, .06, 1); return [tint + clamp(k, 0, .98), Math.min(1, e / .3)] }
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) G.poly([F([xs[i], ys[j]]), F([xs[i + 1], ys[j]]), F([xs[i + 1], ys[j + 1]]), F([xs[i], ys[j + 1]])], N, [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)])
     }
@@ -89,7 +89,7 @@ export class Panes {
     const P = this.g.pl.p; for (const o of this.w.doors.values()) { if (o.kind !== 'pane' || !o.ra || !o.rb || Math.abs(o.p[1] - P[1]) > 1.5 || Math.hypot(o.p[0] - P[0], o.p[2] - P[2]) > 3) continue
       for (const h of [0, 1]) { const q = this.of(o, h), a = this.into(o, P); if (q[0] > 1) see(this.from(o, [h ? .6 : -.6, 1.4, 0]), 1.9, .55, () => this.way(o, h)); else { const c = this.into(o, e), b = this.into(o, e.map((v, i) => v + d[i])), t = -c[2] / (b[2] - c[2] || 1e-9), x = c[0] + (b[0] - c[0]) * t, y = c[1] + (b[1] - c[1]) * t; if (t < 0 || t > 1.35 || y < Y0 + .1 || y > Y1 - .1 || Math.abs(x) > X1 - .1 || x > 0 !== !!h || q.length > 12 || q.slice(3).some((v, i, L) => i % 2 === 0 && Math.hypot(v - x, L[i + 1] - y) < .22) || !this.dull(o)) continue; see(this.from(o, [x, y, 0]), 1.5, .3, () => ({ label: 'Wipe the glass', f: () => this.wipe(o, h, x, y) })) } } }
   }
-  dull(o) { const c = this.worst(o), s = hash(...o.key.match(/-?\d+/g).map(Number), 388); return FILM[c][0] + hashf(s, 1) * (FILM[c][1] - FILM[c][0]) > .4 }
+  dull(o) { const c = this.worst(o), s = numberOf('film much', ...o.key.match(/-?\d+/g).map(Number), 388); return FILM[c][0] + chanceOf('film much', s, 1) * (FILM[c][1] - FILM[c][0]) > .4 }
   wipe(o, h, x, y) { const g = this.g, q = this.of(o, h); this.set(o, h, [...q, +x.toFixed(2), +y.toFixed(2)]); g.audio.noise(this.from(o, [x, y, 0]), .1, .45, 1500, 2.2, 'bandpass', .1, .1, 900); if (!g.save.felt.wipe) { g.save.felt.wipe = 1; g.ui.say('Your sleeve comes away black. There is a room behind it.', 5) } }
   way(o, h) {
     const g = this.g, teeth = this.of(o, h)[0] === 2; return { label: 'Climb through', sub: teeth ? 'Glass in the frame. It will cut' : '', f: () => {

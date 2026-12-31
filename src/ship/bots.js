@@ -1,8 +1,8 @@
 // The ship's own hands: a floor scrubber, a gardener, a welder that lives on the wall, and the hatches they come out of.
 // Shapes only, and where they belong. They move in game/robots.js. Unlike everything people brought along they are white, smooth and looked after.
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor, numberOf } from '../lib/chance.js'
 const { STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC } = M, O = { rust: .04, grow: .02 }, SHELL = [.93, .93, .9], S2 = { ...O, ex: 2 }, GREY = [.62, .64, .66]
 
 export function scrubber(g, on = 1) { // low and round: brushes under a dark skirt, a white shell, and a sensor that sees all the way round
@@ -59,7 +59,7 @@ function tracks({ g, floors, uvo, grow }, u, T, r) {
 const away = (k, side, u, len) => { let near = null; for (const h of k.sides[side] || []) if (h.kind !== 'window' && (!near || Math.abs(h.u - u) < Math.abs(near.u - u))) near = h; if (!near) return u < len / 2 ? 1 : -1; const s = u > near.u ? 1 : -1, corner = s > 0 ? len - k.T - u : u - k.T; return corner < 1.3 && Math.abs(near.u - u) - near.w / 2 > 1.5 ? -s : s }
 // k: { c, g, room, W, D, T, sides, crossing, inWall, wet, cond, live, tears }. Runs after the furniture, takes only what floor is left. Returns the hatches.
 export function homes(k) {
-  const { c, g, room, W, D, T, sides, crossing, inWall, cond } = k, out = [], r = new Rng(hash(room.seed, 135)), was = [g.rng, g.solid, c.r]; if (k.wet || room.nest || room.den || room.sealed || room.space || T < .15) return out
+  const { c, g, room, W, D, T, sides, crossing, inWall, cond } = k, out = [], r = diceFor('robots', room.seed), was = [g.rng, g.solid, c.r]; if (k.wet || room.nest || room.den || room.sealed || room.space || T < .15) return out
   const free = (P, Q) => { const lo = [Math.min(P[0], Q[0]), Math.min(P[2], Q[2])], hi = [Math.max(P[0], Q[0]), Math.max(P[2], Q[2])], b = g.colliders; for (let i = 0; i < b.length; i += 6) if (b[i] < hi[0] && b[i + 3] > lo[0] && b[i + 2] < hi[1] && b[i + 5] > lo[1] && b[i + 4] > .04 && b[i + 1] < 1) return false; return true }
   g.rng = c.r = r; const plan = k.service?.[1].flatMap(u => [0, .9, -.9, 1.5, -1.5].map(d => u + d)) || []; /* the planned ship has its hatches where the plan says, or a step beside */ const want = k.service ? k.service[1].length : r.f() < (WANTS[room.type] || .12) * (cond === 'foul' ? .4 : 1) ? room.type === 'corridor' && Math.max(W, D) > 30 ? 2 : 1 : 0
   for (let q = 0, t = 0; q < want && t < (k.service ? plan.length : 26); t++) { const side = k.service ? k.service[0] : r.pick(room.type === 'corridor' ? (W > D ? ['z0', 'z1'] : ['x0', 'x1']) : ['x0', 'x1', 'z0', 'z1']); inWall(side, len => {
@@ -68,7 +68,7 @@ export function homes(k) {
     if (k.tears.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < o.w / 2 + .4)) return; const a = HOLE.w / 2, h = HOLE.h; g.push().move(u, 0, T); g.solid = false
     g.set(CERAMIC, [.012, .012, .014], S2).slab(-a, .01, .0, a, h, .07, 0); const s = away(k, side, u, len); { const n = g.n; g.set(CERAMIC, [1, 1, 1], { rust: 0, grow: 0, ex: (s > 0 ? 8 : 9) + (k.live ? 0 : 4) }).quad([-a, .005, .076], [a, .005, .076], [a, h, .076], [-a, h, .076], [0, 0, 1]); for (let i = n; i < g.n; i++) { const e = [[-a, .005], [a, .005], [a, h], [-a, h]][i - n]; g.uv[i * 2] = e[0]; g.uv[i * 2 + 1] = e[1] } } g.set(CERAMIC, SHELL, S2).slab(-a - .075, 0, 0, -a, h + .13, .13, .018).slab(a, 0, 0, a + .075, h + .13, .13, .018).slab(-a, h, 0, a, h + .13, .15, .018); g.set(RUBBER, [.4, .4, .4], O).slab(-a, h - .012, .07, a, h, .13, 0); g.set(CERAMIC, [.9, .5, .08], S2); for (const s of [-1, 1]) g.slab(s * (a + .038) - .012, .1, .125, s * (a + .038) + .012, .42, .132, .001)
     g.set(STEEL, GREY, O).slab(-a - .02, 0, .02, a + .02, .008, .34, .002); tracks(k, u, T, r)
-    const tag = 'M' + (10 + hash(room.seed, 136, q) % 89); text(g, tag, -a + .1, h + .068, .1505, .055, SHELL, { ink: 1, pad: 0 }); g.set(k.live ? LAMP : GLOW, k.live ? [.45, 1, .5] : [.05, .09, .06], { ex: k.live ? 1 : 0 }).slab(a - .14, h + .055, .149, a - .04, h + .078, .153, .001); g.pop(); g.solid = true; g.hit(u, h / 2, T + .06, HOLE.w + .15, h, .12)
+    const tag = 'M' + (10 + numberOf('robot number', room.seed, q) % 89); text(g, tag, -a + .1, h + .068, .1505, .055, SHELL, { ink: 1, pad: 0 }); g.set(k.live ? LAMP : GLOW, k.live ? [.45, 1, .5] : [.05, .09, .06], { ex: k.live ? 1 : 0 }).slab(a - .14, h + .055, .149, a - .04, h + .078, .153, .001); g.pop(); g.solid = true; g.hit(u, h / 2, T + .06, HOLE.w + .15, h, .12)
     c.use('look', [0, 0, 0], { what: 'hatch' }); const me = k.uses[k.uses.length - 1]; me.p = [p[0] + (e[0] - p[0]) * .16, .45, p[2] + (e[2] - p[2]) * .16]; me.label = 'A small hatch'; out.push({ p, tag, n: [Math.round(e[0] - p[0]), Math.round(e[2] - p[2])], side: s, deep: !k.service ? .3 : room.type === 'corridor' ? .5 : .6 }); q++
   }) }
   if (r.f() < { kept: 0, worn: .025, green: .03, foul: .08 }[cond]) for (let t = 0; t < 14; t++) { // one that never got back to its hatch

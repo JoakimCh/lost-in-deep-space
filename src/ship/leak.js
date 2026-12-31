@@ -1,7 +1,7 @@
 // Where the ceiling drips. In the rooms people looked after something was put under it: a pail, a pot, a washing-up bowl. Elsewhere there is a puddle. The drops themselves: src/game/drips.js
 import { M } from './geo.js'
-import { Rng, hash } from './core.js'
 import { spin } from './shared.js'
+import { diceFor } from '../lib/chance.js'
 const { CERAMIC, STEEL, TIMBER, GRATE, CARPET } = M, TAU = Math.PI * 2, L4 = { rust: .3, grow: .1, ex: 4 }, S = { rust: .4, grow: .04 }
 const ODDS = { kept: .06, worn: .16, green: .26, foul: .3 }, NOT = new Set(['duct', 'tram', 'quiet', 'lift', 'ladder', 'drift', 'freezer', 'station', 'planetarium', 'pool', 'arbor', 'garden', 'upside', 'cinema'])
 // A puddle is a patch of the floor it lies on, with the same tiles and the same joints. How deep it stands is kept where the shading is: 0 in the middle, 1 (dry) along the rim, see soak in render/lib.js
@@ -16,7 +16,7 @@ const VESSEL = { // each returns how high the water stands in it
 }
 export function leaks({ c, g, room, W, D, H, T, corr, wet, cond, meets, crossing, floors, uvo, grow }) {
   if (wet || NOT.has(room.type) || room.h > 1 || room.nest || room.start || room.den) return
-  const r = new Rng(hash(room.seed, 317)), was = g.rng, solid = g.solid; if (!r.chance(ODDS[cond] || 0)) return; g.rng = r; g.solid = false
+  const r = diceFor('leak', room.seed), was = g.rng, solid = g.solid; if (!r.chance(ODDS[cond] || 0)) return; g.rng = r; g.solid = false
   for (let n = corr ? r.i(1, 3) : 1; n--;) for (let t = 0; t < 16; t++) {
     const X = W >= D, e = T + r.r(.32, .7), k = r.chance(.5), a = T + .45 + r.f() * ((X ? W : D) - 2 * T - .9), b = corr ? k ? e : (X ? D : W) - e : T + .5 + r.f() * ((X ? D : W) - 2 * T - 1), [x, z] = X ? [a, b] : [b, a]
     if (c.drips.some(q => Math.hypot(q.p[0] - x, q.p[2] - z) < 4) || crossing.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.35) || meets(g.aabb(x, .9, z, .5, 1.7, .5), 0)) continue

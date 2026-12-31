@@ -3,9 +3,9 @@
 import { Vec3, Quat, Euler } from '../lib/maths.js'
 import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
-import { Rng } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
-const make = f => { const g = new Geo(new Rng(5)); g.solid = false; g.dirt = 0; f(g); return toGeometry(g.finish()) }, V3 = Vec3, NO = { rust: 0, grow: 0 }
+import { Dice } from '../lib/chance.js'
+const make = f => { const g = new Geo(new Dice(5)); g.solid = false; g.dirt = 0; f(g); return toGeometry(g.finish()) }, V3 = Vec3, NO = { rust: 0, grow: 0 }
 const BOTTLE = [ // corked, and all of them written to nobody
   ['If you are reading this then the current goes round. I had a bet about it.', 'no name', 97], ['I caught nothing for nine days and I have never slept so well.', 'Old Marek, deck 3', 118], ['To the big one by the third pillar. I know. You know. Same time tomorrow.', 'H.', 101],
   ['We let the children name the first forty. After that they were just fish. The one with the torn fin is Admiral.', 'Hydroponics', 91], ['There is a light down there some nights. It does not move like a lamp. I have stopped mentioning it and I have not stopped coming.', 'Water watch', 152]

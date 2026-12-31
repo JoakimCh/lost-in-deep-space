@@ -3,7 +3,7 @@ import { M, BLANK } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
 import { text } from './signs.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, PAPER, FABRIC, RUBBER } = M, L4 = { rust: .22, grow: .13, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, S = { rust: .25, grow: .04 }, CHROME = [1.4, 1.4, 1.38], INK = [.1, .1, .15]
 const X = -1.4, PX = .7, PY = .64, Y0 = .13, F = .5, W = .62, H = .57, bell = (x, m, w) => Math.exp(-(((x - m) / w) ** 2)), ss = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v) }
 // Somebody under a sheet, feet towards the door. z1: where the tray ends, z0: where the dark begins
@@ -23,7 +23,7 @@ Object.assign(PROPS, alone({
     for (let i = 0; i <= 4; i++) g.slab(X + i * PX - (i ? .045 : 0), .09, F - .05, X + i * PX + (i < 4 ? .045 : 0), Y0 + PY * 3, F, .002); for (let j = 0; j <= 3; j++) g.slab(X, Y0 + j * PY - (j ? .035 : .04), F - .05, -X, Y0 + j * PY + (j < 3 ? .035 : 0), F - .001, .002)
     g.slab(X, Y0 + PY * 3, F - .05, -X, 2.2, F - .02, 0); g.set(CERAMIC, [.03, .03, .03], K); for (let k = 0; k < 4; k++) g.slab(X + .08, 2.075 + k * .026, F - .02, -X - .62, 2.087 + k * .026, F - .018, 0) // where the machine breathes
     for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) {
-      const n = j * 4 + i, x0 = X + i * PX + .045, x1 = x0 + PX - .09, y0 = Y0 + j * PY + .035, y1 = y0 + PY - .07, cx = (x0 + x1) / 2, q = new Rng(hash(c.seed, 316, ...g.pt([cx, y0, 0]).map(v => Math.round(v * 20)))); g.rng = q
+      const n = j * 4 + i, x0 = X + i * PX + .045, x1 = x0 + PX - .09, y0 = Y0 + j * PY + .035, y1 = y0 + PY - .07, cx = (x0 + x1) / 2, q = diceFor('cold wall', c.seed, ...g.spot([cx, y0, 0])); g.rng = q
       const out = n === pulled, full = q.chance(out ? .6 : .34), open = out || q.chance(.07), a = q.r(.5, 1.9), z1 = out ? q.r(1.15, 1.5) : F - .04, card = full || q.chance(.2), no = n0 + n + 1, find = !full && q.chance(.16)
       // the chamber, darker the further in, and black at the end
       { const P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], from = g.n; g.set(CERAMIC, dark, K); for (let k = 0; k < 4; k++) { const [a, b] = [P[k], P[(k + 1) % 4]]; g.quad([...a, F - .05], [...b, F - .05], [...b, .03], [...a, .03], null, [0, 0, 1, 0, 1, 1, 0, 1]) } g.paint(from, (u, v) => dark.map(q => q * (v > .5 ? .02 : 1))); g.set(CERAMIC, [.004, .004, .004], K).quad([x0, y0, .031], [x1, y0, .031], [x1, y1, .031], [x0, y1, .031], [0, 0, 1]) }

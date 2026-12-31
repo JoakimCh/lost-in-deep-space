@@ -3,13 +3,12 @@ import { M, curve, BLANK } from './geo.js'
 import { spin } from './shared.js'
 import { TOOLS } from './lab.js'
 import { text } from './signs.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, TIMBER, CERAMIC, FABRIC, GLOW, LAMP, PAPER } = M, TAU = Math.PI * 2, WOOD = [1.2, .9, .58], PALE = [1.5, 1.22, .82], N = { rust: 0, grow: .06 }, S = { rust: .15, grow: .04 }, C2 = { rust: 0, grow: .05, ex: 2 }, L4 = { rust: .15, grow: .12, ex: 4 }, BRASS = [1.7, 1.25, .6], CHROME = [1.4, 1.4, 1.38]
-const own = (c, n, fn) => { const { g } = c, was = [g.solid, g.rng], r = new Rng(hash(c.seed, n)); g.solid = false; g.rng = r; fn(g, r); [g.solid, g.rng] = was }
 const F = t => Math.min(1, .6 + t * 9) * (t < .62 ? 1 : 1 - .82 * ((t - .62) / .38) ** 1.7) // the same lines as the finished one in odd.js
 const line = (g, x0, y0, x1, y1, z, w = .0014) => { const l = Math.hypot(x1 - x0, y1 - y0) || 1, a = -(y1 - y0) / l * w, b = (x1 - x0) / l * w; g.quad([x0 - a, y0 - b, z], [x1 - a, y1 - b, z], [x1 + a, y1 + b, z], [x0 + a, y0 + b, z], [0, 0, 1]) }
 export function maker(c) {
-  const { g } = c, on = c.lampState(.85); own(c, 309, (g, r) => {
+  const { g } = c, on = c.lampState(.85); c.g.loose(diceFor('violin bench', c.seed), (g, r) => {
     g.set(TIMBER, WOOD, N).slab(-1.2, .73, .03, 1.2, .775, .7, .006); for (const x of [-1.1, 1.1]) for (const z of [.1, .62]) g.slab(x - .035, 0, z - .035, x + .035, .73, z + .035, .004); g.slab(-1.1, .16, .08, 1.1, .185, .6, .003)
     // two boxes of offcuts on the shelf under it
     for (const [x, t] of [[-.62, [.5, .34, .2]], [.35, [.3, .36, .32]]]) { g.set(CERAMIC, t, L4).slab(x - .24, .185, .14, x + .24, .2, .54, 0); for (const s of [-1, 1]) g.slab(x + s * .24 - .008, .185, .14, x + s * .24 + .008, .39, .54, .002).slab(x - .24, .185, .34 + s * .2 - .008, x + .24, .39, .34 + s * .2 + .008, .002); g.set(TIMBER, PALE, N); for (let i = 0; i < 7; i++) g.push().move(x + r.r(-.12, .12), .23 + i * .016, .34 + r.r(-.08, .08)).rotY(r.r(-.6, .6)).rotZ(r.r(-.2, .3)).slab(-.13, 0, -.012, .13, .012, .012, 0).pop() }
@@ -41,7 +40,7 @@ export function maker(c) {
 const V3 = (p, q) => [p[0], p[1], p[2] + q]
 // The table among the jars: cold, with a gutter round it. Somebody drew what they saw
 export function slab(k, lamp) {
-  const { c, W, D, H } = k; if (Math.min(W, D) < 7) return; const seed = { ...c, g: c.g, seed: k.room.seed }; c.g.push().move(W / 2, 0, D / 2); if (W < D) c.g.rotY(Math.PI / 2); own(seed, 310, (g, r) => { const a = 1.15, b = .46, Y = .9
+  const { c, W, D, H } = k; if (Math.min(W, D) < 7) return; const seed = { ...c, g: c.g, seed: k.room.seed }; c.g.push().move(W / 2, 0, D / 2); if (W < D) c.g.rotY(Math.PI / 2); seed.g.loose(diceFor('violin', seed.seed), (g, r) => { const a = 1.15, b = .46, Y = .9
     g.set(CERAMIC, [.72, .76, .72], L4).slab(-.72, .1, -.33, .72, .8, .33, .02); g.set(STEEL, [.2, .2, .2], S).slab(-.68, 0, -.28, .68, .1, .28, 0); g.set(CERAMIC, [.6, .64, .6], L4); for (const s of [-1, 1]) for (const x of [-.48, 0, .48]) g.slab(x - .225, .15, s * .33 - .012, x + .225, .75, s * .33 + .012, .005); g.set(STEEL, CHROME, S); for (const s of [-1, 1]) for (const x of [-.3, .18, .66]) g.slab(x - .008, .4, s * .355 - .006, x + .008, .54, s * .355 + .006, .002)
     g.set(CERAMIC, [.46, .49, .49], { rust: .1, grow: .08, ex: 4 }).slab(-a, Y - .06, -b, a, Y - .02, b, .006); for (const s of [-1, 1]) g.slab(-a, Y - .02, s * (b - .02) - .02, a, Y + .012, s * (b - .02) + .02, .005).slab(s * (a - .02) - .02, Y - .02, -b, s * (a - .02) + .02, Y + .012, b, .005); g.slab(-a + .1, Y - .02, -b + .1, a - .1, Y, b - .1, .004) // the raised middle; the gutter runs round it
     const put = (n, x, z, t) => { g.push().move(x, Y, z).rotY(t); TOOLS[n](g, r, 0); g.pop() }; put('microscope', .72, -.1, r.r(-.3, .3)); put('dishes', .3, -.2, r.r(-.3, .3)); put('rack', -.72, -.2, r.r(-.2, .2))

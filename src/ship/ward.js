@@ -1,9 +1,9 @@
 // The sickbay's couch: a pumped column on castors, a frame in two parts with the back raised, rails that fold, a drip stand and the lamp over it. Head end at the wall (small z).
 import { M, V, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { cushion } from './cushion.js'
 import { pillow, blanket } from './bedding.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, RUBBER, PAPER, FABRIC, LAMP } = M, TAU = Math.PI * 2, S = { rust: .25, grow: .08 }, W = { rust: .35, grow: .14, ex: 4 }, WHITE = [.78, .76, .7], CHROME = [1.35, 1.35, 1.3], HEM = [[.8, .78, .7], [.5, .66, .62], [.56, .62, .7]]
 const castor = (g, x, z, a) => { g.push().move(x, 0, z).rotY(a); g.set(RUBBER, [1.2, 1.2, 1.2]).cyl([-.012, .042, -.03], [.012, .042, -.03], .042, .042, 14); g.set(STEEL, CHROME, S).cyl([-.016, .042, -.03], [.016, .042, -.03], .016, .016, 8); for (const s of [-1, 1]) g.quad([s * .019, .03, -.045], [s * .019, .03, -.01], [s * .019, .1, .012], [s * .019, .1, -.03], [s, 0, 0]).quad([s * .019, .1, -.03], [s * .019, .1, .012], [s * .019, .03, -.01], [s * .019, .03, -.045], [-s, 0, 0]); g.cyl([0, .095, 0], [0, .12, 0], .024, .024, 10); g.pop() }
 export function chart(g, r, x, y, z, w, h, name) { // a sheet with a temperature curve, facing +z, (x, y) its middle
@@ -23,8 +23,8 @@ export function drip(c, r, x, z, to, bag = true) { // five feet, a pole with two
   g.set(CERAMIC, [.6, .62, .58], { rust: 0, grow: 0, ex: 2 }).cyl([X, y - .2, z], [X, y - .235, z], .004, .004, 6).cyl([X, y - .235, z], [X, y - .3, z], .01, .009, 10); g.set(CERAMIC, [.5, .5, .42], { rust: 0, grow: 0, ex: 2 }).tube(curve([[X, y - .3, z], [X + .01, .95, z + .02], [X + .06, .62, z + .05], [(X + to[0]) / 2, .56, (z + to[2]) / 2], [to[0], to[1] + .06, to[2]], to], 26), .0028, 5)
 }
 export function couch(c) {
-  const { g } = c, r = new Rng(hash(c.seed, 286, ...g.pt([0, 0, 1.1]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], Z = 1.1, Y = .545, hinge = -.24, lift = r.pick([.12, .45, .62, .8]), pad = r.pick([[.2, .36, .33], [.15, .23, .3], [.3, .12, .08], [.34, .31, .24]])
-  g.solid = false; g.rng = r; g.push().move(0, 0, Z)
+  const { g } = c, r = diceFor('ward bed', c.seed, ...g.spot([0, 0, 1.1])), Z = 1.1, Y = .545, hinge = -.24, lift = r.pick([.12, .45, .62, .8]), pad = r.pick([[.2, .36, .33], [.15, .23, .3], [.3, .12, .08], [.34, .31, .24]])
+  g.own(r); g.push().move(0, 0, Z)
   // the foot: a white cover over the pump, and the bellows it rises on
   g.set(CERAMIC, WHITE, W); const foot = (y0, y1, a, b, k) => { const n0 = g.n; g.sheet(32, 5, (u, v) => { const t = -u * TAU, e = Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t))) ** .82, q = v < .75 ? 1 - v / .75 * k : (1 - k) * (1 - (v - .75) / .25), y = v < .75 ? y0 + (y1 - y0) * v / .75 : y1; return [Math.cos(t) / e * a * q, y, Math.sin(t) / e * b * q] }); for (let i = n0; i < g.n; i++) g.uv[i * 2] *= 2 }
   foot(.1, .2, .3, .62, .06); foot(.2, .27, .2, .32, .1); g.set(RUBBER, [1.5, 1.5, 1.5]); { const P = []; for (let i = 0; i <= 14; i++) P.push([i % 2 ? .125 : .15, .265 + i * .0165]); g.push().move(0, 0, 0); g.lathe(0, 0, 0, P, 24); g.pop() }
@@ -47,5 +47,5 @@ export function couch(c) {
   const J = [.72, c.H - .16, .55], K = [.62, 2.28, .72], P = [.12, 2.12, 1.12], n = V.norm([-.12, -1, .02]); g.set(CERAMIC, WHITE, W).lathe(.72, 0, .55, [[.1, c.H], [.1, c.H - .03], [.045, c.H - .07], [.045, c.H - .16], [0, c.H - .17]].reverse(), 20).cyl(J, K, .026, .022, 12).cyl(K, P, .02, .018, 12); g.set(STEEL, [.55, .55, .55], S); for (const q of [K, P]) g.blob(...q, .036, .036, .036, 12, 0)
   g.push().move(P[0], P[1] - .06, P[2]).rotZ(.12); g.set(STEEL, [.55, .55, .55], S).cyl([0, 0, 0], [0, .06, 0], .012, .012, 8); g.set(CERAMIC, WHITE, W).lathe(0, 0, 0, [[.235, -.1], [.25, -.105], [.255, -.09], [.215, -.03], [.12, .005], [0, .012]], 30); g.set(CERAMIC, [.95, .94, .88], { rust: .1, grow: 0, ex: 4 }).lathe(0, 0, 0, [[0, -.02], [.11, -.026], [.2, -.05], [.235, -.1]], 30); g.set(STEEL, CHROME, S).tube(curve([[-.235, -.08, .04], [-.3, -.1, .04], [-.31, -.11, 0], [-.3, -.1, -.04], [-.235, -.08, -.04]], 12), .009, 6)
   const on = c.lampState(); g.set(LAMP, on ? [1, .95, .8] : [.1, .1, .1], { ex: on }).cyl([0, -.055, 0], [0, -.05, 0], .1, .09, 22); g.set(STEEL, [.6, .6, .6], S).cyl([0, -.075, 0], [0, -.056, 0], .05, .035, 14); g.pop(); if (on) c.lamp([P[0], P[1] - .25, P[2]], [1, .95, .85], on, 6)
-  ;[g.solid, g.rng] = was; g.hit(0, .4, Z, .85, .8, 1.9); g.hit(-.72, 1, Z - .72, .3, 2, .3)
+  ;g.back(); g.hit(0, .4, Z, .85, .8, 1.9); g.hit(-.72, 1, Z - .72, .3, 2, .3)
 }

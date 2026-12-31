@@ -5,9 +5,9 @@ import { pose } from '../render/poses.js'
 import { M, curve } from '../ship/geo.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
-import { hashf } from '../ship/core.js'
 import { TUBE } from '../ship/tunnels.js'
 import { HOME, HOLE } from '../ship/lair.js'
+import { chanceOf } from '../lib/chance.js'
 const PI = Math.PI, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (a, to) => to + wrap(a - to) // the turn of a that lies closest to `to`
 // ip: place, heading. ia.x step, ia.y 0-1 walking, 2-3 rearing up, below 0 curled up dead; ia.z size, ia.w angle round the tube. rig: swing, lift, step offset, how far out on a leg (front pair below 0)
 const POSE = pose(`fn posew(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; let rear = clamp(a.y - 2., 0., 1.); let walk = select(clamp(a.y, 0., 1.), 0., a.y > 1.5); let curl = clamp(-a.y, 0., 1.); let k = abs(r.w); if (isN < .5) { let c = sin(a.x + r.z); q.z += c * r.x * walk; q.y += max(0., cos(a.x + r.z)) * r.y * walk; if (r.w < 0.) { q.y += k * k * .62 * rear; q.z -= k * .1 * rear; } if (k < .01) { q.y += (p.z * .55 + .05) * rear; } q = mix(q, vec3f(p.x * (1. - .74 * k), p.y + .12 * sin(k * 3.) - .1 * k, p.z * (1. - .7 * k)), curl); q *= a.z; }
@@ -34,7 +34,7 @@ export class Weavers {
   get list() { return this.h.list }
   add(d) {
     const r = d.room; if (!r?.lair || this.list.length >= 3 || this.list.some(a => a.home === d.id)) return; const s = r.big ? 1 : .5, dead = this.game.save.taken[d.id + ':w']
-    this.list.push({ home: d.id, room: r, o: [...d.org], big: +!!r.big, s, x: d.org[0] + HOME, th: HOLE, hd: 2.2, roll: HOLE, ins: 0, ph: 0, v: 0, st: dead ? 'dead' : 'sit', t: 0, aware: 0, lit: 0, cd: 0, wind: 0, rear: 0, curl: 0, hp: r.big ? 90 : 55, tries: 0, mad: hashf(r.seed, 213) < .38 && !(r.cy === 26 && r.cz < 40 && r.cz > 0 && r.cx < 24 && r.cx >= 12), away: 0, p: [0, 0, 0] }); const a = this.list.at(-1); if (a.mad) a.hp *= 1.35; if (dead) { a.th = near(-PI / 2, HOLE); a.x += 1; a.curl = 1; a.lie = 1 } this.spot(a)
+    this.list.push({ home: d.id, room: r, o: [...d.org], big: +!!r.big, s, x: d.org[0] + HOME, th: HOLE, hd: 2.2, roll: HOLE, ins: 0, ph: 0, v: 0, st: dead ? 'dead' : 'sit', t: 0, aware: 0, lit: 0, cd: 0, wind: 0, rear: 0, curl: 0, hp: r.big ? 90 : 55, tries: 0, mad: chanceOf('mad', r.seed) < .38 && !(r.cy === 26 && r.cz < 40 && r.cz > 0 && r.cx < 24 && r.cx >= 12), away: 0, p: [0, 0, 0] }); const a = this.list.at(-1); if (a.mad) a.hp *= 1.35; if (dead) { a.th = near(-PI / 2, HOLE); a.x += 1; a.curl = 1; a.lie = 1 } this.spot(a)
   }
   // Where the angle puts it, and which way is up for its feet
   spot(a) {

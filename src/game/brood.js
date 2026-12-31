@@ -1,17 +1,17 @@
 // The brood: egg layers and their young. They keep to infested sections, hear better than they see, and cannot work a door.
 
 import { Geo, M, curve } from '../ship/geo.js'
-import { Rng } from '../ship/core.js'
 import { roomById } from '../ship/layout.js'
 import { eggshell } from '../ship/props.js'
 import { wetRoom, sectionName } from '../ship/plan.js'
 import { toGeometry } from '../render/shape.js'
 import { Herd } from './fauna.js'
+import { Dice } from '../lib/chance.js'
 
 const inst = (g, rig) => toGeometry(g.finish(), new Float32Array(g.n * 4).map((_, i) => rig[i] || 0))
 // One body plan at two ages. Pale, eyeless, six legs, a mouth that opens sideways. Built one metre long, scaled per animal.
 function beast(matron) {
-  const r = new Rng(matron ? 21 : 20), g = new Geo(r), rig = [], put = (n0, f) => { for (let i = n0; i < g.n; i++) { const v = f(i); for (let k = 0; k < 4; k++) rig[i * 4 + k] = v[k] } }, o = { rust: 0, grow: 0 }, pale = [2.1, 2.5, 2.5], raw = [1.5, .7, .6]; g.solid = false; g.dirt = 26
+  const r = new Dice(matron ? 21 : 20), g = new Geo(r), rig = [], put = (n0, f) => { for (let i = n0; i < g.n; i++) { const v = f(i); for (let k = 0; k < 4; k++) rig[i * 4 + k] = v[k] } }, o = { rust: 0, grow: 0 }, pale = [2.1, 2.5, 2.5], raw = [1.5, .7, .6]; g.solid = false; g.dirt = 26
   const y = matron ? .44 : .3; g.set(M.FLESH, pale, o).tube(curve([[0, y, -.36], [0, y + .07, -.16], [0, y + .1, .06], [0, y + .05, .26], [0, y + .02, .4]], 18), t => .13 * Math.pow(Math.sin(Math.PI * (.1 + t * .82)), .7) + .02, 14)
   for (let i = 0; i < 9; i++) { const t = i / 8, z = -.3 + t * .62; g.set(M.CERAMIC, [.75, .6, .48], o).blob(0, y + .1 + .1 * Math.sin(t * 3), z, .05, .035, .045, 7, .1) } // ridge of plates
   if (matron) { g.set(M.FLESH, [2.3, 2.5, 2.1], o).blob(0, y + .02, -.52, .27, .24, .36, 18, .06); for (let i = 0; i < 14; i++) { const a = r.r(0, 6.28), b = r.r(-.8, .6); g.set(M.GLOW, [.6, .22, .05], { ...o, ex: 1 }).blob(Math.cos(a) * .24 * Math.cos(b), y + .02 + Math.sin(a) * .21 * Math.cos(b), -.54 + b * .3, .035, .035, .035, 7, .05) } }
@@ -22,8 +22,8 @@ function beast(matron) {
   for (const s of [-1, 1]) { n = g.n; g.set(M.FLESH, raw, o).tube(curve([[s * .04, y + .08, .38], [s * .16, y + .2, .52], [s * .22, y + .16, .74]], 9), t => .011 * (1.1 - t), 5); put(n, () => [0, .8, 0, 2.2]) } // feelers
   return inst(g, rig)
 }
-function egg() { const g = new Geo(new Rng(31)); g.dirt = 20; eggshell(g, new Rng(4), 0, 0, 0, .3, false); g.solid = false; g.set(M.GLOW, [.42, .12, .03], { rust: 0, grow: 0, ex: 1 }); for (let i = 0; i < 16; i++) { const a = i * 2.4, t = .22 + (i * .618 % 1) * .42, th = t * Math.PI, q = Math.sin(th) * .186 * (1 + .12 * Math.cos(th)) - .006, z = .012 + (i % 4) * .005; g.blob(Math.cos(a) * q, (1 - Math.cos(th)) * .255 - .02, Math.sin(a) * q, z, z * 1.3, z, 6, .1) } g.set(M.FLESH, [1, .6, .5], { rust: 0, grow: 0 }); for (let i = 0; i < 6; i++) { const a = i * 1.05; g.tube(curve([[Math.cos(a) * .34, 0, Math.sin(a) * .34], [Math.cos(a) * .22, .05, Math.sin(a) * .22], [Math.cos(a) * .18, .22, Math.sin(a) * .18]], 6), t => .024 * (1.2 - t), 6) } return inst(g, []) }
-function shell() { const g = new Geo(new Rng(33)); g.dirt = 20; eggshell(g, new Rng(9), 0, 0, 0, .27, true); return inst(g, []) }
+function egg() { const g = new Geo(new Dice(31)); g.dirt = 20; eggshell(g, new Dice(4), 0, 0, 0, .3, false); g.solid = false; g.set(M.GLOW, [.42, .12, .03], { rust: 0, grow: 0, ex: 1 }); for (let i = 0; i < 16; i++) { const a = i * 2.4, t = .22 + (i * .618 % 1) * .42, th = t * Math.PI, q = Math.sin(th) * .186 * (1 + .12 * Math.cos(th)) - .006, z = .012 + (i % 4) * .005; g.blob(Math.cos(a) * q, (1 - Math.cos(th)) * .255 - .02, Math.sin(a) * q, z, z * 1.3, z, 6, .1) } g.set(M.FLESH, [1, .6, .5], { rust: 0, grow: 0 }); for (let i = 0; i < 6; i++) { const a = i * 1.05; g.tube(curve([[Math.cos(a) * .34, 0, Math.sin(a) * .34], [Math.cos(a) * .22, .05, Math.sin(a) * .22], [Math.cos(a) * .18, .22, Math.sin(a) * .18]], 6), t => .024 * (1.2 - t), 6) } return inst(g, []) }
+function shell() { const g = new Geo(new Dice(33)); g.dirt = 20; eggshell(g, new Dice(9), 0, 0, 0, .27, true); return inst(g, []) }
 
 export class Brood {
   constructor(R, w, pl, audio, game) {

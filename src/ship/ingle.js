@@ -1,13 +1,12 @@
 // The living room nobody listed: an electric fire behind a proper mantelpiece, the chairs drawn up to it, and a radio on the chest of drawers.
 import { M, curve, plank } from './geo.js'
-import { Rng, hash } from './core.js'
 import { cushion } from './cushion.js'
 import { CLOCKS } from './clocks.js'
 import { openbook } from './reading.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, TIMBER, CERAMIC, FABRIC, GLOW, LAMP } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .1, grow: .12, ex: 4 }, S = { rust: .15, grow: .03 }, LIT = { rust: 0, grow: 0, ex: 1 }, BRASS = [1.4, 1.0, .5], IRON = [.14, .14, .15], O = { rust: 0, grow: .08 }
-const own = (c, n, f) => { const g = c.g, r = new Rng(hash(c.seed, n)), was = [g.solid, g.rng, c.r]; g.solid = false; g.rng = c.r = r; f(g, r); [g.solid, g.rng, c.r] = was }
 
-export function fireplace(c) { own(c, 333, (g, r) => { // back at z = 0
+export function fireplace(c) { c.g.loose(diceFor('fireplace', c.seed), (g, r) => { // back at z = 0
   const wood = r.pick([[1.15, .72, .42], [.75, .44, .27], [1.3, .95, .62]]), glaze = r.pick([[.12, .34, .26], [.42, .12, .08], [.14, .26, .42]]), on = c.lampState(.92) ? 1 : 0, Z = .34, X = .37, Y = .64
   // the wooden front: two posts, a frieze, the shelf
   g.set(TIMBER, wood, N); for (const s of [-1, 1]) { g.slab(s * .69 - .12, 0, 0, s * .69 + .12, 1.02, Z, .006).slab(s * .69 - .135, 0, 0, s * .69 + .135, .14, Z + .02, .008).slab(s * .69 - .075, .22, Z - .01, s * .69 + .075, .8, Z + .012, .008).slab(s * .69 - .135, .84, 0, s * .69 + .135, .87, Z + .025, .008) }
@@ -36,9 +35,9 @@ export function fireplace(c) { own(c, 333, (g, r) => { // back at z = 0
       const bx = -sun * .55 * w, by = y0 + (y1 - y0) * .4, tri = (...q) => g.quad(q[0], q[1], q[2], q[2], [0, 0, 1]); g.set(CERAMIC, [.09, .06, .05], C2).quad([bx - .06, by, .022], [bx + .055, by, .022], [bx + .075, by + .022, .022], [bx - .075, by + .02, .022], [0, 0, 1]); g.set(CERAMIC, [.72, .56, .4], C2); tri([bx + .004, by + .03, .022], [bx + .062, by + .032, .022], [bx + .004, by + .16, .022]); g.set(CERAMIC, [.6, .46, .34], C2); tri([bx - .05, by + .03, .022], [bx - .004, by + .03, .022], [bx - .004, by + .135, .022]) } // the sea, by somebody who had only heard about it
     g.hit(0, (y0 + y1) / 2, .02, w * 2 + .12, y1 - y0 + .12, .04) }
   g.hit(0, .55, .2, 1.8, 1.09, .4); c.surf([.27, 1.095, .3]); if (c.H > 2.7) c.use('look', [0, 1.77, .06], { what: 'seapiece', label: 'A painting' }); c.use('look', [0, .5, .35], { what: on ? 'fire' : 'fireout', label: 'The fire' })
-}) }
+}, c) }
 
-export function dresser(c) { own(c, 334, (g, r) => { // four drawers that open, and the radio
+export function dresser(c) { c.g.loose(diceFor('fireplace drawers', c.seed), (g, r) => { // four drawers that open, and the radio
   const t = r.pick([[1.2, .76, .48], [.8, .48, .3], [1.35, 1, .66]]), w = .5, d = .46, h = .84; g.set(TIMBER, t, N).slab(-w, .12, .015, -w + .025, h, d, .003).slab(w - .025, .12, .015, w, h, d, .003).slab(-w, .12, .015, w, .145, d, .003).slab(-w, .12, .015, w, h, .03, 0).slab(-w - .025, h, .01, w + .025, h + .025, d + .035, .008); for (const x of [-1, 1]) for (const z of [.06, d - .05]) g.lathe(x * (w - .06), 0, z, [[.014, 0], [.026, .03], [.018, .06], [.03, .1], [.03, .12]], 12)
   const row = (x0, x1, y0, y1) => { const x = (x0 + x1) / 2, a = (x1 - x0) / 2 - .003, o = r.chance(.14) ? r.r(.05, .16) : 0, z = d + o, tint = plank(r, t, .88, 1.08), id = c.part([x, (y0 + y1) / 2, z], 'slide', () => { g.push().move(x, y0, z); g.set(TIMBER, tint, N).slab(-a, .003, -.004, a, y1 - y0 - .003, .016, .004).slab(-a + .01, .012, -.4, a - .01, .02, 0, 0).slab(-a + .01, .012, -.4, -a + .02, y1 - y0 - .03, 0, 0).slab(a - .02, .012, -.4, a - .01, y1 - y0 - .03, 0, 0).slab(-a + .01, .012, -.4, a - .01, y1 - y0 - .03, -.392, 0); g.set(STEEL, BRASS, S); for (const s of a > .3 ? [-.24, .24] : [0]) g.push().move(s, (y1 - y0) / 2, .016).rotX(Math.PI / 2).lathe(0, 0, 0, [[.008, 0], [.008, .012], [.019, .02], [.016, .031], [0, .033]], 14).pop(); g.pop() }, { mv: [0, 0, .27], name: 'drawer' }); c.stash([x, y0 + .04, z - .12], id) }
   row(-w + .025, 0, .66, h); row(0, w - .025, .66, h); row(-w + .025, w - .025, .41, .66); row(-w + .025, w - .025, .145, .41)
@@ -46,10 +45,10 @@ export function dresser(c) { own(c, 334, (g, r) => { // four drawers that open, 
   g.set(GLOW, [.8, .46, .14], LIT).slab(-.045, y + .2, .338, .17, y + .285, .343, 0); g.set(CERAMIC, [.12, .07, .04], C2); for (let i = 0; i < 9; i++) g.slab(-.03 + i * .022, y + .225, .3432, -.0285 + i * .022, y + (i % 3 ? .245 : .26), .3436, 0); g.set(CERAMIC, [.7, .08, .04], C2).slab(.085, y + .203, .3434, .088, y + .282, .3442, 0); for (const x of [0, .125]) { g.set(CERAMIC, [.85, .78, .6], C2).push().move(x, y + .11, .34).rotX(Math.PI / 2).lathe(0, 0, 0, [[.036, 0], [.034, .02], [.028, .026], [0, .026]], 20).pop() }
   { const q = r.pick([[.75, .3, .2], [.3, .5, .55], [.88, .82, .68]]); g.set(CERAMIC, q, C2).lathe(.36, y, .2, [[0, 0], [.035, 0], [.055, .06], [.04, .13], [.022, .17], [.03, .2], [.026, .2], [.018, .17], [0, .03]], 20); g.set(TIMBER, [.4, .28, .16], N); for (let i = 0; i < 5; i++) { const a = r.r(0, 6), k = r.r(.05, .12), l = r.r(.18, .32); g.tube(curve([[.36, y + .1, .2], [.36 + Math.cos(a) * k * .4, y + .2 + l * .5, .2 + Math.sin(a) * k * .3], [.36 + Math.cos(a) * k, y + .2 + l, .2 + Math.sin(a) * k * .5]], 6), .0022, 5); g.set(FABRIC, [.75, .62, .4], N).blob(.36 + Math.cos(a) * k, y + .205 + l, .2 + Math.sin(a) * k * .5, .01, .026, .01, 8, 0); g.set(TIMBER, [.4, .28, .16], N) } }
   g.hit(0, .44, d / 2, 1.05, .88, d + .03); g.hit(-.08, 1.03, .22, .58, .34, .26); c.use('radio', [-.08, 1.05, .36]); c.surf([.42, y + .003, .38])
-}) }
+}, c) }
 
 // Drawn in the frame of the fireside: its middle at the origin, the fire towards +z. sofa and book lamp come from outside
-export function fireside(c, sofa) { own(c, 335, (g, r) => {
+export function fireside(c, sofa) { c.g.loose(diceFor('fireplace things', c.seed), (g, r) => {
   const wood = r.pick([[1.2, .8, .5], [.8, .5, .32]]), warm = [1, .66, .34]; g.set(FABRIC, [.5, .12, .08], N).slab(-1.5, 0, -1.1, 1.5, .014, 1.1, .004); g.set(FABRIC, [.75, .5, .2], N).slab(-1.32, .012, -.92, 1.32, .017, .92, .002); g.set(FABRIC, [.45, .1, .08], N).slab(-1.18, .015, -.78, 1.18, .02, .78, .002); g.set(FABRIC, [.8, .68, .45], N); for (const s of [-1, 1]) for (let i = 0; i < 40; i++) { const z = -1.08 + i * .0554; g.quad([s * 1.5, .008, z], [s * 1.5, .008, z + .018], [s * (1.56 + .012 * Math.sin(i * 2.3)), .004, z + .016], [s * (1.56 + .012 * Math.sin(i * 2.3)), .004, z + .002], [0, 1, 0]) } // a fringe
   g.push().move(-.35, 0, -1.8); g.solid = true; sofa(); g.solid = false; g.pop()
   // the low table: rounded ends, a shelf for magazines
@@ -67,4 +66,4 @@ export function fireside(c, sofa) { own(c, 335, (g, r) => {
   g.push().move(1.62, 0, .42); g.set(TIMBER, [1.15, .82, .46], N); for (let i = 0; i < 6; i++) { const y = .012 + i * .026, q = .125 + i * .007; g.tube(Array.from({ length: 25 }, (_, k) => [Math.cos(k * TAU / 24) * q, y + .004 * Math.sin(k * Math.PI + i * 3), Math.sin(k * TAU / 24) * q]), .013, 6) } g.cyl([0, 0, 0], [0, .012, 0], .125, .125, 20)
   const wool = [r.pick([[.7, .16, .1], [.2, .38, .55]]), r.pick([[.9, .78, .5], [.35, .5, .3]]), [.85, .82, .74]]; [[-.05, .1, .03], [.055, .1, .045], [.01, .115, -.06]].forEach((p, i) => { g.set(FABRIC, wool[i], O).blob(...p, .058, .055, .058, 16, .02); g.set(FABRIC, wool[i].map(v => v * .7), O); for (let k = 0; k < 4; k++) { const a = r.r(0, 3), b = r.r(-.6, .6); g.tube(Array.from({ length: 13 }, (_, j) => { const t = j * TAU / 12, u = [Math.cos(t), Math.sin(t) * Math.cos(b), Math.sin(t) * Math.sin(b)]; return [p[0] + (u[0] * Math.cos(a) - u[2] * Math.sin(a)) * .0585, p[1] + u[1] * .0555, p[2] + (u[0] * Math.sin(a) + u[2] * Math.cos(a)) * .0585] }), .0018, 4) } })
   g.set(CERAMIC, [.85, .8, .68], C2); for (const s of [-1, 1]) { g.cyl([s * .03, .1, 0], [s * .12, .33, -.05], .0028, .0028, 6).blob(s * .12, .335, -.05, .007, .007, .007, 8, 0) } { const n = g.n; g.set(FABRIC, wool[0], O).sheet(8, 16, (u, v) => { const t = v * 1.5; return [.06 + t * .12 + .01 * Math.sin(v * 9), t < .55 ? .15 + .05 * Math.sin(t / .55 * Math.PI) : Math.max(.006, .15 - (t - .55) * .34), .06 - u * .13 + .006 * Math.sin(v * 14)] }); g.weave(n, .8, 1.6) } g.pop(); g.hit(1.62, .1, .42, .32, .2, .32); c.use('look', [1.62, .25, .42], { what: 'knitting', label: 'Knitting' })
-}) }
+}, c) }

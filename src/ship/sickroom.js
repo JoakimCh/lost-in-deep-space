@@ -1,12 +1,12 @@
 // The middle of a sickbay: a small ward. Beds side by side with a panel behind their heads, curtains on a rail between them, and what was within reach of whoever lay there.
 import { made } from './made.js'
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { bedding } from './bedding.js'
 import { drape } from './props.js'
 import { drip, chart } from './ward.js'
 import { openbook } from './reading.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, RUBBER, PAPER, LAMP } = M, C = { rust: .32, grow: .14, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .25, grow: .05 }, NO = { rust: 0, grow: .04 }, CHROME = [1.35, 1.35, 1.32], WHITE = [.86, .85, .79]
 function frame(...a) { return made('iron', frame_, a) }
 function frame_(g, r, tint) { // long along x, the head at -1
@@ -29,7 +29,7 @@ function cabinet_(c, r, x, z, tint) { // beside the bed: a drawer, a door, and o
 }
 export function ward(k, A) {
   A = A > 2.5 ? Math.min(A - .75, 3.6) : A - .1 // room to get round the ends, also past a bed along the wall
-  const { c, g, H } = k, r = new Rng(hash(c.seed, 325)), was = [g.solid, g.rng, c.r], n = A > 2 ? 3 : 2, s = A * 2 / n, tint = r.pick([[.5, .66, .66], [.78, .72, .58], [.62, .7, .56], [.72, .56, .5]]), cloth = r.pick([[.62, .8, .72], [.85, .8, .66], [.55, .7, .82]]), shut = r.chance(.45) ? r.i(0, n - 1) : -1, lit = r.i(0, n - 1), first = r.i(0, 2) * 3 + 1; g.solid = false; g.rng = c.r = r
+  const { c, g, H } = k, r = diceFor('sickbed', c.seed), n = A > 2 ? 3 : 2, s = A * 2 / n, tint = r.pick([[.5, .66, .66], [.78, .72, .58], [.62, .7, .56], [.72, .56, .5]]), cloth = r.pick([[.62, .8, .72], [.85, .8, .66], [.55, .7, .82]]), shut = r.chance(.45) ? r.i(0, n - 1) : -1, lit = r.i(0, n - 1), first = r.i(0, 2) * 3 + 1; g.own(r, c)
   // the panel along the heads: a rail, a number, a lamp on an arm, air and a cord to pull for each
   g.set(CERAMIC, WHITE, C).slab(-A, .86, -1.2, A, 1.3, -1.12, .012); g.set(CERAMIC, tint, C).slab(-A - .004, 1.02, -1.206, A + .004, 1.06, -1.112, .004); g.set(STEEL, CHROME, N); for (let i = 0; i <= n; i++) { const x = -A + .1 + i * (A * 2 - .2) / n; g.slab(x - .02, 0, -1.18, x + .02, .86, -1.14, .004).slab(x - .025, 0, -1.3, x + .025, .02, -1.02, .004) }
   const y = 2.12, z0 = -1.08, z1 = 1.28; g.set(STEEL, CHROME, N).cyl([-A, y, z1], [A, y, z1], .011, .011, 7) // the rails under the ceiling
@@ -44,5 +44,5 @@ export function ward(k, A) {
     { const X = x - .32; g.set(CERAMIC, [.2, .42, .55], K).cyl([X, 1.18, -1.12], [X, 1.18, -1.105], .026, .026, 14); g.set(STEEL, CHROME, N).cyl([X, 1.18, -1.105], [X, 1.18, -1.085], .013, .011, 10); g.set(CERAMIC, [.8, .22, .14], K).tube(curve([[X + .11, 1.18, -1.115], [X + .12, 1.1, -1.08], [X + .14, .9, -1.0], [X + .13, .74, -.9]], 12), .003, 5).cyl([X + .13, .755, -.905], [X + .13, .7, -.875], .011, .009, 9) }
   }
   if (r.chance(.75)) { const i = r.i(0, n - 1), x = -A + (i + .5) * s - .27; drip(c, r, x + .62, -.42, [x + .2, .62, -.1], r.chance(.7)); g.hit(x + .62, 1, -.42, .24, 2, .24) }
-  ;[g.solid, g.rng, c.r] = was; g.hit(0, 1.08, -1.16, A * 2, .46, .1); const b = shut === 1 ? 0 : 1, x = -A + (b + .5) * s - .27; c.use('bed', [x, .62, .2]); c.use('look', [-A + (1.5 - b) * s - .27, .65, 1.05], { what: 'ward', label: 'The chart', f: [0, 0, -1] }); c.surf([x + .74, .75, -.8])
+  ;g.back(); g.hit(0, 1.08, -1.16, A * 2, .46, .1); const b = shut === 1 ? 0 : 1, x = -A + (b + .5) * s - .27; c.use('bed', [x, .62, .2]); c.use('look', [-A + (1.5 - b) * s - .27, .65, 1.05], { what: 'ward', label: 'The chart', f: [0, 0, -1] }); c.surf([x + .74, .75, -.8])
 }

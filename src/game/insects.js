@@ -3,17 +3,17 @@
 import { pose } from '../render/poses.js'
 
 import { Geo, M } from '../ship/geo.js'
-import { Rng } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
 import { Herd } from './fauna.js'
 import { Crawlers, FACE, KIND } from './crawl.js'
+import { Dice } from '../lib/chance.js'
 
 const TAU = Math.PI * 2, o = { rust: 0, grow: 0 }
 // ia.w: 0 on the floor, 1-4 on a wall facing +x -x +z -z, where the yaw becomes the heading on that wall.
 // a.y below 0: dead, legs folded in under it. rig.x: leg swing, rig.y: wing beat, both in metres at that vertex; rig.z: phase
 const POSE = pose(`fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.y += r.y * sin(a.x) * a.y; q.x -= sign(p.x) * r.y * .35 * (1. - cos(a.x)) * a.y; q.z += r.x * sin(a.x + r.z) * a.y; if (a.y < 0.) { let k = smoothstep(0., .008, r.x); q = vec3f(p.x * (1. - .72 * k), p.y - .3 * k * length(p.xz), p.z * (1. - .72 * k)); } q *= a.z; } let c = cos(ip.w); let s = sin(ip.w); ${FACE} if (a.w > .5) { var n = vec3f(1., 0., 0.); if (a.w > 3.5) { n = vec3f(0., 0., -1.); } else if (a.w > 2.5) { n = vec3f(0., 0., 1.); } else if (a.w > 1.5) { n = vec3f(-1., 0., 0.); } let f = vec3f(n.z * c, s, -n.x * c); return cross(n, f) * q.x + n * q.y + f * q.z + ip.xyz * (1. - isN); } q = vec3f(c * q.x + s * q.z, q.y, c * q.z - s * q.x); return q + ip.xyz * (1. - isN); }`)
 export const inst = (g, rig) => toGeometry(g.finish(), new Float32Array(g.n * 4).map((_, i) => rig[i] || 0))
-export const start = seed => { const g = new Geo(new Rng(seed)); g.solid = false; g.dirt = 20; return g }
+export const start = seed => { const g = new Geo(new Dice(seed)); g.solid = false; g.dirt = 20; return g }
 function winged(body, wing, size) {
   const g = start(41), rig = []; g.set(M.FUR, body, o).blob(0, 0, 0, .0035 * size, .003 * size, .011 * size, 6, .1); const n = g.n
   for (const s of [-1, 1]) { g.set(M.FABRIC, wing, o); g.leaf([s * .002, .002, .003 * size], [s, .1, .35], .026 * size, .021 * size, 0, 2, 0); g.leaf([s * .002, .001, -.003 * size], [s, .05, -.55], .02 * size, .018 * size, 0, 2, 0) }

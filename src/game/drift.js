@@ -1,8 +1,8 @@
 // Things that never came down. A handful of separate meshes, only while he is in or near a flying hall: they turn slowly, nudge off the walls, and off him.
 import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
-import { Rng, hash } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
+import { Dice, diceFor } from '../lib/chance.js'
 const O = { rust: 0, grow: 0 }
 const MAKE = {
   ball: g => g.set(M.FABRIC, [.85, .3, .15], O).blob(0, 0, 0, .13, .13, .13, 16, 0).set(M.FABRIC, [1.1, 1, .8], O).cyl([0, -.012, 0], [0, .012, 0], .132, .132, 20, false),
@@ -16,10 +16,10 @@ const MAKE = {
 const KINDS = ['ball', 'shoe', 'plane', 'book', 'cup', 'water', 'water', 'star', 'plane', 'shoe', 'water', 'ball', 'book', 'star']
 export class Drift {
   constructor(R, w) { Object.assign(this, { R, w, id: null, list: [], geos: {} }) }
-  geo(t) { if (this.geos[t]) return this.geos[t]; const g = new Geo(new Rng(9)); g.solid = false; g.dirt = 12; MAKE[t](g); return this.geos[t] = toGeometry(g.finish()) }
+  geo(t) { if (this.geos[t]) return this.geos[t]; const g = new Geo(new Dice(9)); g.solid = false; g.dirt = 12; MAKE[t](g); return this.geos[t] = toGeometry(g.finish()) }
   update(dt, room, P, h) {
     const id = room?.type === 'drift' && this.w.rooms.has(room.id) ? room.id : null, O = this.R.O
-    if (id !== this.id && (id || !this.w.rooms.has(this.id) || !this.w.visible.has(this.id))) { for (const a of this.list) this.R.scene.remove(a.m); this.list = []; this.id = id; if (id) { const d = this.w.rooms.get(id), r = new Rng(hash(room.seed, 61)); for (const [i, t] of KINDS.entries()) { const m = new Mesh(this.geo(t), this.R.mat); m.rotation.set(r.r(0, 6), r.r(0, 6), r.r(0, 6)); this.R.scene.add(m); this.list.push({ t, m, r: t === 'water' ? .09 : .15, p: [d.org[0] + r.r(1, d.size[0] - 1), d.org[1] + r.r(.6, d.size[1] - .8), d.org[2] + r.r(1, d.size[2] - 1)], v: [r.r(-.09, .09), r.r(-.05, .05), r.r(-.09, .09)], w: [r.r(-.35, .35), r.r(-.35, .35), r.r(-.3, .3)], s: t === 'water' ? r.r(.45, 1.4) : 1 }) } } }
+    if (id !== this.id && (id || !this.w.rooms.has(this.id) || !this.w.visible.has(this.id))) { for (const a of this.list) this.R.scene.remove(a.m); this.list = []; this.id = id; if (id) { const d = this.w.rooms.get(id), r = diceFor('drifting', room.seed); for (const [i, t] of KINDS.entries()) { const m = new Mesh(this.geo(t), this.R.mat); m.rotation.set(r.r(0, 6), r.r(0, 6), r.r(0, 6)); this.R.scene.add(m); this.list.push({ t, m, r: t === 'water' ? .09 : .15, p: [d.org[0] + r.r(1, d.size[0] - 1), d.org[1] + r.r(.6, d.size[1] - .8), d.org[2] + r.r(1, d.size[2] - 1)], v: [r.r(-.09, .09), r.r(-.05, .05), r.r(-.09, .09)], w: [r.r(-.35, .35), r.r(-.35, .35), r.r(-.3, .3)], s: t === 'water' ? r.r(.45, 1.4) : 1 }) } } }
     const d = this.id && this.w.rooms.get(this.id); if (!d) return
     for (const a of this.list) {
       const q = [a.p[0] - P[0], a.p[1] - Math.min(P[1] + h, Math.max(P[1], a.p[1])), a.p[2] - P[2]], l = Math.hypot(...q); if (l < .42 && l > .001) for (let i = 0; i < 3; i++) { a.v[i] += q[i] / l * dt * 5; a.w[i] += (Math.random() - .5) * dt * 6 }

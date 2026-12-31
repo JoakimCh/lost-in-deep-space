@@ -5,7 +5,7 @@ import { BEFORE } from './ship/before.js'
 import { buildRoom } from './ship/rooms.js'
 import { layout } from './ship/layout.js'
 import { starts } from './ship/plan.js'
-import { Rng, hash } from './ship/core.js'
+import { diceFor } from './lib/chance.js'
 
 const $ = (t, a = {}, ...c) => { const e = Object.assign(document.createElement(t), a); e.append(...c); return e }
 const LEVEL = { full: ['Full (computer)', 0], simple: ['Simple (phone)', 1], simplest: ['Simplest (old devices)', 2] }, NOT = ['directory'] // these need a wall and a section round them
@@ -22,7 +22,7 @@ export async function start(G, gfx) {
   const names = Object.keys(PROPS).filter(k => !NOT.includes(k)).sort(), versions = k => [...Object.keys(LEVEL), ...Object.keys(BEFORE[k] || {})], label = v => LEVEL[v]?.[0] || v
   const st = { k: names.includes(Q.get('m')) ? Q.get('m') : 'shelf', a: Q.get('a') || 'full', b: Q.get('b') || 'simplest', turn: .5, up: 0, far: 3.4, spin: true }; let last = null, tris = {}, busy = false
   // one piece, the same dice every time, so only the version differs
-  const piece = (c, k, v, n) => { const keep = [c.r, c.g.rng, c.g.low]; c.r = c.g.rng = new Rng(hash(n, 7)); c.g.low = LEVEL[v]?.[1] ?? 0; const i0 = c.g.ni, stack = c.g.stack.length; try { (LEVEL[v] ? PROPS[k] : BEFORE[k][v])(c, ...({ reactor: [.8], engine: [4, 1] }[k] || [])) } catch (e) { st.err = `${k}: ${e.message}`; while (c.g.stack.length > stack) c.g.pop() } [c.r, c.g.rng, c.g.low] = keep; return (c.g.ni - i0) / 3 }
+  const piece = (c, k, v, n) => { const keep = [c.r, c.g.rng, c.g.low]; c.r = c.g.rng = diceFor('model', n); c.g.low = LEVEL[v]?.[1] ?? 0; const i0 = c.g.ni, stack = c.g.stack.length; try { (LEVEL[v] ? PROPS[k] : BEFORE[k][v])(c, ...({ reactor: [.8], engine: [4, 1] }[k] || [])) } catch (e) { st.err = `${k}: ${e.message}`; while (c.g.stack.length > stack) c.g.pop() } [c.r, c.g.rng, c.g.low] = keep; return (c.g.ni - i0) / 3 }
   const put = show => { // the room again, with other things in it
     const d = buildRoom({ ...home, show, nest: 0, den: 0, wet: 0 }, .2, true, 1); d.live = w.live(home.id); w.finished = w.finished.filter(q => q.id !== home.id); w.remove(home.id); d.balls = []; d.hatches = []; w.install(d); return d
   }

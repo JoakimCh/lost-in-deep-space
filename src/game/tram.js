@@ -4,13 +4,14 @@ import { Vec3 } from '../lib/maths.js'
 import { Mesh, Group } from '../lib/things.js'
 import { Geometry, Attribute } from '../lib/geometry.js'
 import { Geo } from '../ship/geo.js'
-import { Rng, hash, CELL, secX, secZ } from '../ship/core.js'
+import { CELL, secX, secZ } from '../ship/core.js'
 import { doorsOf } from '../ship/layout.js'
 import { sectionName } from '../ship/plan.js'
 import { line } from '../ship/sections.js'
 import { tube, rail, hatch, stopGate, lampsAlong, PANES } from '../ship/tram.js'
 import { toGeometry } from '../render/shape.js'
 import { cap } from './dev.js'
+import { Dice, numberOf } from '../lib/chance.js'
 const GLASS = `fn pane(p: vec3f, cam: vec3f, n: vec3f, u: vec2f, on: f32) -> vec4f {
   let V = normalize(p - cam); let c = abs(dot(V, n)); let fr = .04 + .96 * pow(1. - c, 5.); let R = reflect(V, n); var l = 0.;
   if (R.y > .02) { let h = p + R * ((2.54 - p.y) / R.y); l = smoothstep(.07, .025, abs(abs(h.z - 2.54) - .57)) * step(2.62, h.x) * step(h.x, 17.38); }
@@ -20,7 +21,7 @@ const GLASS = `fn pane(p: vec3f, cam: vec3f, n: vec3f, u: vec2f, on: f32) -> vec
 const LINES = ['A voice, warm and slightly worn: "Please hold on. The car leans here. It always has."', '"This tram stops at every station. If it does not stop, it is not a station."', '"This seat may be needed by somebody more tired than you."', '"The line is one hundred and eleven years older than its conductor. Both are in good health."', '"Passengers are reminded that waving is free."', 'The voice begins to say something, and only breathes. Then: "Thank you."', '"If you have left something on a tram, it is still there."', '"We are running on time." It does not say whose.', '"There is no smoking, and no hurry."']
 export class Trams {
   constructor(game) { this.g = game; this.on = null; this.items = []; this.live = 0; this.lit = 1 }
-  make(f) { const g = new Geo(new Rng(f.length + 71)); g.solid = false; g.low = this.g.R.t.low; g.place({ rust: 1, grow: .8, grime: .75 }); f(g, g.rng); return toGeometry(g.finish()) }
+  make(f) { const g = new Geo(new Dice(f.length + 71)); g.solid = false; g.low = this.g.R.t.low; g.place({ rust: 1, grow: .8, grime: .75 }); f(g, g.rng); return toGeometry(g.finish()) }
   build() { // once, the first time a car comes near: the whole tunnel, a piece round every stop and a plain one between two
     this.group = new Group(); this.g.R.scene.add(this.group); this.geo = {}; this.items = []; this.lamps = []; const S = line(), at = q => q.car.cx * CELL, put = (key, x, f, more) => { const m = this.mesh(key, f); this.items.push({ m, x, ...more }) }
     S.forEach((q, i) => {
@@ -34,9 +35,9 @@ export class Trams {
     const P = [], N = [], U = [], I = []; for (const [c, w, h, x] of PANES) { const b = P.length / 3; for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(c[0] + (x ? 0 : s * w / 2), c[1] + t * h / 2, c[2] + (x ? s * w / 2 : 0)); N.push(x, 0, 1 - x); U.push((s + 1) / 2, (t + 1) / 2) } I.push(b, b + 1, b + 2, b, b + 2, b + 3) }
     const list = (a, k) => new Attribute(new Float32Array(a), k); this.glass = new Mesh(new Geometry({ position: list(P, 3), normal: list(N, 3), uv: list(U, 2) }, I), m); this.glass.renderOrder = 9; this.group.add(this.glass)
   }
-  mesh(k, f) { const m = new Mesh(this.geo[k] ||= this.make(f), this.g.R.mat); m.rest = [(hash(this.group.children.length, 5) % 97), 60, 100]; this.group.add(m); return m }
+  mesh(k, f) { const m = new Mesh(this.geo[k] ||= this.make(f), this.g.R.mat); m.rest = [(numberOf('carriage', this.group.children.length) % 97), 60, 100]; this.group.add(m); return m }
   start(from, to, name) { // from, to: the rooms the car stands in
-    const w = this.g.w, dx = (to.cx - from.cx) * CELL, L = Math.abs(dx), key = r => doorsOf(r)[0].key; this.on = { from, to, name, L, dir: Math.sign(dx), s: 0, v: 0, t: 0, V: 14.5, said: 0, clack: 0, hum: 0, lines: new Rng(Math.random() * 1e9).shuffle([...LINES]) }
+    const w = this.g.w, dx = (to.cx - from.cx) * CELL, L = Math.abs(dx), key = r => doorsOf(r)[0].key; this.on = { from, to, name, L, dir: Math.sign(dx), s: 0, v: 0, t: 0, V: 14.5, said: 0, clack: 0, hum: 0, lines: new Dice(Math.random() * 1e9).shuffle([...LINES]) }
     const o = w.doors.get(key(from)); if (o && o.target > .5) { w.toggle(o); this.g.audio.door(o.p) } delete this.g.save.doors[key(from)]; this.g.save.doors[key(to)] = 0; w.hold = to.id
   }
   hurry() { const o = this.on; if (o && !o.skip && o.go) { o.skip = 1; this.g.fadeTo = 1; this.g.ui.say('You close your eyes. The rails sing.', 3) } }

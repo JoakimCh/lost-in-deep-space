@@ -8,9 +8,10 @@ import { pose } from '../render/poses.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { M } from '../ship/geo.js'
-import { hashf, VOX } from '../ship/core.js'
+import { VOX } from '../ship/core.js'
 import { welder } from '../ship/bots.js'
 import { touch, facing, FACE } from './crawl.js'
+import { chanceOf } from '../lib/chance.js'
 const POSE = pose(`fn posei(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f { var q = p; if (isN < .5) { q.z += r.x * (a.y - 1.); } let c = cos(ip.w); let s = sin(ip.w); ${FACE} return q; }`) // rig.x: how far along the leg, which can be pushed out like a telescope (a.y)
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], mean = L => L.reduce((a, b) => add(a, b), [0, 0, 0]).map(v => v / L.length)
 const N = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]], FEMUR = .155, TIBIA = .2, WIDE = .25, LEGS = [-1, 1].flatMap(s => [.17, 0, -.17].map((z, i) => ({ s, z, group: (i + (s > 0 ? 1 : 0)) % 2 }))), turnTo = (h, to, n, k) => { const c = Math.max(-1, Math.min(1, dot(h, to))), e = Math.acos(c) * (dot(cross(h, to), n) < 0 ? -1 : 1), a = Math.abs(e) > 3.1 ? k : Math.max(-k, Math.min(k, e)); return [unit(add(h.map(v => v * Math.cos(a)), cross(n, h), Math.sin(a))), Math.abs(e)] }
@@ -25,7 +26,7 @@ export class Welders {
     g = start(16); g.set(M.RUBBER, [.5, .5, .5], O).cyl([0, 0, 0], [0, .012, 0], .03, .027, 12); g.set(M.STEEL, [1.2, 1.2, 1.2], O).cyl([0, .012, 0], [0, .02, 0], .017, .012, 10).blob(0, .025, 0, .012, .012, .012, 8, 0); this.foot = new Herd(R, 'i', 24, inst(g, []), POSE)
   }
   load(d) {
-    const T = d.tears || []; if (!T.length || d.nest || d.brood || d.wet || !(hashf(d.room.seed, 137) < (d.live ? .35 : .2))) return; this.w.soon(d, () => this.grid(d)); this.w.soon(d, () => { for (let i = 0; i < 6; i++) { const at = this.spot(d, T[(d.room.seed + i) % T.length]); if (!at) continue; if (this.rise(d, this.point(d, at), N[at.k]) === null) { this.grid(d).on[this.id(this.grid(d), at)] = 0; continue } this.list.push(this.make(d, at)); break } })
+    const T = d.tears || []; if (!T.length || d.nest || d.brood || d.wet || !(chanceOf('welder', d.room.seed) < (d.live ? .35 : .2))) return; this.w.soon(d, () => this.grid(d)); this.w.soon(d, () => { for (let i = 0; i < 6; i++) { const at = this.spot(d, T[(d.room.seed + i) % T.length]); if (!at) continue; if (this.rise(d, this.point(d, at), N[at.k]) === null) { this.grid(d).on[this.id(this.grid(d), at)] = 0; continue } this.list.push(this.make(d, at)); break } })
   }
   make(d, node) { const n = N[node.k], q = this.point(d, node), e = Math.max(0, this.rise(d, q, n) ?? 0), p = add(q, n, e), h = Math.abs(n[1]) ? [1, 0, 0] : [0, 1, 0], b = { kind: 'weld', d, node, P: p, e, n, h, s0: 0, line: [{ p, n }, { p: add(p, h, .01), n }], total: 0, st: 'burn', in: true, t: 1 + Math.random() * 2, look: .5, v: 0, feet: null, C: p, up: n, fwd: h, p: p.map((v, i) => v + d.org[i]), swing: -1 }; return b }
   unload(d) { this.list = this.list.filter(b => b.d !== d) }

@@ -1,11 +1,11 @@
 // The reactor: a bundle of rods standing in a cage from the vessel below to the drives above. Brightest low down; some of the rods have gone out.
 import { made } from './made.js'
 import { M } from './geo.js'
-import { Rng } from './core.js'
+import { Dice } from '../lib/chance.js'
 const { STEEL, PANEL, RUBBER, CERAMIC, GLOW } = M, TAU = 6.28318, CREAM = [.74, .72, .6], O = { rust: .55, grow: .08 }, P = { rust: .42, grow: .06 }, NO = { rust: .1, grow: 0 }
 export function pile(...a) { return made('iron', pile_, a) }
 function pile_(c, R, { pipe, copper, yellow, dark }) {
-  const { g, r, H } = c, was = [g.rng, g.solid], seg = g.low ? 28 : 48, y0 = 2.62, y1 = H - 2.25, top = H - 2.45, at = (a, q, y) => [Math.cos(a) * q, y, Math.sin(a) * q], ringAt = (q, y, n = seg) => Array.from({ length: n + 1 }, (_, i) => at(i / n * TAU, q, y)); g.rng = new Rng(r.i(0, 1e9)); const own = new Rng(r.i(0, 1e9)); g.solid = false
+  const { g, r, H } = c, was = [g.rng, g.solid], seg = g.low ? 28 : 48, y0 = 2.62, y1 = H - 2.25, top = H - 2.45, at = (a, q, y) => [Math.cos(a) * q, y, Math.sin(a) * q], ringAt = (q, y, n = seg) => Array.from({ length: n + 1 }, (_, i) => at(i / n * TAU, q, y)); g.rng = new Dice(r.i(0, 1e9)); const own = new Dice(r.i(0, 1e9)); g.solid = false
   const bolts = (q, y, n, up) => { for (let i = 0; i < n; i++) { const p = at((i + .5) / n * TAU, q, y); g.cyl(p, [p[0], y + up * .035, p[2]], .024, .021, 6) } }
   // the vessel
   g.set(CERAMIC, [.5, .49, .45], { rust: .3, grow: .1, ex: 4 }).lathe(0, 0, 0, [[R * 1.68, 0], [R * 1.68, .2], [R * 1.64, .24], [R * 1.42, .26]], seg); g.set(PANEL, yellow, P).lathe(0, .262, 0, [[R * 1.62, 0], [R * 1.52, .003]], seg)
@@ -37,7 +37,7 @@ function slabtable_(c) { // a steel table with a hollow top that runs down to a 
 // The steel thing in the corner of a cell: a basin over a bowl, one piece, nothing to unscrew
 export function lavatory(...a) { return made('iron', lavatory_, a) }
 function lavatory_(c, x, open) {
-  const { g } = c, was = [g.rng, g.solid], q = g.low ? 20 : 30, IN = [1.15, 1.17, 1.2], T = { rust: .28, grow: .06 }; g.rng = new Rng(c.r.i(0, 1e9)); g.solid = false; g.push().move(x, 0, .04)
+  const { g } = c, was = [g.rng, g.solid], q = g.low ? 20 : 30, IN = [1.15, 1.17, 1.2], T = { rust: .28, grow: .06 }; g.rng = new Dice(c.r.i(0, 1e9)); g.solid = false; g.push().move(x, 0, .04)
   g.set(STEEL, IN, T).slab(-.17, 0, 0, .17, .82, .2, .02).slab(-.2, .8, 0, .2, .835, .05, .008).slab(-.2, .8, .33, .2, .835, .36, .008).slab(-.2, .8, .04, -.17, .835, .34, .008).slab(.17, .8, .04, .2, .835, .34, .008)
   g.sheet(q, 7, (u, v) => { const a = u * TAU, co = Math.cos(a), si = Math.sin(a), e = (Math.abs(co) ** 5 + Math.abs(si) ** 5) ** -.2, k = v ** .6; return [co * e * .175 * k, .7 + .125 * v ** 2.2, .19 + si * e * .15 * k] }).sheet(q, 5, (u, v) => { const a = -u * TAU, co = Math.cos(a), si = Math.sin(a), e = (Math.abs(co) ** 5 + Math.abs(si) ** 5) ** -.2, k = 1 - v * .75; return [co * e * .19 * k, .815 - .2 * v ** .7, .19 + si * e * .165 * k] })
   g.set(RUBBER, [.03, .03, .03], NO).cyl([0, .7, .19], [0, .704, .19], .018, .018, 10); g.set(STEEL, [1.4, 1.4, 1.4], NO).tube([[0, .83, .03], [0, .9, .04], [0, .91, .09], [0, .885, .12]], .011, 7).cyl([.1, .83, .028], [.1, .85, .028], .016, .014, 10)

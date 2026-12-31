@@ -5,9 +5,10 @@ import { linesOf } from '../plan/manifest.js'
 import { ROOMS } from '../plan/aboard.js'
 import { VOID } from '../plan/planner.js'
 import { settle } from '../plan/power.js'
-import { hash, setShip } from './core.js'
+import { setShip } from './core.js'
 import { VARIANTS } from './variants.js'
 import { later } from './later.js'
+import { numberOf } from '../lib/chance.js'
 
 export let P = null // the plan. Null until there is one
 let home, parts, starts, stops // home: the game's room for each cell. parts: 'sx,sy,sz' -> section
@@ -38,7 +39,7 @@ export function usePlan(plan) {
   for (const q of P.districts) for (const sz of [0, 1]) section(q.part, q.deck, sz).district = LOOK[q.zone]
   const make = (type, r, x, z, w, d, more) => {
     const S = section(secX(x), r.deck, secZ(z)), i = S.rooms.length
-    const q = { id: `${S.sx},${S.sy},${S.sz},${i}`, i, type, w, d, h: r.tall || 1, cx: x, cz: z, cy: r.deck, lx: x - x0(S.sx), lz: z - (S.sz ? middle : 0), seed: hash(x, r.deck, z, 5), doors: [], _doors: [], plan: r.id, cond: STATE[r.state], district: LOOK[r.section] || S.district, ...more }
+    const q = { id: `${S.sx},${S.sy},${S.sz},${i}`, i, type, w, d, h: r.tall || 1, cx: x, cz: z, cy: r.deck, lx: x - x0(S.sx), lz: z - (S.sz ? middle : 0), seed: numberOf('room', x, r.deck, z), doors: [], _doors: [], plan: r.id, cond: STATE[r.state], district: LOOK[r.section] || S.district, ...more }
     S.rooms.push(q); for (let a = x; a < x + w; a++) for (let b = z; b < z + d; b++) for (let e = 0; e < q.h; e++) home[at(a, b, r.deck + e)] = q
     return q
   }
@@ -55,7 +56,7 @@ export function usePlan(plan) {
     if (r.type === 'ladder' || r.type === 'airwell') { const s = r.type === 'ladder' ? P.shafts[r.shaft] : null, W = s ? null : P.trunks.flatMap(t => t.wells); more.up = +(s ? r.deck < s.to : W.some(w => w.x === r.x && w.z === r.z && w.deck === r.deck)); more.down = +(s ? r.deck > s.from : W.some(w => w.x === r.x && w.z === r.z && w.deck === r.deck - 1)); if (!s) more.air = more.big = 1 }
     if (type === 'stairs') { const s = P.shafts[r.shaft]; more.up = +(r.deck < s.to && !s.blocked.includes(r.deck)); more.down = +(r.deck > s.from); more.buried = +(r.deck < s.to && !more.up) }
     if (type === 'duct') { more.along = 'x'; more.big = 1 }
-    if (type === 'lift') more.seed = hash(r.x, r.z, 777)
+    if (type === 'lift') more.seed = numberOf('lift', r.x, r.z)
     const q = make(type, r, r.x, r.z, r.w, r.h, more), lo = P.get(r.x, r.z - 1, r.deck) === -1, hi = P.get(r.x, r.z + r.h, r.deck) === -1, side = lo ? 'z0' : hi ? 'z1' : null
     if (r.type === 'suspension') { q.start = q.kept = 1; starts.push([...q.id.split(',').slice(0, 3).map(Number)]); q.cond = 'kept' }
     if (r.type === 'airlock' && side) q.lock = side
@@ -74,7 +75,7 @@ export function usePlan(plan) {
   // Doors. The planner has five kinds more or less open; here a door may also have got stuck half way
   const KIND = { bulkhead: 'gate', hatch: 'vent', vent: 'vent', fan: 'fan', duct: 'duct', door: 'door' }, isWay = q => q.type === 'corridor' || q.type === 'station'
   const link = (a, b, axis, kind) => { // from cell a to the next one
-    const p = home[at(...a)], q = home[at(...b)]; if (!p || !q || p === q) return; const tram = p.type === 'tram' || q.type === 'tram'; if (tram) { if (p.type !== 'station' && q.type !== 'station') return; kind = 'gate' } const A = [a[0], a[2], a[1]], B = [b[0], b[2], b[1]], h = hash(a[0], a[2], a[1], axis, 71)
+    const p = home[at(...a)], q = home[at(...b)]; if (!p || !q || p === q) return; const tram = p.type === 'tram' || q.type === 'tram'; if (tram) { if (p.type !== 'station' && q.type !== 'station') return; kind = 'gate' } const A = [a[0], a[2], a[1]], B = [b[0], b[2], b[1]], h = numberOf('door', a[0], a[2], a[1], axis)
     const d = { a: A, b: B, kind: kind || (isWay(p) && isWay(q) ? 'open' : 'open1'), key: `${A.join()},${axis ? 'z' : 'x'}` }; if (d.kind === 'door' && h % 100 < 7 && !p.start && !q.start) d.kind = 'stuck'; if (kind === 'fan') { d.big = 1; d.dead = h % 10 < 3 ? 1 : 0 } if (kind === 'duct') d.big = 1; if (tram) d.tram = 1; if (d.kind === 'gate' && !tram && P.basin && basinAt(secX(a[0]), a[2]) !== basinAt(secX(b[0]), b[2])) d.lock = 1 // watertight
     if (p._doors.some(o => o.key === d.key)) return; p._doors.push(d); q._doors.push(d); for (const S of new Set([p, q].map(r => section(...r.id.split(',').slice(0, 3).map(Number))))) S.doors.push(d)
   }

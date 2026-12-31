@@ -1,8 +1,8 @@
 // Bookcases with real books in them, and pews: joiner's work.
 import { made } from './made.js'
 import { M } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { TIMBER, FABRIC, CERAMIC, PAPER, STEEL } = M, NO = { rust: 0, grow: .08 }
 const CLOTH = [[.3, .06, .05], [.07, .11, .2], [.07, .16, .1], [.42, .3, .1], [.2, .11, .06], [.24, .25, .25], [.5, .46, .36], [.05, .05, .055], [.12, .24, .26], [.36, .15, .08], [.26, .1, .2]], GOLD = [.62, .46, .16], CREAM = [.74, .68, .52]
 // one volume standing on its lower edge: x from 0 to w, its back towards +z
@@ -18,8 +18,8 @@ function volume_(g, w, h, d, t, { round, mark, top }) {
   if (mark === 3) { g.set(FABRIC, t.map(v => v * .35), NO); strip(h * .72, h * .04, .24, .0012) }
 }
 export function bookcase(c) { // against the wall, 2.6 m wide, two bays of five shelves
-  const { g } = c, r = new Rng(hash(c.seed, 282, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], spot = c.r.chance(.4) ? c.r.r(-1, 1) : null, w0 = r.pick([[1.05, .92, .74], [.62, .46, .34], [.86, .66, .46]]), W = { rust: .3, grow: .12 }, lib = c.type === 'library'
-  g.solid = false; g.rng = r; g.set(TIMBER, w0.map(v => v * .62), W).slab(-1.28, .06, .012, 1.28, 2.18, .024, 0)
+  const { g } = c, r = diceFor('joiner bench', c.seed, ...g.spot()), spot = c.r.chance(.4) ? c.r.r(-1, 1) : null, w0 = r.pick([[1.05, .92, .74], [.62, .46, .34], [.86, .66, .46]]), W = { rust: .3, grow: .12 }, lib = c.type === 'library'
+  g.own(r); g.set(TIMBER, w0.map(v => v * .62), W).slab(-1.28, .06, .012, 1.28, 2.18, .024, 0)
   g.set(TIMBER, w0, W); for (const x of [-1.3, 0, 1.3]) g.slab(x - .016, 0, .015, x + .016, 2.19, .36, .003); g.slab(-1.34, 2.19, .005, 1.34, 2.222, .385, .006).slab(-1.325, 2.165, .355, 1.325, 2.192, .372, .004); g.set(TIMBER, w0.map(v => v * .8), W).slab(-1.284, 0, .32, 1.284, .055, .335, .002); g.set(TIMBER, w0, W); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) g.slab(s < 0 ? -1.284 : .016, .055 + i * .42, .024, s < 0 ? -.016 : 1.284, .08 + i * .42, .352, .003)
   const thick = c.far ? 1.9 : 1; let no = r.i(1, 60)
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
@@ -36,11 +36,11 @@ export function bookcase(c) { // against the wall, 2.6 m wide, two bays of five 
     if (last && r.chance(.75)) for (let j = r.i(1, 2), a = r.r(.12, .3); j--; a += .03) { const h = Math.min(last, r.r(.18, .3)); if (!put(r.r(.015, .035) * thick, h, h * .66, r.pick(CLOTH), { round: 1, mark: 1, z: .32 }, a)) break } // the last ones lean on the rest
     else if (last && x < b - .1 && !(keep && x + .1 > keep[0] && x < keep[1])) g.set(STEEL, [.5, .5, .5], { rust: .3, grow: .05 }).slab(x, y, .14, x + .002, y + .15, .27, 0).slab(x, y, .14, x + .09, y + .002, .27, 0)
   }
-  ;[g.solid, g.rng] = was; g.hit(0, 1.1, .19, 2.6, 2.2, .36); c.hold?.('books', 0, 1.1, .19, 2.56, 2.1, .34); c.use('book', [0, 1.35, .3]); if (spot !== null) c.surf([spot, .51, .25])
+  ;g.back(); g.hit(0, 1.1, .19, 2.6, 2.2, .36); c.hold?.('books', 0, 1.1, .19, 2.56, 2.1, .34); c.use('book', [0, 1.35, .3]); if (spot !== null) c.surf([spot, .51, .25])
 }
 export function pew(c) { // free-standing, facing -z: a hollowed seat, a leaning back, ends sawn to a curve, and a ledge for the books of the row behind
-  const { g } = c, r = new Rng(hash(c.seed, 283, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], t = [1.05, .84, .64], W = { rust: .35, grow: .12 }, D = { rust: .35, grow: .06 }
-  g.solid = false; g.rng = r; const L = 1.36, back = y => .155 + (y - .43) * .19
+  const { g } = c, r = diceFor('joiner saw', c.seed, ...g.spot()), t = [1.05, .84, .64], W = { rust: .35, grow: .12 }, D = { rust: .35, grow: .06 }
+  g.own(r); const L = 1.36, back = y => .155 + (y - .43) * .19
   // seen from the side: front depth and back depth by height
   const side = [[0, -.24, .25], [.06, -.24, .25], [.1, -.2, .23], [.3, -.19, .2], [.44, -.27, .205], [.6, -.285, .23], [.655, -.27, .24], [.68, -.2, .245], [.7, -.05, .25], [.76, .05, .262], [.9, .11, .29], [.98, .15, .305], [1.01, .19, .3]]
   g.set(TIMBER, t.map(v => v * .82), W); for (const s of [-1, 1]) { const x0 = s * L - .025, x1 = s * L + .025; for (let i = 1; i < side.length; i++) { const [y0, a, b] = side[i - 1], [y1, p, q] = side[i], U = [b, y0, a, y0, p, y1, q, y1]; g.quad([x1, y0, b], [x1, y0, a], [x1, y1, p], [x1, y1, q], [1, 0, 0], U); g.quad([x0, y0, a], [x0, y0, b], [x0, y1, q], [x0, y1, p], [-1, 0, 0], [a, y0, b, y0, q, y1, p, y1]); g.quad([x1, y0, a], [x0, y0, a], [x0, y1, p], [x1, y1, p], null); g.quad([x0, y0, b], [x1, y0, b], [x1, y1, q], [x0, y1, q], null) } g.quad([x0, 1.01, .3], [x1, 1.01, .3], [x1, 1.01, .19], [x0, 1.01, .19], [0, 1, 0]) }
@@ -49,5 +49,5 @@ export function pew(c) { // free-standing, facing -z: a hollowed seat, a leaning
   for (const [y0, y1] of [[.5, .7], [.708, .93]]) { g.push().move(0, y0, back(y0)).rotX(.19); g.slab(-l, 0, 0, l, y1 - y0, .02, .004); g.pop() } g.slab(-l, .925, back(.93) - .02, l, .955, back(.93) + .05, .01) // two boards and a rail
   g.set(TIMBER, t.map(v => v * .82), W); g.slab(-l, .32, -.02, l, .4, .002, .003).slab(-.02, 0, -.17, .02, .4, .17, .004); const ly = .72, lz = back(ly) + .02; g.slab(-l, ly, lz, l, ly + .014, lz + .1, .003).slab(-l, ly + .012, lz + .088, l, ly + .045, lz + .1, .002)
   for (let i = 0; i < 6; i++) if (r.chance(.4)) { const x = -1.1 + i * .42 + r.r(-.08, .08); g.push().move(x, ly + .015, lz + .045).rotX(.08); g.rotY(-Math.PI / 2 + r.r(-.03, .03)); volume(g, .024, .17, .115, r.pick([[.3, .06, .05], [.05, .05, .055], [.07, .11, .2]]), { round: 1, mark: 0, top: true }); g.pop() }
-  ;[g.solid, g.rng] = was; g.hit(0, .45, 0, 2.8, .9, .5); if (c.r.chance(.3)) c.surf([c.r.r(-1, 1), .445, -.05])
+  ;g.back(); g.hit(0, .45, 0, 2.8, .9, .5); if (c.r.chance(.3)) c.surf([c.r.r(-1, 1), .445, -.05])
 }

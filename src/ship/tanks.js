@@ -1,13 +1,13 @@
 // Pressure tanks: a welded shell on three feet, with a manhole, a level glass, a drain cock and the line that goes away through the ceiling.
 import { made } from './made.js'
 import { M, V } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC } = M, TAU = Math.PI * 2, PAINT = [[.36, .42, .27], [.72, .54, .13], [.62, .64, .6], [.28, .38, .44], [.5, .17, .11], [.2, .24, .24]], IN = [['WATER', [.1, .22, .2]], ['COOLANT', [.06, .24, .13]], ['BRINE', [.2, .2, .15]], ['OIL', [.16, .09, .03]], ['GREY WATER', [.12, .13, .1]], ['FEED', [.2, .15, .05]]]
 export function tank(...a) { return made('iron', tank_, a) }
 function tank_(c, x, { pipe, valve, gauge, rose }) { // upright, its middle .65 from the wall
-  const { g } = c, r = new Rng(hash(c.seed, 257, ...g.pt([x, 0, 0]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], R = r.r(.42, .53), y0 = .3, h = Math.min(c.H - .75, 2.35), Z = .65, t = r.pick(PAINT), [name, juice] = r.pick(IN), O = { rust: .55, grow: .16, ex: 4 }, S = { rust: .5, grow: .1 }, at = (a, y, q) => [x + Math.sin(a) * q, y, Z + Math.cos(a) * q]
-  c.hold?.('water', x, h / 2 + .1, Z, R * 2, h - .3, R * 2); g.solid = false; g.rng = r; const dome = [[0, 0], [.35, .012], [.62, .04], [.82, .085], [.94, .14], [1, .21]]
+  const { g } = c, r = diceFor('plant tank', c.seed, ...g.spot([x, 0, 0])), R = r.r(.42, .53), y0 = .3, h = Math.min(c.H - .75, 2.35), Z = .65, t = r.pick(PAINT), [name, juice] = r.pick(IN), O = { rust: .55, grow: .16, ex: 4 }, S = { rust: .5, grow: .1 }, at = (a, y, q) => [x + Math.sin(a) * q, y, Z + Math.cos(a) * q]
+  c.hold?.('water', x, h / 2 + .1, Z, R * 2, h - .3, R * 2); g.own(r); const dome = [[0, 0], [.35, .012], [.62, .04], [.82, .085], [.94, .14], [1, .21]]
   g.set(CERAMIC, t, O).lathe(x, 0, Z, [...dome.map(([a, b]) => [a * R, y0 + b]), [R, y0 + .24], [R, h * .55], [R, h - .24], ...dome.slice().reverse().map(([a, b]) => [a * R, h - b])], 36)
   const hoop = (y, w, q) => g.tube(Array.from({ length: 37 }, (_, i) => at(i / 36 * TAU, y, q)), w, 5); g.set(CERAMIC, t.map(v => v * .8), O); for (const y of [y0 + .225, h * .52, h - .225]) hoop(y, .009, R + .001); g.tube([at(2.3, y0 + .23, R), at(2.3, h - .23, R)], .007, 5) // welds
   for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + .55, p = at(a, 0, R * .84); g.set(STEEL, [.42, .42, .42], S).tube([[p[0], 0, p[2]], [p[0], y0 + .2, p[2]]], .038, 8); g.slab(p[0] - .075, 0, p[2] - .075, p[0] + .075, .014, p[2] + .075, .003); for (const s of [-1, 1]) g.cyl([p[0] + s * .053, .014, p[2] + s * .05], [p[0] + s * .053, .028, p[2] + s * .05], .012, .012, 6) }
@@ -17,5 +17,5 @@ function tank_(c, x, { pipe, valve, gauge, rose }) { // upright, its middle .65 
   { const from = g.n, H = .1, o = g.pt([x, 0, Z]), z = g.pt([x, 0, Z + 1]).map((v, i) => v - o[i]), X = g.pt([x + 1, 0, Z]).map((v, i) => v - o[i]), lum = t[0] + t[1] + t[2] > 1.15; g.push().move(x, h * .4, Z); text(g, name, 0, 0, 0, H, t.map(v => v * (lum ? .8 : .3)), { ink: lum ? 1 : 0, pad: .25 }); g.pop(); for (let i = from; i < g.n; i++) { const p = [0, 1, 2].map(q => g.pos[i * 3 + q] - o[q]), a = V.dot(p, X) / R; for (const q of [0, 2]) g.pos[i * 3 + q] = o[q] + (X[q] * Math.sin(a) + z[q] * Math.cos(a)) * (R + .004) } }
   { const p = at(-.75, h * .8, R + .05); g.set(STEEL, [.9, .88, .8], S).cyl(at(-.75, h * .8, R - .02), p, .014, .014, 8).cyl([p[0], p[1], p[2]], [p[0], p[1] + .06, p[2]], .012, .012, 8); gauge(c, p[0], p[1] + .12, p[2] + .03) }
   g.set(STEEL, [.7, .68, .64], S).cyl([x, h - .02, Z], [x, h + .05, Z], .1, .1, 18).cyl([x, h + .055, Z], [x, h + .08, Z], .1, .1, 18); pipe(c, [[x, h + .05, Z], [x, c.H - .25, Z], [x, c.H - .25, .05]], .06); rose(g, x, c.H - .25, .055, .1)
-  ;[g.solid, g.rng] = was; g.hit(x, 1, Z, R * 1.8, 2.2, R * 1.8)
+  ;g.back(); g.hit(x, 1, Z, R * 1.8, 2.2, R * 1.8)
 }

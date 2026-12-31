@@ -1,15 +1,16 @@
 // Where the moss is. It grows where the water is: every overgrown room has one way of being damp, and its leaks and burst pipes on top. All of it is one map in space, 0 bare, .3 half covered, .7 all green, that floor, walls,
 // ceiling, frames, torn spots and things read where they are. So they agree wherever they meet, and nothing changes faster than over a metre or two
-import { hashf, growthAt } from './core.js'
+import { growthAt } from './core.js'
+import { chanceOf } from '../lib/chance.js'
 const st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, SEED = 384
 // Chances for [from below, from above, from a spot, along the walls, from the middle, drifting]
 const HOME = [.15, .15, .2, .2, .05, .25], WET = [.1, .45, .2, .1, .05, .1], STORE = [.35, .1, .15, .2, .05, .15], HALL = [.2, .05, .15, .15, .3, .15]
 const BY = { corridor: [.15, .15, .1, .4, 0, .2], kitchen: WET, shower: WET, laundry: WET, washroom: WET, galley: WET, pool: WET, hydro: WET, storage: STORE, closet: STORE, hold: STORE, utility: STORE, shaftroom: STORE, tank: STORE, valves: STORE, gym: HALL, mess: HALL, library: HALL, chapel: HALL, lounge: HALL, cinema: HALL, machinehall: HALL, works: HALL, dock: HALL, cargobay: HALL, mall: HALL }
 export const KINDS = ['below', 'above', 'spot', 'walls', 'middle', 'drift']
-export function kindOf(room, low) { const w = BY[room.type] || HOME; let k = hashf(room.seed, SEED) * (low ? 1.5 : 1), i = 0; if (low && (k -= .5) < 0) return 0; for (; i < 5; i++) if ((k -= w[i]) < 0) break; return i }
+export function kindOf(room, low) { const w = BY[room.type] || HOME; let k = chanceOf('moss rocks', room.seed, SEED) * (low ? 1.5 : 1), i = 0; if (low && (k -= .5) < 0) return 0; for (; i < 5; i++) if ((k -= w[i]) < 0) break; return i }
 // doors: [x, z, level], the level both rooms ease towards. springs: { p, r, hot } leaks and burst pipes, in the room's own metres
 export function mossMap({ room, W, D, H, T, org, hold, foul, low, doors, springs, plate, tide = -1, fresh = false, kind = kindOf(room, low) }) {
-  const h = n => hashf(room.seed, SEED, n), ph = [h(1) * 9, h(2) * 9, h(3) * 9], much = (.8 + h(4) * .4) * (foul ? .85 : 1) * (tide >= 0 ? 1 : .25 + .75 * hold), reach = Math.min(4, Math.min(W, D) * .4), top = Math.min(H, 3.4)
+  const h = n => chanceOf('moss rocks', room.seed, SEED, n), ph = [h(1) * 9, h(2) * 9, h(3) * 9], much = (.8 + h(4) * .4) * (foul ? .85 : 1) * (tide >= 0 ? 1 : .25 + .75 * hold), reach = Math.min(4, Math.min(W, D) * .4), top = Math.min(H, 3.4)
   const cx = W * (.35 + h(5) * .3), cz = D * (.35 + h(6) * .3), R = Math.max(2.4, Math.min(W, D) * .5), side = h(7) * 4 | 0, along = .2 + h(8) * .6, S = [side === 0 ? T : side === 1 ? W - T : W * along, h(9) * top, side === 2 ? T : side === 3 ? D - T : D * along], far = Math.min(6.5, 3.5 + Math.max(W, D) * .2)
   const vary = .06 + h(10) * .34 // from nearly even all over to big patches
   // Flooded: the same all the way round, thickest at the water. How deep it stands decides how far up it goes (owner): over shallow water it thins out going up, a deep room is green all over. Algae under water: a door post

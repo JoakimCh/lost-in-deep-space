@@ -7,9 +7,9 @@ import { Geometry, Attribute } from '../lib/geometry.js'
 import { glassMat } from '../render/glass.js'
 import { M } from '../ship/geo.js'
 import { Y0, Y1 } from '../ship/aqua.js'
-import { Rng, hash } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
 import { touch } from './crawl.js'
+import { Dice, diceFor } from '../lib/chance.js'
 const at = (p, v, t) => p.map((q, i) => q + v[i] * t), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l) }
 class Sheet { // triangles of clear glass. uv.y over 2: a broken edge or a crack, which catches the light
   constructor() { this.p = []; this.n = []; this.u = []; this.i = [] }
@@ -45,7 +45,7 @@ export class Shards {
   }
   solid(q) { const g = this.whole(q); return q.s ||= new Mesh(new Geometry({ position: new Attribute(g.P, 3) }, g.I)) } // never drawn, only asked
   shape(q) { // draws it the way it now is
-    const v = this.S[q.key], d = q.d; if (!v || !this.w.rooms.has(d.id)) return; const g = this.whole(q), S = new Sheet(), r = new Rng(hash(d.room.seed, q.i, 390)), P = i => [g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]], N = i => unit([g.N[i * 3], g.N[i * 3 + 1], g.N[i * 3 + 2]])
+    const v = this.S[q.key], d = q.d; if (!v || !this.w.rooms.has(d.id)) return; const g = this.whole(q), S = new Sheet(), r = diceFor('shards', d.room.seed, q.i), P = i => [g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]], N = i => unit([g.N[i * 3], g.N[i * 3 + 1], g.N[i * 3 + 2]])
     if (v[0] === 1) star(S, v.slice(1, 4), v.slice(4, 7), r, .62, this.thin * 1.3, (p, n) => { const s = this.solid(q); const h = new Ray(new Vec3(...at(p, n, .12)), new Vec3(...n.map(x => -x)), .24).hit(s, true); if (!h) return null; let m = h.normal.toArray(); if (dot(m, n) < 0) m = m.map(x => -x); return [h.point.toArray(), unit(at(m, n, .5))] }, v[7])
     else { // teeth along the rim: everything above a ragged line is cut away
       const T = 26, tooth = Array.from({ length: T }, (_, i) => i & 1 ? r.r(.05, .12) : r.r(.12, .26) + r.f() ** 2 * .42), th = u => { const x = ((u / 1.98) % 1 + 1) % 1 * T, i = Math.floor(x) % T; return tooth[i] + (tooth[(i + 1) % T] - tooth[i]) * (x - Math.floor(x)) }
@@ -103,12 +103,12 @@ export class Shards {
     g.audio.clang(h.p, R ? 3.1 : 3.8, .8); if (R > .2) g.audio.noise(h.p, .4, .1, 4200, .7, 'highpass', .5, .001); g.parts.burst('glass', d, h.p, h.n, R > .2 ? 6 : 3, .03); return { loud: 13 }
   }
   scratch(d, q, l = q[9] ?? M.SCREEN) {
-    const S = new Sheet(), p = q.slice(0, 3), n = q.slice(3, 6), r = new Rng(q[6]); if (!q[8]) hole(S, p, n, r, this.thin); if (q[7]) star(S, at(p, n, .002), n, r, q[7], this.thin, (o, m) => { const t = touch(d, at(o, m, .05), m.map(x => -x), .1, true); return t && t[2] === l && dot(t[1], m) > .4 ? [at(at(o, m, .05), m, -t[0] + .002), t[1]] : null }, true)
+    const S = new Sheet(), p = q.slice(0, 3), n = q.slice(3, 6), r = new Dice(q[6]); if (!q[8]) hole(S, p, n, r, this.thin); if (q[7]) star(S, at(p, n, .002), n, r, q[7], this.thin, (o, m) => { const t = touch(d, at(o, m, .05), m.map(x => -x), .1, true); return t && t[2] === l && dot(t[1], m) > .4 ? [at(at(o, m, .05), m, -t[0] + .002), t[1]] : null }, true)
     if (!S.i.length) return; const m = S.mesh(this.R); m.tank = q[9] === M.WATER; (d.scratches ||= []).push(m); this.w.group.add(m); this.set(m, d)
   }
   hull(p, n, d) { const h = { p, n, d, l: 0, flat: 1 }; this.mark(h, .3); this.g.audio.clang(p, 1.4, .8); if (!this.g.save.felt.hullpane) { this.g.save.felt.hullpane = 1; this.g.ui.say('A star the size of a hand, in the first of seven layers. Whoever built this had thought about somebody like you.', 8) } return { loud: 15 } }
   mark(h, R, bar) {
-    const d = h.d, S = new Sheet(), p = h.p.map((x, i) => x - d.org[i]), r = new Rng(Math.random() * 1e9 | 0); star(S, at(p, h.n, .002), h.n, r, R, this.thin, (q, n) => { if (h.flat) return [q, n]; const t = touch(d, at(q, n, .05), n.map(x => -x), .1, true); return t && (t[2] === h.l) && dot(t[1], n) > .4 ? [at(at(q, n, .05), n, -t[0] + .002), t[1]] : null }, bar)
+    const d = h.d, S = new Sheet(), p = h.p.map((x, i) => x - d.org[i]), r = new Dice(Math.random() * 1e9 | 0); star(S, at(p, h.n, .002), h.n, r, R, this.thin, (q, n) => { if (h.flat) return [q, n]; const t = touch(d, at(q, n, .05), n.map(x => -x), .1, true); return t && (t[2] === h.l) && dot(t[1], n) > .4 ? [at(at(q, n, .05), n, -t[0] + .002), t[1]] : null }, bar)
     const s = { id: d.id, m: S.mesh(this.R) }; if (this.stars.length > 30) this.w.group.remove(this.stars.shift().m); this.stars.push(s); this.w.group.add(s.m); this.set(s.m, d)
   }
   update(dt) { this.leaks(dt); for (const d of this.w.rooms.values()) if (d.scratches) for (const m of d.scratches) this.set(m, d); for (const s of this.stars) { const d = this.w.rooms.get(s.id); if (d) this.set(s.m, d) } for (const id of this.w.visible) for (const q of this.w.rooms.get(id)?.lids || []) if (q.m) this.set(q.m, q.d); for (const d of this.w.rooms.values()) if (d.lids && !d.mesh.visible) for (const q of d.lids) if (q.m) q.m.visible = false }

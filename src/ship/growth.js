@@ -1,7 +1,7 @@
 // What grows aboard: single plants, mushrooms and flesh, hanging vines, the tree in a great hall, and how all of it spreads over the floor, the walls and the ceiling of a room.
 // How much grows at a spot comes from growth(x, y, z), which rooms.js makes from the condition of the section.
-import { Rng, hash } from './core.js'
 import { M, BULB, V, curve } from './geo.js'
+import { diceFor } from '../lib/chance.js'
 const { DIRT, LEAF, BARK, FLESH, GLOW } = M
 
 export function plants({ g, r, c, growth, glowBudget }) { // glowBudget: how many growths in the room have a lamp so far, three at most
@@ -52,7 +52,7 @@ export function overgrowth({ g, r, c, room, W, D, H, T, big, cond, condName, den
   function tree(x, z, h) { // a hall-sized growth: roots, trunk, canopy pressed against the ceiling
     const flesh = growth(x, 0, z).flesh > .5; const lay = BARK, tint = flesh ? [2, 1.2, 1.05] : [1.7, 1.6, 1.4]; g.set(DIRT, [1, 1, 1], { grow: 1 }).blob(x, 0, z, Math.min(W, D) * .32, .5, Math.min(W, D) * .32, g.low ? 30 : 40, .12, true); { const R = Math.min(W, D) * .32; g.hit(x, .11, z, R * 1.25, .22, R * 1.25); g.hit(x, .21, z, R * .85, .42, R * .85) } g.set(lay, tint, { grow: .8 })
     const R0 = Math.min(W, D) * .3; r.apart(() => { for (let i = Math.round(60 * density); i--;) { const a = r.r(0, 6.28), q = Math.sqrt(r.f()) * R0; if (q > .9) plant([x + Math.cos(a) * q, .5 * Math.sqrt(Math.max(0, 1 - (q / R0 * .92) ** 2)) - .06, z + Math.sin(a) * q], r.r(.3, .8)) } })
-    const top = [x + r.r(-1, 1), h * .62, z + r.r(-1, 1)], TP = curve([[x, .1, z], [x + r.r(-.3, .3), h * .3, z + r.r(-.3, .3)], top], 12), TR = t => .5 - .22 * t + .34 * Math.exp(-t * 9); g.set(lay, tint, { grow: .5 }).stem(TP, TR); g.solid = false; const keep = g.rng; g.rng = new Rng(hash(room.seed, 128)); g.cords(TP, TR, 9); g.rng = keep; g.solid = true; g.hit(x, h / 3, z, .9, h * .66, .9)
+    const top = [x + r.r(-1, 1), h * .62, z + r.r(-1, 1)], TP = curve([[x, .1, z], [x + r.r(-.3, .3), h * .3, z + r.r(-.3, .3)], top], 12), TR = t => .5 - .22 * t + .34 * Math.exp(-t * 9); g.set(lay, tint, { grow: .5 }).stem(TP, TR); g.solid = false; const keep = g.rng; g.rng = diceFor('growth', room.seed); g.cords(TP, TR, 9); g.rng = keep; g.solid = true; g.hit(x, h / 3, z, .9, h * .66, .9)
     for (let i = 0; i < 9; i++) { const a = i * .698 + r.r(-.2, .2), L = r.r(1.2, Math.min(W, D) * .42); g.set(lay, tint, { grow: .8 }).tube(curve([[x + Math.cos(a) * .2, .7, z + Math.sin(a) * .2], [x + Math.cos(a) * .9, .35, z + Math.sin(a) * .9], [x + Math.cos(a + .2) * L * .7, .1, z + Math.sin(a + .2) * L * .7], [x + Math.cos(a) * L, -.05, z + Math.sin(a) * L]], 12), t => .2 * (1.1 - t), 9) }
     for (let i = 0; i < 11; i++) { const a = i * .571 + r.r(-.2, .2), L = r.r(1.6, Math.min(W, D) * .42), e = [Math.min(W - .5, Math.max(.5, x + Math.cos(a) * L)), h * r.r(.7, .96), Math.min(D - .5, Math.max(.5, z + Math.sin(a) * L))], P = curve([[top[0], top[1] - .5, top[2]], [(top[0] + e[0]) / 2, h * .74, (top[2] + e[2]) / 2], e], 9); g.set(lay, tint, { grow: .8 }).tube(P, t => .16 * (1.15 - t), 8); r.apart(() => { for (let k = 3; k < 10; k++) { for (let q = 0; q < (density < 1 ? 1 : 2); q++) vine(P[k], r.r(.5, 2.6)); if (!flesh) plant(P[k], r.r(.4, .8), r.pick(['fern', 'broad']), true) } }); if (i % 4 === 0) { const juicy = bulb(); g.set(GLOW, [.12, .5, .42], { ex: 1 }).blob(e[0], e[1] - .3, e[2], .13, .2, .13, 10, .1); juicy(); c.lamp([e[0], e[1] - .5, e[2]], [.25, .9, .75], 1, 9) } }
   }

@@ -4,10 +4,10 @@
 import { Mesh } from '../lib/things.js'
 import { capsule } from '../ship/post.js'
 import { Geo } from '../ship/geo.js'
-import { Rng } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
 import { sectionName, address, where, floodAt } from '../ship/plan.js'
 import { cap } from './dev.js'
+import { Dice } from '../lib/chance.js'
 const WAIT = 5, DEAD = 14 // ship hours before an answer, and between lost letters
 const SLIPS = {
   any: ['Is anybody there?', 'Three words, and you read them over twice.'], here: [null, 'It feels strange to have an address.'], thanks: ['Thank you.', 'You do not know who for. It seemed due.'], where: ['Where did everybody go?', 'You fold it before you can think better of it.'], good: ['Good morning.', 'It may well be, somewhere along the pipe.']
@@ -32,7 +32,7 @@ const LOST = [ // letters that went round and round
 const secOf = r => r.id.split(',').slice(0, 3).map(Number), addrOf = u => address(...secOf(u.room.room)), LETTERS = 'ABCDEVWXYZ'
 export class Post {
   constructor(game) {
-    this.g = game; game.save.post ||= { out: [], n: 0, last: game.save.hours, dead: 0, sent: {} }; const g = new Geo(new Rng(3)); g.solid = false; g.dirt = 0; capsule(g, 0, 0, 0); this.m = new Mesh(toGeometry(g.finish()), game.R.mat); this.m.visible = false; game.R.scene.add(this.m); this.near = 0; this.in = null; this.here = null
+    this.g = game; game.save.post ||= { out: [], n: 0, last: game.save.hours, dead: 0, sent: {} }; const g = new Geo(new Dice(3)); g.solid = false; g.dirt = 0; capsule(g, 0, 0, 0); this.m = new Mesh(toGeometry(g.finish()), game.R.mat); this.m.visible = false; game.R.scene.add(this.m); this.near = 0; this.in = null; this.here = null
   }
   due(at) { const p = this.g.save.post, h = this.g.save.hours, own = p.out.findIndex(o => o[2] && o[2] === at && h - o[1] > .02); if (own >= 0) return own; const i = p.out.findIndex(o => h - o[1] > WAIT); return i >= 0 ? i : p.dead < LOST.length && h - p.last > DEAD ? -2 : -1 }
   update(dt) { // something arrives only while he is close enough to hear it

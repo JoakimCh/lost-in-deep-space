@@ -2,12 +2,12 @@
 // the grating swings up, and both close again behind him. The ducts themselves are built in src/ship/loft.js.
 import { Mesh, Group } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
-import { Rng } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
 import { LOFT } from '../ship/loft.js'
 import { grab } from './climb.js'
+import { Dice } from '../lib/chance.js'
 const N = 5, PART = .66, TOP = LOFT.floor - .1, S = { rust: .06, grow: 0, ex: 2 }, SHELL = [.9, .9, .87]
-const mesh = f => { const g = new Geo(new Rng(77)); g.solid = false; g.dirt = 20; f(g); return toGeometry(g.finish()) }
+const mesh = f => { const g = new Geo(new Dice(77)); g.solid = false; g.dirt = 20; f(g); return toGeometry(g.finish()) }
 const leaf = g => { const h = LOFT.hole - .008; g.set(M.STEEL, [.9, .92, .94], { rust: .25, grow: 0 }); for (const s of [-1, 1]) g.slab(s > 0 ? 2 * h - .03 : 0, -.02, -h, s > 0 ? 2 * h : .03, 0, h, .003).slab(0, -.02, s > 0 ? h - .03 : -h, 2 * h, 0, s > 0 ? h : -h + .03, .003); for (let i = 1; i < 14; i++) g.slab(i * 2 * h / 14 - .004, -.018, -h, i * 2 * h / 14 + .004, -.002, h, 0); for (const z of [-.12, .12]) g.slab(0, -.02, z - .004, 2 * h, -.012, z + .004, 0) } // hinged at x = 0
 const rung = i => g => { const w = .15 + i * .014; g.set(M.CERAMIC, SHELL, S); for (const s of [-1, 1]) g.slab(s * w - .009, -PART, -.012, s * w + .009, 0, .012, .004); g.set(M.STEEL, [1.2, 1.2, 1.2], S); for (const y of [-.2, -.5]) g.cyl([-w, y, 0], [w, y, 0], .011, .011, 10); g.set(M.CERAMIC, [.9, .5, .08], S); if (i === N - 1) for (const s of [-1, 1]) g.slab(s * w - .012, -PART, -.016, s * w + .012, -PART + .07, .016, .004) }
 export class Lofts {

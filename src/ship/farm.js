@@ -1,8 +1,8 @@
 // What stands in the grow bays besides the potting bench: growing drums, beans on wires, or pipes on trestles. Origin at the centre of the
 // floor, x along the longer side; x0..x1: the length left over past the bench, B: half the usable width.
 import { M } from './geo.js'
-import { hashf } from './core.js'
-const seeded = (c, n, p, L, max) => { c.wilds ??= 0; const h = hashf(c.seed, 339, n); if (c.wilds < max && h < .5) { c.wilds++; c.use('plot', p, { wild: L[h * 2 * L.length | 0] }) } } // what has sown itself and can be picked
+import { chanceOf } from '../lib/chance.js'
+const seeded = (c, n, p, L, max) => { c.wilds ??= 0; const h = chanceOf('crop', c.seed, n); if (c.wilds < max && h < .5) { c.wilds++; c.use('plot', p, { wild: L[h * 2 * L.length | 0] }) } } // what has sown itself and can be picked
 const { PANEL, STEEL, RUBBER, LAMP, CERAMIC, TIMBER, DIRT, LEAF } = M, DARK = [.7, .7, .72], BONE = [1.15, 1.1, .95], N = { rust: 0, grow: 0 }
 const rows = (B, gap) => { const n = Math.max(1, Math.floor((B * 2 + .2) / gap)); return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap) }
 

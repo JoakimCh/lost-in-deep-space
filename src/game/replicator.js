@@ -4,9 +4,9 @@ import { Mesh } from '../lib/things.js'
 import { $, ITEMS } from './ui.js'
 import { GUNS } from '../ship/guns.js'
 import { Geo } from '../ship/geo.js'
-import { Rng } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
 import { headPiece, HEAD, PLATE } from '../ship/replicator.js'
+import { Dice } from '../lib/chance.js'
 const MAKES = { can: 3, bottle: 2, battery: 4, fuse: 6, gasket: 6, filter: 6, coil: 6, meds: 9 }, ROUNDS = 6 // ship hours, 150 seconds each. He is shown minutes
 const COST = 2, NAMES = Object.keys(GUNS).filter(k => !GUNS[k].melee), time = h => h < .4 ? 'nearly done' : `${Math.round(h * 2.5)} minutes`
 const left = h => h < .4 ? time(h) : time(h) + ' left'
@@ -31,7 +31,7 @@ export class Replicators {
   update(dt) { // the nearest one that is at work or has something on its plate
     const g = this.g, P = g.pl.p, O = g.R.O; let u = null, best = 14; for (const d of g.w.rooms.values()) if (g.w.visible.has(d.id) && this.job(d.id)) for (const q of d.uses) if (q.t === 'replicator') { const l = Math.hypot(q.w[0] - P[0], q.w[2] - P[2]); if (l < best && Math.abs(q.w[1] - P[1]) < 3) { best = l; u = q } }
     const q = u && this.job(u.room.id), key = q ? u.room.id + q.k + q.from : null
-    if (key !== this.shown) { if (this.m) { g.R.scene.remove(this.m); this.m = null } if (this.h) this.h.visible = false; this.shown = key; if (q) { const m = this.m = new Mesh(g.geo(q.k), g.R.mat); g.R.scene.add(m); if (!this.h) { const G = new Geo(new Rng(371)); G.solid = false; G.dirt = 10; headPiece(G); this.h = new Mesh(toGeometry(G.finish()), g.R.mat); g.R.scene.add(this.h) } } }
+    if (key !== this.shown) { if (this.m) { g.R.scene.remove(this.m); this.m = null } if (this.h) this.h.visible = false; this.shown = key; if (q) { const m = this.m = new Mesh(g.geo(q.k), g.R.mat); g.R.scene.add(m); if (!this.h) { const G = new Geo(new Dice(371)); G.solid = false; G.dirt = 10; headPiece(G); this.h = new Mesh(toGeometry(G.finish()), g.R.mat); g.R.scene.add(this.h) } } }
     if (!q) return; const d = this.done(q), on = d < 1 && g.w.powered(u.room.id), a = u.face || 0; this.m.position.set(u.w[0] - O[0], u.w[1] + .002, u.w[2] - O[2]); this.m.rotation.y = a; this.m.scale.set(1, Math.max(.02, d), 1)
     const x = on ? Math.sin(g.t * 1.9) * .13 : .4; this.x = (this.x ?? x) + (x - (this.x ?? x)) * Math.min(1, dt * 6); this.h.visible = true; this.h.position.set(u.w[0] - O[0] + Math.cos(a) * this.x, u.w[1] - PLATE[1] + HEAD, u.w[2] - O[2] - Math.sin(a) * this.x); this.h.rotation.y = a
     if (on && best < 8 && (this.hum = (this.hum || 0) - dt) < 0) { this.hum = .82; g.audio.tone([...u.w], .016, .8, 220 + 40 * Math.sin(g.t), 260, 'triangle', .4, .2) }

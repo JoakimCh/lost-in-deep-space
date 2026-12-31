@@ -1,9 +1,9 @@
 // The table in a shared galley: laid for a meal, somebody halfway through the potatoes, or the chairs up because the floor was next.
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { chair } from './household.js'
 import { leg } from './turner.js'
 import { spin } from './shared.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, TIMBER, CERAMIC, FABRIC } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, L4 = { rust: .12, grow: .1, ex: 4 }, S = { rust: .15, grow: .03 }
 const WOOD = [[1.25, .92, .6], [.8, .52, .33], [1.0, .68, .42]], CHECK = [[[.62, .13, .1], [.9, .86, .74]], [[.16, .32, .5], [.88, .88, .82]], [[.2, .42, .26], [.9, .87, .74]], [[.78, .52, .14], [.92, .88, .76]]], GLAZE = [[.75, .2, .13], [.16, .4, .52], [.85, .6, .14], [.25, .45, .22], [.9, .87, .78]], A = .78, B = .36, TOP = .768
 
@@ -37,7 +37,7 @@ function high(c, r, t) { // the smallest one's own chair, with a tray, looking a
 }
 // Drawn round the middle of the table, its long side along x. big: there is room for the high chair at +x
 export function supper(c, seed, big) {
-  const { g } = c, r = new Rng(hash(seed, 332)), was = [g.solid, g.rng, c.r]; g.solid = false; g.rng = c.r = r; const t = r.pick(WOOD), roll = r.weighted({ laid: 3, peeling: 2, mopping: 2 }), kind = roll === 'mopping' && !big ? 'laid' : roll, seats = [[-.38, 1], [.38, 1], [-.38, -1], [.38, -1]]
+  const { g } = c, r = diceFor('supper table', seed); g.own(r, c); const t = r.pick(WOOD), roll = r.weighted({ laid: 3, peeling: 2, mopping: 2 }), kind = roll === 'mopping' && !big ? 'laid' : roll, seats = [[-.38, 1], [.38, 1], [-.38, -1], [.38, -1]]
   for (const x of [-1, 1]) for (const z of [-1, 1]) { g.push().move(x * (A - .08), .74, z * (B - .07)).rotZ(-Math.PI / 2); g.set(TIMBER, t, N); leg(g); g.pop() }
   g.set(TIMBER, t, N).slab(-A + .08, .64, -B + .06, A - .08, .738, -B + .08, .003).slab(-A + .08, .64, B - .08, A - .08, .738, B - .06, .003).slab(-A + .07, .64, -B + .08, -A + .09, .738, B - .08, .003).slab(A - .09, .64, -B + .08, A - .07, .738, B - .08, .003).slab(-A, .738, -B, A, TOP, B, .004); g.hit(0, .38, 0, A * 2, .77, B * 2)
   if (kind !== 'mopping') { cloth(g, r); seats.forEach(([x, s]) => { const out = r.chance(.3) ? r.r(.1, .15) : r.r(.02, .06); g.push().move(x + r.r(-.04, .04), 0, s * (B + .05 + out)).rotY((s > 0 ? Math.PI : 0) + (out > .09 ? r.r(-.3, .3) : r.r(-.05, .05))); chair(g, r, t); g.hit(0, .44, 0, .36, .88, .36); g.pop() }) }
@@ -54,5 +54,5 @@ export function supper(c, seed, big) {
     const x = -A - .24, z = B - .1; g.set(STEEL, [1.05, 1.08, 1.1], { rust: .3, grow: .05 }).lathe(x, 0, z, [[0, .004], [.105, 0], [.11, .01], [.145, .27], [.151, .275], [.145, .28], [.138, .27], [.104, .02], [0, .02]], 28).tube(curve([[x - .145, .26, z], [x - .13, .19, z + .09], [x, .15, z + .15], [x + .13, .19, z + .09], [x + .145, .26, z]], 13), .004, 6); g.set(CERAMIC, [.13, .12, .1], L4).cyl([x, .05, z], [x, .056, z], .11, .11, 22)
     g.set(TIMBER, [1.15, .82, .5], N).cyl([x + .01, .1, z - .02], [x + .2, 1.26, z - .16], .012, .012, 10); g.set(FABRIC, [.9, .86, .74], N); for (let i = 0; i < 14; i++) { const a = i * TAU / 14, q = .035 + .05 * r.f(); g.tube(curve([[x + .014, .17, z - .024], [x + Math.cos(a) * q * .7, .13, z + Math.sin(a) * q * .7], [x + Math.cos(a) * q, .06, z + Math.sin(a) * q]], 6), .009, 6) } g.hit(x, .16, z, .3, .32, .3); c.use('look', [x, .5, z], { what: 'mopping', label: 'Bucket and mop' })
   } else if (big && r.chance(.55)) { g.push().move(A + .36, 0, r.r(-.05, .05)).rotY(-Math.PI / 2 + r.r(-.2, .2)); high(c, r, r.pick(WOOD)); g.pop() }
-  ;[g.solid, g.rng, c.r] = was; if (kind !== 'mopping') c.surf([-A + .13, TOP + .006, -.3])
+  ;g.back(); if (kind !== 'mopping') c.surf([-A + .13, TOP + .006, -.3])
 }

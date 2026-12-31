@@ -6,7 +6,8 @@ import { pose } from '../render/poses.js'
 import { M } from '../ship/geo.js'
 import { inst, start } from './insects.js'
 import { Herd } from './fauna.js'
-import { hashf, OPT } from '../ship/core.js'
+import { OPT } from '../ship/core.js'
+import { chanceOf } from '../lib/chance.js'
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
 // rig: which part (0 trunk, 1 front leg, 2 back leg, 3 tail, 4 head, 5 eye), how far along it, step offset. a: step phase, walking 0-1, pose (0 up, 1 sitting, 2 loaf, 3 curled up), where the head looks.
 const POSE = pose(`fn poseicat(p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32) -> vec3f {
@@ -116,7 +117,7 @@ export class Cats {
   settle(a, dt, q, long = 1) { a.v = 0; a.rest += dt; a.want = a.rest < 1.4 ? 0 : a.rest < 15 * long ? 1 : a.rest < 45 * long ? 2 : 3; if (q) { const e = wrap(Math.atan2(q[0] - a.p[0], q[2] - a.p[2]) - a.yaw); a.see = e; if (Math.abs(e) > 1.3 && a.pose < 1.5) this.turn(a, a.yaw + e, dt, 2.5) } else a.see = Math.sin(a.ph * .17) * .7 }
   stray() {
     if (this.strays.length > 1 || this.g.save.hours < (this.g.save.felt.nocats || 0) || Math.random() > .1 * Math.min(1.5, OPT.creatures)) return; const P = this.g.pl.p, R = [...this.w.rooms.values()].filter(d => Math.abs(d.org[1] - P[1]) < 1 && !d.wet && !d.brood && !d.room.web && !d.room.odd && !NOT.includes(d.room.type) && !this.w.visible.has(d.id) && !this.strays.some(a => a.d === d)), d = R[Math.random() * R.length | 0]; if (!d || Math.random() > { kept: .15, worn: .7, green: .8, foul: .8 }[d.cond]) return
-    const { nx, nz, b } = this.g.robots.grid(d); for (let k = 0; k < 20; k++) { const i = Math.random() * nx * nz | 0; if (b[i]) continue; let c = hashf(d.room.cx / 12 | 0, d.room.cy, d.room.cz / 12 | 0, 315) * COATS.length | 0; if (c === this.known?.c) c = (c + 1) % COATS.length; const a = this.make(c, this.g.robots.mid(d, i)); a.d = d; a.rest = Math.random() * 60; a.want = a.pose = a.rest > 45 ? 3 : a.rest > 15 ? 2 : 1; a.t = 5 + Math.random() * 20; this.strays.push(a); return }
+    const { nx, nz, b } = this.g.robots.grid(d); for (let k = 0; k < 20; k++) { const i = Math.random() * nx * nz | 0; if (b[i]) continue; let c = chanceOf('coat of a cat', d.room.cx / 12 | 0, d.room.cy, d.room.cz / 12 | 0) * COATS.length | 0; if (c === this.known?.c) c = (c + 1) % COATS.length; const a = this.make(c, this.g.robots.mid(d, i)); a.d = d; a.rest = Math.random() * 60; a.want = a.pose = a.rest > 45 ? 3 : a.rest > 15 ? 2 : 1; a.t = 5 + Math.random() * 20; this.strays.push(a); return }
   }
   idle(a, dt) { // one that does not know him
     if (a.st === 'bolt') return this.bolt(a, dt); const P = this.g.pl.p, d = flat(a.p, P); a.t -= dt; if (a.st === 'walk') { const sp = d < 2.2 && this.g.pl.moving > 2 ? 2.4 : .75; if (!this.walk(a, sp, dt) || !a.path.length) { a.st = 'idle'; a.path = []; a.t = 8 + Math.random() * 30 } a.see = 0; return }

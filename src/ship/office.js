@@ -6,7 +6,7 @@ import { text } from './signs.js'
 import { MIDDLE } from './middle.js'
 import { screen, keys } from './props.js'
 import { carton } from './carton.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, TIMBER, RUBBER, PAPER, LAMP, FABRIC } = M, C = { rust: .28, grow: .12, ex: 4 }, K = { rust: 0, grow: .03, ex: 2 }, N = { rust: .25, grow: .03 }, NO = { rust: 0, grow: .04 }, SHEET = { rust: 0, grow: .03, ex: BLANK }, TAU = Math.PI * 2, CHROME = [1.45, 1.45, 1.42], BRASS = [1.4, 1.05, .5]
 const PAINT = [[.4, .46, .4], [.62, .6, .5], [.36, .42, .47], [.5, .46, .38]], CARD = [[.86, .72, .42], [.78, .5, .36], [.5, .66, .56], [.55, .62, .74], [.88, .84, .7]], put = (g, x, y, z, yaw, f) => { g.push().move(x, y, z).rotY(yaw); f(); g.pop() }
 function folder(g, r, w, h, d, t) { // lying down, papers looking out on one side
@@ -88,11 +88,11 @@ function desk(c, r, kind, top, paint, name) { // whoever worked here sat at +z; 
   g.hit(0, Y - .02, .425, W * 2, .05, D - .05); g.hit(p0 + .21, .35, .42, .42, .7, .66); g.hit(0, .5, .09, W * 2, .4, .03); c.surf([s * .1, Y + .005, .62])
 }
 MIDDLE.office = (k, A) => { // desks in pairs, face to face, with a low screen of cloth between them
-  const { c, g } = k, r = new Rng(hash(c.seed, 326)), was = [g.solid, g.rng, c.r], n = A > 2.5 ? 2 : 1, top = r.pick([[.8, .74, .6], [.62, .66, .64], [.72, .54, .38]]), paint = r.pick(PAINT), cloth = r.pick([[.5, .28, .22], [.3, .42, .42], [.55, .48, .32], [.32, .36, .46]]), who = r.shuffle([...NAMES]); g.solid = false; g.rng = c.r = r
+  const { c, g } = k, r = diceFor('office', c.seed), n = A > 2.5 ? 2 : 1, top = r.pick([[.8, .74, .6], [.62, .66, .64], [.72, .54, .38]]), paint = r.pick(PAINT), cloth = r.pick([[.5, .28, .22], [.3, .42, .42], [.55, .48, .32], [.32, .36, .46]]), who = r.shuffle([...NAMES]); g.own(r, c)
   for (let i = 0; i < n; i++) { g.push().move(n > 1 ? (i ? 1 : -1) * 1.3 : 0, 0, 0)
     g.set(STEEL, [.7, .7, .7], N); for (const x of [-.86, .86]) g.slab(x - .018, .02, -.022, x + .018, 1.22, .022, .004).slab(x - .022, 0, -.2, x + .022, .025, .2, .006); g.slab(-.86, 1.2, -.02, .86, 1.225, .02, .004).slab(-.86, .5, -.02, .86, .52, .02, .004); { const m = g.n; g.set(FABRIC, cloth, NO).slab(-.845, .52, -.016, .845, 1.2, .016, .003) }
     for (const s of [-1, 1]) for (let j = r.i(3, 6); j--;) { const w = r.r(.09, .16), h = r.r(.1, .2), x = -.62 + j * .24, y = r.r(.88, 1.02); g.push().rotY(s > 0 ? 0 : Math.PI).move(x, y, .0165).rotZ(r.r(-.07, .07)); g.set(PAPER, r.pick([[1, .96, .84], [1, .96, .84], [.95, .85, .45], [.7, .85, .9]]), r.chance(.3) ? { rust: 0, grow: .02, ex: r.i(0, 1) } : SHEET).slab(-w / 2, -h / 2, 0, w / 2, h / 2, .0008, 0); g.set(CERAMIC, r.pick([[.8, .14, .08], [.1, .3, .6], [.85, .65, .1]]), K).cyl([0, h / 2 - .012, 0], [0, h / 2 - .012, .008], .005, .004, 8); g.pop() }
     g.hit(0, .62, 0, 1.76, 1.22, .05)
     for (const s of [0, 1]) { g.push().rotY(s * Math.PI); desk(c, r, r.weighted({ 0: 3, 1: 1, 2: 2, 3: .7 }) | 0, top, paint, who.pop()); g.solid = true; PROPS.chair(c, r.r(-.35, .25), 1.12 + r.r(-.05, .12)); g.solid = false; g.pop() } g.pop() }
-  ;[g.solid, g.rng, c.r] = was
+  ;g.back()
 }

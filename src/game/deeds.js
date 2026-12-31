@@ -1,6 +1,6 @@
+import { chanceOf, numberOf } from '../lib/chance.js'
 // Look first, then do something about it. The first press on a thing reads it (LOOKS in lore.js); after that some things can be searched, once, and some can be used, as often as he likes.
 // save.looked['room|what|n']: 1 looked at, 2 searched
-import { hash, hashf } from '../ship/core.js'
 const POCKET = { choc: 3, crisp: 2, battery: 2, rounds: 2, note: 3, pills: .7, booze: .6 }
 const SEARCH = { // what: [what the button says, what may be in there, how likely, what it is like when there is nothing]
   pockets: ['Look in the bags', POCKET, .6, ['Shoelaces, a comb, a pencil shorter than its own eraser.', 'Somebody’s teeth. You close the bag very gently.']],
@@ -93,10 +93,10 @@ export class Deeds {
   }
   spent(u) { return u.t === 'search' && this.L[this.key(u)] > 1 }
   search(u, [, table, luck, none]) {
-    const g = this.g, s = g.save, A = g.audio, seed = hash(u.room.room.seed, 355, u.n); if (g.t < (this.next || 0)) return; this.next = g.t + 1.4; this.L[this.key(u)] = 2; g.tally('searched'); for (let i = 0; i < 4; i++) setTimeout(() => A.noise(u.w, .13, .2, 700 + Math.random() * 900, .7, 'bandpass', .4, .05), i * 240)
+    const g = this.g, s = g.save, A = g.audio, seed = numberOf('drawer', u.room.room.seed, u.n); if (g.t < (this.next || 0)) return; this.next = g.t + 1.4; this.L[this.key(u)] = 2; g.tally('searched'); for (let i = 0; i < 4; i++) setTimeout(() => A.noise(u.w, .13, .2, 700 + Math.random() * 900, .7, 'bandpass', .4, .05), i * 240)
     setTimeout(() => {
-      if (g.dead) return; if (hashf(seed, 1) < luck) { const K = Object.keys(table); let q = hashf(seed, 2) * K.reduce((a, k) => a + table[k], 0), t = K[0]; for (const k of K) if ((q -= table[k]) < 0) { t = k; break } return g.take({ t, s: hash(seed, 3) % 1e6, room: u.room, key: 'in:' + this.key(u) }) }
-      if (hashf(seed, 4) < .12) { g.shake = Math.max(g.shake, .4); A.squeak(u.w); return g.ui.say(pick(['Something runs over your hand and is gone. So are you, nearly.', 'Something in there bites you, not hard, and not twice.']), 5) } g.ui.say(none.length ? none[hash(seed, 5) % none.length] : 'Nothing.', 5)
+      if (g.dead) return; if (chanceOf('found any', seed) < luck) { const K = Object.keys(table); let q = chanceOf('found what', seed) * K.reduce((a, k) => a + table[k], 0), t = K[0]; for (const k of K) if ((q -= table[k]) < 0) { t = k; break } return g.take({ t, s: numberOf('found which', seed) % 1e6, room: u.room, key: 'in:' + this.key(u) }) }
+      if (chanceOf('comes down', seed) < .12) { g.shake = Math.max(g.shake, .4); A.squeak(u.w); return g.ui.say(pick(['Something runs over your hand and is gone. So are you, nearly.', 'Something in there bites you, not hard, and not twice.']), 5) } g.ui.say(none.length ? none[numberOf('nothing there', seed) % none.length] : 'Nothing.', 5)
     }, 950)
   }
 }

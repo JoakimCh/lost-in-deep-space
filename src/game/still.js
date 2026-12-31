@@ -1,8 +1,8 @@
 // The water recycler (shape: src/ship/still.js). He pees into it, and in forty seconds it is water. Nothing is stored but when he started and how much: save.still[room|n] = [hour, amount 0-1, whose]
-import { hashf } from '../ship/core.js'
 import { M } from '../ship/geo.js'
 import { GLASS } from '../ship/still.js'
 import { Bits } from './drips.js'
+import { chanceOf } from '../lib/chance.js'
 const FILL = 6, BOIL = 20, DONE = 40, FULL = .82, C = { rust: 0, grow: 0, ex: 2 }, G = { rust: 0, grow: 0 }, cl = v => Math.max(0, Math.min(1, v)), pick = a => a[Math.random() * a.length | 0]
 const cyl = (m, t, o) => g => g.set(m, t, o).lathe(0, 0, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 26), ball = (m, t, o) => g => g.set(m, t, o).blob(0, 0, 0, 1, 1, 1, 8, 0)
 export class Still {
@@ -11,7 +11,7 @@ export class Still {
   }
   key(u) { return `${u.room.id}|${u.n}` }
   state(u) { // seconds since he started, and how much. One in four was left ready by somebody
-    const S = this.g.save.still ||= {}, q = S[this.key(u)], o = this.g.stream.on; if (o?.aim?.u === u) return { t: 0, v: o.in / 100, own: 1, live: this.g.t - o.seen < .25 ? 2 : 1 }; if (q) return q[1] ? { t: (this.g.save.hours - q[0]) * 150, v: q[1], own: 1 } : null; return hashf(u.room.room.seed, 354, 2) < .25 ? { t: 1e9, v: .7, own: 0 } : null
+    const S = this.g.save.still ||= {}, q = S[this.key(u)], o = this.g.stream.on; if (o?.aim?.u === u) return { t: 0, v: o.in / 100, own: 1, live: this.g.t - o.seen < .25 ? 2 : 1 }; if (q) return q[1] ? { t: (this.g.save.hours - q[0]) * 150, v: q[1], own: 1 } : null; return chanceOf('still', u.room.room.seed, 2) < .25 ? { t: 1e9, v: .7, own: 0 } : null
   }
   target(u) {
     const g = this.g, s = g.save, st = this.state(u), say = (t, n = 6) => g.ui.say(t, n)

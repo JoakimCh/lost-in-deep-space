@@ -1,13 +1,13 @@
 // The goods lift: a plank floor, bump boards, quilted pads on a rail to spare the walls, the operator's seat, and a dial over the gate whose hand shows the deck (World.deck).
 // The cab must be the same on every deck, so everything here comes from the seed of the shaft and nothing from the deck.
 import { M, plank } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
 import { cushion } from './cushion.js'
+import { diceFor } from '../lib/chance.js'
 const { PANEL, STEEL, FABRIC, CERAMIC, TIMBER, PAPER } = M, NO = { rust: 0, grow: .06 }, O = { rust: .35, grow: .08 }, SWEEP = 1.32
 export const needle = deck => (1 - 2 * deck / 59) * SWEEP // what the hand is turned by
 export function cab({ c, g, W, D, H, T, inWall, seed, accent }) {
-  const was = [g.rng, g.solid], r = g.rng = new Rng(hash(seed, 255)); g.solid = false
+  const was = [g.rng, g.solid], r = g.rng = diceFor('cab', seed); g.solid = false
   { // the floor: planks from the gate inwards, bolted down, one of them replaced by a plate
     const a = T + .22, n = 28, w = (W - 2 * a) / n, cut = [D * .42, D * .61]; for (let i = 0; i < n; i++) { const x = a + i * w, m = cut[i & 1]; for (const [z0, z1] of [[a, m], [m, D - a]]) { const tone = r.r(.62, .86) * (z0 === a ? .92 : 1); g.set(TIMBER, plank(r, [tone * 1.02, tone * .84, tone * .64], .94, 1.06), O); g.slab(x + .004, 0, z0 + .003, x + w - .004, .012, z1 - .003, .003) } }
     g.set(STEEL, [.85, .84, .8], O); for (const z of [a + .12, cut[0] - .1, cut[1] + .1, D - a - .12]) for (let i = 0; i < n; i++) g.cyl([a + (i + .5) * w, .012, z], [a + (i + .5) * w, .0145, z], .014, .012, 7)

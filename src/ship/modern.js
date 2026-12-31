@@ -4,8 +4,8 @@ import { M, V } from './geo.js'
 import { PROPS } from './props.js'
 import { bedding } from './bedding.js'
 import { MIDDLE } from './middle.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, RUBBER, FABRIC, LAMP, GLOW, CERAMIC, SCREEN } = M, O = { rust: .4, grow: .22 }, SHELL = [.93, .93, .9], S2 = { rust: .4, grow: .22, ex: 4 }, DARK = [.28, .29, .31], TAU = Math.PI * 2, CUSH = [[.85, .36, .12], [.16, .42, .46], [.72, .6, .2], [.55, .16, .14], [.35, .42, .5]]
 const LIT = ex => ({ rust: 0, grow: 0, ex })
 // a rounded rectangle, n points a corner, counter-clockwise from the lower right
@@ -19,7 +19,7 @@ const seat = (c, x, z, yaw, t) => { // an egg on a foot
   const { g } = c; g.push().move(x, 0, z).rotY(yaw); g.set(STEEL, [1.5, 1.5, 1.5], O).lathe(0, 0, 0, [[.27, 0], [.26, .02], [.05, .045], [.035, .3], [0, .3]], 22); const N = g.low ? 24 : 60, K = 9, q = (i, k, R) => { const a = Math.PI / 2 + (i / N - .5) * TAU, front = Math.max(0, Math.sin(a)), v = k / K, top = 1.2 - .76 * front ** .7, y = .3 + (top - .3) * v ** 1.25, b = (R - (R < .42 ? .036 * (1 - Math.abs(Math.sin(i / N * 12 * Math.PI)) ** .8) * Math.min(1, v * 3) * Math.min(1, (1 - v) * 5) : 0)) * Math.sqrt(1 - (1 - Math.min(1, v * 1.5)) ** 2) * (1 - .24 * Math.max(0, v - .55) * (1 - front)); return [Math.cos(a) * b, y, Math.sin(a) * b * .95] }
   for (const [R, inside] of [[.44, 0], [.405, 1]]) { g.set(inside ? FABRIC : CERAMIC, inside ? t : SHELL, inside ? { ...O } : S2); const base = g.n, sg = inside ? -1 : 1; for (let k = 0; k <= K; k++) for (let i = 0; i <= N; i++) { const a = q(i, k, R), u = V.sub(q(i + .5, k, R), q(i - .5, k, R)), w = V.sub(q(i, Math.min(K, k + .5), R), q(i, Math.max(.05, k - .5), R)); g.v(a, V.norm(V.mul(V.cross(w, u), sg)), i / N * (inside ? 7 : 1), k / K * (inside ? 3 : 1)) } for (let k = 0; k < K; k++) for (let i = 0; i < N; i++) { const a = base + k * (N + 1) + i, b = a + 1, e = b + N + 1, f = a + N + 1; inside ? (g.tri(a, b, e), g.tri(a, e, f)) : (g.tri(b, a, f), g.tri(b, f, e)) } if (inside) g.paint(base, (u, v) => { const s = Math.abs(Math.sin(u / 7 * 12 * Math.PI)), k = 1 - .5 * (1 - s) ** 2 * Math.min(1, (3 - v) * 2); return t.map(z => z * k) }) } g.set(CERAMIC, SHELL, S2); for (let i = 0; i < N; i++) g.quad(q(i, K, .405), q(i + 1, K, .405), q(i + 1, K, .44), q(i, K, .44)); g.set(FABRIC, t.map(v => v * .5), O).tube(Array.from({ length: N + 1 }, (_, i) => q(i, K - .3, .405)), .009, 6); { const n0 = g.n; g.set(FABRIC, t, O).sheet(g.low ? 20 : 32, 9, (u, v) => { const a = u * TAU, s = Math.min(1, v / .72), e = Math.max(0, (v - .72) / .28) * 1.5708, R = .3 * s + .035 * Math.sin(e), k = 1 - .1 * Math.max(0, -Math.sin(a)); return [Math.cos(a) * R * k, .535 - .035 * (1 - Math.cos(e)) - (e >= 1.57 ? .05 : 0) - .022 * Math.exp(-(((s * Math.cos(a)) + .1) ** 2 + (s * Math.sin(a) - .2) ** 2) * 4) - .02 * Math.exp(-s * s * 90), .03 + Math.sin(a) * R * k] }).laid(n0, 3); g.set(FABRIC, t.map(v => v * .5), O).tube(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * TAU, k = 1 - .1 * Math.max(0, -Math.sin(a)); return [Math.cos(a) * .336 * k, .5, .03 + Math.sin(a) * .336 * k] }), .007, 5) } g.solid = true; g.hit(0, .35, 0, .7, .7, .7); g.solid = false; g.pop()
 }
-const own = f => (c, ...a) => { const { g } = c, was = [g.rng, c.r, g.solid]; g.rng = c.r = new Rng(hash(c.seed, 145, c.nth = (c.nth || 0) + 1)); f(c, ...a);[g.rng, c.r, g.solid] = was } // its own dice: with the power on there is more to draw
+const own = f => (c, ...a) => { const solid = c.g.solid; c.g.own(diceFor('modern piece', c.seed, c.nth = (c.nth || 0) + 1), c); c.g.solid = solid; f(c, ...a); c.g.back() } // its own dice: with the power on there is more to draw
 export const alone = L => { for (const k in L) L[k] = own(L[k]); return L }
 Object.assign(PROPS, alone({
   sleeper(c) { // a bed that grew out of the wall, with the light on for you
@@ -55,8 +55,8 @@ Object.assign(PROPS, alone({
 for (const t of ['lounge', 'lab']) { const was = MIDDLE[t]; MIDDLE[t] = (k, A, B) => k.r.f() > .24 ? was(k, A, B) : (PROPS.holo(k.c), A > 2.6 && t !== 'lab' && [-1, 1].forEach(s => { k.g.push().move(s * 2.5, 0, 0).rotY(-s * Math.PI / 2); k.g.move(0, 0, -.6); PROPS.eggs(k.c); k.g.pop() })) }
 // k: as for homes(). Thin lines of light where the floor meets the wall: the ship showing you the way, with gaps
 export function guides(k) {
-  const { c, g, room, T, sides, inWall, cond, wet } = k; if (room.type !== 'corridor' || wet || cond === 'foul' || room.nest) return; const r = new Rng(hash(room.seed, 144)); if (r.f() > (cond === 'kept' ? .75 : .42)) return
-  const was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false; const col = r.pick([[.35, .8, 1], [.35, .8, 1], [.85, .9, 1], [1, .55, .2]]), both = r.f() < .6, one = r.f() < .5
+  const { c, g, room, T, sides, inWall, cond, wet } = k; if (room.type !== 'corridor' || wet || cond === 'foul' || room.nest) return; const r = diceFor('modern wall', room.seed); if (r.f() > (cond === 'kept' ? .75 : .42)) return
+  g.own(r, c); const col = r.pick([[.35, .8, 1], [.35, .8, 1], [.85, .9, 1], [1, .55, .2]]), both = r.f() < .6, one = r.f() < .5
   for (const [i, s] of (room.along === 'x' ? ['z0', 'z1'] : ['x0', 'x1']).entries()) if (both || one === !!i) inWall(s, len => { let u = T; const H = [...sides[s]].sort((a, b) => a.u - b.u); for (const h of [...H, { u: len - T + .16, w: 0 }]) { const e = h.u - h.w / 2 - .16; for (let x = u; x < e - .3; x += 1.5) { const x1 = Math.min(e, x + 1.47), dead = r.f() < { kept: .03, worn: .22, green: .3 }[cond], f = r.f(), blink = r.i(2, 250); g.set(CERAMIC, SHELL, S2).slab(x, .015, T, x1, .1, T + .045, .006); const on = c.lampState(k.live ? 1 : .55) && !dead; g.set(on ? LAMP : RUBBER, on ? col.map(v => v * .62) : DARK, LIT(on ? f < .04 ? blink : 1 : 0)).slab(x + .02, .042, T + .04, x1 - .02, .062, T + .0475, 0); if (on && Math.round((x - T) / 1.5) % 3 === 1) c.lamp([(x + x1) / 2, .12, T + .3], col.map(v => v * .32), 1, 3) } u = h.u + h.w / 2 + .16 } })
-  ;[g.rng, g.solid, c.r] = was
+  ;g.back()
 }

@@ -1,8 +1,9 @@
-import { Rng, hash, secX, secZ } from '../ship/core.js'
+import { secX, secZ } from '../ship/core.js'
 import { layout, roomAt } from '../ship/layout.js'
 import { sectionName } from '../ship/plan.js'
 import { NOTES, PLACE } from './notes.js'
 import { FIRST, LAST } from '../ship/names.js'
+import { diceFor } from '../lib/chance.js'
 const OLD = [
   'Deck seals at the aft end are holding, but I can hear them. Metal should not breathe. I have stopped mentioning it at the briefings, because there are no more briefings.',
   'The gardens were meant to stay in the trays. Dr. {n} says they still are, in a sense. The trays are just bigger now.',
@@ -42,10 +43,10 @@ const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   us
 export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
 // The next note he has not read: used holds the numbers already read. What fits the room comes first, and nothing repeats before everything has been read.
 export function note(seed, used = [], type = '') {
-  const r = new Rng(hash(seed, 7)), who = person(r), year = r.i(38, 97), had = new Set(used), left = ALL.map((_, i) => i).filter(i => !had.has(i)), near = left.filter(i => ALL[i][0] === PLACE[type]), any = left.filter(i => ALL[i][0] === 'any')
+  const r = diceFor('diary', seed), who = person(r), year = r.i(38, 97), had = new Set(used), left = ALL.map((_, i) => i).filter(i => !had.has(i)), near = left.filter(i => ALL[i][0] === PLACE[type]), any = left.filter(i => ALL[i][0] === 'any')
   const i = near.length && r.chance(.75) ? r.pick(near) : any.length ? r.pick(any) : left.length ? r.pick(left) : r.i(0, ALL.length - 1); return { who, year, i, text: ALL[i][1].replace(/\{n\}/g, person(r)) }
 }
-export const lastLogin = seed => { const r = new Rng(hash(seed, 8)); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
+export const lastLogin = seed => { const r = diceFor('last login', seed); return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.')) }
 const CH = { corridor: '.', tram: 't', quarters: 'q', washroom: 'w', galley: 'G', kitchen: 'K', freezer: 'f', dock: 'D', arbor: 'Y', cargobay: 'B', works: 'W', diner: 'd', cinema: 'c', pool: 'p', planetarium: '*', aquarium: 'e', mall: 'A', drift: '~', lounge: 'l', closet: ',', shaftroom: ',', storage: 's', utility: 'U', medbay: 'M', lab: 'b', office: 'o', engine: 'E', workshop: 'W', control: 'C', server: 'v', hydro: 'h', ladder: '#', observation: 'O', station: 'T', chapel: 'c', cryo: 'z', mess: 'F', gym: 'g', library: 'r', school: 'e', shower: 'w', laundry: 'n', armory: '!', brig: 'j', morgue: 'x', suitroom: 'A', reactor: 'R', machinehall: 'E', hold: 'S', garden: 'H' }
 export function map(room, p) { // the section he is in
   const sx = secX(room.cx), sz = secZ(room.cz), L = layout(sx, room.cy, sz), out = [], R = L.rooms, x0 = Math.min(...R.map(r => r.cx)), x1 = Math.max(...R.map(r => r.cx + r.w)), z0 = Math.min(...R.map(r => r.cz)), z1 = Math.max(...R.map(r => r.cz + r.d)), px = Math.floor(p[0] / 4), pz = Math.floor(p[2] / 4)

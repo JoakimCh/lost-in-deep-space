@@ -1,14 +1,14 @@
 // The junction boxes and district boards on the corridor walls. Each is a real part of the ship's grid (src/plan/power.js): what is broken there darkens what hangs below it,
 // and he can mend it (src/game/grid.js). A whole one is shut, with a small lamp; a dead one hangs open.
 import { M } from './geo.js'
-import { hash, Rng } from './core.js'
 import { PROPS, pipe, dangling } from './props.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, RUBBER, GLOW, PANEL } = M, K = { rust: 0, grow: .06, ex: 2 }, BRASS = [1.5, 1.1, .5]
 export const wide = part => part.kind === 'board' ? 1.3 : .56
 // part: { id, kind, name, fault, live, blown (fuses gone below it) }. Stands at the wall, looking along +z
 export function junction(c, part) {
-  const { g } = c, was = [c.r, g.rng], r = c.r = g.rng = new Rng(hash(part.id, 501))
+  const { g } = c, was = [c.r, g.rng], r = c.r = g.rng = diceFor('junction', part.id)
   if (part.kind === 'board') { PROPS.breaker({ ...c, live: part.live, use: (t, p) => t === 'relay' && c.use('grid', p, { part: part.id }) }); text(g, part.name, 0, 2.06, .165, .09, [.82, .74, .5], { ink: 1, pad: .3 }) } else box(c, r, part)
   ;[c.r, g.rng] = was
 }

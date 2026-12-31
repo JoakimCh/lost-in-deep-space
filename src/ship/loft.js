@@ -1,8 +1,9 @@
 // The small air ducts above the ceiling of the corridors, high enough to crawl in. The plan (lofts in src/plan/air.js) says through which cells they run and
 // where a grating lies in the floor. Light falls up through the gratings. He gets in and out there: a ladder is folded up underneath (game/loft.js).
 import { M } from './geo.js'
-import { Rng, hash, CELL } from './core.js'
+import { CELL } from './core.js'
 import { P } from './sections.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, DIRT } = M, NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
 export const LOFT = { wide: .4, floor: 3.4, roof: 4.46, hole: .34 } // half its width, the heights above the deck, half a grating
 const cell = (r, i, j) => r.cx + i + P.L * (r.cz + j + P.W * r.cy)
@@ -13,7 +14,7 @@ export function gratings(room, W, D) {
     for (const k of X ? [1, 0] : [3, 2]) { const e = k & 1 ? 1 : -1, t = s + e; if (!(used >> k & 1) || busy.some(b => Math.abs(b - t) < .62)) continue; out.push({ x: X ? t : m, z: X ? m : t, name: q.name, dir: [NEXT[k][0], NEXT[k][1]] }); break } } return out
 }
 export function loft({ g, room, cond, H, c }, holes) {
-  if (!P?.air || room.type !== 'corridor') return; const { wide: w, floor: y0, roof: y1, hole: h } = LOFT, r = new Rng(hash(room.seed, 419)), was = [g.rng, g.solid], rust = { kept: .05, worn: .3, green: .35, foul: .7 }[cond], ZINC = [1.02, 1.05, 1.07], O = { rust, grow: rust * .3 }; g.rng = r
+  if (!P?.air || room.type !== 'corridor') return; const { wide: w, floor: y0, roof: y1, hole: h } = LOFT, r = diceFor('loft', room.seed), was = [g.rng, g.solid], rust = { kept: .05, worn: .3, green: .35, foul: .7 }[cond], ZINC = [1.02, 1.05, 1.07], O = { rust, grow: rust * .3 }; g.rng = r
   for (let i = 0; i < room.w; i++) for (let j = 0; j < room.d; j++) {
     const bits = P.air.used[cell(room, i, j)]; if (!bits) continue; const x = (i + .5) * CELL, z = (j + .5) * CELL
     const box = (ax, a, b, side) => { // a length of duct along x (ax 0) or z, from a to b seen from the middle. side: which of its walls stand

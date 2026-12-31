@@ -2,7 +2,7 @@
 import { M } from './geo.js'
 import { towel } from './lock.js'
 import { text } from './signs.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, RUBBER, FABRIC, TIMBER } = M, TAU = Math.PI * 2, C = { rust: .3, grow: .14, ex: 4 }, N = { rust: .3, grow: .05 }, NO = { rust: 0, grow: .05 }, CHROME = [1.35, 1.35, 1.32]
 const WASH = [[1.5, 1.46, 1.34], [1.5, 1.46, 1.34], [.8, 1, 1.12], [1.15, .72, .58], [.78, .98, .78], [.42, .5, .68]]
 const cloth = (g, t, nu, nv, f, k = 3) => { const n = g.n; g.set(FABRIC, t, NO).sheet(nu, nv, f); return g.laid(n, k) }
@@ -36,7 +36,7 @@ export function cart(c, r) { // canvas in a steel frame, on castors
   g.hit(0, .42, 0, .86, .84, .62)
 }
 export function folding(c, a) { // the table lies along x, a = half its length
-  const { g } = c, r = new Rng(hash(c.seed, 322)), was = [g.solid, g.rng, c.r], Y = .9, D = .48; g.solid = false; g.rng = c.r = r
+  const { g } = c, r = diceFor('folding table', c.seed), Y = .9, D = .48; g.own(r, c)
   g.set(CERAMIC, r.pick([[.88, .87, .8], [.62, .74, .74], [.86, .8, .64]]), C).slab(-a, Y - .032, -D, a, Y, D, .008); g.set(STEEL, CHROME, N); for (const z of [-D, D]) g.slab(-a + .004, Y - .028, z - .004, a - .004, Y - .006, z + .004, .002); for (const x of [-a, a]) g.slab(x - .004, Y - .028, -D + .004, x + .004, Y - .006, D - .004, .002)
   const X = a - .1, Z = D - .07; g.set(CERAMIC, [.5, .54, .55], C); for (const s of [-1, 1]) for (const q of [-1, 1]) g.slab(s * X - .02, .02, q * Z - .02, s * X + .02, Y - .032, q * Z + .02, .005); for (const q of [-1, 1]) g.slab(-X, Y - .085, q * Z - .012, X, Y - .032, q * Z + .012, .003).slab(-X, .2, q * Z - .012, X, .235, q * Z + .012, .003); for (const s of [-1, 1]) g.slab(s * X - .012, Y - .085, -Z, s * X + .012, Y - .032, Z, .003).slab(s * X - .012, .2, -Z, s * X + .012, .235, Z, .003)
   g.set(RUBBER, [.25, .25, .25], NO); for (const s of [-1, 1]) for (const q of [-1, 1]) g.cyl([s * X, 0, q * Z], [s * X, .022, q * Z], .026, .022, 10)
@@ -49,5 +49,5 @@ export function folding(c, a) { // the table lies along x, a = half its length
   crumple(g, r, -f * (a - .36), Y, -.2, .24, .1, r.pick(WASH)); crumple(g, r, -f * (a - .46), Y + .03, -.14, .16, .09, r.pick(WASH))
   stack(-X + .3, .253, 0, r.i(3, 6), .34, .5); stack(X - .3, .253, 0, r.i(2, 5), .34, .5)
   { const t = r.pick([[.2, .42, .62], [.75, .24, .14], [.24, .5, .34]]); g.push().move(r.r(-.12, .12), .253, .1).rotY(r.r(-.4, .4)); g.set(CERAMIC, t, { rust: .1, grow: .06, ex: 4 }).slab(-.1, 0, -.055, .1, .27, .055, .004); for (const q of [0, Math.PI]) { g.push().rotY(q); text(g, 'SOAP', 0, .17, .0565, .07, t, { ink: 2, pad: .01 }); g.pop() } g.pop() }
-  ;[g.solid, g.rng, c.r] = was; g.hit(0, Y / 2, 0, a * 2, Y, D * 2); c.surf([-f * .1, Y + .01, -.3]); c.use('look', [-f * (a - .35), Y + .05, .3], { what: 'folding', label: 'The folding table' })
+  ;g.back(); g.hit(0, Y / 2, 0, a * 2, Y, D * 2); c.surf([-f * .1, Y + .01, -.3]); c.use('look', [-f * (a - .35), Y + .05, .3], { what: 'folding', label: 'The folding table' })
 }

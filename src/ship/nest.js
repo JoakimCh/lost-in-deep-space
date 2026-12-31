@@ -1,11 +1,11 @@
 // What crept in: cobwebs in the upper corners, and nests. Shells and scratches are the warning, live eggs are the problem.
-import { Rng, hash } from './core.js'
 import { M } from './geo.js'
 import { eggshell } from './props.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, PAPER, CERAMIC } = M
 
 export function cobwebs({ g, room, W, D, H, T, condName }) {
-  const r = new Rng(hash(room.seed, 57)), was = g.rng, often = { kept: .04, worn: .3, green: .45, foul: .55 }[condName]; g.rng = r; g.solid = false
+  const r = diceFor('nest', room.seed), was = g.rng, often = { kept: .04, worn: .3, green: .45, foul: .55 }[condName]; g.rng = r; g.solid = false
   for (const [x, z, a, b] of [[T, T, 1, 1], [W - T, T, -1, 1], [T, D - T, 1, -1], [W - T, D - T, -1, -1]]) if (r.chance(often)) {
     const L = r.r(.45, .95), y = H - .12, hub = [x + a * L * .36, y - L * .34, z + b * L * .36]
     const ends = [[x + a * L, y, z + .05 * b], [x + a * L * .9, y - L * .25, z + .04 * b], [x + .05 * a, y - L, z + .05 * b], [x + .04 * a, y - L * .3, z + b * L * .9], [x + .05 * a, y, z + b * L], [x + a * L * .55, y + .06, z + b * L * .55]]
@@ -19,7 +19,7 @@ export function cobwebs({ g, room, W, D, H, T, condName }) {
 }
 
 export function nest({ g, room, W, D, T, crossing, sides, inWall, plant, surfs, none }) { // none: nothing nests in such a room
-  const eggs = [], spots = [], r = new Rng(hash(room.seed, 73)), close = room.infest || 0, brood = close > .4; if (none || close <= 0) return { eggs, spots, brood }
+  const eggs = [], spots = [], r = diceFor('eggs', room.seed), close = room.infest || 0, brood = close > .4; if (none || close <= 0) return { eggs, spots, brood }
   const was = g.rng; g.rng = r
   const free = P => { const b = g.colliders; for (let i = 0; i < b.length; i += 6) if (P[0] > b[i] - .3 && P[0] < b[i + 3] + .3 && P[2] > b[i + 2] - .3 && P[2] < b[i + 5] + .3 && b[i + 4] > .05 && b[i + 1] < 1) return false; return true }
   const spot = () => { for (let t = 0; t < 12; t++) { const x = r.r(T + .4, W - T - .4), z = r.r(T + .4, D - T - .4); if (!crossing.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.3) && free(g.pt([x, 0, z]))) return [x, 0, z] } }

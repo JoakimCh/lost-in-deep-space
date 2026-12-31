@@ -2,8 +2,8 @@
 import { M } from './geo.js'
 import { cushion } from './cushion.js'
 import { text } from './signs.js'
-import { Rng, hash } from './core.js'
 import { FISH as N, scape, fishchart, feeding } from './keeper.js'
+import { diceFor } from '../lib/chance.js'
 const { CERAMIC, STEEL, LAMP, WATER, GLOW, FABRIC, TIMBER } = M, SHELL = [.95, .95, .92], NEAT = { rust: .1, grow: .1 }, O = { rust: .3, grow: .35 }
 export const Y0 = .6, Y1 = 2.3
 // The glass round x, z in the current frame. ix: half length .5 + ix * .25 (0-11), iz: half depth .3 + iz * .2 (0-4). sides: which faces to draw
@@ -15,7 +15,7 @@ export function glass(g, x, z, ix, iz, on, sides = 'fblr') {
 }
 // A tank nobody filled again: rippled sand, stones, weed gone to paper, what is left of the fish, and green crusts low on glass that is otherwise clear
 function dry(g, x, z, hx, hz, sides) {
-  const dice = g.rng, was = g.solid, r = new Rng(hash(Math.round(g.m[12] * 40), Math.round(g.m[14] * 40), 224)), ph = [r.r(0, 6), r.r(0, 6), r.r(0, 6)], P = { rust: 0, grow: .05 }; g.rng = r; g.solid = false
+  const dice = g.rng, was = g.solid, r = diceFor('swell', Math.round(g.m[12] * 40), Math.round(g.m[14] * 40)), ph = [r.r(0, 6), r.r(0, 6), r.r(0, 6)], P = { rust: 0, grow: .05 }; g.rng = r; g.solid = false
   const sand = (a, b) => Y0 + .1 + .05 * Math.sin(a * 1.7 + ph[0]) * Math.sin(b * 2.3 + ph[1]) + .012 * Math.sin(a * 21 + Math.sin(b * 5 + ph[2]) * 2) + .05 * Math.max(0, Math.abs(a) / hx - .7), at = () => { const a = r.r(-.86, .86) * hx, b = r.r(-.75, .75) * hz; return [x + a, sand(a, b), z + b] }
   { const n0 = g.n; g.set(CERAMIC, [.62, .53, .38], { rust: .2, grow: .12, ex: 4 }).sheet(Math.round(hx * 22), Math.round(8 + hz * 8), (u, v) => { const a = (u * 2 - 1) * hx, b = (1 - v * 2) * hz; return [x + a, sand(a, b), z + b] }).laid(n0) }
   if (!sides.includes('b')) g.set(CERAMIC, [.2, .26, .2], { rust: .3, grow: .5, ex: 4 }).slab(x - hx, Y0, z - hz - .02, x + hx, Y1, z - hz, 0)
@@ -34,7 +34,7 @@ function dry(g, x, z, hx, hz, sides) {
 }
 export const AQUA = {
   aquarium(k) { // one long tank down the middle, from hip to over his head, and seats to look at it from
-    const { c, g, W, D, H, T, room } = k, r = new Rng(hash(room.seed, 222)), along = W >= D, L = along ? W : D, Q = along ? D : W, on = c.lampState(.88) && !c.spilt ? 1 : 0, ix = Math.max(2, Math.min(11, Math.floor((L / 2 - T - 1.9 - .5) / .25))), iz = Math.max(0, Math.min(4, Math.floor((Q / 2 - T - 1.75 - .3) / .2)))
+    const { c, g, W, D, H, T, room } = k, r = diceFor('aquarium', room.seed), along = W >= D, L = along ? W : D, Q = along ? D : W, on = c.lampState(.88) && !c.spilt ? 1 : 0, ix = Math.max(2, Math.min(11, Math.floor((L / 2 - T - 1.9 - .5) / .25))), iz = Math.max(0, Math.min(4, Math.floor((Q / 2 - T - 1.75 - .3) / .2)))
     g.push().move(W / 2, 0, D / 2); if (!along) g.rotY(Math.PI / 2); const [hx, hz] = glass(g, 0, 0, ix, iz, on), E = { ...O, ex: 4 }
     g.set(CERAMIC, SHELL, E).slab(-hx - .09, 0, -hz - .09, hx + .09, .12, hz + .09, .02).slab(-hx - .05, .12, -hz - .05, hx + .05, Y0 - .05, hz + .05, .03).slab(-hx - .11, Y0 - .06, -hz - .11, hx + .11, Y0, hz + .11, .025).slab(-hx - .11, Y1, -hz - .11, hx + .11, Y1 + .09, hz + .11, .03).slab(-hx - .04, Y1 + .08, -hz - .04, hx + .04, H, hz + .04, .03); g.hit(0, 1.2, 0, hx * 2 + .16, 2.4, hz * 2 + .16)
     g.solid = false; g.set(STEEL, [.5, .52, .52], NEAT); for (const a of [-1, 1]) for (const b of [-1, 1]) g.slab(a * hx - .014, Y0, b * hz - .014, a * hx + .014, Y1, b * hz + .014, .003)
@@ -45,7 +45,7 @@ export const AQUA = {
   }
 }
 export function aquawall(c) { // a smaller one in its cabinet, against a wall
-  const { g } = c, r = new Rng(hash(c.seed, 223)), on = c.lampState(.75) && !c.spilt ? 1 : 0, ix = 2, z = .36, E = { ...O, ex: 4 }; const [hx, hz] = glass(g, 0, z, ix, 0, on, 'flr')
+  const { g } = c, r = diceFor('fish tank', c.seed), on = c.lampState(.75) && !c.spilt ? 1 : 0, ix = 2, z = .36, E = { ...O, ex: 4 }; const [hx, hz] = glass(g, 0, z, ix, 0, on, 'flr')
   g.set(CERAMIC, SHELL, E).slab(-hx - .06, 0, .02, hx + .06, Y0, z + hz + .04, .035).slab(-hx - .06, Y1, .02, hx + .06, Y1 + .16, z + hz + .04, .035); g.hit(0, 1.2, .35, hx * 2 + .12, 2.4, .7); g.solid = false; g.set(STEEL, [.5, .52, .52], NEAT); for (const s of [-1, 1]) { g.slab(s * hx - .012, Y0, z + hz - .012, s * hx + .012, Y1, z + hz + .012, .003); const x = s * hx * .5; g.set(CERAMIC, [.8, .8, .77], E).slab(x - hx * .47, .08, z + hz + .04, x + hx * .47, Y0 - .06, z + hz + .052, .006); g.set(STEEL, [.5, .52, .52], NEAT) }
   g.tough = 1; /* the light of a tank is in its water: this strip never goes out alone */ g.set(LAMP, on ? [.5, .95, 1] : [.08, .09, .09], { rust: 0, grow: 0, ex: on }).slab(-hx, Y1 - .012, z + hz + .01, hx, Y1, z + hz + .03, 0); g.tough = 0; g.solid = true; if (on) c.lamp([0, 1.4, z + hz + .4], [.24, .9, 1.02], 1, 5.5); c.use('look', [0, 1.45, z + hz], { what: on ? 'aquarium' : 'aquadead', label: 'The fish' }); r.f()
 }

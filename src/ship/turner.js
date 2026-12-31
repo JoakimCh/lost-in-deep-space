@@ -1,8 +1,8 @@
 // The wood lathe: cast iron, painted once, with a table leg still between its centres. Free-standing, worked at from +z. Own dice (stream 319).
 import { made } from './made.js'
 import { M, plank } from './geo.js'
-import { Rng, hash } from './core.js'
 import { spin } from './shared.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, TIMBER } = M, TAU = Math.PI * 2, NO = { rust: 0, grow: 0 }, BARE = { rust: .22, grow: .03 }, K = { rust: 0, grow: .03, ex: 2 }, IRON = [.62, .63, .62], BLACK = [.05, .05, .055]
 // a casting along x with a round back: rows of [x, half width, height], standing on y
 const casting = (g, y, rows, n = 14) => {
@@ -20,8 +20,8 @@ const wheel = (g, x, y, R) => { // a hand wheel, its axle along x
 }
 export function turner(...a) { return made('iron', turner_, a) }
 function turner_(c) {
-  const { g } = c, was = [g.solid, g.rng], r = new Rng(hash(c.seed, 319, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))), t = r.pick([[.2, .33, .27], [.3, .38, .44], [.46, .45, .38], [.36, .14, .1]]), P = { rust: .4, grow: .1, ex: 4 }, Y = 1.14, B = .9, x0 = -.72, x1 = .36
-  g.solid = false; g.rng = r
+  const { g } = c, r = diceFor('lathe', c.seed, ...g.spot()), t = r.pick([[.2, .33, .27], [.3, .38, .44], [.46, .45, .38], [.36, .14, .1]]), P = { rust: .4, grow: .1, ex: 4 }, Y = 1.14, B = .9, x0 = -.72, x1 = .36
+  g.own(r)
   // two hollow pedestals on feet, a door in the left one with the motor behind its louvres
   for (const [x, w] of [[-.93, .27], [.98, .2]]) { g.set(CERAMIC, t, P); g.slab(x - w, 0, -.29, x + w, .07, .29, .012); g.sheet(16, 5, (u, v) => { const a = u * TAU, q = 1 - .2 * Math.sin(v * Math.PI) ** 1.4, C = Math.cos(a), Z = Math.sin(a); return [x + w * .93 * q * Math.sign(C) * Math.abs(C) ** .3, .06 + v * .76, -.25 * q * Math.sign(Z) * Math.abs(Z) ** .3] }); g.slab(x - w, .8, -.26, x + w, .84, .26, .01) }
   g.set(CERAMIC, t.map(v => v * .8), P); for (let i = 0; i < 5; i++) g.push().move(-.93, .3 + i * .035, .212).rotX(-.5).slab(-.13, 0, 0, .13, .022, .004, .001).pop(); g.set(CERAMIC, [.72, .66, .5], K).slab(-1.02, .6, .215, -.84, .7, .226, .003); g.set(CERAMIC, BLACK, K); for (let i = 0; i < 4; i++) g.slab(-1.005, .615 + i * .019, .226, -1.005 + r.r(.08, .14), .621 + i * .019, .2266, 0)
@@ -47,5 +47,5 @@ function turner_(c) {
   for (let i = 0; i < 95; i++) { // thick where they fell, fewer further out
     const d = i < 72 ? Math.sqrt(r.f()) * 1.1 : r.r(1.2, 3), q = r.r(0, 6.283), R = r.r(.008, .018), p = r.r(.6, 1.2), w = r.r(.005, .011); g.set(TIMBER, plank(r, [1.9, 1.42, .92], .8, 1.15), NO).push().move(hx + Math.cos(q) * d * .28, up(d) - .002, .34 + Math.sin(q) * d * .2).rotY(r.r(0, 6)).rotZ(r.r(-.5, .5) * (d < 1.2 ? 1 : 0))
     for (const s of [1, -1]) g.sheet(g.low ? 14 : 11, 1, (u, v) => { const a = u * 8 * p, k = R * (1 - u * .35), e = s > 0 ? v : 1 - v; return [Math.cos(a) * k, R + Math.sin(a) * k, u * .045 + e * w] }); g.pop() }
-  ;[g.solid, g.rng] = was; g.hit(-.02, .48, 0, 2.5, .96, .6); g.hit(-1, 1.1, 0, .52, .4, .36); g.hit(.6, 1.05, 0, .4, .4, .24); g.hit(.1, .9, -.36, 1.44, .16, .3); c.surf([.55, .937, -.34]); c.use('look', [0, 1.2, .15], { what: 'lathe', label: 'The lathe' })
+  ;g.back(); g.hit(-.02, .48, 0, 2.5, .96, .6); g.hit(-1, 1.1, 0, .52, .4, .36); g.hit(.6, 1.05, 0, .4, .4, .24); g.hit(.1, .9, -.36, 1.44, .16, .3); c.surf([.55, .937, -.34]); c.use('look', [0, 1.2, .15], { what: 'lathe', label: 'The lathe' })
 }

@@ -3,9 +3,10 @@
 // street with trees in it (HALL).
 import { placesIn } from '../plan/kiosks.js'
 import { kiosk } from './kiosk.js'
-import { DECK, Rng, hash } from './core.js'
+import { DECK } from './core.js'
 import { M } from './geo.js'
 import { elder, grass } from './giant.js'
+import { diceFor, numberOf } from '../lib/chance.js'
 const { PANEL, STEEL, GRATE, LAMP, DIRT, CERAMIC, TREAD } = M, YEL = [1.2, .85, .2], IRON = [1.1, 1.08, 1.02], DARK = [.5, .5, .52], O = { rust: .5, grow: .25 }
 
 // A railing from a to b (floor at y): two tubes on posts, a toe board, and something that holds him
@@ -38,7 +39,7 @@ export function balcony(c, h, T, free) {
 // Each has one gap for a ladder, where no door is on any deck. Hands back the floor that has to stay free at the foot of the lowest ladder.
 export const RING = new Set(['machinehall', 'reactor', 'cryo', 'datahall', 'garden', 'hold'])
 export function around(c, { W, D, T, seed, decks, inWall, doors }) {
-  const { g } = c, was = g.rng, r = g.rng = c.r = new Rng(hash(seed, 403)), I = T + DEEP - .03, GAP = 1, spots = [], len = { z0: W, z1: W, x0: D, x1: D }, keep = []; let last = null
+  const { g } = c, was = g.rng, r = g.rng = c.r = diceFor('gallery', seed), I = T + DEEP - .03, GAP = 1, spots = [], len = { z0: W, z1: W, x0: D, x1: D }, keep = []; let last = null
   for (const s of ['z0', 'z1', 'x0', 'x1']) for (let u = T + DEEP + 1.4; u <= len[s] - T - DEEP - 1.4; u += .5) if (!doors[s].some(h => Math.abs(h.u - u) < (h.w || 1.3) / 2 + 1.3)) spots.push([s, u])
   for (let e = 1; e < decks; e++) { const y = e * DECK, free = spots.filter(q => !last || q[0] !== last[0] || Math.abs(q[1] - last[1]) > 3), at = free.length ? r.pick(free) : null; last = at
     for (const s of ['z0', 'z1', 'x0', 'x1']) inWall(s, L => { const end = s[0] === 'z' ? T : T + DEEP, bits = at?.[0] === s ? [[end, at[1] - GAP / 2], [at[1] + GAP / 2, L - end]] : [[end, L - end]]
@@ -59,7 +60,7 @@ function bed(k, x0, x1, z0, z1) {
 }
 export const HALL = { // the places down the middle: placesIn() in src/plan/kiosks.js
   atrium(k) {
-    const { c, g, W, D, H, T, room } = k, r = c.r = g.rng = new Rng(hash(room.seed, 401)), n = Math.round(H / DECK), way = 1.7, along = W >= D, L = along ? W : D, Q = along ? D : W; g.push(); if (!along) g.move(0, 0, D).rotY(Math.PI / 2)
+    const { c, g, W, D, H, T, room } = k, r = c.r = g.rng = diceFor('gallery hall', room.seed), n = Math.round(H / DECK), way = 1.7, along = W >= D, L = along ? W : D, Q = along ? D : W; g.push(); if (!along) g.move(0, 0, D).rotY(Math.PI / 2)
     // Walkways
     for (let e = 1; e < n; e++) { const y = e * DECK; g.set(GRATE, [.95, .95, .95], { rust: .5, grow: .25 })
       for (const [x0, z0, x1, z1] of [[T, T, L - T, T + way], [T, Q - T - way, L - T, Q - T], [T, T + way, T + way, Q - T - way], [L - T - way, T + way, L - T, Q - T - way]]) { g.set(TREAD, [.9, .9, .88], { rust: .4, grow: .3 }).slab(x0, y - .06, z0, x1, y, z1, .004); g.set(PANEL, [1, .98, .9], { rust: .3, grow: .2 }).slab(x0, y - .24, z0, x1, y - .06, z1, .02); g.hit((x0 + x1) / 2, y - .12, (z0 + z1) / 2, x1 - x0, .24, z1 - z0) }
@@ -67,7 +68,7 @@ export const HALL = { // the places down the middle: placesIn() in src/plan/kios
       for (let x = 5; x < L - 3; x += 8) for (const s of [0, 1]) { const on = c.lampState(.72), z = s ? Q - T - way / 2 : T + way / 2; g.solid = false; g.set(LAMP, on ? [1, .86, .62] : [.09, .085, .075], { rust: 0, grow: 0, ex: on }).slab(x - .5, y - .265, z - .06, x + .5, y - .24, z + .06, 0); g.solid = true; if (on && ((x - 5) / 8 + e + s) % 2 === 0) c.lamp([x, y - .4, z], [3.4, 2.8, 1.9], on, 10) } }
     for (let x = 8; x < L - 4; x += 8) for (const z of [T + way - .1, Q - T - way + .1]) { g.set(PANEL, [1, .98, .92], { rust: .35, grow: .35 }).cyl([x, 0, z], [x, H, z], .13, .13, g.low ? 10 : 16); g.hit(x, H / 2, z, .28, H, .28) } // posts that carry it all
     // Beds and trees down the middle, with ways across between them
-    const { n: m, step, at } = placesIn(L); for (let i = 0; i < m; i++) { const x = at[i], w = Math.min(4.2, step / 2 - 1.6), z = Q / 2, sold = room.kiosks?.find(q => q.place === i); if (sold) { kiosk(k, sold.sells, x, z, hash(room.seed, 423, i)); continue } bed(k, x - w, x + w, z - 1.35, z + 1.35); g.solid = false; if (!(i & 1)) { elder(k, x, z, Math.min(H - 5, r.r(9, 13)), 0); g.hit(x, 1.2, z, .5, 2.4, .5) } g.solid = true }
+    const { n: m, step, at } = placesIn(L); for (let i = 0; i < m; i++) { const x = at[i], w = Math.min(4.2, step / 2 - 1.6), z = Q / 2, sold = room.kiosks?.find(q => q.place === i); if (sold) { kiosk(k, sold.sells, x, z, numberOf('kiosk', room.seed, i)); continue } bed(k, x - w, x + w, z - 1.35, z + 1.35); g.solid = false; if (!(i & 1)) { elder(k, x, z, Math.min(H - 5, r.r(9, 13)), 0); g.hit(x, 1.2, z, .5, 2.4, .5) } g.solid = true }
     for (let i = 0; i <= m; i++) { const x = 4 + step * i, on = c.lampState(.85); if (i === 0 || i === m) continue; g.set(STEEL, DARK, O).cyl([x, 0, Q / 2], [x, 2.9, Q / 2], .05, .035, 10); g.hit(x, 1, Q / 2, .16, 2, .16); g.solid = false; g.lathe(x, 3.32, Q / 2, [[.03, .16], [.26, 0], [.27, .02], [.03, .2]], 16); g.set(LAMP, on ? [1, .8, .5] : [.09, .09, .09], { ex: on }).blob(x, 3.12, Q / 2, .15, .19, .15, 14, 0); g.solid = true; if (on) c.lamp([x, 3, Q / 2], [5.2, 4, 2.3], on, 15) }
     // Light from above: long fittings under the ceiling
     for (let i = 0; i < m; i++) { const x = 4 + step * (i + .5), on = i === m >> 1 ? 1 : c.lampState(.7), y = H - .9; g.solid = false; g.set(STEEL, DARK, O); for (const a of [-1.6, 1.6]) g.cyl([x + a, y + .1, Q / 2], [x + a, H, Q / 2], .015, .015, 6); g.set(PANEL, [1, 1, .95], { rust: .2 }).slab(x - 2.2, y, Q / 2 - .3, x + 2.2, y + .12, Q / 2 + .3, .03); g.set(LAMP, on ? [1, .93, .78] : [.09, .09, .085], { rust: 0, grow: 0, ex: on }).slab(x - 2.1, y - .015, Q / 2 - .22, x + 2.1, y, Q / 2 + .22, 0); g.solid = true; if (on) c.lamp([x, y - .6, Q / 2], [52, 46, 34], on, 26) }

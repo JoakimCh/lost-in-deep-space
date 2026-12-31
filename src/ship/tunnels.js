@@ -1,11 +1,12 @@
 // The big air: round tunnels, some to walk in and some to crawl in (airBig() in plan.js), running past several sections at the edge of the streets, and the fans that stand in them.
 // Where they run is ductAt() in plan.js; the fan blades themselves are doors of kind 'fan' (doors.js, world.js), so that one can stop them. A small one then swings aside; a big one is stepped through.
 import { M } from './geo.js'
-import { Rng, hash, secX, secZ } from './core.js'
+import { secX, secZ } from './core.js'
 import { text } from './signs.js'
 import { nameOf, sectionName } from './plan.js'
 import { rim, guard } from './vents.js'
 import { lair } from './lair.js'
+import { diceFor, numberOf } from '../lib/chance.js'
 const { PANEL, STEEL, GRATE, RUBBER, LAMP, GLOW, CERAMIC, LEAF, DIRT, PAPER } = M, TAU = Math.PI * 2, DARK = [.34, .35, .37], S2 = { rust: .06, grow: .03, ex: 2 }
 export const TUBE = [{ R: .74, y: .62, top: 1.36 }, { R: 1.62, y: 1.42, top: 3.04 }], FAN = [{ R: .58, y: .64 }, { R: 1.47, y: 1.55 }] // small and big: the tunnel's inside, and the middle of a fan
 const LIT = ex => ({ rust: 0, grow: 0, ex })
@@ -36,14 +37,14 @@ export function fanSwitch(c, u, z, dead, y = 1.3) { // the box on the wall besid
 
 // k: { c, g, room, W, D, sides, inWall, wall, cond, live }. A length of tunnel along x; the hull of the section is behind z1.
 export function tunnel(k) {
-  const { c, g, room, W, D, sides, inWall, wall, cond } = k, r = new Rng(hash(room.seed, 191)), was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false
+  const { c, g, room, W, D, sides, inWall, wall, cond } = k, r = diceFor('tunnel', room.seed); g.own(r, c)
   const big = room.big, z = (a, b) => big ? b : a, { R, y: Y, top } = TUBE[+!!big], m = D / 2, a0 = Math.asin(-Y / R), aV = Math.asin((1.16 - Y) / R), at = (x, a) => [x, Y + Math.sin(a) * R, m + Math.cos(a) * R], sx = secX(room.cx), sz = secZ(room.cz)
   const grime = { kept: 0, worn: .35, green: .5, foul: .9 }[cond], skin = { rust: .15 + grime * .8, grow: grime }, clean = cond === 'kept' || cond === 'worn', through = s => sides[s].find(h => h.kind === 'duct' || h.kind === 'fan')
   const x0 = through('x0') ? 0 : .5, x1 = through('x1') ? W : W - .5, holes = sides.z0.map(h => ({ ...h, a: h.u - h.w / 2, b: h.u + h.w / 2, y: Math.min(h.h, top - .001) }))
   const left = r.f() < .55 ? [r.r(x0 + 1.5, x1 - 1.5), .02, m + r.pick([-1, 1]) * z(.2, .5)] : null, n = g.low ? 10 : 12, right = Array.from({ length: n + 1 }, (_, i) => a0 + (Math.PI / 2 - a0) * i / n), A = [...right, ...right.map(a => Math.PI - a), Math.PI - aV].sort((a, b) => a - b).filter((a, i, L) => !i || a - L[i - 1] > 1e-3)
   const X = [x0, x1]; for (let x = 2; x < W; x += 2) X.push(x); for (const h of holes) X.push(h.a, h.b); X.sort((a, b) => a - b)
   const shell0 = g.n
-  for (let i = 0; i < X.length - 1; i++) if (X[i + 1] - X[i] > .01) { const p = X[i], q = X[i + 1], h = holes.find(h => p > h.a - .01 && q < h.b + .01), pl = Math.floor(p / 2), v = .9 + .2 * ((hash(room.seed, 192, pl) >>> 4) % 100) / 100; clean ? g.set(CERAMIC, [.6 * v, .64 * v, .66 * v], { rust: grime * .3, grow: grime * .4, ex: 4 }) : g.set(STEEL, [1.2 * v, 1.22 * v, 1.22 * v], skin)
+  for (let i = 0; i < X.length - 1; i++) if (X[i + 1] - X[i] > .01) { const p = X[i], q = X[i + 1], h = holes.find(h => p > h.a - .01 && q < h.b + .01), pl = Math.floor(p / 2), v = .9 + .2 * ((numberOf('tunnel plate', room.seed, pl) >>> 4) % 100) / 100; clean ? g.set(CERAMIC, [.6 * v, .64 * v, .66 * v], { rust: grime * .3, grow: grime * .4, ex: 4 }) : g.set(STEEL, [1.2 * v, 1.22 * v, 1.22 * v], skin)
     for (let j = 0; j < A.length - 1; j++) { const a = A[j], b = A[j + 1]; if (h && a > Math.PI / 2 - .01 && Y + Math.sin((a + b) / 2) * R < h.y) continue; const s = g.n, nv = a => [0, -Math.sin(a), -Math.cos(a)]; g.v(at(p, a), nv(a), p, a * R); g.v(at(q, a), nv(a), q, a * R); g.v(at(q, b), nv(b), q, b * R); g.v(at(p, b), nv(b), p, b * R); g.tri(s, s + 2, s + 1); g.tri(s, s + 3, s + 2) } }
   { const w = Math.cos(a0) * R; g.set(GRATE, [.8, .82, .84], { rust: .2 + grime * .6, grow: grime }).quad([x0, 0, m + w], [x1, 0, m + w], [x1, 0, m - w], [x0, 0, m - w], [0, 1, 0]); g.hit(W / 2, -.15, m, W, .3, D) }
   const ribs = []; for (let x = 2; x < W; x += 2) ribs.push(x); g.set(clean ? CERAMIC : STEEL, clean ? [.42, .43, .42] : [.7, .7, .68], { rust: .3 + grime * .5, grow: grime * .4, ex: clean ? 4 : 0 }); for (const x of ribs) if (!holes.some(h => x > h.a - .08 && x < h.b + .08)) for (const d of [-z(.03, .05), z(.03, .05)]) { const L = A; for (let i = 0; i < L.length - 1; i++) { const u = R - z(.035, .085), P = (x, a, R) => [x, Y + Math.sin(a) * R, m + Math.cos(a) * R]; g.quad(P(x + d, L[i], R), P(x + d, L[i], u), P(x + d, L[i + 1], u), P(x + d, L[i + 1], R), [Math.sign(d), 0, 0]); if (d < 0) g.quad(P(x - d, L[i], u), P(x + d, L[i], u), P(x + d, L[i + 1], u), P(x - d, L[i + 1], u)) } }
@@ -54,7 +55,7 @@ export function tunnel(k) {
   else for (let i = shell0; i < shell1; i++) { // dust: a tunnel is cleanest where the air runs fastest, and grey-brown along the bottom
     const x = g.pos[i * 3] + room.cx * 4, y = g.pos[i * 3 + 1] / top, n = .5 + .5 * Math.sin(x * .7 + room.cy) * Math.sin(x * .23 + 1), q = Math.max(0, 1 - y * (1.5 - n * .6)) * (.75 + grime * .5), o = i * 4; g.col[o] *= 1 - q * .55; g.col[o + 1] *= 1 - q * .66; g.col[o + 2] *= 1 - q * .8 }
   function seams() { // what holds it together: a lap joint along every length of plate, bolts round every ring, and a cable pipe that rides on the rings
-    const q = new Rng(hash(room.seed, 369)), dice = g.rng, P = (x, a, u) => [x, Y + Math.sin(a) * u, m + Math.cos(a) * u], tint = clean ? [.5, .53, .55] : [1, 1, 1]; g.rng = q; const X2 = [x0, ...ribs.filter(x => x > x0 && x < x1), x1]
+    const q = diceFor('tunnel plates', room.seed), dice = g.rng, P = (x, a, u) => [x, Y + Math.sin(a) * u, m + Math.cos(a) * u], tint = clean ? [.5, .53, .55] : [1, 1, 1]; g.rng = q; const X2 = [x0, ...ribs.filter(x => x > x0 && x < x1), x1]
     for (let i = 0; i < X2.length - 1; i++) { const p = X2[i], e = X2[i + 1], a = q.r(.75, 1.25), w = z(.03, .022), u = R - z(.01, .018), o = { ex: clean ? 4 : 0, rust: .2 + grime * .6, grow: grime * .3 }; g.set(clean ? CERAMIC : STEEL, tint, o); g.quad(P(e, a - w, u), P(p, a - w, u), P(p, a + w, u), P(e, a + w, u), [0, -Math.sin(a), -Math.cos(a)]); g.quad(P(p, a - w, u), P(e, a - w, u), P(e, a - w, R + .002), P(p, a - w, R + .002), [0, -Math.cos(a), Math.sin(a)]); g.set(STEEL, [.6, .6, .6], { rust: .3 + grime * .5, grow: 0 }); const n = z(5, 7); for (let k = 0; k < n; k++) { const x = p + (e - p) * (k + .5) / n; g.cyl(P(x, a, u + .002), P(x, a, u - .006), .011, .008, 6) } }
     g.set(STEEL, [.7, .7, .7], { rust: .3 + grime * .5, grow: 0 }); const deep = z(.035, .085), nb = z(9, 13); for (const x of ribs) for (let k = 0; k <= nb; k++) { const a = a0 + .12 + (Math.PI - 2 * a0 - .24) * k / nb, u = R - deep; if (Math.abs(a - Math.PI / 2) < .1 || holes.some(h => x > h.a - .08 && x < h.b + .08)) continue; g.cyl(P(x, a, u + .012), P(x, a, u - z(.006, .011)), z(.01, .017), z(.009, .015), 6) }
     for (let i = 0; i < X2.length - 1; i++) { const p = X2[i], e = X2[i + 1], roll = q.f(), a1 = q.r(-.3, -.12), u = R - z(.014, .024), w = z(.26, .4), mx = (p + e) / 2 + q.r(-.2, .2), a2 = a1 + z(.62, .5), v = q.r(.9, 1.1); if (roll > .4 || e - p < 1.4 || i === 1 || i === X2.length - 3) continue // a plate for looking behind the wall; not where the signs are
@@ -74,12 +75,12 @@ export function tunnel(k) {
   // where am I: the section, and which way the others are
   const col = [.93, .62, .1], mid = ribs.length > 2 ? [ribs[0] + 1, ribs.at(-1) - 1] : [W / 2]; for (const x of mid) { inWall('z1', () => { const u = W - x; text(g, sectionName(sx, room.cy, sz), u, z(.74, 1.62), m - R + z(.03, .05), z(.13, .22), [.12, .13, .14], { width: z(.95, 1.5) }); }) }
   // light, if somebody left it on
-  g.rng = c.r = new Rng(hash(room.seed, 195)) // the shapes above draw more on a computer than on a phone
-  for (let x = 1; x < W; x += 4) { const st = c.lampState(k.live ? 1 : .5), on = st > 0, q = z(.045, .09), e = z(.022, .045); g.rng = c.r = new Rng(hash(room.seed, 196, x)); g.set(STEEL, DARK, skin).cyl([x - .3, top - .01, m], [x + .3, top - .01, m], q, q, 12); g.set(on ? LAMP : CERAMIC, on ? [.8, .92, 1] : [.4, .42, .44], on ? LIT(st) : S2).cyl([x - .24, top - q, m], [x + .24, top - q, m], e, e, 12); if (on) c.lamp([x, top - .2, m], z([.4, .48, .56], [.62, .74, .85]), st, z(6.5, 8)) }
-  for (const h of holes) if (h.kind === 'fan') { g.rng = c.r = new Rng(hash(room.seed, 197)); const st = c.lampState(.8), on = st > 0, w = m + R - z(.1, .3), y = z(.9, 2.25), q = z(.09, .16); g.set(STEEL, DARK).cyl([h.u, y, w - .02], [h.u, y, w + q * .8], q * 1.2, q, 20); g.set(on ? LAMP : CERAMIC, on ? [1, .72, .38] : [.4, .4, .38], on ? LIT(st) : S2).cyl([h.u, y, w - .03], [h.u, y, w - .02], q, q, 20); if (on) c.lamp([h.u, y - .08, w - .22], z([1.1, .74, .38], [1.5, 1, .52]), st, z(8, 11)) } // seen from the fan room, through the blades
-  g.rng = c.r = new Rng(hash(room.seed, 198))
+  g.rng = c.r = diceFor('tunnel lamp', room.seed) // the shapes above draw more on a computer than on a phone
+  for (let x = 1; x < W; x += 4) { const st = c.lampState(k.live ? 1 : .5), on = st > 0, q = z(.045, .09), e = z(.022, .045); g.rng = c.r = diceFor('tunnel lamp piece', room.seed, x); g.set(STEEL, DARK, skin).cyl([x - .3, top - .01, m], [x + .3, top - .01, m], q, q, 12); g.set(on ? LAMP : CERAMIC, on ? [.8, .92, 1] : [.4, .42, .44], on ? LIT(st) : S2).cyl([x - .24, top - q, m], [x + .24, top - q, m], e, e, 12); if (on) c.lamp([x, top - .2, m], z([.4, .48, .56], [.62, .74, .85]), st, z(6.5, 8)) }
+  for (const h of holes) if (h.kind === 'fan') { g.rng = c.r = diceFor('fan lamp', room.seed); const st = c.lampState(.8), on = st > 0, w = m + R - z(.1, .3), y = z(.9, 2.25), q = z(.09, .16); g.set(STEEL, DARK).cyl([h.u, y, w - .02], [h.u, y, w + q * .8], q * 1.2, q, 20); g.set(on ? LAMP : CERAMIC, on ? [1, .72, .38] : [.4, .4, .38], on ? LIT(st) : S2).cyl([h.u, y, w - .03], [h.u, y, w - .02], q, q, 20); if (on) c.lamp([h.u, y - .08, w - .22], z([1.1, .74, .38], [1.5, 1, .52]), st, z(8, 11)) } // seen from the fan room, through the blades
+  g.rng = c.r = diceFor('blown in', room.seed)
   // what the air has carried here and dropped
   for (let i = Math.round(W * 1.1); i--;) { const x = r.r(x0 + .1, x1 - .1), e = r.f() < .7 ? r.pick([-1, 1]) * r.r(z(.2, .45), z(.36, .74)) : r.r(-z(.35, .7), z(.35, .7)), q = r.i(0, 5), s = r.r(.04, .1); g.push().move(x, .012, m + e).rotY(r.r(0, 6.3)); if (q < 3) g.set(LEAF, r.pick([[.7, .45, .15], [.55, .3, .12], [.5, .55, .2]]), { rust: r.f() }).leaf([0, 0, 0], [1, .12, 0], s, s * .55, .3, 2, .3); else if (q === 3) g.set(PAPER, [.9, .87, .78], { ex: r.i(0, 2), rust: 0 }).box(0, 0, 0, .15, .003, .2, .001); else g.set(DIRT, [.7, .68, .64], { grow: .3 }).blob(0, 0, 0, s * 1.4, .012, s, 7, .3); g.pop() }
-  if (left) c.surf(left); const sheets = room.web ? lair(k, new Rng(hash(room.seed, 202)), { R, Y, m, top, at }) : []
-  c.airs.push({ t: 'draft', p: g.pt([W / 2, .7, m]), on: 1 }); [g.rng, g.solid, c.r] = was; return sheets
+  if (left) c.surf(left); const sheets = room.web ? lair(k, diceFor('lair', room.seed), { R, Y, m, top, at }) : []
+  c.airs.push({ t: 'draft', p: g.pt([W / 2, .7, m]), on: 1 }); g.back(); return sheets
 }

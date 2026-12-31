@@ -1,12 +1,12 @@
 // The showers. Each cubicle has its own tap (use 'shower' in ship/shower.js: rose = where the water comes out, seen from the room). Rust first, then clear water, hot as long as the ship has heat.
 // It washes him and warms him, and leaves his clothes wet: there are towels on the changing bench. Some are dead. Nothing is saved, they stop by themselves.
 import { M } from '../ship/geo.js'
-import { hashf } from '../ship/core.js'
 import { Bits } from './drips.js'
+import { chanceOf } from '../lib/chance.js'
 const C = { rust: 0, grow: 0, ex: 2 }, LAST = 90, RUST = 2.6, WARM = 6, pick = a => a[Math.random() * a.length | 0]
 export class Showers {
   constructor(game) { this.g = game; this.on = []; this.fly = []; this.under = 0; this.snd = this.far = 0; const drop = (n, t) => new Bits(game.R, n, g => g.set(M.CERAMIC, t, C).blob(0, 0, 0, 1, 1, 1, 6, 0)); this.clear = drop(300, [1.5, 1.6, 1.62]); this.brown = drop(180, [.62, .33, .12]) }
-  dead(u) { return hashf(u.room.room.seed, 358, u.n) < (u.room.cond === 'foul' ? .5 : .2) }
+  dead(u) { return chanceOf('cold shower', u.room.room.seed, u.n) < (u.room.cond === 'foul' ? .5 : .2) }
   target(u) {
     const g = this.g, s = g.save, A = g.audio, r = this.on.find(o => o.u === u); if (r) return { label: 'Turn it off', sub: r.hot ? 'Hot' : 'Cold', f: () => { A.clunk(u.w); this.stop(r) } }
     return { label: 'Turn on the shower', sub: s.ship.water < 4 ? 'The pumps have no pressure' : '', f: () => { A.clunk(u.w); if (s.ship.water < 4 || this.dead(u)) { A.noise(u.w, .1, .8, 300, 1); return g.ui.say(s.ship.water < 4 ? 'It coughs up air and one brown drop.' : pick(['The tap goes round and round. Nothing is holding on to it any more.', 'A long sigh out of the rose. No water.']), 5) } this.on.push({ u, d: u.room, t: 0, n: 0, hot: s.ship.heat >= 25, p: u.rose.map((v, i) => v + u.room.org[i]) }) } }

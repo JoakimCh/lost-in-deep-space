@@ -12,7 +12,8 @@ import { upside } from './over.js'
 import { maker, slab as examine } from './maker.js'
 import { text } from './signs.js'
 import { fireplace, dresser, fireside } from './ingle.js'
-import { DECKS, hashf } from './core.js'
+import { DECKS } from './core.js'
+import { chanceOf } from '../lib/chance.js'
 const { PANEL, STEEL, RUBBER, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW } = M, NEAT = { rust: .1, grow: .05 }, LIT = { rust: 0, grow: 0, ex: 1 }
 
 const spotlight = ({ c, g }, x, y, z, col, range = 8) => { g.solid = false; g.set(STEEL, [.3, .3, .3], NEAT).lathe(x, y, z, [[.16, 0], [.15, .1], [.05, .16], [.02, .3], [0, .3]], 18); g.set(LAMP, col, { ex: 1 }).cyl([x, y + .02, z], [x, y + .012, z], .13, .13, 18); c.lamp([x, y - .1, z], col, 1, range); g.solid = true }
@@ -73,7 +74,7 @@ export const ODD = {
     clocktable(c, W / 2, D / 2, D > W ? Math.PI / 2 : 0, h, m); spotlight(k, W / 2, H - .4, D / 2, [1, .78, .5], 10)
   },
   quiet(k) { // a chamber that swallows sound; the ship stops when the hatch closes
-    const { c, g, r, W, D, H, T } = k, s = .44, d = .3; g.solid = false; const tone = i => g.set(FABRIC, [.2, .195, .23].map(v => v * (.85 + .3 * hashf(k.room.seed, 280, i))), { rust: 0, grow: .05 }); let q = 0
+    const { c, g, r, W, D, H, T } = k, s = .44, d = .3; g.solid = false; const tone = i => g.set(FABRIC, [.2, .195, .23].map(v => v * (.85 + .3 * chanceOf('curtain', k.room.seed, i))), { rust: 0, grow: .05 }); let q = 0
     const wedges = (o, a, b, n, h) => { // a block of foam, two ridges along a. a, b and n are right-handed, o the middle, h half its width
       tone(q++); const P = (x, y, z) => o.map((v, i) => v + a[i] * x + b[i] * y + n[i] * z), tri = (N, ...p) => { const i = p.map((v, j) => g.v(v, N, j === 1 ? h : 0, j === 2 ? h : 0)); g.tri(...i) }
       for (const y of [-h, 0]) { g.quad(P(-h, y, 0), P(h, y, 0), P(h, y + h / 2, d), P(-h, y + h / 2, d)).quad(P(h, y + h, 0), P(-h, y + h, 0), P(-h, y + h / 2, d), P(h, y + h / 2, d)); tri(a.map(v => -v), P(-h, y, 0), P(-h, y + h / 2, d), P(-h, y + h, 0)); tri(a, P(h, y, 0), P(h, y + h, 0), P(h, y + h / 2, d)) } const e = h + .03; g.quad(P(-e, -e, .012), P(e, -e, .012), P(e, e, .012), P(-e, e, .012)) } // the slab it is cut from closes the seams

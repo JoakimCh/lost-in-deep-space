@@ -2,10 +2,10 @@
 // container are separate meshes, and the container's colliders are appended to the room's own and moved along. save.crates[room] = 1 down, 2 opened.
 import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
-import { Rng, hash } from '../ship/core.js'
 import { text } from '../ship/signs.js'
 import { castings, folds } from '../ship/box.js'
 import { toGeometry } from '../render/shape.js'
+import { Dice, diceFor, numberOf } from '../lib/chance.js'
 const { PANEL, STEEL, TIMBER, PAPER, FABRIC, CERAMIC, LAMP, RUBBER } = M, YEL = [1.25, .85, .2], DARK = [.3, .3, .3], O = { rust: .5, grow: .2 }, NEW = { rust: .1, grow: 0 }, L = 3.05, B = 1.25, H = 2.55, GAP = 1.4
 const PAINT = [[.9, .42, .14], [.42, .58, .66], [.55, .6, .42], [.95, .78, .25], [.62, .2, .2]], BOX = [1.5, 1.2, .85]
 // Things packed for a place nobody has reached yet. loot: what is worth taking, near the door
@@ -16,8 +16,8 @@ const LOADS = {
   school: { loot: ['battery', 'filter', 'coil'], say: 'Small chairs, stacked. A globe of a place with no names on it yet.' },
   parts: { loot: ['fuse', 'coil', 'gasket', 'filter', 'fuse'], say: 'Spares, greased and wrapped, each with a card tied on. Whoever packed this expected to be needed.' }
 }
-const loadOf = seed => Object.keys(LOADS)[hash(seed, 121) % 5]
-const make = f => { const g = new Geo(new Rng(7)); g.solid = false; g.dirt = 20; f(g); return toGeometry(g.finish()) }
+const loadOf = seed => Object.keys(LOADS)[numberOf('crane load', seed) % 5]
+const make = f => { const g = new Geo(new Dice(7)); g.solid = false; g.dirt = 20; f(g); return toGeometry(g.finish()) }
 function shell(g, t, code) { // the steel box, open in the middle of one long side
   g.set(PANEL, t, O).slab(-L, 0, -B, L, .06, B, .02).slab(-L, 0, B - .06, L, H, B, .02).slab(-L, 0, -B, -L + .06, H, B, .02).slab(L - .06, 0, -B, L, H, B, .02).slab(-L, H - .06, -B, L, H, B, .02).slab(-L, 0, -B, -GAP, H, -B + .06, .02).slab(GAP, 0, -B, L, H, -B + .06, .02).slab(-GAP, H - .22, -B, GAP, H, -B + .06, .01)
   { const e = .037; folds(g, L - .1, B + e, -L + .1, B + e, .12, H - .1); folds(g, -L - e, B - .1, -L - e, -B + .1, .12, H - .1); folds(g, L + e, -B + .1, L + e, B - .1, .12, H - .1); folds(g, -L + .1, -B - e, -GAP - .08, -B - e, .12, H - .1); folds(g, GAP + .08, -B - e, L - .1, -B - e, .12, H - .1); g.set(PANEL, t.map(v => v * .82), O); for (const x of [-L - e, L + e]) for (const z of [-B - e, B + e]) { const a = -Math.sign(x) * .13, b = -Math.sign(z) * .13; g.slab(Math.min(x, x + a), 0, Math.min(z, z + b), Math.max(x, x + a), H, Math.max(z, z + b), .01) } for (const [y0, y1] of [[0, .13], [H - .11, H]]) { g.slab(-L - e, y0, B, L + e, y1, B + e + .004, .004).slab(-L - e - .004, y0, -B, -L, y1, B, .004).slab(L, y0, -B, L + e + .004, y1, B, .004).slab(-L - e, y0, -B - e - .004, -GAP, y1, -B, .004).slab(GAP, y0, -B - e - .004, L + e, y1, -B, .004) } castings(g, -L - e, -B - e, L + e, B + e, 0, H) }
@@ -45,7 +45,7 @@ export class Crane {
   constructor(game) { this.g = game; this.on = new Map(); this.geos = {} }
   geo(k, f) { return this.geos[k] ||= make(f) }
   load(d) {
-    const u = d.uses.find(q => q.t === 'crane'); if (!u) return; const { R } = this.g, q = u.rig, r = new Rng(hash(d.room.seed, 120)), t = r.pick(PAINT), kind = loadOf(d.room.seed), W = p => [p[0] + d.org[0], p[1] + d.org[1], p[2] + d.org[2]], st = this.g.save.crates[d.id] || 0, mesh = geo => { const m = new Mesh(geo, R.mat); R.scene.add(m); return m }
+    const u = d.uses.find(q => q.t === 'crane'); if (!u) return; const { R } = this.g, q = u.rig, r = diceFor('crane', d.room.seed), t = r.pick(PAINT), kind = loadOf(d.room.seed), W = p => [p[0] + d.org[0], p[1] + d.org[1], p[2] + d.org[2]], st = this.g.save.crates[d.id] || 0, mesh = geo => { const m = new Mesh(geo, R.mat); R.scene.add(m); return m }
     const c = { d, u, kind, st, flip: q.flip, top: q.y + d.org[1], at: W(q.at), pad: W(q.pad), park: W(q.park), z: [q.z[0] + d.org[2], q.z[1] + d.org[2]].sort((a, b) => a - b), open: st > 1 ? 1 : 0, job: null, hold: 0, own: [], base: d.colliders.length }
     const span = c.z[1] - c.z[0]; c.own.push(c.shell = make(g => { shell(g, t, `${r.pick(['EREB', 'HAUL', 'SEED', 'HOME'])} ${r.i(1000, 9999)}`); cargo(g, kind, r) }), c.gl = make(g => leaf(g, t, 1)), c.gr = make(g => leaf(g, t, -1)), c.gb = make(g => { g.set(PANEL, YEL, O); for (const s of [-.8, .8]) g.slab(s - .18, .3, -span / 2, s + .18, 1.1, span / 2, .03); for (const z of [-span / 2 + .2, span / 2 - .2]) g.slab(-1.3, .32, z - .16, 1.3, .7, z + .16, .03) }))
     c.box = mesh(c.shell); c.dl = mesh(c.gl); c.dr = mesh(c.gr); c.bridge = mesh(c.gb); c.trolley = mesh(this.geo('trolley', g => { g.set(PANEL, [.4, .42, .4], O).slab(-1.1, .9, -.7, 1.1, 1.7, .7, .05); g.set(STEEL, DARK, O).cyl([-.7, .8, 0], [.7, .8, 0], .34, .34, 18); g.set(LAMP, [1, .5, .08], { ex: 1, grow: 0 }).blob(0, .72, .55, .07, .09, .07, 10, 0) })); c.rope = mesh(this.geo('rope', g => { g.set(STEEL, [.4, .4, .4], NEW); for (const x of [-.16, .16]) g.cyl([x, 0, 0], [x, 1, 0], .018, .018, 6, false) }))
@@ -58,7 +58,7 @@ export class Crane {
     box(-L, 0, B - .08, L, H, B); box(-L, 0, -B, -L + .08, H, B); box(L - .08, 0, -B, L, H, B); box(-L, H - .08, -B, L, H, B); box(-L, 0, -B, -GAP, H, -B + .08); box(GAP, 0, -B, L, H, -B + .08); box(-L, .08, .45, L, 1.3, B); if (c.open < .5) box(-GAP, 0, -B, GAP, H, -B + .08); else box(0, -9, 0, 0, -9, 0)
   }
   loot(c) { // set out just inside the doors, once
-    const g = this.g, S = c.flip ? -1 : 1, L_ = LOADS[c.kind].loot; for (const [i, t] of L_.entries()) { const key = c.d.id + ':k' + i; if (g.save.taken[key] || c.d.items.some(q => q.key === key)) continue; const it = { t, key, room: c.d, w: [c.pad[0] + S * (-1.15 + i * 2.3 / Math.max(1, L_.length - 1)), c.pad[1] + .085, c.pad[2] + S * (-.35 + (i % 2) * .22)], s: hash(c.d.room.seed, 122, i) }; if (c.open) { c.d.items.push(it); g.placeItems({ room: {}, items: [it] }) } }
+    const g = this.g, S = c.flip ? -1 : 1, L_ = LOADS[c.kind].loot; for (const [i, t] of L_.entries()) { const key = c.d.id + ':k' + i; if (g.save.taken[key] || c.d.items.some(q => q.key === key)) continue; const it = { t, key, room: c.d, w: [c.pad[0] + S * (-1.15 + i * 2.3 / Math.max(1, L_.length - 1)), c.pad[1] + .085, c.pad[2] + S * (-.35 + (i % 2) * .22)], s: numberOf('load piece', c.d.room.seed, i) }; if (c.open) { c.d.items.push(it); g.placeItems({ room: {}, items: [it] }) } }
   }
   start(c) { c.job = 0; this.g.audio.clunk(c.u.w); this.g.ui.say('High up, something wakes and starts to roll.', 6) }
   target(u) {

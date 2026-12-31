@@ -1,7 +1,8 @@
 // Lamps that mind who is there: in halls with many ceiling lamps each has a sensor and comes on when he, or one of the walkers, moves near it. One is always on.
 // No more are lit at once than surfaces can be lit by (R.t.lamps), so light never moves from one lamp to another by itself. The one that has seen nobody longest goes first.
-import { hashf, CELL } from '../ship/core.js'
+import { CELL } from '../ship/core.js'
 import { doorsOf } from '../ship/layout.js'
+import { chanceOf } from '../lib/chance.js'
 const NOT = ['corridor', 'pool', 'planetarium', 'aquarium', 'cinema', 'tram', 'station'], REACH = 4.4, HOLD = 45
 const big = l => l.r > 7.5 && l.s > 0 && !l.own
 export const sensed = (room, n) => n >= 4 && !room.giant && !room.odd && !NOT.includes(room.type)
@@ -9,7 +10,7 @@ export class Sensors {
   constructor(game) { this.g = game; this.on = new Map(); this.t = 0; game.w.listeners.push((e, d) => e === 'load' ? this.load(d) : this.on.delete(d.id)) }
   load(d) {
     const X = this.g.parts.fittings(d).filter(x => big(x.l)); if (!sensed(d.room, X.length)) return
-    const doors = doorsOf(d.room).map(k => [Math.max(k.a[0], k.b[0]) * CELL, 0, Math.max(k.a[2], k.b[2]) * CELL]), near = x => Math.min(99, ...doors.map(h => Math.hypot(h[0] - x.l.p[0], h[2] - x.l.p[2]))), L = X.map((x, i) => { const q = hashf(d.room.seed, 336, i); return { x, lit: true, seen: -1e9, due: 0, blink: 0, kind: q < .08 ? 'dead' : q < .2 ? 'slow' : 'good' } })
+    const doors = doorsOf(d.room).map(k => [Math.max(k.a[0], k.b[0]) * CELL, 0, Math.max(k.a[2], k.b[2]) * CELL]), near = x => Math.min(99, ...doors.map(h => Math.hypot(h[0] - x.l.p[0], h[2] - x.l.p[2]))), L = X.map((x, i) => { const q = chanceOf('sensor', d.room.seed, i); return { x, lit: true, seen: -1e9, due: 0, blink: 0, kind: q < .08 ? 'dead' : q < .2 ? 'slow' : 'good' } })
     const keep = L.filter(o => o.x.s < 1.5).sort((a, b) => near(a.x) - near(b.x))[0] || L[0]; keep.kind = 'keep'; for (const o of L) { o.x.l.sense = 1; if (o !== keep) this.put(d, o, false) } this.on.set(d.id, { d, L, fresh: 1 })
   }
   put(d, o, on) { if (o.lit === on) return; o.lit = on; this.g.parts.glass(d, o.x, on) }

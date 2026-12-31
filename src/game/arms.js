@@ -3,11 +3,11 @@ import { Vec3, Quat, Euler, Mat4 } from '../lib/maths.js'
 import { Mesh, Group } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
 import { GUNS, LOOK, WRIST, ELBOW, MAG, PORT, SIGHT, LEFT, gunGeo, magGeo, held, left } from '../ship/guns.js'
-import { Rng } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
 import { Brass } from './brass.js'
 import { touch } from './crawl.js'
 import { loading, check } from './reload.js'
+import { Dice } from '../lib/chance.js'
 const BAR = [[0, .475, -.05], [0, .43, -.125], [0, .3, 0], [0, .08, -.01], [0, -.19, -.01]] // places along the crowbar, seen from the grip: the bend, the claw, the bar, the hand, the foot
 
 // Three blows. b: drawn back, h: landed, each as three metres and three turns; t: when it starts down, when it lands, when it is back; hard: how much it does
@@ -19,11 +19,11 @@ const BLOWS = [
 const RANK = ['mp7', 'mac', 'beretta', 'colt'] // best first
 const basis = (y, z) => { const Y = new Vec3(...y).normalize(), Z = new Vec3(...z), X = new Vec3().crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); return new Quat().setFromRotationMatrix(new Mat4().makeBasis(X, Y, Z)) } // a hand whose thumb side points along y and whose arm goes off along z
 export { GUNS, gunGeo }
-const geoOf = f => { const g = new Geo(new Rng(6)); g.solid = false; g.dirt = 22; f(g); return toGeometry(g.finish()) }
+const geoOf = f => { const g = new Geo(new Dice(6)); g.solid = false; g.dirt = 22; f(g); return toGeometry(g.finish()) }
 export class Arms {
   constructor(R, w, pl, audio, game) {
     Object.assign(this, { R, w, pl, audio, game }); this.view = new Group(); this.view.rotation.order = 'YXZ'; R.scene.add(this.view); this.m = {}; this.sl = {}; this.mg = {}; this.clips = {}; this.lh = {}; this.brass = new Brass(game); this.ads = 0 // ads: how far the sights are up, 0 to 1
-    const puff = c => { const g = new Geo(new Rng(4)); g.solid = false; g.set(c ? M.FLESH : M.LAMP, c ? [1, .35, .25] : [1, .6, .25], { ex: 1, rust: 0, grow: 0 }); for (let i = 0; i < 9; i++) g.blob(...[0, 0, 0].map(() => g.rng.r(-1, 1)), .16, .16, .16, 5, .2); return toGeometry(g.finish()) }, gs = [puff(0), puff(1)]
+    const puff = c => { const g = new Geo(new Dice(4)); g.solid = false; g.set(c ? M.FLESH : M.LAMP, c ? [1, .35, .25] : [1, .6, .25], { ex: 1, rust: 0, grow: 0 }); for (let i = 0; i < 9; i++) g.blob(...[0, 0, 0].map(() => g.rng.r(-1, 1)), .16, .16, .16, 5, .2); return toGeometry(g.finish()) }, gs = [puff(0), puff(1)]
     this.puffs = Array.from({ length: 8 }, (_, i) => { const m = new Mesh(gs[i & 1], R.mat); m.visible = false; m.t = 0; R.scene.add(m); return m }); this.pi = 0; this.cool = 0; this.kick = 0; this.flash = 0; this.re = 0; this.up = 0; this.held = false; this.sw = [0, 0]
     R.preShadow = () => { this.vis = this.view.visible; this.view.visible = false }; R.postShadow = () => { this.view.visible = this.vis }
   }

@@ -1,9 +1,9 @@
 // Canvas-drawn atlas: 16 CRT screens (rows 0-3) and 16 paper/gauge/sign cells (rows 4-7).
-import { Rng } from '../ship/core.js'
 import { drawPrint } from './prints.js'
 import { GLYPHS } from '../ship/signs.js'
+import { Dice } from '../lib/chance.js'
 export function drawAtlas() {
-  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 2560; const x = cv.getContext('2d'), r = new Rng(77); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 2560)
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 2560; const x = cv.getContext('2d'), r = new Dice(77); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 2560)
   const W = ['PRESSURE', 'COOLANT', 'SCRUBBER', 'BUS A', 'BUS B', 'DECK SEAL', 'RECLAIM', 'BIOMASS', 'CREW', 'DRIVE', 'NAV', 'HULL TEMP', 'O2 PART', 'CO2 PPM'], S = ['NOMINAL', 'FAULT', 'OFFLINE', 'LOW', 'NO CARRIER', '-- --', 'OVERGROWN?', 'MANUAL']
   for (let i = 1; i < 16; i++) {
     x.save(); x.translate((i % 4) * 256, (i / 4 | 0) * 256); x.beginPath(); x.rect(0, 0, 256, 256); x.clip(); x.fillStyle = x.strokeStyle = '#fff'; x.font = 'bold 15px monospace'; const k = i % 6

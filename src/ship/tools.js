@@ -1,7 +1,7 @@
 // Hand tools on a board with their outlines painted behind them, a vice, and the bench under it all.
 import { M, curve, plank } from './geo.js'
-import { Rng, hash } from './core.js'
 import { plate } from './guns.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, TIMBER } = M, NO = { rust: 0, grow: 0 }, WOOD = [1.05, .72, .42], S = { rust: .35, grow: .05 }, METAL = [1.1, 1.08, 1.04], BLACK = [.5, .5, .5]
 const steel = (g, k = 1) => g.set(STEEL, METAL.map(v => v * k), S), wood = g => g.set(TIMBER, WOOD, NO), GRIP = [[.5, .06, .04], [.62, .42, .05], [.06, .16, .3], [.05, .05, .05]]
 // each hangs from [0, 0] downwards; side views are [across, up]. out: the outline on the board
@@ -28,7 +28,7 @@ export function vice(g, r, x, y, z) { // z: the front edge of the bench, y its t
   wood(g).push().move(.01, .11, -.046 + k / 2).rotZ(r.r(-.06, .06)).slab(-.05, 0, -k / 2 + .008, .05, .21, k / 2 - .009, .001).pop(); g.pop() // somebody's piece, still held
 }
 export function workbench(c, clutter) { // against the wall, 2.6 m wide, .78 deep
-  const { g, r } = c, o = new Rng(hash(c.seed, 285, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], W = { rust: .4, grow: .08 }, t = [.95, .72, .48]; g.solid = false; g.rng = o
+  const { g, r } = c, o = diceFor('tool wall', c.seed, ...g.spot()), was = [g.solid, g.rng], W = { rust: .4, grow: .08 }, t = [.95, .72, .48]; g.solid = false; g.rng = o
   for (let i = 0; i < 4; i++) g.set(TIMBER, plank(o, t, .85, 1.1), W).slab(-1.3, .84, .04 + i * .186, 1.3, .9, .04 + i * .186 + .183, .005) // four thick planks
   const u = t.map(v => v * .72); g.set(TIMBER, u, W); for (const x of [-1.2, 1.2]) for (const z of [.12, .7]) g.slab(x - .042, 0, z - .042, x + .042, .84, z + .042, .005); g.slab(-1.24, .72, .7, 1.24, .84, .725, .004); for (const x of [-1.2, 1.2]) g.slab(x - .02, .16, .12, x + .02, .23, .7, .003); for (let i = 0; i < 4; i++) g.set(TIMBER, plank(o, u, .85, 1.1), W).slab(-1.24, .23, .1 + i * .16, 1.24, .25, .1 + i * .16 + .15, .003)
   const id = c.part([-.5, .77, .72], 'slide', () => { g.set(TIMBER, t.map(v => v * .85), W).slab(-.8, .735, .722, -.2, .828, .742, .004).slab(-.78, .74, .3, -.22, .75, .722, .002); for (const x of [-.78, -.23]) g.slab(x, .75, .3, x + .01, .81, .722, .002); g.set(STEEL, BLACK, S).slab(-.57, .775, .742, -.43, .787, .756, .003) }, { mv: [0, 0, .32], at: [-.5, .78, .74], name: 'drawer' }); c.stash([-.5, .755, .55], id)

@@ -1,5 +1,4 @@
 // Door leaves. Built in the background like rooms; o is plain data: kind, lock, seed, w, h, a, b (the cells on either side), sig (which side is flooded).
-import { Rng } from './core.js'
 import { Geo, M, plank } from './geo.js'
 import { LAST } from './names.js'
 import { text } from './signs.js'
@@ -28,10 +27,11 @@ function plate(g, r, k, tint) { // the yard's own: pressed ribs, or a painted lo
 import { roomAt } from './layout.js'
 import { blades } from './tunnels.js'
 import { lookOf, COND, conditionOf } from './plan.js'
+import { Dice } from '../lib/chance.js'
 
 // A narrow window at eye height: a screwed frame and wired glass, too scratched and dark to see through
 function lookThrough(g, r, w, h, z) {
-  r.f(); const was = g.rng, a = Math.min(w * .3, .34), y0 = h * .66, y1 = h * .78, f = .045, box = (x0, u, x1, v, d0, d1, b = 0) => g.slab(x0, u, z > 0 ? d0 : -d1, x1, v, z > 0 ? d1 : -d0, b); g.rng = new Rng(5); const E = { rust: .35, grow: .1 }
+  r.f(); const was = g.rng, a = Math.min(w * .3, .34), y0 = h * .66, y1 = h * .78, f = .045, box = (x0, u, x1, v, d0, d1, b = 0) => g.slab(x0, u, z > 0 ? d0 : -d1, x1, v, z > 0 ? d1 : -d0, b); g.rng = new Dice(5); const E = { rust: .35, grow: .1 }
   g.set(M.STEEL, [1.15, 1.15, 1.12], E); box(-a, y1, a, y1 + f, .046, .064, .004); box(-a, y0 - f, a, y0, .046, .064, .004); box(-a - f, y0 - f, -a, y1 + f, .046, .064, .004); box(a, y0 - f, a + f, y1 + f, .046, .064, .004)
   g.set(M.CERAMIC, [.04, .058, .058], { rust: 0, grow: 0, ex: 2 }); box(-a, y0, a, y1, .046, .053)
   if (!g.low) { g.set(M.CERAMIC, [.15, .18, .175], { rust: 0, grow: 0, ex: 2 }); for (let x = -a + .05; x < a - .02; x += .05) box(x - .001, y0, x + .001, y1, .053, .0534); for (let y = y0 + .05; y < y1 - .01; y += .05) box(-a, y - .001, a, y + .001, .053, .0534); g.set(M.STEEL, [.7, .7, .68], E); for (const x of [-a - f / 2, 0, a + f / 2]) for (const y of [y0 - f / 2, y1 + f / 2]) g.cyl([x, y, z * .064], [x, y, z * .068], .008, .007, 6) }
@@ -51,7 +51,7 @@ function leaf(g, r, k, tint, col) {
   }
 }
 export function doorGeo(k, low) {
-  if (k.lock) return lockGeo(k, low); if (k.tram) { const g = new Geo(new Rng(7)); g.low = low; gate(g, k); return g.finish() } const { w, h } = k, r = new Rng(k.seed), g = new Geo(r), ra = roomAt(...k.a), rb = roomAt(...k.b), rm = rb?.type === 'corridor' || !rb ? ra : rb, ds = lookOf(rm), tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.low = low
+  if (k.lock) return lockGeo(k, low); if (k.tram) { const g = new Geo(new Dice(7)); g.low = low; gate(g, k); return g.finish() } const { w, h } = k, r = new Dice(k.seed), g = new Geo(r), ra = roomAt(...k.a), rb = roomAt(...k.b), rm = rb?.type === 'corridor' || !rb ? ra : rb, ds = lookOf(rm), tint = r.pick([ds.walls[0], ds.walls[1], ds.col.map(v => .15 + v * 2)]); g.low = low
   g.place([ra, rb].filter(Boolean).map(q => COND[conditionOf(q)]).sort((a, b) => a.grime - b.grime)[0]); g.set(M.PANEL, tint, { rust: .85, grow: .2 })
   if (k.kind === 'fan') { blades(g, r, k.w > 2); return g.finish() }
   if (k.kind === 'door') { const t = rm.type, q = kindOf(t); if (q === 'wood') { wooden(g, r, k, t); return g.finish() } if (q === 'shell') { shell(g, r, k, t); return g.finish() } if (r.chance(.6)) { plate(g, r, k, tint); return g.finish() } }
@@ -61,7 +61,7 @@ export function doorGeo(k, low) {
   return g.finish()
 }
 function lockGeo(o, low) { // watertight door: a ribbed slab, a hand wheel, and a lamp that tells what stands behind it
-  const { w, h } = o, r = new Rng(o.seed), g = new Geo(r); g.low = low; const S = M.STEEL, P = M.PANEL; g.place(COND.worn); g.set(P, [.62, .66, .62], { rust: .9 }).slab(-w / 2, 0, -.075, w / 2, h, .075, .03); g.solid = false
+  const { w, h } = o, r = new Dice(o.seed), g = new Geo(r); g.low = low; const S = M.STEEL, P = M.PANEL; g.place(COND.worn); g.set(P, [.62, .66, .62], { rust: .9 }).slab(-w / 2, 0, -.075, w / 2, h, .075, .03); g.solid = false
   for (const z of [-1, 1]) {
     const f = (a, b, c, d, t) => g.slab(a, b, z > 0 ? .06 : -.075 - t, c, d, z > 0 ? .075 + t : -.06, .008); g.set(S, [.85, .85, .82], { rust: .8 }); for (const y of [.35, .95, 1.75, 2.15]) f(-w / 2 + .06, y - .04, w / 2 - .06, y + .04, .04); for (const x of [-w / 2 + .09, w / 2 - .09]) f(x - .05, .05, x + .05, h - .05, .045)
     g.set(P, [1.35, .85, .15], { rust: .6 }); const R = .24, y = 1.34, Z = z * .17, ring = []; for (let i = 0; i <= 24; i++) ring.push([Math.cos(i * .2618) * R, y + Math.sin(i * .2618) * R, Z]); g.tube(ring, .02, 8); g.set(S, [1, 1, 1], { rust: .6 }).cyl([0, y, z * .07], [0, y, Z], .035, .035, 12); for (let i = 0; i < 3; i++) { const a = i * 1.047; g.cyl([Math.cos(a) * R, y + Math.sin(a) * R, Z], [-Math.cos(a) * R, y - Math.sin(a) * R, Z], .012, .012, 7) }

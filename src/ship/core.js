@@ -1,54 +1,23 @@
 // Shared constants + deterministic randomness. The whole ship is a pure function of SEED.
+import { Dice, seedChance, seedOf as numberFrom } from '../lib/chance.js'
 export const CELL = 4, DECK = 4.5, SECT = 12, SM = CELL * SECT   // metres; a sector is 12x12 cells, 48x48 m
 export const VOX = 0.25, WIN = [48, 12, 48]                      // light-field window around the player (metres)
 export let DECKS = 0, SX = 0, WIDE = 0                           // decks, the last section and cells across. Known once the ship is planned (sections.js)
 export let secX = cx => 0, secZ = cz => 0                        // in which section a cell lies
 export const setShip = s => { ({ secX, secZ, decks: DECKS, long: SX, wide: WIDE } = s) }
 export const HOME = 'erebos'                                     // the usual ship
-export const seedOf = s => { if (s === HOME) return 0x51DE2A7; let h = 0x811C9DC5; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 0x01000193); return h | 0 }
-export let SEED = seedOf(HOME)
+export const seedOf = s => s === HOME ? 0x51DE2A7 : numberFrom(s)
+export let SEED = seedOf(HOME); seedChance(SEED)
 export const OPT = { water: 1, creatures: 1, decay: 1, light: 1, dens: 1, odd: 1, walkers: 1 } // how much of each; the test panel turns these. They never move walls
 export let BAY = 0 // which of the suspension bays he woke up in this life. It moves no walls, only says whose pod is lit
 export const setBay = n => { BAY = n || 0 }
-export function configure({ seed, opt, bay }) { SEED = seed; BAY = bay || 0; for (const k in OPT) OPT[k] = opt?.[k] ?? 1 } // once, before anything is generated: layouts are cached
-
-export function hash(...a) {
-  let h = SEED | 0
-  for (const v of a) {
-    h = Math.imul(h ^ (v | 0), 0x9E3779B1); h ^= h >>> 15
-    h = Math.imul(h, 0x85EBCA77); h ^= h >>> 13
-  }
-  h = Math.imul(h, 0xC2B2AE3D); h ^= h >>> 16
-  return h >>> 0
-}
-export const hashf = (...a) => hash(...a) / 4294967296
-
-export class Rng {
-  constructor(seed) { this.s = seed >>> 0 }
-  f() { // mulberry32
-    let t = (this.s = (this.s + 0x6D2B79F5) | 0)
-    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-  r(a, b) { return a + (b - a) * this.f() }
-  apart(f) { const s = this.f() * 4294967296 >>> 0; f(); this.s = s } // for whatever draws less on a phone: afterwards the dice stand the same, however often they were thrown
-  i(a, b) { return Math.floor(this.r(a, b + 1)) }              // inclusive
-  chance(p) { return this.f() < p }
-  pick(arr) { return arr[Math.floor(this.f() * arr.length)] }
-  weighted(obj) {
-    let sum = 0; for (const k in obj) sum += obj[k]
-    let x = this.f() * sum
-    for (const k in obj) if ((x -= obj[k]) <= 0) return k
-    return Object.keys(obj)[0]
-  }
-  shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.f() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
-}
+export function configure({ seed, opt, bay }) { SEED = seed; seedChance(seed); BAY = bay || 0; for (const k in OPT) OPT[k] = opt?.[k] ?? 1 } // once, before anything is generated: layouts are cached
 
 // 32^3 tileable RGBA noise volume, used identically by the CPU (placement) and the GPU (shading),
 // so a plant always stands where the shader also draws moss.
 export const NOISE_N = 32
 export const noiseData = (() => {
-  const r = new Rng(9137), d = new Uint8Array(NOISE_N ** 3 * 4)
+  const r = new Dice(9137), d = new Uint8Array(NOISE_N ** 3 * 4)
   for (let i = 0; i < d.length; i++) d[i] = r.f() * 256
   return d
 })()

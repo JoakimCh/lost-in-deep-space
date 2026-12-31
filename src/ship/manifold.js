@@ -2,11 +2,11 @@
 // And the column of lit water next door, with what has grown round it.
 import { made } from './made.js'
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const LIT1 = { rust: 0, grow: 0, ex: 1 }, { STEEL, CERAMIC, FLESH, GLOW } = M, TAU = Math.PI * 2, OLD = { rust: .55, grow: .12 }, OK = { rust: .3, grow: .1 }, P4 = { rust: .35, grow: .12, ex: 4 }, IRON = [.42, .4, .38], BRASS = [1.9, 1.3, .55], COPPER = [1.5, .72, .4]
 const COLS = [[.62, .16, .09], [.2, .4, .5], [.7, .52, .12], [.3, .44, .28], [.62, .61, .55]]
-const quiet = (c, r, fn) => { const { g } = c, was = [g.solid, g.rng]; g.solid = false; g.rng = r; fn(); [g.solid, g.rng] = was }
+const quiet = (c, r, fn) => { const { g } = c; g.own(r); fn(); g.back() }
 const bolts = (g, x, y, z, R, n, h) => { for (let i = 0; i < n; i++) { const a = (i + .5) * TAU / n; g.cyl([x + Math.cos(a) * R, y - h, z + Math.sin(a) * R], [x + Math.cos(a) * R, y + h, z + Math.sin(a) * R], .009, .009, 6) } }
 const flange = (g, x, y, z, R) => { g.set(STEEL, IRON, OLD).lathe(x, y, z, [[R, -.024], [R * 1.75, -.022], [R * 1.75, -.003], [R * 1.68, 0], [R * 1.75, .003], [R * 1.75, .022], [R, .024]], 20); g.set(STEEL, [.9, .85, .8], OLD); bolts(g, x, y, z, R * 1.42, g.low ? 4 : 6, .034) }
 function gate(c, valve, x, y, z, R, W) { // a gate valve in an upright pipe: swollen body, bonnet, yoke and wheel towards the room
@@ -36,11 +36,11 @@ const WALLS = {
 }
 export function manifold(...a) { return made('iron', manifold_, a) }
 function manifold_(c, H, n, kit) { // one stretch of wall
-  const r = new Rng(hash(c.seed, 291, n)), k = ['header', 'risers', 'board'][(n + (c.seed >>> 3)) % 3]; quiet(c, r, () => WALLS[k](c, r, H, kit)); c.g.hit(0, 1.2, .2, 2.76, 2.4, .42)
+  const r = diceFor('manifold wall', c.seed, n), k = ['header', 'risers', 'board'][(n + (c.seed >>> 3)) % 3]; quiet(c, r, () => WALLS[k](c, r, H, kit)); c.g.hit(0, 1.2, .2, 2.76, 2.4, .42)
 }
 export function vessel(...a) { return made('iron', vessel_, a) }
 function vessel_(c, H, { pipe, valve, gauge }) { // it stands on three legs in the middle and once held something under pressure
-  const { g } = c, r = new Rng(hash(c.seed, 292)), t = r.pick([[.66, .63, .52], [.24, .4, .4], [.6, .34, .14], [.36, .42, .3]]), R = .56, y0 = .42, y1 = 1.95; quiet(c, r, () => {
+  const { g } = c, r = diceFor('manifold pump', c.seed), t = r.pick([[.66, .63, .52], [.24, .4, .4], [.6, .34, .14], [.36, .42, .3]]), R = .56, y0 = .42, y1 = 1.95; quiet(c, r, () => {
     g.rotY(r.i(0, 3) * Math.PI / 2 + r.r(-.3, .3)); const head = (y, s) => [[R, 0], [R * .985, .07], [R * .92, .13], [R * .75, .19], [R * .45, .235], [0, .25]].map(([a, b]) => [a, y + s * b]); g.set(CERAMIC, t, P4).lathe(0, 0, 0, [...head(y0, -1).reverse(), ...head(y1, 1)], 40); for (const y of [y0, (y0 + y1) / 2 + .12, y1]) g.lathe(0, y, 0, [[R - .002, -.016], [R + .006, -.006], [R + .006, .006], [R - .002, .016]], 40)
     for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + .5; g.push().rotY(a); g.set(CERAMIC, t.map(v => v * .7), P4).slab(-.05, 0, R - .06, .05, .75, R + .012, .006).slab(-.09, 0, R - .12, .09, .018, R + .07, .004); g.slab(-.09, .56, R - .02, .09, .78, R + .018, .008); g.pop() }
     g.push().move(0, 1.12, R - .04).rotX(Math.PI / 2); g.set(CERAMIC, t.map(v => v * .85), P4).lathe(0, 0, 0, [[.21, 0], [.21, .1], [.27, .102], [.27, .126], [.265, .13], [.27, .134], [.27, .16], [.2, .17], [.12, .185], [0, .19]], 30); g.set(STEEL, [.8, .76, .7], OLD); bolts(g, 0, .13, 0, .24, g.low ? 8 : 14, .045); g.pop() // the manhole
@@ -53,7 +53,7 @@ function vessel_(c, H, { pipe, valve, gauge }) { // it stands on three legs in t
 // ---- the lit column
 export function column(...a) { return made('iron', column_, a) }
 function column_(k) {
-  const { c, g, W, D, H } = k, r = new Rng(hash(c.seed, 293)), x = W / 2, z = D / 2, R = .62, y0 = .42, y1 = H - .36, C = 1.02, col = [.08, .42, .75], bars = 12, at = i => i * TAU / bars; g.push().move(x, 0, z); quiet(c, r, () => {
+  const { c, g, W, D, H } = k, r = diceFor('manifold', c.seed), x = W / 2, z = D / 2, R = .62, y0 = .42, y1 = H - .36, C = 1.02, col = [.08, .42, .75], bars = 12, at = i => i * TAU / bars; g.push().move(x, 0, z); quiet(c, r, () => {
     for (const [s, y] of [[1, 0], [-1, H]]) { const L = p => p.map(([a, b]) => [a, y + s * b]), prof = L([[1.24, 0], [1.24, .065], [1.235, .07], [1.17, .072], [1.165, .077], [1.13, .39], [1.125, .398], [1.115, .402], [.74, .415], [.73, .42], [.7, .458], [.69, .46], [.64, .46]]); g.set(CERAMIC, [.2, .23, .24], P4).lathe(0, 0, 0, s > 0 ? prof : prof.reverse(), 48); g.set(STEEL, IRON, OLD); if (s > 0) bolts(g, 0, .42, 0, .82, g.low ? 8 : 18, .016) }
     const h = y1 - y0, ph = [r.r(0, 6), r.r(0, 6)], shade = (f, a) => { const e = Math.exp(-f * 3.2) * 1.05 + .5 * Math.exp(-(1 - f) * 5) + .1, m = .82 + .18 * Math.sin(a * 3 + ph[0] + Math.sin(f * 6 + ph[1]) * 1.4) * Math.sin(f * 9 + a); return e * m }
     let from = g.n; g.set(GLOW, [1, 1, 1], LIT1).sheet(g.low ? 32 : 48, g.low ? 12 : 20, (u, v) => [Math.sin(-u * TAU) * R, y0 + h * v, Math.cos(-u * TAU) * R]).paint(from, (u, v) => { const e = shade(v, u * TAU); return col.map((q, i) => q * .5 * e + (i === 1 ? .1 * e * e : 0)) }) // only the far side of the glass is drawn, from within: what floats in the water stands in front of it

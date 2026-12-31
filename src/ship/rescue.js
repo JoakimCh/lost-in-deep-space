@@ -1,10 +1,10 @@
 // The rescue line beside a ladder well: a board with a coil of rope over two pegs, a snap hook and a sling. Its own dice (stream 370), so nothing after it changes.
 import { M } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, FABRIC } = M, TAU = Math.PI * 2
 export function rescue(g, seed, T) { // x along the wall from its middle, z out into the room
-  const r = new Rng(hash(seed, 370)), was = [g.rng, g.solid], z = T + .05; g.rng = r; g.solid = false
+  const r = diceFor('rescue', seed), was = [g.rng, g.solid], z = T + .05; g.rng = r; g.solid = false
   g.set(CERAMIC, r.pick([[.62, .13, .05], [.7, .3, .04], [.55, .53, .47]]), { ex: 4, rust: .3, grow: .15 }).slab(-.3, .86, z, .3, 1.78, z + .022, .012)
   g.set(STEEL, [.7, .7, .7], { rust: .4, grow: 0 }); for (const x of [-.25, .25]) for (const y of [.92, 1.72]) g.cyl([x, y, T], [x, y, z + .03], .013, .013, 7)
   text(g, 'RESCUE LINE', 0, 1.67, z + .024, .062, [.9, .88, .8], { ink: 1, width: .44 })

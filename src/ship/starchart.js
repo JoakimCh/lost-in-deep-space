@@ -1,7 +1,7 @@
 // The two star charts on the planetarium's walls: the sky they left, with its figures, and the way they are going. Everything lies flat: thin quads, no dice from the shapes.
 import { M } from './geo.js'
 import { text } from './signs.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { CERAMIC, TIMBER } = M, TAU = Math.PI * 2, FLAT = { rust: 0, grow: .05, ex: 2 }, NIGHT = [.035, .055, .14], PALE = [.95, .92, .78], FAINT = [.12, .17, .32], GOLD = [1.1, .78, .25]
 // figures as [stars as x, y, size], [lines between them]. North is up, as on any chart
 const FIGURES = [
@@ -12,7 +12,7 @@ const FIGURES = [
   [[[0, 0, 4], [-.03, -.04, 1], [.015, -.045, 1], [.0, -.09, 1], [-.045, -.085, 1]], [0, 1, 1, 2, 2, 3, 3, 4, 4, 1], .33, -.08] // the lyre
 ]
 export function starchart(g, seed, way) { // round (0, 0), 1 m wide and 1.2 high, its back at z = 0
-  const r = new Rng(hash(seed, 364, way)), was = [g.solid, g.rng]; g.solid = false; g.rng = r; const z = .031, cy = .06, R = .44
+  const r = diceFor('star chart', seed, way); g.own(r); const z = .031, cy = .06, R = .44
   const line = (a, b, w, k = 0) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l * w, y = (b[0] - a[0]) / l * w; g.quad([a[0] - x, a[1] - y, z + k], [b[0] - x, b[1] - y, z + k], [b[0] + x, b[1] + y, z + k], [a[0] + x, a[1] + y, z + k], [0, 0, 1]) }
   const dot = (x, y, s, k = .0012) => { const p = Array.from({ length: 8 }, (_, i) => [x + Math.cos((i + .5) / 8 * TAU) * s, y + Math.sin((i + .5) / 8 * TAU) * s, z + k]); for (const [a, b, c, d] of [[0, 1, 2, 3], [0, 3, 4, 7], [4, 5, 6, 7]]) g.quad(p[a], p[b], p[c], p[d], [0, 0, 1]) }
   const ring = (x, y, s, w, n = 40) => { for (let i = 0; i < n; i++) line([x + Math.cos(i / n * TAU) * s, y + Math.sin(i / n * TAU) * s], [x + Math.cos((i + 1) / n * TAU) * s, y + Math.sin((i + 1) / n * TAU) * s], w) }
@@ -25,5 +25,5 @@ export function starchart(g, seed, way) { // round (0, 0), 1 m wide and 1.2 high
     const P = t => [-.31 + t * .6, cy - .2 + t * .42 + Math.sin(t * Math.PI) * -.075], n = 9; g.set(CERAMIC, GOLD, FLAT); for (let i = 0; i < 30; i++) line(P(i / 30), P((i + 1) / 30), .0018, .0006); for (let i = 1; i < n; i++) { const a = P(i / n - .01), b = P(i / n + .01), l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = -(b[1] - a[1]) / l * .013, y = (b[0] - a[0]) / l * .013, p = P(i / n); line([p[0] - x, p[1] - y], [p[0] + x, p[1] + y], .0016, .0008) }
     dot(...P(0), .012, .0018); g.set(CERAMIC, PALE, FLAT); dot(...P(1), .008, .0018); ring(...P(1), .022, .0014, 16)
   }
-  text(g, way ? 'THE WAY' : 'THE SKY WE LEFT', 0, -.485, z + .001, .06, PALE, { ink: 1, width: .8, grow: .05 }); [g.solid, g.rng] = was; g.hit(0, 0, .03, E * 2, F * 2, .06)
+  text(g, way ? 'THE WAY' : 'THE SKY WE LEFT', 0, -.485, z + .001, .06, PALE, { ink: 1, width: .8, grow: .05 }); g.back(); g.hit(0, 0, .03, E * 2, F * 2, .06)
 }

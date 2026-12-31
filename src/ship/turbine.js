@@ -1,7 +1,7 @@
 // The big machine in the engine rooms and machine halls: a turbine along x. Air in at one end, burner cans in the middle, exhaust up through the ceiling at the other.
 import { made } from './made.js'
 import { M } from './geo.js'
-import { Rng } from './core.js'
+import { Dice } from '../lib/chance.js'
 const { PANEL, STEEL, FABRIC } = M
 const PAINT = [[.62, .72, .6], [.55, .66, .72], [.95, .78, .36], [.8, .78, .7]], BARE = [1, .98, .92], DARK = [.5, .5, .52], HEAT = [1.15, .82, .6]
 export function turbine(...a) { return made('iron', turbine_, a) }
@@ -11,7 +11,7 @@ function turbine_(c, L, R, { pipe, valve, gauge, lights, dangling }) {
   const bolts = (x, q, n, s = .026) => { const m = g.low ? n >> 1 : n; for (let i = 0; i < m; i++) { const a = (i + .5) / m * 6.283; g.cyl([x, y + Math.sin(a) * q, Math.cos(a) * q], [x + .035, y + Math.sin(a) * q, Math.cos(a) * q], s, s, 6) } }
   const flange = (x, q) => { g.set(STEEL, BARE, bare); round(x - .045, [[q - .05, 0], [q + .085, 0], [q + .095, .012], [q + .095, .078], [q + .085, .09], [q - .05, .09]]); bolts(x + .043, q + .045, 24) }
   const x1 = X(.1), x2 = X(.42), x3 = X(.58), x4 = X(.86), r1 = R * .96, r2 = R * .74, r3 = R * .84, r4 = R * .98
-  const dice = g.rng; g.rng = new Rng(r.i(0, 1e9)); g.solid = true // every shape throws the dice, and a phone draws fewer bolts
+  const dice = g.rng; g.rng = new Dice(r.i(0, 1e9)); g.solid = true // every shape throws the dice, and a phone draws fewer bolts
   // the bed: two long beams, cross pieces, and a foot under every flange
   g.set(STEEL, DARK, { rust: .45, grow: .12 }); for (const s of [-1, 1]) { g.slab(X(.02), .02, s * R * .62 - .09, X(.98), .06, s * R * .62 + .09, .006); g.slab(X(.02), .06, s * R * .62 - .02, X(.98), .26, s * R * .62 + .02, .004); g.slab(X(.02), .26, s * R * .62 - .09, X(.98), .3, s * R * .62 + .09, .006) }
   for (const [x, q] of [[x1, r1], [x2, r2], [x3, r3], [x4, r4]]) { const top = y - Math.sqrt(Math.max(.01, q * q - (R * .5) ** 2)); g.slab(x - .14, .3, -R * .74, x + .14, .34, R * .74, .006); for (const s of [-1, 1]) { g.slab(x - .025, .34, s * R * .5 - .2, x + .025, top + .06, s * R * .5 + .2, .006); g.slab(x - .12, .34, s * R * .5 - .02, x + .12, top + .02, s * R * .5 + .02, .006) } }

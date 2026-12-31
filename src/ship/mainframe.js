@@ -2,8 +2,8 @@
 // The current frame has the cabinet's face at z = 0; the opening runs from x -.5 to .5 and from y 1.1 to 2.2.
 import { made } from './made.js'
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, RUBBER, LAMP } = M, N = { rust: .1, grow: .05 }, C = { rust: .12, grow: .08, ex: 4 }, OFF = [.13, .075, .05], TAU = Math.PI * 2, SAY = ['ADDRESS', 'CONTENTS', 'COUNTER', 'STEP', 'CHANNEL', 'PARITY', 'STORE', 'INDEX'], NEON = [[1, .32, .08], [1, .32, .08], [1, .62, .2], [.3, 1, .5]]
 const dot = (g, r, x, y, z, w, h, col, on, ex) => g.set(LAMP, on ? col : OFF, { rust: 0, grow: 0, ex: on ? ex ?? r.pick([1, 1, r.i(2, 250), r.i(2, 250)]) : 0 }).quad([x - w, y - h, z], [x + w, y - h, z], [x + w, y + h, z], [x - w, y + h, z], [0, 0, 1])
 const plate = (g, x0, y0, x1, y1, z, t, o = C) => g.set(CERAMIC, t, o).slab(x0, y0, 0, x1, y1, z, .003)
@@ -41,7 +41,7 @@ function reels(c, g, r, live, body, spin) { // two reels, the tape down into its
 }
 export function front(...a) { return made('iron', front_, a) }
 function front_(c, i, j, s, { live, tape, body, spin }) {
-  const { g } = c, r = new Rng(hash(c.seed, 287, i, j, s)), was = g.rng; g.rng = r
+  const { g } = c, r = diceFor('mainframe', c.seed, i, j, s), was = g.rng; g.rng = r
   g.set(STEEL, [1.1, 1.1, 1.1], N); for (const [a, b, e, h] of [[-.53, 1.07, .53, 1.1], [-.53, 2.2, .53, 2.23], [-.53, 1.1, -.5, 2.2], [.5, 1.1, .53, 2.2]]) g.slab(a, b, 0, e, h, .035, .006)
   ;(tape ? reels : r.weighted ? { registers, drives, cards }[r.weighted({ registers: 3, drives: 2, cards: 3 })] : registers)(c, g, r, live, body, spin); g.rng = was
 }

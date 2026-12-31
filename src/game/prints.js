@@ -2,9 +2,9 @@
 // Laid only where nobody can see it happen; nothing is said until he looks at them.
 import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
-import { Rng } from '../ship/core.js'
 import { doorsOf } from '../ship/layout.js'
 import { toGeometry } from '../render/shape.js'
+import { Dice } from '../lib/chance.js'
 const EVERY = 5, DRY = 110 // ship hours between two trails; seconds from the first look until the last one is gone
 const TEXT = [
   'Bare feet, smaller than yours. The water has not had time to dry.', 'The same feet. Whoever it is does not run.', 'You put your own foot beside one. It is still wet at the edges.',
@@ -12,10 +12,10 @@ const TEXT = [
 ], STOP = 'They come this far, side by side, and stop. There is no door here.'
 const WET = { [M.TILE]: [.3, .32, .32], [M.CARPET]: [.06, .045, .032], [M.TIMBER]: [.13, .085, .06] } // the floor, darker
 function foot(side, t) {
-  const g = new Geo(new Rng(4)); g.solid = false; g.dirt = 0; g.set(M.CERAMIC, t, { rust: 0, grow: 0, ex: 2 }); const s = side, y = .002
+  const g = new Geo(new Dice(4)); g.solid = false; g.dirt = 0; g.set(M.CERAMIC, t, { rust: 0, grow: 0, ex: 2 }); const s = side, y = .002
   g.blob(.004 * s, 0, .062, .03, y, .034, 10, .04).blob(.012 * s, 0, .005, .016, y, .05, 8, .04).blob(0, 0, -.06, .023, y, .029, 10, .04); for (let i = 0; i < 5; i++) g.blob((-.024 + i * .0125) * s, 0, .112 - i * i * .0018, .0095 - i * .0011, y, .012 - i * .001, 6, 0); return toGeometry(g.finish())
 }
-function paw(t) { const g = new Geo(new Rng(4)); g.solid = false; g.dirt = 0; g.set(M.CERAMIC, t, { rust: 0, grow: 0, ex: 2 }).blob(0, 0, 0, .012, .002, .01, 8, .05); for (let i = 0; i < 4; i++) g.blob(-.013 + i * .0087, 0, .014 + (i % 3 ? .004 : 0), .0042, .002, .006, 6, 0); return toGeometry(g.finish()) }
+function paw(t) { const g = new Geo(new Dice(4)); g.solid = false; g.dirt = 0; g.set(M.CERAMIC, t, { rust: 0, grow: 0, ex: 2 }).blob(0, 0, 0, .012, .002, .01, 8, .05); for (let i = 0; i < 4; i++) g.blob(-.013 + i * .0087, 0, .014 + (i % 3 ? .004 : 0), .0042, .002, .006, 6, 0); return toGeometry(g.finish()) }
 export class Prints {
   constructor(R, w, save) { Object.assign(this, { R, w, save, list: [], id: null, T: 3, seen: 0, age: 0 }) }
   clear() { for (const f of this.list) this.R.scene.remove(f.m); this.list = []; this.id = null }

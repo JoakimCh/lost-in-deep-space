@@ -3,8 +3,8 @@
 import { M, curve } from './geo.js'
 import { PROPS } from './props.js'
 import { alone } from './modern.js'
-import { Rng, hash } from './core.js'
 import { planned, airInto, outlet } from './pipes.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, RUBBER, LAMP, GLOW, CERAMIC } = M, O = { rust: .5, grow: .36 }, SPUN = { rust: .5, grow: 0 }, ZINC = [1.35, 1.38, 1.4], SHELL = [.93, .93, .9], S2 = { ...O, ex: 4 }, DARK = [.3, .31, .33], TAU = Math.PI * 2
 
 // n blades of length R round the z axis at [x, y, z]
@@ -26,7 +26,7 @@ Object.assign(PROPS, alone({
 
 // k: as for homes() in bots.js. Ducts and outlets, after everything else, above everybody's head
 // Where the long duct under the ceiling goes, if this room has one: { s, lo, hi } across the room. Asked before the pipes are laid, which keep clear of it.
-export function ductLane({ room, W, D, H, T, big, fitted }, r = new Rng(hash(room.seed, 142))) {
+export function ductLane({ room, W, D, H, T, big, fitted }, r = diceFor('vents', room.seed)) {
   if (room.den || room.nest || room.space || room.giant || room.sealed || T < .15 || H < 2.8 || ['ladder', 'lift', 'quiet', 'upside', 'drift', 'station', 'duct', 'tram'].includes(room.type)) return null
   return planned(room) ? null : { r, ins: airInto(room) } // pipes.js draws it, from the plan. Halls and the like only get their outlets here, where the plan brings air in
   const corr = room.type === 'corridor', X = room.along ? room.along === 'x' : W >= D, Q = X ? D : W, w = corr ? .36 : .46; if (r.f() >= (corr ? .42 : fitted || big ? 0 : .5)) return { r }
@@ -34,7 +34,7 @@ export function ductLane({ room, W, D, H, T, big, fitted }, r = new Rng(hash(roo
 }
 export function airways(k) {
   const { c, g, room, W, D, H, T, inWall, sides, cond } = k, lane = ductLane(k); if (!lane) return
-  const corr = room.type === 'corridor', r = lane.r, was = [g.rng, g.solid, c.r]; g.rng = c.r = r; g.solid = false; const X = room.along ? room.along === 'x' : W >= D, L = X ? W : D, Q = X ? D : W, { s, w, lo } = lane, seen = lo !== undefined
+  const corr = room.type === 'corridor', r = lane.r; g.own(r, c); const X = room.along ? room.along === 'x' : W >= D, L = X ? W : D, Q = X ? D : W, { s, w, lo } = lane, seen = lo !== undefined
   const ribbon = (p, n) => { if (r.f() < .75) c.airs.push({ t: 'ribbon', p: g.pt(p), n: g.pt(n).map((v, i) => v - g.pt(p)[i]), c: r.i(0, 3), on: 1 }) }
   if (lane.ins) { if (!k.wet) for (const [w, v] of lane.ins) outlet({ c, g, T, size: [W, D], sides, r }, w, v, Math.min(H - .42, 3)) } else if (seen) { // one long duct, made of two metre lengths. Zinc keeps the rust off for a while: where everything rusts it is a step behind the pipes, and it goes at the joints first. A tint over 1.15 would count as stainless
     g.push(); if (!X) g.move(W, 0, 0).rotY(-Math.PI / 2); const h = corr ? .27 : .36, t0 = s ? Q - T - .5 - w : T + .5, t1 = t0 + w, y1 = H - .03, y0 = y1 - h, a = T, b = L - T, n = Math.max(1, Math.round((b - a) / 2)), l = (b - a) / n, rusty = { kept: 0, worn: .5, green: .5, foul: .95 }[cond], old = { green: [1.04, 1.07, 1.09], foul: [.93, .95, .97] }[cond] || ZINC, gone = cond === 'foul' || cond === 'worn' ? r.i(0, n * 2) : -1
@@ -44,5 +44,5 @@ export function airways(k) {
   } else if (!k.wet) { const want = corr ? Math.ceil(L / 14) : 1; for (let q = 0, t = 0; q < want && t < 16; t++) { const side = r.pick(corr ? (W > D ? ['z0', 'z1'] : ['x0', 'x1']) : ['x0', 'x1', 'z0', 'z1']); inWall(side, len => { // a small white outlet high on the wall
     const u = r.r(T + .5, len - T - .5), y = Math.min(H - .42, 3); if (sides[side].some(h => Math.abs(u - h.u) < h.w / 2 + .85)) return
     if ((k.plates || []).some(([o, l]) => { const p = g.pt([u, 0, T]); return Math.hypot(o[0] - p[0], o[2] - p[2]) < l + .4 })) return; if (c.keep) { const f = g.aabb(u, y, T, .7, .3, .3); if (c.keep.some(b => [0, 1, 2].every(j => b[j] < f[j + 3] && b[j + 3] > f[j]))) return } q++; g.set(CERAMIC, SHELL, S2).slab(u - .3, y - .12, T - .02, u + .3, y + .12, T + .07, .02); g.set(RUBBER, [.15, .15, .16], O); for (let i = 0; i < 4; i++) g.slab(u - .25, y - .085 + i * .046, T + .068, u + .25, y - .062 + i * .046, T + .0715, 0); ribbon([u, y - .1, T + .08], [u, y - .1, T + 1.08])
-  }) } } [g.rng, g.solid, c.r] = was
+  }) } } g.back()
 }

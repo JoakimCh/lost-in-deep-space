@@ -7,7 +7,7 @@ import { garment, shoe } from './home.js'
 import { boot } from './left.js'
 import { spin } from './shared.js'
 import { text } from './signs.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, PAPER, FABRIC } = M, { sin, cos, min, max, PI, round } = Math, L4 = { rust: .34, grow: .13, ex: 4 }, K = { rust: 0, grow: .04, ex: 2 }, S = { rust: .4, grow: .04 }, CHROME = [1.35, 1.35, 1.32], CLOTH = [[.62, .36, .24], [.36, .48, .56], [.6, .52, .3], [.3, .36, .32], [.7, .66, .56], [.42, .2, .18]]
 Object.assign(PROPS, alone({
   lockers(c) { // six in a row
@@ -15,7 +15,7 @@ Object.assign(PROPS, alone({
     g.set(CERAMIC, [.06, .06, .06], K).slab(X + .02, 0, .06, -X - .02, .08, .47, 0); g.set(CERAMIC, t, L4).slab(X, .07, .04, -X, .085, .5, .002).slab(X, .085, .03, -X, 2, .044, 0); { const z = [.03, .505], y = [2.16, 2.0]; g.quad([X, y[1], z[1]], [-X, y[1], z[1]], [-X, y[0], z[0]], [X, y[0], z[0]], null); g.both(s => { const A = [s * -X, y[1], z[1]], B = [s * -X, y[0], z[0]], C = [s * -X, y[1], z[0]]; g.quad(...(s > 0 ? [A, C, B, B] : [C, A, B, B]), [s, 0, 0]) }) } // a sloping top, so nobody leaves things there
     g.slab(X, 1.985, .04, -X, 2, .5, 0); g.times(7, i => g.slab(X + i * W - (i ? .008 : 0), .085, .04, X + i * W + (i < 6 ? .008 : 0), 1.985, .5, .002))
     g.times(6, i => {
-      const x = X + i * W + .02, w = .41, open = r.chance(.3), a = r.r(.5, 2), take = r.chance(.6), q = new Rng(hash(c.seed, 208, ...g.pt([x, 0, 0]).map(v => round(v * 20)))), jam = !open && q.chance(.12), was = g.rng, picture = q.f(), P = q.i(8, 15); g.rng = q
+      const x = X + i * W + .02, w = .41, open = r.chance(.3), a = r.r(.5, 2), take = r.chance(.6), q = diceFor('locker', c.seed, ...g.spot([x, 0, 0])), jam = !open && q.chance(.12), was = g.rng, picture = q.f(), P = q.i(8, 15); g.rng = q
       const id = c.part([x, .085, .5], 'door', () => { g.push().move(x, .09, .5); if (open) g.rotY(-a); const H = 1.89
         g.set(CERAMIC, t, L4).slab(0, 0, .004, w, H, .012, .002); for (const [a0, b0, a1, b1] of [[0, 0, w, .012], [0, H - .012, w, H], [0, 0, .012, H], [w - .012, 0, w, H]]) g.slab(a0, b0, -.014, a1, b1, .005, 0) // one sheet, its edges folded back
         for (const y0 of [.16, 1.5]) g.times(5, k => { const y = y0 + k * .042; g.set(CERAMIC, [.02, .02, .02], K).quad([.1, y, .0125], [.31, y, .0125], [.31, y + .014, .0125], [.1, y + .014, .0125], [0, 0, 1]); g.set(CERAMIC, t, L4).quad([.095, y + .004, .024], [.315, y + .004, .024], [.31, y + .026, .012], [.1, y + .026, .012], null).quad([.1, y + .02, .0122], [.31, y + .02, .0122], [.315, y + .004, .0238], [.095, y + .004, .0238], null) }) // pressed louvres

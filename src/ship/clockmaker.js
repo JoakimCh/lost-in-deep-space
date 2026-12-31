@@ -1,11 +1,11 @@
 // The table in the middle of the clock room, where somebody came to set and mend them: a movement in pieces on green baize, every part in its own dish, and a chair pushed back.
 // `clocktable` stands anywhere on y = 0, its long side along x, worked at from +z. Own dice (stream 365). Fitting the wheels is in src/game/deeds.js.
 import { M } from './geo.js'
-import { Rng, hash } from './core.js'
 import { chair } from './household.js'
 import { leg } from './turner.js'
 import { openbook, banker } from './reading.js'
 import { dial } from './clocks.js'
+import { diceFor } from '../lib/chance.js'
 const { TIMBER, FABRIC, STEEL, CERAMIC, GLOW } = M, TAU = Math.PI * 2, W = { rust: 0, grow: .04 }, N = { rust: .08, grow: .02 }, C = { rust: 0, grow: .03, ex: 2 }, SHINE = [CERAMIC, [.8, .5, .14], C], GREY = [CERAMIC, [.55, .56, .6], C], BLUED = [.12, .2, .55], OAK = [.5, .3, .17]
 function cog(g, x, y, z, R, n, t = .003) { // lies flat: a rim with teeth, five spokes and a hub, all of it seen from above
   const at = (a, q, h) => [x + Math.cos(a) * q, y + h, z + Math.sin(a) * q], flat = (a, b, q0, q1) => g.quad(at(b, q0, t), at(a, q0, t), at(a, q1, t), at(b, q1, t), [0, 1, 0]), k = 20
@@ -14,7 +14,7 @@ function cog(g, x, y, z, R, n, t = .003) { // lies flat: a rim with teeth, five 
   g.cyl([x, y, z], [x, y + t * 2.6, z], R * .17, R * .15, 10)
 }
 export function clocktable(c, x, z, turn, h, m) {
-  const { g } = c, r = new Rng(hash(c.seed, 365)), was = [g.solid, g.rng], A = .62, B = .34, Y = .745; g.solid = false; g.rng = r; g.push().move(x, 0, z).rotY(turn)
+  const { g } = c, r = diceFor('clockmaker', c.seed), A = .62, B = .34, Y = .745; g.own(r); g.push().move(x, 0, z).rotY(turn)
   for (const s of [-1, 1]) for (const q of [-1, 1]) { g.push().move(s * (A - .06), .74, q * (B - .06)).rotZ(-Math.PI / 2); g.set(TIMBER, OAK, W); leg(g); g.pop() }
   g.set(TIMBER, OAK.map(v => v * .85), W).slab(-A + .07, .63, -B + .045, A - .07, .72, -B + .065, .003).slab(-A + .07, .63, B - .065, A - .07, .72, B - .045, .003); for (const s of [-1, 1]) g.slab(s * (A - .055) - .01, .63, -B + .07, s * (A - .055) + .01, .72, B - .07, .003)
   g.set(TIMBER, OAK, W).slab(-A, .72, -B, A, Y, B, .007); for (const [a, b, d, e] of [[-A, -B, A, -B + .012], [-A, -B, -A + .012, .1], [A - .012, -B, A, .1]]) g.slab(a, Y, b, d, Y + .028, e, .003) // a low edge, so that nothing rolls off
@@ -33,6 +33,6 @@ export function clocktable(c, x, z, turn, h, m) {
   g.set(CERAMIC, [.34, .2, .06], C).lathe(-.52, Y, .16, [[.017, 0], [.018, .03], [.008, .04], [.007, .05], [0, .05]], 14); g.set(CERAMIC, [.03, .03, .03], C).cyl([-.52, Y + .05, .16], [-.52, Y + .062, .16], .009, .008, 10)
   // the face and the hands, waiting, and the book where they are all written down
   g.push().move(-.45, Y + .006, -.12).rotX(-Math.PI / 2).rotZ(r.r(-.5, .5)); dial(g, r, 0, 0, 0, .1, h, m); g.pop(); g.push().move(.445, Y + .002, -.19).rotY(-.1); openbook(g, r); g.pop()
-  g.pop(); [g.solid, g.rng] = was; g.push().move(x, 0, z).rotY(turn); g.hit(0, .38, 0, A * 2, .76, B * 2); c.use('look', [0, .8, .1], { what: 'clocktable', label: 'A clock in pieces' }); c.surf([.3, Y, .27]); if (on) c.lamp([.17, 1.32, -.1], [.62, .42, .2], on, 4.5)
+  g.pop(); g.back(); g.push().move(x, 0, z).rotY(turn); g.hit(0, .38, 0, A * 2, .76, B * 2); c.use('look', [0, .8, .1], { what: 'clocktable', label: 'A clock in pieces' }); c.surf([.3, Y, .27]); if (on) c.lamp([.17, 1.32, -.1], [.62, .42, .2], on, 4.5)
   g.push().move(.08, 0, .62).rotY(Math.PI + .35); { const w = [g.solid, g.rng]; g.solid = false; g.rng = r; chair(g, r, OAK.map(v => v * .9)); [g.solid, g.rng] = w } g.hit(0, .3, 0, .38, .6, .38); g.pop(); g.pop()
 }

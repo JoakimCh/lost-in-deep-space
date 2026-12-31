@@ -2,9 +2,9 @@
 // save.tune: how far he has got. save.tables[room] = [when, ...where each ball lies, or 0 when it is down]; the white comes first.
 import { Mesh } from '../lib/things.js'
 import { Geo, M } from '../ship/geo.js'
-import { Rng, hash } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
-const NO = { rust: 0, grow: 0 }, make = f => { const g = new Geo(new Rng(5)); g.solid = false; g.dirt = 0; f(g); return toGeometry(g.finish()) }
+import { Dice, diceFor } from '../lib/chance.js'
+const NO = { rust: 0, grow: 0 }, make = f => { const g = new Geo(new Dice(5)); g.solid = false; g.dirt = 0; f(g); return toGeometry(g.finish()) }
 const TUNE = [[57, 0], [64, .5], [69, 1], [72, 1.5], [71, 2.4], [67, 2.9], [64, 3.4], [53, 4.4], [60, 4.9], [65, 5.4], [69, 5.9], [67, 6.8], [64, 7.3], [60, 7.8], [55, 8.8], [62, 9.3], [67, 9.8], [71, 10.3], [69, 11.6], [45, 11.6]]
 const PLAYED = ['You did not know that your hands knew this.', 'It goes on. You had not thought there was more of it.', '', 'That is where it stops. Or where you do.']
 const COLOR = [[1.1, 1.05, .9], [.05, .05, .05], [.95, .12, .08], [1.1, .75, .1], [.12, .22, .7], [.85, .35, .08], [.1, .4, .2]]
@@ -24,7 +24,7 @@ export class Parlour {
   // ---- billiards
   load(d) {
     const u = d.uses.find(u => u.t === 'billiards'); if (!u) return; this.geos ||= COLOR.map(c => make(g => g.set(M.CERAMIC, c, { ...NO, ex: 2 }).blob(0, 0, 0, R, R, R, 14, 0))); this.cue ||= this.stick()
-    const s = this.g.save.tables?.[d.id], r = new Rng(hash(d.room.seed, 129)), t = { d, u, b: [], n: 0, still: true, odd: false }
+    const s = this.g.save.tables?.[d.id], r = diceFor('billiards', d.room.seed), t = { d, u, b: [], n: 0, still: true, odd: false }
     if (s) { t.b = s.slice(1).map(q => q ? { x: q[0], z: q[1], vx: 0, vz: 0 } : { down: 1 }); if (this.g.save.hours - s[0] > 9 && Math.random() < .4) { const c = t.b.findIndex((q, i) => i && !q.down), w = t.b[0]; if (c > 0) { t.b[c] = { down: 1 }; w.x = r.r(-X, X) * .8; w.z = r.r(-Z, Z) * .8; t.odd = true } } } // somebody had a turn
     else for (let i = 0; i < 7; i++) { let q, k = 0; do q = { x: r.r(-X, X) * .9, z: r.r(-Z, Z) * .85, vx: 0, vz: 0 }; while (t.b.some(o => Math.hypot(o.x - q.x, o.z - q.z) < .09) && k++ < 20); t.b.push(i && r.chance(.25) ? { down: 1 } : q) }
     t.m = t.b.map((_, i) => { const m = new Mesh(this.geos[i], this.g.R.mat); this.g.R.scene.add(m); return m }); this.on.set(d.id, t); this.place(t)

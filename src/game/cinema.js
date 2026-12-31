@@ -3,7 +3,7 @@
 import { Mesh } from '../lib/things.js'
 import { Geometry, Attribute } from '../lib/geometry.js'
 import { sampler } from '../lib/gpu.js'
-import { hash } from '../ship/core.js'
+import { numberOf } from '../lib/chance.js'
 
 const LIB = `
 fn fh(p: vec2f) -> f32 { let q = fract(p * vec2f(.1031, .1030)); let d = q + dot(q, q.yx + 33.33); return fract((d.x + d.y) * d.x * 7.13 + d.y); }
@@ -98,7 +98,7 @@ export class Cinema {
     for (const [s0, t0, s1, t1] of [[0, .5, 1, .5], [0, .22, 1, .22], [0, .78, 1, .78], [.5, 0, .5, 1], [.2, 0, .2, 1], [.8, 0, .8, 1]]) { const n = P.length; P.push(e, e, mid(s1, t1), mid(s0, t0)); U.push([0, 0], [0, 1], [1, 1], [1, 0]); I.push(n, n + 1, n + 2, n, n + 2, n + 3) }
     const ray = new Mesh(geo(P, U, I), this.k.beam); ray.shadowless = true; ray.renderOrder = 5; pic.frustumCulled = ray.frustumCulled = false; this.g.R.scene.add(pic, ray)
     const w = v => v.map((x, i) => x + d.org[i]), n = d.lampsW[0], L = [.2, .8].map(s => ({ p: w(mid(s, .45)).map((v, i) => v + (e[i] - a[i]) * (i === 1 ? 0 : .09)), c: [0, 0, 0], s: 1, r: 24, lo: n?.lo || d.lo, hi: n?.hi || d.hi, i: 0 })); d.lampsW.push(...L)
-    const t = { d, u, pic, ray, L, t: -1, i: (hash(d.room.seed, 134) + (this.g.save.reels?.[d.id] || 0)) % 5, w: w(mid(.5, .5)), eye: w(e), n: 0 }; this.on.set(d.id, t)
+    const t = { d, u, pic, ray, L, t: -1, i: (numberOf('film shown', d.room.seed) + (this.g.save.reels?.[d.id] || 0)) % 5, w: w(mid(.5, .5)), eye: w(e), n: 0 }; this.on.set(d.id, t)
   }
   unload(d) { const t = this.on.get(d.id); if (!t) return; for (const m of [t.pic, t.ray]) { this.g.R.scene.remove(m); m.geometry.dispose() } this.on.delete(d.id) }
   target(u) {
@@ -125,6 +125,6 @@ export class Cinema {
   sound(t, a, j, dt) { // the projector at the back, and somebody long ago at a piano below the screen
     const A = this.g.audio, F = FILMS[t.i]; t.tk = (t.tk || 0) - dt; if (t.tk < 0) { t.tk = .11; A.noise(t.eye, .16, .02, 2300 + Math.random() * 400, 3, 'bandpass', .3, .001) } if (j < 1 || j > 7) return; t.nt = (t.nt || 0) - dt; if (t.nt > 0) return; const n = t.n++, S = F[5], slow = t.i === 3 ? .62 : t.i === 4 ? .54 : .74; t.nt = slow * (n % 8 === 7 ? 1.7 : 1)
     const bar = Math.floor(n / 8), root = F[4] + [0, -4, 3, -2, 0, 5, -4, -5][bar % 8], hz = m => 440 * 2 ** ((m - 69) / 12), hit = (m, v, len) => { const f = hz(m) * (1 + ((m * 7) % 5 - 2) * .0009); A.tone(t.w, v, len, f, f * .999, 'triangle', .9, .004); A.tone(t.w, v * .3, len * .5, f * 2, f * 1.998, 'sine', .9, .004) }
-    if (n % 8 === 0) { hit(root - 12, .34, 4.2); hit(root - 5, .16, 3.4) } const pat = [0, 2, 3, 2, 4, 3, 1, 2], q = hash(t.i * 31 + bar % 4, n % 8, 3) % 7; if (q !== 6) hit(root + S[(pat[n % 8] + (q === 5 ? 1 : 0)) % 5] + (q === 4 ? 12 : 0), .2, 2.6)
+    if (n % 8 === 0) { hit(root - 12, .34, 4.2); hit(root - 5, .16, 3.4) } const pat = [0, 2, 3, 2, 4, 3, 1, 2], q = numberOf('tune', t.i * 31 + bar % 4, n % 8) % 7; if (q !== 6) hit(root + S[(pat[n % 8] + (q === 5 ? 1 : 0)) % 5] + (q === 4 ? 12 : 0), .2, 2.6)
   }
 }

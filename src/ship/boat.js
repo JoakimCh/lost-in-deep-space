@@ -1,16 +1,16 @@
 // The small ship in the dock: plates over a dark hull, a cockpit in the nose, a black belly, wings with a real section and three engines. Its own dice (stream 256), so a phone can leave details out.
 import { made } from './made.js'
 import { M, V } from './geo.js'
-import { Rng, hash } from './core.js'
 import { cable } from './props.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { PANEL, STEEL, CERAMIC, RUBBER, TREAD } = M, SHINE = { rust: .15, grow: .06 }, O = { rust: .5, grow: .12 }, DARK = [.45, .45, .45], TAU = Math.PI * 2, B = 7.8
 const PROF = [[0, 1.3], [.3, 1.5], [1, 1.72], [2, 1.88], [3, 1.96], [4.5, 2], [9, 2], [10, 1.95], [11, 1.84], [12, 1.66], [13, 1.4], [13.8, 1.13], [14.5, .83], [15, .55], [15.35, .32], [15.55, .12], [15.6, 0]]
 const R = q => { let i = 1; while (i < PROF.length - 1 && PROF[i][0] < q) i++; const [a, b] = [PROF[i - 1], PROF[i]]; return b[1] + (a[1] - b[1]) * (b[0] - q) / (b[0] - a[0]) }
 const BAYS = [.12, 1.1, 2.2, 2.6, 4.3, 6, 7.7, 9.3, 10.7, 11.1, 12.15, 13.55], foil = t => 5 * (.2969 * Math.sqrt(t) - .126 * t - .3516 * t * t + .2843 * t ** 3 - .1015 * t ** 4)
 export function boat(...a) { return made('iron', boat_, a) }
 function boat_(k, col, name, state, stripe) { // state: whole, or stripped to the frames amidships. x runs from the engines (-7.8) to the nose (7.8)
-  const { c, g } = k, r = new Rng(hash(k.room.seed, 256)), was = g.rng, y = 3.9, whole = state === 'whole', paint = { rust: r.r(.15, .5), grow: .1, ex: 4 }, at = (q, a, o = 0) => [q - B, y + Math.cos(a) * (R(q) + o), Math.sin(a) * (R(q) + o)]
+  const { c, g } = k, r = diceFor('boat', k.room.seed), was = g.rng, y = 3.9, whole = state === 'whole', paint = { rust: r.r(.15, .5), grow: .1, ex: 4 }, at = (q, a, o = 0) => [q - B, y + Math.cos(a) * (R(q) + o), Math.sin(a) * (R(q) + o)]
   const patch = (q0, q1, a0, a1, o, nu = 2, nv = 4) => g.sheet(nu, nv, (u, v) => at(q0 + (q1 - q0) * u, a1 + (a0 - a1) * v, o), 1.5), ring = (q, o, w) => g.tube(Array.from({ length: 41 }, (_, i) => at(q, i / 40 * TAU, o)), w, 6), shell = (a, b) => { const P = PROF.filter(p => p[0] > a && p[0] < b); g.push().move(-B, y, 0).rotZ(-Math.PI / 2); g.lathe(0, 0, 0, [[0, a], [R(a), a], ...P.map(p => [p[1], p[0]]), [R(b), b], [0, b]], 48); g.pop() }
   g.rng = r; g.solid = false; g.set(CERAMIC, [.07, .07, .075], { rust: .3, grow: .05, ex: 4 }); if (whole) shell(0, 13.7); else { shell(0, 2.62); shell(10.68, 13.7) }
   // plates, each a little different from the next, black tiles underneath

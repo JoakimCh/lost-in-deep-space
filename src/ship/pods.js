@@ -2,7 +2,7 @@
 import { M, HOOP, curve, V } from './geo.js'
 import { PROPS, pipe } from './props.js'
 import { text } from './signs.js'
-import { Rng, hash } from './core.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, RUBBER, FABRIC, LAMP, CERAMIC, GLOW } = M, NO = { rust: 0, grow: 0 }, WHITE = [.98, .99, .95], CY = 1.33, COPPER = [1.9, .95, .5]
 
 // A smooth surface: f(i, j) gives points for i of n steps round and j of m steps along. Rows from the wall outwards face out, the other way in
@@ -18,7 +18,7 @@ const run = (g, n, L) => sheet(g, n, L.length - 1, (i, j) => ring(i, n, ...L[j])
 const DOME = [[.95, .67], [.86, .74], [.66, .8], [.36, .83], [.003, .84]], deep = k => { for (let i = 1; i < DOME.length; i++) { const [a, z] = DOME[i - 1], [b, y] = DOME[i]; if (k >= b) return z + (y - z) * Math.min(1, Math.max(0, (a - k) / (a - b))) } return .84 }
 // Old frost and lime on the glass of a lid, from the rim inwards. The glass itself is seen through: src/render/glass.js
 function pane(g, n, no, mine) {
-  const q = new Rng(hash(no, 368)), N = n * 2, ph = [q.r(0, 6), q.r(0, 6), q.r(0, 6)], on = (t, k, d) => { const z = deep(k) + d; return [sg(Math.cos(t), .72) * .52 * k, CY + sg(Math.sin(t), .72) * (1.04 - .52 * (1 - k)), z] }
+  const q = diceFor('pod', no), N = n * 2, ph = [q.r(0, 6), q.r(0, 6), q.r(0, 6)], on = (t, k, d) => { const z = deep(k) + d; return [sg(Math.cos(t), .72) * .52 * k, CY + sg(Math.sin(t), .72) * (1.04 - .52 * (1 - k)), z] }
   const edge = t => .922 - (mine ? .004 : .012) * (1 + .6 * Math.sin(t * 2 + ph[0]) + .3 * Math.sin(t * 5 + ph[1]) + .12 * Math.sin(t * 13 + ph[2])) - (mine ? .01 : .05) * Math.max(0, -Math.sin(t)) ** 3 // most of it at the foot
   for (const s of [1, -1]) { g.set(CERAMIC, [.4, .46, .47], { rust: 0, grow: mine ? 0 : .1, ex: 4 }); sheet(g, N, 2, (i, j) => { const t = i / N * 6.28319, e = edge(t); return on(t, s > 0 ? .95 + (e - .95) * j / 2 : e + (.95 - e) * j / 2, s * .003) }) }
 }

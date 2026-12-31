@@ -2,7 +2,7 @@
 // a drum runs until the level is down at the hole, a sack trickles, a bottle of gas empties itself. How low things stand is kept in save.low, so what has run out has run out.
 // Also: feathers, pages and leaves, things that make a sound of their own when struck, and what a bullet can go through.
 import { M } from '../ship/geo.js'
-import { hashf } from '../ship/core.js'
+import { chanceOf } from '../lib/chance.js'
 const POWER = { mp7: 1.5, colt: 1.05, beretta: .9, mac: .55 }, IRON = 0, STONE = 1, WOOD = 2, SOFT = 3, SOIL = 4, NO = 9
 const at = (p, v, t) => p.map((q, i) => q + v[i] * t), r = () => Math.random() * 2 - 1
 const g0 = (ix, a, b) => { ix.array.fill(0, a, b); ix.touch() }
@@ -31,7 +31,7 @@ export class React {
     if (o) { const y = p[1] - d.org[1]
       if (o.k === 'foam') return this.foam(d, i, at(p, n, .05), at(n, v, -.4)); if (o.k === 'volts') return this.arc(d, i, p, n)
       if (o.k === 'books') this.shed('page', d, p, n, bar ? 3 : 6); else if (o.k === 'spores') { g.impacts.puff(p, n, [.55, .5, .36], 5, 1); this.shed('page', d, p, n, 0) }
-      else if (!bar) { h.solid = o.k !== 'grain'; const full = hashf(d.room.seed, 393, i), top = this.low(d, i) ?? (o.k === 'gas' ? full < .45 ? 0 : 1 : o.a[1] + (o.b[1] - o.a[1]) * (o.k === 'grain' ? .95 : o.full ? 1 : .25 + full * .7))
+      else if (!bar) { h.solid = o.k !== 'grain'; const full = chanceOf('full', d.room.seed, i), top = this.low(d, i) ?? (o.k === 'gas' ? full < .45 ? 0 : 1 : o.a[1] + (o.b[1] - o.a[1]) * (o.k === 'grain' ? .95 : o.full ? 1 : .25 + full * .7))
         if (o.k === 'gas') { this.bottle(d, i, o, p, n, top, full, h.tank) }
         else if (top > y + .01) { this.runs.push({ d, i, o, p: at(p, n, .006), n, y, top, t: 0, c: 0 }); if (this.runs.length > 6) this.runs.shift(); if (o.k === 'water') this.once('leak', 'It will run until it is down to the hole.') } else if (o.k === 'water') A.clang(p, .5, .1) } }
     if (l === M.LEAF) this.shed('leaf', d, p, n, bar ? 3 : 5)
@@ -63,7 +63,7 @@ export class React {
     // glass and china round about, windows, and the next bottle
     const F = d.frag, L = []; for (let k = 0; k < F.length; k += 11) if (!d.gone.has(k)) { const m = [0, 1, 2].map(a => (F[k + 5 + a] + F[k + 8 + a]) / 2 + d.org[a]), l = Math.hypot(...m.map((v, a) => v - c[a])); if (l < 3.6 * big) L.push([l, m]) } L.sort((a, b) => a[0] - b[0]); for (const [l, m] of L.slice(0, 14)) g.parts.hit(c, m.map((v, a) => (v - c[a]) / l), l + .1, .04)
     for (const w of this.w.doors.values()) if (w.kind === 'pane' && Math.hypot(...w.p.map((v, a) => v - c[a] + (a === 1 ? 1.4 : 0))) < 5) for (const h of [0, 1]) if (g.panes.of(w, h)[0] < 2) g.panes.shatter(w, h, w.ax === 'x' ? [Math.sign(w.p[0] - c[0]) || 1, 0, 0] : [0, 0, Math.sign(w.p[2] - c[2]) || 1])
-    if (hot) d.holds.forEach((b, k) => { if (k === i || b.k !== 'gas' || !b.fuel || (this.low(d, k) ?? (hashf(d.room.seed, 393, k) < .45 ? 0 : 1)) <= 0) return; const m = [0, 1, 2].map(a => (b.a[a] + b.b[a]) / 2 + d.org[a]); if (Math.hypot(...m.map((v, a) => v - c[a])) < 1.6) setTimeout(() => { if (this.w.rooms.get(d.id) !== d || g.dead) return; this.low(d, k, 0); this.burst({ d, i: k, o: b, n: q.n }) }, 140 + Math.random() * 160) }); if (!g.save.felt.blast) { g.save.felt.blast = 1; setTimeout(() => { if (!g.dead) g.ui.say('Your ears ring. Everything on this deck heard that.', 6) }, 900) }
+    if (hot) d.holds.forEach((b, k) => { if (k === i || b.k !== 'gas' || !b.fuel || (this.low(d, k) ?? (chanceOf('full', d.room.seed, k) < .45 ? 0 : 1)) <= 0) return; const m = [0, 1, 2].map(a => (b.a[a] + b.b[a]) / 2 + d.org[a]); if (Math.hypot(...m.map((v, a) => v - c[a])) < 1.6) setTimeout(() => { if (this.w.rooms.get(d.id) !== d || g.dead) return; this.low(d, k, 0); this.burst({ d, i: k, o: b, n: q.n }) }, 140 + Math.random() * 160) }); if (!g.save.felt.blast) { g.save.felt.blast = 1; setTimeout(() => { if (!g.dead) g.ui.say('Your ears ring. Everything on this deck heard that.', 6) }, 900) }
   }
   // A fire extinguisher blows itself empty, from a hole or from its own hose: a white cloud nobody sees through, neither he nor what is after him, and flames go out in it
   foam(d, i, p, n, own) {

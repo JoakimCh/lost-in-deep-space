@@ -1,10 +1,10 @@
 // The reading table of a library: oak, two brass lamps with green shades, chairs, and what somebody had out. Free-standing, long side along x. Own dice (stream 320).
 import { M } from './geo.js'
-import { Rng, hash } from './core.js'
 import { volume } from './joiner.js'
 import { chair } from './household.js'
 import { leg } from './turner.js'
 import { TOOLS } from './lab.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, LAMP, FABRIC, PAPER, TIMBER } = M, W = { rust: 0, grow: .06 }, NO = { rust: 0, grow: 0 }, BRASS = [1.7, 1.2, .5]
 const COVERS = [[.3, .06, .05], [.07, .11, .2], [.07, .16, .1], [.42, .3, .1], [.2, .11, .06], [.24, .25, .25]]
 export function openbook(g, r, t = r.pick(COVERS)) { // lies open, its foot towards +z
@@ -20,11 +20,11 @@ export function banker(g, on) { // the shade is a length of green glass with rou
   g.set(CERAMIC, on ? [.05, .5, .2] : [.03, .2, .09], { ...NO, ex: 2 }).sheet(18, 14, (u, v) => S(u, v, 1)); const i0 = g.ni, n0 = g.n, was = g.tough; g.tough = on || was; g.set(LAMP, on ? [1, .8, .5] : [.1, .1, .09], { ex: on }).cyl([-.09, .36, 0], [.09, .36, 0], .012, .012, 10); g.set(on ? LAMP : CERAMIC, on ? [1, .8, .5] : [.55, .55, .5], on ? { ex: .35 * on } : { ...NO, ex: 2 }).sheet(18, 14, (u, v) => S(1 - u, v, .95)); g.tough = was; if (on) g.lit(LAMP, i0, n0) // shot out as one thing
 }
 export function reading(c) {
-  const { g } = c, was = [g.solid, g.rng], r = new Rng(hash(c.seed, 320, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))), on = c.lampState(.85), t = r.pick([[1.2, .82, .5], [.85, .55, .33], [1.35, 1, .66]]), A = 1.15, B = .48, seats = []; g.solid = false; g.rng = r
+  const { g } = c, r = diceFor('reading chair', c.seed, ...g.spot()), on = c.lampState(.85), t = r.pick([[1.2, .82, .5], [.85, .55, .33], [1.35, 1, .66]]), A = 1.15, B = .48, seats = []; g.own(r)
   g.set(TIMBER, t, W).slab(-A, .725, -B, A, .752, B, .007); g.set(FABRIC, r.pick([[.07, .16, .1], [.2, .06, .05], [.09, .1, .15]]), W); for (const x of [-1, 1]) for (const z of [-1, 1]) g.slab(x * .56 - .4, .7515, z * .26 - .15, x * .56 + .4, .7535, z * .26 + .15, 0); g.set(TIMBER, t.map(v => v * .85), W); for (const z of [-1, 1]) g.slab(-A + .09, .64, z * (B - .075) - .01, A - .09, .725, z * (B - .075) + .01, .002); for (const x of [-1, 1]) g.slab(x * (A - .075) - .01, .64, -B + .09, x * (A - .075) + .01, .725, B - .09, .002)
   for (const x of [-1, 1]) for (const z of [-1, 1]) { g.push().move(x * (A - .08), .727, z * (B - .08)).rotZ(-Math.PI / 2); leg(g); g.pop() }
   for (const x of [-.56, .56]) { g.push().move(x, .752, 0); banker(g, on); g.pop() } if (on) c.lamp([0, 1.62, 0], [1.5, 1.05, .6], on, 6.5)
   for (const s of [-1, 1]) for (const x of [-.56, .56]) { const f = r.f(), z = s * .27, turn = fn => { g.push().move(x + r.r(-.05, .05), .754, z).rotY((s < 0 ? Math.PI : 0) + r.r(-.12, .12)); fn(); g.pop() }; if (f < .5) turn(() => openbook(g, r)); else if (f < .72) turn(() => TOOLS.notes(g, r)); if (r.chance(.45)) { g.push().move(x + r.pick([-1, 1]) * .37, .754, s * .2); pile(g, r, r.i(1, 5)); g.pop() }
     if (r.chance(.85)) { const out = r.chance(.3) ? r.r(.3, .5) : r.r(.05, .14), a = r.r(-.1, .1) + (out > .2 ? r.r(-.5, .5) : 0); seats.push([x, s * (B + out)]); g.push().move(x, 0, s * (B + out)).rotY((s < 0 ? Math.PI : 0) + a); chair(g, r, t); g.pop() } }
-  ;[g.solid, g.rng] = was; g.hit(0, .38, 0, A * 2, .76, B * 2); for (const [x, z] of seats) g.hit(x, .45, z, .42, .9, .42); c.surf([0, .755, .1]); c.use('look', [0, .95, 0], { what: 'reading', label: 'The table' })
+  ;g.back(); g.hit(0, .38, 0, A * 2, .76, B * 2); for (const [x, z] of seats) g.hit(x, .45, z, .42, .9, .42); c.surf([0, .755, .1]); c.use('look', [0, .95, 0], { what: 'reading', label: 'The table' })
 }

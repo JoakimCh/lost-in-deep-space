@@ -1,12 +1,12 @@
 // The middle of a bigger cabin, where a family lived: a table with a jigsaw nobody finished, a den made of two chairs and a blanket, washing on a line.
 import { M, curve } from './geo.js'
-import { Rng, hash } from './core.js'
 import { MIDDLE, rug, pendant } from './middle.js'
 import { cable } from './props.js'
 import { chair } from './household.js'
 import { rabbit, picturebook } from './playroom.js'
 import { leg } from './turner.js'
 import { cushion } from './cushion.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, TIMBER, CERAMIC, FABRIC } = M, TAU = Math.PI * 2, N = { rust: 0, grow: .05 }, C2 = { rust: 0, grow: .06, ex: 2 }, WOOD = [[1.25, .92, .6], [.8, .52, .33], [1.0, .68, .42]], GAY = [[.75, .18, .12], [.2, .36, .5], [.85, .65, .2], [.3, .45, .25], [.8, .42, .18]], WOOL = [[.5, .16, .12], [.2, .3, .42], [.55, .42, .2], [.3, .38, .26]], WASH = [[1.45, 1.4, 1.25], [.85, 1.05, 1.2], [1.2, .8, .6], [1.1, 1.0, .7], [.7, .9, .72]]
 const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }, both = (g, a, b, f) => { g.sheet(a, b, f); g.sheet(a, b, (u, v) => f(1 - u, v)) }
 
@@ -46,7 +46,7 @@ function washing(k, r, A) { // a line across the room, a hundred years dry
     const m = g.n; g.set(FABRIC, t, N); both(g, 22, 18, f); g.weave(m, 2.4 * S, 2.6 * S); g.set(TIMBER, [1.1, .8, .52], N); for (const s of [-1, 1]) g.slab(x + s * w * .7 - .006, y0 - .05, z - .012, x + s * w * .7 + .006, y0 + .045, z + .012, .002); x += w * 2 + (kind === 'towel' ? .1 : .42 * S) + r.r(.02, .16) }
 }
 MIDDLE.quarters = (k, A) => {
-  const { c, g } = k, r = new Rng(hash(c.seed, 327)), was = [g.solid, g.rng, c.r], t = r.pick(WOOD), q = r.f(), K = { ...k, r }; g.solid = false; g.rng = c.r = r; const at = (x, f) => { g.push().move(x, 0, 0); g.solid = false; f(); g.pop() }
+  const { c, g } = k, r = diceFor('family table', c.seed), t = r.pick(WOOD), q = r.f(), K = { ...k, r }; g.own(r, c); const at = (x, f) => { g.push().move(x, 0, 0); g.solid = false; f(); g.pop() }
   if (q < .45) { rug(K, 0, 0, 2.6, 2.1); g.solid = false; table(K, r, t) } else if (q < .7) washing(K, r, A); else if (q < .87) { rug(K, 0, 0, 2.3, 1.8); g.solid = false; den(K, r, t) } else { rug(K, 0, 0, 2.2, 1.9); g.solid = false; train(K, r) }
-  ;[g.solid, g.rng, c.r] = was
+  ;g.back()
 }

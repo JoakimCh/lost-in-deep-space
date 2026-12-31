@@ -1,9 +1,9 @@
 // Steam from a burst pipe (built by ship/steam.js). The nearest jet is drawn by the fog itself (gl(125) and gl(126) in lightfield.js), so lamps shine into it.
 // Its handwheel turns it off and on again, kept in save.steam. Turning it mends nothing.
 import { coldRoom } from '../ship/plan.js'
-import { hashf } from '../ship/core.js'
 const DAMP = { utility: .6, engine: .6, engineroom: .6, laundry: .6, shower: .5, washroom: .4, shaftroom: .5, kitchen: .4, hydro: .4, corridor: .3, workshop: .3 } // how many lines still have steam in them
 import { enters } from './react.js'
+import { chanceOf } from '../lib/chance.js'
 const BREATH = .035
 const at = (p, v, t) => p.map((q, i) => q + v[i] * t)
 export class Steam {
@@ -16,8 +16,8 @@ export class Steam {
   // Did it go in? The same rule as for a bottle of gas (`enters`): about every second square hit, never at a flat angle. Every hole lets the same line empty faster. Only some lines hold steam, and what is in one comes out once: it is written down as empty at once, so it stays empty when he comes back.
   pierce(d, o, p, n, v, gun) {
     const s = this.g.save, square = Math.abs(n[0] * v[0] + n[1] * v[1] + n[2] * v[2]); if (o.r < .018 || !enters(gun, square)) return false
-    const id = d.id, S = (s.spent ||= {})[id] ||= [], line = this.holes.find(h => h.d === d && h.o.i === o.i)?.line; if (!line && (S.includes(o.i) || s.ship.heat < 25 || hashf(d.room.seed, 391, o.i) > (DAMP[d.room.type] ?? .22))) { if (!S.length) delete s.spent[id]; return true }
-    const V = Math.min(34, 7 + o.r * 190) * (.7 + hashf(d.room.seed, 392, o.i) * .6), L = line || { left: V, all: V }; if (!line) S.push(o.i); if (L.left <= 0 || line && this.holes.filter(h => h.line === line).length > 6) return true
+    const id = d.id, S = (s.spent ||= {})[id] ||= [], line = this.holes.find(h => h.d === d && h.o.i === o.i)?.line; if (!line && (S.includes(o.i) || s.ship.heat < 25 || chanceOf('pipe', d.room.seed, o.i) > (DAMP[d.room.type] ?? .22))) { if (!S.length) delete s.spent[id]; return true }
+    const V = Math.min(34, 7 + o.r * 190) * (.7 + chanceOf('pressure', d.room.seed, o.i) * .6), L = line || { left: V, all: V }; if (!line) S.push(o.i); if (L.left <= 0 || line && this.holes.filter(h => h.line === line).length > 6) return true
     const h = { d, o, line: L, w: p.map((q, i) => q + n[i] * .012), n: [n[0], n[1] + .08, n[2]], k: .01 }; this.holes.push(h); this.at = h; this.k = 1; this.snd = 0; const A = this.g.audio; A.noise(h.w, .5, .5, 2600, .5, 'bandpass', .5, .002, 4200); if (!s.felt.pierced) { s.felt.pierced = 1; this.g.ui.say('Steam. There was still pressure in that one.', 5) } return true
   }
   vent(d, p, n, L, fire) { const h = { d, o: {}, line: L, w: at(p, n, .012), n: [...n], k: .01, gas: 1, thin: fire ? .25 : 1 }; this.holes.push(h); this.at = h; this.k = 1; this.snd = 0; this.g.audio.noise(h.w, .7, .6, 3600, .5, 'bandpass', .6, .002, 5200); return h } // a bottle of gas

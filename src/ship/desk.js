@@ -1,13 +1,13 @@
 // The control desk: two cheeks cut in one piece, room for the knees between two cupboards, a padded edge, and the screens set into a face that leans back under a hood.
 import { M } from './geo.js'
-import { Rng, hash } from './core.js'
 import { text } from './signs.js'
+import { diceFor } from '../lib/chance.js'
 const { STEEL, CERAMIC, PAPER, RUBBER, LAMP } = M, SAY = ['TRIM', 'PUMP', 'VENT', 'LOCK', 'FEED', 'AUX', 'BUS', 'HEAT', 'FLOW', 'MAIN', 'RELAY', 'BILGE', 'LAMPS', 'AIR'], DARK = [.45, .45, .45]
 const EDGE = [[0, .5], [.6, .55], [.69, .715], [.765, .715], [.955, .39], [1.72, .325], [1.79, .45], [1.95, .435], [1.985, .4], [1.985, .02]] // [height, depth] of the cheeks, from the deck up and over
 export function desk(c, { screen, lights, keys, gaugeFlat, dangling }) {
-  const { g, r } = c, W = 2.9, h = W / 2, e = .035, o = new Rng(hash(c.seed, 281, ...g.pt([0, 0, 0]).map(v => Math.round(v * 20)))), was = [g.solid, g.rng], P = { rust: .4, grow: .16, ex: 4 }, S = { rust: .5, grow: .1 }
+  const { g, r } = c, W = 2.9, h = W / 2, e = .035, o = diceFor('desk', c.seed, ...g.spot()), P = { rust: .4, grow: .16, ex: 4 }, S = { rust: .5, grow: .1 }
   const t = c.tint2.map(v => v * .8 + .06), pale = o.pick([[.6, .58, .5], [.5, .53, .5], [.44, .47, .5]])
-  g.solid = false; g.rng = o
+  g.own(o)
   const over = (pts, x0, x1) => { for (let i = 1; i < pts.length; i++) { const [a, p] = pts[i - 1], [b, q] = pts[i]; g.quad([x0, a, p], [x1, a, p], [x1, b, q], [x0, b, q], null) } }
   g.set(CERAMIC, t, P); for (const s of [-1, 1]) { const x0 = s < 0 ? -h : h - e, x1 = x0 + e; over(EDGE, x0, x1); for (let i = 1; i < EDGE.length - 1; i++) { const [a, p] = EDGE[i - 1], [b, q] = EDGE[i]; g.quad([x1, a, p], [x1, a, .02], [x1, b, .02], [x1, b, q], [1, 0, 0]); g.quad([x0, a, .02], [x0, a, p], [x0, b, q], [x0, b, .02], [-1, 0, 0]) } }
   const a = -h + e, b = h - e; g.set(CERAMIC, pale, P); over([[.9, .4], [.93, .372], [1.72, .31]], a, b); g.set(CERAMIC, t, P); over([[1.72, .31], [1.78, .436], [1.94, .425], [1.975, .39], [1.975, .02]], a, b)
@@ -30,6 +30,6 @@ export function desk(c, { screen, lights, keys, gaugeFlat, dangling }) {
   g.push().move(0, 1.32, .345).rotX(-.079); for (let i = 0; i < 4; i++) { const x = -h + .42 + i * .69; g.set(CERAMIC, [.1, .1, .1], P).slab(x - .315, -.29, -.03, x + .315, .285, .004, .003); screen(c, x, .005, .012, .5, .4, r.chance(.4), 0); text(g, String(i + 1), x - .28, .325, .004, .04, [.05, .055, .06]) } for (let i = 0; i < 7; i++) text(g, o.pick(SAY) + ' ' + o.i(1, 9), -h + .25 + i * .4, -.343, .004, .03, [.05, .055, .06], { width: .3 }); g.pop() // what each plate is for
   g.push().move(0, 1.86, .432).rotX(-.07); lights(c, -1.3, -.03, .001, 26, 2, .104, .05); g.pop()
   if (o.chance(.55)) { const x = o.r(-1.2, 1.1); g.push().move(x, 1.7, .33).rotX(-.079).rotZ(o.r(-.12, .12)); g.set(PAPER, [1, .9, .5], { rust: 0, grow: .1, ex: o.i(0, 7) % 2 }).quad([-.045, -.05, .001], [.045, -.05, .012], [.045, .05, .001], [-.045, .05, .001], null); g.pop() } // somebody's note
-  dangling(c, [o.pick([-.7, .7]), .69, .3], .5, 3); [g.solid, g.rng] = was
+  dangling(c, [o.pick([-.7, .7]), .69, .3], .5, 3); g.back()
   g.hit(0, .45, .36, W, .9, .72); g.hit(0, 1.45, .22, W, 1.1, .44)
 }

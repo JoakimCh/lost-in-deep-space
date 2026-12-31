@@ -4,7 +4,7 @@ import { toGeometry } from '../render/shape.js'
 import { Vec3, Mat4 } from '../lib/maths.js'
 import { Mesh, Group } from '../lib/things.js'
 import { needle } from '../ship/cab.js'
-import { SEED, OPT, CELL, DECK, SM, VOX, hash, flick, Rng, FLAME, secX, secZ } from '../ship/core.js'
+import { SEED, OPT, CELL, DECK, SM, VOX, flick, FLAME, secX, secZ } from '../ship/core.js'
 import { Geo, M, boxesOf, BLOCK, FINE } from '../ship/geo.js'
 import { roomAt, roomById, doorsOf, layout, panesOf } from '../ship/layout.js'
 import { holeSize, buildRoom } from '../ship/rooms.js'
@@ -13,6 +13,7 @@ import { doorGeo } from '../ship/doors.js'
 import { P as SHIP, plain, mend, relit, basinParts } from '../ship/sections.js'
 import { levelAt } from '../ship/plan.js'
 import ShipWorker from '../ship/worker.js?worker&inline'
+import { Dice, numberOf } from '../lib/chance.js'
 
 const well = r => r.type === 'ladder' || r.type === 'stairs' // goes on through the decks
 export const secOf = id => id.split(',').slice(0, 3).join()
@@ -23,7 +24,7 @@ export class World {
     this.again = new Set()
     this.R = R; this.save = save; this.rooms = new Map(); this.beside = [new Map(), new Map()]; this.close = []; this.pending = new Map(); this.doors = new Map(); this.cur = null; this.visible = new Set(); this.tick = 0; this.queue = []; this.inflight = 0; this.finished = []; this.lv = new Map(); this.hold = null // lv: water on its way to a new level
     this.group = new Group(); R.scene.add(this.group); R.preDraw = () => { this.cull(R.camera, true); this.herds() }; R.preLamp = cam => { const v = new Mat4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; const L = this.beam !== false && this.cur ? this.through(cam, this.lampSeen ||= new Map()) : null; for (const d of this.rooms.values()) if (d.mesh.visible && d.mesh.runs) { const q = L ? L.get(d.id) : [-1, -1, 1, 1]; if (q) this.trim(d.mesh, q, v, 'lit'); else (d.mesh.lit ||= []).length = 0 } }; this.listeners = []; this.todo = []; this.cold = []; // work spread over frames: door meshes to build, rooms not yet on the graphics chip
-    { const g = new Geo(new Rng(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
+    { const g = new Geo(new Dice(1)); g.solid = false; g.dirt = 0; g.set(M.RUBBER, [.05, .05, .05], { rust: 0, grow: 0 }).box(0, 0, 0, 1, 1, .02, 0); const geo = toGeometry(g.finish()); this.boards = Array.from({ length: 8 }, () => { const m = new Mesh(geo, R.mat); m.visible = false; this.group.add(m); return m }) }
     const plan = plain(SHIP); try { this.workers = Array.from({ length: Math.min(R.t.low ? 2 : 3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => { const w = new ShipWorker(); w.postMessage({ seed: SEED, opt: { ...OPT }, bay: save.start, ship: plan, mended: Object.keys(save.mended) }); w.onmessage = ({ data }) => { if (data.fence) return this.onFence?.(data.fence); if (data.sheet) return this.onSheet?.(data); if (data.door) { const o = this.doors.get(data.door); if (o && !o.mesh) { o.geo = data; if (!this.todo.includes(o)) this.todo.push(o) } return } w.busy = false; this.receive(data) }; w.onerror = e => { console.warn('worker failed, generating inline', e.message); this.workers = null; this.pending.clear(); for (const o of this.doors.values()) if (o.leaf && !o.mesh && !this.todo.includes(o)) this.todo.push(o) }; return w }) } catch (e) { this.workers = null }
     mend(Object.keys(save.mended)) // after the workers got the plan as it was
   }
@@ -90,7 +91,7 @@ export class World {
     const o = { ...k, w, h, ax, p, ra: roomAt(...k.a), rb: roomAt(...k.b), leaf: k.kind === 'door' || k.kind === 'gate' || k.kind === 'stuck' || k.kind === 'vent' || k.kind === 'dead' || k.kind === 'fan', t: 1, target: 1 }
     if (o.kind === 'fan') o.ang = k.dead ? (k.a[0] & 3) * .11 : 0
     if (o.leaf) {
-      const hs = hash(...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.std = k.kind === 'fan' ? +!!k.dead : k.kind === 'stuck' ? .52 : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 || k.tram ? 1 : 0; o.t = o.target = k.kind === 'fan' || k.kind === 'stuck' || s === undefined ? o.std : s; o.seed = hs // std: how it stood before anybody touched it
+      const hs = numberOf('door', ...k.key.split(',').slice(0, 3).map(Number), ax === 'x' ? 1 : 2), s = this.save.doors[k.key]; o.std = k.kind === 'fan' ? +!!k.dead : k.kind === 'stuck' ? .52 : k.kind === 'dead' || k.lock ? 0 : hs % 100 < 22 || k.tram ? 1 : 0; o.t = o.target = k.kind === 'fan' || k.kind === 'stuck' || s === undefined ? o.std : s; o.seed = hs // std: how it stood before anybody touched it
       if (o.lock) { o.sides = [k.a, k.b].sort((p, q) => p[0] - q[0] || p[2] - q[2]).map(c => [secX(c[0]), c[1], secZ(c[2])].join()); o.sig = this.sig(o) }
       if (this.workers) this.workers[0].postMessage({ key: o.key, kind: o.kind, tram: o.tram, lock: o.lock, seed: hs, w, h, a: k.a, b: k.b, sig: o.sig, low: this.R.t.low }); else this.todo.push(o)
     }

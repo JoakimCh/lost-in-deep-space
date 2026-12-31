@@ -4,7 +4,7 @@ import { garment, shoe } from './home.js'
 import { mattress, pillow, blanket } from './bedding.js'
 import { M, curve } from './geo.js'
 import { PROPS, clutter, cable } from './props.js'
-import { hash } from './core.js'
+import { numberOf } from '../lib/chance.js'
 const { PANEL, STEEL, RUBBER, FABRIC, LAMP, CERAMIC, PAPER, TIMBER, LEAF, GLOW } = M, NO = { rust: 0, grow: 0 }, O = { rust: .2, grow: .2 }, BRASS = [2, 1.5, .62], DARK = [.7, .7, .72]
 const WOODS = [[.62, .36, .2], [1.2, .85, .52], [.42, .26, .18], [1.35, 1.1, .8]], QUILT = [[[.6, .22, .16], [.9, .78, .55], [.3, .38, .42]], [[.25, .4, .5], [.85, .85, .78], [.75, .5, .2]], [[.4, .46, .26], [.85, .65, .3], [.6, .28, .16]], [[.5, .28, .42], [.85, .75, .7], [.28, .3, .45]]]
 const pot = (g, x, y, z, q, t = [.8, .38, .24]) => g.set(CERAMIC, t, NO).lathe(x, y, z, [[0, 0], [q * .7, 0], [q, q * 1.5], [q * 1.06, q * 1.5], [q * 1.06, q * 1.75], [q * .9, q * 1.75], [q * .85, q * 1.4], [0, q * 1.35]], 14)
@@ -84,4 +84,4 @@ Object.assign(PROPS, {
 const LABEL = ['A painting, half done', 'Moths, pinned', 'A guitar', 'Small boats', 'A home-made radio', 'A very long scarf', 'A cot', 'Somebody’s plants', 'A painted sky']
 // What stands along the walls of cabin `seed`, first to last, or null for a bunk room
 // comfort: a crew cabin is oftener bunks and lockers, a family has a bunk for the children too
-export const cabinOf = (seed, r, comfort) => comfort === 2 ? ['single', 'bunk', 'hobby', ...r.shuffle(['wardrobe', 'dresser', 'writing'])] : hash(seed, 130) % 5 < (comfort === 1 ? 3 : 2) ? null : ['single', 'hobby', ...r.shuffle(['wardrobe', 'dresser', 'writing'])]
+export const cabinOf = (seed, r, comfort) => comfort === 2 ? ['single', 'bunk', 'hobby', ...r.shuffle(['wardrobe', 'dresser', 'writing'])] : numberOf('beds', seed) % 5 < (comfort === 1 ? 3 : 2) ? null : ['single', 'hobby', ...r.shuffle(['wardrobe', 'dresser', 'writing'])]

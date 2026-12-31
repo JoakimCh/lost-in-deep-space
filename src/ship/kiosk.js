@@ -1,8 +1,8 @@
 // The kiosks of the great halls, made by the people aboard out of old cargo containers: one long side cut open and propped up as a roof, a counter of planks, shelves, stools, bulbs on a wire.
 // The planner says where they stand and what they sold (src/plan/kiosks.js). A container is 3.4 m long, 2 m deep and 2.35 m high; it opens towards +z. Dice of its own.
 import { M, curve } from './geo.js'
-import { Rng } from './core.js'
 import { text } from './signs.js'
+import { Dice } from '../lib/chance.js'
 const { PANEL, STEEL, FABRIC, CERAMIC, LAMP, TIMBER, PAPER, RUBBER, DIRT } = M, OLD = { rust: .85, grow: .4 }, WORN = { rust: .3, grow: .25 }, NO = { rust: 0, grow: 0 }, IRON = [.62, .6, .58]
 const COATS = [[.34, .4, .36], [.46, .24, .16], [.3, .36, .44], [.52, .44, .26], [.4, .4, .38]], OAK = [.86, .6, .4]
 const NAMES = { coffee: ['HALF A CUP', 'THE URN', 'COFFEE'], noodles: ['LONG NOODLES', 'STEAM', 'NOODLES'], snacks: ['SMALL HUNGER', 'BITES', 'SNACKS'], drinks: ['THE TAP', 'COLD ONES', 'DRINKS'], flowers: ['CUT AND POTTED', 'GREEN THINGS', 'FLOWERS'], 'small repairs': ['FIXED BY NOON', 'SOLES AND ZIPS', 'SMALL REPAIRS'], magazines: ['OLD NEWS', 'PAPER', 'MAGAZINES'], fruit: ['PICKED TODAY', 'RIPE ENOUGH', 'FRUIT'] }
@@ -21,7 +21,7 @@ const GOODS = {
   fruit(g, r, c, at) { const tray = (x, y, z, w, d) => { box(g, r, x, y, z, w, .08, d); for (let i = r.i(2, 8); i--;) g.set(DIRT, r.pick([[.34, .2, .1], [.24, .16, .1], [.4, .3, .12]]), { rust: 0, grow: .7 }).blob(x + r.r(-w * .4, w * .4), y + .035, z + r.r(-d * .36, d * .36), .03, .022, .03, 8, .25) }; /* shrivelled long ago */ at.count(3, (x, y, z) => tray(x, y, z, .3, .26)); at.big((x, y, z) => { g.set(STEEL, IRON, WORN).cyl([x, y, z], [x, y + .03, z], .1, .1, 16).slab(x - .02, y, z - .02, x + .02, y + .36, z + .02, .004).slab(x - .22, y + .35, z - .012, x + .22, y + .37, z + .012, .003); for (const s of [-1, 1]) g.lathe(x + s * .2, y + .2 + s * .03, z, [[0, 0], [.07, .012], [.09, .035], [.088, .035], [.068, .016], [0, .006]], 14).cyl([x + s * .2, y + .235 + s * .03, z], [x + s * .2, y + .36, z], .003, .003, 5) }); at.shelf((x, y, z, i) => i % 3 || tray(x, y, z, .24, .18)) }
 }
 export function kiosk(k, sells, X, Z, seed) {
-  const { c, g } = k, r = new Rng(seed), was = [c.r, g.rng, g.solid], W = 1.7, D = 1, H = 2.35, t = r.pick(COATS).map(v => v * r.r(.9, 1.1)), trade = NAMES[sells], back = r.chance(.5); c.r = g.rng = r
+  const { c, g } = k, r = new Dice(seed), was = [c.r, g.rng, g.solid], W = 1.7, D = 1, H = 2.35, t = r.pick(COATS).map(v => v * r.r(.9, 1.1)), trade = NAMES[sells], back = r.chance(.5); c.r = g.rng = r
   g.push().move(X, 0, Z); if (back) g.rotY(Math.PI); g.solid = true
   // The container: corner posts, rails, folded sheet on three sides
   g.set(PANEL, t.map(v => v * .8), OLD); for (const x of [-W, W]) for (const z of [-D, D]) g.slab(x - .06, 0, z - .06, x + .06, H, z + .06, .012); for (const z of [-D, D]) for (const y of [0, H - .12]) g.slab(-W, y, z - .05, W, y + .12, z + .05, .01); for (const x of [-W, W]) for (const y of [0, H - .12]) g.slab(x - .05, y, -D, x + .05, y + .12, D, .01)

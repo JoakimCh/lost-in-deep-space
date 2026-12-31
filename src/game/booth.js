@@ -1,7 +1,7 @@
 // The photo booth: a stool, a curtain, four flashes, and a strip of four small pictures. The first strip is almost only him.
 // A strip somebody left lies in the tray, once per booth. Everything is drawn here, in grey, soft and too bright, the way those machines did it.
-import { Rng, hash } from '../ship/core.js'
 import { keep } from './sketch.js'
+import { diceFor } from '../lib/chance.js'
 const W = 150, H = 190, G = 10, g255 = (v, a = 1) => `rgba(${v * 1.02 | 0},${v | 0},${v * .93 | 0},${a})`
 const soft = (x, cx, cy, rx, ry, v, a = 1, hard = 0) => { x.save(); x.translate(cx, cy); x.scale(rx, ry); const q = x.createRadialGradient(0, 0, hard, 0, 0, 1); q.addColorStop(0, g255(v, a)); q.addColorStop(1, g255(v, 0)); x.fillStyle = q; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore() }
 const shape = (x, v, f) => { x.fillStyle = typeof v === 'number' ? g255(v) : v; x.beginPath(); f(x); x.fill() }
@@ -46,7 +46,7 @@ export class Booth {
   constructor(game) { this.g = game }
   id(u) { return u.room.id + ':' + u.n }
   target(u) {
-    const g = this.g, s = g.save, B = s.booths ||= {}, k = this.id(u); if (u.t === 'tray') return B[k] ? { label: 'The tray', sub: 'Empty', f: () => g.ui.say('Nothing more. A smell of vinegar.', 4) } : { label: 'Take the strip', sub: 'Somebody left it in the tray', f: () => { B[k] = 1; const r = new Rng(hash(u.room.room.seed, 123)), L = LEFT[(s.felt.left = (s.felt.left || 0) + 1) > LEFT.length ? r.i(0, LEFT.length - 1) : (s.felt.left * 3 + 1) % LEFT.length]; if (L[2]) s.hints++; g.audio.pick(); this.show(strip(r, L[1](r)), L[0], 'left:' + k) } }
+    const g = this.g, s = g.save, B = s.booths ||= {}, k = this.id(u); if (u.t === 'tray') return B[k] ? { label: 'The tray', sub: 'Empty', f: () => g.ui.say('Nothing more. A smell of vinegar.', 4) } : { label: 'Take the strip', sub: 'Somebody left it in the tray', f: () => { B[k] = 1; const r = diceFor('left behind', u.room.room.seed), L = LEFT[(s.felt.left = (s.felt.left || 0) + 1) > LEFT.length ? r.i(0, LEFT.length - 1) : (s.felt.left * 3 + 1) % LEFT.length]; if (L[2]) s.hints++; g.audio.pick(); this.show(strip(r, L[1](r)), L[0], 'left:' + k) } }
     return u.on ? { label: 'Sit for a picture', f: () => this.sit(u) } : { label: 'The photo booth', f: () => g.ui.say('No light behind the glass. The curtain still runs well on its rings.', 5) }
   }
   sit(u) { const g = this.g, P = g.pl; g.sit = { u, back: [...P.p], t: 0, hp: g.save.health, n: 0, booth: 1, shot: 0 }; P.p = [u.w[0], u.w[1] - .6, u.w[2]]; P.v = [0, 0, 0]; P.moving = 0; P.stepped = null; P.yaw = u.face; P.pitch = .02; g.audio.noise(null, .12, .5, 3200, .9, 'bandpass', .3, .12, 2200); g.ui.say('You pull the curtain. Behind the glass, something starts to hum.', 4) }
@@ -54,7 +54,7 @@ export class Booth {
     const g = this.g, A = g.audio; if (q.shot < 4 && q.t > 2.6 + q.shot * 1.5) { q.shot++; A.clunk(null); A.noise(null, .16, .12, 5200, .7, 'highpass'); g.ui.flash() } else if (q.shot === 4 && q.t > 8.6) { q.shot = 5; A.noise(null, .1, 1.7, 240, 2, 'bandpass', .4, .2); g.ui.say('It thinks it over.', 3) } else if (q.shot === 5 && q.t > 11.4) { q.shot = 6; A.pick(); this.give() }
   }
   give() {
-    const g = this.g, s = g.save, n = s.felt.booth = (s.felt.booth || 0) + 1, [odd, t] = OWN[(n - 1) % OWN.length], r = new Rng(hash(n, 124)), P = r.shuffle([...POSE]); P[0] = n === 1 ? POSE[0] : P[0]
+    const g = this.g, s = g.save, n = s.felt.booth = (s.felt.booth || 0) + 1, [odd, t] = OWN[(n - 1) % OWN.length], r = diceFor('poses', n), P = r.shuffle([...POSE]); P[0] = n === 1 ? POSE[0] : P[0]
     this.show(strip(r, [0, 1, 2, 3].map(i => x => { cloth(x, r, odd === 'gap' && i === 3 ? 22 : 0); if (odd === 'beside' && i === 3) { shape(x, 30, q => { q.moveTo(W, 84); q.quadraticCurveTo(W - 30, 96, W - 34, H); q.lineTo(W, H) }); soft(x, W - 12, 118, 20, 30, 74, .5) } if (odd === 'empty' && i === 2 || odd === 'late' && i === 3) return; person(x, r, { ...HIM, ...P[i], at: 75 + r.r(-5, 5) }) })), t, 'booth' + n); if (odd) s.hints++; s.rest = Math.min(100, s.rest + 1)
   }
   show(img, t, id) { const g = this.g, s = g.save; keep({ id, img, at: id[0] === 'l' ? 'Left in a photo booth' : 'You, in a photo booth', day: 1 + Math.floor(s.hours / 24) }); g.ui.page(img, 'Four small photographs. ' + t); g.ui.say(t, 9); g.store() }

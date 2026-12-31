@@ -2,8 +2,8 @@
 // save.plots[key] = { k: kind, g: hours grown, t: when that was reckoned, w: when it was last watered, n: times picked }. Shown as separate small meshes.
 import { Mesh } from '../lib/things.js'
 import { Geo, M, curve } from '../ship/geo.js'
-import { Rng, hash, hashf } from '../ship/core.js'
 import { toGeometry } from '../render/shape.js'
+import { diceFor, chanceOf, numberOf } from '../lib/chance.js'
 export const MOIST = 22 // hours one watering lasts
 export const SEEDS = { // name, hours to ripe, how many to pick, again: where it goes on from after picking (0: pulled up)
   radish: { name: 'Radish', h: 15, n: 2, again: 0, ripe: 'Pull the radishes', got: ['Two radishes, hot enough to make your eyes water. It could be that.', 'They come up with a small sound, like a kiss.'] },
@@ -17,12 +17,12 @@ export const KINDS = Object.keys(SEEDS)
 export const keyOf = u => u.room.id + ':' + Math.round(u.p[0] * 4) + ',' + Math.round(u.p[2] * 4)
 export function tend(p, now) { const until = Math.min(now, p.w + MOIST); p.g = Math.min(SEEDS[p.k].h, p.g + Math.max(0, until - p.t)); p.t = now; return p } // bring one plant up to date
 // What has seeded itself. It needs nobody: always wet, and it grows back after it was picked. Only a picked one is written down
-export function wild(u, s) { const S = s.plots ||= {}, k = keyOf(u); if (S[k]) { S[k].w = s.hours; return S[k] } const h = hashf(u.room.room.seed, 338, u.n), D = SEEDS[u.wild]; return { k: u.wild, g: Math.min(D.h, D.h * (h < .55 ? 1 : h) + s.hours * .8), t: s.hours, w: s.hours, v: s.hours, n: 0 } }
+export function wild(u, s) { const S = s.plots ||= {}, k = keyOf(u); if (S[k]) { S[k].w = s.hours; return S[k] } const h = chanceOf('wild plant', u.room.room.seed, u.n), D = SEEDS[u.wild]; return { k: u.wild, g: Math.min(D.h, D.h * (h < .55 ? 1 : h) + s.hours * .8), t: s.hours, w: s.hours, v: s.hours, n: 0 } }
 export const stage = p => { const f = p.g / SEEDS[p.k].h; return f >= 1 ? 4 : f > .62 ? 3 : f > .32 ? 2 : f > .1 ? 1 : 0 }
 export const STAGE = ['just planted', 'coming up', 'putting out leaves', 'in flower', 'ready']
 
 function build(kind, st, seed) {
-  const r = new Rng(hash(seed, 3)), g = new Geo(r), L = [.42, .72, .28], O = { rust: 0, grow: 0 }, s = [0, .25, .62, .9, 1][st]; g.solid = false; g.dirt = 6
+  const r = diceFor('plant', seed), g = new Geo(r), L = [.42, .72, .28], O = { rust: 0, grow: 0 }, s = [0, .25, .62, .9, 1][st]; g.solid = false; g.dirt = 6
   const leaf = (p, a, up, len, w, droop = .8) => g.set(M.LEAF, L.map(v => v * r.r(.8, 1.2)), O).leaf(p, [Math.cos(a), up, Math.sin(a)], len, w, droop, 4, .5), blob = (p, q, c, lay = M.CERAMIC) => g.set(lay, c, { ...O, ex: lay === M.CERAMIC ? 2 : 0 }).blob(...p, q, q, q, 10, .03)
   g.set(M.DIRT, [.7, .62, .55], O); for (let i = 0; i < 7; i++) g.blob(r.r(-.11, .11), -.002, r.r(-.07, .07), .012, .007, .012, 6, .2) // turned earth, and a label
   g.set(M.TIMBER, [1.9, 1.7, 1.4], O).slab(-.135, -.02, .05, -.11, .075, .054, .001); if (!st) return toGeometry(g.finish())
@@ -41,7 +41,7 @@ export class Grow {
   constructor(R, w, save) { Object.assign(this, { R, w, save, on: new Map(), T: 0 }) }
   update(dt) {
     if ((this.T -= dt) < 0) { this.T = .6; const S = this.save.plots ||= {}, seen = new Set(); let made = 0; for (const d of this.w.rooms.values()) for (const u of d.uses) if (u.t === 'plot') { const k = keyOf(u), p = u.wild ? wild(u, this.save) : S[k]; if (!p) continue; seen.add(k); let m = this.on.get(k); const now = this.save.hours
-      if (!m && !u.wild && now - p.v > 7 && now - p.w > MOIST * .8 && hash(d.room.seed, Math.floor(now / 5)) % 100 < 38) { tend(p, now - 3); p.w = p.t = now - 3; p.else = 1 } p.v = now; const sig = p.k + stage(tend(p, now)); if (m?.sig !== sig && made++) this.T = 0 /* one at a time, the next in the next picture */; else if (m?.sig !== sig) { if (m) this.drop(k); m = { sig, d, w: u.w, mesh: new Mesh(build(p.k, +sig.at(-1), hash(d.room.seed, u.n)), this.R.mat) }; m.mesh.rotation.y = u.face || (u.wild ? u.n : 0); if (u.wild && !u.face) { m.mesh.scale.setScalar(1.75); m.w = [u.w[0], u.w[1] + .035, u.w[2]] } /* out on the ground there is nobody to keep it small */ this.R.scene.add(m.mesh); this.on.set(k, m) } } for (const k of [...this.on.keys()]) if (!seen.has(k)) this.drop(k) }
+      if (!m && !u.wild && now - p.v > 7 && now - p.w > MOIST * .8 && numberOf('tended', d.room.seed, Math.floor(now / 5)) % 100 < 38) { tend(p, now - 3); p.w = p.t = now - 3; p.else = 1 } p.v = now; const sig = p.k + stage(tend(p, now)); if (m?.sig !== sig && made++) this.T = 0 /* one at a time, the next in the next picture */; else if (m?.sig !== sig) { if (m) this.drop(k); m = { sig, d, w: u.w, mesh: new Mesh(build(p.k, +sig.at(-1), numberOf('plant shape', d.room.seed, u.n)), this.R.mat) }; m.mesh.rotation.y = u.face || (u.wild ? u.n : 0); if (u.wild && !u.face) { m.mesh.scale.setScalar(1.75); m.w = [u.w[0], u.w[1] + .035, u.w[2]] } /* out on the ground there is nobody to keep it small */ this.R.scene.add(m.mesh); this.on.set(k, m) } } for (const k of [...this.on.keys()]) if (!seen.has(k)) this.drop(k) }
     const O = this.R.O; for (const m of this.on.values()) { m.mesh.visible = this.w.visible.has(m.d.id); m.mesh.position.set(m.w[0] - O[0], m.w[1] - O[1], m.w[2] - O[2]) }
   }
   drop(k) { const m = this.on.get(k); this.R.scene.remove(m.mesh); m.mesh.geometry.dispose(); this.on.delete(k) }
