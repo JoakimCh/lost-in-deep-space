@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [353, 'Door openings no longer flicker',
+    'Where a door leads past the robots’ passage in the wall, grey patches came and went on the inside of the frame'],
   [352, 'Signs no longer flicker',
     'Far from the middle of the ship patches of a sign came and went when you moved: the exit signs, the boards in the corridors, labels on machines. Two boards back to back are now one board with writing on both sides, smaller and higher up, so nobody hits his head'],
   [349, 'Two larger games, and scores that last',

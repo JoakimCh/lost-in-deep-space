@@ -73,9 +73,11 @@ export function wall(build, side) {
             bevel)
         }
         if (halfWide) {
+          // the lining lies 4 mm behind the face of the frame: level with it the two flicker
           for (const [x, width] of [[left, -1], [right, 1]]) {
-            geo.set(PANEL, [.62, .63, .6], { rust: .5 }).slab(Math.min(x, x + width * .05),
-              hole.height > HIGH ? HIGH : 0, halfWide, Math.max(x, x + width * .05), hole.height + .02, thick, .004)
+            geo.set(PANEL, [.62, .63, .6], { rust: .5 }).slab(Math.min(x + width * .004, x + width * .05),
+              hole.height > HIGH ? HIGH : 0, halfWide, Math.max(x + width * .004, x + width * .05), hole.height + .02,
+              thick, .004)
             geo.set(CERAMIC, [.9, .5, .08], { rust: .2, grow: .1 }).slab(x - .006, .12, INWARD + .01, x + .006,
               HIGH - .06, INWARD + .05, .001).slab(x - .006, HIGH, .06 - HALF_WIDE, x + .006, HIGH + .035, INWARD, .001)
             geo.hit(x + width * .03, (HIGH + hole.height) / 2 + .05, (thick - HALF_WIDE) / 2, .06, hole.height - HIGH,
