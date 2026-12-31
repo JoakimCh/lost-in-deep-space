@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [349, 'Two larger games, and scores that last',
+    'DIGGER: run, climb, hang from ropes, dig holes for the watchmen and take all the gold. CRATES: push everything to its place, 21 rooms. Which games a home computer has on its tape differs. All of them share one table of scores, and it stays when you die: type SCORES'],
   [348, 'Real computers',
     'Using a computer now shows its monitor close up: curved glass, glowing letters, a case with dirt and notes stuck on it. There are ten kinds, and each works in its own way. Type commands on the ship’s consoles, write a small program on a home computer, let the medic examine you, bring a pump back into step on a round scope, crack a lock in a machine’s memory. No two have quite the same on them. Try those in offices, libraries, cabins, control rooms and corridors'],
   [347, 'The pods agree with the story',

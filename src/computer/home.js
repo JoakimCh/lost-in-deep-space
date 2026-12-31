@@ -2,6 +2,9 @@
 // loads from tape. What is on the tape differs from one to the next. It really can be programmed, a little.
 import { BLACK, BRIGHT, DIM, TEXT, YELLOW, CYAN, PINK, GREEN, RED, BLUE, ROWS } from './screen.js'
 import { snake, blocks, lander, bricks } from './games.js'
+import { digger } from './digger.js'
+import { crates } from './crates.js'
+import { hallOfFame } from './scores.js'
 import { letters } from './letterbox.js'
 import { note } from '../game/lore.js'
 import { SHORT } from '../ship/names.js'
@@ -59,10 +62,10 @@ export function home(computer) {
   const paper = dice.pick([BLACK, BLUE, BLACK])
   const border = dice.pick([BLUE, CYAN, PINK, GREEN])
   const all = { SNAKE: () => snake(computer), STOW: () => blocks(computer), LANDER: () => lander(computer),
-    BRICKS: () => bricks(computer), PIANO: () => piano(computer), LETTERS: () => letters(computer, name),
-    DIARY: () => diary(computer) }
-  // two games, and one thing that is none
-  const tape = [...dice.shuffle(['SNAKE', 'STOW', 'LANDER', 'BRICKS']).slice(0, 2),
+    BRICKS: () => bricks(computer), DIGGER: () => digger(computer), CRATES: () => crates(computer),
+    PIANO: () => piano(computer), LETTERS: () => letters(computer, name), DIARY: () => diary(computer) }
+  // three games, and one thing or two that are none
+  const tape = [...dice.shuffle(['SNAKE', 'STOW', 'LANDER', 'BRICKS', 'DIGGER', 'CRATES']).slice(0, 3),
     ...dice.shuffle(['PIANO', 'LETTERS', 'DIARY']).slice(0, 1 + sid % 2)]
   const lines = [`**** ${computer.body.make.slice(0, 10)} BASIC 2 ****`, '',
     ` 64K SYSTEM   ${38000 + sid % 911} BYTES FREE`, '', 'READY.']
@@ -118,6 +121,9 @@ export function home(computer) {
     } else if (words === 'NEW') {
       program = new Map()
       say('READY.')
+    } else if (words === 'SCORES') {
+      say('READY.')
+      computer.open(hallOfFame())
     } else if (words === 'TAPE') {
       say(`ON THIS TAPE:`, ...tape.map(key => `  "${key}"`), 'READY.')
     } else if (words) {
@@ -180,7 +186,7 @@ export function home(computer) {
         else screen.put(column, row, 0, ink, paper)
       }
     }
-    const shown = lines.slice(-(SPACE - 2))
+    const shown = lines.slice(-(SPACE - 3))
     shown.forEach((line, i) => screen.print(2, 2 + i, line, ink, paper))
     const row = 2 + shown.length
     if (!loading && !running) {
@@ -189,9 +195,13 @@ export function home(computer) {
     }
     // what a visitor may want to press
     let column = 2
-    for (const words of running ? ['STOP'] : ['LIST', 'RUN', ...tape.map(key => key)]) {
-      if (column + words.length > screen.columns - 2) break
-      screen.button(column, ROWS - 3, words, ':' + words, paper === BLACK ? YELLOW : CYAN, paper)
+    let line = ROWS - 4
+    for (const words of running ? ['STOP'] : ['LIST', 'RUN', 'SCORES', ...tape]) {
+      if (column + words.length > screen.columns - 2) {
+        column = 2
+        line++
+      }
+      screen.button(column, line, words, ':' + words, paper === BLACK ? YELLOW : CYAN, paper)
       column += words.length + 1
     }
   }, key(name) {

@@ -5,6 +5,7 @@
 //     others that were typed ('?', '+'). Gives true if it did something with 'back' itself
 //   keys                     what stands on the keys under the screen on a phone: [[words, name], ...]. Or a function
 //   types                    he can type words: the phone offers its keyboard
+//   release(name)            a key that was held is let go again
 //   quiet                    no click for each key
 // Whatever stands on the glass as screen.button can be tapped as well.
 import { Screen, WIDE, HIGH } from './screen.js'
@@ -84,7 +85,12 @@ export class Computer {
       if (event.key === 'Tab' || name) event.preventDefault()
       if (name) this.press(name)
     }
+    this.letGo = event => {
+      const name = NAMES[event.key] || event.key.toLowerCase()
+      this.program?.release?.(name)
+    }
     addEventListener('keydown', this.pressed, true)
+    addEventListener('keyup', this.letGo)
     addEventListener('resize', this.layOut)
     typing.oninput = () => {
       for (const letter of typing.value) this.press(letter === ' ' ? 'space' : letter.toLowerCase())
@@ -95,6 +101,11 @@ export class Computer {
       return this.tube.under((event.clientX - box.x) * this.sharp, (event.clientY - box.y) * this.sharp)
     }
     let start = null
+    let slid = null
+    const lift = () => {
+      if (slid) this.program?.release?.(slid)
+      slid = null
+    }
     canvas.style.touchAction = 'none'
     canvas.onpointermove = event => {
       if (event.pointerType === 'mouse') {
@@ -106,7 +117,10 @@ export class Computer {
       const dx = event.clientX - start[0]
       const dy = event.clientY - start[1]
       if (Math.hypot(dx, dy) > 26) {
-        this.press(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up')
+        const name = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'
+        if (name !== slid) lift()
+        slid = name
+        this.press(name)
         start = [event.clientX, event.clientY, 1]
       }
     }
@@ -117,9 +131,11 @@ export class Computer {
     canvas.onpointerup = event => {
       if (start && !start[2]) this.touch(at(event))
       start = null
+      lift()
     }
     canvas.onpointercancel = () => {
       start = null
+      lift()
     }
   }
 
@@ -173,18 +189,21 @@ export class Computer {
     const sign = JSON.stringify([list, program.types, this.programs.length])
     if (sign === this.sign) return
     this.sign = sign
-    const key = (words, act, name = '') => {
+    const key = (words, act, name = '', release = null) => {
       const button = make('button', { type: 'button', className: name }, words)
       button.onpointerdown = event => {
         if (name !== 'type') event.preventDefault()
         if (name !== 'leave' && name !== 'type') act()
       }
+      if (release) button.onpointerup = button.onpointercancel = button.onpointerleave = release
       if (name === 'leave' || name === 'type') button.onclick = act
       return button
     }
     const touch = this.game.ui.touch
     this.row.replaceChildren(
-      ...(touch ? list.map(([words, name]) => key(words, () => this.press(name))) : []),
+      ...(touch
+        ? list.map(([words, name]) => key(words, () => this.press(name), '', () => this.program?.release?.(name)))
+        : []),
       ...(touch && program.types ? [key('⌨', () => this.typing.focus(), 'type')] : []),
       ...(this.programs.length > 1 ? [key('BACK', () => this.press('back'))] : []),
       key('LEAVE', () => this.leave(), 'leave')
@@ -220,6 +239,7 @@ export class Computer {
     this.closed = true
     cancelAnimationFrame(this.frame)
     removeEventListener('keydown', this.pressed, true)
+    removeEventListener('keyup', this.letGo)
     removeEventListener('resize', this.layOut)
     for (const program of this.programs) program.close?.()
     this.tube.close()

@@ -1,38 +1,17 @@
-// The games people had on their home computers. The list of names is whoever sat here; his goes in if he beats them.
+// The smaller games people had on their home computers. The larger ones: digger.js, crates.js
 import { BLACK, BRIGHT, DIM, TEXT, RED, YELLOW, GREEN, CYAN, PINK, BLUE, ROWS, WIDE } from './screen.js'
-import { SHORT } from '../ship/names.js'
-import { diceFor, luckOf } from '../lib/chance.js'
+import { keepScore, writeTable } from './scores.js'
+import { luckOf } from '../lib/chance.js'
 
 const luck = luckOf('screens')
-const TOP = { snake: [46, 1], blocks: [5200, 10], lander: [900, 10], bricks: [640, 10] } // the best, and in what steps
-
-function table(save, game, sid) {
-  const dice = diceFor('game table', sid, game.length)
-  const [best, step] = TOP[game]
-  const list = [1, .72, .5, .3].map(
-    share => [dice.pick(SHORT), Math.round(best * share * dice.between(.85, 1) / step) * step]
-  )
-  const mine = save.scores?.[game]?.[sid]
-  if (mine) list.push(['YOU', mine])
-  return list.sort((a, b) => b[1] - a[1]).slice(0, 5)
-}
-
-function keep(save, game, sid, score) {
-  const mine = (save.scores ||= {})[game] ||= {}
-  if (score > (mine[sid] || 0)) mine[sid] = score
-}
-
 // the list, over the game that has ended
-function over(screen, computer, game, score, words = 'GAME OVER') {
+export function over(screen, game, score, words = 'GAME OVER') {
   const left = Math.floor(screen.columns / 2) - 10
   for (let row = 8; row < 22; row++) screen.bar(row, TEXT, BLACK, left, left + 20)
   screen.box(left, 8, 20, 14, BRIGHT)
   screen.middle(10, words, BRIGHT)
   screen.middle(11, String(score), YELLOW)
-  table(computer.save, game, computer.sid).forEach(([name, value], i) => {
-    screen.print(left + 3, 13 + i, name, name === 'YOU' ? BRIGHT : TEXT)
-    screen.right(left + 17, 13 + i, value, name === 'YOU' ? BRIGHT : TEXT)
-  })
+  writeTable(screen, game, left + 3, 13, 14)
   screen.button(left + 3, 20, 'ENTER: AGAIN', 'enter', BRIGHT)
 }
 
@@ -40,7 +19,7 @@ const WAYS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], a: [-1, 
 const ARROWS = [['◄', 'left'], ['▲', 'up'], ['▼', 'down'], ['►', 'right']]
 
 export function snake(computer) {
-  const { sid, save, audio } = computer
+  const { audio } = computer
   const across = 38
   const down = 26
   let body
@@ -72,7 +51,7 @@ export function snake(computer) {
         body.slice(0, -1).some(part => part[0] === head[0] && part[1] === head[1]))
       {
         dead = true
-        keep(save, 'snake', sid, body.length - 4)
+        keepScore('SNAKE', body.length - 4)
         audio.tone(null, .08, .5, 220, 70, 'square', .1)
       } else {
         body.unshift(head)
@@ -96,7 +75,7 @@ export function snake(computer) {
       screen.print(1 + x, 2 + y, i ? '█' : time % 2 < .12 ? '●' : '○', i ? GREEN : BRIGHT, i ? BLACK : GREEN)
     )
     screen.print(1 + food[0], 2 + food[1], '♥', RED)
-    if (dead) over(screen, computer, 'snake', body.length - 4)
+    if (dead) over(screen, 'SNAKE', body.length - 4)
   }, key(name) {
     if (dead) return (name === 'enter' || name === 'space') && reset()
     const next = WAYS[name]
@@ -115,7 +94,7 @@ const TURNS = [4, 0, 3, 3, 3, 3, 3] // the square each turns in
 const PAINT = [CYAN, YELLOW, PINK, BLUE, TEXT, GREEN, RED]
 
 export function blocks(computer) { // things that must be stowed without gaps
-  const { sid, save, audio } = computer
+  const { audio } = computer
   const across = 10
   const down = 22
   let hold
@@ -137,7 +116,7 @@ export function blocks(computer) { // things that must be stowed without gaps
     next = draw()
     if (!fits(now.piece, now.x, now.y)) {
       dead = true
-      keep(save, 'blocks', sid, score)
+      keepScore('STOW', score)
       audio.tone(null, .08, .7, 180, 60, 'square', .1)
     }
   }
@@ -196,7 +175,7 @@ export function blocks(computer) { // things that must be stowed without gaps
     screen.print(28, 5, 'NEXT', DIM)
     for (const [dx, dy] of SHAPES[next]) screen.print(28 + dx, 7 + dy, '█', PAINT[next])
     ;['UP TURNS', 'DOWN', 'SPACE DROPS'].forEach((words, i) => screen.print(27, 22 + i, words, DIM))
-    if (dead) over(screen, computer, 'blocks', score)
+    if (dead) over(screen, 'STOW', score)
   }, key(name) {
     if (dead) return name === 'enter' && reset()
     if ((name === 'left' || name === 'a') && fits(now.piece, now.x - 1, now.y)) now.x--
@@ -228,7 +207,7 @@ export function blocks(computer) { // things that must be stowed without gaps
 }
 
 export function lander(computer) { // set a small ship down in a dock, gently
-  const { sid, save, audio } = computer
+  const { audio } = computer
   let ground
   let dock
   let craft
@@ -272,7 +251,7 @@ export function lander(computer) { // set a small ship down in a dock, gently
             audio.beep(1040)
           } else {
             end = 'broken'
-            keep(save, 'lander', sid, score)
+            keepScore('LANDER', score)
             audio.noise(null, .16, .6, 300, .7, 'lowpass', .3, .01, 80)
           }
         }
@@ -290,7 +269,7 @@ export function lander(computer) { // set a small ship down in a dock, gently
         screen.middle(12, 'DOCKED. NOBODY SPILLED A DROP.', BRIGHT)
         screen.button(13, 14, ' ENTER: NEXT ', 'enter', BLACK, BRIGHT)
       }
-      if (end === 'broken') over(screen, computer, 'lander', score, 'BENT IT')
+      if (end === 'broken') over(screen, 'LANDER', score, 'BENT IT')
       screen.flush()
       if (end) return
       const pen = screen.wipe(0, 48, WIDE, 416)
@@ -340,13 +319,15 @@ export function lander(computer) { // set a small ship down in a dock, gently
     }
     const side = burn[name]
     if (!side) return
-    burning[side] = Math.max(burning[side], .24) // each press is a short burst; held keys repeat
-    audio.noise(null, .05, .22, 240, .7, 'lowpass', .2, .01, 120)
+    if (burning[side] <= 0) audio.noise(null, .05, .3, 240, .7, 'lowpass', .2, .01, 120)
+    burning[side] = 9 // until he lets go
+  }, release(name) {
+    if (burn[name]) burning[burn[name]] = 0
   } }
 }
 
 export function bricks(computer) { // a wall, a ball, and a board to keep it off the floor
-  const { sid, save, audio } = computer
+  const { audio } = computer
   const ACROSS = 10
   let wall
   let ball
@@ -402,7 +383,7 @@ export function bricks(computer) { // a wall, a ball, and a board to keep it off
           if (--lives) serve()
           else {
             end = true
-            keep(save, 'bricks', sid, score)
+            keepScore('BRICKS', score)
           }
         }
       }
@@ -410,7 +391,7 @@ export function bricks(computer) { // a wall, a ball, and a board to keep it off
     screen.print(1, 0, 'BRICKS', YELLOW)
     screen.print(12, 0, '♥'.repeat(lives), RED)
     screen.right(39, 0, score, BRIGHT)
-    if (end) over(screen, computer, 'bricks', score)
+    if (end) over(screen, 'BRICKS', score)
     screen.flush()
     if (end) return
     const pen = screen.wipe(0, 32, WIDE, 432)
@@ -430,7 +411,10 @@ export function bricks(computer) { // a wall, a ball, and a board to keep it off
     pen.fillRect(WIDE - 6, 36, 6, 424)
   }, key(name) {
     if (end) return (name === 'enter' || name === 'space') && reset()
-    if (name === 'left' || name === 'a') aim = Math.max(50, Math.min(aim, board) - 70)
-    if (name === 'right' || name === 'd') aim = Math.min(WIDE - 50, Math.max(aim, board) + 70)
+    // as long as the key is held
+    if (name === 'left' || name === 'a') aim = 50
+    if (name === 'right' || name === 'd') aim = WIDE - 50
+  }, release() {
+    aim = board
   } }
 }

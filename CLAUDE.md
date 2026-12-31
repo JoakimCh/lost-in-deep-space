@@ -53,7 +53,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - His map names and colours a room only once he has been there. A copied plan adds outlines only.
 - Small insects and spiders are harmless. Cats are never hurt.
 - Only bullets leave bullet holes and blood, never the crowbar.
-- Death is final. Only the record of lives outlives him.
+- Death is final. Only the record of lives outlives him, and the best scores on the home computers.
 - Everything is generated: no image, model or sound files. The one exception is `posters/`, pictures the owner makes.
 - Huge halls of different sizes and purposes (docks for smaller ships, cargo, heavy machinery), and cinemas, shops and diners.
 - Water belongs in the lowest parts, which he climbs down into, and something believable keeps it there (watertight doors).
