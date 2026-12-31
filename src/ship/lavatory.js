@@ -7,11 +7,11 @@ import { BONE } from './palette.js'
 const { STEEL, CERAMIC } = MATERIAL
 
 // The bowl and its cistern, against the wall at x; up: the lid stands open
-export function wc(...args) {
-  return made('china', wc_, args)
+export function lavatory(...args) {
+  return made('china', drawLavatory, args)
 }
 
-function wc_(site, x, up) {
+function drawLavatory(site, x, up) {
   // the cistern
   const { geo } = site
   const coated = { rust: .2, grow: .2, variant: 4 }

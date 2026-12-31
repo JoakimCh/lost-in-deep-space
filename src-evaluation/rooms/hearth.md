@@ -1,6 +1,6 @@
 # rooms/hearth.js
 
-[Source](../../src/rooms/hearth.js) · 24 lines
+[Source](../../src/rooms/hearth.js) · 25 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

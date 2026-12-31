@@ -22,4 +22,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `ship/rooms.js`
 - **Imports:** `ship/geo.js`, `ship/props.js`, `ship/lair.js`, `ship/modern.js`, `ship/home.js`, `ship/left.js`, `ship/shared.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `round` (const, line 13)

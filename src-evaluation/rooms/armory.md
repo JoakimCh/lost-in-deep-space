@@ -1,6 +1,6 @@
 # rooms/armory.js
 
-[Source](../../src/rooms/armory.js) · 19 lines
+[Source](../../src/rooms/armory.js) · 20 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

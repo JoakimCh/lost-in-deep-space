@@ -20,5 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/world.js`, `ship/worker.js`, `tools/same.mjs`
+- **Used by:** `game/doorways.js`, `game/world.js`, `ship/worker.js`
 - **Imports:** `ship/geo.js`, `ship/names.js`, `ship/signs.js`, `ship/tram.js`, `ship/layout.js`, `ship/tunnels.js`, `ship/plan.js`, `lib/chance.js`, `rooms/index.js`

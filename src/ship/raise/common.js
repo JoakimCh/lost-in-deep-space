@@ -6,7 +6,6 @@ import { PIECES } from '../pieces.js'
 export const LAMPCOL = { warm: [1, .72, .4], cold: [.75, .9, 1], green: [.5, 1, .6], red: [1, .2, .1],
   sodium: [1, .55, .18] }
 
-// where a packet of seeds may lie
 // these need a whole wall behind them
 export const HUNG = new Set(['wallbars', 'kit', 'wishes', 'dressings', 'coils', 'mugs', 'letters', 'warden', 'planner',
   'pegs', 'vests', 'frames', 'hobby', 'mirror', 'bones', ...Object.keys(PIECES).filter(normal => PIECES[normal].hung)])

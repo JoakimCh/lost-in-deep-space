@@ -28,7 +28,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/arms.js`, `game/dev.js`, `game/game.js`, `game/gore.js`, `game/loader.js`, `game/pack.js`, `game/reload.js`, `game/replicator.js`, `game/ui.js`, `ship/props.js`, `ship/tools.js`
+- **Used by:** `game/arms.js`, `game/dev.js`, `game/gore.js`, `game/itemshapes.js`, `game/loader.js`, `game/pack.js`, `game/reload.js`, `game/replicator.js`, `game/ui.js`, `ship/furniture.js`, `ship/tools.js`
 - **Imports:** `ship/geo.js`
-- **Exported, imported by nobody:** `shadow` (local 1), `hand` (local 22)
-- **Bound but never used:** `y` (const, line 335), `tint` (param, line 844)

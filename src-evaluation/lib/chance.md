@@ -1,6 +1,6 @@
 # lib/chance.js
 
-[Source](../../src/lib/chance.js) · 129 lines
+[Source](../../src/lib/chance.js) · 132 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -29,5 +29,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/arms.js`, `game/audio.js`, `game/birds.js`, `game/body.js`, `game/boot.js`, `game/booth.js`, `game/brass.js`, `game/brood.js`, `game/cats.js`, `game/chalk.js`, `game/cinema.js`, `game/crane.js`, `game/crawl.js`, `game/death.js` and 144 more
+- **Used by:** `game/arms.js`, `game/arriving.js`, `game/audio.js`, `game/birds.js`, `game/body.js`, `game/boot.js`, `game/booth.js`, `game/brass.js`, `game/brood.js`, `game/cats.js`, `game/chalk.js`, `game/cinema.js`, `game/crane.js`, `game/crawl.js` and 172 more
 - **Imports:** nothing

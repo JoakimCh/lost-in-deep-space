@@ -1,6 +1,6 @@
 # rooms/valves.js
 
-[Source](../../src/rooms/valves.js) · 25 lines
+[Source](../../src/rooms/valves.js) · 27 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -19,4 +19,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `ship/berth.js`, `ship/cupboard.js`, `ship/dome.js`, `ship/home.js`, `ship/left.js`, `ship/wait.js`
 - **Imports:** `ship/geo.js`, `ship/theatre.js`
-- **Bound but never used:** `dice` (param, line 38)

@@ -19,6 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
+- **Used by:** `ship/raise/furnish.js`
 - **Imports:** `ship/core.js`, `ship/geo.js`, `ship/sections.js`, `plan/draw.js`, `plan/aboard.js`, `ship/plan.js`, `ship/signs.js`
-- **Bound but never used:** `has` (const, line 36)

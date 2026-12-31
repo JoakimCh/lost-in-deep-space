@@ -19,6 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/household.js`, `ship/turner.js`, `ship/shared.js`, `lib/chance.js`
-- **Bound but never used:** `dice` (param, line 123)
+- **Used by:** `ship/raise/begin.js`, `ship/raise/furnish.js`, `ship/raise/walls.js`
+- **Imports:** `ship/geo.js`, `ship/household.js`, `ship/turner.js`, `ship/shared.js`, `lib/chance.js`, `lib/numbers.js`

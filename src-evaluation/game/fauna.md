@@ -1,6 +1,6 @@
 # game/fauna.js
 
-[Source](../../src/game/fauna.js) · 459 lines
+[Source](../../src/game/fauna.js) · 460 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -26,5 +26,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/air.js`, `game/birds.js`, `game/brass.js`, `game/brood.js`, `game/cats.js`, `game/doorlights.js`, `game/drink.js`, `game/drips.js`, `game/game.js`, `game/insects.js`, `game/parts.js`, `game/rain.js`, `game/robots.js`, `game/stream.js` and 5 more
-- **Imports:** `render/poses.js`, `lib/things.js`, `lib/geometry.js`, `ship/geo.js`, `render/shape.js`, `game/crawl.js`, `lib/chance.js`
-- **Bound but never used:** `scale` (const, line 22)
+- **Imports:** `render/poses.js`, `lib/things.js`, `lib/geometry.js`, `ship/geo.js`, `render/shape.js`, `game/crawl.js`, `lib/chance.js`, `lib/numbers.js`

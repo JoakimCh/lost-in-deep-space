@@ -1,6 +1,6 @@
 # ship/junction.js
 
-[Source](../../src/ship/junction.js) · 87 lines
+[Source](../../src/ship/junction.js) · 88 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,5 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/signs.js`, `lib/chance.js`
+- **Used by:** `ship/raise/furnish.js`, `ship/raise/kit.js`, `ship/raise/shell.js`, `ship/raise/voxels.js`, `ship/raise/walls.js`, `ship/raise/wells.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/fittings.js`, `ship/signs.js`, `lib/chance.js`

@@ -1,6 +1,6 @@
 # ship/middle.js
 
-[Source](../../src/ship/middle.js) · 780 lines
+[Source](../../src/ship/middle.js) · 782 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -26,6 +26,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/craft.js`, `ship/family.js`, `ship/lock.js`, `ship/mess.js`, `ship/modern.js`, `ship/office.js`, `ship/rooms.js`, `ship/shower.js`
-- **Imports:** `ship/botbay.js`, `ship/lookout.js`, `ship/home.js`, `ship/evening.js`, `ship/bedding.js`, `ship/pile.js`, `ship/lab.js`, `ship/reading.js`, `ship/sickroom.js`, `ship/gear.js`, `ship/geo.js`, `ship/cushion.js`, `ship/stores.js`, `ship/industry.js` and 6 more
-- **Bound but never used:** `halfWide` (param, line 537), `dice` (const, line 589), `halfDeep` (param, line 620), `roomHeight` (const, line 769)
+- **Used by:** `ship/craft.js`, `ship/family.js`, `ship/lock.js`, `ship/mess.js`, `ship/modern.js`, `ship/office.js`, `ship/raise/begin.js`, `ship/raise/furnish.js`, `ship/shower.js`
+- **Imports:** `ship/botbay.js`, `ship/lookout.js`, `ship/home.js`, `ship/evening.js`, `ship/bedding.js`, `ship/pile.js`, `ship/lab.js`, `ship/reading.js`, `ship/sickroom.js`, `ship/gear.js`, `ship/geo.js`, `ship/cushion.js`, `ship/stores.js`, `ship/industry.js` and 8 more

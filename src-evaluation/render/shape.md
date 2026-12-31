@@ -14,5 +14,5 @@
 
 ## Facts from the code
 
-- **Used by:** `game/arms.js`, `game/balls.js`, `game/body.js`, `game/brass.js`, `game/brood.js`, `game/chalk.js`, `game/crane.js`, `game/death.js`, `game/drift.js`, `game/drips.js`, `game/fauna.js`, `game/fishing.js`, `game/game.js`, `game/grow.js` and 18 more
+- **Used by:** `game/arms.js`, `game/balls.js`, `game/body.js`, `game/brass.js`, `game/brood.js`, `game/chalk.js`, `game/crane.js`, `game/death.js`, `game/doorways.js`, `game/drift.js`, `game/drips.js`, `game/fauna.js`, `game/fishing.js`, `game/grow.js` and 19 more
 - **Imports:** `lib/geometry.js`, `lib/maths.js`, `ship/geo.js`

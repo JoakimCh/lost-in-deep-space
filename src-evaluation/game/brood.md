@@ -1,6 +1,6 @@
 # game/brood.js
 
-[Source](../../src/game/brood.js) · 550 lines
+[Source](../../src/game/brood.js) · 544 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -27,4 +27,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `ship/geo.js`, `ship/layout.js`, `ship/props.js`, `ship/plan.js`, `render/shape.js`, `game/fauna.js`, `lib/chance.js`
+- **Imports:** `ship/geo.js`, `ship/layout.js`, `ship/eggs.js`, `ship/plan.js`, `render/shape.js`, `game/fauna.js`, `lib/chance.js`, `lib/numbers.js`, `lib/search.js`

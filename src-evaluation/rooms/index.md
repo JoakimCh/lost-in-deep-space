@@ -1,6 +1,6 @@
 # rooms/index.js
 
-[Source](../../src/rooms/index.js) · 193 lines
+[Source](../../src/rooms/index.js) · 195 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -29,6 +29,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/lore.js`, `game/steam.js`, `game/term.js`, `game/tour.js`, `game/warmth.js`, `plan/aboard.js`, `plan/manifest.js`, `plan/rules.js`, `plan/sketch.js`, `ship/bots.js`, `ship/doors.js`, `ship/innards.js`, `ship/later.js`, `ship/made.js` and 10 more
+- **Used by:** `game/acoustics.js`, `game/cats.js`, `game/insects.js`, `game/lore.js`, `game/perch.js`, `game/sensors.js`, `game/steam.js`, `game/term.js`, `game/tour.js`, `game/walkers.js`, `game/warmth.js`, `plan/aboard.js`, `plan/infest.js`, `plan/manifest.js` and 28 more
 - **Imports:** `rooms/aquarium.js`, `rooms/arbor.js`, `rooms/armory.js`, `rooms/atrium.js`, `rooms/brig.js`, `rooms/cargobay.js`, `rooms/chapel.js`, `rooms/cinema.js`, `rooms/clockroom.js`, `rooms/closet.js`, `rooms/control.js`, `rooms/corridor.js`, `rooms/cryo.js`, `rooms/datahall.js` and 53 more
-- **Bound but never used:** `plan` (param, line 177)

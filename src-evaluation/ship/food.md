@@ -1,6 +1,6 @@
 # ship/food.js
 
-[Source](../../src/ship/food.js) · 335 lines
+[Source](../../src/ship/food.js) · 336 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/plan.js`, `ship/cook.js`, `ship/gear.js`
-- **Bound but never used:** `turn` (const, line 242)
+- **Used by:** `ship/raise/shell.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/fittings.js`, `ship/plan.js`, `ship/cook.js`, `ship/gear.js`

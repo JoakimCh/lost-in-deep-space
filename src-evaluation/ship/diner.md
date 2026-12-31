@@ -21,4 +21,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `ship/town.js`
 - **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `from` (const, line 25)

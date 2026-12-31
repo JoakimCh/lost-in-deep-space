@@ -1,10 +1,10 @@
 # game/game.js
 
-[Source](../../src/game/game.js) · 3131 lines
+[Source](../../src/game/game.js) · 717 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
-| 8 | 5 | 8 | 4 | 6 |
+| 9 | 8 | 8 | 8 | 8 |
 
 **What it does.** The centre of play: makes every system, holds the save, the needs, what he looks at and can use, lifts, trams, sleep, the terminals, the menu, and the order of everything in a picture.
 
@@ -35,9 +35,9 @@ The text above describes the file as it was before.
 
 - **Bugs:** fixed, both.
 - **Names:** `props` → `angle` or `animal`, `eye` → `GIVES`, `value` → `hours`, `textContent` → `deck`, `mesh` → `sentence`, `it` → `item`.
+- **Cut by subject.** 3,100 lines became some 770. What belongs to one subject stands beside it in a file of its own: `itemshapes`, `dens`, `below`, `finding`, `taking`, `pastimes`, `planting`, `using`, `riding`, `terminals`, `living`, `arriving`, `looking`, `save`. `update` calls its parts by name. Foods come from `items`.
 
 ## Facts from the code
 
-- **Used by:** `game/death.js`, `game/sketch.js`, `main.js`
-- **Imports:** `game/impact.js`, `game/shards.js`, `game/sheets.js`, `lib/things.js`, `ship/core.js`, `ship/layout.js`, `game/climb.js`, `ship/plan.js`, `ship/geo.js`, `game/world.js`, `render/shape.js`, `game/player.js`, `game/fauna.js`, `game/cats.js` and 77 more
-- **Bound but never used:** `layout` (import, line 7), `coat` (param, line 249), `book` (param, line 1222), `tape` (param, line 1534), `sx` (const, line 2095), `sz` (const, line 2095), `dice` (const, line 2466), `day` (const, line 2478), `sec` (const, line 2866)
+- **Used by:** `main.js`
+- **Imports:** `lib/chance.js`, `ship/core.js`, `game/death.js`, `game/save.js`, `lib/clock.js`, `game/world.js`, `game/grid.js`, `game/sheets.js`, `game/tram.js`, `game/player.js`, `game/map.js`, `game/robots.js`, `game/air.js`, `game/fauna.js` and 76 more

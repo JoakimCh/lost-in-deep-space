@@ -29,5 +29,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `blueprint/viewer.js`, `game/map.js`, `ship/shipmap.js`
-- **Imports:** `plan/trails.js`, `plan/aboard.js`, `plan/planner.js`, `plan/crawl.js`
-- **Bound but never used:** `cell` (param, line 124)
+- **Imports:** `plan/trails.js`, `plan/aboard.js`, `plan/cells.js`, `plan/crawl.js`

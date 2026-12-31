@@ -19,6 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/later.js`, `ship/rooms.js`, `tools/crawl.mjs`
+- **Used by:** `ship/later.js`, `ship/raise/furnish.js`, `ship/raise/openings.js`, `ship/raise/shell.js`, `ship/raise/walls.js`
 - **Imports:** `ship/geo.js`, `ship/core.js`, `ship/sections.js`, `ship/layout.js`, `ship/bots.js`, `lib/chance.js`
-- **Bound but never used:** `wallThick` (param, line 86)

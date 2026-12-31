@@ -1,6 +1,6 @@
 # ship/cabin.js
 
-[Source](../../src/ship/cabin.js) · 842 lines
+[Source](../../src/ship/cabin.js) · 844 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `ship/home.js`, `ship/bedding.js`, `ship/geo.js`, `ship/props.js`, `lib/chance.js`
-- **Bound but never used:** `across` (const, line 48), `painter` (fn, line 63), `moths` (fn, line 105), `strings` (fn, line 164), `boats` (fn, line 230), `radio` (fn, line 292), `wool` (fn, line 345), `nursery` (fn, line 396), `windowsill` (fn, line 464), `stars` (fn, line 498)
+- **Used by:** `ship/raise/furnish.js`
+- **Imports:** `ship/home.js`, `ship/bedding.js`, `ship/geo.js`, `ship/props.js`, `ship/loose.js`, `ship/fittings.js`, `lib/chance.js`

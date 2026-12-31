@@ -35,4 +35,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `main.js`
 - **Imports:** `ship/props.js`, `ship/before.js`, `ship/rooms.js`, `ship/layout.js`, `ship/plan.js`, `lib/chance.js`
-- **Bound but never used:** `gfx` (param, line 28), `homeZ` (const, line 46)

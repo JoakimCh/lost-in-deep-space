@@ -1,6 +1,6 @@
 # ship/moss.js
 
-[Source](../../src/ship/moss.js) · 115 lines
+[Source](../../src/ship/moss.js) · 111 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,7 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `ship/core.js`, `lib/chance.js`, `rooms/index.js`
-- **Exported, imported by nobody:** `KINDS` (NOWHERE), `kindOf` (local 1)
-- **Bound but never used:** `x` (param, line 62), `x` (param, line 64), `x` (param, line 65), `y` (param, line 70), `roomWidth` (param, line 100), `roomDepth` (param, line 100)
+- **Used by:** `ship/raise/floor.js`
+- **Imports:** `ship/core.js`, `lib/chance.js`, `rooms/index.js`, `lib/numbers.js`

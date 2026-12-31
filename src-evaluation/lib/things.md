@@ -30,7 +30,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/arms.js`, `game/balls.js`, `game/body.js`, `game/chalk.js`, `game/cinema.js`, `game/crane.js`, `game/death.js`, `game/drift.js`, `game/fauna.js`, `game/fishing.js`, `game/game.js`, `game/grow.js`, `game/impact.js`, `game/laundry.js` and 17 more
+- **Used by:** `game/arms.js`, `game/balls.js`, `game/body.js`, `game/chalk.js`, `game/cinema.js`, `game/crane.js`, `game/death.js`, `game/dens.js`, `game/doorways.js`, `game/drift.js`, `game/fauna.js`, `game/fishing.js`, `game/grow.js`, `game/impact.js` and 19 more
 - **Imports:** `lib/maths.js`
-- **Exported, imported by nobody:** `Thing` (local 3)
-- **Bound but never used:** `Ball` (import, line 3)

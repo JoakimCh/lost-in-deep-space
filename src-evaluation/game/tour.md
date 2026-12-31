@@ -1,6 +1,6 @@
 # game/tour.js
 
-[Source](../../src/game/tour.js) · 425 lines
+[Source](../../src/game/tour.js) · 322 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `main.js`
-- **Imports:** `ship/core.js`, `ship/layout.js`, `ship/plan.js`, `lib/chance.js`, `rooms/index.js`
+- **Imports:** `ship/core.js`, `ship/layout.js`, `ship/plan.js`, `lib/chance.js`, `rooms/index.js`, `lib/search.js`, `lib/floor.js`

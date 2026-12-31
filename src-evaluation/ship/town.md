@@ -20,7 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `ship/theatre.js`, `ship/diner.js`, `ship/lookout.js`, `ship/geo.js`, `ship/props.js`, `ship/signs.js`, `ship/shops.js`, `ship/cushion.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `booth` (local 5)
-- **Bound but never used:** `roomHeight` (const, line 101), `wallThick` (const, line 101), `u` (param, line 142), `roomHeight` (const, line 196), `wallThick` (const, line 306)
+- **Used by:** `ship/raise/shell.js`
+- **Imports:** `ship/theatre.js`, `ship/diner.js`, `ship/lookout.js`, `ship/geo.js`, `ship/cloth.js`, `ship/signs.js`, `ship/shops.js`, `ship/cushion.js`, `lib/chance.js`

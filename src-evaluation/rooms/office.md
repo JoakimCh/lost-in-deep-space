@@ -1,6 +1,6 @@
 # rooms/office.js
 
-[Source](../../src/rooms/office.js) · 46 lines
+[Source](../../src/rooms/office.js) · 47 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/cells.js`, `ship/middle.js`, `ship/props.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `lib/chance.js`
-- **Bound but never used:** `top` (const, line 23), `u` (param, line 120), `dice` (const, line 190), `scale` (param, line 274)
+- **Used by:** `ship/cells.js`, `ship/machinery.js`, `ship/middle.js`
+- **Imports:** `ship/made.js`, `ship/geo.js`, `lib/chance.js`, `lib/numbers.js`

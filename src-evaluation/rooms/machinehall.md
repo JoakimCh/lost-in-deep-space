@@ -1,6 +1,6 @@
 # rooms/machinehall.js
 
-[Source](../../src/rooms/machinehall.js) · 25 lines
+[Source](../../src/rooms/machinehall.js) · 27 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

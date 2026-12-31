@@ -1,6 +1,6 @@
 # rooms/tram.js
 
-[Source](../../src/rooms/tram.js) · 9 lines
+[Source](../../src/rooms/tram.js) · 11 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

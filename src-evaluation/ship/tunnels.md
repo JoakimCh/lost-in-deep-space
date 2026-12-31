@@ -21,6 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/weaver.js`, `game/world.js`, `ship/doors.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/core.js`, `ship/signs.js`, `ship/plan.js`, `ship/vents.js`, `ship/lair.js`, `lib/chance.js`
-- **Bound but never used:** `dice` (param, line 73), `col` (const, line 451)
+- **Used by:** `game/doorways.js`, `game/weaver.js`, `ship/doors.js`, `ship/raise/shell.js`
+- **Imports:** `ship/geo.js`, `ship/core.js`, `ship/signs.js`, `ship/plan.js`, `ship/vents.js`, `ship/lair.js`, `lib/chance.js`, `lib/numbers.js`

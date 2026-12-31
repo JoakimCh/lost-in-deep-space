@@ -22,5 +22,5 @@
 
 ## Facts from the code
 
-- **Used by:** `render/farmemory.js`, `render/finish.js`, `render/glass.js`, `render/lightfield.js`, `render/numbers.js`, `render/renderer.js`, `render/scar.js`, `render/shade.js`, `tools/phone/phone.mjs`, `tools/wgsl.mjs`
+- **Used by:** `render/farmemory.js`, `render/finish.js`, `render/glass.js`, `render/lightfield.js`, `render/numbers.js`, `render/renderer.js`, `render/scar.js`, `render/shade.js`
 - **Imports:** nothing

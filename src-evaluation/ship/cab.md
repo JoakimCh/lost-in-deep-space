@@ -21,6 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/world.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/cushion.js`, `lib/chance.js`
-- **Bound but never used:** `len` (param, line 80), `len` (param, line 147)
+- **Used by:** `game/sight.js`, `ship/raise/wells.js`
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/cushion.js`, `ship/core.js`, `lib/chance.js`

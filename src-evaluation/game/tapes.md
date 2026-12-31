@@ -19,5 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`, `game/ui.js`
+- **Used by:** `game/taking.js`, `game/ui.js`
 - **Imports:** `lib/chance.js`, `lib/clock.js`

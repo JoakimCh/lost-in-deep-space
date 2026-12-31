@@ -1,6 +1,6 @@
 # game/walkers.js
 
-[Source](../../src/game/walkers.js) · 794 lines
+[Source](../../src/game/walkers.js) · 772 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -24,5 +24,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `ship/geo.js`, `ship/core.js`, `ship/plan.js`, `ship/layout.js`, `ship/walker.js`, `game/fauna.js`, `game/insects.js`, `lib/chance.js`, `lib/geometry.js`
-- **Bound but never used:** `sx` (param, line 45), `sy` (param, line 45), `sz` (param, line 45), `sectionKey` (const, line 145), `walker` (param, line 628), `save` (const, line 702)
+- **Imports:** `ship/geo.js`, `ship/core.js`, `ship/plan.js`, `ship/layout.js`, `ship/walker.js`, `game/fauna.js`, `game/insects.js`, `lib/chance.js`, `lib/geometry.js`, `lib/numbers.js`, `game/floors.js`, `lib/search.js`, `rooms/index.js`

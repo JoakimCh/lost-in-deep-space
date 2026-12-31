@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/odd.js`
-- **Imports:** `ship/geo.js`, `ship/cushion.js`, `ship/clocks.js`, `ship/reading.js`, `lib/chance.js`
-- **Bound but never used:** `u` (param, line 58)
+- **Imports:** `ship/geo.js`, `ship/cushion.js`, `ship/clocks.js`, `ship/reading.js`, `lib/chance.js`, `lib/numbers.js`

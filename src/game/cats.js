@@ -431,7 +431,7 @@ export class Cats {
     const z = cat.pos[2] + (length ? (to[2] - cat.pos[2]) / length * stride : 0)
     for (const door of this.world.doors.values()) {
       if (door.leaf && (door.opening < .6 || door.big && !door.dead)) {
-        const before = this.world.box(door)
+        const before = this.world.leafBox(door)
         if (x > before[0] - .22 && x < before[3] + .22 && z > before[2] - .22 && z < before[5] + .22 &&
           cat.pos[1] + .2 > before[1] &&
           cat.pos[1] < before[4])

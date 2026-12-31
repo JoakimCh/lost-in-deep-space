@@ -14,6 +14,5 @@
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`
+- **Used by:** `game/dens.js`
 - **Imports:** `lib/chance.js`
-- **Bound but never used:** `dream` (param, line 44)

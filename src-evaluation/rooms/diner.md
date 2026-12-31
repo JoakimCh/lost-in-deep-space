@@ -1,6 +1,6 @@
 # rooms/diner.js
 
-[Source](../../src/rooms/diner.js) · 23 lines
+[Source](../../src/rooms/diner.js) · 26 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -27,5 +27,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `plan/planner.js`
+- **Used by:** `plan/lines.js`
 - **Imports:** `plan/aboard.js`

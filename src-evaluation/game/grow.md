@@ -22,5 +22,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`, `game/ui.js`
+- **Used by:** `game/game.js`, `game/planting.js`, `game/taking.js`, `game/ui.js`
 - **Imports:** `lib/things.js`, `ship/geo.js`, `render/shape.js`, `lib/chance.js`

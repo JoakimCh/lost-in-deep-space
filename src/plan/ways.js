@@ -102,8 +102,8 @@ export function doorsOf(ship) {
     // a second door as far from the first as possible
     for (let index = big ? 2 : 1; index > 0 && ways.length; index--) {
       const far = last
-        ? ways.map(([cell], i) => [Math.hypot(rooms[cell].x - last.x, rooms[cell].z - last.z), i]).sort((a, b) =>
-          b[0] - a[0]
+        ? ways.map(([cell], i) => [Math.hypot(rooms[cell].x - last.x, rooms[cell].z - last.z), i]).sort((one, other) =>
+          other[0] - one[0]
         )[0][1]
         : Math.floor(dice() * ways.length)
       const [neighbour, thisWays] = ways.splice(far, 1)[0]

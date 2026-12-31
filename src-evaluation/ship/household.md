@@ -19,5 +19,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/clockmaker.js`, `ship/family.js`, `ship/reading.js`, `ship/rooms.js`, `ship/supper.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/signs.js`, `ship/box.js`, `ship/carton.js`, `ship/bedding.js`, `ship/street.js`, `lib/chance.js`
-- **Bound but never used:** `dice` (param, line 47)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/signs.js`, `ship/box.js`, `ship/carton.js`, `ship/bedding.js`, `ship/street.js`, `lib/chance.js`, `lib/numbers.js`

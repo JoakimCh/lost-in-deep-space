@@ -21,6 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/body.js`, `game/brood.js`, `game/death.js`, `game/dev.js`, `game/game.js`, `game/lore.js`, `game/map.js`, `game/panes.js`, `game/post.js`, `game/screens.js`, `game/steam.js`, `game/term.js`, `game/tour.js`, `game/tram.js` and 12 more
+- **Used by:** `game/arriving.js`, `game/below.js`, `game/body.js`, `game/brood.js`, `game/death.js`, `game/dev.js`, `game/game.js`, `game/levels.js`, `game/looking.js`, `game/lore.js`, `game/map.js`, `game/panes.js`, `game/pastimes.js`, `game/post.js` and 24 more
 - **Imports:** `ship/core.js`, `ship/sections.js`, `lib/chance.js`, `rooms/index.js`
-- **Bound but never used:** `sz` (param, line 57)

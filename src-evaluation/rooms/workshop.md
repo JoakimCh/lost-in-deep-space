@@ -1,6 +1,6 @@
 # rooms/workshop.js
 
-[Source](../../src/rooms/workshop.js) · 55 lines
+[Source](../../src/rooms/workshop.js) · 57 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

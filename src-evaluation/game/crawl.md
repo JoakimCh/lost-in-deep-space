@@ -1,6 +1,6 @@
 # game/crawl.js
 
-[Source](../../src/game/crawl.js) · 471 lines
+[Source](../../src/game/crawl.js) · 462 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -26,6 +26,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/acoustics.js`, `game/arms.js`, `game/body.js`, `game/death.js`, `game/drips.js`, `game/fauna.js`, `game/impact.js`, `game/insects.js`, `game/parts.js`, `game/perch.js`, `game/shards.js`, `game/stream.js`, `game/welders.js`
-- **Imports:** `ship/geo.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `step` (local 13)
-- **Bound but never used:** `origin` (const, line 280), `size` (const, line 350)
+- **Imports:** `ship/geo.js`, `lib/chance.js`, `lib/numbers.js`, `lib/vectors.js`

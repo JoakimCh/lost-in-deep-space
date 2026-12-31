@@ -30,7 +30,7 @@ What the player can do, what happens to him, and the menu. All in `src/game/` un
 | New | Needs |
 |---|---|
 | something to look at | a `what` that nobody else uses, and a text in `LOOKS` (`lore.js`). If something can be done with it, a line in `SEARCH` (once) or `ACT` (as often as he likes) in `deeds.js` |
-| something to carry | a line in `ITEMS` (`ui.js`), a weight in `KG` (`pack.js`), a shape in `geo` and an effect in `consume` (`game.js`), a place in the loot table (`src/ship/rooms.js`) |
+| something to carry | a line in `ITEMS` (`items.js`: name, weight, what it gives), a shape in `itemshapes.js`, an effect in `consume` (`taking.js`) if it does more than feed him, a place in the loot table (`src/ship/raise/loot.js`) |
 | a gun | a line in `GUNS`, `LOOK`, `ARM` and a shape (`src/ship/guns.js`), a sound in `bang.js`, a reload in `reload.js` |
 | a way to be hurt | `game.hurt(damage, from, who)`, and a text for `who` in `END` (`death.js`). Otherwise it counts as wounds |
 | a need | an aim in `GOALS` (`goals.js`) |
@@ -41,7 +41,7 @@ What the player can do, what happens to him, and the menu. All in `src/game/` un
 
 ## The save
 
-- Everything the player changed is in `game.save`. Raise `SAVE` in `game.js` when an old save no longer fits.
+- Everything the player changed is in `game.save`. Raise `SAVE` in `save.js` when an old save no longer fits.
 - Things in rooms are remembered by room and position.
 - **The record of all lives is stored separately.** Write to it only with `keepLives({ ...lives(), ... })`, or the bobbleheads he collected are lost.
 - The ship shows no trace of earlier lives.

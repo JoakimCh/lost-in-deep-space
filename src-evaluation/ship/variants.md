@@ -12,5 +12,5 @@
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
+- **Used by:** `ship/raise/begin.js`, `ship/rooms.js`
 - **Imports:** `rooms/index.js`, `ship/crops.js`, `ship/shops.js`, `ship/geo.js`

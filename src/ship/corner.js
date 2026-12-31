@@ -1,7 +1,7 @@
 // What stands in the corners of a small room whose walls are all doors: no wall there is long enough for ordinary
 // furniture, and a washroom still needs its toilet.
 import { MATERIAL, curve, BLANK } from './geo.js'
-import { wc } from './wc.js'
+import { lavatory } from './lavatory.js'
 import { pipe, rose } from './fittings.js'
 import { basin } from './home.js'
 import { carton } from './carton.js'
@@ -13,7 +13,7 @@ const CHROME = [1.45, 1.45, 1.42]
 
 const toilet = site => {
   const { geo, dice } = site
-  wc(site, 0, dice.chance(.5))
+  lavatory(site, 0, dice.chance(.5))
   const was = geo.solid
   geo.solid = false
   for (let i = dice.whole(0, 2); i--;) {

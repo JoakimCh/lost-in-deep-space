@@ -26,6 +26,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`, `ship/vents.js`
-- **Imports:** `ship/geo.js`, `ship/core.js`, `ship/props.js`, `ship/sections.js`, `lib/chance.js`
-- **Bound but never used:** `room` (const, line 168), `sgn` (const, line 571), `i` (param, line 597)
+- **Used by:** `ship/raise/begin.js`, `ship/raise/furnish.js`, `ship/raise/kit.js`, `ship/raise/shell.js`, `ship/raise/walls.js`, `ship/raise/wells.js`, `ship/vents.js`
+- **Imports:** `ship/geo.js`, `ship/core.js`, `ship/fittings.js`, `ship/sections.js`, `lib/chance.js`, `rooms/index.js`

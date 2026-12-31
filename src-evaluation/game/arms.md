@@ -34,6 +34,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`, `game/goals.js`
+- **Used by:** `game/game.js`, `game/goals.js`, `game/itemshapes.js`, `game/taking.js`
 - **Imports:** `lib/maths.js`, `lib/things.js`, `ship/geo.js`, `ship/guns.js`, `render/shape.js`, `game/brass.js`, `game/crawl.js`, `game/reload.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `gun` (param, line 429), `pos` (const, line 602)

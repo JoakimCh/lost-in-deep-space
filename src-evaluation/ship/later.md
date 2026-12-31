@@ -1,6 +1,6 @@
 # ship/later.js
 
-[Source](../../src/ship/later.js) · 187 lines
+[Source](../../src/ship/later.js) · 185 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -28,5 +28,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/sections.js`
-- **Imports:** `plan/basin.js`, `plan/infest.js`, `ship/core.js`, `ship/crawlway.js`, `ship/odd.js`, `lib/chance.js`, `rooms/index.js`
-- **Bound but never used:** `z` (param, line 24), `section` (param, line 29)
+- **Imports:** `plan/basin.js`, `plan/infest.js`, `ship/core.js`, `ship/crawlway.js`, `ship/webs.js`, `ship/odd.js`, `lib/chance.js`, `rooms/index.js`

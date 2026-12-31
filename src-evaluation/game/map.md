@@ -30,5 +30,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/game.js`
 - **Imports:** `ship/core.js`, `ship/plan.js`, `ship/layout.js`, `game/ui.js`, `ship/sections.js`, `plan/draw.js`, `plan/aboard.js`
-- **Exported, imported by nobody:** `MARKS` (local 4)
-- **Bound but never used:** `layout` (import, line 4)

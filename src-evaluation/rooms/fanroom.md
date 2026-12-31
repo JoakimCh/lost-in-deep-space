@@ -1,6 +1,6 @@
 # rooms/fanroom.js
 
-[Source](../../src/rooms/fanroom.js) · 14 lines
+[Source](../../src/rooms/fanroom.js) · 16 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

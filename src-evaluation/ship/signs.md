@@ -1,6 +1,6 @@
 # ship/signs.js
 
-[Source](../../src/ship/signs.js) · 227 lines
+[Source](../../src/ship/signs.js) · 226 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,5 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/crane.js`, `render/atlas.js`, `ship/aqua.js`, `ship/bath.js`, `ship/boat.js`, `ship/botbay.js`, `ship/bots.js`, `ship/box.js`, `ship/cab.js`, `ship/carton.js`, `ship/cells.js`, `ship/clocks.js`, `ship/coldwall.js`, `ship/cupboard.js` and 58 more
-- **Imports:** `ship/core.js`, `ship/sections.js`, `ship/geo.js`, `ship/layout.js`, `ship/plan.js`
+- **Used by:** `game/crane.js`, `render/atlas.js`, `ship/aqua.js`, `ship/bath.js`, `ship/boat.js`, `ship/botbay.js`, `ship/bots.js`, `ship/box.js`, `ship/cab.js`, `ship/carton.js`, `ship/cells.js`, `ship/clocks.js`, `ship/coldwall.js`, `ship/cupboard.js` and 63 more
+- **Imports:** `ship/core.js`, `ship/sections.js`, `ship/geo.js`, `ship/layout.js`, `ship/plan.js`, `rooms/index.js`

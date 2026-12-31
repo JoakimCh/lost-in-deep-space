@@ -1,6 +1,6 @@
 # game/sensors.js
 
-[Source](../../src/game/sensors.js) · 140 lines
+[Source](../../src/game/sensors.js) · 141 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/dev.js`, `game/game.js`
-- **Imports:** `ship/core.js`, `ship/layout.js`, `lib/chance.js`
+- **Imports:** `ship/core.js`, `ship/layout.js`, `lib/chance.js`, `rooms/index.js`

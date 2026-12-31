@@ -21,4 +21,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/game.js`
 - **Imports:** `render/poses.js`, `ship/geo.js`, `game/insects.js`, `game/fauna.js`
-- **Bound but never used:** `yaw` (const, line 148)

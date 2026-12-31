@@ -33,7 +33,6 @@ import { stand, place } from './stand.js'
 
 const { PANEL, STEEL, FABRIC, LAMP } = MATERIAL
 
-// nothing of the floor beside it comes in
 const NOTHING_LENT = neverIn('lent')
 
 // these reach far into the room: in a narrow one never two face to face

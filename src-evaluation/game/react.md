@@ -23,5 +23,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`, `game/steam.js`
-- **Imports:** `ship/geo.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `i` (param, line 415), `loaded` (param, line 591)
+- **Imports:** `ship/geo.js`, `lib/chance.js`, `lib/clock.js`, `lib/vectors.js`

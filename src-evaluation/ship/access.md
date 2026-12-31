@@ -1,6 +1,6 @@
 # ship/access.js
 
-[Source](../../src/ship/access.js) · 140 lines
+[Source](../../src/ship/access.js) · 141 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/core.js`, `ship/layout.js`
-- **Exported, imported by nobody:** `lost` (local 2)
+- **Imports:** `ship/core.js`, `ship/layout.js`, `rooms/index.js`

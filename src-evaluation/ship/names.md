@@ -1,6 +1,6 @@
 # ship/names.js
 
-[Source](../../src/ship/names.js) · 5 lines
+[Source](../../src/ship/names.js) · 12 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -11,5 +11,5 @@
 
 ## Facts from the code
 
-- **Used by:** `game/lore.js`, `ship/doors.js`
+- **Used by:** `game/lore.js`, `game/screens.js`, `ship/doors.js`, `ship/mess.js`, `ship/office.js`, `ship/playroom.js`, `ship/shared.js`, `ship/swim.js`
 - **Imports:** nothing

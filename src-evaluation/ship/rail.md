@@ -20,5 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/railarm.js`, `ship/rooms.js`
+- **Used by:** `game/railarm.js`, `ship/raise/extras.js`
 - **Imports:** `ship/geo.js`

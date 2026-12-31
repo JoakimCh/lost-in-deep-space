@@ -20,5 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `plan/planner.js`, `ship/gallery.js`
+- **Used by:** `plan/placing.js`, `plan/ranks.js`, `ship/gallery.js`
 - **Imports:** nothing

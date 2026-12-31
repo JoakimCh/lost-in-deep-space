@@ -20,7 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
+- **Used by:** `ship/raise/shell.js`
 - **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/mosaic.js`, `ship/swim.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `EDGE` (local 12), `FULL` (local 6)
-- **Bound but never used:** `u` (param, line 272), `bench` (param, line 272), `side` (param, line 272)

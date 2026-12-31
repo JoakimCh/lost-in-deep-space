@@ -1,6 +1,6 @@
 # ship/vents.js
 
-[Source](../../src/ship/vents.js) · 152 lines
+[Source](../../src/ship/vents.js) · 154 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,5 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`, `ship/tunnels.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/pipes.js`, `lib/chance.js`
+- **Used by:** `ship/raise/extras.js`, `ship/tunnels.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/pipes.js`, `lib/chance.js`, `lib/numbers.js`, `rooms/index.js`

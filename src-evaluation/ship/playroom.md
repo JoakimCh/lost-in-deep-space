@@ -20,5 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/cupboard.js`, `ship/family.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/cushion.js`, `ship/signs.js`
-- **Bound but never used:** `dice` (param, line 17), `u` (param, line 110)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/cushion.js`, `ship/signs.js`, `lib/numbers.js`, `ship/names.js`

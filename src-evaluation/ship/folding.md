@@ -20,4 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/craft.js`
-- **Imports:** `ship/geo.js`, `ship/lock.js`, `ship/signs.js`, `lib/chance.js`
+- **Imports:** `ship/geo.js`, `ship/lock.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`

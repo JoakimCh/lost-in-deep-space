@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/things.js`, `render/glass.js`, `ship/plan.js`, `ship/layout.js`, `render/shape.js`, `lib/chance.js`
-- **Bound but never used:** `his` (const, line 479)
+- **Imports:** `lib/things.js`, `render/glass.js`, `ship/plan.js`, `ship/layout.js`, `render/shape.js`, `lib/chance.js`, `lib/numbers.js`

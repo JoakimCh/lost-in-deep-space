@@ -28,4 +28,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `rooms/index.js`
 - **Imports:** nothing
-- **Bound but never used:** `side` (param, line 94)

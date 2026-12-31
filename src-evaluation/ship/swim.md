@@ -1,6 +1,6 @@
 # ship/swim.js
 
-[Source](../../src/ship/swim.js) · 128 lines
+[Source](../../src/ship/swim.js) · 127 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -19,4 +19,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/bath.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`, `ship/names.js`

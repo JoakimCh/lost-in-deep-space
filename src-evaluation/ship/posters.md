@@ -10,5 +10,5 @@
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`, `ship/sheets.js`
+- **Used by:** `ship/raise/walls.js`, `ship/sheets.js`
 - **Imports:** nothing

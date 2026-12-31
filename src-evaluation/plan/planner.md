@@ -1,10 +1,10 @@
 # plan/planner.js
 
-[Source](../../src/plan/planner.js) · 1438 lines
+[Source](../../src/plan/planner.js) · 173 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
-| 9 | 6 | 7 | 3 | 6 |
+| 9 | 8 | 8 | 9 | 8 |
 
 **What it does.** Lays out the whole ship from a seed: hull, corridors, tram, shafts, districts, rooms, side corridors, doors, reachability, ladders, ranks and kinds, pipes, damp and wear. Then hands over to `power`, `crawl`, `air`, `streets`, `infest` and `trails`. Returns one plain object, `plan`, that world, map and signs read.
 
@@ -34,8 +34,9 @@
 The text above describes the file as it was before.
 
 - **Names:** `room` → `kind` or `companion` or `child` or `other` or `beside`, `nearRoom` → `room`, `last` → `from`, `count` → `to`, `width` → `middleX`, `u` → `stepX`, `speed` → `stepZ`, `line` → `share`, `up` → `spot`, `side` → `name`, `wishe` → `wish`, `nearRoom.rotation` → `room.rot`, `best.k` → `best.long`.
+- **Cut by subject** into `cells`, `grid`, `frame`, `placing`, `ways`, `ranks`, `lines` and `wear`. Here only the order of the steps is left. The plan of the ship is the same to the last number. The `height` of a planned room is called `depth` now.
 
 ## Facts from the code
 
-- **Used by:** `blueprint/main.js`, `blueprint/viewer.js`, `game/dev.js`, `plan/draw.js`, `plan/worker.js`, `ship/sections.js`, `tools/bench/route.mjs`, `tools/crawl.mjs`, `tools/dice.mjs`, `tools/fit.mjs`, `tools/plan.mjs`, `tools/reach.mjs`, `tools/rooms.mjs`, `tools/same.mjs` and 1 more
-- **Imports:** `lib/chance.js`, `plan/rules.js`, `plan/safety.js`, `plan/sketch.js`, `plan/streets.js`, `plan/infest.js`, `plan/kiosks.js`, `plan/trails.js`, `plan/aboard.js`, `plan/power.js`, `plan/basin.js`, `plan/crawl.js`, `plan/air.js`
+- **Used by:** `blueprint/main.js`, `blueprint/viewer.js`, `game/dev.js`, `plan/worker.js`
+- **Imports:** `plan/sketch.js`, `plan/streets.js`, `plan/infest.js`, `plan/trails.js`, `plan/aboard.js`, `plan/power.js`, `plan/crawl.js`, `plan/air.js`, `plan/frame.js`, `plan/placing.js`, `plan/ways.js`, `plan/ranks.js`, `plan/lines.js`, `plan/wear.js` and 2 more

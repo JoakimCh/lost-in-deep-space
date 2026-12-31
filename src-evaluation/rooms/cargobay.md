@@ -1,6 +1,6 @@
 # rooms/cargobay.js
 
-[Source](../../src/rooms/cargobay.js) · 17 lines
+[Source](../../src/rooms/cargobay.js) · 18 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -1,6 +1,6 @@
 # ship/coldwall.js
 
-[Source](../../src/ship/coldwall.js) · 209 lines
+[Source](../../src/ship/coldwall.js) · 205 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,5 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `u` (param, line 48), `u` (param, line 127)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`

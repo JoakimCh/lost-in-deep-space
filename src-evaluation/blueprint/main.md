@@ -1,6 +1,6 @@
 # blueprint/main.js
 
-[Source](../../src/blueprint/main.js) · 90 lines
+[Source](../../src/blueprint/main.js) · 91 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -14,5 +14,5 @@
 
 ## Facts from the code
 
-- **Used by:** no import (started by a page)
-- **Imports:** `plan/planner.js`, `plan/aboard.js`, `blueprint/viewer.js`
+- **Used by:** started by the page
+- **Imports:** `plan/planner.js`, `plan/cells.js`, `plan/aboard.js`, `blueprint/viewer.js`

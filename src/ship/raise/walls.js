@@ -26,7 +26,6 @@ const { PANEL, STEEL, TREAD, TILE, DIRT, CERAMIC, PAPER } = MATERIAL
 // how often a wall panel has something on it, and what (the numbers are in posters.js)
 const POSTERS = each('posters')
 
-// where somebody would have had music
 // how wide a plate's soft edge is: wider where the picture is coarse
 const JOINT = [.012, .02, .032]
 

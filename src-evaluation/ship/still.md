@@ -19,5 +19,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/still.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `FLOOR` (local 11)
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`

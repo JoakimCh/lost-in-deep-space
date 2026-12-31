@@ -1,6 +1,6 @@
 # rooms/upside.js
 
-[Source](../../src/rooms/upside.js) · 10 lines
+[Source](../../src/rooms/upside.js) · 11 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -1,6 +1,6 @@
 # game/birds.js
 
-[Source](../../src/game/birds.js) · 301 lines
+[Source](../../src/game/birds.js) · 302 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -23,4 +23,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `render/poses.js`, `ship/geo.js`, `game/insects.js`, `game/fauna.js`, `lib/chance.js`
+- **Imports:** `render/poses.js`, `ship/geo.js`, `game/insects.js`, `game/fauna.js`, `lib/chance.js`, `lib/numbers.js`

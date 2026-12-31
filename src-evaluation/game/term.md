@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`
+- **Used by:** `game/terminals.js`
 - **Imports:** `ship/core.js`, `ship/layout.js`, `ship/sections.js`, `ship/rooms.js`, `ship/plan.js`, `lib/chance.js`, `lib/clock.js`, `rooms/index.js`
-- **Exported, imported by nobody:** `camera` (local 4), `held` (local 2)

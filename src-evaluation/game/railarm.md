@@ -1,6 +1,6 @@
 # game/railarm.js
 
-[Source](../../src/game/railarm.js) · 419 lines
+[Source](../../src/game/railarm.js) · 418 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/maths.js`, `lib/things.js`, `ship/geo.js`, `render/shape.js`, `ship/rail.js`, `game/ui.js`, `lib/chance.js`
+- **Imports:** `lib/maths.js`, `lib/things.js`, `ship/geo.js`, `render/shape.js`, `ship/rail.js`, `game/items.js`, `lib/chance.js`, `lib/numbers.js`

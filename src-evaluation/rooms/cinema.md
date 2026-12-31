@@ -1,6 +1,6 @@
 # rooms/cinema.js
 
-[Source](../../src/rooms/cinema.js) · 21 lines
+[Source](../../src/rooms/cinema.js) · 23 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

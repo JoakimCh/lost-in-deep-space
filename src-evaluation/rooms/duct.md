@@ -1,6 +1,6 @@
 # rooms/duct.js
 
-[Source](../../src/rooms/duct.js) · 10 lines
+[Source](../../src/rooms/duct.js) · 12 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

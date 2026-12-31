@@ -1,6 +1,6 @@
 # rooms/medbay.js
 
-[Source](../../src/rooms/medbay.js) · 43 lines
+[Source](../../src/rooms/medbay.js) · 44 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

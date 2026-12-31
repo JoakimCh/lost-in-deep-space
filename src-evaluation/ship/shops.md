@@ -21,6 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/berth.js`, `ship/home.js`, `ship/left.js`, `ship/lock.js`, `ship/man.js`, `ship/phone.js`, `ship/props.js`, `ship/town.js`, `ship/variants.js`, `ship/walker.js`, `ship/warden.js`
+- **Used by:** `ship/berth.js`, `ship/furniture.js`, `ship/home.js`, `ship/left.js`, `ship/lock.js`, `ship/man.js`, `ship/phone.js`, `ship/town.js`, `ship/variants.js`, `ship/walker.js`, `ship/warden.js`
 - **Imports:** `ship/geo.js`, `ship/signs.js`
-- **Bound but never used:** `site` (param, line 96), `site` (param, line 154), `site` (param, line 187), `on` (const, line 252), `site` (param, line 289), `site` (param, line 392), `site` (param, line 425), `site` (param, line 497), `site` (param, line 554), `site` (param, line 643), `site` (param, line 681), `site` (param, line 721), `site` (param, line 828)

@@ -19,7 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/cats.js`, `game/dev.js`, `game/game.js`, `game/glass.js`, `game/grid.js`, `game/lore.js`, `game/map.js`, `game/parts.js`, `game/screens.js`, `game/sensors.js`, `game/term.js`, `game/tour.js`, `game/tram.js`, `game/walkers.js` and 29 more
+- **Used by:** `game/arriving.js`, `game/cats.js`, `game/dev.js`, `game/doorways.js`, `game/game.js`, `game/glass.js`, `game/grid.js`, `game/lighting.js`, `game/looking.js`, `game/lore.js`, `game/map.js`, `game/parts.js`, `game/riding.js`, `game/save.js` and 45 more
 - **Imports:** `lib/chance.js`
-- **Exported, imported by nobody:** `SECT` (local 1)
-- **Bound but never used:** `cx` (param, line 16), `cz` (param, line 17)

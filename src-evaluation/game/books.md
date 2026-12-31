@@ -14,5 +14,5 @@
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`
+- **Used by:** `game/pastimes.js`
 - **Imports:** nothing

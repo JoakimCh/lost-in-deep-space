@@ -22,5 +22,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/maths.js`, `lib/things.js`, `lib/geometry.js`, `ship/geo.js`, `ship/core.js`, `ship/layout.js`, `ship/plan.js`, `ship/sections.js`, `ship/tram.js`, `render/shape.js`, `game/dev.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `Vec3` (import, line 5), `audio` (const, line 180), `section` (const, line 337)
+- **Imports:** `lib/things.js`, `lib/geometry.js`, `ship/geo.js`, `ship/core.js`, `ship/layout.js`, `ship/plan.js`, `ship/sections.js`, `ship/tram.js`, `render/shape.js`, `game/dev.js`, `lib/chance.js`, `lib/clock.js`

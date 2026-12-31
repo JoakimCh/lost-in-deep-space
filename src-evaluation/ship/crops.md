@@ -23,4 +23,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `ship/variants.js`
 - **Imports:** `ship/geo.js`, `ship/aqua.js`
-- **Bound but never used:** `site` (const, line 208), `x` (let, line 389), `dice` (const, line 488)

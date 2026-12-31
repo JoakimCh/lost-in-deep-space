@@ -41,9 +41,15 @@ function look(sources) {
   const given = new Set()
   const owners = new Set()
   for (const [file, code] of sources) {
+    // what a class gives itself, whoever holds one by the name of its class has too: Game, game
+    const set = (owner, field) => {
+      given.add(`${owner}.${field}`)
+      const name = / (\w+)$/.exec(owner || '')?.[1]
+      if (name) given.add(`${name[0].toLowerCase()}${name.slice(1)}.${field}`)
+    }
     const give = (owner, value) => {
       if (value?.type === 'ObjectExpression') {
-        for (const part of value.properties) if (part.key && !part.computed) given.add(`${owner}.${part.key.name}`)
+        for (const part of value.properties) if (part.key && !part.computed) set(owner, part.key.name)
       } else if (value?.type === 'LogicalExpression') {
         give(owner, value.left)
         give(owner, value.right)
@@ -65,10 +71,10 @@ function look(sources) {
         }
       }
       if (/^Class/.test(node.type) && node.id) home = `${file.split('/').pop()} ${node.id.name}`
-      if (/^(Method|Property)Definition$/.test(node.type) && !node.computed) given.add(`${home}.${node.key.name}`)
+      if (/^(Method|Property)Definition$/.test(node.type) && !node.computed) set(home, node.key.name)
       if (node.type === 'MemberExpression' && !node.computed) {
         if (parent.type === 'AssignmentExpression' && key === 'left') {
-          given.add(`${owner(node.object)}.${node.property.name}`)
+          set(owner(node.object), node.property.name)
         } else {
           reads(node.object, node.property.name, node.property.start)
         }
@@ -98,18 +104,20 @@ const git = (...words) =>
   execFileSync('git', words, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })
 const known = existsSync(LIST) ? readFileSync(LIST, 'utf8').split('\n').filter(Boolean) : []
 
-if (process.argv[2] === 'fine') {
-  writeFileSync(LIST, [...new Set([...known, ...process.argv.slice(3)])].sort().join('\n') + '\n')
-  process.exit()
-}
-
-const since = process.argv[2] || 'origin/main'
+const adding = process.argv[2] === 'fine' ? process.argv.slice(3) : null
+const since = !adding && process.argv[2] || 'origin/main'
 let before = null
 try {
   const files = git('ls-tree', '-r', '--name-only', since, 'src').split('\n').filter(file => file.endsWith('.js'))
   before = look(files.map(file => [file, git('show', `${since}:${file}`)]))
 } catch {
   console.log(`There is no ${since} to compare with: nothing was looked at`)
+  process.exit()
+}
+if (adding) { // what has been pushed since is known anyway, and leaves the list
+  writeFileSync(LIST, [...new Set([...known, ...adding])].filter(pair =>
+    !before.read.has(pair)
+  ).sort().join('\n') + '\n')
   process.exit()
 }
 const now = look(

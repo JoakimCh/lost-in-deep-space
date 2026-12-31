@@ -1,6 +1,6 @@
 # ship/fuse.js
 
-[Source](../../src/ship/fuse.js) · 221 lines
+[Source](../../src/ship/fuse.js) · 222 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/signs.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/fittings.js`, `ship/modern.js`, `ship/signs.js`

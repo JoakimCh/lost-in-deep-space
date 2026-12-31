@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/shards.js`, `ship/crops.js`, `ship/rooms.js`
+- **Used by:** `game/shards.js`, `ship/crops.js`, `ship/raise/shell.js`, `ship/rooms.js`
 - **Imports:** `ship/geo.js`, `ship/cushion.js`, `ship/signs.js`, `ship/keeper.js`, `lib/chance.js`
-- **Bound but never used:** `GLOW` (const, line 9)

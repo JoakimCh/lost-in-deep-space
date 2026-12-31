@@ -21,4 +21,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `ship/gallery.js`
 - **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `dice` (param, line 46), `site` (param, line 60), `site` (param, line 80), `site` (param, line 99), `site` (param, line 126), `room` (param, line 155), `site` (param, line 155), `site` (param, line 178), `site` (param, line 201)

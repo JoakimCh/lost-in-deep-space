@@ -1,6 +1,6 @@
 # ship/tanks.js
 
-[Source](../../src/ship/tanks.js) · 131 lines
+[Source](../../src/ship/tanks.js) · 132 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -19,5 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/props.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
+- **Used by:** `ship/machinery.js`
+- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`, `lib/vectors.js`

@@ -1,6 +1,6 @@
 # ship/man.js
 
-[Source](../../src/ship/man.js) · 167 lines
+[Source](../../src/ship/man.js) · 158 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,4 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/death.js`, `game/outside.js`
-- **Imports:** `ship/geo.js`, `ship/shops.js`
+- **Imports:** `ship/geo.js`, `ship/shops.js`, `lib/vectors.js`

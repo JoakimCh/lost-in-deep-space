@@ -1,6 +1,6 @@
 # ship/shared.js
 
-[Source](../../src/ship/shared.js) · 194 lines
+[Source](../../src/ship/shared.js) · 199 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,4 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/bathroom.js`, `ship/cupboard.js`, `ship/keeper.js`, `ship/leak.js`, `ship/lockers.js`, `ship/maker.js`, `ship/rooms.js`, `ship/solace.js`, `ship/spares.js`, `ship/supper.js`, `ship/turner.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/signs.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/cloth.js`, `ship/modern.js`, `ship/signs.js`, `lib/numbers.js`, `ship/names.js`

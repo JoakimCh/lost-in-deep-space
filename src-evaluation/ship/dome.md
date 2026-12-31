@@ -19,6 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
+- **Used by:** `ship/raise/shell.js`
 - **Imports:** `ship/geo.js`, `ship/seats.js`, `ship/starchart.js`, `lib/chance.js`
-- **Bound but never used:** `angle` (const, line 50), `v` (param, line 145)

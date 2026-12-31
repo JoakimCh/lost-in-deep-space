@@ -1,6 +1,6 @@
 # rooms/den.js
 
-[Source](../../src/rooms/den.js) · 7 lines
+[Source](../../src/rooms/den.js) · 8 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

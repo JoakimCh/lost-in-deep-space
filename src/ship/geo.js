@@ -1,7 +1,6 @@
 // Tiny geometry kit. Everything in the ship is merged into one vertex format so a whole room is one draw call.
 // Vertex: position f32x3 | normal snorm8x4 | uv f32x2 (metres) | color unorm8x4 (tint, ao) | mat uint8x4 (layer, rust,
 // growth, extra)
-import { VOX } from './core.js'
 import * as V from '../lib/vectors.js'
 
 export const BLANK = 99 // ex for PAPER with nothing printed on it

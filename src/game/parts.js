@@ -1245,7 +1245,7 @@ export class Parts {
     const normal = 300 + loaded.crates.indexOf(crate)
     const chance = chanceOf('crate', loaded.room.seed, normal)
     if (chance < .62) {
-      game.drop(loaded,
+      game.dropNew(loaded,
         ['can', 'can', 'bottle', 'battery', 'rounds', 'meds', 'fuse', 'filter', 'coil',
           'gasket'][numberOf('in the crate', loaded.room.seed, normal) % 10], [eye[0], eye[1] + .015, eye[2]], normal)
     } else if (!game.save.felt.straw) {

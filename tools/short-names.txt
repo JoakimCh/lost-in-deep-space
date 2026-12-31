@@ -17,16 +17,13 @@ game/reload.js a b
 game/showers.js a:3
 game/ui.js UI
 game/waking.js a
-game/welders.js a
 game/wicks.js a:2
-game/world.js ix iy iz ax ay az
 lib/chance.js a:3
 lib/material.js ME
 lib/maths.js w:6 xx yy zz xy xz yz wx wy wz
 lib/things.js UP
 plan/infest.js a b
 plan/manifest.js as
-plan/planner.js a:6 b:4
 plan/rules.js as:4
 plan/safety.js a b
 render/lightfield.js a
@@ -59,7 +56,6 @@ ship/mess.js zz
 ship/over.js a:8 b
 ship/parlour.js a:5 b
 ship/phone.js a
-ship/props.js kz wc
 ship/reading.js a:2
 ship/rescue.js a:3
 ship/seats.js a b

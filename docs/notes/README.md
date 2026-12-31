@@ -10,6 +10,7 @@ These notes are for whoever changes the game. Read this page once, then only the
 | [ship.md](ship.md) | layout, water, lifts, trams, windows |
 | [look.md](look.md) | materials, moss, rust, dirt |
 | [light.md](light.md) | lamps, shadows, bounced light, haze, glass |
+| [library.md](library.md) | small helpers for everybody: sums, places, chance, finding a way |
 | [renderer.md](renderer.md) | shaders, what is drawn, loading, memory |
 | [creatures.md](creatures.md) | animals, monsters, robots |
 | [play.md](play.md) | body, items, weapons, damage, controls, menu |
@@ -23,9 +24,9 @@ The notes say **why** things are as they are, and what goes wrong. What a file d
 ## How the game hangs together
 
 1. **The plan.** `src/rooms/` says what kinds of room there are, a file for each. `src/plan/` plans the whole ship once: corridors, rooms, doors, windows, pipes. `src/ship/sections.js` cuts it into sections, and `layout.js` answers what lies where.
-2. **The rooms.** `src/ship/rooms.js` turns one room into a single mesh with its walls, furniture, lamps, colliders and things to use. This runs in background workers (`worker.js`).
-3. **The world.** `src/game/world.js` loads rooms round the player, removes them again, and decides which can be seen.
-4. **The rules.** `src/game/game.js` holds needs, items and everything the player can use, and calls the other files in `src/game/`.
+2. **The rooms.** `src/ship/rooms.js` turns one room into a single mesh with its walls, furniture, lamps, colliders and things to use. The steps stand in `src/ship/raise/`, a file for each. This runs in background workers (`worker.js`).
+3. **The world.** `src/game/world.js` loads rooms round the player, removes them again, and decides which can be seen. Its parts stand beside it: `sight.js` (what can be seen), `lighting.js` (which lamps count), `solids.js` (what stops something), `doorways.js`, `levels.js` (water).
+4. **The rules.** `src/game/game.js` starts everything, and its `update` runs every picture and calls the other files in `src/game/`. What he can use is found in `finding.js` and done in `using.js`; his needs are in `living.js`, what he carries in `items.js` and `taking.js`, the save in `save.js`.
 5. **The picture.** `src/render/renderer.js` draws it. One large shader in `src/render/lib.js` colours nearly every surface.
 
 Nothing is stored about the ship itself. The same seed always gives the same ship. The save only holds what the player has changed.

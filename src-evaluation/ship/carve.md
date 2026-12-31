@@ -1,6 +1,6 @@
 # ship/carve.js
 
-[Source](../../src/ship/carve.js) · 251 lines
+[Source](../../src/ship/carve.js) · 252 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,5 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/craft.js`
-- **Imports:** `ship/geo.js`
-- **Bound but never used:** `low` (const, line 62)
+- **Imports:** `ship/geo.js`, `lib/numbers.js`, `lib/vectors.js`

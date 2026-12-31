@@ -29,5 +29,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/cinema.js`, `lib/carry.js`, `lib/geometry.js`, `lib/material.js`, `render/bake.js`, `render/farmemory.js`, `render/finish.js`, `render/lightfield.js`, `render/renderer.js`, `render/shade.js`, `tools/wgsl.mjs`
+- **Used by:** `game/cinema.js`, `lib/carry.js`, `lib/geometry.js`, `lib/material.js`, `render/bake.js`, `render/farmemory.js`, `render/finish.js`, `render/lightfield.js`, `render/renderer.js`, `render/shade.js`
 - **Imports:** nothing

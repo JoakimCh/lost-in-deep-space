@@ -25,5 +25,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`, `game/lightinfo.js`, `game/post.js`, `game/tram.js`, `main.js`
+- **Used by:** `game/game.js`, `game/lightinfo.js`, `game/pastimes.js`, `game/post.js`, `game/riding.js`, `game/tram.js`, `main.js`
 - **Imports:** `ship/core.js`, `ship/layout.js`, `plan/planner.js`, `ship/sections.js`, `blueprint/viewer.js`, `game/sensors.js`, `ship/plan.js`, `ship/rooms.js`, `game/ui.js`, `game/lightinfo.js`, `ship/guns.js`, `plan/worker.js`

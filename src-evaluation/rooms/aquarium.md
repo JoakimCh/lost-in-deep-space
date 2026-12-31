@@ -1,6 +1,6 @@
 # rooms/aquarium.js
 
-[Source](../../src/rooms/aquarium.js) · 18 lines
+[Source](../../src/rooms/aquarium.js) · 19 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -13,6 +13,5 @@
 
 ## Facts from the code
 
-- **Used by:** `game/hide.js`, `game/robots.js`, `game/welders.js`, `render/poses.js`, `ship/botbay.js`, `ship/crawlway.js`, `ship/rooms.js`
+- **Used by:** `game/hide.js`, `game/robots.js`, `game/welders.js`, `render/poses.js`, `ship/botbay.js`, `ship/crawlway.js`, `ship/raise/extras.js`
 - **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`, `rooms/index.js`
-- **Bound but never used:** `u` (param, line 194), `wallThick` (param, line 194), `sides` (const, line 241)

@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/outside.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `lit` (const, line 36), `i` (param, line 45)
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`

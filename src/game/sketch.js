@@ -2,7 +2,7 @@
 // by tone. Tones are ranked, not
 // measured, so a dark hall still leaves half the paper bare. Kept apart from the save, which is written every few
 // seconds.
-import { saveKey } from './game.js'
+import { saveKey } from './save.js'
 import { smooth } from '../lib/numbers.js'
 
 const WIDE = 440

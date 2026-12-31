@@ -1,6 +1,6 @@
 # rooms/drift.js
 
-[Source](../../src/rooms/drift.js) · 14 lines
+[Source](../../src/rooms/drift.js) · 16 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -22,5 +22,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/drink.js`, `game/walkers.js`
 - **Imports:** `render/poses.js`, `ship/geo.js`, `ship/shops.js`, `game/insects.js`
-- **Exported, imported by nobody:** `POSE` (local 3)
-- **Bound but never used:** `x` (param, line 169), `index` (const, line 211), `info` (param, line 241), `info` (param, line 298)

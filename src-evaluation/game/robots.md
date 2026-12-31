@@ -1,6 +1,6 @@
 # game/robots.js
 
-[Source](../../src/game/robots.js) · 920 lines
+[Source](../../src/game/robots.js) · 811 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -22,5 +22,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `render/poses.js`, `game/fauna.js`, `game/insects.js`, `ship/geo.js`, `game/welders.js`, `lib/maths.js`, `ship/bots.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `luck` (const, line 14), `columns` (const, line 315), `shown` (const, line 365)
+- **Imports:** `render/poses.js`, `game/fauna.js`, `game/insects.js`, `ship/geo.js`, `game/welders.js`, `lib/maths.js`, `ship/bots.js`, `lib/chance.js`, `lib/clock.js`, `lib/numbers.js`, `game/floors.js`

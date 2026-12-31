@@ -30,6 +30,8 @@ Everything stands on `src/lib/`. It knows nothing about the ship. Until build 33
 | `gpu.js` | WebGPU without the paperwork: pictures, passes, what a shader is given |
 | `send.js`, `carry.js` | sending large things to the graphics chip in pieces |
 
+The small helpers for everybody (sums, places, chance, finding a way) stand in [library.md](library.md).
+
 What one needs to know to use it:
 
 - **Changed numbers have to be sent:** call `attribute.touch()` after changing a list.

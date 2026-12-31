@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/clockmaker.js`, `ship/ingle.js`, `ship/odd.js`, `ship/stop.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `center` (const, line 58)
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`

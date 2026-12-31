@@ -33,4 +33,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `main.js`
 - **Imports:** `game/bang.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `pos` (param, line 759)

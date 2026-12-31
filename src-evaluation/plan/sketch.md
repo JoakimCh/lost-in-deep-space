@@ -1,6 +1,6 @@
 # plan/sketch.js
 
-[Source](../../src/plan/sketch.js) · 213 lines
+[Source](../../src/plan/sketch.js) · 211 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -27,6 +27,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `plan/planner.js`
+- **Used by:** `plan/lines.js`, `plan/planner.js`
 - **Imports:** `plan/aboard.js`, `plan/manifest.js`, `rooms/index.js`
-- **Bound but never used:** `wall` (param, line 122), `side` (const, line 181)

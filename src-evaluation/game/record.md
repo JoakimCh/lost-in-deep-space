@@ -1,6 +1,6 @@
 # game/record.js
 
-[Source](../../src/game/record.js) · 273 lines
+[Source](../../src/game/record.js) · 274 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,6 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/death.js`, `game/game.js`
-- **Imports:** `lib/things.js`, `render/shape.js`, `game/insects.js`, `game/ui.js`, `game/death.js`, `ship/bobble.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `counts` (local 3)
-- **Bound but never used:** `number` (param, line 94), `number` (param, line 95), `number` (param, line 96), `number` (param, line 107), `number` (param, line 109), `number` (param, line 114), `number` (param, line 116), `number` (param, line 117), `state` (param, line 117), `number` (param, line 118), `state` (param, line 118), `number` (param, line 119), `state` (param, line 119), `number` (param, line 120), `state` (param, line 120), `number` (param, line 121), `state` (param, line 121)
+- **Imports:** `lib/things.js`, `render/shape.js`, `game/insects.js`, `game/ui.js`, `game/save.js`, `game/death.js`, `ship/bobble.js`, `lib/chance.js`

@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/record.js`
-- **Imports:** `ship/geo.js`
-- **Bound but never used:** `coat` (param, line 160), `i` (param, line 331)
+- **Imports:** `ship/geo.js`, `lib/numbers.js`

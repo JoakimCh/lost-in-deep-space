@@ -1,6 +1,6 @@
 # rooms/washroom.js
 
-[Source](../../src/rooms/washroom.js) · 33 lines
+[Source](../../src/rooms/washroom.js) · 37 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

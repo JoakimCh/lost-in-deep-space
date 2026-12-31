@@ -20,5 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/home.js`, `ship/lock.js`, `ship/berth.js`, `ship/shared.js`
-- **Bound but never used:** `u` (param, line 205)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/lavatory.js`, `ship/fittings.js`, `ship/cloth.js`, `ship/modern.js`, `ship/home.js`, `ship/lock.js`, `ship/berth.js`, `ship/shared.js`, `lib/numbers.js`

@@ -1,6 +1,6 @@
 # rooms/dock.js
 
-[Source](../../src/rooms/dock.js) · 17 lines
+[Source](../../src/rooms/dock.js) · 18 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

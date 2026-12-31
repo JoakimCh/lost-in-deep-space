@@ -1,6 +1,6 @@
 # rooms/brig.js
 
-[Source](../../src/rooms/brig.js) · 17 lines
+[Source](../../src/rooms/brig.js) · 18 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

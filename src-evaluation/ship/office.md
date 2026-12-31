@@ -1,6 +1,6 @@
 # ship/office.js
 
-[Source](../../src/ship/office.js) · 730 lines
+[Source](../../src/ship/office.js) · 728 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -22,5 +22,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/signs.js`, `ship/middle.js`, `ship/carton.js`, `lib/chance.js`
-- **Bound but never used:** `slope` (const, line 86), `vertexCount` (const, line 127), `angle` (const, line 121), `side` (param, line 138), `x` (const, line 522), `z` (const, line 523), `vertexCount` (const, line 698)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/signs.js`, `ship/middle.js`, `ship/controls.js`, `ship/carton.js`, `lib/chance.js`, `lib/numbers.js`, `ship/names.js`

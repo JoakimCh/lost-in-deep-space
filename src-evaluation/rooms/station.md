@@ -1,6 +1,6 @@
 # rooms/station.js
 
-[Source](../../src/rooms/station.js) · 18 lines
+[Source](../../src/rooms/station.js) · 20 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

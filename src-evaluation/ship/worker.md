@@ -18,5 +18,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/world.js`
+- **Used by:** started by the page
 - **Imports:** `ship/core.js`, `ship/rooms.js`, `ship/layout.js`, `ship/doors.js`, `ship/sections.js`, `ship/pictures.js`, `ship/geo.js`

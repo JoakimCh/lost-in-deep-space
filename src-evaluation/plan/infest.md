@@ -1,6 +1,6 @@
 # plan/infest.js
 
-[Source](../../src/plan/infest.js) · 42 lines
+[Source](../../src/plan/infest.js) · 39 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -23,4 +23,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `plan/planner.js`, `ship/later.js`
-- **Imports:** `plan/aboard.js`, `plan/basin.js`
+- **Imports:** `plan/aboard.js`, `plan/basin.js`, `rooms/index.js`

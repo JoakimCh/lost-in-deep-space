@@ -20,4 +20,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `ship/middle.js`
 - **Imports:** `ship/geo.js`, `ship/props.js`, `ship/bots.js`, `ship/signs.js`
-- **Bound but never used:** `x` (const, line 155)

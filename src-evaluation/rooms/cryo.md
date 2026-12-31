@@ -1,6 +1,6 @@
 # rooms/cryo.js
 
-[Source](../../src/rooms/cryo.js) · 26 lines
+[Source](../../src/rooms/cryo.js) · 29 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

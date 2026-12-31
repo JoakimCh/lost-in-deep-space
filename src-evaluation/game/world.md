@@ -1,10 +1,10 @@
 # game/world.js
 
-[Source](../../src/game/world.js) · 1567 lines
+[Source](../../src/game/world.js) · 589 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
-| 9 | 7 | 8 | 6 | 7 |
+| 9 | 8 | 8 | 8 | 8 |
 
 **What it does.** The world around him: which rooms are wanted, asking the workers for them, putting them up a piece at a time, taking them away; doors; water levels; what is in view through the doorways; which lamps get a place; what is solid; and rays.
 **Names.** *(corrected, see below)* `u`, `v`, `width` in `inSight` are places. `depth`, `width`, `count` in `reaches` are a squared distance, how much is left of the light, and a distance. `matrix` in `mix` is the mean level and `matrix` in `sheet` is a module. `shut` is a doorway cell, a colour and "his own room". `key`, `item`, `one` are lamps in `collectLamps`. `ax` is a list of lamps, and a box in `solid`. `near1`. `height` in `solid` is the south side. `draw` is a box in `stamp`. `loaded` in `reorigin` is how far everything moves.
@@ -18,9 +18,9 @@
 The text above describes the file as it was before.
 
 - **Names:** `matrix` → `pictures` or `mean`, `depth` → `squared`, `width` → `left`, `count` → `distance`, `shut` → `cell` or `own`, `key` → `lamp`, `ax` → `glowing` or `x0` or `bounds6`, `draw` → `box`, `height` → `southZ`, `near1` → `firstToStay`, `one` → `a` or `lamp`, `sky2` → `starlight`.
+- **Cut by subject.** Left here: which rooms are wanted, and putting them up and taking them away. Beside it: `sight`, `lighting`, `solids`, `doorways`, `levels`.
 
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `render/glass.js`, `render/shape.js`, `lib/maths.js`, `lib/things.js`, `ship/cab.js`, `ship/core.js`, `ship/geo.js`, `ship/layout.js`, `ship/rooms.js`, `ship/tunnels.js`, `ship/doors.js`, `ship/sections.js`, `ship/plan.js`, `lib/chance.js` and 3 more
-- **Bound but never used:** `Vec3` (import, line 4), `BLOCK` (import, line 8), `layout` (import, line 9), `error` (catch, line 117), `dist` (const, line 686), `key` (const, line 689), `size` (const, line 1203), `pos` (param, line 1341)
+- **Imports:** `lib/things.js`, `game/sight.js`, `lib/maths.js`, `ship/geo.js`, `lib/chance.js`, `render/shape.js`, `ship/sections.js`, `ship/core.js`, `ship/layout.js`, `game/levels.js`, `ship/rooms.js`, `game/solids.js`, `game/doorways.js`, `render/glass.js` and 4 more

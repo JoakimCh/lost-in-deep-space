@@ -1,6 +1,6 @@
 # game/cats.js
 
-[Source](../../src/game/cats.js) · 1019 lines
+[Source](../../src/game/cats.js) · 1020 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -33,5 +33,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `render/poses.js`, `ship/geo.js`, `game/insects.js`, `game/fauna.js`, `ship/core.js`, `lib/chance.js`, `lib/clock.js`, `lib/geometry.js`
-- **Bound but never used:** `u` (param, line 222), `u` (param, line 240)
+- **Imports:** `render/poses.js`, `ship/geo.js`, `game/insects.js`, `game/fauna.js`, `ship/core.js`, `lib/chance.js`, `lib/clock.js`, `lib/geometry.js`, `lib/numbers.js`, `lib/vectors.js`, `game/floors.js`, `rooms/index.js`

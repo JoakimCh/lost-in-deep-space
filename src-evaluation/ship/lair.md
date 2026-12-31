@@ -21,7 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/pack.js`, `game/weaver.js`, `ship/lockers.js`, `ship/rooms.js`, `ship/tunnels.js`
-- **Imports:** `ship/geo.js`
-- **Exported, imported by nobody:** `bundle` (local 1)
-- **Bound but never used:** `dice` (param, line 17)
+- **Used by:** `game/pack.js`, `game/weaver.js`, `ship/lockers.js`, `ship/loft.js`, `ship/raise/shell.js`, `ship/tunnels.js`
+- **Imports:** `ship/geo.js`, `ship/loft.js`, `lib/numbers.js`

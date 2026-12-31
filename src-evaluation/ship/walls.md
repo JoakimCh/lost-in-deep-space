@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
+- **Used by:** `ship/raise/begin.js`, `ship/raise/lamps.js`, `ship/raise/shell.js`, `ship/raise/walls.js`
 - **Imports:** `ship/stop.js`, `ship/geo.js`, `lib/chance.js`, `rooms/index.js`
-- **Bound but never used:** `sx` (param, line 25), `sz` (param, line 25), `district` (param, line 25)

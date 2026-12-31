@@ -1,6 +1,6 @@
 # ship/ward.js
 
-[Source](../../src/ship/ward.js) · 291 lines
+[Source](../../src/ship/ward.js) · 292 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -19,6 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/props.js`, `ship/sickroom.js`
-- **Imports:** `ship/geo.js`, `ship/cushion.js`, `ship/bedding.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `u` (param, line 123), `seat` (const, line 195), `normal` (const, line 258), `x0` (const, line 211)
+- **Used by:** `ship/furniture.js`, `ship/sickroom.js`
+- **Imports:** `ship/geo.js`, `ship/cushion.js`, `ship/bedding.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`, `lib/vectors.js`

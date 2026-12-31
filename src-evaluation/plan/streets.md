@@ -1,6 +1,6 @@
 # plan/streets.js
 
-[Source](../../src/plan/streets.js) · 122 lines
+[Source](../../src/plan/streets.js) · 121 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -26,5 +26,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `plan/planner.js`, `ship/rooms.js`
+- **Used by:** `plan/planner.js`, `ship/raise/furnish.js`
 - **Imports:** `plan/aboard.js`

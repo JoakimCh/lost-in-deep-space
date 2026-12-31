@@ -1,6 +1,6 @@
 # game/ui.js
 
-[Source](../../src/game/ui.js) · 1803 lines
+[Source](../../src/game/ui.js) · 1764 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -23,7 +23,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/dev.js`, `game/game.js`, `game/input.js`, `game/loader.js`, `game/map.js`, `game/pack.js`, `game/railarm.js`, `game/record.js`, `game/replicator.js`, `main.js`
-- **Imports:** `game/help.js`, `build.js`, `render/gfx.js`, `game/grow.js`, `game/sketch.js`, `game/chalk.js`, `game/news.js`, `game/tapes.js`, `game/death.js`, `ship/guns.js`, `game/pack.js`, `game/input.js`
-- **Exported, imported by nobody:** `fold` (local 14)
-- **Bound but never used:** `game` (param, line 1508)
+- **Used by:** `game/dev.js`, `game/game.js`, `game/input.js`, `game/loader.js`, `game/map.js`, `game/record.js`, `game/replicator.js`, `game/riding.js`, `main.js`
+- **Imports:** `game/help.js`, `build.js`, `render/gfx.js`, `game/grow.js`, `game/sketch.js`, `game/chalk.js`, `game/news.js`, `game/tapes.js`, `game/save.js`, `ship/guns.js`, `game/pack.js`, `game/input.js`, `game/items.js`

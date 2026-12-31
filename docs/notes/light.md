@@ -10,7 +10,7 @@ There are three kinds of light in a room:
 
 ## Which lamps count
 
-- A surface only sees a few lamps at once: 5, 7 or 10, by preset (`lights` in `src/render/gfx.js`). `collectLamps` in `src/game/world.js` picks them.
+- A surface only sees a few lamps at once: 5, 7 or 10, by preset (`lights` in `src/render/gfx.js`). `collectLamps` in `src/game/lighting.js` picks them.
 - 40% of the places are kept for ceiling lamps. The rest go to the nearest lamps and glowing plants, the player's own room first.
 - A light keeps its place for a while after leaving the picture, so nothing changes when he only turns his head.
 - Small lights fade in and out over about a second. **Ceiling lamps never fade** (owner's decision).

@@ -1,6 +1,6 @@
 # rooms/lift.js
 
-[Source](../../src/rooms/lift.js) · 11 lines
+[Source](../../src/rooms/lift.js) · 14 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

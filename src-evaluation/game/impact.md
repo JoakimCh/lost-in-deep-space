@@ -1,6 +1,6 @@
 # game/impact.js
 
-[Source](../../src/game/impact.js) · 655 lines
+[Source](../../src/game/impact.js) · 647 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -29,5 +29,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/maths.js`, `lib/things.js`, `lib/geometry.js`, `ship/geo.js`, `render/scar.js`, `game/crawl.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `eye` (param, line 208), `hit` (param, line 290), `v` (param, line 430)
+- **Imports:** `lib/maths.js`, `lib/things.js`, `lib/geometry.js`, `ship/geo.js`, `render/scar.js`, `game/crawl.js`, `lib/chance.js`, `lib/clock.js`, `lib/vectors.js`

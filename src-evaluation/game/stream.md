@@ -24,5 +24,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `render/poses.js`, `lib/things.js`, `ship/geo.js`, `game/fauna.js`, `game/drips.js`, `render/shape.js`, `game/insects.js`, `game/crawl.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `drop` (param, line 304)
+- **Imports:** `render/poses.js`, `lib/things.js`, `ship/geo.js`, `game/fauna.js`, `game/drips.js`, `render/shape.js`, `game/insects.js`, `game/crawl.js`, `lib/chance.js`, `lib/clock.js`, `lib/numbers.js`

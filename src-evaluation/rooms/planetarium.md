@@ -1,6 +1,6 @@
 # rooms/planetarium.js
 
-[Source](../../src/rooms/planetarium.js) · 17 lines
+[Source](../../src/rooms/planetarium.js) · 19 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

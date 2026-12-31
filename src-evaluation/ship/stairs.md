@@ -20,7 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
+- **Used by:** `ship/raise/shell.js`
 - **Imports:** `ship/core.js`, `ship/geo.js`
-- **Exported, imported by nobody:** `EDGE` (local 15), `RUN` (local 13), `STEPS_EACH` (local 5)
-- **Bound but never used:** `site` (param, line 20)

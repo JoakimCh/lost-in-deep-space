@@ -1,6 +1,6 @@
 # ship/covered.js
 
-[Source](../../src/ship/covered.js) · 100 lines
+[Source](../../src/ship/covered.js) · 95 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,4 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/stores.js`
-- **Imports:** `ship/geo.js`
+- **Imports:** `ship/geo.js`, `lib/numbers.js`

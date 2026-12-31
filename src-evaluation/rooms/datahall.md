@@ -1,6 +1,6 @@
 # rooms/datahall.js
 
-[Source](../../src/rooms/datahall.js) · 16 lines
+[Source](../../src/rooms/datahall.js) · 17 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

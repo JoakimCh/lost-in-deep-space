@@ -1,6 +1,6 @@
 # ship/lock.js
 
-[Source](../../src/ship/lock.js) · 339 lines
+[Source](../../src/ship/lock.js) · 340 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -22,4 +22,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/bathroom.js`, `ship/folding.js`, `ship/rooms.js`, `ship/shower.js`, `ship/solace.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/middle.js`, `ship/modern.js`, `ship/cushion.js`, `ship/shops.js`, `ship/home.js`, `ship/signs.js`, `ship/bedding.js`, `lib/chance.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/fittings.js`, `ship/middle.js`, `ship/modern.js`, `ship/cushion.js`, `ship/shops.js`, `ship/home.js`, `ship/signs.js`, `ship/bedding.js`, `lib/chance.js`, `lib/numbers.js`

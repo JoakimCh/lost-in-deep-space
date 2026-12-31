@@ -1,6 +1,6 @@
 # plan/crawl.js
 
-[Source](../../src/plan/crawl.js) · 230 lines
+[Source](../../src/plan/crawl.js) · 224 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -29,6 +29,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `plan/draw.js`, `plan/planner.js`
-- **Imports:** `plan/basin.js`
-- **Exported, imported by nobody:** `THIN` (NOWHERE)
+- **Used by:** `plan/draw.js`, `plan/planner.js`, `plan/ways.js`
+- **Imports:** `plan/basin.js`, `plan/aboard.js`

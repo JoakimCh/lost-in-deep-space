@@ -32,5 +32,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/arms.js`, `game/balls.js`, `game/brass.js`, `game/chalk.js`, `game/fishing.js`, `game/impact.js`, `game/lightinfo.js`, `game/parts.js`, `game/railarm.js`, `game/robots.js`, `game/shards.js`, `game/tram.js`, `game/world.js`, `lib/geometry.js` and 6 more
+- **Used by:** `game/arms.js`, `game/balls.js`, `game/brass.js`, `game/chalk.js`, `game/fishing.js`, `game/impact.js`, `game/lightinfo.js`, `game/parts.js`, `game/railarm.js`, `game/robots.js`, `game/shards.js`, `game/sight.js`, `game/world.js`, `lib/geometry.js` and 6 more
 - **Imports:** nothing

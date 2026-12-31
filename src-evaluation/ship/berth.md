@@ -1,6 +1,6 @@
 # ship/berth.js
 
-[Source](../../src/ship/berth.js) · 366 lines
+[Source](../../src/ship/berth.js) · 367 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,5 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/bathroom.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/bedding.js`, `ship/home.js`, `ship/seats.js`, `ship/shops.js`
-- **Bound but never used:** `u` (param, line 116)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/cloth.js`, `ship/modern.js`, `ship/bedding.js`, `ship/home.js`, `ship/seats.js`, `ship/shops.js`, `lib/numbers.js`

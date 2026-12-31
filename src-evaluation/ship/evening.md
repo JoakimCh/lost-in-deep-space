@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/middle.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/bedding.js`, `lib/chance.js`
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/bedding.js`, `lib/chance.js`, `lib/numbers.js`

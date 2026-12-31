@@ -21,6 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/loft.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/core.js`, `ship/sections.js`, `lib/chance.js`
-- **Bound but never used:** `site` (param, line 48)
+- **Used by:** `game/loft.js`, `game/weaver.js`, `ship/lair.js`, `ship/raise/openings.js`, `ship/raise/shell.js`
+- **Imports:** `ship/geo.js`, `ship/core.js`, `ship/lair.js`, `ship/sections.js`, `lib/chance.js`

@@ -1,6 +1,6 @@
 # main.js
 
-[Source](../src/main.js) · 355 lines
+[Source](../src/main.js) · 356 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -32,6 +32,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** no import (started by a page)
-- **Imports:** `render/renderer.js`, `build.js`, `render/gfx.js`, `render/pick.js`, `game/ui.js`, `game/audio.js`, `game/input.js`, `game/game.js`, `game/tour.js`, `game/death.js`, `game/sketch.js`, `game/dev.js`, `ship/sections.js`, `game/waking.js` and 4 more
-- **Bound but never used:** `state` (param, line 232)
+- **Used by:** started by the page
+- **Imports:** `render/renderer.js`, `build.js`, `render/gfx.js`, `render/pick.js`, `game/ui.js`, `game/audio.js`, `game/input.js`, `game/game.js`, `game/save.js`, `game/tour.js`, `game/death.js`, `game/sketch.js`, `game/dev.js`, `ship/sections.js` and 5 more

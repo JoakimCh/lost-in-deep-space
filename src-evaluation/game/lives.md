@@ -24,6 +24,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`
+- **Used by:** `game/taking.js`
 - **Imports:** `lib/chance.js`
-- **Exported, imported by nobody:** `LIVES` (local 4)

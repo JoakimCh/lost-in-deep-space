@@ -13,6 +13,7 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 | anything taken from the owner's other project | [best-of-both.md](docs/notes/best-of-both.md) |
 | materials, moss, rust, dirt | [look.md](docs/notes/look.md) |
 | lamps, shadows, fog, glass, the dark | [light.md](docs/notes/light.md) |
+| a small helper, a sum, a search, chance | [library.md](docs/notes/library.md) |
 | shaders, speed, loading, memory | [renderer.md](docs/notes/renderer.md), [SLOW-DEVICES.md](docs/SLOW-DEVICES.md) |
 | animals, creatures, robots | [creatures.md](docs/notes/creatures.md) |
 | survival, weapons, using things, menus, touch | [play.md](docs/notes/play.md), [SURVIVAL.md](docs/SURVIVAL.md) |
@@ -30,7 +31,7 @@ How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run go
 The owner is the person whose game this is. Only they change these. "He" is the player's character.
 
 ## Working together
-- **Never hold back for backwards compatibility.** Change layouts, seeds and saves freely when the game gets better for it. No migrations: raise `SAVE` in `src/game/game.js` and let old saves start over.
+- **Never hold back for backwards compatibility.** Change layouts, seeds and saves freely when the game gets better for it. No migrations: raise `SAVE` in `src/game/save.js` and let old saves start over.
 - A finished step is committed and pushed to `main`, which publishes it on GitHub Pages. The owner tests only there, often on a phone. Check that it arrived and give the build number.
 - **Gaps in walls and doors, black streaks:** one change at a time, a picture with BEFORE or AFTER written on it, and the owner decides before anything more is changed or published. If a fix changes something elsewhere, say so and show it.
 - Do not go through everything and change models. For jagged edges only broken black lines matter.
@@ -101,6 +102,8 @@ Habits that have paid off. Change them when something better turns up.
   - A thing that is stored or handed over by name is renamed in every place at once: search for `.name`, `name:` and `{ name }`, then run `node tools/bench/explore.mjs all`. JavaScript does not complain about a field that is not there.
   - **No script renames things.** An automatic renaming on 31 December 2026 broke some 25 things and made many wrong names. By hand, one name at a time, knowing what it is.
   - `node tools/short.mjs` stops new short names. Old ones that were left stand in `tools/short-names.txt`, which may only get shorter: rename them when that code is being worked on, then `node tools/short.mjs shrink`.
+- **Look in `src/lib/` before writing a helper:** [library.md](docs/notes/library.md) says what is there. When new code has a part others could use (a sum, a search, a way of placing or drawing), put it in the library, use it wherever the same was done by hand, and add it to that page.
+- **One file, one subject.** `game.js` and `world.js` only hold things together: what belongs to a subject goes in the file of that subject beside them, as a function that takes `game` or `world`. A room is built step by step in `src/ship/raise/`.
 - **Comments** say why, or what a number means. Not what the line already says.
 - **Before every push:** `node tools/before-push.mjs`. Git runs the part without the browser by itself and stops the push when something is wrong; switch that on once on a new computer: `git config core.hooksPath tools/hooks`. Never push with `--no-verify`. Run by hand it does all the checks, a share of the rooms that changes every day, and starts the real page; it must end with All good. What each check is for: [testing.md](docs/notes/testing.md). Look at what was changed in the running game, menus too.
 - **Before and after a change to the picture:** `node tools/bench/bench.mjs --ref HEAD`. Under half a millisecond is noise.

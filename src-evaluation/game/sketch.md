@@ -1,6 +1,6 @@
 # game/sketch.js
 
-[Source](../../src/game/sketch.js) · 139 lines
+[Source](../../src/game/sketch.js) · 135 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -19,5 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/booth.js`, `game/death.js`, `game/game.js`, `game/ui.js`, `main.js`
-- **Imports:** `game/game.js`
+- **Used by:** `game/booth.js`, `game/death.js`, `game/pastimes.js`, `game/ui.js`, `main.js`
+- **Imports:** `game/save.js`, `lib/numbers.js`

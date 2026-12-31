@@ -1,6 +1,6 @@
 # rooms/mess.js
 
-[Source](../../src/rooms/mess.js) · 28 lines
+[Source](../../src/rooms/mess.js) · 30 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

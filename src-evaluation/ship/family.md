@@ -1,6 +1,6 @@
 # ship/family.js
 
-[Source](../../src/ship/family.js) · 310 lines
+[Source](../../src/ship/family.js) · 305 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/middle.js`, `ship/props.js`, `ship/household.js`, `ship/playroom.js`, `ship/turner.js`, `ship/cushion.js`, `lib/chance.js`
-- **Bound but never used:** `at` (const, line 288)
+- **Imports:** `ship/geo.js`, `ship/middle.js`, `ship/fittings.js`, `ship/household.js`, `ship/playroom.js`, `ship/turner.js`, `ship/cushion.js`, `lib/chance.js`, `lib/numbers.js`

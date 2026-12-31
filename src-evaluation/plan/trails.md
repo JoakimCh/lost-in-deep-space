@@ -29,4 +29,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `plan/draw.js`, `plan/planner.js`, `ship/trails.js`
 - **Imports:** nothing
-- **Bound but never used:** `start` (const, line 111)

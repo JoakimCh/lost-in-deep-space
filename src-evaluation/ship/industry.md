@@ -1,6 +1,6 @@
 # ship/industry.js
 
-[Source](../../src/ship/industry.js) · 506 lines
+[Source](../../src/ship/industry.js) · 508 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/middle.js`, `ship/rooms.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/signs.js`, `ship/mainframe.js`, `ship/props.js`
-- **Bound but never used:** `halfWide` (param, line 181), `site` (const, line 228), `dice` (const, line 457)
+- **Used by:** `ship/middle.js`, `ship/raise/furnish.js`
+- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/signs.js`, `ship/mainframe.js`, `ship/props.js`, `ship/fittings.js`, `ship/controls.js`

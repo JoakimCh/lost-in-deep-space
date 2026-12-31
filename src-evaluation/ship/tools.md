@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/props.js`
+- **Used by:** `ship/furniture.js`
 - **Imports:** `ship/geo.js`, `ship/guns.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `wall` (local 3), `vice` (local 2)

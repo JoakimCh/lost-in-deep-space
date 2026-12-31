@@ -1,6 +1,6 @@
 # rooms/observation.js
 
-[Source](../../src/rooms/observation.js) · 20 lines
+[Source](../../src/rooms/observation.js) · 22 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -1,6 +1,6 @@
 # game/replicator.js
 
-[Source](../../src/game/replicator.js) · 183 lines
+[Source](../../src/game/replicator.js) · 184 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,4 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/things.js`, `game/ui.js`, `ship/guns.js`, `ship/geo.js`, `render/shape.js`, `ship/replicator.js`, `lib/chance.js`
+- **Imports:** `lib/things.js`, `game/ui.js`, `game/items.js`, `ship/guns.js`, `ship/geo.js`, `render/shape.js`, `ship/replicator.js`, `lib/chance.js`

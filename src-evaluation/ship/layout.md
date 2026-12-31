@@ -18,5 +18,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/brood.js`, `game/dev.js`, `game/game.js`, `game/lore.js`, `game/map.js`, `game/panes.js`, `game/prints.js`, `game/screens.js`, `game/sensors.js`, `game/term.js`, `game/tour.js`, `game/tram.js`, `game/walkers.js`, `game/world.js` and 14 more
+- **Used by:** `game/brood.js`, `game/dev.js`, `game/doorways.js`, `game/game.js`, `game/lore.js`, `game/map.js`, `game/panes.js`, `game/prints.js`, `game/riding.js`, `game/sensors.js`, `game/term.js`, `game/tour.js`, `game/tram.js`, `game/walkers.js` and 11 more
 - **Imports:** `ship/core.js`, `ship/plan.js`, `ship/sections.js`

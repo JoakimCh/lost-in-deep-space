@@ -1,6 +1,6 @@
 # game/gore.js
 
-[Source](../../src/game/gore.js) · 164 lines
+[Source](../../src/game/gore.js) · 159 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -27,4 +27,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `ship/guns.js`, `lib/chance.js`
+- **Imports:** `ship/guns.js`, `lib/chance.js`, `lib/vectors.js`

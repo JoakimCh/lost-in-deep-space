@@ -1,6 +1,6 @@
 # ship/bedding.js
 
-[Source](../../src/ship/bedding.js) · 220 lines
+[Source](../../src/ship/bedding.js) · 216 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -19,5 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/berth.js`, `ship/cabin.js`, `ship/cells.js`, `ship/closet.js`, `ship/evening.js`, `ship/household.js`, `ship/lock.js`, `ship/middle.js`, `ship/modern.js`, `ship/parlour.js`, `ship/props.js`, `ship/sickroom.js`, `ship/street.js`, `ship/ward.js` and 2 more
-- **Imports:** `ship/geo.js`
+- **Used by:** `ship/berth.js`, `ship/cabin.js`, `ship/camp.js`, `ship/cells.js`, `ship/closet.js`, `ship/evening.js`, `ship/furniture.js`, `ship/household.js`, `ship/lock.js`, `ship/middle.js`, `ship/modern.js`, `ship/parlour.js`, `ship/sickroom.js`, `ship/street.js` and 3 more
+- **Imports:** `ship/geo.js`, `lib/numbers.js`, `lib/vectors.js`

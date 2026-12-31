@@ -18,5 +18,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/bedding.js`, `ship/signs.js`
-- **Bound but never used:** `vertexCount` (const, line 129)
+- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/bedding.js`, `ship/signs.js`, `lib/numbers.js`

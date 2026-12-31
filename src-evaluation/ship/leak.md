@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/shared.js`, `lib/chance.js`
-- **Bound but never used:** `x` (param, line 17), `z` (param, line 17), `roomHeight` (param, line 97)
+- **Used by:** `ship/raise/extras.js`
+- **Imports:** `ship/geo.js`, `ship/shared.js`, `lib/chance.js`, `lib/numbers.js`, `rooms/index.js`

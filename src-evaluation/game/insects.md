@@ -1,6 +1,6 @@
 # game/insects.js
 
-[Source](../../src/game/insects.js) · 428 lines
+[Source](../../src/game/insects.js) · 430 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -24,4 +24,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/air.js`, `game/balls.js`, `game/birds.js`, `game/body.js`, `game/brass.js`, `game/cats.js`, `game/death.js`, `game/doorlights.js`, `game/drips.js`, `game/game.js`, `game/laundry.js`, `game/outside.js`, `game/parts.js`, `game/rain.js` and 9 more
-- **Imports:** `render/poses.js`, `ship/geo.js`, `render/shape.js`, `game/fauna.js`, `game/crawl.js`, `lib/chance.js`
+- **Imports:** `render/poses.js`, `ship/geo.js`, `render/shape.js`, `game/fauna.js`, `game/crawl.js`, `lib/chance.js`, `lib/numbers.js`, `rooms/index.js`

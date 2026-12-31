@@ -27,4 +27,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `ship/walker.js`, `game/fauna.js`, `lib/chance.js`, `lib/clock.js`
+- **Imports:** `ship/walker.js`, `game/fauna.js`, `lib/chance.js`, `lib/clock.js`, `lib/numbers.js`

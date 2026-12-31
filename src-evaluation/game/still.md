@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `ship/geo.js`, `ship/still.js`, `game/drips.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `save` (const, line 121)
+- **Imports:** `ship/geo.js`, `ship/still.js`, `game/drips.js`, `lib/chance.js`, `lib/clock.js`, `lib/numbers.js`

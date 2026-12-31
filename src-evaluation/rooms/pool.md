@@ -1,6 +1,6 @@
 # rooms/pool.js
 
-[Source](../../src/rooms/pool.js) · 18 lines
+[Source](../../src/rooms/pool.js) · 19 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

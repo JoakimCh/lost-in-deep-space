@@ -1,6 +1,6 @@
 # game/death.js
 
-[Source](../../src/game/death.js) · 340 lines
+[Source](../../src/game/death.js) · 317 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -23,6 +23,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`, `game/record.js`, `game/ui.js`, `main.js`
-- **Imports:** `lib/things.js`, `game/insects.js`, `render/shape.js`, `ship/man.js`, `ship/plan.js`, `game/game.js`, `game/sketch.js`, `game/crawl.js`, `game/record.js`, `game/outside.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `herd` (const, line 198)
+- **Used by:** `game/game.js`, `game/record.js`, `main.js`
+- **Imports:** `lib/things.js`, `game/insects.js`, `render/shape.js`, `ship/man.js`, `ship/plan.js`, `game/save.js`, `game/sketch.js`, `game/crawl.js`, `game/record.js`, `game/outside.js`, `lib/chance.js`, `lib/clock.js`

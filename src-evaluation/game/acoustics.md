@@ -1,6 +1,6 @@
 # game/acoustics.js
 
-[Source](../../src/game/acoustics.js) · 99 lines
+[Source](../../src/game/acoustics.js) · 100 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -27,4 +27,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `ship/geo.js`, `game/crawl.js`
+- **Imports:** `ship/geo.js`, `game/crawl.js`, `rooms/index.js`

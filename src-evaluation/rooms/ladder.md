@@ -1,6 +1,6 @@
 # rooms/ladder.js
 
-[Source](../../src/rooms/ladder.js) · 13 lines
+[Source](../../src/rooms/ladder.js) · 17 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

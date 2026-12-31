@@ -18,5 +18,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/props.js`
+- **Used by:** `ship/furniture.js`
 - **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/bedding.js`, `ship/pile.js`, `lib/chance.js`

@@ -1,6 +1,6 @@
 # ship/geo.js
 
-[Source](../../src/ship/geo.js) · 1370 lines
+[Source](../../src/ship/geo.js) · 1347 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -28,7 +28,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/acoustics.js`, `game/air.js`, `game/arms.js`, `game/balls.js`, `game/birds.js`, `game/body.js`, `game/boot.js`, `game/brass.js`, `game/brood.js`, `game/cats.js`, `game/chalk.js`, `game/crane.js`, `game/crawl.js`, `game/doorlights.js` and 172 more
-- **Imports:** `ship/core.js`
-- **Exported, imported by nobody:** `isRare` (local 1), `FAR` (local 6), `VOX` (local 1)
-- **Bound but never used:** `caps` (param, line 900)
+- **Used by:** `game/acoustics.js`, `game/air.js`, `game/arms.js`, `game/balls.js`, `game/birds.js`, `game/body.js`, `game/boot.js`, `game/brass.js`, `game/brood.js`, `game/cats.js`, `game/chalk.js`, `game/crane.js`, `game/crawl.js`, `game/doorlights.js` and 192 more
+- **Imports:** `lib/vectors.js`

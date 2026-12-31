@@ -20,5 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/corner.js`, `ship/cupboard.js`, `ship/household.js`, `ship/office.js`, `ship/props.js`
+- **Used by:** `ship/corner.js`, `ship/cupboard.js`, `ship/household.js`, `ship/loose.js`, `ship/office.js`
 - **Imports:** `ship/made.js`, `ship/geo.js`, `ship/signs.js`

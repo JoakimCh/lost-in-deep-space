@@ -1,6 +1,6 @@
 # game/welders.js
 
-[Source](../../src/game/welders.js) · 1051 lines
+[Source](../../src/game/welders.js) · 1037 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -23,5 +23,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/robots.js`
-- **Imports:** `render/poses.js`, `game/fauna.js`, `game/insects.js`, `ship/geo.js`, `ship/core.js`, `ship/bots.js`, `game/crawl.js`, `lib/chance.js`, `lib/geometry.js`
-- **Bound but never used:** `origin` (const, line 663), `i` (param, line 943)
+- **Imports:** `render/poses.js`, `game/fauna.js`, `game/insects.js`, `ship/geo.js`, `ship/core.js`, `ship/bots.js`, `game/crawl.js`, `lib/chance.js`, `lib/geometry.js`, `lib/vectors.js`, `game/floors.js`, `lib/numbers.js`

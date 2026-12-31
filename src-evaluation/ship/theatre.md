@@ -20,4 +20,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `ship/seats.js`, `ship/town.js`
 - **Imports:** `ship/made.js`, `ship/geo.js`
-- **Bound but never used:** `scale` (const, line 64)

@@ -28,4 +28,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/game.js`
 - **Imports:** `game/sketch.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `strip` (local 8)

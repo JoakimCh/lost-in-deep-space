@@ -1,6 +1,6 @@
 # plan/basin.js
 
-[Source](../../src/plan/basin.js) · 77 lines
+[Source](../../src/plan/basin.js) · 75 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -25,5 +25,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `blueprint/viewer.js`, `plan/crawl.js`, `plan/infest.js`, `plan/planner.js`, `ship/later.js`, `tools/plan.mjs`
+- **Used by:** `blueprint/viewer.js`, `plan/crawl.js`, `plan/infest.js`, `plan/ways.js`, `plan/wear.js`, `ship/later.js`
 - **Imports:** `plan/aboard.js`

@@ -1,6 +1,6 @@
 # game/news.js
 
-[Source](../../src/game/news.js) · 696 lines
+[Source](../../src/game/news.js) · 700 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

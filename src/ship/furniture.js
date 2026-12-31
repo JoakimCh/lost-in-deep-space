@@ -18,7 +18,7 @@ import { body } from './shops.js'
 import { text } from './signs.js'
 import { workbench } from './tools.js'
 import { couch } from './ward.js'
-import { wc } from './wc.js'
+import { lavatory } from './lavatory.js'
 import { Dice, diceFor } from '../lib/chance.js'
 
 const { PANEL, STEEL, RUBBER, FABRIC, DIRT, LAMP, CERAMIC, GLOW, PAPER, TIMBER } = MATERIAL
@@ -341,7 +341,7 @@ Object.assign(PROPS, {
     for (const side of [-1, 1]) {
       const x = side * .72
       const up = dice.chance(.45)
-      wc(site, x, up)
+      lavatory(site, x, up)
       const was = geo.solid
       geo.solid = false
       geo.set(STEEL, [1.5, 1.5, 1.5], { rust: .2 }).tube(

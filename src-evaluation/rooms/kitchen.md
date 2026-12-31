@@ -1,6 +1,6 @@
 # rooms/kitchen.js
 
-[Source](../../src/rooms/kitchen.js) · 26 lines
+[Source](../../src/rooms/kitchen.js) · 28 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

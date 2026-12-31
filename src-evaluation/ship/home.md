@@ -19,5 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/bathroom.js`, `ship/berth.js`, `ship/cabin.js`, `ship/corner.js`, `ship/cupboard.js`, `ship/lock.js`, `ship/lockers.js`, `ship/middle.js`, `ship/props.js`, `ship/shower.js`, `ship/street.js`, `ship/warden.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/cushion.js`, `ship/seats.js`, `ship/shops.js`, `lib/chance.js`
+- **Used by:** `ship/bathroom.js`, `ship/berth.js`, `ship/cabin.js`, `ship/corner.js`, `ship/cupboard.js`, `ship/furniture.js`, `ship/lock.js`, `ship/lockers.js`, `ship/middle.js`, `ship/shower.js`, `ship/street.js`, `ship/warden.js`
+- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/cushion.js`, `ship/seats.js`, `ship/shops.js`, `lib/chance.js`, `lib/numbers.js`

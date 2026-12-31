@@ -1,6 +1,6 @@
 # rooms/suitroom.js
 
-[Source](../../src/rooms/suitroom.js) · 16 lines
+[Source](../../src/rooms/suitroom.js) · 17 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

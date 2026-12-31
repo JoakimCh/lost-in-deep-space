@@ -1,6 +1,6 @@
 # ship/growth.js
 
-[Source](../../src/ship/growth.js) · 432 lines
+[Source](../../src/ship/growth.js) · 433 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,6 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `lib/chance.js`
-- **Bound but never used:** `sway` (param, line 201)
+- **Used by:** `ship/raise/begin.js`, `ship/raise/floor.js`
+- **Imports:** `ship/geo.js`, `lib/chance.js`, `lib/vectors.js`

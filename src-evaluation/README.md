@@ -11,18 +11,19 @@ How the game hangs together is told in [docs/notes/README.md](../docs/notes/READ
 | | Files | Correct | Clear | Names | Structure | Overall |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | `rooms/` | 68 | 9.9 | 8.9 | 8.7 | 8.9 | 8.9 |
+| `lib/` | 13 | 9.2 | 8.5 | 8.0 | 8.9 | 8.4 |
 | `render/` | 17 | 9.2 | 7.5 | 7.8 | 7.9 | 8.1 |
-| `lib/` | 9 | 8.9 | 8.2 | 7.6 | 8.6 | 8.0 |
-| `ship/` | 148 | 8.8 | 8.0 | 7.9 | 7.4 | 7.9 |
-| `plan/` | 16 | 8.8 | 7.6 | 7.8 | 7.8 | 7.8 |
-| `game/` | 95 | 8.9 | 7.5 | 7.7 | 7.5 | 7.8 |
+| `plan/` | 24 | 9.0 | 7.8 | 7.9 | 8.2 | 8.0 |
+| `blueprint/` | 2 | 9.0 | 7.5 | 8.0 | 7.0 | 8.0 |
+| `game/` | 117 | 8.9 | 7.7 | 7.8 | 7.7 | 7.9 |
+| `ship/` | 175 | 8.8 | 8.0 | 7.9 | 7.6 | 7.9 |
 
-The scores are for the code as it is now. For names they were raised by a rule (two or three points where most of the wrong names were corrected), not by reading the file again.
+The scores are for the code as it is now. For names they were raised by a rule (two or three points where most of the wrong names were corrected), not by reading the file again. Files that were cut out of a larger one got their scores when they were made.
 
 - **The design is sound.** One plan of the ship, read by world, map and signs. Chance by name, a clock of its own, rooms that say themselves what they are like. No file is a mess.
 - **The automatic renaming had broken about 25 things,** because a field was written under one name and read under another. JavaScript says nothing about that. Picking anything up stopped the game, and so did the first sound, a hole in a fish tank and a telescope.
 - **It had also made wrong names out of short ones.** `n` was taken for a normal, `c` for a corner, `R` for the renderer, `d` for a distance. About 1,900 were corrected. The rooms of the ship come out the same to the last number, so none of that changed what is built.
-- **What is left to improve is size:** a handful of very long functions, and the same small thing written in several files.
+- **The very long files are cut** and what was written several times is in the library. A few long functions are left: see below.
 
 ## How it fits together
 
@@ -59,23 +60,27 @@ The scores are for the code as it is now. For names they were raised by a rule (
 
 **Weavers.** Nothing on the new ship had a lair, so `game/weaver.js` and most of `ship/lair.js` never ran. They live in the large air tunnels again, and smaller ones in the ducts above the corridors: [ship/webs.md](ship/webs.md).
 
+## The list of open things, closed on 31 December 2026
+
+| Was open | Now |
+|---|---|
+| `height` meant two things | A room of the plan has a `depth` along z. `height` is always upwards |
+| `ship/rooms` with 3,600 lines | The order of the steps, and a file for each step in [ship/raise/](ship/raise/). 674 rooms compared, all the same |
+| `plan/planner` with 1,440 lines | The order of the steps, and eight files beside it. The plan is the same to the last number |
+| `game/game` with 3,100 lines | Some 770, and fourteen files by subject. `update` calls its parts by name |
+| `game/world` with five subjects | Some 590 lines, and a file for each subject |
+| `ship/props`, imported by sixty files | Only the table. Furniture, controls, cloth and the rest are files of their own |
+| The same thing written several times | In the library: [numbers](lib/numbers.md), [vectors](lib/vectors.md), [search](lib/search.md), [floor](lib/floor.md). What is there and when to add to it: [docs/notes/library.md](../docs/notes/library.md) |
+| Rooms named in lists outside `src/rooms/` | A room says in its own file what never happens in it |
+| Three tables of what he can carry | One: [game/items.md](game/items.md) |
+| Fixed texts about the size and places of the ship | Put right in `ui`, `lore`, `post`, `lives` and `books` |
+
 ## Still open
 
-Not bugs, but the places to go first.
-
-1. **`height` means two things.** In a room of the plan it is the size along z, in a room of the game it is upwards. Of all names this one is the most likely to cause a mistake. It stands in all of `plan/`, `blueprint/` and `ship/sections.js`, so it is a change of its own.
-2. **`ship/rooms.js`:** `raise` is some 3,300 lines. It wants to be cut into shell, floors, stairs, furniture, loot, voxels and moss.
-3. **`plan/planner.js`:** `layOut` is some 1,350 lines with forty shared variables. Its comments already show where to cut.
-4. **`game/game.js`** (3,100 lines) and **`game/world.js`** (five subjects in one class).
-5. **`ship/props.js`** is imported by some sixty files, and imports some of them. Pipes, gauges, cloth and screens could be files of their own.
-6. **Written more than once:** finding the way (`robots`, `tour`, `walkers`), footprints (`prints`, `tracks`), the bending of an arm (`arms`, `railarm`, `walkers`), names of people (`names`, `mess`, `shared`, `swim`, `playroom`, `office`), turning a cell into x, z and deck (`plan/`), and small helpers such as `clamp`, `smooth` and `ring` in dozens of files.
-7. **Rooms named in lists** outside `src/rooms/`: `plan/infest`, `plan/streets`, `ship/later`, `ship/leak`, `ship/pipes`, `ship/growth`, `game/insects`, `game/walkers` and some more.
-8. **Three tables of the same things:** foods in `game.consume`, weights in `pack`, names in `ui`.
-
-To decide by the owner:
-
-- `ship/pods`: every other pod is always open and dark. The choice is worked out, but cannot come out otherwise. Perhaps meant.
-- `ui` and `lore` speak of seven decks and half a kilometre in fixed text, though the size of the ship can be set.
+1. **Three long functions:** `furnish` in `ship/raise/furnish` (600 lines), `useOf` in `game/using` (460), and `begin` in `ship/raise/begin` (400). They read from top to bottom, but each does more than one thing.
+2. **Footprints** are written twice, in `game/prints` and `game/tracks`. Left on purpose: one lays the trail of somebody else in rooms he has not seen yet, the other follows his own wet boots, and they are drawn in different ways.
+3. **`ship/pods`:** every other pod is always open and dark. The choice is worked out, but cannot come out otherwise. Perhaps meant: the owner decides.
+4. **Short names:** some two hundred are left, listed in `tools/short-names.txt`. The list may only get shorter.
 
 ## Dead code
 

@@ -19,5 +19,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/food.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `lib/chance.js`
-- **Bound but never used:** `geo` (const, line 244), `i` (param, line 264)
+- **Imports:** `ship/made.js`, `ship/geo.js`, `lib/chance.js`, `lib/numbers.js`

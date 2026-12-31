@@ -1,6 +1,6 @@
 # rooms/mall.js
 
-[Source](../../src/rooms/mall.js) · 22 lines
+[Source](../../src/rooms/mall.js) · 23 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

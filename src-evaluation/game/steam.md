@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `ship/plan.js`, `game/react.js`, `lib/chance.js`, `lib/clock.js`, `rooms/index.js`
+- **Imports:** `ship/plan.js`, `game/react.js`, `lib/chance.js`, `lib/clock.js`, `rooms/index.js`, `lib/vectors.js`

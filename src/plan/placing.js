@@ -182,8 +182,8 @@ export function placeRooms(ship) {
       type.once && type.zone !== 'medical' && area(type) > 9
       ? 1
       : 0
-  for (const type of TYPES.filter(type => (type.once || type.per)).sort((a, b) =>
-    vital(b) - vital(a) || area(b) - area(a)
+  for (const type of TYPES.filter(type => (type.once || type.per)).sort((one, other) =>
+    vital(other) - vital(one) || area(other) - area(one)
   )) {
     for (let index = 0,
       all = type.once ||

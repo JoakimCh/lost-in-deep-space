@@ -1,6 +1,6 @@
 # rooms/lab.js
 
-[Source](../../src/rooms/lab.js) · 43 lines
+[Source](../../src/rooms/lab.js) · 44 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

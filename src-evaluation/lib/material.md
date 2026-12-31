@@ -18,6 +18,5 @@
 
 ## Facts from the code
 
-- **Used by:** `render/renderer.js`, `tools/wgsl.mjs`
+- **Used by:** `render/renderer.js`
 - **Imports:** `lib/gpu.js`
-- **Bound but never used:** `own` (const, line 122)

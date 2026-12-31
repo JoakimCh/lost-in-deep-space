@@ -1,6 +1,6 @@
 # ship/mosaic.js
 
-[Source](../../src/ship/mosaic.js) · 139 lines
+[Source](../../src/ship/mosaic.js) · 136 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -19,4 +19,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/bath.js`
-- **Imports:** `ship/geo.js`, `lib/chance.js`
+- **Imports:** `ship/geo.js`, `lib/chance.js`, `lib/numbers.js`

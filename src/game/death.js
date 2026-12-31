@@ -6,8 +6,8 @@ import { Mesh } from '../lib/things.js'
 import { start } from './insects.js'
 import { toGeometry } from '../render/shape.js'
 import { man, LIE } from '../ship/man.js'
-import { coldRoom, starts } from '../ship/plan.js'
-import { saveKey } from './game.js'
+import { coldRoom } from '../ship/plan.js'
+import { saveKey, lives, keepLives, hours } from './save.js'
 import { burn } from './sketch.js'
 import { touch } from './crawl.js'
 import { closing } from './record.js'
@@ -16,33 +16,10 @@ import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 
 const luck = luckOf('death')
-const key = () => saveKey() + '.lives'
 const pick = choices => luck.pick(choices)
-
-export const lives = () => {
-  try {
-    return { count: 0, best: 0, ...JSON.parse(localStorage.getItem(key())) }
-  } catch {
-    return { count: 0, best: 0 }
-  }
-}
-
-export const keepLives = lives => {
-  try {
-    localStorage.setItem(key(), JSON.stringify(lives))
-  } catch {}
-}
-
-// the very first life begins where it always has
-export const nextStart = () => {
-  const { last } = lives()
-  const choices = starts().map((_, i) => i).filter(i => i !== last)
-  return last === undefined ? 0 : pick(choices)
-}
 
 // begun again without dying
 export const leaveLife = save => keepLives({ ...lives(), ...closing(save), last: save.start || 0 })
-export const hours = seconds => (Math.floor(seconds / 360) / 10).toFixed(1) + 'h' // of play, with one decimal
 
 export const END = {
   walker: ['You died. The monster got you! Next time: hide?',

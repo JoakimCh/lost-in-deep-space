@@ -26,5 +26,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `render/poses.js`, `ship/geo.js`, `game/fauna.js`, `game/insects.js`, `ship/tunnels.js`, `ship/lair.js`, `lib/chance.js`
-- **Bound but never used:** `i` (param, line 117), `mesh` (const, line 575)
+- **Imports:** `render/poses.js`, `ship/geo.js`, `game/fauna.js`, `game/insects.js`, `ship/tunnels.js`, `ship/lair.js`, `ship/loft.js`, `lib/chance.js`, `lib/numbers.js`

@@ -1,6 +1,6 @@
 # game/windup.js
 
-[Source](../../src/game/windup.js) · 286 lines
+[Source](../../src/game/windup.js) · 287 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,4 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `render/poses.js`, `ship/geo.js`, `game/insects.js`, `game/fauna.js`, `lib/chance.js`, `lib/clock.js`
+- **Imports:** `render/poses.js`, `ship/geo.js`, `game/insects.js`, `game/fauna.js`, `lib/chance.js`, `lib/clock.js`, `lib/numbers.js`

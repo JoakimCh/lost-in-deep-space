@@ -20,7 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/giant.js`, `ship/household.js`, `ship/rooms.js`
+- **Used by:** `ship/giant.js`, `ship/household.js`, `ship/raise/floor.js`, `ship/raise/furnish.js`
 - **Imports:** `ship/geo.js`, `ship/post.js`, `ship/home.js`, `ship/left.js`, `ship/bedding.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `coat` (local 2)
-- **Bound but never used:** `site` (param, line 196), `height` (const, line 278), `site` (param, line 429), `site` (param, line 452), `site` (param, line 485), `room` (param, line 500), `site` (param, line 511)

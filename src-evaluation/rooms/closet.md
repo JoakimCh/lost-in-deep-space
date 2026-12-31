@@ -1,6 +1,6 @@
 # rooms/closet.js
 
-[Source](../../src/rooms/closet.js) · 33 lines
+[Source](../../src/rooms/closet.js) · 35 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

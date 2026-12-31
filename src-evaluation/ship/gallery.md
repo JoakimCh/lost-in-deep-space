@@ -1,6 +1,6 @@
 # ship/gallery.js
 
-[Source](../../src/ship/gallery.js) · 345 lines
+[Source](../../src/ship/gallery.js) · 346 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,6 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/rooms.js`
-- **Imports:** `plan/kiosks.js`, `ship/kiosk.js`, `ship/core.js`, `ship/geo.js`, `ship/giant.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `DEEP` (local 14)
+- **Used by:** `ship/raise/shell.js`, `ship/raise/walls.js`, `ship/raise/wells.js`
+- **Imports:** `plan/kiosks.js`, `ship/kiosk.js`, `ship/core.js`, `ship/geo.js`, `ship/giant.js`, `lib/chance.js`, `rooms/index.js`

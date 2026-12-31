@@ -24,5 +24,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/arms.js`, `game/audio.js`, `game/body.js`, `game/boot.js`, `game/cats.js`, `game/chalk.js`, `game/cinema.js`, `game/death.js`, `game/deeds.js`, `game/drift.js`, `game/drink.js`, `game/fishing.js`, `game/game.js`, `game/hear.js` and 18 more
+- **Used by:** `game/arms.js`, `game/arriving.js`, `game/audio.js`, `game/body.js`, `game/boot.js`, `game/cats.js`, `game/chalk.js`, `game/cinema.js`, `game/death.js`, `game/deeds.js`, `game/dens.js`, `game/drift.js`, `game/drink.js`, `game/fishing.js` and 22 more
 - **Imports:** nothing

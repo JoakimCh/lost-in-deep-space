@@ -1,6 +1,6 @@
 # rooms/galley.js
 
-[Source](../../src/rooms/galley.js) · 26 lines
+[Source](../../src/rooms/galley.js) · 28 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

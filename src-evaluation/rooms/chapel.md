@@ -1,6 +1,6 @@
 # rooms/chapel.js
 
-[Source](../../src/rooms/chapel.js) · 24 lines
+[Source](../../src/rooms/chapel.js) · 25 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

@@ -1,6 +1,6 @@
 # rooms/freezer.js
 
-[Source](../../src/rooms/freezer.js) · 15 lines
+[Source](../../src/rooms/freezer.js) · 16 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

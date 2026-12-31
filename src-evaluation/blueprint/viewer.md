@@ -1,6 +1,6 @@
 # blueprint/viewer.js
 
-[Source](../../src/blueprint/viewer.js) · 619 lines
+[Source](../../src/blueprint/viewer.js) · 621 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -31,4 +31,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `blueprint/main.js`, `game/dev.js`
-- **Imports:** `plan/planner.js`, `plan/aboard.js`, `plan/rules.js`, `plan/power.js`, `plan/basin.js`, `plan/draw.js`
+- **Imports:** `plan/planner.js`, `plan/cells.js`, `plan/aboard.js`, `plan/rules.js`, `plan/power.js`, `plan/basin.js`, `plan/draw.js`

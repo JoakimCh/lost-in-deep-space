@@ -25,6 +25,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/dev.js`, `game/game.js`, `game/grid.js`, `game/map.js`, `game/term.js`, `game/tram.js`, `game/waking.js`, `game/world.js`, `main.js`, `plan/worker.js`, `ship/crawlway.js`, `ship/layout.js`, `ship/loft.js`, `ship/pipes.js` and 12 more
-- **Imports:** `plan/manifest.js`, `plan/aboard.js`, `plan/planner.js`, `plan/power.js`, `ship/core.js`, `rooms/index.js`, `ship/later.js`, `lib/chance.js`
-- **Bound but never used:** `rooms` (const, line 40), `cellsWide` (const, line 72), `cell` (const, line 97), `above` (const, line 97)
+- **Used by:** `game/below.js`, `game/dev.js`, `game/game.js`, `game/grid.js`, `game/levels.js`, `game/map.js`, `game/riding.js`, `game/term.js`, `game/terminals.js`, `game/tram.js`, `game/using.js`, `game/waking.js`, `game/world.js`, `main.js` and 13 more
+- **Imports:** `plan/manifest.js`, `plan/aboard.js`, `plan/cells.js`, `plan/power.js`, `ship/core.js`, `rooms/index.js`, `ship/later.js`, `lib/chance.js`

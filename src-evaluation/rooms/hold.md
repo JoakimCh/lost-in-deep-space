@@ -1,6 +1,6 @@
 # rooms/hold.js
 
-[Source](../../src/rooms/hold.js) · 16 lines
+[Source](../../src/rooms/hold.js) · 18 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

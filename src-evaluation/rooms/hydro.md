@@ -1,6 +1,6 @@
 # rooms/hydro.js
 
-[Source](../../src/rooms/hydro.js) · 58 lines
+[Source](../../src/rooms/hydro.js) · 61 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

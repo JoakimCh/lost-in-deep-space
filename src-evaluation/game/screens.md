@@ -23,7 +23,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`
-- **Imports:** `ship/core.js`, `ship/layout.js`, `ship/plan.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `sectionName` (local 1), `layout` (local 2)
-- **Bound but never used:** `i` (param, line 428), `sid` (param, line 484), `dt` (param, line 493)
+- **Used by:** `game/terminals.js`
+- **Imports:** `ship/core.js`, `ship/plan.js`, `lib/chance.js`, `ship/names.js`

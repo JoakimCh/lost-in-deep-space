@@ -1,6 +1,6 @@
 # rooms/garden.js
 
-[Source](../../src/rooms/garden.js) · 23 lines
+[Source](../../src/rooms/garden.js) · 26 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

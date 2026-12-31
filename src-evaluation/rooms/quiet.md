@@ -1,6 +1,6 @@
 # rooms/quiet.js
 
-[Source](../../src/rooms/quiet.js) · 8 lines
+[Source](../../src/rooms/quiet.js) · 9 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

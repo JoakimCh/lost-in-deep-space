@@ -1,6 +1,6 @@
 # game/lore.js
 
-[Source](../../src/game/lore.js) · 770 lines
+[Source](../../src/game/lore.js) · 772 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -16,6 +16,5 @@
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`
+- **Used by:** `game/arriving.js`, `game/pastimes.js`, `game/riding.js`, `game/taking.js`, `game/terminals.js`, `game/using.js`
 - **Imports:** `ship/core.js`, `ship/layout.js`, `ship/plan.js`, `game/notes.js`, `ship/names.js`, `lib/chance.js`, `rooms/index.js`
-- **Exported, imported by nobody:** `ALL` (local 5)

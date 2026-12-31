@@ -31,5 +31,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `blueprint/viewer.js`, `plan/planner.js`, `ship/sections.js`
+- **Used by:** `blueprint/viewer.js`, `plan/lines.js`, `plan/planner.js`, `ship/sections.js`
 - **Imports:** nothing

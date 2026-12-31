@@ -1,6 +1,6 @@
 # game/perch.js
 
-[Source](../../src/game/perch.js) · 241 lines
+[Source](../../src/game/perch.js) · 244 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -22,4 +22,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `game/crawl.js`, `ship/geo.js`, `lib/chance.js`
+- **Imports:** `game/crawl.js`, `ship/geo.js`, `lib/chance.js`, `lib/vectors.js`, `lib/numbers.js`, `rooms/index.js`

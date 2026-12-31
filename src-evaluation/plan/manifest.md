@@ -27,5 +27,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `plan/sketch.js`, `ship/rooms.js`, `ship/sections.js`, `tools/fit.mjs`
+- **Used by:** `plan/sketch.js`, `ship/raise/begin.js`, `ship/raise/kit.js`, `ship/sections.js`
 - **Imports:** `plan/aboard.js`, `rooms/index.js`

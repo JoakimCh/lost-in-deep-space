@@ -1,6 +1,6 @@
 # ship/pods.js
 
-[Source](../../src/ship/pods.js) · 231 lines
+[Source](../../src/ship/pods.js) · 233 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,5 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/signs.js`, `lib/chance.js`
-- **Exported, imported by nobody:** `capsule` (local 3)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/fittings.js`, `ship/signs.js`, `lib/chance.js`, `lib/vectors.js`

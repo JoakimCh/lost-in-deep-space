@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/props.js`, `ship/middle.js`, `ship/craft.js`, `ship/signs.js`
-- **Bound but never used:** `dice` (param, line 163), `index` (const, line 192)
+- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/props.js`, `ship/middle.js`, `ship/craft.js`, `ship/signs.js`, `ship/names.js`

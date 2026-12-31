@@ -1,6 +1,6 @@
 # ship/sheets.js
 
-[Source](../../src/ship/sheets.js) · 225 lines
+[Source](../../src/ship/sheets.js) · 221 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,4 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/pictures.js`
-- **Imports:** `ship/geo.js`, `ship/posters.js`, `lib/chance.js`
+- **Imports:** `ship/geo.js`, `ship/posters.js`, `lib/chance.js`, `lib/numbers.js`

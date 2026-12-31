@@ -1,6 +1,6 @@
 # ship/stores.js
 
-[Source](../../src/ship/stores.js) · 464 lines
+[Source](../../src/ship/stores.js) · 465 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/middle.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/props.js`, `ship/covered.js`
-- **Exported, imported by nobody:** `skin` (local 4), `STORE` (NOWHERE)
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/props.js`, `ship/covered.js`, `lib/numbers.js`, `lib/vectors.js`

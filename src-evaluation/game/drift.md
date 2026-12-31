@@ -22,4 +22,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/game.js`
 - **Imports:** `lib/things.js`, `ship/geo.js`, `render/shape.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `index` (const, line 80)

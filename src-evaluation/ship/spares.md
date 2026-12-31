@@ -1,6 +1,6 @@
 # ship/spares.js
 
-[Source](../../src/ship/spares.js) · 285 lines
+[Source](../../src/ship/spares.js) · 282 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -19,5 +19,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/shared.js`, `ship/signs.js`
-- **Bound but never used:** `x` (const, line 261)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/shared.js`, `ship/signs.js`, `lib/numbers.js`

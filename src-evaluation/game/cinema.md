@@ -27,4 +27,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/game.js`
 - **Imports:** `lib/things.js`, `lib/geometry.js`, `lib/gpu.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `corner` (param, line 605)

@@ -1,6 +1,6 @@
 # A library of our own
 
-Begun on 30 December 2026. **Done, in build 336: the half that draws.** Three.js is gone, and `src/lib/` has taken its place: what is in it and how to use it stands in [renderer.md](notes/renderer.md#our-own-library). **Not begun: the half that builds and plays** (`shape.js`, `play.js`, `page.js`, `parts.js` below).
+Begun on 30 December 2026. **Done, in build 336: the half that draws.** Three.js is gone, and `src/lib/` has taken its place: what is in it and how to use it stands in [renderer.md](notes/renderer.md#our-own-library). **Not begun: the half that builds and plays** (`shape.js`, `play.js`, `page.js`, `parts.js` below), apart from the small sums, places, searches and ways round furniture, which came on 31 December 2026: [library.md](notes/library.md) says what there is.
 
 ## What it is for
 
@@ -45,15 +45,15 @@ Larger blocks do more, but in fewer places. `update` in `replicator.js` went fro
 
 ## What really makes it hard to read
 
-Lines are far too full: 72% of all letters stand in lines of more than 200 (the owner's other project: 57%). And a few functions do too much: `raise` in `rooms.js` is some 500 lines long. That is cured by breaking lines and splitting functions. It gives more lines, not fewer letters.
+Lines were far too full, and a few functions did too much. **Cured on 31 December 2026:** a formatter breaks the lines, and the largest files are cut by subject: building a room (`src/ship/raise/`), the furniture, the planner, `game.js` and `world.js`. It gave more lines, not fewer letters.
 
 ## What the library does
 
-Small files, each with one job. Those marked *done* are in `src/lib/`. Nothing goes in that is not used in at least three places.
+Small files, each with one job. Those marked *done* are in `src/lib/`. Something goes in when a second file needs it, or plainly will.
 
 | File | What it does | Instead of |
 |---|---|---|
-| `maths.js`, *vectors and turns done* | sin, max, clamp, ease, follow (come nearer smoothly), wrap an angle, vectors, turns, pick by chance | the same few lines written anew: smooth steps in 7 places, picking in 10, 82 kinds of "follow smoothly", 111 flat distances |
+| `maths.js`, `numbers.js`, `vectors.js`, *done but for follow* | sin, max, clamp, ease, follow (come nearer smoothly), wrap an angle, vectors, turns, pick by chance | the same few lines written anew: smooth steps in 7 places, picking in 10, 82 kinds of "follow smoothly", 111 flat distances |
 | `shape.js` | `Geo` as it is, with `at`, `both`, `times`, `loose` (own dice, nothing to bump into) and the named finishes | 831 pairs of push and pop, 790 times solid off and on, a dozen copies of `own` and `quiet` |
 | `things.js`, `geometry.js`, `material.js`, `gpu.js`, *done* | meshes, groups, many of one kind, materials, passes, all straight on WebGPU | Three.js and our six changes to its insides. Still to do: 38 places subtract the camera by hand |
 | `play.js` | the nearest thing of a kind, what comes and goes with a room and cleans up after itself, small props | 60 times in and out of the scene, 23 hooks on rooms |

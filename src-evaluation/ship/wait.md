@@ -1,6 +1,6 @@
 # ship/wait.js
 
-[Source](../../src/ship/wait.js) · 319 lines
+[Source](../../src/ship/wait.js) · 320 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -19,6 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/odd.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/seats.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `col` (param, line 17), `clean` (param, line 17), `site` (param, line 177)
+- **Used by:** `ship/odd.js`, `ship/raise/wells.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/fittings.js`, `ship/seats.js`, `ship/signs.js`, `lib/chance.js`

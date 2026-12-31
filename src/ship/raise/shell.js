@@ -33,8 +33,6 @@ import { deckSigns, buildLadder, buildStation, buildLift } from './wells.js'
 
 const { PANEL, STEEL, TREAD, GRATE, TILE } = MATERIAL
 
-// after the others: it adds to PROPS
-
 const BUILD = { ...ODD, ...FOOD, ...GIANT, ...TOWN, ...FLYING, ...BATH, ...AQUA, ...DOME, ...HALL }
 
 export function shellAndThings(build) {

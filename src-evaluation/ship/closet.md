@@ -22,4 +22,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `ship/rooms.js`
 - **Imports:** `ship/geo.js`, `ship/props.js`, `ship/bedding.js`, `ship/cupboard.js`
-- **Bound but never used:** `dice` (const, line 173)

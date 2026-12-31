@@ -15,7 +15,7 @@ Bleak, slow and strangely beautiful. There is no quest marker, only short aims t
 The ship is planned once from a seed (`src/plan/`) and kept as a small plan. What a room looks like is not stored: it is built from the plan and the room's own seed when he comes near, and is the same every time.
 
 ### 1. Near (0–35 m): real geometry, one material
-- `rooms.js` builds each room in a worker as **one merged mesh**, so a room is one draw call. Rooms are culled by walking through open doorways and shrinking a screen rectangle (portals).
+- `rooms.js` (its steps are in `raise/`) builds each room in a worker as **one merged mesh**, so a room is one draw call. Rooms are culled by walking through open doorways and shrinking a screen rectangle (portals).
 - One uber-shader (`render/lib.js`) covers everything. Fifteen materials are baked on the GPU at startup into texture arrays (`bake.js`).
 - **The biome field.** `field()` exists twice, in JS and in WGSL, reading the same 32³ noise. It says how overgrown, rusted, wet or fleshy any point is. The generator uses it to place plants; the shader uses it to eat paint, pool water and creep moss over edges. They always agree.
 - Medium and high tiers add parallax-stepped surfaces and micro detail within arm's reach.

@@ -1,6 +1,6 @@
 # game/body.js
 
-[Source](../../src/game/body.js) · 578 lines
+[Source](../../src/game/body.js) · 577 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -30,4 +30,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/things.js`, `ship/geo.js`, `ship/plan.js`, `render/shape.js`, `game/insects.js`, `game/crawl.js`, `lib/chance.js`, `lib/clock.js`
+- **Imports:** `lib/things.js`, `ship/geo.js`, `ship/plan.js`, `render/shape.js`, `game/insects.js`, `game/crawl.js`, `lib/chance.js`, `lib/clock.js`, `lib/numbers.js`

@@ -23,4 +23,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/game.js`
 - **Imports:** `render/poses.js`, `lib/maths.js`, `lib/things.js`, `game/crawl.js`, `ship/geo.js`, `ship/core.js`, `render/shape.js`, `game/fauna.js`, `game/insects.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `i` (param, line 517), `here` (const, line 1187), `index` (param, line 1290)

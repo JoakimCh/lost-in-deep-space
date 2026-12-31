@@ -27,5 +27,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/ui.js`, `main.js`
 - **Imports:** `game/ui.js`
-- **Exported, imported by nobody:** `walks` (local 1)
-- **Bound but never used:** `event` (param, line 102)

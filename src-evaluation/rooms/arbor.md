@@ -1,6 +1,6 @@
 # rooms/arbor.js
 
-[Source](../../src/rooms/arbor.js) · 18 lines
+[Source](../../src/rooms/arbor.js) · 20 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

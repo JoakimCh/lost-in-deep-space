@@ -19,5 +19,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/aqua.js`, `ship/cab.js`, `ship/family.js`, `ship/gear.js`, `ship/goods.js`, `ship/home.js`, `ship/ingle.js`, `ship/lock.js`, `ship/middle.js`, `ship/over.js`, `ship/parlour.js`, `ship/playroom.js`, `ship/props.js`, `ship/shower.js` and 2 more
+- **Used by:** `ship/aqua.js`, `ship/cab.js`, `ship/family.js`, `ship/furniture.js`, `ship/gear.js`, `ship/goods.js`, `ship/home.js`, `ship/ingle.js`, `ship/lock.js`, `ship/middle.js`, `ship/over.js`, `ship/parlour.js`, `ship/playroom.js`, `ship/shower.js` and 2 more
 - **Imports:** `ship/made.js`, `ship/geo.js`

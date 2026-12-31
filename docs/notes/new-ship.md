@@ -17,7 +17,14 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 | File in `src/plan/` | |
 |---|---|
 | `aboard.js` | the zones, and all kinds of room together. The rooms themselves stand in `src/rooms/`: see [new-room.md](new-room.md) |
-| `planner.js` | puts it all in place, from the hull inwards, and works out pipes, damp and decay |
+| `planner.js` | puts it all in place, from the hull inwards. The steps are in the files below |
+| `grid.js`, `cells.js` | the squares of the ship: what lies where, and is there space |
+| `frame.js` | corridors, the tram, the shafts, and which district lies where |
+| `placing.js` | where every room goes: first what the ship cannot do without, then the large ones |
+| `ways.js` | doors, airlocks, walkways and ladders. In the end everything can be reached |
+| `ranks.js` | who lives where, and what sort of store or shop a room becomes |
+| `lines.js` | air, water and power, from the source to whoever uses it |
+| `wear.js` | damp, rust, growth, and the lights that went out |
 | `power.js` | the electricity, from the reactor to the fuse of each room. `settle` says what still has power after something broke |
 | `crawl.js` | the robots' ways inside the walls |
 | `air.js` | the air tunnels large enough to get into |
@@ -57,7 +64,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 - **Lookouts and observation lounges lie with their whole long side at the hull** (`view` in the room's file), as deep as it takes to reach a corridor. Turned the other way the benches faced a wall.
 - **What one sees outside is this ship's own hull** (`small` in `farmemory.js`): housings, masts and handrails of a few metres. Nothing larger than a deck or two: a ring 640 m wide, tried earlier, hung over a ship of 90 m like a black wall.
 - **No twins side by side.** The planner gives a room the kind whose nearest like is farthest away.
-- A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `rooms.js`).
+- A doorway on an upper deck of a hall stands in a column of openings in the same stretch of wall (`highDoors` in `raise/walls.js`).
 - `node tools/reach.mjs` checks every ninth room; `1` to `8` after it the others. `node tools/dice.mjs` works the same way.
 
 **The tram** runs in a tunnel on the deck below the great halls, with a stop at every crossing (six, 60 m apart). A car stands at every stop as a room of its own, all from the same seed: during a ride he is moved from one to the other behind the shut door, and `game/tram.js` slides the tunnel past the windows. The old one along the Hollow swung out and back; this line is straight, so the whole tunnel is thirteen fixed pieces.

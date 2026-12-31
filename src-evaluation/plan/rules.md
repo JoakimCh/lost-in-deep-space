@@ -21,6 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `blueprint/viewer.js`, `plan/planner.js`
+- **Used by:** `blueprint/viewer.js`, `plan/lines.js`
 - **Imports:** `plan/aboard.js`, `rooms/index.js`
-- **Bound but never used:** `room` (param, line 19), `room` (param, line 20)

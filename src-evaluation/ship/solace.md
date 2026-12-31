@@ -1,6 +1,6 @@
 # ship/solace.js
 
-[Source](../../src/ship/solace.js) · 520 lines
+[Source](../../src/ship/solace.js) · 517 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -20,4 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/shared.js`, `ship/lock.js`, `ship/signs.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/shared.js`, `ship/lock.js`, `ship/signs.js`, `lib/numbers.js`

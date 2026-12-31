@@ -1,6 +1,6 @@
 # ship/odd.js
 
-[Source](../../src/ship/odd.js) · 725 lines
+[Source](../../src/ship/odd.js) · 726 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -22,6 +22,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/later.js`, `ship/rooms.js`
-- **Imports:** `ship/phone.js`, `ship/geo.js`, `ship/manifold.js`, `ship/props.js`, `ship/wait.js`, `ship/mainframe.js`, `ship/clocks.js`, `ship/clockmaker.js`, `ship/over.js`, `ship/maker.js`, `ship/signs.js`, `ship/ingle.js`, `ship/core.js`, `lib/chance.js`
-- **Bound but never used:** `clock` (const, line 31), `u` (param, line 104), `wallThick` (const, line 153), `room` (const, line 368), `dice` (const, line 391), `wallThick` (const, line 571), `mine` (const, line 573)
+- **Used by:** `ship/later.js`, `ship/raise/shell.js`
+- **Imports:** `ship/phone.js`, `ship/geo.js`, `ship/manifold.js`, `ship/props.js`, `ship/fittings.js`, `ship/wait.js`, `ship/mainframe.js`, `ship/clocks.js`, `ship/clockmaker.js`, `ship/over.js`, `ship/maker.js`, `ship/signs.js`, `ship/ingle.js`, `ship/core.js` and 2 more

@@ -1,6 +1,6 @@
 # ship/giant.js
 
-[Source](../../src/ship/giant.js) · 869 lines
+[Source](../../src/ship/giant.js) · 871 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -28,6 +28,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/gallery.js`, `ship/rooms.js`, `ship/yard.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/boat.js`, `ship/box.js`, `ship/props.js`, `ship/forge.js`, `ship/street.js`, `lib/chance.js`
-- **Bound but never used:** `roomHeight` (const, line 46), `dice` (const, line 113), `wallThick` (const, line 200), `j` (param, line 215), `roomHeight` (const, line 829)
+- **Used by:** `ship/gallery.js`, `ship/raise/shell.js`, `ship/yard.js`
+- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/boat.js`, `ship/box.js`, `ship/props.js`, `ship/fittings.js`, `ship/forge.js`, `ship/street.js`, `lib/chance.js`, `lib/vectors.js`

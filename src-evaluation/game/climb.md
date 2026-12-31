@@ -20,5 +20,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/game.js`, `game/loft.js`, `game/player.js`
+- **Used by:** `game/finding.js`, `game/loft.js`, `game/player.js`
 - **Imports:** nothing

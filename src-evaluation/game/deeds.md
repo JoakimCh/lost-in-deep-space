@@ -27,5 +27,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `game` (param, line 194), `u` (param, line 194), `save` (param, line 282), `game` (param, line 315), `u` (param, line 315), `game` (param, line 333), `u` (param, line 333), `game` (param, line 338), `u` (param, line 338), `save` (param, line 358), `game` (param, line 371), `u` (param, line 371), `save` (param, line 385), `save` (const, line 452)
+- **Imports:** `lib/chance.js`, `lib/clock.js`, `lib/numbers.js`

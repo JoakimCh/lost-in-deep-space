@@ -1,6 +1,6 @@
 # ship/goods.js
 
-[Source](../../src/ship/goods.js) · 241 lines
+[Source](../../src/ship/goods.js) · 236 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/cushion.js`, `ship/signs.js`
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/modern.js`, `ship/cushion.js`, `ship/signs.js`, `lib/numbers.js`

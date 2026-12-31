@@ -1,5 +1,9 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [346, 'Texts that fit the ship',
+    'Notes, books, signs and the start menu no longer speak of places or a size the ship does not have. Names on the lists on the walls have been dealt anew'],
+  [346, 'Tidied up once more',
+    'The largest files were cut into small ones, and what was written many times is written once. It should play exactly as before: please say so if anything does not, above all when you pick things up, eat, sit, ride a lift or use a terminal'],
   [344, 'Something lives in the air tunnels again',
     'Large spiders in some of the tunnels one can walk in, and smaller ones in some of the ducts above the corridors. Silk, small bones, and threads hanging out of a grating are the warning. They feel you walk and do not like the lamp'],
   [344, 'Small things that were wrong',

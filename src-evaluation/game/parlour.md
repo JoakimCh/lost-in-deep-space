@@ -1,6 +1,6 @@
 # game/parlour.js
 
-[Source](../../src/game/parlour.js) · 370 lines
+[Source](../../src/game/parlour.js) · 369 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/game.js`
 - **Imports:** `lib/things.js`, `ship/geo.js`, `render/shape.js`, `lib/chance.js`, `lib/clock.js`
-- **Bound but never used:** `luck` (const, line 11), `i` (param, line 51), `ball` (param, line 115)

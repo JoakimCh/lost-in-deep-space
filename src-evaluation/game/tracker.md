@@ -21,4 +21,3 @@ The text above describes the file as it was before.
 
 - **Used by:** `game/game.js`
 - **Imports:** nothing
-- **Bound but never used:** `pos` (const, line 65)

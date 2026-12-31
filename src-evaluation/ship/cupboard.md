@@ -1,6 +1,6 @@
 # ship/cupboard.js
 
-[Source](../../src/ship/cupboard.js) · 478 lines
+[Source](../../src/ship/cupboard.js) · 470 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/closet.js`
-- **Imports:** `ship/geo.js`, `ship/home.js`, `ship/seats.js`, `ship/playroom.js`, `ship/carton.js`, `ship/shared.js`, `ship/signs.js`
+- **Imports:** `ship/geo.js`, `ship/home.js`, `ship/seats.js`, `ship/playroom.js`, `ship/carton.js`, `ship/shared.js`, `ship/signs.js`, `lib/numbers.js`

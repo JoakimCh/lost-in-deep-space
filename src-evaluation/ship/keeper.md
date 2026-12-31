@@ -1,6 +1,6 @@
 # ship/keeper.js
 
-[Source](../../src/ship/keeper.js) · 294 lines
+[Source](../../src/ship/keeper.js) · 295 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/aqua.js`
-- **Imports:** `ship/geo.js`, `ship/shared.js`, `ship/signs.js`, `lib/chance.js`
+- **Imports:** `ship/geo.js`, `ship/shared.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`, `lib/vectors.js`

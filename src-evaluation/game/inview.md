@@ -25,6 +25,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/world.js`
+- **Used by:** `game/sight.js`
 - **Imports:** `ship/geo.js`
-- **Exported, imported by nobody:** `MOST` (local 3)

@@ -1,6 +1,6 @@
 # game/hide.js
 
-[Source](../../src/game/hide.js) · 151 lines
+[Source](../../src/game/hide.js) · 152 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,4 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `ship/bots.js`, `lib/clock.js`
+- **Imports:** `ship/bots.js`, `lib/clock.js`, `lib/numbers.js`

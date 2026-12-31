@@ -19,4 +19,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/clockmaker.js`, `ship/craft.js`, `ship/family.js`, `ship/reading.js`, `ship/supper.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/shared.js`, `lib/chance.js`
+- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/shared.js`, `lib/chance.js`, `lib/numbers.js`

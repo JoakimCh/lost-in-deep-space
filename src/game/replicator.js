@@ -151,7 +151,7 @@ export class Replicators {
       if (this.head) this.head.visible = false
       this.shown = key
       if (job) {
-        const mesh = this.mesh = new Mesh(game.geo(job.kind), game.renderer.surface)
+        const mesh = this.mesh = new Mesh(game.shapeOf(job.kind), game.renderer.surface)
         game.renderer.scene.add(mesh)
         if (!this.head) {
           const geo = new Geo(new Dice(371))

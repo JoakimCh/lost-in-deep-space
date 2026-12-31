@@ -12,5 +12,5 @@
 
 ## Facts from the code
 
-- **Used by:** `ship/blower.js`, `ship/boat.js`, `ship/box.js`, `ship/carton.js`, `ship/cook.js`, `ship/cushion.js`, `ship/flying.js`, `ship/forge.js`, `ship/gear.js`, `ship/giant.js`, `ship/home.js`, `ship/industry.js`, `ship/innards.js`, `ship/joiner.js` and 13 more
+- **Used by:** `ship/blower.js`, `ship/boat.js`, `ship/box.js`, `ship/carton.js`, `ship/cook.js`, `ship/cushion.js`, `ship/eggs.js`, `ship/fittings.js`, `ship/flying.js`, `ship/forge.js`, `ship/furniture.js`, `ship/gear.js`, `ship/giant.js`, `ship/home.js` and 16 more
 - **Imports:** `rooms/index.js`

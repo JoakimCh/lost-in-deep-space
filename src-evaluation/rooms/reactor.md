@@ -1,6 +1,6 @@
 # rooms/reactor.js
 
-[Source](../../src/rooms/reactor.js) · 16 lines
+[Source](../../src/rooms/reactor.js) · 19 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

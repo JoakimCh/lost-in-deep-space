@@ -1,6 +1,6 @@
 # plan/air.js
 
-[Source](../../src/plan/air.js) · 213 lines
+[Source](../../src/plan/air.js) · 215 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -30,6 +30,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `plan/planner.js`
-- **Imports:** nothing
-- **Bound but never used:** `at` (const, line 133)
+- **Used by:** `plan/planner.js`, `plan/ways.js`
+- **Imports:** `plan/cells.js`

@@ -1,6 +1,6 @@
 # ship/modern.js
 
-[Source](../../src/ship/modern.js) · 403 lines
+[Source](../../src/ship/modern.js) · 404 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,5 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/bathroom.js`, `ship/berth.js`, `ship/coldwall.js`, `ship/fuse.js`, `ship/goods.js`, `ship/lock.js`, `ship/lockers.js`, `ship/office.js`, `ship/playroom.js`, `ship/replicator.js`, `ship/rooms.js`, `ship/shared.js`, `ship/shower.js`, `ship/solace.js` and 6 more
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/bedding.js`, `ship/middle.js`, `ship/signs.js`, `lib/chance.js`
+- **Used by:** `ship/bathroom.js`, `ship/berth.js`, `ship/coldwall.js`, `ship/fuse.js`, `ship/goods.js`, `ship/lock.js`, `ship/lockers.js`, `ship/office.js`, `ship/playroom.js`, `ship/raise/extras.js`, `ship/replicator.js`, `ship/shared.js`, `ship/shower.js`, `ship/solace.js` and 6 more
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/bedding.js`, `ship/middle.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`, `lib/vectors.js`

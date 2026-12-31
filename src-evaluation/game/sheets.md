@@ -19,5 +19,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/things.js`, `render/shape.js`, `ship/geo.js`
-- **Bound but never used:** `Geo` (import, line 5), `MATERIAL` (import, line 5)
+- **Imports:** `lib/things.js`, `render/shape.js`

@@ -1,6 +1,6 @@
 # ship/craft.js
 
-[Source](../../src/ship/craft.js) · 488 lines
+[Source](../../src/ship/craft.js) · 489 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -22,5 +22,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/mess.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/middle.js`, `ship/carve.js`, `ship/turner.js`, `ship/folding.js`, `lib/chance.js`
-- **Bound but never used:** `x` (param, line 28), `y` (param, line 28), `corner` (param, line 72), `out` (param, line 72), `at` (const, line 217), `halfDeep` (param, line 261), `eased` (const, line 357)
+- **Imports:** `ship/geo.js`, `ship/props.js`, `ship/middle.js`, `ship/carve.js`, `ship/turner.js`, `ship/folding.js`, `lib/chance.js`, `lib/vectors.js`

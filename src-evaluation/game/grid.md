@@ -16,4 +16,3 @@
 
 - **Used by:** `game/game.js`
 - **Imports:** `ship/sections.js`, `plan/aboard.js`, `ship/core.js`
-- **Bound but never used:** `part` (const, line 71)

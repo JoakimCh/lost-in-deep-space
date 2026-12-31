@@ -1,10 +1,10 @@
 # ship/props.js
 
-[Source](../../src/ship/props.js) · 1759 lines
+[Source](../../src/ship/props.js) · 3 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
-| 8 | 7 | 8 | 6 | 7 |
+| 10 | 9 | 8 | 10 | 9 |
 
 **What it does.** The table `PROPS` of furniture and machines, and the parts everybody borrows: cable, pipe, valve, gauge, screen, keys, small lamps, clutter, curtain, towel, crate, egg shell.
 **Names.** *(corrected, see below)*
@@ -26,9 +26,7 @@
 The text above describes the file as it was before.
 
 - **Names:** `y0` → `from` or `x0`, `back` → `to` or `dir`, `kind` → `bend`, `deep` → `leg`, `y1` → `tint`, `breadth` → `left`, `wide` → `right`, `STONE` → `TOP_STEEL`, `ownDice` → `roomDice`, `x0` → `points` or `point`.
+- **Cut by subject.** Only the empty table `PROPS` is left, which `furniture`, `machinery`, `camp` and others add theirs to. The rest: `controls`, `fittings`, `loose`, `cloth`, `eggs`, `palette`, `lavatory`.## Facts from the code
 
-## Facts from the code
-
-- **Used by:** `game/brood.js`, `models.js`, `ship/bathroom.js`, `ship/berth.js`, `ship/boat.js`, `ship/botbay.js`, `ship/cabin.js`, `ship/closet.js`, `ship/coldwall.js`, `ship/corner.js`, `ship/craft.js`, `ship/family.js`, `ship/flying.js`, `ship/food.js` and 38 more
-- **Imports:** `ship/made.js`, `ship/home.js`, `ship/tanks.js`, `ship/desk.js`, `ship/ward.js`, `ship/carton.js`, `ship/tools.js`, `ship/joiner.js`, `ship/gear.js`, `ship/screens.js`, `ship/pile.js`, `ship/cells.js`, `ship/geo.js`, `ship/signs.js` and 6 more
-- **Bound but never used:** `broad` (const, line 114), `dice` (const, line 880), `dice` (const, line 891), `dice` (const, line 1072), `dice` (const, line 1405), `dice` (const, line 1439)
+- **Used by:** `models.js`, `ship/bathroom.js`, `ship/berth.js`, `ship/botbay.js`, `ship/cabin.js`, `ship/camp.js`, `ship/closet.js`, `ship/coldwall.js`, `ship/craft.js`, `ship/flying.js`, `ship/food.js`, `ship/furniture.js`, `ship/fuse.js`, `ship/giant.js` and 30 more
+- **Imports:** nothing

@@ -21,7 +21,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `game/tram.js`, `ship/doors.js`, `ship/rooms.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/props.js`
-- **Exported, imported by nobody:** `CAR` (local 15), `MIDDLE_Z` (local 11), `TRACK` (local 10), `belly` (NOWHERE)
-- **Bound but never used:** `room` (param, line 420)
+- **Used by:** `game/tram.js`, `ship/doors.js`, `ship/raise/shell.js`
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `ship/fittings.js`

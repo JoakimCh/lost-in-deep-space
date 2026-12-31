@@ -1,10 +1,10 @@
 # ship/rooms.js
 
-[Source](../../src/ship/rooms.js) · 3606 lines
+[Source](../../src/ship/rooms.js) · 61 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
-| 8 | 5 | 8 | 3 | 6 |
+| 9 | 9 | 8 | 9 | 9 |
 
 **What it does.** Builds one room from its description: shell with doors, windows and wall panels, floor and ceiling, pipes and lamps, furniture against the walls and in the middle, damage, moss and rust, loot, voxels for the light. Everything a room needs goes through here.
 **How it runs.** `buildRoom` asks `reachable` (access.js) to call `raise` until he can get everywhere. `raise` makes the state (about 40 lists), then shell, then furniture (`furnish`) or a builder of its own (`BUILD`), then loose bits (`runLate`), nests, tunnels of air, screens, ribs, robots' hatches, leaks, loot, and at last moss and rust over all that was drawn (`even`). `finish` makes the voxels and the answer.
@@ -38,9 +38,9 @@ The text above describes the file as it was before.
 - **Bugs:** fixed, both.
 - **Names:** `innerFloor0` → `vertex`, `innerWall` → `side`, `innerSeed` → `pictureSeed`, `innerChance` → `lit`, `lin` → `lining`, `tint` → `kind`, `part` → `pos`, `lampPlan` → `middles`, `halfDeep` → `boxes` or `deep`, `list` → `long` or `half`, `key` → `kit`, `place` → `half`.
 - What asked for `ductLane` and `room.giant` is gone.
+- **Cut by subject** into the steps in `raise/`. Here only their order is left. All 674 rooms compared come out the same.
 
 ## Facts from the code
 
-- **Used by:** `game/dev.js`, `game/term.js`, `game/world.js`, `models.js`, `ship/worker.js`, `tools/bare.mjs`, `tools/crawl.mjs`, `tools/dice.mjs`, `tools/fit.mjs`, `tools/reach.mjs`, `tools/same.mjs`
-- **Imports:** `ship/extinguisher.js`, `plan/manifest.js`, `rooms/index.js`, `plan/streets.js`, `ship/kit.js`, `ship/viewports.js`, `ship/made.js`, `ship/rescue.js`, `ship/lab.js`, `ship/still.js`, `ship/stop.js`, `ship/posters.js`, `ship/core.js`, `ship/geo.js` and 73 more
-- **Bound but never used:** `layout` (import, line 19), `BARK` (const, line 93), `LEAF` (const, line 93), `SCREEN` (const, line 93), `EYE` (const, line 93), `lush` (const, line 1556), `phase` (const, line 1557), `reach` (const, line 1560), `shows` (const, line 1561), `width` (const, line 773), `len` (param, line 1447), `body` (const, line 2267), `y` (param, line 2336), `tint` (param, line 2769), `me` (const, line 2903)
+- **Used by:** `game/dev.js`, `game/doorways.js`, `game/term.js`, `game/world.js`, `models.js`, `ship/worker.js`
+- **Imports:** `ship/furniture.js`, `ship/machinery.js`, `ship/camp.js`, `ship/pods.js`, `ship/closet.js`, `ship/craft.js`, `ship/mess.js`, `ship/goods.js`, `ship/washer.js`, `ship/shower.js`, `ship/lock.js`, `ship/berth.js`, `ship/office.js`, `ship/family.js` and 27 more

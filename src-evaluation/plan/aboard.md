@@ -14,5 +14,5 @@
 
 ## Facts from the code
 
-- **Used by:** `blueprint/main.js`, `blueprint/viewer.js`, `game/grid.js`, `game/map.js`, `plan/basin.js`, `plan/draw.js`, `plan/infest.js`, `plan/manifest.js`, `plan/planner.js`, `plan/rules.js`, `plan/safety.js`, `plan/sketch.js`, `plan/streets.js`, `ship/sections.js` and 4 more
+- **Used by:** `blueprint/main.js`, `blueprint/viewer.js`, `game/grid.js`, `game/map.js`, `plan/basin.js`, `plan/crawl.js`, `plan/draw.js`, `plan/frame.js`, `plan/grid.js`, `plan/infest.js`, `plan/lines.js`, `plan/manifest.js`, `plan/placing.js`, `plan/planner.js` and 9 more
 - **Imports:** `rooms/index.js`

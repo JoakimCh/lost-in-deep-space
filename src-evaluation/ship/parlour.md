@@ -1,6 +1,6 @@
 # ship/parlour.js
 
-[Source](../../src/ship/parlour.js) · 557 lines
+[Source](../../src/ship/parlour.js) · 559 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/middle.js`
-- **Imports:** `ship/bedding.js`, `ship/geo.js`, `ship/cushion.js`, `ship/props.js`, `ship/signs.js`
-- **Bound but never used:** `dice` (const, line 452)
+- **Imports:** `ship/bedding.js`, `ship/geo.js`, `ship/cushion.js`, `ship/props.js`, `ship/controls.js`, `ship/loose.js`, `ship/signs.js`

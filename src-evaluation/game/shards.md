@@ -1,6 +1,6 @@
 # game/shards.js
 
-[Source](../../src/game/shards.js) · 688 lines
+[Source](../../src/game/shards.js) · 679 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -26,5 +26,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`
-- **Imports:** `lib/maths.js`, `lib/things.js`, `lib/geometry.js`, `render/glass.js`, `ship/geo.js`, `ship/aqua.js`, `render/shape.js`, `game/crawl.js`, `lib/chance.js`
-- **Bound but never used:** `v` (param, line 579)
+- **Imports:** `lib/maths.js`, `lib/things.js`, `lib/geometry.js`, `render/glass.js`, `ship/geo.js`, `ship/aqua.js`, `render/shape.js`, `game/crawl.js`, `lib/chance.js`, `lib/vectors.js`

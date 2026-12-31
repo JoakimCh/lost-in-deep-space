@@ -1,6 +1,6 @@
 # game/pack.js
 
-[Source](../../src/game/pack.js) · 406 lines
+[Source](../../src/game/pack.js) · 373 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
@@ -27,4 +27,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `game/game.js`, `game/ui.js`
-- **Imports:** `game/ui.js`, `ship/guns.js`, `ship/geo.js`, `ship/lair.js`, `lib/chance.js`, `lib/clock.js`
+- **Imports:** `game/items.js`, `ship/guns.js`, `ship/geo.js`, `ship/lair.js`, `lib/chance.js`, `lib/clock.js`

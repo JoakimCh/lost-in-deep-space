@@ -1,6 +1,6 @@
 # rooms/stairs.js
 
-[Source](../../src/rooms/stairs.js) · 9 lines
+[Source](../../src/rooms/stairs.js) · 10 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|

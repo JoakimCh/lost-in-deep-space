@@ -21,5 +21,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/maker.js`, `ship/middle.js`, `ship/reading.js`, `ship/rooms.js`
-- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `room` (param, line 72), `firstVertex` (const, line 74), `room` (param, line 151), `seat` (param, line 450), `id` (const, line 630)
+- **Imports:** `ship/made.js`, `ship/geo.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`

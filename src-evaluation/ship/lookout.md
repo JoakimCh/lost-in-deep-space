@@ -20,5 +20,4 @@ The text above describes the file as it was before.
 ## Facts from the code
 
 - **Used by:** `ship/middle.js`, `ship/town.js`
-- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`
-- **Bound but never used:** `room` (param, line 16), `room` (param, line 111)
+- **Imports:** `ship/geo.js`, `ship/signs.js`, `lib/chance.js`, `lib/numbers.js`

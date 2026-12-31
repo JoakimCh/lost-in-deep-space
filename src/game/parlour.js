@@ -8,7 +8,6 @@ import { toGeometry } from '../render/shape.js'
 import { Dice, diceFor, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 
-const luck = luckOf('parlour')
 const CLEAN = { rust: 0, grow: 0 }
 
 const make = draw => {

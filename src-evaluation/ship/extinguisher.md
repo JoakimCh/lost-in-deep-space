@@ -17,6 +17,5 @@ The text above describes the file as it was before.
 
 ## Facts from the code
 
-- **Used by:** `ship/kit.js`, `ship/rooms.js`
+- **Used by:** `ship/kit.js`, `ship/raise/kit.js`
 - **Imports:** `ship/geo.js`
-- **Bound but never used:** `all` (param, line 61)

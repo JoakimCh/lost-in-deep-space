@@ -1,6 +1,6 @@
 # rooms/shower.js
 
-[Source](../../src/rooms/shower.js) · 29 lines
+[Source](../../src/rooms/shower.js) · 30 lines
 
 | Correct | Clear | Names | Structure | Overall |
 |:-:|:-:|:-:|:-:|:-:|
