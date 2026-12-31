@@ -17,7 +17,7 @@ export const HELP = [
     'A slider is like the level of water in a landscape. The noise is the landscape: raise the level and the same islands grow and run together. Low spots, such as joints and chips, are taken first.',
     { 'Little moss': { ...PLAIN, moss: .15 }, 'More': { ...PLAIN, moss: .4 }, 'Much': { ...PLAIN, moss: .8 } }],
   ['What the sliders mean',
-    'Wear is how neglected the place is: grime, stains, loose tiles. It also lets the rest in: a place that is kept up holds rust and moss back, whatever their sliders say. Moisture is damp in the material: steel rusts, wood rots. Wetness is water standing on top.',
+    'Wear is how neglected the place is: grime, stains, loose tiles. It also lets the rest in: a place that is kept up holds rust and moss back, whatever their sliders say. Moisture is damp in the material: steel rusts, wood rots. Wetness is water standing on top. Wear is not a share but a scale: 0 is spotless, 1 neglected, 1.7 a foul place, the most there is on board. "Kept clean" is a well-kept room of the ship, which still has a trace of everything.',
     { 'Kept up': { ...PLAIN, moss: .5, moisture: .5, wear: 0 },
       'Neglected': { ...PLAIN, moss: .5, moisture: .5, wear: 1 },
       'Wet': { ...PLAIN, moss: .5, moisture: .5, wear: 1, wetness: .7 } }],

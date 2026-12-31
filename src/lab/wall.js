@@ -31,6 +31,7 @@ const NAMES = Object.keys(CATALOGUE).filter(name => !['POSTER', 'SIGN'].includes
 const REACH = [14, .2] // how far and how near one can look from
 const MIDDLE = [0, 1.7] // what one looks at
 const DETAIL = ['Ordinary', 'Fine', 'Fine and deep']
+const SPOTLESS = { wear: 0, moisture: 0, moss: 0, flesh: false, wetness: 0 } // nothing on board is
 const LAMPS = { off: 0, dim: .5, on: 3.2 }
 const EXPOSURE = { off: 2.4, dim: 2, on: 1.7 }
 const TOOLS = { '': 'None', bullet: 'Bullet', bar: 'Crowbar' }
@@ -388,7 +389,7 @@ async function start() {
     return input
   }
   const condition = ({ grime, rust, grow, flesh }) => ({ wear: grime, moisture: Math.min(1, rust * .5),
-    moss: Math.min(1, grow * .5), flesh: !!flesh })
+    moss: Math.min(1, grow * .5), flesh: !!flesh, wetness: 0 })
 
   function draw() {
     stale = false
@@ -436,6 +437,7 @@ async function start() {
       ),
       title('State of the place'),
       row(
+        button('Spotless', () => set(SPOTLESS)),
         ...Object.entries({ kept: 'Kept clean', worn: 'Worn', green: 'Overgrown', foul: 'Foul' }).map(([key, name]) =>
           button(name, () => set(condition(COND[key])))
         )
@@ -499,7 +501,7 @@ async function start() {
         button(`Current against ${LOOKS[rival(state.system)].name}`,
           () => measure([{ system: 'now' }, { system: rival(state.system) }])),
         ...both ? [button('32 against 16 bits', () => measure([{ bits: 32 }, { bits: 16 }]))] : [],
-        button('Clean against this state', () => measure([{ wear: 0, moisture: 0, moss: 0, wetness: 0 }, {}]))
+        button('Spotless against this state', () => measure([SPOTLESS, {}]))
       ),
       ...costs.length
         ? [note(costs.map(({ first, second, more, sure }, i) =>
