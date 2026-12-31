@@ -1,5 +1,7 @@
-// Every kind of room on the ship, a file for each. A new one: write its file, then add it here, twice. That is all. How: docs/notes/new-room.md
-// The files say what a room is like and hold no other code, so the planner (in a worker) and the game can both read them. Everybody else asks here.
+// Every kind of room on the ship, a file for each. A new one: write its file, then add it here, twice. That is all.
+// How: docs/notes/new-room.md
+// The files say what a room is like and hold no other code, so the planner (in a worker) and the game can both read
+// them. Everybody else asks here.
 import aquarium from './aquarium.js'
 import arbor from './arbor.js'
 import armory from './armory.js'
@@ -69,28 +71,119 @@ import works from './works.js'
 import workshop from './workshop.js'
 
 export const KINDS = {
-  aquarium, arbor, armory, atrium, brig, cargobay, chapel, cinema, clockroom, closet, control, corridor, cryo, datahall, den, diner, dock, drift,
-  duct, engine, fanroom, freezer, galley, garden, gym, hearth, hold, hydro, kitchen, lab, ladder, laundry, library, lift, lounge, machinehall, mall,
-  medbay, mess, modelroom, morgue, observation, office, phones, planetarium, pool, pottery, quarters, quiet, reactor, school, server, shaftroom, shower,
-  specimens, stairs, station, storage, suitroom, tank, tram, upside, utility, valves, washroom, works, workshop
+  aquarium,
+  arbor,
+  armory,
+  atrium,
+  brig,
+  cargobay,
+  chapel,
+  cinema,
+  clockroom,
+  closet,
+  control,
+  corridor,
+  cryo,
+  datahall,
+  den,
+  diner,
+  dock,
+  drift,
+  duct,
+  engine,
+  fanroom,
+  freezer,
+  galley,
+  garden,
+  gym,
+  hearth,
+  hold,
+  hydro,
+  kitchen,
+  lab,
+  ladder,
+  laundry,
+  library,
+  lift,
+  lounge,
+  machinehall,
+  mall,
+  medbay,
+  mess,
+  modelroom,
+  morgue,
+  observation,
+  office,
+  phones,
+  planetarium,
+  pool,
+  pottery,
+  quarters,
+  quiet,
+  reactor,
+  school,
+  server,
+  shaftroom,
+  shower,
+  specimens,
+  stairs,
+  station,
+  storage,
+  suitroom,
+  tank,
+  tram,
+  upside,
+  utility,
+  valves,
+  washroom,
+  works,
+  workshop
 }
-// Furniture written in a room's file is called kiln there and 'pottery.kiln' by everybody else. So two rooms can both have a chair of their own, and the name says where to look
-for (const [name, kind] of Object.entries(KINDS)) if (kind.pieces) {
-  const own = kind.pieces, full = L => L && Object.fromEntries(Object.entries(L).map(([n, v]) => [own[n] ? name + '.' + n : n, v])), all = v => { for (const k of ['wall', 'centre']) if (v[k]) v[k] = full(v[k]); for (const k of ['kinds', 'sorts']) Object.values(v[k] || {}).forEach(all) }
-  all(kind); kind.pieces = full(own)
+
+// Furniture written in a room's file is called kiln there and 'pottery.kiln' by everybody else. So two rooms can both
+// have a chair of their own, and the name says where to look
+for (const [name, kind] of Object.entries(KINDS)) {
+  if (kind.pieces) {
+    const own = kind.pieces
+    const full = L => L && Object.fromEntries(Object.entries(L).map(([n, v]) => [own[n] ? name + '.' + n : n, v]))
+    const all = v => {
+      for (const k of ['wall', 'centre']) {
+        if (v[k]) v[k] = full(v[k])
+      }
+      for (const k of ['kinds', 'sorts']) Object.values(v[k] || {}).forEach(all)
+    }
+    all(kind)
+    kind.pieces = full(own)
+  }
 }
+
 // What each kind says about one thing: each('posters') is { kitchen: [...], school: [...] }
-export const each = what => Object.fromEntries(Object.entries(KINDS).filter(([, k]) => k[what] !== undefined).map(([name, k]) => [name, k[what]]))
+export const each = what =>
+  Object.fromEntries(Object.entries(KINDS).filter(([, k]) => k[what] !== undefined).map(([name, k]) => [name, k[what]]))
 // The kinds that say so: those('rail'), those('door', 'wood')
-export const those = (what, value) => new Set(Object.keys(KINDS).filter(name => value === undefined ? KINDS[name][what] : KINDS[name][what] === value))
+export const those = (what, value) =>
+  new Set(Object.keys(KINDS).filter(name => value === undefined ? KINDS[name][what] : KINDS[name][what] === value))
 
 // For the planner: every room it may place, those that are furnished as another one too. as: the kind that furnishes it
 export const PLANNED = {}
-// How the rooms of one kind differ: by the name of the sort (dentist) or, where one place has many kinds, of that (bakery)
+// How the rooms of one kind differ: by the name of the sort (dentist) or, where one place has many kinds, of that
+// (bakery)
 export const VARIANTS = {}
-const vary = (name, { plan, kinds, ...look }) => { if (Object.keys(look).length) VARIANTS[name] = look; for (const k in kinds) vary(k, kinds[k]) }
-const place = (id, as, { plan, kinds }) => { PLANNED[id] = { ...plan, id, as, name: plan.name || id, ...(kinds ? { kinds: Object.keys(kinds) } : {}) } }
+
+const vary = (name, { plan, kinds, ...look }) => {
+  if (Object.keys(look).length) VARIANTS[name] = look
+  for (const k in kinds) vary(k, kinds[k])
+}
+
+const place = (id, as, { plan, kinds }) => {
+  PLANNED[id] = { ...plan, id, as, name: plan.name || id, ...(kinds ? { kinds: Object.keys(kinds) } : {}) }
+}
+
 for (const [name, kind] of Object.entries(KINDS)) {
-  if (kind.plan) place(name, name, kind); for (const k in kind.kinds) vary(k, kind.kinds[k])
-  for (const id in kind.sorts) { place(id, name, kind.sorts[id]); vary(id, kind.sorts[id]) }
+  if (kind.plan) place(name, name, kind)
+  for (const k in kind.kinds) vary(k, kind.kinds[k])
+  for (const id in kind.sorts) {
+    place(id, name, kind.sorts[id])
+    vary(id, kind.sorts[id])
+  }
 }

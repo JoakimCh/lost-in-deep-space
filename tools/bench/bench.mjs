@@ -1,33 +1,108 @@
 // Measures the renderer in a real Brave or Chrome, on the real graphics chip. One window, one tab, never two at once.
 //   node tools/bench/bench.mjs                              the code as it is now: graphics time per room, then a walk
-//   node tools/bench/bench.mjs --ref HEAD~1              the same for an earlier commit, side by side, and how much the pictures differ (.bench/*.png)
-//   node tools/bench/bench.mjs --rooms kitchen,arbor*    which rooms (a star: with the flashlight)   --tier low|medium|high|old, or old,sharp:50   --walk 0
-// Everything lands in .bench, which git ignores. The browser profile there is kept; only its old tabs are thrown away. A ref must know G.find (build 88 or later).
+//   node tools/bench/bench.mjs --ref HEAD~1              the same for an earlier commit, side by side, and how much the
+//     pictures differ (.bench/*.png)
+//   node tools/bench/bench.mjs --rooms kitchen,arbor*    which rooms (a star: with the flashlight)   --tier
+//     low|medium|high|old, or old,sharp:50   --walk 0
+// Everything lands in .bench, which git ignores. The browser profile there is kept; only its old tabs are thrown away.
+// A ref must know G.find (build 88 or later).
 import { route } from './route.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { ROOT, B, older, arg, sh, site, open } from './browser.mjs'
-const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), secs = +arg('walk', 10)
+
+const ref = arg('ref')
+const tier = arg('tier', 'medium')
+const rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(',')
+const secs = +arg('walk', 10)
 
 const runs = [{ name: 'now', dir: ROOT }]
-if (ref) runs.unshift({ name: 'ref', dir: process.argv.includes('--built') ? B + 'ref' : older(ref) })
+if (ref) {
+  runs.unshift({ name: 'ref', dir: process.argv.includes('--built') ? B + 'ref' : older(ref) })
+}
 
-const b = await open(), out = {}
+const b = await open()
+const out = {}
+
 try {
   for (const r of runs) {
-    Object.assign(site, { dir: r.dir, page: '', tier }); const o = out[r.name] = { rooms: {} }; await b.go('&test&ship=new', '!!window.G')
-    await b.ev(`const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; if(g.walkers) g.walkers.look=()=>{}; window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.run=async n=>{for(let i=0;i<n;i++){g.fade=g.fadeTo=0;G.frame(.016);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}; window.size=s=>{G.R.scale=s;G.R.resize()}; window.full=G.R.scale; await run(60); window.home=G.w.cur.id.split(',').slice(0, 3).map(Number)`)
+    Object.assign(site, { dir: r.dir, page: '', tier })
+    const o = out[r.name] = { rooms: {} }
+    await b.go('&test&ship=new', '!!window.G')
+    await b.ev(
+      `const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; if(g.walkers) g.walkers.look=()=>{}; window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.run=async n=>{for(let i=0;i<n;i++){g.fade=g.fadeTo=0;G.frame(.016);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}; window.size=s=>{G.R.scale=s;G.R.resize()}; window.full=G.R.scale; await run(60); window.home=G.w.cur.id.split(',').slice(0, 3).map(Number)`
+    )
     for (const k of rooms) {
-      const lamp = k.endsWith('*'), found = await b.ev(`const g=G.game, r=await G.find(${JSON.stringify(k.replace('*', ''))},home); if(!r) return 0; size(.15); g.goto(r); g.paused=false; g.lampOn=${lamp}; g.save.lamp=100; await run(40); for(let i=0;i<150&&(G.w.pending.size||G.w.finished.length||G.w.todo.length||G.w.cold.length||i<30);i++) await run(4); await run(120); size(full); await run(8); return r.id`); if (!found) continue // settled small, measured at full size
-      const m = await b.ev(`const A={},cpu=[],gpu=[]; for(let i=0;i<14;i++){ G.game.fade=G.game.fadeTo=0; __T.begin(); const t=performance.now(); G.frame(.016); cpu.push(performance.now()-t); const q=await __T.end(), c={}; gpu.push(q.span); for(const [n,ms] of q.r) c[n]=(c[n]||0)+ms; for(const n in c)(A[n]||=[]).push(c[n]) } const med=a=>+a.sort((x,y)=>x-y)[a.length>>1].toFixed(1); return {gpu:med(gpu),cpu:med(cpu),scene:Math.max(...Object.values(A).map(med)),err:G.w.workers?__T.err:['the workers are not running, rooms are built on the main thread']}`)
-      const png = await b.ev(`for(let i=0;i<10;i++){ G.game.fade=G.game.fadeTo=0; G.R.time=500; G.R.frame=1000+i; G.game.t=300; if(G.game.eye!==undefined)G.game.eye=G.game.glare=1; G.frame(.0001); if(i<9) await idle() } const c=G.R.canvas,o=new OffscreenCanvas(c.width,c.height); o.getContext('2d').drawImage(c,0,0); const u=new Uint8Array(await (await o.convertToBlob()).arrayBuffer()); let s=''; for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192)); return btoa(s)`) // read in the same breath as it is drawn, or it is black
-      writeFileSync(`${B}${r.name}_${k.replace('*', '_lamp')}.png`, Buffer.from(png, 'base64')); o.rooms[k] = { ...m, png }
+      // settled small, measured at full size
+      const lamp = k.endsWith('*')
+      const found = await b.ev(
+        `const g=G.game, r=await G.find(${
+          JSON.stringify(k.replace('*', ''))
+        },home); if(!r) return 0; size(.15); g.goto(r); g.paused=false; g.lampOn=${lamp}; g.save.lamp=100; await run(40); for(let i=0;i<150&&(G.w.pending.size||G.w.finished.length||G.w.todo.length||G.w.cold.length||i<30);i++) await run(4); await run(120); size(full); await run(8); return r.id`
+      )
+      if (!found) continue
+      const m = await b.ev(
+        `const A={},cpu=[],gpu=[]; for(let i=0;i<14;i++){ G.game.fade=G.game.fadeTo=0; __T.begin(); const t=performance.now(); G.frame(.016); cpu.push(performance.now()-t); const q=await __T.end(), c={}; gpu.push(q.span); for(const [n,ms] of q.r) c[n]=(c[n]||0)+ms; for(const n in c)(A[n]||=[]).push(c[n]) } const med=a=>+a.sort((x,y)=>x-y)[a.length>>1].toFixed(1); return {gpu:med(gpu),cpu:med(cpu),scene:Math.max(...Object.values(A).map(med)),err:G.w.workers?__T.err:['the workers are not running, rooms are built on the main thread']}`
+      )
+      // read in the same breath as it is drawn, or it is black
+      const png = await b.ev(
+        `for(let i=0;i<10;i++){ G.game.fade=G.game.fadeTo=0; G.R.time=500; G.R.frame=1000+i; G.game.t=300; if(G.game.eye!==undefined)G.game.eye=G.game.glare=1; G.frame(.0001); if(i<9) await idle() } const c=G.R.canvas,o=new OffscreenCanvas(c.width,c.height); o.getContext('2d').drawImage(c,0,0); const u=new Uint8Array(await (await o.convertToBlob()).arrayBuffer()); let s=''; for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192)); return btoa(s)`
+      )
+      writeFileSync(`${B}${r.name}_${k.replace('*', '_lamp')}.png`, Buffer.from(png, 'base64'))
+      o.rooms[k] = { ...m, png }
     }
-    if (secs) { await b.go('&test&ship=new', '!!window.G'); await b.ev("G.ui.tt.classList.add('hide');" + readFileSync(ROOT + 'tools/bench/walk.js', 'utf8') + ';return 1'); o.walk = await b.ev(`return await __walk(${JSON.stringify(route())}, true)`) }
+    if (secs) {
+      await b.go('&test&ship=new', '!!window.G')
+      await b.ev("G.ui.tt.classList.add('hide');" + readFileSync(ROOT + 'tools/bench/walk.js', 'utf8') + ';return 1')
+      o.walk = await b.ev(`return await __walk(${JSON.stringify(route())}, true)`)
+    }
   }
-  const two2 = ref, [x, y] = two2 ? [out.ref, out.now] : [null, out.now], pad = (s, n) => String(s ?? '').padEnd(n); console.log(`\n${tier}, 1536x720 window${ref ? `, ${ref} -> now` : ''}\n` + pad('room', 13) + pad('graphics ms', 18) + pad('scene ms', 16) + pad('cpu ms', 14) + (two2 ? 'picture differs by (of 255)' : ''))
-  for (const k in y.rooms) { const n = y.rooms[k], o = x?.rooms[k], two = f => (o ? o[f] + ' -> ' : '') + n[f]; let diff = ''
-    if (o) diff = await b.ev(`const px=async s=>{const i=await createImageBitmap(await (await fetch('data:image/png;base64,'+s)).blob()),c=new OffscreenCanvas(i.width>>2,i.height>>2),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);return x.getImageData(0,0,c.width,c.height).data}; const p=await px(${JSON.stringify(o.png)}),q=await px(${JSON.stringify(n.png)}); if(p.length!==q.length) return 'other size'; const h=[]; let s=0; for(let i=0;i<p.length;i+=4){const d=(Math.abs(p[i]-q[i])+Math.abs(p[i+1]-q[i+1])+Math.abs(p[i+2]-q[i+2]))/3;s+=d;h.push(d)} h.sort((a,b)=>a-b); return (s/h.length).toFixed(2)+' on average, '+h[h.length*.999|0].toFixed(0)+' at worst'`)
-    console.log(pad(k, 13) + pad(two('gpu'), 18) + pad(two('scene'), 16) + pad(two('cpu'), 14) + diff + (n.err ? '  ERROR ' + n.err[0] : '')) }
-  for (const r of runs) if (out[r.name].walk) { const w = out[r.name].walk; console.log(`walk, ${pad(r.name + ':', 5)} ${w.fps} pictures a second, between them ${w.gap.join(' / ')} ms (half, 95%, worst), processor ${w.cpu.join(' / ')} ms, ${w.late[0]} of ${w.steps} over 34 ms, fingerprint ${w.print}${w.err ? ', ERROR ' + w.err[0] : ''}`); for (const [k, q] of [['  in loaded rooms', w.rooms], ['  on the way', w.going]]) if (q) console.log(k, `${q.fps} a second, ${q.gap.join(' / ')} ms, processor ${q.cpu.join(' / ')} ms`) }
-} catch (e) { console.error(e.message); process.exitCode = 1 }
-await b.close(); process.exit()
+  const two2 = ref
+  const [x, y] = two2 ? [out.ref, out.now] : [null, out.now]
+  const pad = (s, n) => String(s ?? '').padEnd(n)
+  console.log(
+    `\n${tier}, 1536x720 window${ref ? `, ${ref} -> now` : ''}\n` + pad('room', 13) + pad('graphics ms', 18) +
+      pad('scene ms', 16) + pad('cpu ms', 14) + (two2 ? 'picture differs by (of 255)' : '')
+  )
+  for (const k in y.rooms) {
+    const n = y.rooms[k]
+    const o = x?.rooms[k]
+    const two = f => (o ? o[f] + ' -> ' : '') + n[f]
+    let diff = ''
+    if (o) {
+      diff = await b.ev(
+        `const px=async s=>{const i=await createImageBitmap(await (await fetch('data:image/png;base64,'+s)).blob()),c=new OffscreenCanvas(i.width>>2,i.height>>2),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);return x.getImageData(0,0,c.width,c.height).data}; const p=await px(${
+          JSON.stringify(o.png)
+        }),q=await px(${
+          JSON.stringify(n.png)
+        }); if(p.length!==q.length) return 'other size'; const h=[]; let s=0; for(let i=0;i<p.length;i+=4){const d=(Math.abs(p[i]-q[i])+Math.abs(p[i+1]-q[i+1])+Math.abs(p[i+2]-q[i+2]))/3;s+=d;h.push(d)} h.sort((a,b)=>a-b); return (s/h.length).toFixed(2)+' on average, '+h[h.length*.999|0].toFixed(0)+' at worst'`
+      )
+    }
+    console.log(
+      pad(k, 13) + pad(two('gpu'), 18) + pad(two('scene'), 16) + pad(two('cpu'), 14) + diff +
+        (n.err ? '  ERROR ' + n.err[0] : '')
+    )
+  }
+  for (const r of runs) {
+    if (out[r.name].walk) {
+      const w = out[r.name].walk
+      console.log(
+        `walk, ${pad(r.name + ':', 5)} ${w.fps} pictures a second, between them ${
+          w.gap.join(' / ')
+        } ms (half, 95%, worst), processor ${w.cpu.join(' / ')} ms, ${
+          w.late[0]
+        } of ${w.steps} over 34 ms, fingerprint ${w.print}${w.err ? ', ERROR ' + w.err[0] : ''}`
+      )
+      for (const [k, q] of [['  in loaded rooms', w.rooms], ['  on the way', w.going]]) {
+        if (q) {
+          console.log(k, `${q.fps} a second, ${q.gap.join(' / ')} ms, processor ${q.cpu.join(' / ')} ms`)
+        }
+      }
+    }
+  }
+} catch (e) {
+  console.error(e.message)
+  process.exitCode = 1
+}
+
+await b.close()
+process.exit()

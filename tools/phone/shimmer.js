@@ -1,5 +1,8 @@
-// Runs in the page: he turns by a third of a dot, ten times, with time standing still. A picture that is smoothed properly then changes evenly; a dot blinks when it jumps and jumps back again. Blue: broken black lines, dots far darker than both sides that come and go
-export const SHIMMER = `const C=G.R.canvas,w=C.width,h=C.height,mk=(a,b)=>{const c=document.createElement('canvas');c.width=a;c.height=b;return c},cv=mk(w,h),cx=cv.getContext('2d',{willReadFrequently:true}),P=[],pl=G.pl,y=pl.yaw,t=pl.pitch,cam=G.R.camera||G.camera,st=(cam.fov||70)*Math.PI/180/h/3;
+// Runs in the page: he turns by a third of a dot, ten times, with time standing still. A picture that is smoothed
+// properly then changes evenly; a dot blinks when it jumps and jumps back again. Blue: broken black lines, dots far
+// darker than both sides that come and go
+export const SHIMMER =
+  `const C=G.R.canvas,w=C.width,h=C.height,mk=(a,b)=>{const c=document.createElement('canvas');c.width=a;c.height=b;return c},cv=mk(w,h),cx=cv.getContext('2d',{willReadFrequently:true}),P=[],pl=G.pl,y=pl.yaw,t=pl.pitch,cam=G.R.camera||G.camera,st=(cam.fov||70)*Math.PI/180/h/3;
 pl.v=[0,0,0];for(let k=0;k<11;k++){pl.yaw=y+st*k;pl.pitch=t+st*k*.6;G.frame(.0001);await G.R.dev.queue.onSubmittedWorkDone();G.frame(.0001);cx.drawImage(C,0,0);P.push(cx.getImageData(0,0,w,h));await new Promise(r=>setTimeout(r,1))}pl.yaw=y;pl.pitch=t;
 const B=24,nx=Math.ceil(w/B),H=new Uint8Array(w*h),K=new Uint8Array(w*h),S=new Float32Array(nx*Math.ceil(h/B));let sum=0,black=0;for(let k=1;k<10;k++)for(let i=0;i<w*h;i++){const a=P[k-1].data[i*4+1],b=P[k].data[i*4+1],c=P[k+1].data[i*4+1],d=Math.max(Math.min(a,c)-b,b-Math.max(a,c));if(d>12){H[i]++;sum++;S[((i/w/B)|0)*nx+((i%w/B)|0)]+=d}}
 /* cracks: a dot under half as bright as what lies two dots away on both sides, across or up and down, that comes, goes and comes again: a line that breaks up */

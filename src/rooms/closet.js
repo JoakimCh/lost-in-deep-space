@@ -1,10 +1,18 @@
 export default {
-  sign: 'LOCKER', group: 'store', letter: ',', notes: 'store',
+  sign: 'LOCKER',
+  group: 'store',
+  letter: ',',
+  notes: 'store',
   plan: { zone: 'engineering', size: [1, 1] },
-  windows: 'none', drain: 1,
-  floor: 'TREAD', walls: 'STEEL', lamps: ['sodium', 'red'],
+  windows: 'none',
+  drain: 1,
+  floor: 'TREAD',
+  walls: 'STEEL',
+  lamps: ['sodium', 'red'],
   wall: { shelf: 3, breaker: 2, lockers: 1, pipes: 1 },
-  behind: 'store', moss: 'store', steam: .7,
+  behind: 'store',
+  moss: 'store',
+  steam: .7,
   crowbar: 1,
   pages: [4],
   kinds: {
@@ -18,6 +26,8 @@ export default {
     'filter cupboard': { wall: { airbox: 4, bottles: 1 } }
   },
   sorts: {
-    janitor: { plan: { name: "janitor's closet", zone: 'engineering', size: [1, 1], every: 500, damp: .35, uses: ['water'] } }
+    janitor: {
+      plan: { name: "janitor's closet", zone: 'engineering', size: [1, 1], every: 500, damp: .35, uses: ['water'] }
+    }
   }
 }

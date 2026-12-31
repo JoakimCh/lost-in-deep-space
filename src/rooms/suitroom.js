@@ -1,6 +1,10 @@
 export default {
-  sign: 'AIRLOCK', group: 'guard', letter: 'A',
-  floor: 'TREAD', walls: 'PANEL', lamps: ['cold', 'red'],
+  sign: 'AIRLOCK',
+  group: 'guard',
+  letter: 'A',
+  floor: 'TREAD',
+  walls: 'PANEL',
+  lamps: ['cold', 'red'],
   wall: { suits: 5, bottles: 2.4, lockers: 1, breaker: .5, crates: .5 },
   behind: 'plant',
   loot: { clothes: 1, battery: 3, filter: 2, gasket: 1, rounds: 1 },

@@ -92,7 +92,8 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 Habits that have paid off. Change them when something better turns up.
 
-- **Before every push:** `node tools/names.mjs`, `node tools/rooms.mjs` (0 wrong), `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `node tools/fit.mjs` (nothing stands without the pipe, drain or air it needs; 0 wrong; a number from 0 to 4 picks which fifth), `node tools/bench/check.mjs` (the real page starts, no errors). Look at what was changed in the running game, menus too.
+- **Layout of the code:** `dprint fmt` puts it in order by the rules in `dprint.json`. It is a program on this computer (`npm install -g dprint`), not a part of the project: without it everything still works. One thing on each line, one `const` for each name. Shaders and CSS inside strings are laid out by hand in the same way.
+- **Before every push:** `dprint check`, `node tools/names.mjs`, `node tools/rooms.mjs` (0 wrong), `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `node tools/fit.mjs` (nothing stands without the pipe, drain or air it needs; 0 wrong; a number from 0 to 4 picks which fifth), `node tools/bench/check.mjs` (the real page starts, no errors). Look at what was changed in the running game, menus too.
 - **Before and after a change to the picture:** `node tools/bench/bench.mjs --ref HEAD`. Under half a millisecond is noise.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.

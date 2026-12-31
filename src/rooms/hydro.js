@@ -1,17 +1,30 @@
 const GROWING = { crop: 6, tank: .6, water: .8, pipes: .8 }
+
 export default {
-  sign: 'GROW BAY', group: 'food', letter: 'h', notes: 'grow',
+  sign: 'GROW BAY',
+  group: 'food',
+  letter: 'h',
+  notes: 'grow',
   plan: { name: 'grow bay', zone: 'life', size: [3, 2], fill: 3, damp: .55, light: .8, uses: ['water'], glass: .6 },
   drain: 1,
-  floor: 'TILE', walls: 'PANEL', lamps: ['cold', 'green', 'warm'], light: 'work',
+  floor: 'TILE',
+  walls: 'PANEL',
+  lamps: ['cold', 'green', 'warm'],
+  light: 'work',
   wall: { hydro: 7, tank: 1, water: 1, pipes: 1 },
   centre: { hydro2: 3 },
-  behind: 'wet', moss: 'wet', steam: 1.6, steamLeft: .4, lush: 1.5,
+  behind: 'wet',
+  moss: 'wet',
+  steam: 1.6,
+  steamLeft: .4,
+  lush: 1.5,
   posters: [.08, [20, 21]],
   screens: { grow: 8, ship: 2 },
   loot: { filter: 1, bottle: 1, gasket: 1 },
   robots: .8,
-  sight: 5, camera: 1, pages: [1],
+  sight: 5,
+  camera: 1,
+  pages: [1],
   kinds: {
     'lettuce bay': { farm: 2 },
     'growing drums': { farm: 0 },
@@ -25,8 +38,21 @@ export default {
     'berry bay': { crop: 'berries', wall: GROWING, lamps: ['cold', 'warm'] }
   },
   sorts: {
-    algae: { plan: { name: 'algae tanks', zone: 'life', size: [3, 2], damp: .62, light: 1, uses: ['water'] }, wall: { tank: 6, pipes: 3, labbench: 1, terminal: .8 }, mid: null, lamps: ['green', 'cold'], crop: 'fish' },
-    mushrooms: { plan: { name: 'mushroom house', zone: 'life', size: [3, 2], fill: 1, most: 180, damp: .62, light: .1, wood: 1, uses: ['water'] }, crop: 'mushrooms', wall: { crop: 5, sacks: 1.4, water: .6 }, lamps: ['red', 'sodium'] },
-    fish: { plan: { name: 'fish farm', zone: 'life', size: [4, 3], fill: 1, most: 300, damp: .6, light: .3, uses: ['water'], glass: .6 }, crop: 'fish', wall: { crop: 2.4, tank: 2, pipes: 2, airbox: 1, sink: .6 }, lamps: ['cold'] }
+    algae: { plan: { name: 'algae tanks', zone: 'life', size: [3, 2], damp: .62, light: 1, uses: ['water'] },
+      wall: { tank: 6, pipes: 3, labbench: 1, terminal: .8 }, mid: null, lamps: ['green', 'cold'], crop: 'fish' },
+    mushrooms: {
+      plan: { name: 'mushroom house', zone: 'life', size: [3, 2], fill: 1, most: 180, damp: .62, light: .1, wood: 1,
+        uses: ['water'] },
+      crop: 'mushrooms',
+      wall: { crop: 5, sacks: 1.4, water: .6 },
+      lamps: ['red', 'sodium']
+    },
+    fish: {
+      plan: { name: 'fish farm', zone: 'life', size: [4, 3], fill: 1, most: 300, damp: .6, light: .3, uses: ['water'],
+        glass: .6 },
+      crop: 'fish',
+      wall: { crop: 2.4, tank: 2, pipes: 2, airbox: 1, sink: .6 },
+      lamps: ['cold']
+    }
   }
 }

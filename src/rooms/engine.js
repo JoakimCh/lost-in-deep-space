@@ -1,11 +1,20 @@
 export default {
-  sign: 'ENGINES', group: 'tech', letter: 'E', notes: 'work',
+  sign: 'ENGINES',
+  group: 'tech',
+  letter: 'E',
+  notes: 'work',
   plan: { name: 'machinery', zone: 'engineering', size: [3, 2], fill: 3, loud: 1 },
-  windows: 'few', hurts: 1, burns: 1,
-  floor: 'GRATE', walls: 'STEEL', lamps: ['sodium', 'red', 'warm'],
+  windows: 'few',
+  hurts: 1,
+  burns: 1,
+  floor: 'GRATE',
+  walls: 'STEEL',
+  lamps: ['sodium', 'red', 'warm'],
   wall: { airbox: 1, machine: 4, pipes: 4, tank: 3, console: 1, breaker: 1 },
   centre: { engine: 5 },
-  behind: [.2, .35, .35, 0, 0, .1], steam: 2, steamLeft: .6,
+  behind: [.2, .35, .35, 0, 0, .1],
+  steam: 2,
+  steamLeft: .6,
   screens: { trend: 7, ship: 3 },
   loot: { fuse: 2, coil: 2, gasket: 2 },
   robots: .3,
@@ -21,6 +30,12 @@ export default {
     hydraulics: { wall: { tank: 3, drums: 3, machine: 3, tubes: 1.6, workbench: 1 }, centre: { handler: 1 } }
   },
   sorts: {
-    coolant: { plan: { name: 'coolant plant', zone: 'engineering', vital: 1, size: [3, 3], per: 800, likes: 'reactor', damp: .3, feeds: 'coolant', splash: 1, loud: 1 }, wall: { pipes: 5, tank: 5, console: 1.4 }, centre: { sump: 1 }, lamps: ['cold'] }
+    coolant: {
+      plan: { name: 'coolant plant', zone: 'engineering', vital: 1, size: [3, 3], per: 800, likes: 'reactor', damp: .3,
+        feeds: 'coolant', splash: 1, loud: 1 },
+      wall: { pipes: 5, tank: 5, console: 1.4 },
+      centre: { sump: 1 },
+      lamps: ['cold']
+    }
   }
 }

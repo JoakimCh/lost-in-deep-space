@@ -1,4 +1,5 @@
-// Loose notes by the kind of room they lie in. {n} becomes somebody's name. Small lives, told sideways: no reason why he was left asleep, no accident, no
+// Loose notes by the kind of room they lie in. {n} becomes somebody's name. Small lives, told sideways: no reason why
+// he was left asleep, no accident, no
 // decision about him, and nothing that tells the player what to do unless the writer would have.
 export const NOTES = {
   home: [
@@ -6,11 +7,11 @@ export const NOTES = {
     'We have been married forty-one years and I still do not know which of us moves the lamp.',
     'Rules of this cabin. One: shoes off. Two: nobody talks about the ship after supper. Three: {n} chooses the music on Sundays, even if it is that again.',
     'I counted the rivets over my bunk as a boy. Two hundred and eleven. I counted them today. Two hundred and twelve. I am leaving this for somebody with better eyes.',
-    'Found my mother\'s handwriting on the back of the wardrobe. A shopping list. She needed thread.',
+    "Found my mother's handwriting on the back of the wardrobe. A shopping list. She needed thread.",
     'If the hot water comes back, the second shower from the left is the good one. I have told nobody until now.',
     'I washed all my sheets and hung them across the corridor, because who is going to complain. It looked like a harbour.',
     'You get used to the hum. What you do not get used to is the half second when it stops.',
-    'I swapped my window week for {n}\'s sugar. I have thought about it every day since, and it was very good sugar.',
+    "I swapped my window week for {n}'s sugar. I have thought about it every day since, and it was very good sugar.",
     'Today I said good morning out loud, to see if it still worked.',
     'I have folded everything. It seemed rude to leave it.',
     'We drew a line down the middle of the room with tape in the second month. In the eighth month we moved the tape to make the baby a corner. I never took it up.',

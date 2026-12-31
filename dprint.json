@@ -1,0 +1,28 @@
+{
+  "lineWidth": 120,
+  "indentWidth": 2,
+  "typescript": {
+    "semiColons": "asi",
+    "quoteStyle": "preferSingle",
+    "trailingCommas": "never",
+    "arrowFunction.useParentheses": "preferNone",
+    "useBraces": "maintain",
+    "singleBodyPosition": "maintain",
+    "nextControlFlowPosition": "sameLine",
+    "operatorPosition": "sameLine",
+    "conditionalExpression.operatorPosition": "nextLine",
+    "preferHanging": true,
+    "arguments.preferHanging": "always",
+    "arrayExpression.preferHanging": "always",
+    "parameters.preferHanging": "always",
+    "memberExpression.linePerExpression": false,
+    "binaryExpression.linePerExpression": false,
+    "conditionalExpression.linePerExpression": true,
+    "module.sortImportDeclarations": "maintain",
+    "module.sortExportDeclarations": "maintain",
+    "importDeclaration.sortNamedImports": "maintain",
+    "exportDeclaration.sortNamedExports": "maintain"
+  },
+  "includes": ["src/**/*.js", "tools/**/*.{js,mjs}"],
+  "plugins": ["https://plugins.dprint.dev/typescript-0.96.1.wasm"]
+}

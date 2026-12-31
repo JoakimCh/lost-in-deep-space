@@ -1,9 +1,14 @@
 export default {
-  sign: 'FREEZER', group: 'food', letter: 'f', notes: 'food',
+  sign: 'FREEZER',
+  group: 'food',
+  letter: 'f',
+  notes: 'food',
   enter: '',
   plan: { zone: 'living', size: [2, 1], inside: 1, damp: .3, uses: ['coolant'], dry: 1 },
   windows: 'none',
-  floor: 'PANEL', walls: 'PANEL', lamps: ['cold'],
+  floor: 'PANEL',
+  walls: 'PANEL',
+  lamps: ['cold'],
   behind: [0, .05, .35, 0, .6, 0],
   loot: { can: 9, meds: 1 },
   camera: 1

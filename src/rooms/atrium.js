@@ -1,6 +1,9 @@
 export default {
-  sign: 'GREAT HALL', group: 'way',
+  sign: 'GREAT HALL',
+  group: 'way',
   plan: { name: 'great hall', zone: 'transit', size: [1, 3], light: .7 },
-  floor: 'TILE', walls: 'PANEL', lamps: ['warm'],
+  floor: 'TILE',
+  walls: 'PANEL',
+  lamps: ['warm'],
   sight: 9
 }
