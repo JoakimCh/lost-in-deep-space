@@ -9,29 +9,29 @@ const kiosksFor = people => people < SMALL ? 3 : Math.min(6, Math.max(3, Math.ro
 
 // metres from the end of a hall of that length to the middle of each place, and how far apart they are
 export function placesIn(length) {
-  const n = Math.max(1, Math.round((length - 10) / 9))
-  const step = (length - 8) / n
-  return { n, step, at: Array.from({ length: n }, (_, i) => 4 + step * (i + .5)) }
+  const count = Math.max(1, Math.round((length - 10) / 9))
+  const step = (length - 8) / count
+  return { count, step, at: Array.from({ length: count }, (_, i) => 4 + step * (i + .5)) }
 }
 
 // the odd places first: trees stand in the even ones
-export function kiosksOf(rooms, people, cell, dice) {
-  const mix = L => {
-    for (let i = L.length; i > 1;) {
-      const j = Math.floor(dice() * i--)
-      ;[L[i], L[j]] = [L[j], L[i]]
+export function kiosksOf(rooms, people, cellSize, dice) {
+  const mix = all => {
+    for (let count = all.length; count > 1;) {
+      const j = Math.floor(dice() * count--)
+      ;[all[count], all[j]] = [all[j], all[count]]
     }
-    return L
+    return all
   }
-  const all = rooms.filter(r => r.type === 'atrium').flatMap(r =>
-    placesIn(r.w * cell).at.map((m, place) => ({ x: r.x + Math.floor(m / cell), z: r.z + (r.h >> 1), deck: r.deck,
-      room: r.id, place })
+  const all = rooms.filter(room => room.type === 'atrium').flatMap(room =>
+    placesIn(room.width * cellSize).at.map((metres, place) => ({ x: room.x + Math.floor(metres / cellSize),
+      z: room.z + (room.height >> 1), deck: room.deck, room: room.id, place })
     )
   )
   const trades = mix([...TRADES])
-  const odd = mix(all.filter(q => q.place & 1))
-  const even = mix(all.filter(q => !(q.place & 1)))
-  return [...odd, ...even].slice(0, Math.min(kiosksFor(people), all.length - 1)).map((q, i) => ({ ...q,
+  const odd = mix(all.filter(item => item.place & 1))
+  const even = mix(all.filter(item => !(item.place & 1)))
+  return [...odd, ...even].slice(0, Math.min(kiosksFor(people), all.length - 1)).map((point, i) => ({ ...point,
     sells: trades[i % trades.length] })
   )
 }

@@ -42,14 +42,14 @@ const SIDES = {
       await b.go('&test&ship=new', '!!window.G')
       await b.ev(
         MEASURE +
-          `; const g = G.game; g.ui.tt.classList.add('hide'); g.paused = false; g.save.safe = 1; g.walkers.look = () => {}; window.run = async n => { for (let i = 0; i < n; i++) { g.fade = g.fadeTo = 0; G.frame(.016); if (i % 3 === 2) await idle(); await new Promise(r => setTimeout(r)) } }; await run(40)`
+          `; const g = G.game; g.ui.titleScreen.classList.add('hide'); g.paused = false; g.save.safe = 1; g.walkers.look = () => {}; window.run = async n => { for (let i = 0; i < n; i++) { g.fade = g.fadeTo = 0; G.frame(.016); if (i % 3 === 2) await idle(); await new Promise(r => setTimeout(r)) } }; await run(40)`
       )
     },
     at: (b, names, k) =>
       b.ev(
         `const g = G.game, L = G.all().filter(r => ${
           JSON.stringify(names)
-        }.includes(r.type) && (r.type !== 'corridor' || r.main && r.w >= 5)); if (!L.length) return 0; const r = L[Math.floor(L.length * ${k})]; g.goto(r); for (let i = 0; i < 90 && (G.w.cur?.id !== r.id || !G.w.rooms.get(r.id) || G.w.pending.size || i < 24); i++) await run(4); g.lampOn = false; G.R.scale = 1; G.R.resize(); await run(110); const y = G.pl.yaw, m = await round(i => { G.pl.yaw = y + i * .157; g.fade = g.fadeTo = 0 }, () => G.frame(.016)); G.pl.yaw = y; await run(3); g.fade = g.fadeTo = 0; G.frame(.001); return { ...m, size: [G.R.canvas.width, G.R.canvas.height], pic: pic(G.R.canvas) }`
+        }.includes(r.type) && (r.type !== 'corridor' || r.main && r.width >= 5)); if (!L.length) return 0; const r = L[Math.floor(L.length * ${k})]; g.goto(r); for (let i = 0; i < 90 && (G.world.current?.id !== r.id || !G.world.rooms.get(r.id) || G.world.pending.size || i < 24); i++) await run(4); g.lampOn = false; G.renderer.scale = 1; G.renderer.resize(); await run(110); const y = G.player.yaw, m = await round(i => { G.player.yaw = y + i * .157; g.fade = g.fadeTo = 0 }, () => G.frame(.016)); G.player.yaw = y; await run(3); g.fade = g.fadeTo = 0; G.frame(.001); return { ...m, size: [G.renderer.canvas.width, G.renderer.canvas.height], pic: pic(G.renderer.canvas) }`
       )
   },
   theirs: { go: async b => {

@@ -7,10 +7,12 @@ Shapes are in `src/ship/`, behaviour in `src/game/`.
 | What | Files | How it lives |
 |---|---|---|
 | The brood | `brood.js` | egg layers and their young, only in nests. Hear better than they see, cannot open doors |
-| Weavers | `weaver.js`, `lair.js` | one large spider to some tunnel decks. Feels steps and silk. The flashlight drives it into its hole, until it goes mad |
+| Weavers | `weaver.js`, `lair.js`, `webs.js` | one large spider to some tunnel decks, and one of half the size in some of the ducts above the corridors. Feels steps and silk. The flashlight drives it into its hole, until a large one goes mad |
 | Walkers | `walker.js`, `walkers.js` | tall figures with red eyes on patrol. Can be hidden from, and killed for good |
 
-- `nestAt`, `weaverAt` and `walkersAt` in `plan.js` decide where they are.
+- Nests: `nestsOf` in `src/plan/infest.js`. Weavers: `src/ship/webs.js`. Walkers: `walkersAt` in `src/ship/plan.js`.
+- **A weaver never crosses a fan or a ladder well,** so those are the way out. In the large tunnels it goes as far as `reach` finds, in a small duct as far as the straight piece in one corridor. Small ones only live in ducts along the ship (x), because the animal is bent round a tube that lies that way in its shader. The small ones never go mad: he can neither stand up nor run there.
+- A ship with creatures has at least one weaver in a large tunnel. The amount follows the setting for creatures.
 - There are no warning signs. Shells, claw marks, silk and bones are the warning, and they get more frequent closer by.
 - What walkers are is never explained, in any text.
 - Walkers also move through rooms that are not loaded, from door to door.

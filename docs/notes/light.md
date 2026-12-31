@@ -22,12 +22,12 @@ To see why a light is on or off: Settings, Test panel, Show lights.
 
 ## Adding a lamp
 
-- `c.lamp(p, colour, seed, range)` in a room. `seed` 0 is dead, 1 steady, above that it flickers. 60 (`FLAME`) is a candle or fire.
+- `site.lamp(pos, colour, seed, range)` in a room. `seed` 0 is dead, 1 steady, above that it flickers. 60 (`FLAME`) is a candle or fire.
 - A range over 5 m gives about three times the light. A candle stays at 5 or less. The light switch takes lamps with a range of 4 or more for ceiling lamps.
 - `lampGrid` gives at most one ceiling lamp for about 24 square metres, and `lampShare` often fewer. Fewer lamps are not made stronger.
 - Light falls off with the distance squared. One lamp standing for two table lamps hangs well above them, or it burns a white spot between them.
-- **A light that lasts a moment**, such as a shot, goes through `R.extra(...)` with `brief: 1`. Then it leaves no glow behind.
-- A lamp put into `R.lamps` by hand needs `k`, its distance. Without it the sound code stops every picture.
+- **A light that lasts a moment**, such as a shot, goes through `renderer.extra(...)` with `brief: 1`. Then it leaves no glow behind.
+- A lamp put into `renderer.lamps` by hand needs `distance`, how far away it is. Without it the sound code stops every picture.
 - Lamps on things that move carry `own: 1`, and the light switch leaves them alone.
 
 ## Light and walls
@@ -39,7 +39,7 @@ To see why a light is on or off: Settings, Test panel, Show lights.
 
 Bounced light is an average over many pictures, so by itself it would glow on for several seconds. `LightField.cut` starts it afresh for that room.
 
-- Anything that puts a lamp on or out must call `Parts.was(d)` **before** the change.
+- Anything that puts a lamp on or out must call `Parts.was(loaded)` **before** the change.
 - Do not use this for lamps that flicker or move.
 - The flashlight has the same (`Parts.unlit`), but only in dark rooms: in a lit room the cut would show.
 

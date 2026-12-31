@@ -27,9 +27,9 @@ export const BLEND = {
 const TYPE = { float32x2: 'vec2f', float32x3: 'vec3f' }
 const BYTES = { float32x2: 8, float32x3: 12, float32x4: 16, unorm8x4: 4, snorm8x4: 4 }
 
-const members = L =>
-  Object.entries(L).map(([n, t], i) =>
-    `@location(${i}) ${n}: ${TYPE[t] || (t.startsWith('vec') || t === 'f32' ? t : 'vec4f')}`
+const members = fields =>
+  Object.entries(fields).map(([name, type], i) =>
+    `@location(${i}) ${name}: ${TYPE[type] || (type.startsWith('vec') || type === 'f32' ? type : 'vec4f')}`
   ).join(', ')
 
 // The two things every material's corners need, whatever the picture: where the camera is, and where the thing stands
@@ -54,7 +54,7 @@ export function shader(
 ) {
   return `
     ${small ? 'enable f16;\n' : ''}diagnostic(off, derivative_uniformity);
-    ${EYE}\n${ME}\n${given.map(g => g.wgsl).join('\n')} struct Corner { ${members(attributes)} }
+    ${EYE}\n${ME}\n${given.map(item => item.wgsl).join('\n')} struct Corner { ${members(attributes)} }
     struct Dot {
       @builtin(position) @invariant spot: vec4f${Object.keys(gives).length ? ', ' + members(gives) : ''}
     }
@@ -83,13 +83,13 @@ export class Way {
     this.formats = Object.values(attributes)
     const { device } = into
     const module = compile(device, text, name)
-    const buffers = this.lists.map((n, i) => ({ arrayStride: BYTES[attributes[n]],
-      stepMode: each.includes(n) ? 'instance' : 'vertex',
-      attributes: [{ shaderLocation: i, offset: 0, format: attributes[n] }] })
+    const buffers = this.lists.map((name, i) => ({ arrayStride: BYTES[attributes[name]],
+      stepMode: each.includes(name) ? 'instance' : 'vertex',
+      attributes: [{ shaderLocation: i, offset: 0, format: attributes[name] }] })
     )
     this.pipeline = new Pipeline(device, {
       label: name,
-      layout: device.createPipelineLayout({ bindGroupLayouts: given.map(g => g.layout) }),
+      layout: device.createPipelineLayout({ bindGroupLayouts: given.map(item => item.layout) }),
       vertex: { module, buffers },
       primitive: { cullMode: cull },
       multisample: { count: into.samples },
@@ -103,26 +103,26 @@ export class Way {
   }
 
   check(geometry) { // a list of the wrong kind draws rubbish without a word
-    this.lists.forEach((n, i) => {
-      const a = geometry.attributes[n]
-      if (!a || a.array.BYTES_PER_ELEMENT * a.size !== BYTES[this.formats[i]]) {
-        throw new Error(`a shape without the right ${n} for ${this.pipeline.label || 'this material'}`)
+    this.lists.forEach((name, i) => {
+      const attribute = geometry.attributes[name]
+      if (!attribute || attribute.array.BYTES_PER_ELEMENT * attribute.size !== BYTES[this.formats[i]]) {
+        throw new Error(`a shape without the right ${name} for ${this.pipeline.label || 'this material'}`)
       }
     })
   }
 }
 
-const only = (L, names) => Object.fromEntries(names.map(n => [n, L[n]]))
+const only = (fields, names) => Object.fromEntries(names.map(name => [name, fields[name]]))
 
 // `stage` is what the picture is made of, the same for all its materials: { scene, lamp }, each { device, format,
 // depth, samples, given: [group 0, group 1] }
 export class Material {
-  constructor(stage, q) {
+  constructor(stage, options) {
     // own: what it is given in group 2
-    const { name, attributes, each, own, sees = 'front', blend, placed = ['position'] } = q
+    const { name, attributes, each, own, sees = 'front', blend, placed = ['position'] } = options
     this.name = name
     this.stage = stage
-    this.q = q
+    this.options = options
     this.solid = !blend
     this.both = sees !== 'front'
     this.own = null
@@ -130,16 +130,16 @@ export class Material {
     const bare = only(attributes, placed)
     const lamp = stage.lamp
     this.lamp = new Way(lamp, { name: name + ', shadow', given: lamp.given, attributes: bare, each, cull: 'none',
-      text: shader({ ...q, given: lamp.given, small: false, attributes: bare, code: q.moving, gives: { wp: 'vec3f' },
-        corner: 'o.wp = wp;', dot: 'return vec4f(length(o.wp - eye.at.xyz), 0., 0., 1.);' }) })
+      text: shader({ ...options, given: lamp.given, small: false, attributes: bare, code: options.moving,
+        gives: { wp: 'vec3f' }, corner: 'o.wp = wp;', dot: 'return vec4f(length(o.wp - eye.at.xyz), 0., 0., 1.);' }) })
     this.ways = (sees === 'back first' ? ['front', 'back'] : [sees === 'both' ? 'none' : 'back']).map(cull =>
-      this.way(cull, q)
+      this.way(cull, options)
     )
   }
 
-  // Another way of drawing the same thing: what is different is in `q`
-  way(cull, q = {}) {
-    const all = { ...this.q, ...q }
+  // Another way of drawing the same thing: what is different is in `more`
+  way(cull, more = {}) {
+    const all = { ...this.options, ...more }
     const { scene } = this.stage
     const given = all.own ? [...scene.given, all.own] : scene.given
     return new Way(scene, { ...all, given, cull, blend: BLEND[all.blend], solid: this.solid,
@@ -148,12 +148,12 @@ export class Material {
 
   // Only its depth, before anything is painted
   depthWay() {
-    const { placed = ['position'], attributes, moving } = this.q
+    const { placed = ['position'], attributes, moving } = this.options
     const given = this.stage.scene.given
     const bare = only(attributes, placed)
-    return new Way(this.stage.scene, { name: this.name + ', depth', given, attributes: bare, each: this.q.each,
+    return new Way(this.stage.scene, { name: this.name + ', depth', given, attributes: bare, each: this.options.each,
       colour: false,
-      text: shader({ ...this.q, small: false, given, attributes: bare, code: moving, gives: {}, corner: '',
+      text: shader({ ...this.options, small: false, given, attributes: bare, code: moving, gives: {}, corner: '',
         dot: undefined }) })
   }
 }

@@ -12,21 +12,22 @@ Object.assign(site, { dir: ROOT, page: '', tier: arg('tier', 'low') })
 const b = await open()
 const runs = []
 const STATE =
-  `(() => { const g = G.game, out = {}, num = (o, deep = 0) => { let h = 7; const add = v => { h = Math.imul(h ^ (Math.round(v * 1e4) | 0), 16777619) >>> 0 }; const go = (v, d) => { if (typeof v === 'number') add(v); else if (typeof v === 'string') for (let i = 0; i < v.length; i++) add(v.charCodeAt(i)); else if (typeof v === 'boolean') add(v ? 1 : 2); else if (v && typeof v === 'object' && d < 4) { if (Array.isArray(v) || ArrayBuffer.isView(v)) for (let i = 0; i < Math.min(v.length, 64); i++) go(v[i], d + 1); else if (v.constructor === Object || v.constructor.name === 'Dice' || d === 0) for (const k of Object.keys(v)) if (!/^(room|d|mesh|m|g|w|R|K|by|at|next)$/.test(k)) go(v[k], d + 1) } }; go(o, deep); return h.toString(36) }
-  ;(G.R.herds || []).forEach((h, i) => { if (Array.isArray(h.list) && h.list.length) out['herd ' + i + ' of ' + h.list.length] = num(h.list) }); out.robots = num(g.robots.crew); out.homes = num(g.robots.homes); out.welders = num(g.robots.weld.list); out.walkers = num(g.walkers.list); out.save = num(g.save); out.arms = num(g.robots.arms?.list?.map(a => [a.u, a.t, a.st]) || []); out.rooms = num([...g.w.rooms.keys()].join()); out.seen = num([...g.w.visible].join()); out.lamps = num(G.R.lamps.slice(0, 8).map(l => [l.p, l.i])); return out })()`
+  `(() => { const g = G.game, out = {}, num = (o, deep = 0) => { let h = 7; const add = v => { h = Math.imul(h ^ (Math.round(v * 1e4) | 0), 16777619) >>> 0 }; const go = (v, d) => { if (typeof v === 'number') add(v); else if (typeof v === 'string') for (let i = 0; i < v.length; i++) add(v.charCodeAt(i)); else if (typeof v === 'boolean') add(v ? 1 : 2); else if (v && typeof v === 'object' && d < 4) { if (Array.isArray(v) || ArrayBuffer.isView(v)) for (let i = 0; i < Math.min(v.length, 64); i++) go(v[i], d + 1); else if (v.constructor === Object || v.constructor.name === 'Dice' || d === 0) for (const k of Object.keys(v)) if (!/^(room|loaded|mesh|meshes|game|world|renderer|nature|by|at|next)$/.test(k)) go(v[k], d + 1) } }; go(o, deep); return h.toString(36) }
+  ;(G.renderer.herds || []).forEach((h, i) => { if (Array.isArray(h.list) && h.list.length) out['herd ' + i + ' of ' + h.list.length] = num(h.list) }); out.robots = num(g.robots.crew); out.homes = num(g.robots.homes); out.welders = num(g.robots.weld.list); out.walkers = num(g.walkers.list); out.save = num(g.save); out.arms = num(g.robots.arms?.list?.map(a => [a.along, a.time, a.state]) || []); out.rooms = num([...g.world.rooms.keys()].join()); out.seen = num([...g.world.visible].join()); out.lamps = num(G.renderer.lamps.slice(0, 8).map(l => [l.pos, l.brightness])); return out })()`
 
 try {
   for (let n = 0; n < 3; n++) {
     await b.go('&test&ship=new', '!!window.G')
     await b.ev(
-      "G.ui.tt.classList.add('hide');" + readFileSync(new URL('bench/walk.js', import.meta.url), 'utf8') + ';return 1'
+      "G.ui.titleScreen.classList.add('hide');" + readFileSync(new URL('bench/walk.js', import.meta.url), 'utf8') +
+        ';return 1'
     )
     runs.push(
       await b.ev(
         `const q = await __stride(${
           JSON.stringify(route())
-        }, true), out = [], pics = [], shots = [], c = G.R.canvas, cv = new OffscreenCanvas(c.width, c.height), x = cv.getContext('2d', { willReadFrequently: true }); let s = 5
-    for (let i = 0; i < ${steps}; i++) { await q.wait(); if (!q.step()) break; if (i % 40 === 39) { x.drawImage(c, 0, 0); /* at once: the canvas is empty after a wait */ const d = x.getImageData(0, 0, cv.width, cv.height).data; pics.push([G.R.frame, +G.R.time.toFixed(3), +G.game.t.toFixed(3), G.R.size + '', cv.width]); let t = ''; for (let k = 0; k < d.length; k += 4) t += String.fromCharCode(d[k + 1]); shots.push(btoa(t)) } while (G.R.metering) await new Promise(r => setTimeout(r, 1)) /* his eyes get used to the light by what the picture measures, which comes back when the graphics chip has time */; out.push(${STATE});  if (i % 4 === 0) await G.R.dev.queue.onSubmittedWorkDone(); if (${
+        }, true), out = [], pics = [], shots = [], c = G.renderer.canvas, cv = new OffscreenCanvas(c.width, c.height), x = cv.getContext('2d', { willReadFrequently: true }); let s = 5
+    for (let i = 0; i < ${steps}; i++) { await q.wait(); if (!q.step()) break; if (i % 40 === 39) { x.drawImage(c, 0, 0); /* at once: the canvas is empty after a wait */ const d = x.getImageData(0, 0, cv.width, cv.height).data; pics.push([G.renderer.frame, +G.renderer.time.toFixed(3), +G.game.elapsed.toFixed(3), G.renderer.size + '', cv.width]); let t = ''; for (let k = 0; k < d.length; k += 4) t += String.fromCharCode(d[k + 1]); shots.push(btoa(t)) } while (G.renderer.metering) await new Promise(r => setTimeout(r, 1)) /* his eyes get used to the light by what the picture measures, which comes back when the graphics chip has time */; out.push(${STATE});  if (i % 4 === 0) await G.renderer.device.queue.onSubmittedWorkDone(); if (${
           n === 2
         } && (s = s * 16807 % 2147483647) % 9 === 0) await new Promise(r => setTimeout(r, s % 90)) } q.end(); return { out, pics, shots }`
       )

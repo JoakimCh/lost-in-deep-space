@@ -18,55 +18,61 @@ const VOICES = {
     drive: 3, iron: [[.022, 3300, .06], [.05, 2600, .08]], len: .42, loud: .98 }
 }
 
-export function shot(k, n, rate) { // n: which of its three takes
-  const V = VOICES[k]
-  const N = V.len * rate | 0
-  const d = new Float32Array(N)
-  let s = 7919 * (n + 1) + k.length * 104729 + k.charCodeAt(0) * 31
-  const rnd = () => (s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, ((s ^ s >>> 13) >>> 0) / 2147483648 - 1)
-  const w = 1 + (n - 1) * .05
-  const [f0, f1, tt, tv] = V.thump
-  const [ct, cv] = V.crack
-  const [b0, b1, bt, bv] = V.body
-  const [lf, lt, lv] = V.tail
-  const lp = f => 1 - Math.exp(-2 * Math.PI * f / rate)
-  let ph = 0
-  let a = 0
-  let b = 0
-  let c = 0
-  let e = 0
+export function shot(kind, take, rate) { // take: which of its three takes
+  const voice = VOICES[kind]
+  const count = voice.len * rate | 0
+  const samples = new Float32Array(count)
+  let seed = 7919 * (take + 1) + kind.length * 104729 + kind.charCodeAt(0) * 31
+  const rnd =
+    () => (seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0,
+      ((seed ^ seed >>> 13) >>> 0) / 2147483648 - 1)
+  const pitch = 1 + (take - 1) * .05
+  const [freqFrom, freqTo, thumpTime, thumpVolume] = voice.thump
+  const [crackTime, crackVolume] = voice.crack
+  const [bodyFrom, bodyTo, bodyTime, bodyVolume] = voice.body
+  const [tailFreq, tailTime, tailVolume] = voice.tail
+  const lowpass = freq => 1 - Math.exp(-2 * Math.PI * freq / rate)
+  let phase = 0
+  let low1 = 0
+  let low2 = 0
+  let low3 = 0
+  let low4 = 0
   let prev = 0
   let top = 0
-  for (let i = 0; i < N; i++) {
-    const t = i / rate
+  for (let i = 0; i < count; i++) {
+    const time = i / rate
     const x = rnd()
-    const hi = x - prev
+    const upper = x - prev
     prev = x
-    ph += 2 * Math.PI * (f1 + (f0 - f1) * Math.exp(-t / .028)) * w / rate
-    const q = lp((b1 + (b0 - b1) * Math.exp(-t / (bt * .7))) * w)
-    a += (x - a) * q
-    b += (a - b) * q
-    const r = lp(lf * (.45 + .55 * Math.exp(-t / lt)))
-    c += (x - c) * r
-    e += (c - e) * r
-    const on = Math.min(1, t / .0004)
-    const late = Math.min(1, Math.max(0, (t - .006) / .012))
-    d[i] = Math.tanh(
-      on * V.drive *
-        (Math.sin(ph) * tv * Math.exp(-t / tt) + hi * cv * .5 * Math.exp(-t / ct) + b * bv * 1.5 * Math.exp(-t / bt) +
-          e * lv * 5 * late * Math.exp(-t / lt))
+    phase += 2 * Math.PI * (freqTo + (freqFrom - freqTo) * Math.exp(-time / .028)) * pitch / rate
+    const body = lowpass((bodyTo + (bodyFrom - bodyTo) * Math.exp(-time / (bodyTime * .7))) * pitch)
+    low1 += (x - low1) * body
+    low2 += (low1 - low2) * body
+    const strength = lowpass(tailFreq * (.45 + .55 * Math.exp(-time / tailTime)))
+    low3 += (x - low3) * strength
+    low4 += (low3 - low4) * strength
+    const on = Math.min(1, time / .0004)
+    const late = Math.min(1, Math.max(0, (time - .006) / .012))
+    samples[i] = Math.tanh(
+      on * voice.drive *
+        (Math.sin(phase) * thumpVolume * Math.exp(-time / thumpTime) +
+          upper * crackVolume * .5 * Math.exp(-time / crackTime) +
+          low2 * bodyVolume * 1.5 * Math.exp(-time / bodyTime) +
+          low4 * tailVolume * 5 * late * Math.exp(-time / tailTime))
     )
-    top = Math.max(top, Math.abs(d[i]))
+    top = Math.max(top, Math.abs(samples[i]))
   }
-  for (const [at, f, v] of V.iron) {
-    for (let i = 0, o = (at * (1 + (n - 1) * .08)) * rate | 0, M = .05 * rate | 0; i < M && o + i < N; i++) {
-      const t = i / rate
-      d[o + i] += v * Math.exp(-t / .009) *
-        (Math.sin(2 * Math.PI * f * t) + .6 * Math.sin(2 * Math.PI * f * 1.73 * t) + .7 * rnd()) *
-        Math.min(1, t / .0005)
+  for (const [at, freq, v] of voice.iron) {
+    for (let i = 0, step = (at * (1 + (take - 1) * .08)) * rate | 0, index = .05 * rate | 0;
+      i < index && step + i < count; i++)
+    {
+      const time = i / rate
+      samples[step + i] += v * Math.exp(-time / .009) *
+        (Math.sin(2 * Math.PI * freq * time) + .6 * Math.sin(2 * Math.PI * freq * 1.73 * time) + .7 * rnd()) *
+        Math.min(1, time / .0005)
     }
   }
   const end = .03 * rate | 0
-  for (let i = 0; i < N; i++) d[i] = d[i] / top * V.loud * Math.min(1, (N - i) / end)
-  return d
+  for (let i = 0; i < count; i++) samples[i] = samples[i] / top * voice.loud * Math.min(1, (count - i) / end)
+  return samples
 }

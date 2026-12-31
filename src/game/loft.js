@@ -2,151 +2,157 @@
 // comes down when he takes hold,
 // the grating swings up, and both close again behind him. The ducts themselves are built in src/ship/loft.js.
 import { Mesh, Group } from '../lib/things.js'
-import { Geo, M } from '../ship/geo.js'
+import { Geo, MATERIAL } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { LOFT } from '../ship/loft.js'
 import { grab } from './climb.js'
 import { Dice } from '../lib/chance.js'
 
-const N = 5
+const TILES = 5
 const PART = .66
 const TOP = LOFT.floor - .1
-const S = { rust: .06, grow: 0, ex: 2 }
+const SMOOTH = { rust: .06, grow: 0, variant: 2 }
 const SHELL = [.9, .9, .87]
 
-const mesh = f => {
-  const g = new Geo(new Dice(77))
-  g.solid = false
-  g.dirt = 20
-  f(g)
-  return toGeometry(g.finish())
+const mesh = draw => {
+  const geo = new Geo(new Dice(77))
+  geo.solid = false
+  geo.dirt = 20
+  draw(geo)
+  return toGeometry(geo.finish())
 }
 
 // hinged at x = 0
-const leaf = g => {
-  const h = LOFT.hole - .008
-  g.set(M.STEEL, [.9, .92, .94], { rust: .25, grow: 0 })
-  for (const s of [-1, 1]) {
-    g.slab(s > 0 ? 2 * h - .03 : 0, -.02, -h, s > 0 ? 2 * h : .03, 0, h, .003).slab(0, -.02, s > 0 ? h - .03 : -h,
-      2 * h, 0, s > 0 ? h : -h + .03, .003)
+const leaf = geo => {
+  const depth = LOFT.hole - .008
+  geo.set(MATERIAL.STEEL, [.9, .92, .94], { rust: .25, grow: 0 })
+  for (const side of [-1, 1]) {
+    geo.slab(side > 0 ? 2 * depth - .03 : 0, -.02, -depth, side > 0 ? 2 * depth : .03, 0, depth, .003).slab(0, -.02,
+      side > 0 ? depth - .03 : -depth, 2 * depth, 0, side > 0 ? depth : -depth + .03, .003)
   }
   for (let i = 1; i < 14; i++) {
-    g.slab(i * 2 * h / 14 - .004, -.018, -h, i * 2 * h / 14 + .004, -.002, h, 0)
+    geo.slab(i * 2 * depth / 14 - .004, -.018, -depth, i * 2 * depth / 14 + .004, -.002, depth, 0)
   }
-  for (const z of [-.12, .12]) g.slab(0, -.02, z - .004, 2 * h, -.012, z + .004, 0)
+  for (const z of [-.12, .12]) geo.slab(0, -.02, z - .004, 2 * depth, -.012, z + .004, 0)
 }
 
-const rung = i => g => {
-  const w = .15 + i * .014
-  g.set(M.CERAMIC, SHELL, S)
-  for (const s of [-1, 1]) g.slab(s * w - .009, -PART, -.012, s * w + .009, 0, .012, .004)
-  g.set(M.STEEL, [1.2, 1.2, 1.2], S)
-  for (const y of [-.2, -.5]) g.cyl([-w, y, 0], [w, y, 0], .011, .011, 10)
-  g.set(M.CERAMIC, [.9, .5, .08], S)
-  if (i === N - 1) {
-    for (const s of [-1, 1]) {
-      g.slab(s * w - .012, -PART, -.016, s * w + .012, -PART + .07, .016, .004)
+const rung = i => geo => {
+  const width = .15 + i * .014
+  geo.set(MATERIAL.CERAMIC, SHELL, SMOOTH)
+  for (const side of [-1, 1]) geo.slab(side * width - .009, -PART, -.012, side * width + .009, 0, .012, .004)
+  geo.set(MATERIAL.STEEL, [1.2, 1.2, 1.2], SMOOTH)
+  for (const y of [-.2, -.5]) geo.cyl([-width, y, 0], [width, y, 0], .011, .011, 10)
+  geo.set(MATERIAL.CERAMIC, [.9, .5, .08], SMOOTH)
+  if (i === TILES - 1) {
+    for (const side of [-1, 1]) {
+      geo.slab(side * width - .012, -PART, -.016, side * width + .012, -PART + .07, .016, .004)
     }
   }
 }
 
 export class Lofts {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.list = []
-    const w = game.w
-    w.listeners.push((e, d) => {
-      if (e === 'load') {
-        this.add(d)
-      } else if (e === 'unload') {
-        this.list = this.list.filter(a => a.d !== d || (a.m.removeFromParent(), a === this.at && this.stow(), false))
+    const world = game.world
+    world.listeners.push((event, loaded) => {
+      if (event === 'load') {
+        this.add(loaded)
+      } else if (event === 'unload') {
+        this.list = this.list.filter(lift =>
+          lift.loaded !== loaded || (lift.mesh.removeFromParent(), lift === this.at && this.stow(), false)
+        )
       }
     })
   }
 
-  add(d) {
-    if (d.room.type !== 'corridor') return
-    const y = d.org[1] + LOFT.floor - .05
-    for (const l of d.lampsW) { l.hi = [l.hi[0], Math.min(l.hi[1], y), l.hi[2]] }
-    if (!d.gratings?.length || this.list.some(a => a.d === d)) return
-    this.shut ||= mesh(g => {
-      g.push().move(-LOFT.hole + .008, LOFT.floor, 0)
-      leaf(g)
-      g.pop()
-      for (let k = 0; k < N; k++) {
-        g.push().move(.12 - k * .001, TOP, 0).rotY(Math.PI / 2)
-        rung(k)(g)
-        g.pop()
+  add(loaded) {
+    if (loaded.room.type !== 'corridor') return
+    const y = loaded.origin[1] + LOFT.floor - .05
+    for (const lamp of loaded.lampsW) { lamp.max = [lamp.max[0], Math.min(lamp.max[1], y), lamp.max[2]] }
+    if (!loaded.gratings?.length || this.list.some(lift => lift.loaded === loaded)) return
+    this.shut ||= mesh(geo => {
+      geo.push().move(-LOFT.hole + .008, LOFT.floor, 0)
+      leaf(geo)
+      geo.pop()
+      for (let width = 0; width < TILES; width++) {
+        geo.push().move(.12 - width * .001, TOP, 0).rotY(Math.PI / 2)
+        rung(width)(geo)
+        geo.pop()
       }
     })
     // No lamp of the corridor shines through the floor of the duct. What comes up through a grating is a small lamp of
     // its own there, in the colour of the nearest one
-    const real = [...d.lampsW]
-    for (const q of d.gratings) {
-      const p = [q.x + d.org[0], y + .12, q.z + d.org[2]]
-      const l = real.filter(l =>
-        l.s && l.c[0] + l.c[1] + l.c[2] > .1
-      ).map(l => [Math.hypot(l.p[0] - p[0], l.p[2] - p[2]), l]).sort((a, b) => a[0] - b[0])[0]
-      if (!l || l[0] > 6) continue
-      const k = .2 / (1 + l[0] * l[0] * .12)
-      const [u, v] = q.dir.map(Math.abs)
-      d.lampsW.push({ p, c: l[1].c.map(e => e * k), s: l[1].s, r: 3, lo: [p[0] - .42 - u * 3, y, p[2] - .42 - v * 3],
-        hi: [p[0] + .42 + u * 3, y + 1.2, p[2] + .42 + v * 3], i: 0 })
+    const real = [...loaded.lampsW]
+    for (const grating of loaded.gratings) {
+      const pos = [grating.x + loaded.origin[0], y + .12, grating.z + loaded.origin[2]]
+      const lamp = real.filter(lamp =>
+        lamp.burns && lamp.color[0] + lamp.color[1] + lamp.color[2] > .1
+      ).map(lamp => [Math.hypot(lamp.pos[0] - pos[0], lamp.pos[2] - pos[2]), lamp]).sort((one, other) =>
+        one[0] - other[0]
+      )[0]
+      if (!lamp || lamp[0] > 6) continue
+      const light = .2 / (1 + lamp[0] * lamp[0] * .12)
+      const [u, v] = grating.dir.map(Math.abs)
+      loaded.lampsW.push({ pos, color: lamp[1].color.map(value => value * light), burns: lamp[1].burns, reach: 3,
+        min: [pos[0] - .42 - u * 3, y, pos[2] - .42 - v * 3],
+        max: [pos[0] + .42 + u * 3, y + 1.2, pos[2] + .42 + v * 3], brightness: 0 })
     }
-    for (const q of d.gratings) {
-      const m = new Mesh(this.shut, this.g.R.mat)
-      m.rotation.y = Math.atan2(-q.dir[1], q.dir[0])
-      m.visible = false
-      this.g.R.scene.add(m)
-      this.list.push({ d, q, m, p: [q.x + d.org[0], d.org[1], q.z + d.org[2]] })
+    for (const grating of loaded.gratings) {
+      const mesh = new Mesh(this.shut, this.game.renderer.surface)
+      mesh.rotation.y = Math.atan2(-grating.dir[1], grating.dir[0])
+      mesh.visible = false
+      this.game.renderer.scene.add(mesh)
+      this.list.push({ loaded, part: grating, mesh,
+        pos: [grating.x + loaded.origin[0], loaded.origin[1], grating.z + loaded.origin[2]] })
     }
   }
 
   // it hangs nearer the middle of the cell, he climbs on the other side
-  line(a) {
-    const [x, y, z] = a.p
-    const [u, v] = a.q.dir
-    const at = (k, h) => [x + u * k, y + h, z + v * k]
+  line(lift) {
+    const [x, y, z] = lift.pos
+    const [u, v] = lift.part.dir
+    const at = (out, height) => [x + u * out, y + height, z + v * out]
     return [at(.62, 0), at(.3, .3), at(.24, LOFT.floor - .3), at(.62, LOFT.floor)]
   }
 
   see(see) {
-    const pl = this.g.pl
-    const P = pl.p
-    if (pl.rung) return
-    for (const a of this.list) {
-      if (Math.abs(P[0] - a.p[0]) > 3 || Math.abs(P[2] - a.p[2]) > 3) continue
-      const up = P[1] - a.p[1] > LOFT.floor - .4
+    const player = this.game.player
+    const pos = player.pos
+    if (player.rung) return
+    for (const lift of this.list) {
+      if (Math.abs(pos[0] - lift.pos[0]) > 3 || Math.abs(pos[2] - lift.pos[2]) > 3) continue
+      const up = pos[1] - lift.pos[1] > LOFT.floor - .4
       const y = up ? LOFT.floor : LOFT.floor - .95
-      see([a.p[0], a.p[1] + y, a.p[2]], up ? 1.9 : 2.3, .5,
+      see([lift.pos[0], lift.pos[1] + y, lift.pos[2]], up ? 1.9 : 2.3, .5,
         () => ({ label: up ? 'Climb down' : 'Pull down the ladder',
-          sub: up ? 'Back into the corridor' : 'Up into the air duct', f: () => {
-            this.open(a)
-            this.g.audio.clunk([a.p[0], a.p[1] + LOFT.floor, a.p[2]])
-            grab(pl, this.line(a), up ? -1 : 1)
-            pl.rung.low = a.p[1] + 1.9
-            pl.rung.hold = .55
+          sub: up ? 'Back into the corridor' : 'Up into the air duct', act: () => {
+            this.open(lift)
+            this.game.audio.clunk([lift.pos[0], lift.pos[1] + LOFT.floor, lift.pos[2]])
+            grab(player, this.line(lift), up ? -1 : 1)
+            player.rung.low = lift.pos[1] + 1.9
+            player.rung.hold = .55
           } }))
     }
   }
 
   // One grating and ladder that move, for the one he is using. All others are a single piece, drawn shut
-  open(a) {
+  open(lift) {
     if (!this.group) {
-      const m = this.g.R.mat
-      const G = this.group = new Group()
-      this.leaf = new Mesh(mesh(leaf), m)
-      this.R = Array.from({ length: N }, (_, i) => new Mesh(mesh(rung(i)), m))
+      const surface = this.game.renderer.surface
+      const group = this.group = new Group()
+      this.leaf = new Mesh(mesh(leaf), surface)
+      this.rungs = Array.from({ length: TILES }, (_, i) => new Mesh(mesh(rung(i)), surface))
       this.leaf.position.set(-LOFT.hole + .008, LOFT.floor, 0)
-      this.R.forEach(o => {
-        o.rotation.y = Math.PI / 2
+      this.rungs.forEach(mesh => {
+        mesh.rotation.y = Math.PI / 2
       })
-      G.add(this.leaf, ...this.R)
+      group.add(this.leaf, ...this.rungs)
     }
-    this.at = a
-    this.t = 0
-    this.group.rotation.y = a.m.rotation.y
-    this.g.R.scene.add(this.group)
+    this.at = lift
+    this.time = 0
+    this.group.rotation.y = lift.mesh.rotation.y
+    this.game.renderer.scene.add(this.group)
   }
 
   stow() {
@@ -155,31 +161,31 @@ export class Lofts {
   }
 
   update(dt) {
-    const g = this.g
-    const O = g.R.O
-    const A = this.at
-    for (const a of this.list) {
-      a.m.visible = a !== A && g.w.visible.has(a.d.id)
-      const x = a.p[0] - O[0]
-      const z = a.p[2] - O[2]
-      if (a.x !== x || a.z !== z) {
-        a.x = x
-        a.z = z
-        a.m.position.set(x, a.p[1], z)
+    const game = this.game
+    const origin = game.renderer.origin
+    const climbed = this.at
+    for (const lift of this.list) {
+      lift.mesh.visible = lift !== climbed && game.world.visible.has(lift.loaded.id)
+      const x = lift.pos[0] - origin[0]
+      const z = lift.pos[2] - origin[2]
+      if (lift.x !== x || lift.z !== z) {
+        lift.x = x
+        lift.z = z
+        lift.mesh.position.set(x, lift.pos[1], z)
       }
     }
-    if (!A) return
-    const to = g.pl.rung?.low ? 1 : 0
-    if (!to && this.to) g.audio.clunk([A.p[0], A.p[1] + LOFT.floor, A.p[2]])
+    if (!climbed) return
+    const to = game.player.rung?.low ? 1 : 0
+    if (!to && this.to) game.audio.clunk([climbed.pos[0], climbed.pos[1] + LOFT.floor, climbed.pos[2]])
     this.to = to
-    this.t += Math.sign(to - this.t) * Math.min(Math.abs(to - this.t), dt * 1.7)
-    if (!to && !this.t) {
-      A.m.visible = true
+    this.time += Math.sign(to - this.time) * Math.min(Math.abs(to - this.time), dt * 1.7)
+    if (!to && !this.time) {
+      climbed.mesh.visible = true
       return this.stow()
     }
-    const k = this.t * this.t * (3 - 2 * this.t)
-    this.group.position.set(A.p[0] - O[0], A.p[1], A.p[2] - O[2])
-    this.leaf.rotation.z = k * 1.75
-    this.R.forEach((o, i) => o.position.set(.12 - i * .001, TOP - i * (PART - .05) * k, 0))
+    const eased = this.time * this.time * (3 - 2 * this.time)
+    this.group.position.set(climbed.pos[0] - origin[0], climbed.pos[1], climbed.pos[2] - origin[2])
+    this.leaf.rotation.z = eased * 1.75
+    this.rungs.forEach((mesh, i) => mesh.position.set(.12 - i * .001, TOP - i * (PART - .05) * eased, 0))
   }
 }

@@ -10,26 +10,26 @@ import { each } from '../rooms/index.js'
 
 const luck = luckOf('steam')
 const BREATH = .035
-const at = (p, v, t) => p.map((q, i) => q + v[i] * t)
+const alongRay = (point, v, time) => point.map((distance, i) => distance + v[i] * time)
 
 export class Steam {
   constructor(game) {
-    Object.assign(this, { g: game, k: 0, at: null, snd: 0, holes: [] })
+    Object.assign(this, { game, strength: 0, at: null, soundWait: 0, holes: [] })
   }
 
-  // The pipe a bullet has hit, if it was one: p in the ship, d the room
-  tube(d, p) {
+  // The pipe a bullet has hit, if it was one: pos in the ship, loaded the room
+  tube(loaded, pos) {
     let best = null
-    let bd = .03
-    for (const o of d.tubes || []) {
-      const q = p.map((v, i) => v - d.org[i] - o.a[i])
-      const l = o.b.map((v, i) => v - o.a[i])
-      const L = l[0] ** 2 + l[1] ** 2 + l[2] ** 2 || 1
-      const t = Math.max(0, Math.min(1, (q[0] * l[0] + q[1] * l[1] + q[2] * l[2]) / L))
-      const e = Math.abs(Math.hypot(...q.map((v, i) => v - l[i] * t)) - o.r * 1.1)
-      if (e < Math.min(bd, o.r * .5 + .004)) {
-        bd = e
-        best = o
+    let bestDistance = .03
+    for (const tube of loaded.tubes || []) {
+      const local = pos.map((v, i) => v - loaded.origin[i] - tube.from[i])
+      const lines = tube.to.map((v, i) => v - tube.from[i])
+      const line = lines[0] ** 2 + lines[1] ** 2 + lines[2] ** 2 || 1
+      const time = Math.max(0, Math.min(1, (local[0] * lines[0] + local[1] * lines[1] + local[2] * lines[2]) / line))
+      const off = Math.abs(Math.hypot(...local.map((v, i) => v - lines[i] * time)) - tube.radius * 1.1)
+      if (off < Math.min(bestDistance, tube.radius * .5 + .004)) {
+        bestDistance = off
+        best = tube
       }
     }
     return best
@@ -38,127 +38,140 @@ export class Steam {
   // Did it go in? The same rule as for a bottle of gas (`enters`): about every second square hit, never at a flat
   // angle. Every hole lets the same line empty faster. Only some lines hold steam, and what is in one comes out once:
   // it is written down as empty at once, so it stays empty when he comes back.
-  pierce(d, o, p, n, v, gun) {
-    const s = this.g.save
-    const square = Math.abs(n[0] * v[0] + n[1] * v[1] + n[2] * v[2])
-    if (o.r < .018 || !enters(gun, square)) return false
-    const id = d.id
-    const S = (s.spent ||= {})[id] ||= []
-    const line = this.holes.find(h => h.d === d && h.o.i === o.i)?.line
+  pierce(loaded, pipe, point, normal, v, gun) {
+    const save = this.game.save
+    const square = Math.abs(normal[0] * v[0] + normal[1] * v[1] + normal[2] * v[2])
+    if (pipe.radius < .018 || !enters(gun, square)) return false
+    const id = loaded.id
+    const holes = (save.spent ||= {})[id] ||= []
+    const line = this.holes.find(hole => hole.loaded === loaded && hole.pipe.index === pipe.index)?.line
     if (!line &&
-      (S.includes(o.i) || s.ship.heat < 25 || chanceOf('pipe', d.room.seed, o.i) > (DAMP[d.room.type] ?? .22)))
+      (holes.includes(pipe.index) || save.ship.heat < 25 ||
+        chanceOf('pipe', loaded.room.seed, pipe.index) > (DAMP[loaded.room.type] ?? .22)))
     {
-      if (!S.length) delete s.spent[id]
+      if (!holes.length) delete save.spent[id]
       return true
     }
-    const V = Math.min(34, 7 + o.r * 190) * (.7 + chanceOf('pressure', d.room.seed, o.i) * .6)
-    const L = line || { left: V, all: V }
-    if (!line) S.push(o.i)
-    if (L.left <= 0 || line && this.holes.filter(h => h.line === line).length > 6) return true
-    const h = { d, o, line: L, w: p.map((q, i) => q + n[i] * .012), n: [n[0], n[1] + .08, n[2]], k: .01 }
-    this.holes.push(h)
-    this.at = h
-    this.k = 1
-    this.snd = 0
-    const A = this.g.audio
-    A.noise(h.w, .5, .5, 2600, .5, 'bandpass', .5, .002, 4200)
-    if (!s.felt.pierced) {
-      s.felt.pierced = 1
-      this.g.ui.say('Steam. There was still pressure in that one.', 5)
+    const lasts = Math.min(34, 7 + pipe.radius * 190) * (.7 + chanceOf('pressure', loaded.room.seed, pipe.index) * .6)
+    const stroke = line || { left: lasts, all: lasts }
+    if (!line) holes.push(pipe.index)
+    if (stroke.left <= 0 || line && this.holes.filter(hole => hole.line === line).length > 6) return true
+    const jet = { loaded, pipe, line: stroke, worldPos: point.map((distance, i) => distance + normal[i] * .012),
+      normal: [normal[0], normal[1] + .08, normal[2]], strength: .01 }
+    this.holes.push(jet)
+    this.at = jet
+    this.strength = 1
+    this.soundWait = 0
+    const audio = this.game.audio
+    audio.noise(jet.worldPos, .5, .5, 2600, .5, 'bandpass', .5, .002, 4200)
+    if (!save.felt.pierced) {
+      save.felt.pierced = 1
+      this.game.ui.say('Steam. There was still pressure in that one.', 5)
     }
     return true
   }
 
   // a bottle of gas
-  vent(d, p, n, L, fire) {
-    const h = { d, o: {}, line: L, w: at(p, n, .012), n: [...n], k: .01, gas: 1, thin: fire ? .25 : 1 }
-    this.holes.push(h)
-    this.at = h
-    this.k = 1
-    this.snd = 0
-    this.g.audio.noise(h.w, .7, .6, 3600, .5, 'bandpass', .6, .002, 5200)
-    return h
+  vent(loaded, point, normal, line, fire) {
+    const jet = { loaded, pipe: {}, line, worldPos: alongRay(point, normal, .012), normal: [...normal], strength: .01,
+      gas: 1, thin: fire ? .25 : 1 }
+    this.holes.push(jet)
+    this.at = jet
+    this.strength = 1
+    this.soundWait = 0
+    this.game.audio.noise(jet.worldPos, .7, .6, 3600, .5, 'bandpass', .6, .002, 5200)
+    return jet
   }
 
   update(dt) {
-    const g = this.g
-    const w = g.w
-    const P = g.pl.p
-    const s = g.save
-    const R = g.R
+    const game = this.game
+    const world = game.world
+    const pos = game.player.pos
+    const save = game.save
+    const renderer = game.renderer
     let best = null
-    let bd = 15
+    let bestDistance = 15
     // the pressure falls, and near the end it coughs
     if (this.holes.length) {
-      this.holes = this.holes.filter(h => w.rooms.get(h.d.id) === h.d && h.line.left > 0)
-      if (!g.paused) {
-        for (const h of this.holes) {
-          h.line.left -= dt
-          const f = Math.max(0, h.line.left / h.line.all)
-          h.k = .62 * (h.thin || 1) * Math.min(1, f * 1.25) ** .8 *
-            (f < .25 ? .75 + .25 * Math.sin(R.time * 23) * Math.sin(R.time * 9.1) : 1)
-          const q = Math.hypot(h.w[0] - P[0], (h.w[1] - P[1] - 1) * 2, h.w[2] - P[2]) - (h.d.id === w.cur?.id ? 4 : 0)
-          if (q < bd && (w.visible.has(h.d.id) || h.d.id === w.cur?.id)) {
-            bd = q
-            best = h
+      this.holes = this.holes.filter(hole => world.rooms.get(hole.loaded.id) === hole.loaded && hole.line.left > 0)
+      if (!game.paused) {
+        for (const hole of this.holes) {
+          hole.line.left -= dt
+          const pressure = Math.max(0, hole.line.left / hole.line.all)
+          hole.strength = .62 * (hole.thin || 1) * Math.min(1, pressure * 1.25) ** .8 *
+            (pressure < .25 ? .75 + .25 * Math.sin(renderer.time * 23) * Math.sin(renderer.time * 9.1) : 1)
+          const distance =
+            Math.hypot(hole.worldPos[0] - pos[0], (hole.worldPos[1] - pos[1] - 1) * 2, hole.worldPos[2] - pos[2]) -
+            (hole.loaded.id === world.current?.id ? 4 : 0)
+          if (distance < bestDistance && (world.visible.has(hole.loaded.id) || hole.loaded.id === world.current?.id)) {
+            bestDistance = distance
+            best = hole
           }
         }
       } else if (this.at?.line) best = this.at
     }
     // The fog draws one jet, the nearest. The others blow too, as loose puffs
-    if (!g.paused) {
-      for (const h of this.holes) {
-        if (!h.gas && h !== this.at && w.visible.has(h.d.id) && (h.c = (h.c || 0) - dt) < 0) {
-          h.c = R.t.low ? .1 : .05
-          const v = 1.2 + h.k * 4
-          g.impacts.mist(h.w, h.n.map(x => x * v + (luck.f() - .5) * .25), [.5, .53, .55], .022, .8, .24, .4)
-          if (luck.chance(.12)) g.audio.noise(h.w, .1 * h.k, .9, 3600, .5, 'bandpass', .25, .2)
+    if (!game.paused) {
+      for (const hole of this.holes) {
+        if (!hole.gas && hole !== this.at && world.visible.has(hole.loaded.id) &&
+          (hole.checkWait = (hole.checkWait || 0) - dt) < 0)
+        {
+          hole.checkWait = renderer.tier.low ? .1 : .05
+          const v = 1.2 + hole.strength * 4
+          game.impacts.mist(hole.worldPos, hole.normal.map(x => x * v + (luck.random() - .5) * .25), [.5, .53, .55],
+            .022, .8, .24, .4)
+          if (luck.chance(.12)) game.audio.noise(hole.worldPos, .1 * hole.strength, .9, 3600, .5, 'bandpass', .25, .2)
         }
       }
     }
-    for (const d of w.rooms.values()) {
-      for (const a of d.airs) {
-        if (a.t === 'steam') {
-          a.w ||= a.p.map((v, i) => v + d.org[i])
-          a.k ??= s.steam?.[d.id] ? 0 : 1
-          const live = g.parts.live.get(d.id + ':' + a.part)
-          const to = s.steam?.[d.id] ? live ? 1 - live.k : 0 : live ? 1 - live.k : 1
-          a.k += (to - a.k) * Math.min(1, dt * 5)
-          const q = Math.hypot(a.w[0] - P[0], (a.w[1] - P[1] - 1) * 2, a.w[2] - P[2]) - (d.id === w.cur?.id ? 4 : 0)
-          if (q < bd && a.k > .01 && (w.visible.has(d.id) || d.id === w.cur?.id)) {
-            bd = q
-            best = a
+    for (const room of world.rooms.values()) {
+      for (const air of room.airs) {
+        if (air.kind === 'steam') {
+          air.worldPos ||= air.pos.map((v, i) => v + room.origin[i])
+          air.strength ??= save.steam?.[room.id] ? 0 : 1
+          const live = game.parts.live.get(room.id + ':' + air.part)
+          const to = save.steam?.[room.id] ? live ? 1 - live.open : 0 : live ? 1 - live.open : 1
+          air.strength += (to - air.strength) * Math.min(1, dt * 5)
+          const distance =
+            Math.hypot(air.worldPos[0] - pos[0], (air.worldPos[1] - pos[1] - 1) * 2, air.worldPos[2] - pos[2]) -
+            (room.id === world.current?.id ? 4 : 0)
+          if (distance < bestDistance && air.strength > .01 &&
+            (world.visible.has(room.id) || room.id === world.current?.id))
+          {
+            bestDistance = distance
+            best = air
           }
         }
       }
     }
     if (best !== this.at) {
-      this.k -= dt * 3
-      if (this.k <= 0 || !this.at) {
+      this.strength -= dt * 3
+      if (this.strength <= 0 || !this.at) {
         this.at = best
-        this.k = 0
+        this.strength = 0
       }
     } else {
-      this.k = Math.min(1, this.k + dt * 3)
+      this.strength = Math.min(1, this.strength + dt * 3)
     }
-    const a = this.at
-    const e = R.env
-    if (!a || this.k <= 0) {
-      e.plume = g.showers.plume || this.breath(dt)
+    const drop = this.at
+    const env = renderer.env
+    if (!drop || this.strength <= 0) {
+      env.plume = game.showers.plume || this.breath(dt)
       return
     }
-    e.plume = { p: a.w, n: a.n, k: a.k * this.k * (.88 + .12 * Math.sin(R.time * 7.3) * Math.sin(R.time * 3.1)) }
-    const far = Math.hypot(...a.w.map((v, i) => v - P[i] - (i === 1 ? 1.3 : 0)))
-    if ((this.snd -= dt) < 0 && !g.paused) {
-      this.snd = .75
-      g.audio.noise(a.w, .13 * a.k, 1.5, 3400 + 1200 * a.k, .45, 'bandpass', .25, .6)
-      g.audio.noise(a.w, .06 * a.k, 1.5, 700, .6, 'bandpass', .25, .6)
+    env.plume = { pos: drop.worldPos, normal: drop.normal, strength: drop.strength * this.strength *
+      (.88 + .12 * Math.sin(renderer.time * 7.3) * Math.sin(renderer.time * 3.1)) }
+    const far = Math.hypot(...drop.worldPos.map((v, i) => v - pos[i] - (i === 1 ? 1.3 : 0)))
+    if ((this.soundWait -= dt) < 0 && !game.paused) {
+      this.soundWait = .75
+      game.audio.noise(drop.worldPos, .13 * drop.strength, 1.5, 3400 + 1200 * drop.strength, .45, 'bandpass', .25, .6)
+      game.audio.noise(drop.worldPos, .06 * drop.strength, 1.5, 700, .6, 'bandpass', .25, .6)
     }
-    if (far < 2.2 && a.k > .3 && !a.gas) {
-      s.warmth = Math.min(100, s.warmth + dt * .9)
-      if (!s.felt.steam) {
-        s.felt.steam = 1
-        g.ui.say('Wet heat, coming out of the wall. So this is where the damp is from.', 6)
+    if (far < 2.2 && drop.strength > .3 && !drop.gas) {
+      save.warmth = Math.min(100, save.warmth + dt * .9)
+      if (!save.felt.steam) {
+        save.felt.steam = 1
+        game.ui.say('Wet heat, coming out of the wall. So this is where the damp is from.', 6)
       }
     }
   }
@@ -166,50 +179,51 @@ export class Steam {
   // In a freezer, or anywhere once the ship itself has gone cold, he can see his own breath. Out through the mouth and
   // left hanging where it was let go.
   breath(dt) {
-    const g = this.g
-    const s = g.save
-    const P = g.pl
-    const cur = g.w.cur
-    const cold = cur && (coldRoom(cur) ? 1 : s.ship.heat < 25 ? .55 : 0)
-    if (!cold || g.paused || cur.type === 'tram') {
-      this.b = null
+    const game = this.game
+    const save = game.save
+    const player = game.player
+    const cur = game.world.current
+    const cold = cur && (coldRoom(cur) ? 1 : save.ship.heat < 25 ? .55 : 0)
+    if (!cold || game.paused || cur.type === 'tram') {
+      this.puff = null
       return null
     }
-    const b = this.b ||= { t: 1.2, k: 0 }
-    b.hard = Math.max((b.hard || 0) - dt * .08, Math.min(1, P.moving / 3.5))
-    if ((b.t -= dt) < 0) {
-      b.t = 4.1 - b.hard * 2.5
-      b.at = 0
-      const d = P.dir()
-      const f = [Math.sin(P.yaw) * -1, 0, -Math.cos(P.yaw)]
-      b.n = [d[0], d[1] - .32, d[2]]
-      b.p = [P.p[0] + f[0] * .16, P.p[1] + P.h - .11, P.p[2] + f[2] * .16]
-      b.v = [...P.v]
-      g.audio.noise(null, .012 + b.hard * .03, .9, 700, .7, 'bandpass', .1, .3, 420)
+    const breath = this.puff ||= { time: 1.2, strength: 0 }
+    breath.hard = Math.max((breath.hard || 0) - dt * .08, Math.min(1, player.moving / 3.5))
+    if ((breath.time -= dt) < 0) {
+      breath.time = 4.1 - breath.hard * 2.5
+      breath.at = 0
+      const dir = player.dir()
+      const ahead = [Math.sin(player.yaw) * -1, 0, -Math.cos(player.yaw)]
+      breath.normal = [dir[0], dir[1] - .32, dir[2]]
+      breath.pos = [player.pos[0] + ahead[0] * .16, player.pos[1] + player.height - .11, player.pos[2] + ahead[2] * .16]
+      breath.speed = [...player.velocity]
+      game.audio.noise(null, .012 + breath.hard * .03, .9, 700, .7, 'bandpass', .1, .3, 420)
     }
     // it drifts off as it thins
-    if (b.at === undefined) return null
-    b.at += dt
-    const k = Math.min(1, b.at * 2.6) * Math.max(0, 1 - b.at / 2.3) ** 1.5
-    for (const i of [0, 2]) b.p[i] += b.v[i] * dt * .8
-    if (k < .004) return null
-    const go = .28 * Math.max(0, b.at - .5)
-    const n = Math.hypot(...b.n)
-    return { p: b.p.map((v, i) => v + b.n[i] / n * go), n: b.n, k: BREATH * cold * k }
+    if (breath.at === undefined) return null
+    breath.at += dt
+    const swell = Math.min(1, breath.at * 2.6) * Math.max(0, 1 - breath.at / 2.3) ** 1.5
+    for (const i of [0, 2]) breath.pos[i] += breath.speed[i] * dt * .8
+    if (swell < .004) return null
+    const go = .28 * Math.max(0, breath.at - .5)
+    const distance = Math.hypot(...breath.normal)
+    return { pos: breath.pos.map((v, i) => v + breath.normal[i] / distance * go), normal: breath.normal,
+      strength: BREATH * cold * swell }
   }
 
-  turn(d, shut) {
-    const s = this.g.save
-    const S = s.steam ||= {}
+  turn(loaded, shut) {
+    const save = this.game.save
+    const steam = save.steam ||= {}
     if (shut) {
-      if (!S[d.id]) this.g.tally('pipes')
-      S[d.id] = 1
+      if (!steam[loaded.id]) this.game.tally('pipes')
+      steam[loaded.id] = 1
     } else {
-      delete S[d.id]
+      delete steam[loaded.id]
     }
-    if (shut && !s.felt.valve) {
-      s.felt.valve = 1
-      after(() => this.g.ui.say('The hiss thins out and stops. The pipe is as split as before, but quiet.', 6), 1800)
+    if (shut && !save.felt.valve) {
+      save.felt.valve = 1
+      after(() => this.game.ui.say('The hiss thins out and stops. The pipe is as split as before, but quiet.', 6), 1800)
     }
   }
 }

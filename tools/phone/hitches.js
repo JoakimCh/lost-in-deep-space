@@ -2,9 +2,9 @@
 // (press start first). Every picture that came late, and what the time went to: own time of each part, without the
 // parts inside it
 const g = window.G?.game || window.erebos
-const w = g.w
-const R = g.R
-const D = R.dev
+const w = g.world
+const R = g.renderer
+const D = R.device
 const RT = window.__route
 const Q = RT ? await window.__stride(RT) : null
 if (g.paused) return 'press start first'
@@ -55,7 +55,7 @@ const put = (o, k, name, f) => {
 put(g, 'update', 'game')
 
 for (const k in g) {
-  if (k !== 'R' && k !== 'ui' && g[k] && typeof g[k] === 'object') {
+  if (k !== 'renderer' && k !== 'ui' && g[k] && typeof g[k] === 'object') {
     for (const m of ['update', 'see', 'load', 'unload', 'drop']) {
       if (typeof g[k][m] === 'function') put(g[k], m, k + '.' + m)
     }
@@ -122,9 +122,9 @@ let old = null
 
 const iv = setInterval(() => {
   if (Q) return
-  const v = g.pl.p
+  const v = g.player.pos
   if (old && Math.hypot(...v.map((x, i) => x - old[i])) < .1) {
-    g.pl.yaw += .7
+    g.player.yaw += .7
     notes.push('turned')
   }
   old = [...v]
@@ -144,7 +144,7 @@ const size0 = String(R.size)
 let l = t0
 let heap = performance.memory?.usedJSHeapSize || 0
 let rooms = new Set(w.rooms.keys())
-let at = w.cur?.id
+let at = w.current?.id
 let started = false
 
 try {
@@ -161,9 +161,9 @@ try {
         if (!w.rooms.has(k)) notes.push('room out')
       }
       rooms = new Set(r)
-      if (w.cur?.id !== at) {
-        at = w.cur?.id
-        notes.push('entered ' + w.cur?.type)
+      if (w.current?.id !== at) {
+        at = w.current?.id
+        notes.push('entered ' + w.current?.type)
       }
       if (h < heap - 3e6) notes.push(`garbage ${((heap - h) / 1e6).toFixed(0)} MB`)
       heap = h

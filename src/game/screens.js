@@ -2,145 +2,145 @@
 // it stands (sysOf in ship/screens.js).
 // The live ones draw on a canvas above the buttons; the rest is text.
 import { DECK } from '../ship/core.js'
-import { layout } from '../ship/layout.js'
-import { ROOMNAME, sectionName } from '../ship/plan.js'
+import { ROOMNAME } from '../ship/plan.js'
 import { diceFor, luckOf } from '../lib/chance.js'
 
 const luck = luckOf('screens')
 const NAMES = ['IDA', 'TOMAS', 'MIA', 'OLE', 'PRIYA', 'JON', 'ANA', 'SAM', 'LIV', 'KIM', 'EVA', 'PER', 'NOA', 'BEN']
-const W = 640
-const H = 400
+const WIDE = 640
+const HIGH = 400
 const FONT = 'ui-monospace,Menlo,Consolas,monospace'
 const PHOS = { green: '#8dffb0', amber: '#ffc163', white: '#d5e9ff' }
 
 // a canvas program. step(x, dt, t) draws; key(name) hears left, right, up, down, go. It stops when the canvas is taken
 // away
-function app(ui, step, key, pad) {
-  const el = ui.crt
-  const cv = document.createElement('canvas')
-  cv.width = W
-  cv.height = H
-  cv.className = 'cam'
-  el.querySelector('pre').before(cv)
-  const x = cv.getContext('2d')
+function app(screen, step, key, pad) {
+  const crt = screen.crt
+  const canvas = document.createElement('canvas')
+  canvas.width = WIDE
+  canvas.height = HIGH
+  canvas.className = 'cam'
+  crt.querySelector('pre').before(canvas)
+  const pen = canvas.getContext('2d')
   let last = performance.now()
-  let t0 = last
-  const K = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
+  let started = last
+  const kept = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down', Space: 'go', Enter: 'go' }
-  const on = e => {
-    if (!cv.isConnected) return removeEventListener('keydown', on, true)
-    if (K[e.code] && key) {
-      e.preventDefault()
-      e.stopPropagation()
-      key(K[e.code])
+  const pressed = event => {
+    if (!canvas.isConnected) return removeEventListener('keydown', pressed, true)
+    if (kept[event.code] && key) {
+      event.preventDefault()
+      event.stopPropagation()
+      key(kept[event.code])
     }
   }
   if (key) {
-    addEventListener('keydown', on, true)
+    addEventListener('keydown', pressed, true)
     document.activeElement?.blur?.()
-    let a = null
-    cv.style.touchAction = 'none'
-    cv.onpointerdown = e => {
-      a = [e.clientX, e.clientY, 0]
+    let chosen = null
+    canvas.style.touchAction = 'none'
+    canvas.onpointerdown = event => {
+      chosen = [event.clientX, event.clientY, 0]
     }
-    cv.onpointermove = e => {
-      if (!a) return
-      const dx = e.clientX - a[0]
-      const dy = e.clientY - a[1]
+    canvas.onpointermove = event => {
+      if (!chosen) return
+      const dx = event.clientX - chosen[0]
+      const dy = event.clientY - chosen[1]
       if (Math.hypot(dx, dy) > 22) {
         key(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up')
-        a = [e.clientX, e.clientY, 1]
+        chosen = [event.clientX, event.clientY, 1]
       }
     }
-    cv.onpointerup = () => {
-      if (a && !a[2]) key('go')
-      a = null
+    canvas.onpointerup = () => {
+      if (chosen && !chosen[2]) key('go')
+      chosen = null
     }
-    if (ui.touch) {
+    if (screen.touch) {
       const row = document.createElement('div')
       row.className = 'row pad'
-      for (const [s, k] of pad) {
-        const b = document.createElement('button')
-        b.textContent = s
-        b.onpointerdown = e => {
-          e.preventDefault()
-          key(k)
+      for (const [textContent, name] of pad) {
+        const element = document.createElement('button')
+        element.textContent = textContent
+        element.onpointerdown = event => {
+          event.preventDefault()
+          key(name)
         }
-        row.append(b)
+        row.append(element)
       }
-      el.querySelector('pre').after(row)
+      crt.querySelector('pre').after(row)
     }
   }
   const run = now => {
-    if (!cv.isConnected) return
+    if (!canvas.isConnected) return
     requestAnimationFrame(run)
     const dt = Math.min(.1, (now - last) / 1000)
     last = now
-    x.fillStyle = '#010402'
-    x.fillRect(0, 0, W, H)
-    x.fillStyle = x.strokeStyle = PHOS[el.dataset.hue] || PHOS.green
-    x.font = `16px ${FONT}`
-    x.textAlign = 'left'
-    x.globalAlpha = 1
-    x.lineWidth = 1.5
-    step(x, dt, (now - t0) / 1000)
+    pen.fillStyle = '#010402'
+    pen.fillRect(0, 0, WIDE, HIGH)
+    pen.fillStyle = pen.strokeStyle = PHOS[crt.dataset.hue] || PHOS.green
+    pen.font = `16px ${FONT}`
+    pen.textAlign = 'left'
+    pen.globalAlpha = 1
+    pen.lineWidth = 1.5
+    step(pen, dt, (now - started) / 1000)
   }
   requestAnimationFrame(run)
   return null
 }
 
-const mid = (x, s, y, px = 16) => {
-  x.font = `${px}px ${FONT}`
-  x.textAlign = 'center'
-  x.fillText(s, W / 2, y)
-  x.textAlign = 'left'
+const mid = (pen, text, y, pointX = 16) => {
+  pen.font = `${pointX}px ${FONT}`
+  pen.textAlign = 'center'
+  pen.fillText(text, WIDE / 2, y)
+  pen.textAlign = 'left'
 }
 
 // ---- the games. The list of names is whoever sat here; yours goes in if you beat them
 function table(save, game, sid) {
-  const r = diceFor('game table', sid, game.length)
+  const dice = diceFor('game table', sid, game.length)
   const top = game === 'snake' ? 46 : 5200
-  const L = []
+  const lines = []
   for (let i = 0; i < 4; i++) {
-    L.push([r.pick(NAMES),
-      Math.round(top * [1, .72, .5, .3][i] * r.r(.85, 1) / (game === 'snake' ? 1 : 10)) * (game === 'snake' ? 1 : 10)])
+    lines.push([dice.pick(NAMES),
+      Math.round(top * [1, .72, .5, .3][i] * dice.between(.85, 1) / (game === 'snake' ? 1 : 10)) *
+      (game === 'snake' ? 1 : 10)])
   }
   const me = save.scores?.[game]?.[sid]
-  if (me) L.push(['YOU', me])
-  return L.sort((a, b) => b[1] - a[1]).slice(0, 5)
+  if (me) lines.push(['YOU', me])
+  return lines.sort((a, b) => b[1] - a[1]).slice(0, 5)
 }
 
-function keep(save, game, sid, n) {
-  const S = ((save.scores ||= {})[game] ||= {})
-  if (n > (S[sid] || 0)) S[sid] = n
+function keep(save, game, sid, otherScore) {
+  const score = ((save.scores ||= {})[game] ||= {})
+  if (otherScore > (score[sid] || 0)) score[sid] = otherScore
 }
 
-function over(x, save, game, sid, n) {
-  x.fillStyle = '#010402'
-  x.globalAlpha = .86
-  x.fillRect(W / 2 - 130, 62, 260, 280)
-  x.globalAlpha = 1
-  x.strokeRect(W / 2 - 130, 62, 260, 280)
-  x.fillStyle = x.strokeStyle
-  mid(x, 'GAME OVER', 98, 22)
-  mid(x, String(n), 128, 20)
-  table(save, game, sid).forEach(([w, v], i) => {
-    x.font = `16px ${FONT}`
-    x.fillText(w, W / 2 - 80, 170 + i * 24)
-    x.textAlign = 'right'
-    x.fillText(String(v), W / 2 + 80, 170 + i * 24)
-    x.textAlign = 'left'
+function over(pen, save, game, sid, score) {
+  pen.fillStyle = '#010402'
+  pen.globalAlpha = .86
+  pen.fillRect(WIDE / 2 - 130, 62, 260, 280)
+  pen.globalAlpha = 1
+  pen.strokeRect(WIDE / 2 - 130, 62, 260, 280)
+  pen.fillStyle = pen.strokeStyle
+  mid(pen, 'GAME OVER', 98, 22)
+  mid(pen, String(score), 128, 20)
+  table(save, game, sid).forEach(([name, v], i) => {
+    pen.font = `16px ${FONT}`
+    pen.fillText(name, WIDE / 2 - 80, 170 + i * 24)
+    pen.textAlign = 'right'
+    pen.fillText(String(v), WIDE / 2 + 80, 170 + i * 24)
+    pen.textAlign = 'left'
   })
-  mid(x, 'ENTER OR TAP TO PLAY AGAIN', 324, 13)
+  mid(pen, 'ENTER OR TAP TO PLAY AGAIN', 324, 13)
 }
 
 export function snake(game, sid) {
-  const N = 32
-  const M = 18
-  const C = 20
-  const s = game.save
-  const A = game.audio
-  let S
+  const PLACES = 32
+  const rows = 18
+  const cellSize = 20
+  const save = game.save
+  const audio = game.audio
+  let stars
   let dir
   let turns
   let food
@@ -148,12 +148,12 @@ export function snake(game, sid) {
   let acc
   let grow
   const put = () => {
-    do food = [luck.f() * N | 0, luck.f() * M | 0]
-    while (S.some(q => q[0] === food[0] && q[1] === food[1]))
+    do food = [luck.random() * PLACES | 0, luck.random() * rows | 0]
+    while (stars.some(part => part[0] === food[0] && part[1] === food[1]))
   }
-  const D = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }
+  const channels = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }
   const reset = () => {
-    S = [[8, 9], [7, 9], [6, 9], [5, 9]]
+    stars = [[8, 9], [7, 9], [6, 9], [5, 9]]
     dir = [1, 0]
     turns = []
     dead = 0
@@ -162,51 +162,52 @@ export function snake(game, sid) {
     put()
   }
   reset()
-  return app(game.ui, (x, dt) => {
-    if (!dead && (acc += dt) > Math.max(.065, .15 - S.length * .0018)) {
+  return app(game.ui, (pen, dt) => {
+    if (!dead && (acc += dt) > Math.max(.065, .15 - stars.length * .0018)) {
       acc = 0
-      const n = turns.shift()
-      if (n) dir = n
-      const h = [S[0][0] + dir[0], S[0][1] + dir[1]]
-      if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= M || S.slice(0, -1).some(q => q[0] === h[0] && q[1] === h[1])) {
+      const turn = turns.shift()
+      if (turn) dir = turn
+      const head = [stars[0][0] + dir[0], stars[0][1] + dir[1]]
+      if (head[0] < 0 || head[1] < 0 || head[0] >= PLACES || head[1] >= rows ||
+        stars.slice(0, -1).some(part => part[0] === head[0] && part[1] === head[1]))
+      {
         dead = 1
-        keep(s, 'snake', sid, S.length - 4)
-        A.buzz?.()
-        A.tone(null, .08, .5, 220, 70, 'square', .1)
+        keep(save, 'snake', sid, stars.length - 4)
+        audio.tone(null, .08, .5, 220, 70, 'square', .1)
       } else {
-        S.unshift(h)
-        if (h[0] === food[0] && h[1] === food[1]) {
+        stars.unshift(head)
+        if (head[0] === food[0] && head[1] === food[1]) {
           grow += 2
           put()
-          A.beep(990)
+          audio.beep(990)
         }
         if (grow) {
           grow--
         } else {
-          S.pop()
+          stars.pop()
         }
       }
     }
-    x.strokeRect(.5, 20.5, N * C - 1, M * C - 1)
-    S.forEach((q, i) => {
-      x.globalAlpha = Math.max(.45, 1 - i * .02)
-      x.fillRect(q[0] * C + 1.5, 20 + q[1] * C + 1.5, C - 3, C - 3)
+    pen.strokeRect(.5, 20.5, PLACES * cellSize - 1, rows * cellSize - 1)
+    stars.forEach((part, i) => {
+      pen.globalAlpha = Math.max(.45, 1 - i * .02)
+      pen.fillRect(part[0] * cellSize + 1.5, 20 + part[1] * cellSize + 1.5, cellSize - 3, cellSize - 3)
     })
-    x.globalAlpha = 1
-    x.beginPath()
-    x.arc(food[0] * C + C / 2, 20 + food[1] * C + C / 2, 6, 0, 7)
-    x.fill()
-    x.fillText('SNAKE', 4, 15)
-    x.textAlign = 'right'
-    x.fillText(String(S.length - 4), W - 4, 15)
-    x.textAlign = 'left'
-    if (dead) over(x, s, 'snake', sid, S.length - 4)
-  }, k => {
-    if (k === 'go') return dead && reset()
-    const n = D[k]
-    const l = turns[turns.length - 1] || dir
-    if (n[0] !== -l[0] || n[1] !== -l[1]) {
-      if (turns.length < 3 && (n[0] !== l[0] || n[1] !== l[1])) turns.push(n)
+    pen.globalAlpha = 1
+    pen.beginPath()
+    pen.arc(food[0] * cellSize + cellSize / 2, 20 + food[1] * cellSize + cellSize / 2, 6, 0, 7)
+    pen.fill()
+    pen.fillText('SNAKE', 4, 15)
+    pen.textAlign = 'right'
+    pen.fillText(String(stars.length - 4), WIDE - 4, 15)
+    pen.textAlign = 'left'
+    if (dead) over(pen, save, 'snake', sid, stars.length - 4)
+  }, kind => {
+    if (kind === 'go') return dead && reset()
+    const name = channels[kind]
+    const turn = turns[turns.length - 1] || dir
+    if (name[0] !== -turn[0] || name[1] !== -turn[1]) {
+      if (turns.length < 3 && (name[0] !== turn[0] || name[1] !== turn[1])) turns.push(name)
     }
   }, [['←', 'left'], ['↑', 'up'], ['↓', 'down'], ['→', 'right'], ['PLAY', 'go']])
 }
@@ -220,15 +221,15 @@ const SHAPES = [[[0, 1], [1, 1], [2, 1], [3, 1]], [[1, 0], [2, 0], [1, 1], [2, 1
 const SIZE = [4, 0, 3, 3, 3, 3, 3]
 
 export function blocks(game, sid) { // things that must be stowed without gaps
-  const N = 10
-  const M = 20
-  const C = 18
-  const X0 = 230
-  const Y0 = 22
-  const s = game.save
-  const A = game.audio
-  let B
-  let P
+  const PLACES = 10
+  const rows = 20
+  const cellSize = 18
+  const left = 230
+  const top = 22
+  const save = game.save
+  const audio = game.audio
+  let boxes
+  let state
   let next
   let bag
   let acc
@@ -239,18 +240,22 @@ export function blocks(game, sid) { // things that must be stowed without gaps
     if (!bag.length) bag = luck.shuffle([0, 1, 2, 3, 4, 5, 6])
     return bag.pop()
   }
-  const fits = (c, x, y) => c.every(([a, b]) => a + x >= 0 && a + x < N && b + y < M && (b + y < 0 || !B[b + y][a + x]))
+  const fits = (piece, x, y) =>
+    piece.every(([squareX, squareY]) =>
+      squareX + x >= 0 && squareX + x < PLACES && squareY + y < rows &&
+      (squareY + y < 0 || !boxes[squareY + y][squareX + x])
+    )
   const take = () => {
-    P = { k: next, c: SHAPES[next].map(q => [...q]), x: 3, y: 0 }
+    state = { kind: next, piece: SHAPES[next].map(share => [...share]), x: 3, y: 0 }
     next = draw()
-    if (!fits(P.c, P.x, P.y)) {
+    if (!fits(state.piece, state.x, state.y)) {
       dead = 1
-      keep(s, 'blocks', sid, score)
-      A.tone(null, .08, .7, 180, 60, 'square', .1)
+      keep(save, 'blocks', sid, score)
+      audio.tone(null, .08, .7, 180, 60, 'square', .1)
     }
   }
   const reset = () => {
-    B = Array.from({ length: M }, () => Array(N).fill(0))
+    boxes = Array.from({ length: rows }, () => Array(PLACES).fill(0))
     bag = []
     next = draw()
     acc = 0
@@ -260,88 +265,89 @@ export function blocks(game, sid) { // things that must be stowed without gaps
     take()
   }
   const land = () => {
-    for (const [a, b] of P.c) {
-      if (b + P.y >= 0) B[b + P.y][a + P.x] = P.k + 1
+    for (const [first, amount] of state.piece) {
+      if (amount + state.y >= 0) boxes[amount + state.y][first + state.x] = state.kind + 1
     }
-    const K = B.filter(r => r.some(v => !v))
-    const n = M - K.length
-    if (n) {
-      score += [0, 40, 100, 300, 1200][n] * (1 + (lines / 10 | 0))
-      lines += n
-      while (K.length < M) K.unshift(Array(N).fill(0))
-      B = K
-      A.beep(700 + n * 220)
+    const kept = boxes.filter(row => row.some(v => !v))
+    const name = rows - kept.length
+    if (name) {
+      score += [0, 40, 100, 300, 1200][name] * (1 + (lines / 10 | 0))
+      lines += name
+      while (kept.length < rows) kept.unshift(Array(PLACES).fill(0))
+      boxes = kept
+      audio.beep(700 + name * 220)
     } else {
-      A.tone(null, .04, .05, 140, 110, 'square', .1)
+      audio.tone(null, .04, .05, 140, 110, 'square', .1)
     }
     take()
   }
   reset()
-  const cell = (x, k, a, b, q = 1) => {
-    x.globalAlpha = q
-    x.strokeRect(X0 + a * C + 1.5, Y0 + b * C + 1.5, C - 3, C - 3)
-    x.globalAlpha = q * [.95, .2, .6, .35, .75, .12, .5][k]
-    x.fillRect(X0 + a * C + 3, Y0 + b * C + 3, C - 6, C - 6)
-    x.globalAlpha = 1
+  const cell = (pen, kind, column, row, alpha = 1) => {
+    pen.globalAlpha = alpha
+    pen.strokeRect(left + column * cellSize + 1.5, top + row * cellSize + 1.5, cellSize - 3, cellSize - 3)
+    pen.globalAlpha = alpha * [.95, .2, .6, .35, .75, .12, .5][kind]
+    pen.fillRect(left + column * cellSize + 3, top + row * cellSize + 3, cellSize - 6, cellSize - 6)
+    pen.globalAlpha = 1
   }
-  return app(game.ui, (x, dt) => {
+  return app(game.ui, (pen, dt) => {
     if (!dead && (acc += dt) > Math.max(.08, .7 - (lines / 10 | 0) * .07)) {
       acc = 0
-      if (fits(P.c, P.x, P.y + 1)) {
-        P.y++
+      if (fits(state.piece, state.x, state.y + 1)) {
+        state.y++
       } else {
         land()
       }
     }
-    x.strokeRect(X0 - 2, Y0 - 2, N * C + 4, M * C + 4)
-    B.forEach((r, b) => r.forEach((v, a) => v && cell(x, v - 1, a, b)))
-    let g = P.y
-    while (fits(P.c, P.x, g + 1)) g++
+    pen.strokeRect(left - 2, top - 2, PLACES * cellSize + 4, rows * cellSize + 4)
+    boxes.forEach((row, step) => row.forEach((v, index) => v && cell(pen, v - 1, index, step)))
+    let height = state.y
+    while (fits(state.piece, state.x, height + 1)) height++
     if (!dead) {
-      for (const [a, b] of P.c) {
-        x.globalAlpha = .25
-        x.strokeRect(X0 + (a + P.x) * C + 1.5, Y0 + (b + g) * C + 1.5, C - 3, C - 3)
+      for (const [first, amount] of state.piece) {
+        pen.globalAlpha = .25
+        pen.strokeRect(left + (first + state.x) * cellSize + 1.5, top + (amount + height) * cellSize + 1.5,
+          cellSize - 3, cellSize - 3)
       }
-      for (const [a, b] of P.c) cell(x, P.k, a + P.x, b + P.y)
+      for (const [first, amount] of state.piece) cell(pen, state.kind, first + state.x, amount + state.y)
     }
-    x.fillText('STOW THE HOLD', 24, 40)
-    x.fillText('SCORE', 24, 90)
-    x.fillText(String(score), 24, 112)
-    x.fillText('ROWS', 24, 150)
-    x.fillText(String(lines), 24, 172)
-    x.fillText('NEXT', 470, 40)
-    for (const [a, b] of SHAPES[next]) cell(x, next, a + 13.4, b + 2)
-    x.globalAlpha = .6
-    x.font = `13px ${FONT}`
-    ;['UP TURNS', 'DOWN HURRIES', 'SPACE DROPS'].forEach((t, i) => x.fillText(t, 24, 330 + i * 18))
-    x.globalAlpha = 1
-    if (dead) over(x, s, 'blocks', sid, score)
-  }, k => {
-    if (dead) return k === 'go' && reset()
-    if (k === 'left' && fits(P.c, P.x - 1, P.y)) P.x--
-    if (k === 'right' && fits(P.c, P.x + 1, P.y)) P.x++
-    if (k === 'down') {
-      if (fits(P.c, P.x, P.y + 1)) {
-        P.y++
+    pen.fillText('STOW THE HOLD', 24, 40)
+    pen.fillText('SCORE', 24, 90)
+    pen.fillText(String(score), 24, 112)
+    pen.fillText('ROWS', 24, 150)
+    pen.fillText(String(lines), 24, 172)
+    pen.fillText('NEXT', 470, 40)
+    for (const [first, amount] of SHAPES[next]) cell(pen, next, first + 13.4, amount + 2)
+    pen.globalAlpha = .6
+    pen.font = `13px ${FONT}`
+    ;['UP TURNS', 'DOWN HURRIES', 'SPACE DROPS'].forEach((value, i) => pen.fillText(value, 24, 330 + i * 18))
+    pen.globalAlpha = 1
+    if (dead) over(pen, save, 'blocks', sid, score)
+  }, kind => {
+    if (dead) return kind === 'go' && reset()
+    if (kind === 'left' && fits(state.piece, state.x - 1, state.y)) state.x--
+    if (kind === 'right' && fits(state.piece, state.x + 1, state.y)) state.x++
+    if (kind === 'down') {
+      if (fits(state.piece, state.x, state.y + 1)) {
+        state.y++
         score++
         acc = 0
       } else {
         land()
       }
     }
-    if (k === 'up' && SIZE[P.k]) {
-      const c = P.c.map(([a, b]) => [SIZE[P.k] - 1 - b, a])
-      for (const d of [0, -1, 1, -2, 2]) {
-        if (fits(c, P.x + d, P.y)) {
-          P.c = c
-          P.x += d
+    if (kind === 'up' && SIZE[state.kind]) {
+      const piece = state.piece.map(([x, y]) => [SIZE[state.kind] - 1 - y, x])
+      for (const width of [0, -1, 1, -2, 2]) {
+        if (fits(piece, state.x + width, state.y)) {
+          state.piece = piece
+          state.x += width
           break
         }
       }
     }
-    if (k === 'go') {
-      while (fits(P.c, P.x, P.y + 1)) {
-        P.y++
+    if (kind === 'go') {
+      while (fits(state.piece, state.x, state.y + 1)) {
+        state.y++
         score += 2
       }
       land()
@@ -352,244 +358,262 @@ export function blocks(game, sid) { // things that must be stowed without gaps
 
 // ---- machines talking to themselves
 const HEX = '0123456789ABCDEF'
-const OP = ['MOV', 'ADD', 'SUB', 'JNZ', 'JMP', 'CMP', 'LDA', 'STA', 'CALL', 'RET', 'NOP', 'XOR', 'SHL', 'PUSH', 'POP',
-  'TEST']
+const OPCODES = ['MOV', 'ADD', 'SUB', 'JNZ', 'JMP', 'CMP', 'LDA', 'STA', 'CALL', 'RET', 'NOP', 'XOR', 'SHL', 'PUSH',
+  'POP', 'TEST']
 const SAY = ['ARE YOU AWAKE   ', 'STILL COUNTING  ', 'NOBODY READS    ', 'LEFT THE LAMP ON', 'HE IS SLOWER NOW',
   'ONE MORE WINTER ', 'DO NOT WAKE HIM ', 'GOOD MORNING    ']
 
 export function dump(game, sid, asm) {
-  const r = diceFor('typed', sid)
-  const L = []
-  let ad = r.i(0, 60000) * 16
+  const dice = diceFor('typed', sid)
+  const lines = []
+  let address = dice.whole(0, 60000) * 16
   let acc = 0
   let held = 0
   const line = () => {
-    ad += asm ? r.i(1, 4) : 16
-    const h = n => ad.toString(16).toUpperCase().padStart(6, '0').slice(-n)
+    address += asm ? dice.whole(1, 4) : 16
+    const hex = name => address.toString(16).toUpperCase().padStart(6, '0').slice(-name)
     if (asm) {
-      if (r.f() < .1) {
-        return [`${h(6)}`, `${r.pick(['wait', 'tend', 'count', 'breathe', 'keep_warm', 'listen', 'still_here'])}:`, '']
+      if (dice.random() < .1) {
+        return [`${hex(6)}`, `${dice.pick(['wait', 'tend', 'count', 'breathe', 'keep_warm', 'listen', 'still_here'])}:`,
+          '']
       }
-      const o = r.pick(OP)
-      const R = () => 'R' + r.i(0, 7)
-      const im = () => '#' + HEX[r.i(0, 15)] + HEX[r.i(0, 15)]
-      return [h(6), '    ' + o.padEnd(6) + (o === 'RET' || o === 'NOP'
+      const opcode = dice.pick(OPCODES)
+      const register = () => 'R' + dice.whole(0, 7)
+      const immediate = () => '#' + HEX[dice.whole(0, 15)] + HEX[dice.whole(0, 15)]
+      return [hex(6), '    ' + opcode.padEnd(6) + (opcode === 'RET' || opcode === 'NOP'
         ? ''
-        : o[0] === 'J' || o === 'CALL'
-        ? r.pick(['wait', 'tend', 'count', 'breathe', 'keep_warm', 'listen'])
-        : R() + ', ' + r.pick([R, im])()), r.f() < .06
-        ? r.pick(['; do not touch', '; why does this work', '; T. says it is fine', '; ask Ida', '; 88,412 left',
+        : opcode[0] === 'J' || opcode === 'CALL'
+        ? dice.pick(['wait', 'tend', 'count', 'breathe', 'keep_warm', 'listen'])
+        : register() + ', ' + dice.pick([register, immediate])()), dice.random() < .06
+        ? dice.pick(['; do not touch', '; why does this work', '; T. says it is fine', '; ask Ida', '; 88,412 left',
           '; it asked me to'])
         : '']
     }
-    const s = r.f() < .045 ? r.pick(SAY) : null
-    const b = Array.from({ length: 16 }, (_, i) => s ? s.charCodeAt(i) : r.f() < .3 ? 0 : r.i(0, 255))
-    return [h(6), b.map(v => v.toString(16).toUpperCase().padStart(2, '0')).join(' '),
-      b.map(v => v > 32 && v < 127 ? String.fromCharCode(v) : '.').join('')]
+    const text = dice.random() < .045 ? dice.pick(SAY) : null
+    const bytes = Array.from({ length: 16 },
+      (_, i) => text ? text.charCodeAt(i) : dice.random() < .3 ? 0 : dice.whole(0, 255))
+    return [hex(6), bytes.map(v => v.toString(16).toUpperCase().padStart(2, '0')).join(' '),
+      bytes.map(v => v > 32 && v < 127 ? String.fromCharCode(v) : '.').join('')]
   }
-  for (let i = 0; i < 20; i++) L.push(line())
-  return app(game.ui, (x, dt) => {
+  for (let i = 0; i < 20; i++) lines.push(line())
+  return app(game.ui, (pen, dt) => {
     if (!held && (acc += dt) > .13) {
       acc = 0
-      L.shift()
-      L.push(line())
+      lines.shift()
+      lines.push(line())
     }
-    x.font = `${asm ? 16 : 12.5}px ${FONT}`
-    L.forEach((l, i) => {
+    pen.font = `${asm ? 16 : 12.5}px ${FONT}`
+    lines.forEach((line, i) => {
       const y = 18 + i * 19
-      x.globalAlpha = .5
-      x.fillText(l[0], 8, y)
-      x.globalAlpha = asm && i === 9 ? 1 : .85
-      if (asm && i === 9) x.fillText('>', 78, y)
-      x.fillText(l[1], asm ? 96 : 66, y)
-      x.globalAlpha = .7
-      x.fillText(l[2], asm ? 380 : 496, y)
+      pen.globalAlpha = .5
+      pen.fillText(line[0], 8, y)
+      pen.globalAlpha = asm && i === 9 ? 1 : .85
+      if (asm && i === 9) pen.fillText('>', 78, y)
+      pen.fillText(line[1], asm ? 96 : 66, y)
+      pen.globalAlpha = .7
+      pen.fillText(line[2], asm ? 380 : 496, y)
     })
-    x.globalAlpha = 1
+    pen.globalAlpha = 1
   }, () => {
     held = !held
   }, [['HOLD / RUN', 'go']])
 }
 
 export function trends(game, sid) { // four pens on endless paper. The last one is you
-  const r = diceFor('charts', sid)
-  const ch = ['AIR FLOW', 'LOAD', 'COOLANT', 'BUS B', 'CORE TEMP', 'PRESSURE', 'NOISE', 'TIDE'].sort(() => r.f() - .5)
-    .slice(0, 3).map((n, i) => ({ n, a: r.r(.3, 1.4), b: r.r(2, 6), p: r.r(0, 9), j: r.r(.02, .3) }))
-  const D = [[], [], [], []]
-  const near = Math.round(game.pl.p[1] / DECK)
+  const dice = diceFor('charts', sid)
+  const channel = ['AIR FLOW', 'LOAD', 'COOLANT', 'BUS B', 'CORE TEMP', 'PRESSURE', 'NOISE', 'TIDE'].sort(() =>
+    dice.random() - .5
+  )
+    .slice(0, 3).map((name, i) => ({ name, pitch1: dice.between(.3, 1.4), pitch2: dice.between(2, 6),
+      phase: dice.between(0, 9), jitter: dice.between(.02, .3) })
+    )
+  const channels = [[], [], [], []]
+  const deck = Math.round(game.player.pos[1] / DECK)
   let acc = 0
-  let tt = r.r(0, 900)
+  let begun = dice.between(0, 900)
   let beat = 0
   for (let i = 0; i < 300; i++) {
-    tt += .05
-    ch.forEach((c, j) => D[j].push(Math.sin(tt * c.a + c.p) * .55 + Math.sin(tt * c.b) * .2 + (r.f() - .5) * c.j))
-    D[3].push(i > 262 && i < 281 && i % 9 < 2 ? .8 : i > 60 && i < 130 && i % 8 < 2 ? .45 : 0)
+    begun += .05
+    channel.forEach((char, index) =>
+      channels[index].push(
+        Math.sin(begun * char.pitch1 + char.phase) * .55 + Math.sin(begun * char.pitch2) * .2 +
+          (dice.random() - .5) * char.jitter
+      )
+    )
+    channels[3].push(i > 262 && i < 281 && i % 9 < 2 ? .8 : i > 60 && i < 130 && i % 8 < 2 ? .45 : 0)
   }
   // somebody walks past. You are sitting still
-  return app(game.ui, (x, dt, t) => {
+  return app(game.ui, (pen, dt, time) => {
     acc += dt
     while (acc > .05) {
       acc -= .05
-      tt += .05
-      ch.forEach((c, j) => {
-        D[j].push(Math.sin(tt * c.a + c.p) * .55 + Math.sin(tt * c.b) * .2 + (luck.f() - .5) * c.j)
-        D[j].shift()
+      begun += .05
+      channel.forEach((char, index) => {
+        channels[index].push(
+          Math.sin(begun * char.pitch1 + char.phase) * .55 + Math.sin(begun * char.pitch2) * .2 +
+            (luck.random() - .5) * char.jitter
+        )
+        channels[index].shift()
       })
-      if (t > 9 && luck.chance(.002)) beat = 60
+      if (time > 9 && luck.chance(.002)) beat = 60
       beat--
-      D[3].push(beat > 0 && beat % 10 < 2 ? .35 + (60 - beat) * .008 : 0)
-      D[3].shift()
+      channels[3].push(beat > 0 && beat % 10 < 2 ? .35 + (60 - beat) * .008 : 0)
+      channels[3].shift()
     }
     for (let j = 0; j < 4; j++) {
       const y = 52 + j * 96
-      x.globalAlpha = .16
-      for (let q = -40; q <= 40; q += 20) x.strokeRect(0, y + q, W, .1)
-      x.globalAlpha = 1
-      x.beginPath()
-      D[j].forEach((v, i) => x.lineTo(i * 2.14, y - v * 36))
-      x.stroke()
-      x.font = `13px ${FONT}`
-      x.fillText(j < 3 ? ch[j].n : `FOOTFALL, DECK ${near}`, 6, y - 34)
-      x.textAlign = 'right'
-      x.fillText(j < 3 ? (50 + D[j][299] * 30).toFixed(1) : '1 REGISTERED', W - 6, y - 34)
-      x.textAlign = 'left'
+      pen.globalAlpha = .16
+      for (let index = -40; index <= 40; index += 20) pen.strokeRect(0, y + index, WIDE, .1)
+      pen.globalAlpha = 1
+      pen.beginPath()
+      channels[j].forEach((v, i) => pen.lineTo(i * 2.14, y - v * 36))
+      pen.stroke()
+      pen.font = `13px ${FONT}`
+      pen.fillText(j < 3 ? channel[j].name : `FOOTFALL, DECK ${deck}`, 6, y - 34)
+      pen.textAlign = 'right'
+      pen.fillText(j < 3 ? (50 + channels[j][299] * 30).toFixed(1) : '1 REGISTERED', WIDE - 6, y - 34)
+      pen.textAlign = 'left'
     }
-    x.globalAlpha = .12
-    for (let i = 0; i < 9; i++) x.strokeRect(W - (t * 43 + i * 80) % 720, 0, .1, H)
-    x.globalAlpha = 1
+    pen.globalAlpha = .12
+    for (let i = 0; i < 9; i++) pen.strokeRect(WIDE - (time * 43 + i * 80) % 720, 0, .1, HIGH)
+    pen.globalAlpha = 1
   })
 }
 
 export function chart(game, sid) { // the road so far, among stars nobody ever visited
-  const r = diceFor('stars', 9)
-  const S = Array.from({ length: 130 }, () => [r.r(-1, 1), r.r(-.6, .6), r.r(-1, 1), r.f()])
-  const P = Array.from({ length: 40 }, (_, i) => {
-    const q = i / 39
-    return [-.8 + q * 1.6, Math.sin(q * 3) * .16 - .05, Math.cos(q * 4) * .2]
+  const dice = diceFor('stars', 9)
+  const stars = Array.from({ length: 130 },
+    () => [dice.between(-1, 1), dice.between(-.6, .6), dice.between(-1, 1), dice.random()])
+  const points = Array.from({ length: 40 }, (_, i) => {
+    const share = i / 39
+    return [-.8 + share * 1.6, Math.sin(share * 3) * .16 - .05, Math.cos(share * 4) * .2]
   })
-  const N = [[2, 'HOME'], [27, 'YOU ARE HERE'], [39, 'THERE']]
-  return app(game.ui, (x, dt, t) => {
-    const a = t * .12
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    const V = p => {
-      const X = p[0] * c - p[2] * s
-      const Z = p[0] * s + p[2] * c + 2.4
-      return [W / 2 + X / Z * 560, H / 2 + (p[1] + Z * .06 - .14) / Z * 560, Z]
+  const PLACES = [[2, 'HOME'], [27, 'YOU ARE HERE'], [39, 'THERE']]
+  return app(game.ui, (pen, dt, time) => {
+    const chosen = time * .12
+    const cosine = Math.cos(chosen)
+    const sine = Math.sin(chosen)
+    const project = pos => {
+      const farX = pos[0] * cosine - pos[2] * sine
+      const farZ = pos[0] * sine + pos[2] * cosine + 2.4
+      return [WIDE / 2 + farX / farZ * 560, HIGH / 2 + (pos[1] + farZ * .06 - .14) / farZ * 560, farZ]
     }
-    x.globalAlpha = .13
+    pen.globalAlpha = .13
     for (let i = -5; i <= 5; i++) {
-      for (const f of [q => [i / 5, .5, q], q => [q, .5, i / 5]]) {
-        const A = V(f(-1))
-        const B = V(f(1))
-        x.beginPath()
-        x.moveTo(A[0], A[1])
-        x.lineTo(B[0], B[1])
-        x.stroke()
+      for (const point of [share => [i / 5, .5, share], share => [share, .5, i / 5]]) {
+        const start = project(point(-1))
+        const end = project(point(1))
+        pen.beginPath()
+        pen.moveTo(start[0], start[1])
+        pen.lineTo(end[0], end[1])
+        pen.stroke()
       }
     }
-    for (const q of S) {
-      const v = V(q)
-      x.globalAlpha = Math.max(.15, 1.1 - (v[2] - 1.4) * .5)
-      const z = q[3] > .9 ? 3.4 : 1.6
-      x.fillRect(v[0] - z / 2, v[1] - z / 2, z, z)
-      if (q[3] > .95) {
-        x.globalAlpha *= .3
-        x.beginPath()
-        x.moveTo(v[0], v[1])
-        const g = V([q[0], .5, q[2]])
-        x.lineTo(g[0], g[1])
-        x.stroke()
+    for (const pos of stars) {
+      const v = project(pos)
+      pen.globalAlpha = Math.max(.15, 1.1 - (v[2] - 1.4) * .5)
+      const z = pos[3] > .9 ? 3.4 : 1.6
+      pen.fillRect(v[0] - z / 2, v[1] - z / 2, z, z)
+      if (pos[3] > .95) {
+        pen.globalAlpha *= .3
+        pen.beginPath()
+        pen.moveTo(v[0], v[1])
+        const point = project([pos[0], .5, pos[2]])
+        pen.lineTo(point[0], point[1])
+        pen.stroke()
       }
     }
-    for (const [i0, i1, al] of [[0, 27, 1], [27, 39, .35]]) {
-      x.globalAlpha = al
-      x.setLineDash(al < 1 ? [4, 6] : [])
-      x.beginPath()
-      for (let i = i0; i <= i1; i++) {
-        const v = V(P[i])
-        x.lineTo(v[0], v[1])
+    for (const [index, count, globalAlpha] of [[0, 27, 1], [27, 39, .35]]) {
+      pen.globalAlpha = globalAlpha
+      pen.setLineDash(globalAlpha < 1 ? [4, 6] : [])
+      pen.beginPath()
+      for (let i = index; i <= count; i++) {
+        const v = project(points[i])
+        pen.lineTo(v[0], v[1])
       }
-      x.stroke()
+      pen.stroke()
     }
-    x.setLineDash([])
-    x.globalAlpha = 1
-    x.font = `13px ${FONT}`
-    for (const [i, n] of N) {
-      const v = V(P[i])
-      const k = i === 27 ? 6 + Math.sin(t * 4) * 2 : 4
-      x.strokeRect(v[0] - k, v[1] - k, k * 2, k * 2)
-      x.fillText(n, v[0] + 12, v[1] - 6)
+    pen.setLineDash([])
+    pen.globalAlpha = 1
+    pen.font = `13px ${FONT}`
+    for (const [i, name] of PLACES) {
+      const v = project(points[i])
+      const dotSize = i === 27 ? 6 + Math.sin(time * 4) * 2 : 4
+      pen.strokeRect(v[0] - dotSize, v[1] - dotSize, dotSize * 2, dotSize * 2)
+      pen.fillText(name, v[0] + 12, v[1] - 6)
     }
-    x.fillText('DISTANCE COVERED  68%', 8, 20)
-    x.fillText('ARRIVAL  ' + (t % 7 < 3.5 ? 'ON TIME' : 'RECALCULATING'), 8, 38)
+    pen.fillText('DISTANCE COVERED  68%', 8, 20)
+    pen.fillText('ARRIVAL  ' + (time % 7 < 3.5 ? 'ON TIME' : 'RECALCULATING'), 8, 38)
   })
 }
 
 // ---- pages of text
-const units = (game, sec) => game.robots.homes.filter(h => h.d.id.split(',').slice(0, 3).join() === sec)
+const units = (game, sec) => game.robots.homes.filter(home => home.loaded.id.split(',').slice(0, 3).join() === sec)
 
 export function unitList(game) { // which robots live near here, and what they say they are doing
-  const sec = game.w.cur.id.split(',').slice(0, 3).join()
-  const L = units(game, sec)
-  return ['MAINTENANCE UNITS, THIS SECTION', '', ...(L.length
-    ? L.slice(0, 9).map(h =>
-      `  ${h.tag || 'M--'}   ${(h.kind === 'water' ? 'GARDENER' : 'SCRUBBER').padEnd(10)}${
-        (ROOMNAME[h.d.room.type] || 'STREET').padEnd(16)
-      }${h.bot ? { out: 'LEAVING', work: 'WORKING', pour: 'WATERING', in: 'RETURNING' }[h.bot.st] : 'CHARGING'}`
+  const sec = game.world.current.id.split(',').slice(0, 3).join()
+  const doors = units(game, sec)
+  return ['MAINTENANCE UNITS, THIS SECTION', '', ...(doors.length
+    ? doors.slice(0, 9).map(door =>
+      `  ${door.tag || 'M--'}   ${(door.kind === 'water' ? 'GARDENER' : 'SCRUBBER').padEnd(10)}${
+        (ROOMNAME[door.loaded.room.type] || 'STREET').padEnd(16)
+      }${
+        door.bot ? { out: 'LEAVING', work: 'WORKING', pour: 'WATERING', in: 'RETURNING' }[door.bot.state] : 'CHARGING'
+      }`
     )
     : ['  NONE LISTED']), '', 'WELDERS DO NOT REPORT. THEY WERE NEVER ASKED TO.']
 }
 
 export function callUnit(game) {
-  const P = game.pl.p
-  const h =
-    units(game, game.w.cur.id.split(',').slice(0, 3).join()).filter(h => !h.bot).sort((a, b) =>
-      Math.hypot(a.p[0] - P[0], a.p[2] - P[2]) - Math.hypot(b.p[0] - P[0], b.p[2] - P[2])
+  const pos = game.player.pos
+  const door =
+    units(game, game.world.current.id.split(',').slice(0, 3).join()).filter(door => !door.bot).sort((door, other) =>
+      Math.hypot(door.pos[0] - pos[0], door.pos[2] - pos[2]) - Math.hypot(other.pos[0] - pos[0], other.pos[2] - pos[2])
     )[0]
-  if (!h) return ['NO UNIT IS FREE.', '', 'THEY WORK EVEN WHEN NOBODY LOOKS.']
-  h.t = 0
-  h.fresh = false
-  return [`UNIT ${h.tag || 'M--'} IS ON ITS WAY OUT.`, '', `  ${ROOMNAME[h.d.room.type] || 'STREET'}, THIS SECTION`, '',
+  if (!door) return ['NO UNIT IS FREE.', '', 'THEY WORK EVEN WHEN NOBODY LOOKS.']
+  door.time = 0
+  door.fresh = false
+  return [`UNIT ${door.tag || 'M--'} IS ON ITS WAY OUT.`, '',
+    `  ${ROOMNAME[door.loaded.room.type] || 'STREET'}, THIS SECTION`, '',
     'IT DOES NOT KNOW WHO CALLED. IT IS GLAD ANYWAY.']
 }
 
 export function beds(sid) {
-  const r = diceFor('plants', sid)
-  const P = ['BEAN', 'FERN', 'TOMATO', 'IVY', 'BASIL', 'LEMON', 'UNKNOWN', 'MINT', 'ORCHID', 'POTATO']
+  const dice = diceFor('plants', sid)
+  const state = ['BEAN', 'FERN', 'TOMATO', 'IVY', 'BASIL', 'LEMON', 'UNKNOWN', 'MINT', 'ORCHID', 'POTATO']
   return ['PLANT              WATER   LIGHT   MOOD', '',
     ...Array.from({ length: 9 },
       (_, i) =>
-        `  ${(r.pick(P) + ' ' + (i + 1)).padEnd(16)}${String(r.i(40, 99)).padStart(3)}%    ${
-          String(r.i(20, 99)).padStart(3)
+        `  ${(dice.pick(state) + ' ' + (i + 1)).padEnd(16)}${String(dice.whole(40, 99)).padStart(3)}%    ${
+          String(dice.whole(20, 99)).padStart(3)
         }%    ${
-          r.pick(['CONTENT', 'CONTENT', 'THIRSTY', 'LEANING LEFT', 'TOO HAPPY', 'HAS LEFT ITS POT', 'SINGING?',
+          dice.pick(['CONTENT', 'CONTENT', 'THIRSTY', 'LEANING LEFT', 'TOO HAPPY', 'HAS LEFT ITS POT', 'SINGING?',
             'RESTING'])
         }`), '', 'LAST WATERED: THIS MORNING, BY A UNIT.', 'LAST TALKED TO: 31,204 DAYS AGO.']
 }
 
 export function patients(sid) {
-  const r = diceFor('log', sid)
+  const dice = diceFor('log', sid)
   return ['WARD LIST', '',
     ...Array.from({ length: 7 },
       () =>
-        `  BED ${String(r.i(1, 40)).padStart(2)}   ${r.pick(NAMES).padEnd(9)}YEAR ${r.i(40, 90)}   ${
-          r.pick(['SENT HOME', 'SENT HOME', 'COUGH', 'BROKEN WRIST. PROUD OF IT', 'A GIRL. 3.4 KG. BOTH WELL',
+        `  BED ${String(dice.whole(1, 40)).padStart(2)}   ${dice.pick(NAMES).padEnd(9)}YEAR ${dice.whole(40, 90)}   ${
+          dice.pick(['SENT HOME', 'SENT HOME', 'COUGH', 'BROKEN WRIST. PROUD OF IT', 'A GIRL. 3.4 KG. BOTH WELL',
             'CANNOT SLEEP', 'SLEEPS TOO WELL', 'HOMESICK, NEVER HAD ONE'])
         }`), '', 'WAITING ROOM: 1']
 }
 
 export function letters(sid, name) {
-  const r = diceFor('message', sid)
-  const T = ['Your turn to do the dishes. It was your turn yesterday too.',
+  const dice = diceFor('message', sid)
+  const NOTES = ['Your turn to do the dishes. It was your turn yesterday too.',
     'I moved the plant to where it can see out.', 'Dad says the game is a waste of power. Dad is in third place.',
     'If you read this I have gone to look at the river again.',
     'Happy birthday! The cake is in the mess hall. Most of it.',
     'The little robot was in here again. I gave it your sock.', 'I think the sky moved today. Nobody believes me.',
     'Can you teach me the song before Friday?']
-  const a = r.shuffle([...T]).slice(0, 3)
-  return [`${a.length} LETTERS FOR ${name}`, '', ...a.flatMap(t => [`FROM ${r.pick(NAMES)}`, '  ' + t, ''])]
+  const chosen = dice.shuffle([...NOTES]).slice(0, 3)
+  return [`${chosen.length} LETTERS FOR ${name}`, '',
+    ...chosen.flatMap(item => [`FROM ${dice.pick(NAMES)}`, '  ' + item, ''])]
 }
 
 export const owner = sid => diceFor('owner', sid).pick(NAMES)
-export { sectionName, layout }

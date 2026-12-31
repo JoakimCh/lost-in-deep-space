@@ -37,7 +37,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - Performance: smarter code, not a worse picture. Test an assumption before making a shader slower.
 - Never more than one test at a time on a device, and never on a phone or tablet with another tab open. Do not close the owner's tabs: say how many are open and ask. Do not unlock the phone.
 - "Do an improvement run" means the way of working in `docs/IMPROVE.md`.
-- Names: anything stored and read in more than one place gets a whole word (`side`, not `s`). Old short ones are renamed when that code is being worked on anyway, not all at once.
+- Code is laid out by a formatter, and every name is one a human can read and understand (31 December 2026). The rules stand under Habits below.
 
 ## The game
 - Bleak yet beautiful, mindful, immersive. It should feel like being on a real, planned ship.
@@ -92,8 +92,17 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 Habits that have paid off. Change them when something better turns up.
 
-- **Layout of the code:** `dprint fmt` puts it in order by the rules in `dprint.json`. It is a program on this computer (`npm install -g dprint`), not a part of the project: without it everything still works. One thing on each line, one `const` for each name. Shaders and CSS inside strings are laid out by hand in the same way.
-- **Before every push:** `dprint check`, `node tools/names.mjs`, `node tools/rooms.mjs` (0 wrong), `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `node tools/fit.mjs` (nothing stands without the pipe, drain or air it needs; 0 wrong; a number from 0 to 4 picks which fifth), `node tools/bench/check.mjs` (the real page starts, no errors). Look at what was changed in the running game, menus too.
+- **Layout of the code:** `dprint fmt` puts it in order by the rules in `dprint.json`. It is a program on this computer (`npm install -g dprint`), not a part of the project: without it everything still works. One thing on each line. Shaders and CSS inside strings are laid out by hand in the same way.
+- **Names say what a thing is,** so that somebody who has never seen the file can read it.
+  - A whole word: `distance`, not `d`; `loaded` for a loaded room, `site` for what a builder of furniture gets, `geo` for the drawing kit, `dice` for chance, `renderer`, `game`, `world`, `save`.
+  - Short is fine only for places and directions (`x`, `y0`, `dz`), `u` and `v` on a surface, counters `i` and `j`, `dt`, and `a`, `b` in a comparison on one line.
+  - The same thing has the same name everywhere, and one name never means two things in one file.
+  - No name of a type or a number where the meaning is known: `side`, not `value` or `size2`. A wrong name is worse than a short one: if the use changes, change the name.
+  - A thing that is stored or handed over by name is renamed in every place at once: search for `.name`, `name:` and `{ name }`, then run `node tools/bench/explore.mjs all`. JavaScript does not complain about a field that is not there.
+  - **No script renames things.** An automatic renaming on 31 December 2026 broke some 25 things and made many wrong names. By hand, one name at a time, knowing what it is.
+  - `node tools/short.mjs` stops new short names. Old ones that were left stand in `tools/short-names.txt`, which may only get shorter: rename them when that code is being worked on, then `node tools/short.mjs shrink`.
+- **Comments** say why, or what a number means. Not what the line already says.
+- **Before every push:** `node tools/before-push.mjs`. It runs all the checks, a share of the rooms that changes every day, and starts the real page; it must end with All good. What each check is for: [testing.md](docs/notes/testing.md). Look at what was changed in the running game, menus too.
 - **Before and after a change to the picture:** `node tools/bench/bench.mjs --ref HEAD`. Under half a millisecond is noise.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.
@@ -105,7 +114,7 @@ Habits that have paid off. Change them when something better turns up.
 - No `Math.random`, `setTimeout` or `performance.now` in the game itself: chance comes from `src/lib/chance.js` by name, later moments from `src/lib/clock.js`. `node tools/repeat.mjs` proves that a journey repeats.
 - A shader that does not compile draws nothing and says nothing. The test browser prints SHADERS THAT DO NOT COMPILE when it closes.
 - Every `slab`, `cyl`, `tube`, `lathe` and `blob` throws the dice once. One more or fewer changes everything that comes after it in the room, and phone and computer must throw equally often.
-- `slab` alone stops nobody: anything solid needs `g.hit`, the call that makes a box he bumps into.
+- `slab` alone stops nobody: anything solid needs `geo.hit`, the call that makes a box he bumps into.
 - `World.solid` without a room as its last argument only knows the room he is in and its neighbours.
-- `what` of a use, a field on a loaded room (`d.name`) and an entry in `PROPS` are shared names: search before taking one.
+- `what` of a use, a field on a loaded room (`loaded.name`) and an entry in `PROPS` are shared names: search before taking one.
 - The test page (`?test`) has no sound and always starts in the first bay. Anything with sound is tried on the real page.

@@ -6,7 +6,7 @@ All in `src/ship/` unless a path is given. The comment at the top of each file s
 
 | Room | File | Good to know |
 |---|---|---|
-| Suspension bays | `pods.js` | an open lid keeps its floor free with `c.front`, not a collider: that shut off doors |
+| Suspension bays | `pods.js` | an open lid keeps its floor free with `site.front`, not a collider: that shut off doors |
 | Cabins | `cabin.js`, `family.js`, `berth.js` | `cabinOf(seed)` picks bed, hobby and the rest, or a bunk room |
 | Shared galleys | `shared.js`, `supper.js` | the counter always comes first |
 | Kitchens, freezers | `food.js`, `cook.js`, `gear.js` | `coldRoom` in `plan.js` says whether a freezer still runs |
@@ -24,7 +24,7 @@ All in `src/ship/` unless a path is given. The comment at the top of each file s
 | Chapels | `craft.js`, `solace.js` | candles: `src/game/wicks.js` |
 | Workshops | `craft.js`, `tools.js`, `carve.js`, `turner.js`, `winder.js` | |
 | Laboratories | `lab.js`, `still.js` | any instrument in `TOOLS` can stand on any table |
-| Gyms, baths | `sport.js`, `gear.js`, `bath.js`, `swim.js`, `mosaic.js` | `d.pool` tells the game where the water is |
+| Gyms, baths | `sport.js`, `gear.js`, `bath.js`, `swim.js`, `mosaic.js` | `pool` of a loaded room tells the game where the water is |
 | Aquarium hall | `aqua.js`, `keeper.js` | only the glass is built, the inside is drawn by the shader. Keep tanks rare: they colour the whole room |
 | Planetarium | `dome.js`, `starchart.js`, `src/game/sky.js` | seen from inside, so east and west are swapped. Nothing may hang from the ceiling |
 | Garden halls, grow bays | `yard.js`, `farm.js` | things people walk on or use need `grow` well under .3, or the moss swallows them |

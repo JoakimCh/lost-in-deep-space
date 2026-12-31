@@ -1,6 +1,6 @@
 // The replicators (ship/replicator.js). A ship this size can run out, so they slowly make more of what one cannot do
 // without: one thing at a time, whether he waits for it or not.
-// save.makes[room] = { k: what, n: how many, from: ship hour, hours: how long it takes }
+// save.makes[room] = { kind: what, many, from: ship hour, hours: how long it takes }
 import { Mesh } from '../lib/things.js'
 import { $, ITEMS } from './ui.js'
 import { GUNS } from '../ship/guns.js'
@@ -13,169 +13,171 @@ import { Dice } from '../lib/chance.js'
 const MAKES = { can: 3, bottle: 2, battery: 4, fuse: 6, gasket: 6, filter: 6, coil: 6, meds: 9 }
 const ROUNDS = 6
 const COST = 2
-const NAMES = Object.keys(GUNS).filter(k => !GUNS[k].melee)
-const time = h => h < .4 ? 'nearly done' : `${Math.round(h * 2.5)} minutes`
-const left = h => h < .4 ? time(h) : time(h) + ' left'
+const NAMES = Object.keys(GUNS).filter(value => !GUNS[value].melee)
+const time = hoursLeft => hoursLeft < .4 ? 'nearly done' : `${Math.round(hoursLeft * 2.5)} minutes`
+const left = hoursLeft => hoursLeft < .4 ? time(hoursLeft) : time(hoursLeft) + ' left'
 
 export class Replicators {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.shown = null
   }
 
   job(id) {
-    return (this.g.save.makes ||= {})[id]
+    return (this.game.save.makes ||= {})[id]
   }
-  done(q) {
-    return Math.min(1, (this.g.save.hours - q.from) / q.hours)
+  done(job) {
+    return Math.min(1, (this.game.save.hours - job.from) / job.hours)
   }
-  name(k) {
-    return ITEMS[k][0]
+  name(kind) {
+    return ITEMS[kind][0]
   }
 
   target(u) {
     const id = u.room.id
-    const q = this.job(id)
-    const on = this.g.w.powered(id)
-    if (q && this.done(q) >= 1) {
-      return { label: this.name(q.k), sub: q.n > 1 ? `Finished, ${q.n} of them` : 'Finished', f: () => this.take(u, q) }
+    const job = this.job(id)
+    const on = this.game.world.powered(id)
+    if (job && this.done(job) >= 1) {
+      return { label: this.name(job.kind), sub: job.many > 1 ? `Finished, ${job.many} of them` : 'Finished', act: () =>
+        this.take(u, job) }
     }
     return {
       label: 'Replicator',
       sub: !on
         ? 'Dark'
-        : q
-        ? `Making: ${this.name(q.k).toLowerCase()}, ${left(q.hours * (1 - this.done(q)))}`
+        : job
+        ? `Making: ${this.name(job.kind).toLowerCase()}, ${left(job.hours * (1 - this.done(job)))}`
         : 'The plate is empty',
-      f: () =>
+      act: () =>
         on
           ? this.open(u)
-          : (this.g.audio.clunk(u.w),
-            this.g.ui.say('A white cupboard with nothing in it. It wants power before it wants anything else.'))
+          : (this.game.audio.clunk(u.worldPos),
+            this.game.ui.say('A white cupboard with nothing in it. It wants power before it wants anything else.'))
     }
   }
 
-  take(u, q) {
-    const g = this.g
-    delete g.save.makes[u.room.id]
-    g.give(q.k, q.n)
-    g.audio.clunk(u.w)
-    g.tally?.('made')
-    g.ui.say(`${this.name(q.k)}. It is still warm, and it smells of nothing at all.`, 5)
-    g.store()
+  take(u, job) {
+    const game = this.game
+    delete game.save.makes[u.room.id]
+    game.give(job.kind, job.many)
+    game.audio.clunk(u.worldPos)
+    game.tally?.('made')
+    game.ui.say(`${this.name(job.kind)}. It is still warm, and it smells of nothing at all.`, 5)
+    game.store()
   }
 
-  open(u) {
-    const g = this.g
-    this.u = u
+  open(use) {
+    const game = this.game
+    this.use = use
     this.box = $('div', { className: 'loader' })
-    g.freeze()
+    game.freeze()
     this.draw()
-    g.ui.panel('Replicator', this.box, () => {
-      g.resume()
-      g.store()
+    game.ui.panel('Replicator', this.box, () => {
+      game.resume()
+      game.store()
     })
   }
 
   draw() {
-    const g = this.g
-    const s = g.save
-    const id = this.u.room.id
-    const q = this.job(id)
-    const row = (name, small, f) =>
+    const game = this.game
+    const save = game.save
+    const id = this.use.room.id
+    const job = this.job(id)
+    const row = (name, small, onclick) =>
       $('div', { className: 'it' }, $('span', {}, name), $('small', {}, small),
-        $('button', { className: 'btn', onclick: f }, 'Make'))
-    if (q) {
-      const d = this.done(q)
+        $('button', { className: 'btn', onclick }, 'Make'))
+    if (job) {
+      const done = this.done(job)
       return this.box.replaceChildren(
-        $('div', { className: 'sys' }, this.name(q.k), $('i', {}, $('u', { style: `width:${Math.round(d * 100)}%` })),
-          `${Math.round(d * 100)} %`),
+        $('div', { className: 'sys' }, this.name(job.kind),
+          $('i', {}, $('u', { style: `width:${Math.round(done * 100)}%` })), `${Math.round(done * 100)} %`),
         $('p', {}, 'It works on its own. Nobody has to stand here, and it keeps what it has made.'),
         $('div', { className: 'row' }, $('button', { className: 'btn', onclick: () => {
-          delete s.makes[id]
+          delete save.makes[id]
           this.draw()
         } }, 'Stop, and throw it away'))
       )
     }
     const list = [
-      ...NAMES.filter(k => s.mag[k] !== undefined).map(
-        k => ['r_' + k, Math.min(10, Math.ceil(GUNS[k].mag / 2)), ROUNDS]
+      ...NAMES.filter(name => save.rounds[name] !== undefined).map(
+        name => ['r_' + name, Math.min(10, Math.ceil(GUNS[name].magSize / 2)), ROUNDS]
       ),
-      ...Object.entries(MAKES).map(([k, h]) => [k, 1, h])
+      ...Object.entries(MAKES).map(([key, entry]) => [key, 1, entry])
     ]
     this.box.replaceChildren($('p', {}, 'One thing at a time. It takes a while, so come back for it.'),
       $('div', { className: 'kit' },
-        ...list.map(([k, n, h]) =>
-          row(n > 1 ? `${this.name(k)}, ${n}` : this.name(k), `${time(h)}. You have ${s.inv[k] || 0}`, () => {
-            if (s.ship.power < 10) {
-              return g.ui.say('LOAD TOO HIGH. The ring main is too weak for it.')
+        ...list.map(([kind, many, hours]) =>
+          row(many > 1 ? `${this.name(kind)}, ${many}` : this.name(kind),
+            `${time(hours)}. You have ${save.inventory[kind] || 0}`, () => {
+            if (save.ship.power < 10) {
+              return game.ui.say('LOAD TOO HIGH. The ring main is too weak for it.')
             }
-            s.ship.power = Math.max(0, s.ship.power - COST)
-            ;(s.makes ||= {})[id] = { k, n, from: s.hours, hours: h }
-            g.audio.charge(this.u.w)
-            g.store()
+            save.ship.power = Math.max(0, save.ship.power - COST)
+            ;(save.makes ||= {})[id] = { kind, many, from: save.hours, hours }
+            game.audio.charge(this.use.worldPos)
+            game.store()
             this.draw()
           })
         )))
   }
 
   update(dt) { // the nearest one that is at work or has something on its plate
-    const g = this.g
-    const P = g.pl.p
-    const O = g.R.O
+    const game = this.game
+    const pos = game.player.pos
+    const origin = game.renderer.origin
     let u = null
     let best = 14
-    for (const d of g.w.rooms.values()) {
-      if (g.w.visible.has(d.id) && this.job(d.id)) {
-        for (const q of d.uses) {
-          if (q.t === 'replicator') {
-            const l = Math.hypot(q.w[0] - P[0], q.w[2] - P[2])
-            if (l < best && Math.abs(q.w[1] - P[1]) < 3) {
-              best = l
-              u = q
+    for (const room of game.world.rooms.values()) {
+      if (game.world.visible.has(room.id) && this.job(room.id)) {
+        for (const use of room.uses) {
+          if (use.type === 'replicator') {
+            const distance = Math.hypot(use.worldPos[0] - pos[0], use.worldPos[2] - pos[2])
+            if (distance < best && Math.abs(use.worldPos[1] - pos[1]) < 3) {
+              best = distance
+              u = use
             }
           }
         }
       }
     }
-    const q = u && this.job(u.room.id)
-    const key = q ? u.room.id + q.k + q.from : null
+    const job = u && this.job(u.room.id)
+    const key = job ? u.room.id + job.kind + job.from : null
     if (key !== this.shown) {
-      if (this.m) {
-        g.R.scene.remove(this.m)
-        this.m = null
+      if (this.mesh) {
+        game.renderer.scene.remove(this.mesh)
+        this.mesh = null
       }
-      if (this.h) this.h.visible = false
+      if (this.head) this.head.visible = false
       this.shown = key
-      if (q) {
-        const m = this.m = new Mesh(g.geo(q.k), g.R.mat)
-        g.R.scene.add(m)
-        if (!this.h) {
-          const G = new Geo(new Dice(371))
-          G.solid = false
-          G.dirt = 10
-          headPiece(G)
-          this.h = new Mesh(toGeometry(G.finish()), g.R.mat)
-          g.R.scene.add(this.h)
+      if (job) {
+        const mesh = this.mesh = new Mesh(game.geo(job.kind), game.renderer.surface)
+        game.renderer.scene.add(mesh)
+        if (!this.head) {
+          const geo = new Geo(new Dice(371))
+          geo.solid = false
+          geo.dirt = 10
+          headPiece(geo)
+          this.head = new Mesh(toGeometry(geo.finish()), game.renderer.surface)
+          game.renderer.scene.add(this.head)
         }
       }
     }
-    if (!q) return
-    const d = this.done(q)
-    const on = d < 1 && g.w.powered(u.room.id)
-    const a = u.face || 0
-    this.m.position.set(u.w[0] - O[0], u.w[1] + .002, u.w[2] - O[2])
-    this.m.rotation.y = a
-    this.m.scale.set(1, Math.max(.02, d), 1)
-    const x = on ? Math.sin(g.t * 1.9) * .13 : .4
+    if (!job) return
+    const done = this.done(job)
+    const on = done < 1 && game.world.powered(u.room.id)
+    const face = u.face || 0
+    this.mesh.position.set(u.worldPos[0] - origin[0], u.worldPos[1] + .002, u.worldPos[2] - origin[2])
+    this.mesh.rotation.y = face
+    this.mesh.scale.set(1, Math.max(.02, done), 1)
+    const x = on ? Math.sin(game.elapsed * 1.9) * .13 : .4
     this.x = (this.x ?? x) + (x - (this.x ?? x)) * Math.min(1, dt * 6)
-    this.h.visible = true
-    this.h.position.set(u.w[0] - O[0] + Math.cos(a) * this.x, u.w[1] - PLATE[1] + HEAD,
-      u.w[2] - O[2] - Math.sin(a) * this.x)
-    this.h.rotation.y = a
+    this.head.visible = true
+    this.head.position.set(u.worldPos[0] - origin[0] + Math.cos(face) * this.x, u.worldPos[1] - PLATE[1] + HEAD,
+      u.worldPos[2] - origin[2] - Math.sin(face) * this.x)
+    this.head.rotation.y = face
     if (on && best < 8 && (this.hum = (this.hum || 0) - dt) < 0) {
       this.hum = .82
-      g.audio.tone([...u.w], .016, .8, 220 + 40 * Math.sin(g.t), 260, 'triangle', .4, .2)
+      game.audio.tone([...u.worldPos], .016, .8, 220 + 40 * Math.sin(game.elapsed), 260, 'triangle', .4, .2)
     }
   }
 }

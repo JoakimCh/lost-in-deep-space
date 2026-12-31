@@ -3,27 +3,28 @@
 import { wearSheet } from './sheets.js'
 
 // the address comes from outside: the worker is packed into the main file and does not know where it lies
-const had = new Map()
+const fetched = new Map()
 
-const pixels = (url, W, H) => {
-  const k = url + W
-  if (!had.has(k)) {
-    if (had.size > 5) had.delete(had.keys().next().value)
-    had.set(k, (async () => {
-      const f = await fetch(url)
-      if (!f.ok) throw new Error('No picture ' + url)
-      const b = await createImageBitmap(await f.blob())
-      const c = new OffscreenCanvas(W, H)
-      const x = c.getContext('2d', { willReadFrequently: true })
-      x.imageSmoothingQuality = 'high'
-      x.drawImage(b, 0, 0, W, H)
-      b.close()
-      return x.getImageData(0, 0, W, H).data
+const pixels = (url, width, height) => {
+  const key = url + width
+  if (!fetched.has(key)) {
+    if (fetched.size > 5) fetched.delete(fetched.keys().next().value)
+    fetched.set(key, (async () => {
+      const answer = await fetch(url)
+      if (!answer.ok) throw new Error('No picture ' + url)
+      const bitmap = await createImageBitmap(await answer.blob())
+      const offscreenCanvas = new OffscreenCanvas(width, height)
+      const pen = offscreenCanvas.getContext('2d', { willReadFrequently: true })
+      pen.imageSmoothingQuality = 'high'
+      pen.drawImage(bitmap, 0, 0, width, height)
+      bitmap.close()
+      return pen.getImageData(0, 0, width, height).data
     })())
-    had.get(k).catch(() => had.delete(k))
+    fetched.get(key).catch(() => fetched.delete(key))
   }
-  return had.get(k)
+  return fetched.get(key)
 }
 
-export const makeSheet = async s => ({ sheet: s.tag, W: s.W, H: s.W * 1.5,
-  ...wearSheet(await pixels(s.url, s.W, s.W * 1.5), s.W, s.W * 1.5, s.level, s.seed, s.low) })
+export const makeSheet = async sheet => ({ sheet: sheet.tag, width: sheet.width, height: sheet.width * 1.5,
+  ...wearSheet(await pixels(sheet.url, sheet.width, sheet.width * 1.5), sheet.width, sheet.width * 1.5, sheet.level,
+    sheet.seed, sheet.low) })

@@ -5,7 +5,7 @@
 import { Vec3, Mat4 } from '../lib/maths.js'
 import { Mesh, Ray } from '../lib/things.js'
 import { Geometry, Attribute } from '../lib/geometry.js'
-import { M } from '../ship/geo.js'
+import { MATERIAL } from '../ship/geo.js'
 import { scarMat, flyMat } from '../render/scar.js'
 import { touch } from './crawl.js'
 import { luckOf } from '../lib/chance.js'
@@ -20,79 +20,80 @@ const SOIL = 4
 const WET = 5
 const GLASS = 6
 
-const stuff = l =>
-  l <= M.GRATE || l === M.SIGN
+const stuff = layer =>
+  layer <= MATERIAL.GRATE || layer === MATERIAL.SIGN
     ? IRON
-    : l === M.TILE || l === M.CERAMIC || l === M.EYE || l === M.WALLPAPER
+    : layer === MATERIAL.TILE || layer === MATERIAL.CERAMIC || layer === MATERIAL.EYE || layer === MATERIAL.WALLPAPER
     ? STONE
-    : l === M.TIMBER || l === M.BARK
+    : layer === MATERIAL.TIMBER || layer === MATERIAL.BARK
     ? WOOD
-    : l === M.MOSS || l === M.DIRT || l === M.LEAF
+    : layer === MATERIAL.MOSS || layer === MATERIAL.DIRT || layer === MATERIAL.LEAF
     ? SOIL
-    : l === M.WATER
+    : layer === MATERIAL.WATER
     ? WET
-    : l === M.LAMP || l === M.GLOW || l === M.SCREEN
+    : layer === MATERIAL.LAMP || layer === MATERIAL.GLOW || layer === MATERIAL.SCREEN
     ? GLASS
     : SOFT
 
 // their holes are small and clean, nothing bursts out round them
 const REAL = { iron: IRON, wood: WOOD, soft: SOFT, card: SOFT, china: STONE, plastic: STONE }
-const plain = h => h.of === 'card' || h.of === 'plastic'
+const plain = hit => hit.of === 'card' || hit.of === 'plastic'
 const HOLE = [.04, .06, .055, .024, .06]
 const BLOW = [.075, .075, .085, 0, .07]
 const DUST = [[.42, .4, .38], [.8, .77, .7], [.62, .5, .36], [.5, .48, .45], [.3, .24, .16]]
-const r = () => luck.f() * 2 - 1
+const swing = () => luck.random() * 2 - 1
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const dot = (first, second) => first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
 
-const unit = a => {
-  const l = Math.hypot(...a) || 1
-  return a.map(v => v / l)
+const unit = vector => {
+  const distance = Math.hypot(...vector) || 1
+  return vector.map(v => v / distance)
 }
 
-const at = (p, v, t) => p.map((q, i) => q + v[i] * t)
+const alongRay = (from, dir, distance) => from.map((v, i) => v + dir[i] * distance)
 
 class Quads { // a handful of loose squares in one mesh
-  constructor(R, mat, max, order) {
+  constructor(renderer, mat, max, order) {
     this.max = max
-    const N = max * 4
-    const I = new Uint16Array(max * 6)
-    const list = k => new Attribute(new Float32Array(N * k), k)
-    const g = this.g = new Geometry({ position: list(3), normal: list(3), uv: list(2), aux: list(4), tone: list(3) }, I)
-    for (let i = 0; i < max; i++) I.set([0, 1, 2, 0, 2, 3].map(k => i * 4 + k), i * 6)
-    for (let i = 0; i < N; i++) {
-      g.attributes.uv.array.set([[-1, -1], [1, -1], [1, 1], [-1, 1]][i & 3], i * 2)
+    const count = max * 4
+    const uint16Array = new Uint16Array(max * 6)
+    const list = size => new Attribute(new Float32Array(count * size), size)
+    const geometry = this.geometry = new Geometry({ position: list(3), normal: list(3), uv: list(2), aux: list(4),
+      tone: list(3) }, uint16Array)
+    for (let i = 0; i < max; i++) uint16Array.set([0, 1, 2, 0, 2, 3].map(corner => i * 4 + corner), i * 6)
+    for (let i = 0; i < count; i++) {
+      geometry.attributes.uv.array.set([[-1, -1], [1, -1], [1, 1], [-1, 1]][i & 3], i * 2)
     }
-    this.mesh = new Mesh(g, mat)
+    this.mesh = new Mesh(geometry, mat)
     this.mesh.shadowless = true
     this.mesh.renderOrder = order
     this.mesh.frustumCulled = false
     this.mesh.visible = false
-    R.scene.add(this.mesh)
+    renderer.scene.add(this.mesh)
   }
 
-  put(i, p, u, v, n, a, c) {
-    const A = this.g.attributes
-    for (let k = 0; k < 4; k++) {
-      const s = k === 1 || k === 2 ? 1 : -1
-      const t = k > 1 ? 1 : -1
-      const j = i * 4 + k
-      for (let q = 0; q < 3; q++) {
-        A.position.array[j * 3 + q] = p[q] + u[q] * s + v[q] * t
-        A.normal.array[j * 3 + q] = n[q]
-        A.tone.array[j * 3 + q] = c[q]
+  put(i, corners, uvs, v, normal, extra, tint) {
+    const attributes = this.geometry.attributes
+    for (let index = 0; index < 4; index++) {
+      const scale = index === 1 || index === 2 ? 1 : -1
+      const share = index > 1 ? 1 : -1
+      const j = i * 4 + index
+      for (let index = 0; index < 3; index++) {
+        attributes.position.array[j * 3 + index] = corners[index] + uvs[index] * scale + v[index] * share
+        attributes.normal.array[j * 3 + index] = normal[index]
+        attributes.tone.array[j * 3 + index] = tint[index]
       }
-      A.aux.array.set(a, j * 4)
+      attributes.aux.array.set(extra, j * 4)
     }
   }
 
-  done(n) {
-    this.mesh.visible = n > 0
-    this.g.setDrawRange(0, n * 6)
-    if (n) {
-      for (const k of ['position', 'normal', 'aux', 'tone']) {
-        const a = this.g.attributes[k]
-        a.touch(0, n * 4 * a.size)
+  done(count) {
+    this.mesh.visible = count > 0
+    this.geometry.setDrawRange(0, count * 6)
+    if (count) {
+      for (const name of ['position', 'normal', 'aux', 'tone']) {
+        const attribute = this.geometry.attributes[name]
+        attribute.touch(0, count * 4 * attribute.size)
       }
     }
   }
@@ -103,499 +104,552 @@ const KEEP = 300
 
 export class Impacts {
   constructor(game) {
-    this.g = game
-    this.w = game.w
-    const R = this.R = game.R
-    const low = R.t.low
-    this.scars = new Quads(R, scarMat(R), low ? 60 : 110, 4)
-    this.air = new Quads(R, flyMat(R), low ? 70 : 150, 8)
-    this.L = []
+    this.game = game
+    this.world = game.world
+    const renderer = this.renderer = game.renderer
+    const low = renderer.tier.low
+    this.scars = new Quads(renderer, scarMat(renderer), low ? 60 : 110, 4)
+    this.air = new Quads(renderer, flyMat(renderer), low ? 70 : 150, 8)
+    this.list = []
     this.fly = []
     this.base = [0, 0]
-    this.w.listeners.push((e, d) => {
-      if (e !== 'load') {
-        this.L = this.L.filter(q => q.d !== d)
+    this.world.listeners.push((event, loaded) => {
+      if (event !== 'load') {
+        this.list = this.list.filter(scar => scar.loaded !== loaded)
         this.dirty = true
       }
     })
   }
 
-  // What is drawn first along a line: { p, n: which way it faces, l: material, t, c: its tint, on: the door or loose
-  // piece it belongs to, d: the room }
-  find(e, v, max) {
+  // What is drawn first along a line: { pos, normal, layer: its material, distance, color, on: the door or loose
+  // piece it belongs to, loaded: the room }
+  find(from, v, max) {
     let best = null
-    let t = max
-    const O = this.R.O
-    const rooms = new Set([...this.w.collidersNear(e), ...[...this.w.visible].map(id => this.w.rooms.get(id))])
-    for (const d of rooms) {
-      if (!d?.mesh) continue
-      const h = touch(d, [e[0] - d.org[0], e[1] - d.org[1], e[2] - d.org[2]], v, t, true)
-      if (h) {
-        t = h[0]
-        const g = d.mesh.geometry
-        best = { t, n: h[1], l: h[2], d, g, i: g.index.array[h[3]], at: h[3] }
+    let nearest = max
+    const origin = this.renderer.origin
+    const rooms = new Set([...this.world.collidersNear(from),
+      ...[...this.world.visible].map(id => this.world.rooms.get(id))])
+    for (const room of rooms) {
+      if (!room?.mesh) continue
+      const hit = touch(room, [from[0] - room.origin[0], from[1] - room.origin[1], from[2] - room.origin[2]], v,
+        nearest, true)
+      if (hit) {
+        nearest = hit[0]
+        const geometry = room.mesh.geometry
+        best = { distance: nearest, normal: hit[1], layer: hit[2], loaded: room, geometry,
+          corner: geometry.index.array[hit[3]], at: hit[3] }
       }
     }
-    const L = []
-    for (const a of this.g.parts.live.values()) {
-      if (a.m.visible) L.push([a.m, a.d, undefined, a.d.parts[a.i].r[0]])
+    const meshes = []
+    for (const part of this.game.parts.live.values()) {
+      if (part.mesh.visible) meshes.push([part.mesh, part.loaded, undefined, part.loaded.parts[part.index].ranges[0]])
     }
-    for (const o of this.w.doors.values()) {
-      if (o.mesh?.visible && o.kind !== 'pane') {
-        L.push([o.mesh, this.w.rooms.get(o.ra?.id) || this.w.rooms.get(o.rb?.id)])
+    for (const door of this.world.doors.values()) {
+      if (door.mesh?.visible && door.kind !== 'pane') {
+        meshes.push([door.mesh, this.world.rooms.get(door.roomA?.id) || this.world.rooms.get(door.roomB?.id)])
       }
     }
-    for (const d of rooms) {
-      if (d?.mesh?.visible) {
-        for (const m of d.papers || []) L.push([m, d, M.PAPER])
-        if (d.water?.visible && d.waterOn) L.push([d.water, d, M.WATER])
-        for (const q of d.turns) {
-          if (q.v !== 'glass') L.push([q.mesh, d])
+    for (const room of rooms) {
+      if (room?.mesh?.visible) {
+        for (const paper of room.papers || []) meshes.push([paper, room, MATERIAL.PAPER])
+        if (room.water?.visible && room.waterOn) meshes.push([room.water, room, MATERIAL.WATER])
+        for (const turn of room.turns) {
+          if (turn.look !== 'glass') meshes.push([turn.mesh, room])
         }
       }
     }
-    const ray = new Ray(new Vec3(e[0] - O[0], e[1], e[2] - O[2]), new Vec3(...v), t)
-    for (const [m, d, l, i0] of L) {
-      m.updateMatrixWorld()
-      const h = ray.hit(m)
-      if (h && h.distance < t) {
-        t = h.distance
-        const n = h.normal.transformDirection(m.matrixWorld)
-        best = { t, n: [n.x, n.y, n.z], l: l ?? Math.round(m.geometry.attributes.mat.array[h.corners[0] * 4]), d,
-          g: m.geometry, i: h.corners[0], at: i0 === undefined ? undefined : i0 + h.index, on: l ? null : m,
-          sheet: l === M.PAPER ? l : undefined }
+    const ray = new Ray(new Vec3(from[0] - origin[0], from[1], from[2] - origin[2]), new Vec3(...v), nearest)
+    for (const [mesh, loaded, lamp, amount] of meshes) {
+      mesh.updateMatrixWorld()
+      const hit = ray.hit(mesh)
+      if (hit && hit.distance < nearest) {
+        nearest = hit.distance
+        const normal = hit.normal.transformDirection(mesh.matrixWorld)
+        best = { distance: nearest, normal: [normal.x, normal.y, normal.z],
+          layer: lamp ?? Math.round(mesh.geometry.attributes.mat.array[hit.corners[0] * 4]), loaded,
+          geometry: mesh.geometry, corner: hit.corners[0], at: amount === undefined ? undefined : amount + hit.index,
+          on: lamp ? null : mesh, sheet: lamp === MATERIAL.PAPER ? lamp : undefined }
       }
     }
     if (!best) return null
-    if (dot(best.n, v) > 0) best.n = best.n.map(q => -q)
-    best.p = at(e, v, t)
-    const C = best.g.attributes.color.array
-    best.c = [0, 1, 2].map(k => C[best.i * 4 + k] / 63.75)
-    best.k = stuff(best.l)
-    if (best.l === M.CERAMIC) best.k = REAL[best.of = this.real(best)]
+    if (dot(best.normal, v) > 0) best.normal = best.normal.map(scar => -scar)
+    best.pos = alongRay(from, v, nearest)
+    const colors = best.geometry.attributes.color.array
+    best.color = [0, 1, 2].map(index => colors[best.corner * 4 + index] / 63.75)
+    best.kind = stuff(best.layer)
+    if (best.layer === MATERIAL.CERAMIC) best.kind = REAL[best.of = this.real(best)]
     return best
   }
 
   // CERAMIC is only a look: what is it really? What the builder said (ship/made.js), or else moulded plastic
-  real(h) {
-    const L = h.d?.made
-    if (L && h.at !== undefined) {
-      for (let i = 0; i < L.length; i += 3) {
-        if (h.at >= L[i] && h.at < L[i + 1]) return L[i + 2]
+  real(hit) {
+    const made = hit.loaded?.made
+    if (made && hit.at !== undefined) {
+      for (let i = 0; i < made.length; i += 3) {
+        if (hit.at >= made[i] && hit.at < made[i + 1]) return made[i + 2]
       }
     }
     return 'plastic'
   }
 
   // The sound of a blow or a bullet on something that has no ring to it
-  dull(of, p, bar) {
-    const A = this.g.audio
+  dull(of, pos, bar) {
+    const audio = this.game.audio
     if (of === 'card') {
-      A.card(p, bar ? 1 : .7)
+      audio.card(pos, bar ? 1 : .7)
     } else {
-      A.plastic(p, bar ? 1 : .8)
+      audio.plastic(pos, bar ? 1 : .8)
     }
   }
 
   // bar: a blow and no bullet. Hands back the kind of stuff
-  arrive(e, v, h, bar) {
+  arrive(eye, v, hit, bar) {
     // painted pipes are iron too
-    const tube = h.d && !h.on && !h.sheet && h.k < 2 && this.g.steam.tube(h.d, h.p)
-    const into = tube && !bar && this.g.steam.pierce(h.d, tube, h.p, h.n, v, this.g.arms.cur)
+    const tube = hit.loaded && !hit.on && !hit.sheet && hit.kind < 2 && this.game.steam.tube(hit.loaded, hit.pos)
+    const into = tube && !bar && this.game.steam.pierce(hit.loaded, tube, hit.pos, hit.normal, v, this.game.arms.inHand)
     if (tube) {
-      h.k = IRON
-      h.solid = 1
-      if (bar) this.g.react.knock(h.d, tube, h.p)
+      hit.kind = IRON
+      hit.solid = 1
+      if (bar) this.game.react.knock(hit.loaded, tube, hit.pos)
     }
-    const { k, p, n } = h
-    const A = this.g.audio
-    const d = this.w.rooms.get(this.w.cur?.id)
-    const out = unit(at(n, at(v, n, -2 * dot(v, n)), .55))
-    const q = at(p, n, .02)
-    const P = this.g.parts
-    const far = h.t > 14
-    if (k === IRON) {
-      this.sparks(q, out, bar ? 7 : 16, bar ? .6 : 1)
-      if (!bar) this.dust(p, n, 1, k, .5)
-    } else if (h.of === 'plastic') {
-      this.dust(p, n, 1, k, .4)
-      if (d) P.burst('pale', d, q, n, bar ? 1 : 3, .02)
-    } else if (k === STONE) {
-      this.dust(p, n, bar ? 2 : 4, k, bar ? .5 : 1)
-      if (d) P.burst('pale', d, q, n, bar ? 2 : 5, .03)
-    } else if (k === WOOD) {
-      this.dust(p, n, bar ? 1 : 2, k, .6)
-      if (d) P.burst('sliver', d, q, n, bar ? 3 : 7, .03)
-    } else if (k === SOIL) {
-      this.dust(p, n, 2, k, .7)
-      if (d) P.burst('clod', d, q, n, bar ? 3 : 7, .04)
-    } else if (k === SOFT) this.dust(p, n, 1, k, .5)
+    const { kind, pos, normal } = hit
+    const audio = this.game.audio
+    const room = this.world.rooms.get(this.world.current?.id)
+    const out = unit(alongRay(normal, alongRay(v, normal, -2 * dot(v, normal)), .55))
+    const scar = alongRay(pos, normal, .02)
+    const parts = this.game.parts
+    const far = hit.distance > 14
+    if (kind === IRON) {
+      this.sparks(scar, out, bar ? 7 : 16, bar ? .6 : 1)
+      if (!bar) this.dust(pos, normal, 1, kind, .5)
+    } else if (hit.of === 'plastic') {
+      this.dust(pos, normal, 1, kind, .4)
+      if (room) parts.burst('pale', room, scar, normal, bar ? 1 : 3, .02)
+    } else if (kind === STONE) {
+      this.dust(pos, normal, bar ? 2 : 4, kind, bar ? .5 : 1)
+      if (room) parts.burst('pale', room, scar, normal, bar ? 2 : 5, .03)
+    } else if (kind === WOOD) {
+      this.dust(pos, normal, bar ? 1 : 2, kind, .6)
+      if (room) parts.burst('sliver', room, scar, normal, bar ? 3 : 7, .03)
+    } else if (kind === SOIL) {
+      this.dust(pos, normal, 2, kind, .7)
+      if (room) parts.burst('clod', room, scar, normal, bar ? 3 : 7, .04)
+    } else if (kind === SOFT) this.dust(pos, normal, 1, kind, .5)
     if (!bar) {
-      if (plain(h)) {
-        this.dull(h.of, p)
-      } else if (k === IRON) {
-        A.ping(p)
-      } else if (k === STONE) {
-        A.noise(p, .55, .09, 1500, .6, 'bandpass', .7, .001, 500)
-        A.noise(p, .16, .3, 3800, .7, 'highpass', .4, .05)
-      } else if (k === WOOD) {
-        A.noise(p, .6, .05, 900, .8, 'bandpass', .5, .001, 380)
-        A.tone(p, .3, .08, 190, 90, 'triangle', .4, .001)
-      } else if (k === GLASS) {
-        A.clang(p, 4, .8)
+      if (plain(hit)) {
+        this.dull(hit.of, pos)
+      } else if (kind === IRON) {
+        audio.ping(pos)
+      } else if (kind === STONE) {
+        audio.noise(pos, .55, .09, 1500, .6, 'bandpass', .7, .001, 500)
+        audio.noise(pos, .16, .3, 3800, .7, 'highpass', .4, .05)
+      } else if (kind === WOOD) {
+        audio.noise(pos, .6, .05, 900, .8, 'bandpass', .5, .001, 380)
+        audio.tone(pos, .3, .08, 190, 90, 'triangle', .4, .001)
+      } else if (kind === GLASS) {
+        audio.clang(pos, 4, .8)
       } else {
-        A.thud(p)
+        audio.thud(pos)
       }
     }
-    if (k === WET) {
-      this.splash(p, bar ? 1.3 : 1)
-      return k
+    if (kind === WET) {
+      this.splash(pos, bar ? 1.3 : 1)
+      return kind
     }
-    if (k === GLASS || far && this.R.t.low > 1 || h.d?.room.type === 'tram') return k
-    const s = plain(h) ? bar ? .06 : .028 : (bar ? BLOW : HOLE)[k]
-    if (s) {
-      this.mark(h,
-        plain(h) && !bar ? SOFT : bar ? k === IRON ? 5 : 10 : h.tank && !h.tank.in || tube && !into && !bar ? 7 : k,
-        Math.min(s * (tube && !into && !bar ? .6 : 1) * (.96 + luck.f() * .08), tube ? tube.r * .8 : 9), v)
+    if (kind === GLASS || far && this.renderer.tier.low > 1 || hit.loaded?.room.type === 'tram') return kind
+    const scale = plain(hit) ? bar ? .06 : .028 : (bar ? BLOW : HOLE)[kind]
+    if (scale) {
+      this.mark(hit, plain(hit) && !bar
+        ? SOFT
+        : bar
+        ? kind === IRON ? 5 : 10
+        : hit.tank && !hit.tank.in || tube && !into && !bar
+        ? 7
+        : kind,
+        Math.min(scale * (tube && !into && !bar ? .6 : 1) * (.96 + luck.random() * .08), tube ? tube.radius * .8 : 9),
+        v)
     }
-    return k
+    return kind
   }
 
-  // Where a line that goes in at h comes out again: the nearest drawn face on the far side. null: nothing thin
-  exit(h, v) {
-    for (const Z of [.03, .07, .15, .3, .5, .72]) {
-      const b = this.find(at(h.p, v, Z), v.map(q => -q), Z - .002)
-      if (b && b.t < Z - .0015) {
-        return { ...b, n: dot(b.n, v) < 0 ? b.n.map(q => -q) : b.n, thick: Z - b.t }
+  // Where a line that goes in at hit comes out again: the nearest drawn face on the far side. null: nothing thin
+  exit(hit, v) {
+    for (const distance of [.03, .07, .15, .3, .5, .72]) {
+      const back = this.find(alongRay(hit.pos, v, distance), v.map(scar => -scar), distance - .002)
+      if (back && back.distance < distance - .0015) {
+        return { ...back, normal: dot(back.normal, v) < 0 ? back.normal.map(scar => -scar) : back.normal,
+          thick: distance - back.distance }
       }
     }
     return null
   }
 
   // out on the other side: the hole is bigger there and most of the dirt flies on with the bullet
-  leave(h, x, v) {
-    const { p, n, k } = x
-    const P = this.g.parts
-    const d = x.d
-    if (k === WOOD) {
-      this.dust(p, n, 2, k, .7)
-      if (d) P.burst('sliver', d, at(p, n, .02), at(v, [0, .2, 0], 1), 7, .03)
-    } else if (k === STONE) {
-      this.dust(p, n, plain(x) ? 1 : 2, k, plain(x) ? .4 : .8)
-      if (d) P.burst('pale', d, at(p, n, .02), v, 3, plain(x) ? .02 : .03)
-    } else if (k === IRON) {
-      this.sparks(at(p, n, .02), v, 5, .8)
+  leave(hit, x, v) {
+    const { pos, normal, kind } = x
+    const parts = this.game.parts
+    const loaded = x.loaded
+    if (kind === WOOD) {
+      this.dust(pos, normal, 2, kind, .7)
+      if (loaded) parts.burst('sliver', loaded, alongRay(pos, normal, .02), alongRay(v, [0, .2, 0], 1), 7, .03)
+    } else if (kind === STONE) {
+      this.dust(pos, normal, plain(x) ? 1 : 2, kind, plain(x) ? .4 : .8)
+      if (loaded) parts.burst('pale', loaded, alongRay(pos, normal, .02), v, 3, plain(x) ? .02 : .03)
+    } else if (kind === IRON) {
+      this.sparks(alongRay(pos, normal, .02), v, 5, .8)
     } else {
-      this.dust(p, n, 1, k, .5)
+      this.dust(pos, normal, 1, kind, .5)
     }
-    if (k < 5) this.mark(x, plain(x) ? SOFT : k, (plain(x) ? .028 : HOLE[k] || .03) * 1.35, v)
+    if (kind < 5) this.mark(x, plain(x) ? SOFT : kind, (plain(x) ? .028 : HOLE[kind] || .03) * 1.35, v)
   }
 
   // Water struck by something: a crown of drops, a jet out of the middle once the hole closes, rings that run out over
   // it. pow: 1 a bullet, .2 a case, 2 himself
-  splash(p, pow = 1, quiet) {
-    const F = this.fly
-    const room = () => F.length < this.air.max
-    const low = this.R.t.low
-    const A = this.g.audio
-    const C = [.62, .72, .76]
-    const s = Math.sqrt(pow)
-    const n = Math.round((low ? 9 : 18) * Math.min(1.4, s))
-    this.ring(p, s)
-    if (pow > .5) this.ring(p, s * .65, .26)
-    for (let i = 0; i < n && room(); i++) {
-      const a = i / n * 6.283 + luck.f() * .3
-      const o = (.35 + luck.f() * .75) * s
-      const u = (1.1 + luck.f() * 1.5) * s
-      this.run([p[0] + Math.cos(a) * .03 * s, p[1] + .005, p[2] + Math.sin(a) * .03 * s], [Math.cos(a) * o, u,
-        Math.sin(a) * o], u / 4.9, C, (.005 + luck.f() * .006) * s, .75)
+  splash(pos, pow = 1, quiet) {
+    const fly = this.fly
+    const room = () => fly.length < this.air.max
+    const low = this.renderer.tier.low
+    const audio = this.game.audio
+    const center = [.62, .72, .76]
+    const scale = Math.sqrt(pow)
+    const count = Math.round((low ? 9 : 18) * Math.min(1.4, scale))
+    this.ring(pos, scale)
+    if (pow > .5) this.ring(pos, scale * .65, .26)
+    for (let i = 0; i < count && room(); i++) {
+      const angle = i / count * 6.283 + luck.random() * .3
+      const speed = (.35 + luck.random() * .75) * scale
+      const u = (1.1 + luck.random() * 1.5) * scale
+      this.run([pos[0] + Math.cos(angle) * .03 * scale, pos[1] + .005, pos[2] + Math.sin(angle) * .03 * scale], [
+        Math.cos(angle) * speed,
+        u,
+        Math.sin(angle) * speed
+      ], u / 4.9, center, (.005 + luck.random() * .006) * scale, .75)
     }
     if (pow > .5) {
       for (let i = 0; i < (low ? 3 : 6) && room(); i++) {
-        const u = (2.6 + i * .28) * s
-        this.run([p[0] + r() * .01, p[1], p[2] + r() * .01], [r() * .12, u, r() * .12], u / 4.9, C, .009 * s, .62)
+        const u = (2.6 + i * .28) * scale
+        this.run([pos[0] + swing() * .01, pos[1], pos[2] + swing() * .01], [swing() * .12, u, swing() * .12], u / 4.9,
+          center, .009 * scale, .62)
       }
-      this.mist(at(p, [0, 1, 0], .07), [0, .5, 0], [.72, .78, .8], .05 * s, .45, .13, .45)
+      this.mist(alongRay(pos, [0, 1, 0], .07), [0, .5, 0], [.72, .78, .8], .05 * scale, .45, .13, .45)
     }
     // and the drops come down again
     if (quiet) return
-    const v = Math.min(1, s)
-    A.noise(p, .5 * v, .12 + .1 * s, 1100, .7, 'bandpass', .6, .002, 420)
-    A.tone(p, .28 * v, .12, 420 / s, 170 / s, 'sine', .5, .002)
+    const v = Math.min(1, scale)
+    audio.noise(pos, .5 * v, .12 + .1 * scale, 1100, .7, 'bandpass', .6, .002, 420)
+    audio.tone(pos, .28 * v, .12, 420 / scale, 170 / scale, 'sine', .5, .002)
     if (pow > .5) {
-      after(() => A.noise(p, .16 * v, .45, 2600, .8, 'bandpass', .5, .12, 3400), 330)
+      after(() => audio.noise(pos, .16 * v, .45, 2600, .8, 'bandpass', .5, .12, 3400), 330)
     }
   }
 
   // something ripe has burst: drops in its own colour, no light in them any more
-  juice(p, v, c, pow) {
-    const m = Math.max(...c, 1)
-    const C = c.map(x => .08 + .5 * x / m)
-    for (let i = 0, n = (this.R.t.low ? 8 : 16) * pow | 0; i < n && this.fly.length < this.air.max; i++) {
-      this.run([p[0] + r() * .02, p[1] + r() * .02, p[2] + r() * .02], [v[0] * .9 + r() * 1.1, .5 + luck.f() * 1.5,
-        v[2] * .9 + r() * 1.1], .4 + luck.f() * .4, C, .004 + luck.f() * .006, .8)
+  juice(pos, v, tint, pow) {
+    const brightest = Math.max(...tint, 1)
+    const color = tint.map(x => .08 + .5 * x / brightest)
+    for (let i = 0, index = (this.renderer.tier.low ? 8 : 16) * pow | 0; i < index && this.fly.length < this.air.max;
+      i++)
+    {
+      this.run([pos[0] + swing() * .02, pos[1] + swing() * .02, pos[2] + swing() * .02], [v[0] * .9 + swing() * 1.1,
+        .5 + luck.random() * 1.5, v[2] * .9 + swing() * 1.1], .4 + luck.random() * .4, color,
+        .004 + luck.random() * .006, .8)
     }
-    this.mist(p, [v[0] * .2, .15, v[2] * .2], C, .03 * pow, .5, .16, .25)
+    this.mist(pos, [v[0] * .2, .15, v[2] * .2], color, .03 * pow, .5, .16, .25)
   }
 
-  ring(p, s, wait = 0) {
+  ring(pos, strength, wait = 0) {
     if (this.fly.length < this.air.max) {
-      this.fly.push({ k: 5, p: [p[0], p[1] + .004, p[2]], u: [0, 0, 0], t: -wait, T: 1.1 + .5 * s, id: luck.f(),
-        s: .03 * s, g: .42 * s, c: [.75, .85, .88], a: .34 * Math.min(1, s) })
+      this.fly.push({ kind: 5, pos: [pos[0], pos[1] + .004, pos[2]], velocity: [0, 0, 0], time: -wait,
+        lasts: 1.1 + .5 * strength, id: luck.random(), size: .03 * strength, grows: .42 * strength,
+        color: [.75, .85, .88], opacity: .34 * Math.min(1, strength) })
     }
   }
 
   // his own legs in it: rings with every step, spray when he runs, and a proper splash when he drops in
   wade(dt) {
-    const P = this.g.pl
-    const y = P.surf
-    const deep = y === undefined ? 0 : y - P.p[1]
+    const player = this.game.player
+    const surf = player.surf
+    const deep = surf === undefined ? 0 : surf - player.pos[1]
     if (deep > .04) {
-      if (this.dry > .25 && (P.v[1] < -2 || this.dive > 2)) {
-        this.splash([P.p[0], y, P.p[2]], Math.min(2.6, 1 + deep))
+      if (this.dry > .25 && (player.velocity[1] < -2 || this.dive > 2)) {
+        this.splash([player.pos[0], surf, player.pos[2]], Math.min(2.6, 1 + deep))
       }
       this.dry = 0
-      const v = Math.hypot(P.v[0], P.v[2])
-      if (v > .35 && (this.leg = (this.leg || 0) - dt * v) < 0) {
+      const distance = Math.hypot(player.velocity[0], player.velocity[2])
+      if (distance > .35 && (this.leg = (this.leg || 0) - dt * distance) < 0) {
         this.leg = .62
-        const f = P.swim ? .5 : .12
-        const q = [P.p[0] + P.v[0] / v * f + r() * .12, y, P.p[2] + P.v[2] / v * f + r() * .12]
-        v > 2.4 && !P.swim ? this.splash(q, .5, true) : this.ring(q, .8)
+        const damp = player.swim ? .5 : .12
+        const scar = [player.pos[0] + player.velocity[0] / distance * damp + swing() * .12, surf,
+          player.pos[2] + player.velocity[2] / distance * damp + swing() * .12]
+        distance > 2.4 && !player.swim ? this.splash(scar, .5, true) : this.ring(scar, .8)
       }
     } else {
       this.dry = (this.dry || 0) + dt
     }
-    this.dive = Math.max(0, -P.v[1])
+    this.dive = Math.max(0, -player.velocity[1])
   }
 
   // one thin wisp
-  mist(p, u, c, s, T, a, g) {
+  mist(pos, velocity, color, size, thick, opacity, grows) {
     if (this.fly.length < this.air.max) {
-      this.fly.push({ k: 1, p: [...p], u, t: 0, T: T * (.7 + luck.f() * .6), id: luck.f(), s, g, c, a })
+      this.fly.push({ kind: 1, pos: [...pos], velocity, time: 0, lasts: thick * (.7 + luck.random() * .6),
+        id: luck.random(), size, grows, color, opacity })
     }
   }
 
-  flame(p, v, s, T) {
+  flame(pos, velocity, size, lasts) {
     if (this.fly.length < this.air.max) {
-      this.fly.push({ k: 4, p: [...p], u: v, t: 0, T, id: luck.f(), s, g: s * 1.6 })
+      this.fly.push({ kind: 4, pos: [...pos], velocity, time: 0, lasts, id: luck.random(), size, grows: size * 1.6 })
     }
   }
 
   // a bit of something that runs out of a hole
-  run(p, v, T, c, s, a) {
+  run(pos, velocity, lasts, color, size, opacity) {
     if (this.fly.length < this.air.max) {
-      this.fly.push({ k: 3, p, u: v, t: 0, T, id: luck.f(), s, c, a })
+      this.fly.push({ kind: 3, pos, velocity, time: 0, lasts, id: luck.random(), size, color, opacity })
     }
   }
 
-  soot(h, s) {
-    if (h && !h.on && h.k < 3) this.mark(h, 6, s, [0, 0, 0])
+  soot(hit, scale) {
+    if (hit && !hit.on && hit.kind < 3) this.mark(hit, 6, scale, [0, 0, 0])
   }
 
-  puff(p, n, c, m, s) {
-    for (let i = 0; i < m && this.fly.length < this.air.max; i++) {
-      this.fly.push({ k: 1, p: at(p, n, .04), u: n.map(q => q * (.2 + luck.f() * .5) * s + r() * .2), t: 0,
-        T: 1.4 + luck.f() * 1.6, id: luck.f(), s: (.06 + luck.f() * .06) * s, g: .5 * s, c, a: .4 })
+  puff(from, dir, color, many, scale) {
+    for (let i = 0; i < many && this.fly.length < this.air.max; i++) {
+      this.fly.push({ kind: 1, pos: alongRay(from, dir, .04), velocity: dir.map(scar =>
+        scar * (.2 + luck.random() * .5) * scale + swing() * .2
+      ), time: 0, lasts: 1.4 + luck.random() * 1.6, id: luck.random(), size: (.06 + luck.random() * .06) * scale,
+        grows: .5 * scale, color, opacity: .4 })
     }
   }
 
   // lies flat on what was hit, a little in front of it. Near an edge it would hang over: a bullet hole keeps its size
   // there and loses what lies round it (`cut`), anything else is drawn smaller
-  mark(h, kind, s, v) {
-    const { p, n } = h
-    let u = Math.abs(n[1]) > .9 ? unit(cross(n, [luck.f() + .1, 0, r()])) : unit(cross([0, 1, 0], n))
-    let w = cross(n, u)
+  mark(struck, kind, scale, v) {
+    const { pos, normal } = struck
+    let u = Math.abs(normal[1]) > .9
+      ? unit(cross(normal, [luck.random() + .1, 0, swing()]))
+      : unit(cross([0, 1, 0], normal))
+    let dir = cross(normal, u)
     if (kind === 5 || kind === 10 || kind === 1 || kind === 0) {
-      const a = kind === 5 || kind === 10 ? .5 + r() * .4 : luck.f() * 6.3
-      const c = Math.cos(a)
-      const q = Math.sin(a)
-      ;[u, w] = [u.map((x, i) => x * c + w[i] * q), w.map((x, i) => x * c - u[i] * q)]
+      const angle = kind === 5 || kind === 10 ? .5 + swing() * .4 : luck.random() * 6.3
+      const cosine = Math.cos(angle)
+      const sine = Math.sin(angle)
+      ;[u, dir] = [u.map((x, i) => x * cosine + dir[i] * sine), dir.map((x, i) => x * cosine - u[i] * sine)]
     }
     const flat = kind === 5 || kind === 10 ? .55 : 1
     let cut = 0
-    if (h.d && !h.on && !h.sheet) {
-      for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        const m = kind === 8 || kind === 9 ? .3 : .7
-        const o = at(at(at(p, u, s * a * m), w, s * b * m * flat), n, .03)
-        const t = touch(h.d, o.map((x, i) => x - h.d.org[i]), n.map(x => -x), .06, true)
-        if (!t || Math.abs(t[0] - .03) > .006) {
-          s *= .5
+    if (struck.loaded && !struck.on && !struck.sheet) {
+      for (const [sideA, sideB] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const distance = kind === 8 || kind === 9 ? .3 : .7
+        const corner = alongRay(
+          alongRay(alongRay(pos, u, scale * sideA * distance), dir, scale * sideB * distance * flat),
+          normal,
+          .03
+        )
+        const hit = touch(struck.loaded, corner.map((x, i) => x - struck.loaded.origin[i]), normal.map(x => -x), .06,
+          true)
+        if (!hit || Math.abs(hit[0] - .03) > .006) {
+          scale *= .5
           cut = +(kind < 5 || kind === 7)
           break
         }
       }
     }
-    const q = { p, n, u: u.map(x => x * s), w: w.map(x => x * s * flat), kind, cut, id: luck.f(), c: h.c, d: h.d,
-      on: h.on }
-    if (h.on) {
-      const m = h.on.matrixWorld.clone().invert()
-      const O = this.R.O
-      const V = new Vec3(p[0] - O[0], p[1], p[2] - O[2]).applyMatrix4(m)
-      q.lp = V
-      for (const k of ['n', 'u', 'w']) {
-        q['l' + k] = new Vec3(...q[k]).applyMatrix4(new Mat4().extractRotation(m))
-      }
+    const scar = { pos, normal, across: u.map(x => x * scale), up: dir.map(x => x * scale * flat), kind, cut,
+      id: luck.random(), color: struck.color, loaded: struck.loaded, on: struck.on }
+    if (struck.on) {
+      const matrix = struck.on.matrixWorld.clone().invert()
+      const origin = this.renderer.origin
+      const localPoint = new Vec3(pos[0] - origin[0], pos[1], pos[2] - origin[2]).applyMatrix4(matrix)
+      scar.localPoint = localPoint
+      const turn = new Mat4().extractRotation(matrix)
+      scar.localNormal = new Vec3(...scar.normal).applyMatrix4(turn)
+      scar.localAcross = new Vec3(...scar.across).applyMatrix4(turn)
+      scar.localUp = new Vec3(...scar.up).applyMatrix4(turn)
     }
-    q.t = this.T || 0
-    if (this.L.length >= this.scars.max) {
-      const i = this.L.findIndex(o => !this.seen(o))
-      this.L.splice(Math.max(0, i), 1)
+    scar.time = this.lasts || 0
+    if (this.list.length >= this.scars.max) {
+      const i = this.list.findIndex(corner => !this.seen(corner))
+      this.list.splice(Math.max(0, i), 1)
     }
-    this.L.push(q)
+    this.list.push(scar)
     this.dirty = true
   }
 
-  seen(q) { // could he be looking at this mark?
-    if (q.d && !q.d.mesh.visible) return false
-    const c = this.R.camera
-    const O = this.R.O
-    const e = c.matrixWorld.elements
-    const v = [q.p[0] - O[0] - e[12], q.p[1] - e[13], q.p[2] - O[2] - e[14]]
-    const l = Math.hypot(...v)
-    return l < 1 || -(v[0] * e[8] + v[1] * e[9] + v[2] * e[10]) > l * .3
+  seen(scar) { // could he be looking at this mark?
+    if (scar.loaded && !scar.loaded.mesh.visible) return false
+    const camera = this.renderer.camera
+    const origin = this.renderer.origin
+    const elements = camera.matrixWorld.elements
+    const v = [scar.pos[0] - origin[0] - elements[12], scar.pos[1] - elements[13],
+      scar.pos[2] - origin[2] - elements[14]]
+    const distance = Math.hypot(...v)
+    return distance < 1 || -(v[0] * elements[8] + v[1] * elements[9] + v[2] * elements[10]) > distance * .3
   }
 
   // white hot, thrown off the metal, cooling as they fall, and some of them bounce
-  sparks(p, v, n, pow = 1) {
-    for (let i = 0; i < n && this.fly.length < this.air.max; i++) {
-      const s = (1.2 + luck.f() ** 2 * 7) * pow
-      const d = unit([v[0] + r() * .75, v[1] + r() * .75 + .15, v[2] + r() * .75])
-      this.fly.push({ k: 0, p: [...p], u: d.map(q => q * s), t: 0, T: .12 + luck.f() ** 2 * .75, id: luck.f(),
-        s: .7 + luck.f() * .8, floor: undefined })
+  sparks(pos, v, count, pow = 1) {
+    for (let i = 0; i < count && this.fly.length < this.air.max; i++) {
+      const scale = (1.2 + luck.random() ** 2 * 7) * pow
+      const dir = unit([v[0] + swing() * .75, v[1] + swing() * .75 + .15, v[2] + swing() * .75])
+      this.fly.push({ kind: 0, pos: [...pos], velocity: dir.map(scar => scar * scale), time: 0,
+        lasts: .12 + luck.random() ** 2 * .75, id: luck.random(), size: .7 + luck.random() * .8, floor: undefined })
     }
   }
 
-  dust(p, n, c, k, s) {
-    for (let i = 0; i < c && this.fly.length < this.air.max; i++) {
-      this.fly.push({ k: 1, p: at(p, n, .03 + i * .03 * s), u: n.map(q => q * (.15 + luck.f() * .7) * s + r() * .16),
-        t: 0, T: (.6 + luck.f() * .9) * (.6 + s * .4), id: luck.f(), s: (.05 + luck.f() * .05) * s, g: .3 * s,
-        c: DUST[k], a: k === SOFT ? .25 : k === IRON ? .16 : .42 })
+  dust(pos, dir, share, life, scale) {
+    for (let i = 0; i < share && this.fly.length < this.air.max; i++) {
+      this.fly.push({ kind: 1, pos: alongRay(pos, dir, .03 + i * .03 * scale), velocity: dir.map(scar =>
+        scar * (.15 + luck.random() * .7) * scale + swing() * .16
+      ), time: 0, lasts: (.6 + luck.random() * .9) * (.6 + scale * .4), id: luck.random(),
+        size: (.05 + luck.random() * .05) * scale, grows: .3 * scale, color: DUST[life],
+        opacity: life === SOFT ? .25 : life === IRON ? .16 : .42 })
     }
   }
 
-  muzzle(p, d, s) {
-    this.fly.push({ k: 2, p: at(p, d, .05 * s), u: [0, 0, 0], t: 0, T: .045, id: luck.f(), s: .13 * s }, { k: 2,
-      p: at(p, d, .16 * s), u: [0, 0, 0], t: 0, T: .035, id: luck.f(), s: .085 * s })
+  muzzle(pos, dir, scale) {
+    this.fly.push({ kind: 2, pos: alongRay(pos, dir, .05 * scale), velocity: [0, 0, 0], time: 0, lasts: .045,
+      id: luck.random(), size: .13 * scale }, { kind: 2, pos: alongRay(pos, dir, .16 * scale), velocity: [0, 0, 0],
+      time: 0, lasts: .035, id: luck.random(), size: .085 * scale })
     if (this.fly.length < this.air.max - 2) {
-      this.fly.push({ k: 1, p: at(p, d, .06), u: at(d.map(v => v * .8), [0, .22, 0], 1), t: 0, T: .9 + luck.f() * .5,
-        id: luck.f(), s: .02, g: .22, c: [.62, .62, .62], a: .13 })
+      this.fly.push({ kind: 1, pos: alongRay(pos, dir, .06), velocity: alongRay(dir.map(v => v * .8), [0, .22, 0], 1),
+        time: 0, lasts: .9 + luck.random() * .5, id: luck.random(), size: .02, grows: .22, color: [.62, .62, .62],
+        opacity: .13 })
     }
   }
 
   update(dt) {
     this.wade(dt)
-    const O = this.R.O
-    const F = this.fly
-    const c = this.R.camera
-    for (const a of F) {
-      a.t += dt
-      if (a.k === 3) {
-        a.u[1] -= 9.8 * dt
-        a.p = at(a.p, a.u, dt)
-      } else if (a.k === 0) {
-        a.u[1] -= 9.8 * dt
-        const f = Math.exp(-dt * 1.6)
-        a.u = a.u.map(v => v * f)
-        a.p = at(a.p, a.u, dt)
-        if (a.floor === undefined) {
-          const [t] = this.w.ray(a.p, [0, -1, 0], 5)
-          a.floor = t < 4.9 ? a.p[1] - t : -1e9
+    const origin = this.renderer.origin
+    const fly = this.fly
+    const camera = this.renderer.camera
+    for (const puff of fly) {
+      puff.time += dt
+      if (puff.kind === 3) {
+        puff.velocity[1] -= 9.8 * dt
+        puff.pos = alongRay(puff.pos, puff.velocity, dt)
+      } else if (puff.kind === 0) {
+        puff.velocity[1] -= 9.8 * dt
+        const damp = Math.exp(-dt * 1.6)
+        puff.velocity = puff.velocity.map(v => v * damp)
+        puff.pos = alongRay(puff.pos, puff.velocity, dt)
+        if (puff.floor === undefined) {
+          const [distance] = this.world.ray(puff.pos, [0, -1, 0], 5)
+          puff.floor = distance < 4.9 ? puff.pos[1] - distance : -1e9
         }
-        if (a.p[1] < a.floor + .004) {
-          a.p[1] = a.floor + .004
-          a.u = [a.u[0] * .6, Math.abs(a.u[1]) * .35, a.u[2] * .6]
+        if (puff.pos[1] < puff.floor + .004) {
+          puff.pos[1] = puff.floor + .004
+          puff.velocity = [puff.velocity[0] * .6, Math.abs(puff.velocity[1]) * .35, puff.velocity[2] * .6]
         }
-      } else if (a.k === 1) {
-        const f = Math.exp(-dt * 3.2)
-        a.u = a.u.map(v => v * f)
-        a.u[1] += (a.c === DUST[1] ? -.05 : .06) * dt
-        a.p = at(a.p, a.u, dt)
-      } else if (a.t > 0) {
-        a.p = at(a.p, a.u, dt)
-        if (a.g) a.s += a.g * dt
+      } else if (puff.kind === 1) {
+        const damp = Math.exp(-dt * 3.2)
+        puff.velocity = puff.velocity.map(v => v * damp)
+        puff.velocity[1] += (puff.color === DUST[1] ? -.05 : .06) * dt
+        puff.pos = alongRay(puff.pos, puff.velocity, dt)
+      } else if (puff.time > 0) {
+        puff.pos = alongRay(puff.pos, puff.velocity, dt)
+        if (puff.grows) puff.size += puff.grows * dt
       }
     }
-    if (F.length) this.fly = F.filter(a => a.t < a.T)
-    const n = this.fly.length
-    if (n || this.air.mesh.visible) {
-      const X = new Vec3(1, 0, 0).applyQuaternion(c.quaternion).toArray()
-      const Y = new Vec3(0, 1, 0).applyQuaternion(c.quaternion).toArray()
-      const e = [c.position.x, c.position.y, c.position.z]
-      this.fly.slice(0, this.air.max).forEach((a, i) => {
-        const p = [a.p[0] - O[0], a.p[1], a.p[2] - O[2]]
-        const k = Math.max(0, a.t / a.T)
-        if (a.k === 5) {
-          this.air.put(i, p, [a.s, 0, 0], [0, 0, a.s], [0, 1, 0], [5, a.id, a.t > 0 ? a.a * (1 - k) ** 1.3 : 0, k], a.c)
-        } else if (a.k === 0) {
-          const V = unit(a.u)
-          const to = at(e, p, -1)
-          const D = Math.hypot(...to)
-          const L = Math.max(.004, Math.min(.16, Math.hypot(...a.u) * .016))
-          const W = unit(cross(V, to))
-          const h = (1 - k) ** 1.3
-          const w = Math.max(.0013, D * (this.R.t.low > 1 ? .004 : this.R.t.low ? .0024 : .0017)) * a.s
-          this.air.put(i, at(p, V, -L), V.map(v => v * L), W.map(v => v * w), Y, [0, a.id, 1, 0], [24 * h + .9,
-            15 * h ** 1.6 + .12, 8 * h ** 3])
-        } else if (a.k === 3) {
-          const V = unit(a.u)
-          const to = at(e, p, -1)
-          const D = Math.hypot(...to)
-          const L = Math.max(.03, Math.hypot(...a.u) * .03)
-          const W = unit(cross(V, to))
-          const w = Math.max(a.s, D * .0022)
-          this.air.put(i, p, V.map(v => v * L), W.map(v => v * w), Y, [1, a.id, a.a, 0], a.c)
+    if (fly.length) this.fly = fly.filter(puff => puff.time < puff.lasts)
+    const count = this.fly.length
+    if (count || this.air.mesh.visible) {
+      const right = new Vec3(1, 0, 0).applyQuaternion(camera.quaternion).toArray()
+      const innerUp = new Vec3(0, 1, 0).applyQuaternion(camera.quaternion).toArray()
+      const from = [camera.position.x, camera.position.y, camera.position.z]
+      this.fly.slice(0, this.air.max).forEach((puff, i) => {
+        const dir = [puff.pos[0] - origin[0], puff.pos[1], puff.pos[2] - origin[2]]
+        const life = Math.max(0, puff.time / puff.lasts)
+        if (puff.kind === 5) {
+          this.air.put(i, dir, [puff.size, 0, 0], [0, 0, puff.size], [0, 1, 0], [5, puff.id,
+            puff.time > 0 ? puff.opacity * (1 - life) ** 1.3 : 0, life], puff.color)
+        } else if (puff.kind === 0) {
+          const first = unit(puff.velocity)
+          const to = alongRay(from, dir, -1)
+          const distance = Math.hypot(...to)
+          const halfLong = Math.max(.004, Math.min(.16, Math.hypot(...puff.velocity) * .016))
+          const across = unit(cross(first, to))
+          const heat = (1 - life) ** 1.3
+          const up =
+            Math.max(.0013, distance * (this.renderer.tier.low > 1 ? .004 : this.renderer.tier.low ? .0024 : .0017)) *
+            puff.size
+          this.air.put(i, alongRay(dir, first, -halfLong), first.map(v => v * halfLong), across.map(v => v * up),
+            innerUp, [
+            0,
+            puff.id,
+            1,
+            0
+          ], [24 * heat + .9, 15 * heat ** 1.6 + .12, 8 * heat ** 3])
+        } else if (puff.kind === 3) {
+          const first = unit(puff.velocity)
+          const to = alongRay(from, dir, -1)
+          const distance = Math.hypot(...to)
+          const halfLong = Math.max(.03, Math.hypot(...puff.velocity) * .03)
+          const across = unit(cross(first, to))
+          const size = Math.max(puff.size, distance * .0022)
+          this.air.put(i, dir, first.map(v => v * halfLong), across.map(v => v * size), innerUp, [1, puff.id,
+            puff.opacity, 0], puff.color)
         } else {
-          const s = a.k === 1 ? a.s + a.g * (1 - Math.exp(-a.t * 2.6)) : a.s * (.8 + .4 * k)
-          const t = a.id * 6.3
-          const C = Math.cos(t) * s
-          const S = Math.sin(t) * s
-          this.air.put(i, p, X.map((v, j) => v * C + Y[j] * S), Y.map((v, j) => v * C - X[j] * S), Y, [a.k, a.id,
-            a.k === 1 ? a.a * Math.min(1, a.t * 14) * (1 - k) ** 1.4 : a.k === 4 ? (1 - k) ** .7 : 1, k],
-            a.c || [1, 1, 1])
+          const scale = puff.kind === 1
+            ? puff.size + puff.grows * (1 - Math.exp(-puff.time * 2.6))
+            : puff.size * (.8 + .4 * life)
+          const hit = puff.id * 6.3
+          const cosine = Math.cos(hit) * scale
+          const sine = Math.sin(hit) * scale
+          this.air.put(i, dir, right.map((v, index) => v * cosine + innerUp[index] * sine), innerUp.map((v, index) =>
+            v * cosine - right[index] * sine
+          ), innerUp, [puff.kind, puff.id, puff.kind === 1
+            ? puff.opacity * Math.min(1, puff.time * 14) * (1 - life) ** 1.4
+            : puff.kind === 4
+            ? (1 - life) ** .7
+            : 1, life], puff.color || [1, 1, 1])
         }
       })
-      this.air.done(Math.min(n, this.air.max))
+      this.air.done(Math.min(count, this.air.max))
     }
     // never before his eyes. Holes in glass are not in here, those stay (owner)
-    this.T = (this.T || 0) + dt
+    this.lasts = (this.lasts || 0) + dt
     if ((this.old = (this.old || 0) + dt) > 3) {
       this.old = 0
-      const n = this.L.length
-      this.L = this.L.filter(q => this.T - q.t < KEEP || this.seen(q))
-      if (this.L.length < n) this.dirty = true
+      const count = this.list.length
+      this.list = this.list.filter(scar => this.lasts - scar.time < KEEP || this.seen(scar))
+      if (this.list.length < count) this.dirty = true
     }
     let turn = false
-    if (!this.L.length && this.scars.mesh.visible) this.dirty = true
-    for (const q of this.L) {
-      if (q.on) {
-        const m = q.on.matrixWorld.elements
-        const s = m[12] * 7 + m[13] * 3 + m[14] + m[0] * 5 + m[8] + (q.on.visible ? 50 : 0) + O[0] + O[2]
-        if (s !== q.sum) {
-          q.sum = s
+    if (!this.list.length && this.scars.mesh.visible) this.dirty = true
+    for (const scar of this.list) {
+      if (scar.on) {
+        const elements = scar.on.matrixWorld.elements
+        const sum = elements[12] * 7 + elements[13] * 3 + elements[14] + elements[0] * 5 + elements[8] +
+          (scar.on.visible ? 50 : 0) + origin[0] + origin[2]
+        if (sum !== scar.sum) {
+          scar.sum = sum
           turn = true
         }
       }
     }
     if (this.dirty || turn) {
       this.dirty = false
-      this.base = [O[0], O[2]]
-      let n = 0
-      const q3 = (v, m) => v.clone().transformDirection(m).multiplyScalar(v.length()).toArray()
-      for (const q of this.L) {
-        let { p, n: N, u, w } = q
-        p = [p[0] - O[0], p[1], p[2] - O[2]]
-        if (q.on) {
-          if (!q.on.visible || !q.on.parent) continue
-          const m = q.on.matrixWorld
-          p = q.lp.clone().applyMatrix4(m).toArray()
-          N = q3(q.ln, m)
-          u = q3(q.lu, m)
-          w = q3(q.lw, m)
+      this.base = [origin[0], origin[2]]
+      let facing = 0
+      const point = (v, matrixWorld) => v.clone().transformDirection(matrixWorld).multiplyScalar(v.length()).toArray()
+      for (const scar of this.list) {
+        let { pos, normal, across, up } = scar
+        pos = [pos[0] - origin[0], pos[1], pos[2] - origin[2]]
+        if (scar.on) {
+          if (!scar.on.visible || !scar.on.parent) continue
+          const matrixWorld = scar.on.matrixWorld
+          pos = scar.localPoint.clone().applyMatrix4(matrixWorld).toArray()
+          normal = point(scar.localNormal, matrixWorld)
+          across = point(scar.localAcross, matrixWorld)
+          up = point(scar.localUp, matrixWorld)
         }
-        this.scars.put(n++, at(p, N, .0016), u, w, N, [q.kind, q.id, 1, q.cut], q.c)
+        this.scars.put(facing++, alongRay(pos, normal, .0016), across, up, normal, [scar.kind, scar.id, 1, scar.cut],
+          scar.color)
       }
-      this.scars.done(n)
+      this.scars.done(facing)
     }
-    this.scars.mesh.position.set(this.base[0] - O[0], 0, this.base[1] - O[2])
+    this.scars.mesh.position.set(this.base[0] - origin[0], 0, this.base[1] - origin[2])
   }
 }

@@ -4,8 +4,8 @@
 // there in the same picture. `print` is a fingerprint of all that: two runs of one build agree
 window.__stride = async (route, lamp = true, dt = 1 / 30) => {
   const g = window.G?.game || window.erebos
-  const w = g.w
-  const R = g.R
+  const w = g.world
+  const R = g.renderer
   const P = route.P
   const luck = Math.random
   const S = []
@@ -95,10 +95,10 @@ window.__stride = async (route, lamp = true, dt = 1 / 30) => {
   }
   if (g.input) g.input.enabled = false
   const put = s => {
-    g.pl.p = [s.p[0], route.y, s.p[1]]
-    g.pl.v = [0, 0, 0]
-    g.pl.yaw = s.yaw
-    g.pl.pitch = 0
+    g.player.pos = [s.p[0], route.y, s.p[1]]
+    g.player.velocity = [0, 0, 0]
+    g.player.yaw = s.yaw
+    g.player.pitch = 0
     if (s.door) {
       const o = w.doors.get(s.door)
       if (o?.leaf) o.target = 1
@@ -119,15 +119,15 @@ window.__stride = async (route, lamp = true, dt = 1 / 30) => {
   put(S[0])
   Math.random = chance /* builds before 337 */
   G.again?.(0)
-  g.t = 0
-  g.eye = g.glare = R.lum = undefined
+  g.elapsed = 0
+  g.eye = g.glare = R.brightness = undefined
   for (let i = 0; i < 60; i++) {
     seed = 7e6 + i
     await wait()
-    g.pl.p = [S[0].p[0], route.y, S[0].p[1]]
+    g.player.pos = [S[0].p[0], route.y, S[0].p[1]]
     put(S[0])
     run()
-    if (i % 3 === 0) await R.dev.queue.onSubmittedWorkDone()
+    if (i % 3 === 0) await R.device.queue.onSubmittedWorkDone()
     while (R.metering) await new Promise(r => setTimeout(r, 1))
   }
   while (w.cold.length || w.going || w.todo.length || w.finished.length) {
@@ -168,7 +168,7 @@ window.__stride = async (route, lamp = true, dt = 1 / 30) => {
       const a = [w.tris || 0, w.rooms.size]
       for (const h of R.herds || []) {
         for (const q of (Array.isArray(h.list) ? h.list : [])) {
-          if (q?.p) a.push(q.p[0] + q.p[2])
+          if (q?.pos) a.push(q.pos[0] + q.pos[2])
         }
       }
       a.forEach(mix)
@@ -235,8 +235,8 @@ window.__walk = async (route, lamp, max = 1e9, live = false) => {
     gap: [p(G0, .5), p(G0, .95), p(G0, 1)],
     cpu: [p(C, .5), p(C, .95), p(C, 1)],
     late: [G0.filter(x => x > 34).length, G0.filter(x => x > 50).length],
-    size: g.R.size,
-    gfx: String(g.R.gfx || ''),
+    size: g.renderer.size,
+    gfx: String(g.renderer.gfx || ''),
     print: q.print,
     load: I.sum(),
     seen: q.seen.join(' '),
@@ -247,8 +247,8 @@ window.__walk = async (route, lamp, max = 1e9, live = false) => {
 // how long every room takes from being asked for until it stands there (ms), and how many metres he still had to go to
 // it (0: he was at its wall)
 window.__arrive = route => {
-  const w = (window.G?.game || window.erebos).w
-  const pl = (window.G?.game || window.erebos).pl
+  const w = (window.G?.game || window.erebos).world
+  const pl = (window.G?.game || window.erebos).player
   const T = new Map()
   const L = []
   const old = (w.workers || []).map(q => {
@@ -266,7 +266,7 @@ window.__arrive = route => {
     if (t) {
       T.delete(d.id)
       const B = this.bounds(d)
-      const gap = i => Math.max(B[i] - pl.p[i], pl.p[i] - B[i + 3], 0)
+      const gap = i => Math.max(B[i] - pl.pos[i], pl.pos[i] - B[i + 3], 0)
       L.push([performance.now() - t, Math.hypot(gap(0), gap(2)), d.id])
     }
     return o

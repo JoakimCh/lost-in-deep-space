@@ -39,7 +39,7 @@ export default {
   },
   sorts: {
     algae: { plan: { name: 'algae tanks', zone: 'life', size: [3, 2], damp: .62, light: 1, uses: ['water'] },
-      wall: { tank: 6, pipes: 3, labbench: 1, terminal: .8 }, mid: null, lamps: ['green', 'cold'], crop: 'fish' },
+      wall: { tank: 6, pipes: 3, labbench: 1, terminal: .8 }, middle: null, lamps: ['green', 'cold'], crop: 'fish' },
     mushrooms: {
       plan: { name: 'mushroom house', zone: 'life', size: [3, 2], fill: 1, most: 180, damp: .62, light: .1, wood: 1,
         uses: ['water'] },

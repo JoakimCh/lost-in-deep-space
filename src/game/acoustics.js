@@ -4,90 +4,96 @@
 // what is under his foot.
 // Walls: a sound from a room he cannot hear straight into comes through dull, duller for every closed door on the way
 // (hear.js knows the way).
-import { M } from '../ship/geo.js'
+import { MATERIAL } from '../ship/geo.js'
 import { touch } from './crawl.js'
 
 // the rest is steel
-const EATS = { [M.CARPET]: .42, [M.FABRIC]: .5, [M.PAPER]: .3, [M.MOSS]: .5, [M.DIRT]: .35, [M.FLESH]: .4,
-  [M.TIMBER]: .13, [M.BARK]: .2, [M.WALLPAPER]: .16, [M.RUBBER]: .12, [M.TILE]: .03, [M.CERAMIC]: .04 }
-const FLOOR = { [M.CARPET]: 'carpet', [M.FABRIC]: 'soft', [M.RUBBER]: 'soft', [M.FLESH]: 'moss', [M.MOSS]: 'moss',
-  [M.DIRT]: 'moss', [M.TIMBER]: 'wood', [M.BARK]: 'wood', [M.TILE]: 'tile', [M.CERAMIC]: 'tile', [M.PAPER]: 'paper',
-  [M.GRATE]: 'grate' }
+const EATS = { [MATERIAL.CARPET]: .42, [MATERIAL.FABRIC]: .5, [MATERIAL.PAPER]: .3, [MATERIAL.MOSS]: .5,
+  [MATERIAL.DIRT]: .35, [MATERIAL.FLESH]: .4, [MATERIAL.TIMBER]: .13, [MATERIAL.BARK]: .2, [MATERIAL.WALLPAPER]: .16,
+  [MATERIAL.RUBBER]: .12, [MATERIAL.TILE]: .03, [MATERIAL.CERAMIC]: .04 }
+const FLOOR = { [MATERIAL.CARPET]: 'carpet', [MATERIAL.FABRIC]: 'soft', [MATERIAL.RUBBER]: 'soft',
+  [MATERIAL.FLESH]: 'moss', [MATERIAL.MOSS]: 'moss', [MATERIAL.DIRT]: 'moss', [MATERIAL.TIMBER]: 'wood',
+  [MATERIAL.BARK]: 'wood', [MATERIAL.TILE]: 'tile', [MATERIAL.CERAMIC]: 'tile', [MATERIAL.PAPER]: 'paper',
+  [MATERIAL.GRATE]: 'grate' }
 const LOOSE = new Set(['utility', 'engine', 'hydro', 'server', 'corridor', 'duct', 'fanroom'])
 
 const RAYS = Array.from({ length: 26 }, (_, i) => {
   const y = 1 - (i + .5) / 13
-  const r = Math.sqrt(1 - y * y)
-  const a = i * 2.39996
-  return [r * Math.cos(a), y, r * Math.sin(a)]
+  const ringRadius = Math.sqrt(1 - y * y)
+  const angle = i * 2.39996
+  return [ringRadius * Math.cos(angle), y, ringRadius * Math.sin(angle)]
 })
 
 export class Acoustics {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.id = null
     this.life = 1.5
-    this.i = this.eat = this.n = 0
-    game.audio.cut = p => this.cut(p)
+    this.turn = this.eat = this.hits = 0
+    game.audio.cut = pos => this.cut(pos)
   }
 
   update() {
-    const { w, pl, audio } = this.g
-    const d = w.rooms.get(w.cur?.id)
+    const { world, player, audio } = this.game
+    const room = world.rooms.get(world.current?.id)
     if (!audio.on) return
-    const id = d?.mesh ? d.id : w.cur ? 'void' + w.cur.id : ''
+    const id = room?.mesh ? room.id : world.current ? 'void' + world.current.id : ''
     if (id !== this.id) {
       this.id = id
-      this.i = this.eat = this.n = 0
-      if (!d?.mesh) audio.room(this.life = 7)
+      this.turn = this.eat = this.hits = 0
+      if (!room?.mesh) audio.room(this.life = 7)
     }
     // one ray a picture: big rooms have many triangles
-    if (d?.mesh && this.i < RAYS.length) {
-      const P = pl.p
-      const o = [P[0] - d.org[0], P[1] - d.org[1] + 1.4, P[2] - d.org[2]]
-      const t = touch(d, o, RAYS[this.i++], 40)
-      if (t) {
-        this.eat += EATS[t[2]] ?? .05
-        this.n++
+    if (room?.mesh && this.turn < RAYS.length) {
+      const pos = player.pos
+      const origin = [pos[0] - room.origin[0], pos[1] - room.origin[1] + 1.4, pos[2] - room.origin[2]]
+      const hit = touch(room, origin, RAYS[this.turn++], 40)
+      if (hit) {
+        this.eat += EATS[hit[2]] ?? .05
+        this.hits++
       }
-      if (this.i === RAYS.length) {
-        audio.room(this.life = this.sabine(d.size, this.n ? this.eat / this.n : .05))
+      if (this.turn === RAYS.length) {
+        audio.room(this.life = this.sabine(room.size, this.hits ? this.eat / this.hits : .05))
       }
     }
   }
 
   // seconds until a clap has died away: volume against what the walls swallow
-  sabine([x, y, z], a) {
-    return Math.max(.2, Math.min(8, .16 * x * y * z / (2 * (x * y + y * z + z * x) * Math.min(.8, a + .035) + 1)))
+  sabine([x, y, z], absorbed) {
+    return Math.max(.2,
+      Math.min(8, .16 * x * y * z / (2 * (x * y + y * z + z * x) * Math.min(.8, absorbed + .035) + 1)))
   }
 
-  floor(cur, d, lush) { // what he puts his foot on
-    const P = this.g.pl.p
-    const t = d?.mesh && touch(d, [P[0] - d.org[0], P[1] - d.org[1] + .15, P[2] - d.org[2]], [0, -1, 0], .5)
-    const k = t && FLOOR[t[2]]
-    if (k === 'wood' || k === 'carpet' || k === 'soft') return k
+  floor(cur, loaded, lush) { // what he puts his foot on
+    const pos = this.game.player.pos
+    const hit = loaded?.mesh &&
+      touch(loaded, [pos[0] - loaded.origin[0], pos[1] - loaded.origin[1] + .15, pos[2] - loaded.origin[2]], [0, -1, 0],
+        .5)
+    const kind = hit && FLOOR[hit[2]]
+    if (kind === 'wood' || kind === 'carpet' || kind === 'soft') return kind
     if (lush) return 'moss'
-    return k || (cur && LOOSE.has(cur.type) && !d?.hush ? 'grate' : 'x')
+    return kind || (cur && LOOSE.has(cur.type) && !loaded?.hush ? 'grate' : 'x')
   }
 
-  cut(p) { // the highest note that gets through to him from there, in hertz; 0: all of it
-    const { w, ears } = this.g
-    const cur = w.cur
+  cut(pos) { // the highest note that gets through to him from there, in hertz; 0: all of it
+    const { world, ears } = this.game
+    const cur = world.current
     if (!cur) return 0
-    let r = null
-    for (const d of w.rooms.values()) {
-      const o = d.org
-      const s = d.size
-      if (p[0] >= o[0] && p[2] >= o[2] && p[0] <= o[0] + s[0] && p[2] <= o[2] + s[2] && p[1] >= o[1] - .3 &&
-        p[1] <= o[1] + s[1] + .1)
+    let found = null
+    for (const room of world.rooms.values()) {
+      const origin = room.origin
+      const size = room.size
+      if (pos[0] >= origin[0] && pos[2] >= origin[2] && pos[0] <= origin[0] + size[0] &&
+        pos[2] <= origin[2] + size[2] && pos[1] >= origin[1] - .3 &&
+        pos[1] <= origin[1] + size[1] + .1)
       {
-        r = d
+        found = room
         break
       }
     }
-    if (r?.id === cur.id) return 0
-    if (!r) return w.rooms.has(cur.id) ? 1000 : 0
-    const v = ears.reach?.get(r.id)?.v || 0
-    return 420 + 9500 * v ** 2.2
+    if (found?.id === cur.id) return 0
+    if (!found) return world.rooms.has(cur.id) ? 1000 : 0
+    const volume = ears.reach?.get(found.id)?.volume || 0
+    return 420 + 9500 * volume ** 2.2
   }
 }

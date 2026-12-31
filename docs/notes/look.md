@@ -8,18 +8,18 @@ Every surface carries three numbers besides its colour: `rust`, `grow` (moss) an
 
 | For | Use |
 |---|---|
-| the ship's own white things, tables, toilets, cupboards | CERAMIC `ex: 4`. Takes dirt, rust and moss from the room |
-| small personal things that stay clean | CERAMIC `ex: 2`. In an overgrown room it ages all the same |
+| the ship's own white things, tables, toilets, cupboards | CERAMIC `variant: 4`. Takes dirt, rust and moss from the room |
+| small personal things that stay clean | CERAMIC `variant: 2`. In an overgrown room it ages all the same |
 | painted steel walls and machines | PANEL. Its paint chips look wrong on furniture and on round bodies |
 | old dark steel | STEEL with a tint under .85 |
 | stainless steel | STEEL with a tint of about 1.15 or more in all three colours. It wipes itself clean, so keep things that should age under 1.1 |
 | wood | TIMBER. BARK is only for plants |
-| cloth | FABRIC. It is dark, so white cloth needs a tint of about 1.5. `ex: 3` is thin hanging cloth that lets light through |
+| cloth | FABRIC. It is dark, so white cloth needs a tint of about 1.5. `variant: 3` is thin hanging cloth that lets light through |
 | plastic seats | CERAMIC with `rust` under .05 |
 
 Variants that are drawn entirely by the shader:
 
-| Material | `ex` |
+| Material | `variant` |
 |---|---|
 | CERAMIC | 6 mirror, 7 planetarium dome, 8 to 13 robot hatches and rat holes |
 | WATER | 2 and up clear pool water, 132 to 251 an aquarium |
@@ -28,7 +28,7 @@ Variants that are drawn entirely by the shader:
 | SCREEN | 16 to 23 live pictures, plus 32 for amber or 64 for white |
 | FUR | 2 bare skin |
 
-In the shader, round `ex` before using it as a whole number: `i32(ex + .5)`. It arrives as 7.9999.
+In the shader the variant is called `ex`. Round it before using it as a whole number: `i32(ex + .5)`. It arrives as 7.9999.
 
 ## Close up
 
@@ -45,14 +45,14 @@ The owner's rules: moss grows where the water is, never changes abruptly, and ag
 - The map is painted onto the finished room by `dampen` and `even` at the end of `buildRoom`.
 - So in an overgrown room `grow` on walls, floor and ceiling does not say how much moss there is. Only `grow: 0` still means none.
 - On furniture, `grow` is the thing's own amount, plus 30% of what its surroundings have. Over .4 it looks like a hedge. .15 to .3 is right for large white things.
-- Elsewhere `g.kd` is the usual `grow`: .5 for walls and floors, .16 for things.
+- Elsewhere `geo.growBase` is the usual `grow`: .5 for walls and floors, .16 for things.
 - Neighbouring rooms ease to the same level at a door.
 - Nothing large may stay spotless in an overgrown room (owner's decision).
 
 ## Rust and rot
 
 - Rust uses the same map (`rustMap`): most under leaks, down the wall below them, above a waterline and along the floor.
-- It only touches steel and CERAMIC `ex: 4`, and not in kept rooms, lifts, trams, bridges or tunnels.
+- It only touches steel and CERAMIC `variant: 4`, and not in kept rooms, lifts, trams, bridges or tunnels.
 - Wood does not rust. On TIMBER the same number says how rotten it is. Give personal wooden things `grow: 0` if they should stay nice.
 
 ## Dirt and patterns

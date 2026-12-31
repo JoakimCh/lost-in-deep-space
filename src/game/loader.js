@@ -7,57 +7,57 @@ import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 
 const luck = luckOf('loader')
-const NAMES = Object.keys(GUNS).filter(k => !GUNS[k].melee)
+const NAMES = Object.keys(GUNS).filter(value => !GUNS[value].melee)
 
 export class Loader {
   constructor(game) {
-    this.g = game
+    this.game = game
   }
   get in() {
-    return (this.g.save.loader ||= {})[this.room] || 0
+    return (this.game.save.loader ||= {})[this.room] || 0
   }
-  set in(n) {
-    ;(this.g.save.loader ||= {})[this.room] = n
+  set in(count) {
+    ;(this.game.save.loader ||= {})[this.room] = count
   }
 
-  open(u) {
-    const g = this.g
-    this.u = u
-    this.room = u.room.id
-    const own = NAMES.filter(k => g.save.mag[k] !== undefined)
+  open(use) {
+    const game = this.game
+    this.use = use
+    this.room = use.room.id
+    const own = NAMES.filter(name => game.save.rounds[name] !== undefined)
     if (this.to !== 'drum' && !own.includes(this.to)) {
       this.to = own.includes('mp7') || !own.length ? 'drum' : own[0]
     }
     this.last = ''
     this.fed = 0
     this.box = $('div', { className: 'loader' })
-    g.freeze()
+    game.freeze()
     this.draw()
-    g.ui.panel('Loading machine', this.box, () => {
-      g.resume()
-      if (this.fed) g.parts.nudge(u.w, 1.3, .8, ['spin'])
-      g.arms.hud()
-      g.store()
+    game.ui.panel('Loading machine', this.box, () => {
+      game.resume()
+      if (this.fed) game.parts.nudge(use.worldPos, 1.3, .8, ['spin'])
+      game.arms.hud()
+      game.store()
     })
   }
 
   draw() {
-    const s = this.g.save
-    const own = NAMES.filter(k => s.mag[k] !== undefined)
+    const save = this.game.save
+    const own = NAMES.filter(name => save.rounds[name] !== undefined)
     const drum = this.to === 'drum'
-    const pick = (k, t) =>
-      $('button', { className: 'btn', ariaPressed: this.to === k ? 'true' : null, onclick: () => {
-        this.to = k
+    const pick = (key, text) =>
+      $('button', { className: 'btn', ariaPressed: this.to === key ? 'true' : null, onclick: () => {
+        this.to = key
         this.last = ''
         this.draw()
-      } }, t)
-    const row = (name, small, act, f) =>
+      } }, text)
+    const row = (name, small, act, onclick) =>
       $('div', { className: 'it' }, $('span', {}, name), $('small', {}, small),
-        ...(act ? [$('button', { className: 'btn', onclick: f }, act)] : []))
-    const have = NAMES.filter(k => (s.inv['r_' + k] || 0) > 0 && (drum || k !== this.to))
+        ...(act ? [$('button', { className: 'btn', onclick }, act)] : []))
+    const have = NAMES.filter(name => (save.inventory['r_' + name] || 0) > 0 && (drum || name !== this.to))
     this.box.replaceChildren($('h3', {}, 'What should come out'),
       $('div', { className: 'row' }, pick('drum', 'A drum'),
-        ...own.map(k => pick(k, 'Rounds for the ' + GUNS[k].name.toLowerCase()))), ...(drum
+        ...own.map(key => pick(key, 'Rounds for the ' + GUNS[key].name.toLowerCase()))), ...(drum
         ? [
           $('div', { className: 'sys' }, 'Drum', $('i', {}, $('u', { style: `width:${this.in * 2}%` })),
             `${this.in}/50`),
@@ -66,48 +66,50 @@ export class Loader {
         ]
         : [
           $('p', {},
-            `One for one. You have ${s.inv['r_' + this.to] || 0} for the ${GUNS[this.to].name.toLowerCase()}, and ${
-              s.mag[this.to]
-            } in it.`)
+            `One for one. You have ${save.inventory['r_' + this.to] || 0} for the ${
+              GUNS[this.to].name.toLowerCase()
+            }, and ${save.rounds[this.to]} in it.`)
         ]), $('h3', {}, 'Feed it'), ...(have.length
         ? [
           $('div', { className: 'kit' },
-            ...have.map(k =>
-              row('Rounds, ' + GUNS[k].name.toLowerCase(), `You have ${s.inv['r_' + k]}`, 'Feed ' + this.much(k), () =>
-                this.feed(k))
+            ...have.map(kind =>
+              row('Rounds, ' + GUNS[kind].name.toLowerCase(), `You have ${save.inventory['r_' + kind]}`,
+                'Feed ' + this.much(kind), () => this.feed(kind))
             ))
         ]
         : [$('p', {}, 'You have nothing it could use.')]), $('p', { ariaLive: 'polite' }, this.last))
   }
 
-  much(k) {
-    return Math.min(this.g.save.inv['r_' + k] || 0, GUNS[k].mag, this.to === 'drum' ? 50 - this.in : 99)
+  much(kind) {
+    return Math.min(this.game.save.inventory['r_' + kind] || 0, GUNS[kind].magSize,
+      this.to === 'drum' ? 50 - this.in : 99)
   }
 
-  feed(k) {
-    const g = this.g
-    const s = g.save
-    const A = g.audio
-    const w = this.u.w
-    const n = this.much(k)
-    if (!n) return
-    s.inv['r_' + k] -= n
+  feed(kind) {
+    const game = this.game
+    const save = game.save
+    const audio = game.audio
+    const worldPos = this.use.worldPos
+    const count = this.much(kind)
+    if (!count) return
+    save.inventory['r_' + kind] -= count
     this.fed = 1
-    for (let i = 0; i < n; i++) {
-      after(() => A.noise(w, .08 + .05 * luck.f(), .035, 2300 + i * 30, 2.4, 'bandpass', .3, .001), i * 38)
+    for (let i = 0; i < count; i++) {
+      after(() => audio.noise(worldPos, .08 + .05 * luck.random(), .035, 2300 + i * 30, 2.4, 'bandpass', .3, .001),
+        i * 38)
     }
     if (this.to !== 'drum') {
-      s.inv['r_' + this.to] = (s.inv['r_' + this.to] || 0) + n
-      this.last = `${n} go in one side and come out the other, a little shorter or a little longer.`
-      g.tally('pressed', n)
-    } else if ((this.in += n) >= 50) {
+      save.inventory['r_' + this.to] = (save.inventory['r_' + this.to] || 0) + count
+      this.last = `${count} go in one side and come out the other, a little shorter or a little longer.`
+      game.tally('pressed', count)
+    } else if ((this.in += count) >= 50) {
       this.in = 0
-      g.give('drum')
-      g.tally('drums')
-      A.gun('in', 'mp7')
+      game.give('drum')
+      game.tally('drums')
+      audio.gun('in', 'mp7')
       this.last = 'The last one clicks home and the lid turns shut. Fifty rounds, for one time.'
     } else {
-      this.last = `${n} more. ${50 - this.in} to go.`
+      this.last = `${count} more. ${50 - this.in} to go.`
     }
     this.draw()
   }

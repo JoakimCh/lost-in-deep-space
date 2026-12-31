@@ -10,9 +10,9 @@ export const SLOTS = 20
 // The light grid ends 24 m from him. Beyond it every room in view brings a light of its own, worked out from its lamps
 // (World.beyond): slots 256 up, four to a room (light at one end, box, box, light at the other end), how many in
 // gl(21).w
-export const BEYOND = p => /* wgsl */ `
+export const BEYOND = point => /* wgsl */ `
   {
-    let az = abs(${p}.z + gl(19).z);
+    let az = abs(${point}.z + gl(19).z);
     if (az > 96.2 && az < 337.) {
       sky = vec3f(0.);
       let nb = i32(gl(21).w);
@@ -20,8 +20,8 @@ export const BEYOND = p => /* wgsl */ `
         let k = 256 + i * 4;
         let a = gl(k + 1);
         let b = gl(k + 2);
-        if (all(${p} > a.xyz) && all(${p} < b.xyz)) {
-          let u = (${p} - a.xyz) / (b.xyz - a.xyz);
+        if (all(${point} > a.xyz) && all(${point} < b.xyz)) {
+          let u = (${point} - a.xyz) / (b.xyz - a.xyz);
           sky = mix(gl(k).rgb, gl(k + 3).rgb, select(u.x, u.z, a.w > .5));
           break;
         }
@@ -159,7 +159,8 @@ export const LIB = /* wgsl */ `
     return fract((q.x + q.y) * q.z);
   }
   fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(.06711056, .00583715)))); }
-  // Somebody standing: feet at the origin, facing +z, 1.77 m, in a jacket. Good enough for an old mirror, and for nothing closer
+  // Somebody standing: feet at the origin, facing +z, 1.77 m, in a jacket. Good enough for an old mirror, and for
+  // nothing closer
   fn cap3(p: vec3f, a: vec3f, b: vec3f, r: f32) -> f32 {
     let q = p - a;
     let d = b - a;
@@ -284,7 +285,8 @@ export const FIELD = /* wgsl */ `
 `
 
 export const SIGHTS = /* wgsl */ `
-  // A tank he has shot at (game/shards.js), two slots each from 288: the middle and the height of the water, how much it sloshes | the clock of the fish, 1 if in use.
+  // A tank he has shot at (game/shards.js), two slots each from 288: the middle and the height of the water, how much
+  // it sloshes | the clock of the fish, 1 if in use.
   fn tank(c: vec2f, y: f32, t: f32) -> vec3f {
     for (var i = 288; i < 296; i += 2) {
       let a = gl(i);
@@ -295,7 +297,8 @@ export const SIGHTS = /* wgsl */ `
     }
     return vec3f(9., 0., t);
   }
-  // Inside an aquarium: the ray goes in through the glass, and meets fish, weed, sand or the far side. q: metres from the middle, y from half height
+  // Inside an aquarium: the ray goes in through the glass, and meets fish, weed, sand or the far side. q: metres from
+  // the middle, y from half height
   fn aqua(N3: texture_3d<f32>, Vs: sampler, ex: f32, q: vec2f, y: f32, rd0: vec3f, n0: vec3f, t: f32, mk: f32,
     W: vec3f) -> vec3f {
     // mk: how long since anybody cleaned it. W: from tank(), the surface measured from where the ray goes in
@@ -513,7 +516,8 @@ export const SIGHTS = /* wgsl */ `
     }
     return c;
   }
-  // The sky on a planetarium's dome. Slots 121-124 say where it hangs and what is on; 130 and up hold the named stars (40) and then the lines between them (38 pairs)
+  // The sky on a planetarium's dome. Slots 121-124 say where it hangs and what is on; 130 and up hold the named stars
+  // (40) and then the lines between them (38 pairs)
   fn field9(d: vec3f, K: f32, thr: f32, sz: f32) -> vec3f {
     let i = floor(d * K);
     let h = hash1(i + K);
@@ -665,8 +669,10 @@ const HAZE = /* wgsl */ `
 // The holes: a robot's hatch and what the rats came through (ex from 8). A shader of their own: inside the big one
 // their code made every screen, sign and lamp dearer on a phone chip, also where there is no hole for miles
 export const HOLES = /* wgsl */ `
-  // Holes in a wall with a space behind them that is only worked out, never built: a flat piece stands in the opening and shows what lies behind each dot.
-  // Light that gets in there: what falls on the opening, his flashlight and the nearest lamps, each only as far as it really comes in. p: where, in metres right, up and in from the foot of the opening
+  // Holes in a wall with a space behind them that is only worked out, never built: a flat piece stands in the opening
+  // and shows what lies behind each dot. Light that gets in there: what falls on the opening, his flashlight and the
+  // nearest lamps, each only as far as it really comes in. p: where, in metres right, up and in from the foot of the
+  // opening
   fn intoHole(s0: texture_3d<f32>, s1: texture_3d<f32>, s2: texture_3d<f32>, Vs: sampler, wp: vec3f, w: vec3f,
     N: vec3f, R: vec3f, p: vec3f, nl: vec3f, half: vec2f) -> vec3f {
     let nw = R * nl.x + vec3f(0., nl.y, 0.) - N * nl.z;
@@ -774,7 +780,8 @@ export const HOLES = /* wgsl */ `
       (.35 + .65 * max(dot(n, normalize(vec3f(0., l.y, l.x + .02))), 0.)) * step(-.4, p.x);
     return a * E * exp(-max(p.x - 1.4, 0.) * .9) + e;
   }
-  // Where the rats come from: a burrow through whatever the wall is stuffed with. It bends away before one can see where it goes
+  // Where the rats come from: a burrow through whatever the wall is stuffed with. It bends away before one can see
+  // where it goes
   fn burrow(N3: texture_3d<f32>, Vs: sampler, s0: texture_3d<f32>, s1: texture_3d<f32>, s2: texture_3d<f32>,
     uv: vec2f, wp: vec3f, ap: vec3f, N: vec3f, V: vec3f, s: f32, time: f32) -> vec3f {
     let R = normalize(cross(vec3f(0., 1., 0.), N)) * s;
@@ -1060,7 +1067,8 @@ export const uber = (full, water = full, bare = false) => /* wgsl */ `
       alb = mix(alb, h3(.42, .39, .32), rim * select(hf(.8), hf(.25), pl));
       h = mix(h, .2, to);
     }
-    // Rust and moss each bring a baked surface of their own. Where they meet moss lies on top, so every dot reads only one of the two (od), further down; rust under moss is plain colour
+    // Rust and moss each bring a baked surface of their own. Where they meet moss lies on top, so every dot reads only
+    // one of the two (od), further down; rust under moss is plain colour
     var ga = hf(-1.);
     var ra = hf(-1.);
     var rm = hf(0.);
@@ -1080,7 +1088,8 @@ export const uber = (full, water = full, bare = false) => /* wgsl */ `
         rough = mix(rough, .75, grime * .6);
       }
       if (id < 5 || white) {
-        // rust eats in from the low spots of the paint. On the deck it is trodden flat: wide dark stains, starting from the welds between the plates
+        // rust eats in from the low spots of the paint. On the deck it is trodden flat: wide dark stains, starting from
+        // the welds between the plates
         let deck = select(0., smoothstep(.7, .95, hf(N0.y)), id > 2);
         let sq = h2(abs(fract(ap.xz * .5 + .5) - .5) * 2.);
         let weld = min(sq.x, sq.y);
@@ -1156,7 +1165,8 @@ export const uber = (full, water = full, bare = false) => /* wgsl */ `
       let mossy = ga > .02;
       let od = select(2, select(6, 7, flesh), mossy);
       let os = select(.8, select(1.6, 1.3, flesh), mossy);
-      // one tile of moss, but every patch of ground takes another piece of it, or the clumps line up in rows. The patches have ragged edges, so no seam shows
+      // one tile of moss, but every patch of ground takes another piece of it, or the clumps line up in rows. The
+      // patches have ragged edges, so no seam shows
       let pi = floor((n1.y * .6 + n2.x * .4) * 9. + (n3.x - .5) * 1.6 + (n4.x - .5) * .8);
       let ps = suv * os + select(vec2f(.37), sin(vec2f(3.1, 7.3) * f32(pi)) * 5., mossy);
       let o1 = h4(textureSampleGrad(A, As, ps, od, gx * os, gy * os));
@@ -1401,7 +1411,8 @@ export const uber = (full, water = full, bare = false) => /* wgsl */ `
           N = N0;
           skinpool = 1.;
         } else if (ex > 1.5) {
-          // a swimming pool: clear. The eye goes on through the surface to the tiles. ex carries its size and whether it is lit; uv is metres from the middle, plus ten
+          // a swimming pool: clear. The eye goes on through the surface to the tiles. ex carries its size and whether
+          // it is lit; uv is metres from the middle, plus ten
           let k = i32(ex + .5) - 2;
           let hs = vec2f(f32((k / 2) % 8), f32(k / 16)) * .5 + 2.;
           N = normalize(vec3f(-s.x * .7, 1., -s.y * .7));
@@ -1491,8 +1502,10 @@ export const uber = (full, water = full, bare = false) => /* wgsl */ `
     var c0 = textureSampleLevel(sh0, Vs, sp, 0.);
     var c1 = textureSampleLevel(sh1, Vs, sp, 0.);
     var c2 = textureSampleLevel(sh2, Vs, sp, 0.);
-    // The back of a thing by a wall would look for its light inside the next room: there it takes what is on his side. Asked a second time, and only there: with one lookup whose place depends on shut, every dot had to wait for that first
-    // (4 ms of 28 on the old tablet). Even the second one costs that chip 3 ms. So for old devices (bare) it is simply dark in there
+    // The back of a thing by a wall would look for its light inside the next room: there it takes what is on his side.
+    // Asked a second time, and only there: with one lookup whose place depends on shut, every dot had to wait for that
+    // first (4 ms of 28 on the old tablet). Even the second one costs that chip 3 ms. So for old devices (bare) it is
+    // simply dark in there
     ${
   bare
     ? 'let dim = 1. - win * smoothstep(.5, .95, shut); c0 *= dim; c1 *= dim; c2 *= dim;'
@@ -1613,12 +1626,12 @@ export const uber = (full, water = full, bare = false) => /* wgsl */ `
   }
 `
 
-// The small numbers of the surface shader. h: colours, patterns, dirt; l: what lasts through the lighting. 16 bits each
-// where the chip can (a phone saves a third of its time), 32 where it cannot or `half` is off
-export const SMALL = (h, l) =>
-  [['h', h], ['l', l]].map(([k, on]) => {
-    const f = on ? 'f16' : 'f32'
-    return `alias ${k}f = ${f}; alias ${k}2 = vec2<${f}>; alias ${k}3 = vec3<${f}>; alias ${k}4 = vec4<${f}>;`
+// The small numbers of the surface shader. halves: colours, patterns, dirt; lights: what lasts through the lighting. 16
+// bits each where the chip can (a phone saves a third of its time), 32 where it cannot or `half` is off
+export const SMALL = (halves, lights) =>
+  [['h', halves], ['l', lights]].map(([key, on]) => {
+    const file = on ? 'f16' : 'f32'
+    return `alias ${key}f = ${file}; alias ${key}2 = vec2<${file}>; alias ${key}3 = vec3<${file}>; alias ${key}4 = vec4<${file}>;`
   }).join('\n')
 
 export const PLAIN = uber(false)

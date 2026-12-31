@@ -3,8 +3,8 @@ import { ICON } from './ui.js'
 // Where a thumb takes hold of the walking stick: only low on the left, about as far up as a thumb rests. Everywhere
 // else a swipe turns the camera. It counts where the touch began, so either may leave its area
 // Upright it is low, and lower still with a weapon out, so that there is room above it for the finger that fires
-// zone: { h, gun, w } = how high, how high with a weapon out, how wide, as shares of the screen. What was changed in
-// the menu (Settings, Controls) is kept for each way of holding it
+// zone: { high, gun, wide } = how high, how high with a weapon out, how wide, as shares of the screen. What was changed
+// in the menu (Settings, Controls) is kept for each way of holding it
 const KEEP = 'erebos.stick'
 
 const kept = () => {
@@ -16,117 +16,120 @@ const kept = () => {
 }
 
 let own = kept()
-const way = (W, H) => H > W ? 'up' : 'side'
+const way = (width, height) => height > width ? 'up' : 'side'
 
-const usual = (W, H) => {
-  const s = Math.min(.62, Math.max(240 / H, .34))
-  return H > W ? { h: Math.max(195 / H, .27), gun: Math.max(160 / H, .21), w: .42 } : { h: s, gun: s, w: .42 }
+const usual = (width, fullHeight) => {
+  const height = Math.min(.62, Math.max(240 / fullHeight, .34))
+  return fullHeight > width
+    ? { high: Math.max(195 / fullHeight, .27), gun: Math.max(160 / fullHeight, .21), wide: .42 }
+    : { high: height, gun: height, wide: .42 }
 }
 
-export const zone = (W = innerWidth, H = innerHeight) => ({ ...usual(W, H), ...own[way(W, H)] })
+export const zone = (width = innerWidth, height = innerHeight) => ({ ...usual(width, height),
+  ...own[way(width, height)] })
 
-// q: nothing = as it was made
-export const setZone = (q, W = innerWidth, H = innerHeight) => {
-  const k = way(W, H)
-  if (q) {
-    own[k] = { ...own[k], ...q }
+// choice: nothing = as it was made
+export const setZone = (choice, width = innerWidth, height = innerHeight) => {
+  const direction = way(width, height)
+  if (choice) {
+    own[direction] = { ...own[direction], ...choice }
   } else {
-    delete own[k]
+    delete own[direction]
   }
   try {
     localStorage.setItem(KEEP, JSON.stringify(own))
   } catch {}
 }
 
-export const walks = (x, y, armed, W = innerWidth, H = innerHeight) => {
-  const z = zone(W, H)
-  return x < W * z.w && y > H * (1 - (armed ? z.gun : z.h))
+export const walks = (clientX, clientY, armed, width = innerWidth, height = innerHeight) => {
+  const z = zone(width, height)
+  return clientX < width * z.wide && clientY > height * (1 - (armed ? z.gun : z.high))
 }
 
 export class Input {
-  constructor(ui, canvas, pl) {
+  constructor(screen, canvas, player) {
     this.x = this.y = 0
     this.run = false
     this.keys = {}
-    this.ev = {}
+    this.events = {}
     this.enabled = false
     this.sens = 1
-    const look = (dx, dy, k) => {
+    const look = (movementX, movementY, scale) => {
       if (!this.enabled) return
-      if (pl.fine) k *= pl.fine
-      pl.yaw -= dx * k
-      pl.pitch = Math.max(-1.52, Math.min(1.52, pl.pitch - dy * k))
+      if (player.fine) scale *= player.fine
+      player.yaw -= movementX * scale
+      player.pitch = Math.max(-1.52, Math.min(1.52, player.pitch - movementY * scale))
     }
-    const fire = n => this.enabled && this.ev[n]?.()
+    const fire = name => this.enabled && this.events[name]?.()
     const MAP = { KeyE: 'use', KeyF: 'lamp', Tab: 'bag', KeyI: 'bag', KeyM: 'map', KeyG: 'full', KeyR: 'reload',
       KeyQ: 'gun', KeyT: 'track', Space: 'jump' }
     const hold = v => {
-      this.ev.fire?.(this.enabled && v)
+      this.events.fire?.(this.enabled && v)
     }
     this.hold = hold
-    addEventListener('keydown', e => {
-      if (e.code === 'Tab' || e.code === 'Space' && this.enabled) e.preventDefault()
-      if (e.repeat) return
-      this.keys[e.code] = 1
-      if (e.code === 'Escape' || (e.code === 'Tab' || e.code === 'KeyI') && !this.enabled) {
-        this.ev.esc?.()
-      } else if (MAP[e.code]) fire(MAP[e.code])
-      if (e.code === 'KeyC') pl.crouch = !pl.crouch
+    addEventListener('keydown', event => {
+      if (event.code === 'Tab' || event.code === 'Space' && this.enabled) event.preventDefault()
+      if (event.repeat) return
+      this.keys[event.code] = 1
+      if (event.code === 'Escape' || (event.code === 'Tab' || event.code === 'KeyI') && !this.enabled) {
+        this.events.esc?.()
+      } else if (MAP[event.code]) fire(MAP[event.code])
+      if (event.code === 'KeyC') player.crouch = !player.crouch
     })
-    addEventListener('keyup', e => {
-      this.keys[e.code] = 0
+    addEventListener('keyup', event => {
+      this.keys[event.code] = 0
     })
     addEventListener('blur', () => {
       this.keys = {}
     })
-    if (!ui.touch) {
+    if (!screen.touch) {
       canvas.addEventListener('click', () => {
         if (!this.enabled) return
         if (document.pointerLockElement !== canvas) {
           this.lock(canvas)
         } else if (!this.armed?.()) fire('use')
       })
-      canvas.addEventListener('mousedown', e => {
-        if (e.button === 0 && document.pointerLockElement === canvas) hold(true)
+      canvas.addEventListener('mousedown', event => {
+        if (event.button === 0 && document.pointerLockElement === canvas) hold(true)
       })
-      canvas.addEventListener('mousedown', e => {
-        if (e.button === 2 && document.pointerLockElement === canvas) fire('aim')
+      canvas.addEventListener('mousedown', event => {
+        if (event.button === 2 && document.pointerLockElement === canvas) fire('aim')
       })
-      canvas.addEventListener('contextmenu', e => e.preventDefault())
-      addEventListener('mouseup', e => {
-        if (e.button === 0) hold(false)
+      canvas.addEventListener('contextmenu', event => event.preventDefault())
+      addEventListener('mouseup', event => {
+        if (event.button === 0) hold(false)
       })
-      addEventListener('wheel', e => {
-        if (document.pointerLockElement === canvas && !this.wh) {
-          this.wh = 1
+      addEventListener('wheel', event => {
+        if (document.pointerLockElement === canvas && !this.locking) {
+          this.locking = 1
           setTimeout(() => {
-            this.wh = 0
+            this.locking = 0
           }, 250)
           if (this.armed?.() !== undefined) fire('gun')
         }
       }, { passive: true })
-      addEventListener('mousemove', e => {
+      addEventListener('mousemove', event => {
         if (document.pointerLockElement === canvas) {
-          look(e.movementX, e.movementY, .0021 * this.sens)
-        } else if (e.buttons & 1 && e.target === canvas) look(e.movementX, e.movementY, .004)
+          look(event.movementX, event.movementY, .0021 * this.sens)
+        } else if (event.buttons & 1 && event.target === canvas) look(event.movementX, event.movementY, .004)
       })
     } else {
-      const L = ui.look
-      const nub = ui.nub
-      const T = new Map()
-      this.tm = null
+      const lookArea = screen.look
+      const nub = screen.nub
+      const table = new Map()
+      this.touchMove = null
       // The first finger outside the stick turns the camera. With a weapon out, one more finger there fires for as long
       // as it is down
       // steer: the camera is turned from the weapon button
-      const has = k => [...T.values()].some(t => t[k])
+      const has = what => [...table.values()].some(touch => touch[what])
       const shots = () => hold(has('shot') ? 2 : false)
       let steer = 0
-      L.addEventListener('pointerdown', e => {
-        L.setPointerCapture(e.pointerId)
-        const left = !has('left') && walks(e.clientX, e.clientY, !!this.armed?.())
+      lookArea.addEventListener('pointerdown', event => {
+        lookArea.setPointerCapture(event.pointerId)
+        const left = !has('left') && walks(event.clientX, event.clientY, !!this.armed?.())
         const shot = !left && (steer || has('look')) && !!this.armed?.()
-        T.set(e.pointerId, { left, shot, look: !left && !shot, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY,
-          t: performance.now(), m: 0 })
+        table.set(event.pointerId, { left, shot, look: !left && !shot, x: event.clientX, y: event.clientY,
+          sx: event.clientX, sy: event.clientY, time: performance.now(), moved: 0 })
         if (shot) {
           shots()
           try {
@@ -135,58 +138,58 @@ export class Input {
         }
         if (left) {
           nub.style.display = 'block'
-          nub.style.left = e.clientX + 'px'
-          nub.style.top = e.clientY + 'px'
+          nub.style.left = event.clientX + 'px'
+          nub.style.top = event.clientY + 'px'
           nub.firstChild.style.transform = ''
         }
       })
-      L.addEventListener('pointermove', e => {
-        const t = T.get(e.pointerId)
-        if (!t) return
-        const dx = e.clientX - t.x
-        const dy = e.clientY - t.y
-        t.x = e.clientX
-        t.y = e.clientY
-        t.m += Math.abs(dx) + Math.abs(dy)
-        if (t.left) {
-          let a = (t.x - t.sx) / 50
-          let b = (t.sy - t.y) / 50
-          const l = Math.hypot(a, b)
-          this.run = l > 1.45
-          if (l > 1) {
-            a /= l
-            b /= l
+      lookArea.addEventListener('pointermove', event => {
+        const touch = table.get(event.pointerId)
+        if (!touch) return
+        const dx = event.clientX - touch.x
+        const dy = event.clientY - touch.y
+        touch.x = event.clientX
+        touch.y = event.clientY
+        touch.moved += Math.abs(dx) + Math.abs(dy)
+        if (touch.left) {
+          let stickX = (touch.x - touch.sx) / 50
+          let stickY = (touch.sy - touch.y) / 50
+          const distance = Math.hypot(stickX, stickY)
+          this.run = distance > 1.45
+          if (distance > 1) {
+            stickX /= distance
+            stickY /= distance
           }
-          this.tm = [a, b]
-          nub.firstChild.style.transform = `translate(${a * 40}px,${-b * 40}px)`
-        } else if (t.look) look(dx, dy, .0052 * this.sens)
+          this.touchMove = [stickX, stickY]
+          nub.firstChild.style.transform = `translate(${stickX * 40}px,${-stickY * 40}px)`
+        } else if (touch.look) look(dx, dy, .0052 * this.sens)
       })
-      const up = e => {
-        const t = T.get(e.pointerId)
-        if (!t) return
-        T.delete(e.pointerId)
-        if (t.left) {
-          this.tm = null
+      const lifted = event => {
+        const touch = table.get(event.pointerId)
+        if (!touch) return
+        table.delete(event.pointerId)
+        if (touch.left) {
+          this.touchMove = null
           this.run = false
           nub.style.display = 'none'
-        } else if (t.shot) {
+        } else if (touch.shot) {
           shots()
-        } else if (e.type === 'pointerup' && t.m < 8 && performance.now() - t.t < 260) fire('use')
+        } else if (event.type === 'pointerup' && touch.moved < 8 && performance.now() - touch.time < 260) fire('use')
       }
-      L.addEventListener('pointerup', up)
-      L.addEventListener('pointercancel', up)
-      // f: at the first touch. With a second function the button knows two things: `tap` when it was short, `long`
+      lookArea.addEventListener('pointerup', lifted)
+      lookArea.addEventListener('pointercancel', lifted)
+      // act: at the first touch. With a second function the button knows two things: `tap` when it was short, `long`
       // while it is held (true, then false)
-      const btn = (id, label, icon, f, long, drag) => {
-        const b = document.createElement('button')
-        b.id = id
-        b.ariaLabel = label
-        b.innerHTML = icon
-        ui.act.append(b)
+      const btn = (id, label, icon, act, long, drag) => {
+        const element = document.createElement('button')
+        element.id = id
+        element.ariaLabel = label
+        element.innerHTML = icon
+        screen.act.append(element)
         if (!long) {
-          b.addEventListener('pointerdown', e => {
-            e.preventDefault()
-            f()
+          element.addEventListener('pointerdown', event => {
+            event.preventDefault()
+            act()
           })
           return
         }
@@ -195,35 +198,35 @@ export class Input {
         let on = 0
         let x
         let y
-        b.addEventListener('contextmenu', e => e.preventDefault())
-        b.addEventListener('pointerdown', e => {
-          e.preventDefault()
+        element.addEventListener('contextmenu', event => event.preventDefault())
+        element.addEventListener('pointerdown', event => {
+          event.preventDefault()
           if (who !== null) return
-          who = e.pointerId
-          x = e.clientX
-          y = e.clientY
+          who = event.pointerId
+          x = event.clientX
+          y = event.clientY
           on = 0
-          b.setPointerCapture(who)
+          element.setPointerCapture(who)
           if (drag) steer = 1
           timer = setTimeout(() => {
             on = this.enabled && long(true) !== false ? 1 : 0
           }, 260)
         })
-        b.addEventListener('pointermove', e => {
-          if (!drag || e.pointerId !== who) return
-          look(e.clientX - x, e.clientY - y, .0052 * this.sens)
-          x = e.clientX
-          y = e.clientY
+        element.addEventListener('pointermove', event => {
+          if (!drag || event.pointerId !== who) return
+          look(event.clientX - x, event.clientY - y, .0052 * this.sens)
+          x = event.clientX
+          y = event.clientY
         })
-        for (const n of ['pointerup', 'pointercancel']) {
-          b.addEventListener(n, e => {
-            if (e.pointerId !== who) return
+        for (const name of ['pointerup', 'pointercancel']) {
+          element.addEventListener(name, event => {
+            if (event.pointerId !== who) return
             who = null
             clearTimeout(timer)
             if (drag) steer = 0
             if (on) {
               long(false)
-            } else if (n === 'pointerup') f()
+            } else if (name === 'pointerup') act()
             on = 0
           })
         }
@@ -237,53 +240,55 @@ export class Input {
           done = localStorage.getItem('erebos.fired')
         } catch {}
         if (!done && this.enabled && this.armed?.()) {
-          ui.say('Turn with one finger. A second one, above the stick, strikes or fires for as long as you hold it.')
+          screen.say(
+            'Turn with one finger. A second one, above the stick, strikes or fires for as long as you hold it.'
+          )
         }
-      }, v => this.ev.raise?.(v), true)
+      }, v => this.events.raise?.(v), true)
       let stood = 0
-      const b = [() => {
+      const button = [() => {
         if (stood) {
           stood = 0
-          if (!pl.swim) return
+          if (!player.swim) return
         }
         fire('jump')
       }, v => {
-        if (v && !stood && this.enabled) pl.crouch = true
+        if (v && !stood && this.enabled) player.crouch = true
       }]
-      btn('b-jump', 'Jump. Hold to crouch', ICON.jump + ICON.duck, b[0], b[1])
-      ui.act.querySelector('#b-jump').addEventListener('pointerdown', () => {
-        stood = pl.crouch && this.enabled ? 1 : 0
-        if (stood) pl.crouch = false
+      btn('b-jump', 'Jump. Hold to crouch', ICON.jump + ICON.duck, button[0], button[1])
+      screen.act.querySelector('#b-jump').addEventListener('pointerdown', () => {
+        stood = player.crouch && this.enabled ? 1 : 0
+        if (stood) player.crouch = false
       })
-      ui.am.addEventListener('pointerdown', () => fire('reload'))
+      screen.ammoBox.addEventListener('pointerdown', () => fire('reload'))
     }
   }
 
-  lock(c) {
+  lock(canvas) {
     try {
-      const p = c.requestPointerLock?.()
-      p?.catch?.(() => {})
+      const promise = canvas.requestPointerLock?.()
+      promise?.catch?.(() => {})
     } catch {}
   }
 
   poll() {
-    const k = this.keys
+    const keys = this.keys
     if (!this.enabled) {
       this.x = this.y = 0
       return this
     }
-    if (this.tm) {
-      this.x = this.tm[0]
-      this.y = this.tm[1]
+    if (this.touchMove) {
+      this.x = this.touchMove[0]
+      this.y = this.touchMove[1]
     } else {
-      this.x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0)
-      this.y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0)
-      const l = Math.hypot(this.x, this.y)
-      if (l > 1) {
-        this.x /= l
-        this.y /= l
+      this.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)
+      this.y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0)
+      const distance = Math.hypot(this.x, this.y)
+      if (distance > 1) {
+        this.x /= distance
+        this.y /= distance
       }
-      this.run = !!(k.ShiftLeft || k.ShiftRight)
+      this.run = !!(keys.ShiftLeft || keys.ShiftRight)
     }
     return this
   }

@@ -41,69 +41,73 @@ const PRIVATE = [...SHAFTS, 'tram', 'station', 'airlock', 'pods', 'duct', 'airwe
 export const deckLetter = (deck, decks) => String.fromCharCode(64 + decks - deck)
 
 // "D 14 P2": deck D, 14 cells from the bow, port side, second row from the middle. S is starboard, C the middle.
-export const codeAt = (P, x, z, deck) => {
-  const m = (P.W - 1) / 2
-  return `${deckLetter(deck, P.D)} ${P.L - x} ${z < m ? 'P' + (m - z) : z > m ? 'S' + (z - m) : 'C'}`
+export const codeAt = (plan, x, z, deck) => {
+  const middle = (plan.cellsWide - 1) / 2
+  return `${deckLetter(deck, plan.deckCount)} ${plan.cellsLong - x} ${
+    z < middle ? 'P' + (middle - z) : z > middle ? 'S' + (z - middle) : 'C'
+  }`
 }
 
-const codeOf = (P, r) => {
-  const m = (P.W - 1) / 2
-  return codeAt(P, r.x + r.w - 1, Math.min(Math.max(m, r.z), r.z + r.h - 1), r.deck)
+const codeOf = (plan, room) => {
+  const middle = (plan.cellsWide - 1) / 2
+  return codeAt(plan, room.x + room.width - 1, Math.min(Math.max(middle, room.z), room.z + room.height - 1), room.deck)
 }
 
-const ramp = (a, b, x) => {
-  x = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return x * x * (3 - 2 * x)
+const ramp = (low, high, value) => {
+  value = Math.min(1, Math.max(0, (value - low) / (high - low)))
+  return value * value * (3 - 2 * value)
 }
 
 export function fit(options = {}) { // options as they can be built
-  const o = { ...DEFAULTS }
-  for (const k in options) {
-    if (options[k] !== undefined) o[k] = options[k]
+  const chosen = { ...DEFAULTS }
+  for (const key in options) {
+    if (options[key] !== undefined) chosen[key] = options[key]
   }
-  for (const k in LIMITS) {
-    o[k] = Math.max(LIMITS[k][0], Math.min(LIMITS[k][1], Math.round(o[k]) || DEFAULTS[k]))
+  for (const key in LIMITS) {
+    chosen[key] = Math.max(LIMITS[key][0], Math.min(LIMITS[key][1], Math.round(chosen[key]) || DEFAULTS[key]))
   }
-  if (!(o.width & 1)) o.width++
-  o.seed = Math.round(o.seed) || 1
+  if (!(chosen.width & 1)) chosen.width++
+  chosen.seed = Math.round(chosen.seed) || 1
   for (const list of ['without', 'extra']) {
-    o[list] = Object.keys(FEATURES).filter(k => !!FEATURES[k].extra === (list === 'extra') && o[list]?.includes(k))
+    chosen[list] = Object.keys(FEATURES).filter(name =>
+      !!FEATURES[name].extra === (list === 'extra') && chosen[list]?.includes(name)
+    )
   }
-  return o
+  return chosen
 }
 
 // Two tall halls without walkways can wall in a few rooms on the deck above. It happens on one ship in some twenty:
 // then it is laid out anew with other dice
 export function planShip(options) {
-  let P
+  let plan
   for (let turn = 0; turn < 8; turn++) {
-    if ((P = layOut(options, turn))) return P
+    if ((plan = layOut(options, turn))) return plan
   }
   return layOut(options, 0, true)
 }
 
-function layOut(options, turn, anyway) {
-  const o = fit(options)
-  const lacks = new Set(o.without)
-  const gone = new Set(o.without.flatMap(k => FEATURES[k].rooms || []))
-  const possible = Object.values(ROOMS).filter(t => !gone.has(t.id))
-  const L = o.length
-  const W = o.width
-  const D = o.decks
-  const N = L * W * D
+function layOut(wanted, turn, anyway) {
+  const options = fit(wanted)
+  const lacks = new Set(options.without)
+  const gone = new Set(options.without.flatMap(key => FEATURES[key].rooms || []))
+  const possible = Object.values(ROOMS).filter(type => !gone.has(type.id))
+  const cellsLong = options.length
+  const cellsWide = options.width
+  const deckCount = options.decks
+  const cellCount = cellsLong * cellsWide * deckCount
   const luck = (what, ...where) => {
-    const d = new Dice(numberFrom(o.seed, what, turn, ...where))
-    return () => d.f()
+    const dice = new Dice(numberFrom(options.seed, what, turn, ...where))
+    return () => dice.random()
   }
   const dice = luck('layout')
   const pick = a => a[Math.floor(dice() * a.length)]
-  const middle = (W - 1) / 2
-  const at = (x, z, deck) => x + L * (z + W * deck)
-  const inside = (x, z, deck) => x >= 0 && z >= 0 && deck >= 0 && x < L && z < W && deck < D
+  const middle = (cellsWide - 1) / 2
+  const cellAt = (x, z, deck) => x + cellsLong * (z + cellsWide * deck)
+  const inside = (x, z, deck) => x >= 0 && z >= 0 && deck >= 0 && x < cellsLong && z < cellsWide && deck < deckCount
   // the room of each cell; and which tall room a VOID belongs to
-  const cell = new Int32Array(N).fill(OUT)
-  const above = new Int32Array(N).fill(-1)
-  const get = (x, z, deck) => inside(x, z, deck) ? cell[at(x, z, deck)] : OUT
+  const cell = new Int32Array(cellCount).fill(OUT)
+  const above = new Int32Array(cellCount).fill(-1)
+  const get = (x, z, deck) => inside(x, z, deck) ? cell[cellAt(x, z, deck)] : OUT
   const own = a => cell[a] === VOID ? above[a] : cell[a]
   const rooms = []
   const doors = []
@@ -111,79 +115,79 @@ function layOut(options, turn, anyway) {
   const isWay = id => id >= 0 && rooms[id].type === 'corridor'
 
   // ---- hull: blunt stern, pointed bow, longest and widest amidships
-  const fullest = (D - 1) * .55
-  for (let deck = 0; deck < D; deck++) {
-    const off = Math.abs(deck - fullest) / Math.max(1, D - 1)
-    const a = Math.round(off * L * .1)
-    const b = L - 1 - Math.round(off * L * .16)
-    for (let x = a; x <= b; x++) {
-      const t = (x - a) / (b - a)
-      const wide = Math.min(t < .06 ? .8 : 1, 1 - .72 * Math.max(0, (t - .72) / .28) ** 2) * (1 - .22 * off)
+  const fullest = (deckCount - 1) * .55
+  for (let deck = 0; deck < deckCount; deck++) {
+    const off = Math.abs(deck - fullest) / Math.max(1, deckCount - 1)
+    const stern = Math.round(off * cellsLong * .1)
+    const bow = cellsLong - 1 - Math.round(off * cellsLong * .16)
+    for (let x = stern; x <= bow; x++) {
+      const share = (x - stern) / (bow - stern)
+      const wide = Math.min(share < .06 ? .8 : 1, 1 - .72 * Math.max(0, (share - .72) / .28) ** 2) * (1 - .22 * off)
       const half = Math.max(2, Math.round(middle * wide))
-      for (let z = middle - half; z <= middle + half; z++) cell[at(x, z, deck)] = FREE
+      for (let z = middle - half; z <= middle + half; z++) cell[cellAt(x, z, deck)] = FREE
     }
   }
 
   // a small ship does without what is optional
-  const floor = cell.reduce((n, c) => n + (c === FREE), 0)
-  const TYPES = possible.filter(t => floor >= (t.optional || 0))
+  const floor = cell.reduce((sum, cell) => sum + (cell === FREE), 0)
+  const TYPES = possible.filter(type => floor >= (type.optional || 0))
 
-  const add = (type, deck, x, z, w, h, more) => {
-    const r = { id: rooms.length, type, zone: ROOMS[type].zone, deck, x, z, w, h, tall: 1, ...more }
-    rooms.push(r)
-    for (let a = x; a < x + w; a++) {
-      for (let b = z; b < z + h; b++) {
-        cell[at(a, b, deck)] = r.id
-        for (let e = 1; e < r.tall; e++) {
-          cell[at(a, b, deck + e)] = VOID
-          above[at(a, b, deck + e)] = r.id
+  const add = (type, deck, x, z, width, height, more) => {
+    const room = { id: rooms.length, type, zone: ROOMS[type].zone, deck, x, z, width, height, tall: 1, ...more }
+    rooms.push(room)
+    for (let cellX = x; cellX < x + width; cellX++) {
+      for (let atZ = z; atZ < z + height; atZ++) {
+        cell[cellAt(cellX, atZ, deck)] = room.id
+        for (let thisDeck = 1; thisDeck < room.tall; thisDeck++) {
+          cell[cellAt(cellX, atZ, deck + thisDeck)] = VOID
+          above[cellAt(cellX, atZ, deck + thisDeck)] = room.id
         }
       }
     }
-    return r
+    return room
   }
   const sweep = () => { // takes out what was marked as gone, and numbers the rest again
-    const left = rooms.filter(r => !r.gone)
+    const left = rooms.filter(room => !room.gone)
     rooms.length = 0
-    for (const r of left) {
-      r.id = rooms.length
-      rooms.push(r)
-      for (let a = r.x; a < r.x + r.w; a++) {
-        for (let b = r.z; b < r.z + r.h; b++) {
-          cell[at(a, b, r.deck)] = r.id
-          for (let e = 1; e < r.tall; e++) above[at(a, b, r.deck + e)] = r.id
+    for (const room of left) {
+      room.id = rooms.length
+      rooms.push(room)
+      for (let cellX = room.x; cellX < room.x + room.width; cellX++) {
+        for (let cellZ = room.z; cellZ < room.z + room.height; cellZ++) {
+          cell[cellAt(cellX, cellZ, room.deck)] = room.id
+          for (let index = 1; index < room.tall; index++) above[cellAt(cellX, cellZ, room.deck + index)] = room.id
         }
       }
     }
   }
-  const takeBack = n => {
-    while (rooms.length > n) {
-      const r = rooms.pop()
-      for (let e = 0; e < r.tall; e++) {
-        for (let a = r.x; a < r.x + r.w; a++) {
-          for (let b = r.z; b < r.z + r.h; b++) {
-            cell[at(a, b, r.deck + e)] = FREE
-            above[at(a, b, r.deck + e)] = -1
+  const takeBack = roomCount => {
+    while (rooms.length > roomCount) {
+      const room = rooms.pop()
+      for (let deck = 0; deck < room.tall; deck++) {
+        for (let cellX = room.x; cellX < room.x + room.width; cellX++) {
+          for (let atZ = room.z; atZ < room.z + room.height; atZ++) {
+            cell[cellAt(cellX, atZ, room.deck + deck)] = FREE
+            above[cellAt(cellX, atZ, room.deck + deck)] = -1
           }
         }
       }
     }
   }
-  const around = (x, z, w, h, f) => { // every cell that touches these, with the one it touches
-    for (let a = x; a < x + w; a++) {
-      f(a, z - 1, a, z)
-      f(a, z + h, a, z + h - 1)
+  const around = (x, z, width, height, visit) => { // every cell that touches these, with the one it touches
+    for (let atX = x; atX < x + width; atX++) {
+      visit(atX, z - 1, atX, z)
+      visit(atX, z + height, atX, z + height - 1)
     }
-    for (let b = z; b < z + h; b++) {
-      f(x - 1, b, x, b)
-      f(x + w, b, x + w - 1, b)
+    for (let atZ = z; atZ < z + height; atZ++) {
+      visit(x - 1, atZ, x, atZ)
+      visit(x + width, atZ, x + width - 1, atZ)
     }
   }
-  const empty = (x, z, w, h, deck, x0 = 0, x1 = L - 1) => {
-    if (x < x0 || x + w - 1 > x1) return false
-    for (let a = x; a < x + w; a++) {
-      for (let b = z; b < z + h; b++) {
-        if (get(a, b, deck) !== FREE) return false
+  const empty = (x, z, width, height, deck, x0 = 0, x1 = cellsLong - 1) => {
+    if (x < x0 || x + width - 1 > x1) return false
+    for (let cellX = x; cellX < x + width; cellX++) {
+      for (let atZ = z; atZ < z + height; atZ++) {
+        if (get(cellX, atZ, deck) !== FREE) return false
       }
     }
     return true
@@ -191,38 +195,38 @@ function layOut(options, turn, anyway) {
 
   // ---- corridors: two along the ship, one across at every border between districts, and great halls in the middle
   // inner: how deep the rooms between a corridor and the great hall are
-  const inner = W >= 23 ? 3 : 2
+  const inner = cellsWide >= 23 ? 3 : 2
   const port = middle - 2 - inner
   const starboard = middle + 2 + inner
-  const count = Math.max(3, Math.round(L / 16))
-  const cross = Array.from({ length: count - 1 }, (_, k) => Math.round((k + 1) * L / count))
-  const hallDecks = D > 2 ? [1, D - 2] : [0, D - 1]
+  const count = Math.max(3, Math.round(cellsLong / 16))
+  const cross = Array.from({ length: count - 1 }, (_, i) => Math.round((i + 1) * cellsLong / count))
+  const hallDecks = deckCount > 2 ? [1, deckCount - 2] : [0, deckCount - 1]
   const hall = [cross[Math.floor(count * .25)], cross[Math.min(count - 2, Math.ceil(count * .62))]]
-  for (let deck = 0; deck < D; deck++) {
-    const ok = (x, z) => get(x, z, deck) === FREE
-    const wide = x => ok(x, port) && ok(x, starboard) && ok(x, port - 1)
-    let a = 0
-    let b = L - 1
-    while (a < L && !wide(a)) a++
-    while (b > a && !wide(b)) b--
-    a += 2
-    b--
-    for (let x = a; x <= b; x++) {
+  for (let deck = 0; deck < deckCount; deck++) {
+    const isFree = (x, z) => get(x, z, deck) === FREE
+    const wide = x => isFree(x, port) && isFree(x, starboard) && isFree(x, port - 1)
+    let from = 0
+    let to = cellsLong - 1
+    while (from < cellsLong && !wide(from)) from++
+    while (to > from && !wide(to)) to--
+    from += 2
+    to--
+    for (let x = from; x <= to; x++) {
       for (const z of [port, starboard]) add('corridor', deck, x, z, 1, 1)
     }
     for (const x of cross) {
-      if (x >= a && x <= b) {
+      if (x >= from && x <= to) {
         for (let z = port + 1; z < starboard; z++) add('corridor', deck, x, z, 1, 1)
       }
     }
     if (deck === hallDecks[0]) {
-      for (let k = 0; k < cross.length - 1; k++) {
-        if (cross[k] >= hall[0] && cross[k] < hall[1]) {
-          const x = cross[k] + 1
-          const w = cross[k + 1] - x
+      for (let index = 0; index < cross.length - 1; index++) {
+        if (cross[index] >= hall[0] && cross[index] < hall[1]) {
+          const x = cross[index] + 1
+          const width = cross[index + 1] - x
           let tall = 1
-          while (deck + tall <= hallDecks[1] && empty(x, middle - 1, w, 3, deck + tall)) tall++
-          add('atrium', deck, x, middle - 1, w, 3, { tall })
+          while (deck + tall <= hallDecks[1] && empty(x, middle - 1, width, 3, deck + tall)) tall++
+          add('atrium', deck, x, middle - 1, width, 3, { tall })
         }
       }
     }
@@ -231,34 +235,34 @@ function layOut(options, turn, anyway) {
   let tram = null
   // a platform of 5 x 2 cells at each crossing, and the tunnel beside it. The corridor from the other side ends at the
   // tunnel
-  if (!lacks.has('tram') && L >= 90 && hallDecks[0] > 0) {
+  if (!lacks.has('tram') && cellsLong >= 90 && hallDecks[0] > 0) {
     const deck = hallDecks[0] - 1
     const z = middle - 1
-    const xs = cross.filter(x =>
+    const crossings = cross.filter(x =>
       isWay(get(x, middle, deck)) && empty(x - 2, middle, 2, 2, deck) && empty(x + 1, middle, 2, 2, deck)
     )
-    if (xs.length > 2) {
-      const old = new Set(xs.flatMap(x => [z, middle, middle + 1].map(b => get(x, b, deck))))
+    if (crossings.length > 2) {
+      const old = new Set(crossings.flatMap(x => [z, middle, middle + 1].map(b => get(x, b, deck))))
       for (const id of old) {
-        const r = rooms[id]
-        cell[at(r.x, r.z, deck)] = FREE
-        r.gone = 1
+        const room = rooms[id]
+        cell[cellAt(room.x, room.z, deck)] = FREE
+        room.gone = 1
       }
-      const a = xs[0] - 2
-      const b = xs.at(-1) + 2
-      for (let x = a; x <= b; x++) {
+      const from = crossings[0] - 2
+      const to = crossings.at(-1) + 2
+      for (let x = from; x <= to; x++) {
         if (get(x, z, deck) !== FREE) {
-          for (const c of cross) {
-            if (c === x && get(c, z, deck) >= 0) {
-              rooms[get(c, z, deck)].gone = 1
-              cell[at(c, z, deck)] = FREE
+          for (const crossing of cross) {
+            if (crossing === x && get(crossing, z, deck) >= 0) {
+              rooms[get(crossing, z, deck)].gone = 1
+              cell[cellAt(crossing, z, deck)] = FREE
             }
           }
         }
       }
-      add('tram', deck, a, z, b - a + 1, 1)
-      for (const x of xs) add('station', deck, x - 2, middle, 5, 2)
-      tram = { deck, z, stops: xs.map(x => ({ x })) }
+      add('tram', deck, from, z, to - from + 1, 1)
+      for (const x of crossings) add('station', deck, x - 2, middle, 5, 2)
+      tram = { deck, z, stops: crossings.map(x => ({ x })) }
       sweep()
     }
   }
@@ -266,11 +270,11 @@ function layOut(options, turn, anyway) {
   // straight through all decks it reaches
   const shafts = []
   const shaft = (type, x, side) => {
-    const [w, h] = ROOMS[type].size
-    const z = side < 0 ? port - h : starboard + 1
+    const [width, height] = ROOMS[type].size
+    const z = side < 0 ? port - height : starboard + 1
     const decks = []
-    for (let deck = 0; deck < D; deck++) {
-      if (empty(x, z, w, h, deck) && isWay(get(x, side < 0 ? port : starboard, deck))) {
+    for (let deck = 0; deck < deckCount; deck++) {
+      if (empty(x, z, width, height, deck) && isWay(get(x, side < 0 ? port : starboard, deck))) {
         if (decks.length && decks.at(-1) !== deck - 1) {
           if (decks.length > 1) break
           decks.length = 0
@@ -279,175 +283,189 @@ function layOut(options, turn, anyway) {
       }
     }
     if (decks.length < 2) return false
-    for (const deck of decks) add(type, deck, x, z, w, h, { shaft: shafts.length })
+    for (const deck of decks) add(type, deck, x, z, width, height, { shaft: shafts.length })
     shafts.push({ type, x, z: side < 0 ? port - 1 : starboard + 1, from: decks[0], to: decks.at(-1), stuck: false,
       blocked: [] })
     return true
   }
-  cross.forEach((x, k) => {
+  cross.forEach((x, index) => {
     shaft('lift', x, 1)
-    if (!(k % 2) || cross.length < 4) shaft('stairs', x, -1)
+    if (!(index % 2) || cross.length < 4) shaft('stairs', x, -1)
   })
-  for (let k = 0; k < count; k++) {
-    const a = k ? cross[k - 1] : 0
-    const b = cross[k] ?? L - 1
-    const m = a + b >> 1
-    const side = k & 1 ? -1 : 1
+  for (let index = 0; index < count; index++) {
+    const from = index ? cross[index - 1] : 0
+    const to = cross[index] ?? cellsLong - 1
+    const middleX = from + to >> 1
+    const side = index & 1 ? -1 : 1
     for (const off of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
-      if (shaft('ladder', m + off, side)) break
+      if (shaft('ladder', middleX + off, side)) break
     }
   }
 
   // ---- districts: each stretch between two crossings, on each deck, gets a zone, near where that zone belongs
-  const edges = [-1, ...cross, L - 1]
+  const edges = [-1, ...cross, cellsLong - 1]
   const districts = []
-  for (let deck = 0; deck < D; deck++) {
-    for (let k = 0; k < count; k++) {
-      let n = 0
-      for (let x = edges[k] + 1; x <= edges[k + 1]; x++) {
-        for (let z = 0; z < W; z++) {
-          if (get(x, z, deck) === FREE) n++
+  for (let deck = 0; deck < deckCount; deck++) {
+    for (let part = 0; part < count; part++) {
+      let cells = 0
+      for (let x = edges[part] + 1; x <= edges[part + 1]; x++) {
+        for (let z = 0; z < cellsWide; z++) {
+          if (get(x, z, deck) === FREE) cells++
         }
       }
-      if (n) {
-        districts.push({ deck, part: k, x0: edges[k] + 1, x1: edges[k + 1], cells: n, zone: null })
+      if (cells) {
+        districts.push({ deck, part, x0: edges[part] + 1, x1: edges[part + 1], cells, zone: null })
       }
     }
   }
   const names = Object.keys(ZONES).filter(z => ZONES[z].share)
-  const left = Object.fromEntries(names.map(z => [z, Math.max(1, Math.round(ZONES[z].share * districts.length))]))
-  const give = (q, z) => {
-    q.zone = z
-    left[z]--
+  const left = Object.fromEntries(
+    names.map(name => [name, Math.max(1, Math.round(ZONES[name].share * districts.length))])
+  )
+  const give = (district, zone) => {
+    district.zone = zone
+    left[zone]--
   }
-  const wishes = districts.flatMap(q =>
+  const wishes = districts.flatMap(district =>
     names.map(zone => {
-      const [a, b] = ZONES[zone].at
-      return { q, zone,
-        far: Math.hypot(((q.x0 + q.x1) / 2 / L - a) * 1.25, q.deck / Math.max(1, D - 1) - b) + dice() * .14 }
+      const [atX, atY] = ZONES[zone].at
+      return { district, zone,
+        far:
+          Math.hypot(((district.x0 + district.x1) / 2 / cellsLong - atX) * 1.25,
+            district.deck / Math.max(1, deckCount - 1) - atY) + dice() * .14 }
     })
   ).sort((a, b) => a.far - b.far)
   // the engines are at the stern of every deck
   if (districts.length >= 12) {
-    for (const q of districts) {
-      if (q.part === 0) give(q, 'engineering')
+    for (const district of districts) {
+      if (district.part === 0) give(district, 'engineering')
     }
   }
   for (const zone of names) {
-    if (!districts.some(q => q.zone === zone)) {
-      const mine = wishes.filter(p => p.zone === zone && !p.q.zone)
-      const p = mine.find(p => p.q.cells >= Math.min(54, W * 3)) || mine[0]
-      if (p) give(p.q, zone)
+    if (!districts.some(district => district.zone === zone)) {
+      const mine = wishes.filter(wish => wish.zone === zone && !wish.district.zone)
+      const part = mine.find(part => part.district.cells >= Math.min(54, cellsWide * 3)) || mine[0]
+      if (part) give(part.district, zone)
     }
   }
-  for (const p of wishes) {
-    if (!p.q.zone && left[p.zone] > 0 && p.far < .62) give(p.q, p.zone)
+  for (const wish of wishes) {
+    if (!wish.district.zone && left[wish.zone] > 0 && wish.far < .62) give(wish.district, wish.zone)
   }
-  for (const p of wishes) p.q.zone ||= p.zone
+  for (const wish of wishes) wish.district.zone ||= wish.zone
 
   // ---- the large air tunnels take the outermost row of a few districts, before anything else is placed there
-  const trunks = lacks.has('tunnels') ? [] : tunnels({ districts, empty, get, add, floor, W, D, dice, FREE })
+  const trunks = lacks.has('tunnels')
+    ? []
+    : tunnels({ districts, empty, get, add, floor, cellsWide, deckCount, dice, FREE })
 
   // ---- rooms: what the ship cannot do without, then the big ones, each on the best free spot; then small ones until
   // nothing is left
-  const area = t => t.size[0] * t.size[1]
+  const area = type => type.size[0] * type.size[1]
   const byType = {}
-  const alike = t => {
-    const c = byType[t.id] ||= { n: 0, list: [] }
-    if (c.n > rooms.length) {
-      c.n = 0
-      c.list = []
+  const alike = type => {
+    const placed = byType[type.id] ||= { count: 0, list: [] }
+    if (placed.count > rooms.length) {
+      placed.count = 0
+      placed.list = []
     }
-    while (c.n < rooms.length) {
-      const r = rooms[c.n++]
-      if (r.type === t.id) c.list.push(r)
+    while (placed.count < rooms.length) {
+      const room = rooms[placed.count++]
+      if (room.type === type.id) placed.list.push(room)
     }
-    return c.list
+    return placed.list
   }
-  const gap = (t, x, z, deck) => {
-    let m = 1e9
-    for (const r of alike(t)) {
-      m = Math.min(m, Math.hypot(r.x + r.w / 2 - x, r.z + r.h / 2 - z, (r.deck - deck) * 9))
+  const gap = (type, x, z, deck) => {
+    let best = 1e9
+    for (const room of alike(type)) {
+      best = Math.min(best,
+        Math.hypot(room.x + room.width / 2 - x, room.z + room.height / 2 - z, (room.deck - deck) * 9))
     }
-    return m
+    return best
   }
-  // must: at a corridor. to: beside this room. apart: cells from its like. high: decks it must have. hull: at an outer
-  // wall. ban: spots already tried
-  const place = (t, q, { must = false, to = -1, apart = 0, high = 1, hull = false, ban = null } = {}) => {
+  // must: at a corridor. beside: next to this room. apart: cells from its like. high: decks it must have. hull: at an
+  // outer wall. ban: spots already tried
+  const place = (type, district,
+    { must = false, to: beside = -1, apart = 0, high = 1, hull = false, ban = null } = {}) =>
+  {
     let best = null
-    for (const [w, h] of t.view
-      ? [2, 3, 4].map(h => [t.size[0], h])
-      : t.size[0] === t.size[1]
-      ? [t.size]
-      : [t.size, [t.size[1], t.size[0]]])
+    for (const [width, height] of type.view
+      ? [2, 3, 4].map(item => [type.size[0], item])
+      : type.size[0] === type.size[1]
+      ? [type.size]
+      : [type.size, [type.size[1], type.size[0]]])
     {
-      for (let x = q.x0; x <= q.x1 - w + 1; x++) {
-        for (let z = 0; z <= W - h; z++) {
-          if (!empty(x, z, w, h, q.deck, q.x0, q.x1)) continue
+      for (let x = district.x0; x <= district.x1 - width + 1; x++) {
+        for (let z = 0; z <= cellsWide - height; z++) {
+          if (!empty(x, z, width, height, district.deck, district.x0, district.x1)) continue
           let ways = 0
           let windows = 0
           let outer = 0
           let mates = 0
           let tight = 0
           let sky = 0
-          around(x, z, w, h, (a, b) => {
-            const c = get(a, b, q.deck)
-            if (isWay(c)) {
+          around(x, z, width, height, (nextX, nextZ) => {
+            const neighbour = get(nextX, nextZ, district.deck)
+            if (isWay(neighbour)) {
               ways++
               return
             }
-            if (c === FREE) return
-            if (c === OUT) {
+            if (neighbour === FREE) return
+            if (neighbour === OUT) {
               outer++
               windows++
-              if (a >= x && a < x + w) sky++
+              if (nextX >= x && nextX < x + width) sky++
               return
             }
-            if (c === VOID) {
+            if (neighbour === VOID) {
               windows++
             } else {
               tight++
             }
-            if (to < 0 ? rooms[own(at(a, b, q.deck))].type === t.likes : c === to) mates++
+            if (beside < 0 ? rooms[own(cellAt(nextX, nextZ, district.deck))].type === type.likes : neighbour === beside)
+              mates++
           })
-          if (must && !ways || (t.front || 0) > ways || to >= 0 && !mates || hull && !outer || t.view && sky < w ||
-            ban?.has(x + ',' + z + ',' + w))
+          if (must && !ways || (type.front || 0) > ways || beside >= 0 && !mates || hull && !outer ||
+            type.view && sky < width ||
+            ban?.has(x + ',' + z + ',' + width))
           {
             continue
           }
           let tall = 1
-          while (tall < (t.tall || 1) && empty(x, z, w, h, q.deck + tall, q.x0, q.x1)) tall++
+          while (tall < (type.tall || 1) && empty(x, z, width, height, district.deck + tall, district.x0, district.x1))
+            tall++
           if (tall < high) continue
-          const far = apart ? gap(t, x + w / 2, z + h / 2, q.deck) : 0
+          const far = apart ? gap(type, x + width / 2, z + height / 2, district.deck) : 0
           if (apart && far < apart) continue
-          const score = (ways ? t.inside ? -6 : 4 : 0) + tall * 5 + (mates ? 5 : 0) + tight * .12 +
+          const score = (ways ? type.inside ? -6 : 4 : 0) + tall * 5 + (mates ? 5 : 0) + tight * .12 +
             Math.min(far, 36) * .2 + dice() * .8 -
-            (t.view ? h * 2 : 0) + (t.likes === 'window'
+            (type.view ? height * 2 : 0) + (type.likes === 'window'
               ? Math.min(windows, 4)
-              : t.likes === 'inner'
+              : type.likes === 'inner'
               ? -windows
-              : t.likes === 'stern'
+              : type.likes === 'stern'
               ? -x * 2
-              : t.likes === 'bow'
-              ? x * 2 - Math.abs(z + h / 2 - W / 2)
-              : t.likes === 'stack' && typeAt(x, z, q.deck - 1) === t.id
+              : type.likes === 'bow'
+              ? x * 2 - Math.abs(z + height / 2 - cellsWide / 2)
+              : type.likes === 'stack' && typeAt(x, z, district.deck - 1) === type.id
               ? 9
               : 0)
           if (!best || score > best.score)
-            best = { score, x, z, w, h, tall }
+            best = { score, x, z, width, height, tall }
         }
       }
     }
     return best &&
-      add(t.id, q.deck, best.x, best.z, best.w, best.h, { tall: best.tall, ...(to < 0 ? {} : { parent: to }) })
+      add(type.id, district.deck, best.x, best.z, best.width, best.height, { tall: best.tall,
+        ...(beside < 0 ? {} : { parent: beside }) })
   }
-  const members = (r, q) => {
+  const members = (room, other) => {
     let lost = 0
-    for (const k of ROOMS[r.type].with || []) {
-      const t = ROOMS[k]
-      const c = place(t, q, { to: r.id, must: !t.inside }) || place(t, q, { to: r.id })
-      if (c) {
-        lost += members(c, q)
+    for (const key of ROOMS[room.type].with || []) {
+      const kind = ROOMS[key]
+      const companion = place(kind, other, { to: room.id, must: !kind.inside }) ||
+        place(kind, other, { to: room.id })
+      if (companion) {
+        lost += members(companion, other)
       } else {
         lost++
       }
@@ -455,85 +473,95 @@ function layOut(options, turn, anyway) {
     return lost
   }
   // A group goes down as a whole. If one part finds no space the group moves on, and the last try takes what it gets.
-  const group = (t, q, how = {}) => {
+  const group = (type, district, how = {}) => {
     const ban = new Set()
-    const n = rooms.length
-    const tries = t.with ? 7 : 1
-    for (let k = 0; k < tries; k++) {
-      const last = k === tries - 1
-      const r = place(t, q, { must: true, ...how, ban: last ? null : ban })
-      if (!r) {
-        if (k && !last) {
-          k = tries - 2
+    const roomCount = rooms.length
+    const tries = type.with ? 7 : 1
+    for (let index = 0; index < tries; index++) {
+      const last = index === tries - 1
+      const room = place(type, district, { must: true, ...how, ban: last ? null : ban })
+      if (!room) {
+        if (index && !last) {
+          index = tries - 2
           continue
         }
         return false
       }
-      const lost = members(r, q)
+      const lost = members(room, district)
       if (!lost || last && !how.whole) return true
-      ban.add(r.x + ',' + r.z + ',' + r.w)
-      takeBack(n)
+      ban.add(room.x + ',' + room.z + ',' + room.width)
+      takeBack(roomCount)
     }
     return false
   }
-  const besideHall = q =>
-    rooms.some(r => r.type === 'atrium' && r.x >= q.x0 && r.x <= q.x1 && r.deck <= q.deck && r.deck + r.tall > q.deck)
-  const homes = t =>
-    districts.map(q => ({ q, s: (q.zone === t.zone ? 100 : 0) + (t.likes === 'atrium' && besideHall(q) ? 40 : 0) -
-      Math.max(0, q.deck + (t.tall || 1) - D) * 30 + (t.likes === 'bow'
-        ? q.x1 + q.deck
-        : t.likes === 'stern'
-        ? -q.x0
-        : Math.min(gap(t, (q.x0 + q.x1) / 2, W / 2, q.deck), 90) * .67) +
-      dice() * 6 })
-    ).sort((a, b) => b.s - a.s).map(e => e.q)
+  const besideHall = district =>
+    rooms.some(room =>
+      room.type === 'atrium' && room.x >= district.x0 && room.x <= district.x1 && room.deck <= district.deck &&
+      room.deck + room.tall > district.deck
+    )
+  const homes = type =>
+    districts.map(district => ({ district,
+      score: (district.zone === type.zone ? 100 : 0) + (type.likes === 'atrium' && besideHall(district) ? 40 : 0) -
+        Math.max(0, district.deck + (type.tall || 1) - deckCount) * 30 + (type.likes === 'bow'
+          ? district.x1 + district.deck
+          : type.likes === 'stern'
+          ? -district.x0
+          : Math.min(gap(type, (district.x0 + district.x1) / 2, cellsWide / 2, district.deck), 90) * .67) +
+        dice() * 6 })
+    ).sort((a, b) => b.score - a.score).map(spot => spot.district)
 
   // how many it is built for
-  const people = Math.round(districts.filter(q => q.zone === 'living').reduce((n, q) => n + q.cells, 0) * .6)
-  for (const q of districts) {
-    if (q.part === 0 && q.zone === 'engineering' &&
-      !rooms.some(r => r.type === 'engines' && r.deck + r.tall > q.deck))
+  const people = Math.round(
+    districts.filter(district => district.zone === 'living').reduce((sum, item) => sum + item.cells, 0) * .6
+  )
+  for (const district of districts) {
+    if (district.part === 0 && district.zone === 'engineering' &&
+      !rooms.some(room => room.type === 'engines' && room.deck + room.tall > district.deck))
     {
-      for (let k = 0; k < 2; k++) group(ROOMS.engines, q, { apart: 4 })
+      for (let index = 0; index < 2; index++) group(ROOMS.engines, district, { apart: 4 })
     }
   }
-  if (!rooms.some(r => r.type === 'engines')) {
-    for (const q of homes(ROOMS.engines)) {
-      if (group(ROOMS.engines, q)) break
+  if (!rooms.some(room => room.type === 'engines')) {
+    for (const district of homes(ROOMS.engines)) {
+      if (group(ROOMS.engines, district)) break
     }
   }
-  const vital = t =>
-    t.feeds || t.level || t.id === 'switchgear' || t.id === 'cryo' || t.once && t.zone !== 'medical' && area(t) > 9
+  const vital = type =>
+    type.feeds || type.level || type.id === 'switchgear' || type.id === 'cryo' ||
+      type.once && type.zone !== 'medical' && area(type) > 9
       ? 1
       : 0
-  for (const t of TYPES.filter(t => (t.once || t.per)).sort((a, b) => vital(b) - vital(a) || area(b) - area(a))) {
-    for (let n = 0,
-      all = t.once || (t.id === 'shop' ? shopsFor(people) : Math.max(t.level ? D : 1, Math.round(people / t.per)));
-      n < all; n++)
+  for (const type of TYPES.filter(type => (type.once || type.per)).sort((a, b) =>
+    vital(b) - vital(a) || area(b) - area(a)
+  )) {
+    for (let index = 0,
+      all = type.once ||
+        (type.id === 'shop' ? shopsFor(people) : Math.max(type.level ? deckCount : 1, Math.round(people / type.per)));
+      index < all; index++)
     {
       // The best first: the whole group, full height, at the hull, far from its like. Then less and less.
-      const high = t.tall || 1
-      const hull = !!t.hull
-      const apart = n ? { washroom: 6, shop: 1.5 }[t.id] ?? 13 : 0
-      const first = !n
-      const forced = vital(t) && first
+      const high = type.tall || 1
+      const hull = !!type.hull
+      const apart = index ? { washroom: 6, shop: 1.5 }[type.id] ?? 13 : 0
+      const first = !index
+      const forced = vital(type) && first
       let done = false
       for (const how of [{ apart, high, hull, whole: 1 }, { apart, hull, whole: 1 }, { apart, hull },
         ...(first ? [{}] : [])])
       {
-        for (const q of homes(t)) {
-          if (t.level && n < D && q.deck !== n) continue
-          if (q.zone !== t.zone && !(forced && !how.hull && !how.whole)) break
-          if (done = group(t, q, how)) break
+        for (const district of homes(type)) {
+          if (type.level && index < deckCount && district.deck !== index) continue
+          if (district.zone !== type.zone && !(forced && !how.hull && !how.whole)) break
+          if (done = group(type, district, how)) break
         }
         if (done) break
       }
       // small ships have shallow rows: long and narrow, then
-      if (!done && first && t.size[1] > 2) {
-        for (let long = Math.ceil(area(t) / 2); long > 2 && !done; long--) {
-          for (const q of homes(t)) {
-            if (q.zone !== t.zone && !forced) break
-            if (done = group({ ...t, size: [long, 2] }, q)) break
+      if (!done && first && type.size[1] > 2) {
+        for (let long = Math.ceil(area(type) / 2); long > 2 && !done; long--) {
+          for (const district of homes(type)) {
+            if (district.zone !== type.zone && !forced) break
+            if (done = group({ ...type, size: [long, 2] }, district)) break
           }
         }
       }
@@ -549,65 +577,68 @@ function layOut(options, turn, anyway) {
   const PRICE = .6
   const WORTH = 1
   const LOOP = 1.5
-  for (let deck = 0; deck < D; deck++) {
+  for (let deck = 0; deck < deckCount; deck++) {
     // this deck in short: 1 free, 2 corridor
-    const what = new Uint8Array(L * W)
-    const look = (x, z) => x >= 0 && z >= 0 && x < L && z < W ? what[x + L * z] : 0
+    const what = new Uint8Array(cellsLong * cellsWide)
+    const look = (x, z) => x >= 0 && z >= 0 && x < cellsLong && z < cellsWide ? what[x + cellsLong * z] : 0
     const open = (x, z) => look(x, z) === 1
     const way = (x, z) => look(x, z) === 2
-    for (let z = 0; z < W; z++) {
-      for (let x = 0; x < L; x++) {
-        const c = get(x, z, deck)
-        what[x + L * z] = c === FREE ? 1 : isWay(c) ? 2 : 0
+    for (let z = 0; z < cellsWide; z++) {
+      for (let x = 0; x < cellsLong; x++) {
+        const here = get(x, z, deck)
+        what[x + cellsLong * z] = here === FREE ? 1 : isWay(here) ? 2 : 0
       }
     }
     const isCut = (x, z) =>
-      open(x, z) && !SIDES.some(([a, b]) => {
-        for (let k = 1; k <= REACH; k++) {
-          if (way(x + a * k, z + b * k)) return true
-          if (!open(x + a * k, z + b * k)) return false
+      open(x, z) && !SIDES.some(([dx, dz]) => {
+        for (let width = 1; width <= REACH; width++) {
+          if (way(x + dx * width, z + dz * width)) return true
+          if (!open(x + dx * width, z + dz * width)) return false
         }
         return false
       })
     // worked out once for each corridor dug: it was a quarter of the whole planning
-    const cut = new Uint8Array(L * W)
-    const cutOff = (x, z) => x >= 0 && z >= 0 && x < L && z < W && cut[x + L * z]
+    const cut = new Uint8Array(cellsLong * cellsWide)
+    const cutOff = (x, z) => x >= 0 && z >= 0 && x < cellsLong && z < cellsWide && cut[x + cellsLong * z]
     for (;;) {
       let best = null
-      for (let z = 0; z < W; z++) {
-        for (let x = 0; x < L; x++) cut[x + L * z] = isCut(x, z) ? 1 : 0
+      for (let z = 0; z < cellsWide; z++) {
+        for (let x = 0; x < cellsLong; x++) cut[x + cellsLong * z] = isCut(x, z) ? 1 : 0
       }
-      for (let z = 0; z < W; z++) {
-        for (let x = 0; x < L; x++) {
+      for (let z = 0; z < cellsWide; z++) {
+        for (let x = 0; x < cellsLong; x++) {
           if (way(x, z)) {
-            for (const [u, v] of SIDES) {
+            for (const [stepX, stepZ] of SIDES) {
               const won = new Set()
-              for (let k = 1; k <= 10; k++) {
+              for (let index = 1; index <= 10; index++) {
                 // never two side by side
-                const a = x + u * k
-                const b = z + v * k
-                if (!open(a, b) || way(a + v, b + u) || way(a - v, b - u)) break
-                for (let e = 1; e <= REACH; e++) {
-                  for (const [p, q] of [[a + v * e, b + u * e], [a - v * e, b - u * e]]) {
-                    if (cutOff(p, q)) won.add(at(p, q, deck))
+                const newX = x + stepX * index
+                const newZ = z + stepZ * index
+                if (!open(newX, newZ) || way(newX + stepZ, newZ + stepX) || way(newX - stepZ, newZ - stepX)) break
+                for (let away = 1; away <= REACH; away++) {
+                  for (const [cellX, cellZ] of [[newX + stepZ * away, newZ + stepX * away], [newX - stepZ * away,
+                    newZ - stepX * away]])
+                  {
+                    if (cutOff(cellX, cellZ)) won.add(cellAt(cellX, cellZ, deck))
                   }
                 }
-                won.delete(at(a, b, deck))
-                const score = won.size * GAIN - PRICE * k - (u ? .6 : 0) + (won.size && way(a + u, b + v) ? LOOP : 0) +
+                won.delete(cellAt(newX, newZ, deck))
+                const score = won.size * GAIN - PRICE * index - (stepX ? .6 : 0) +
+                  (won.size && way(newX + stepX, newZ + stepZ) ? LOOP : 0) +
                   dice() * .1
-                if (score > WORTH && (!best || score > best.score)) best = { score, x, z, u, v, k }
-                if (way(a + u, b + v)) break
+                if (score > WORTH && (!best || score > best.score)) best = { score, x, z, stepX, stepZ, long: index }
+                if (way(newX + stepX, newZ + stepZ)) break
               }
             }
           }
         }
       }
       if (!best) break
-      for (let k = 1; k <= best.k; k++) {
-        const x = best.x + best.u * k
-        const z = best.z + best.v * k
+      for (let index = 1; index <= best.long; index++) {
+        const x = best.x + best.stepX * index
+        const z = best.z + best.stepZ * index
         add('corridor', deck, x, z, 1, 1, { lane: true })
-        what[x + L * z] = 2
+        what[x + cellsLong * z] = 2
       }
     }
   }
@@ -615,40 +646,42 @@ function layOut(options, turn, anyway) {
   // all have a seat
   let seats = Math.ceil(people * 1.5 / 30)
   for (const how of [{ must: true, hull: true, apart: 4 }, { must: true, hull: true }, { must: true }]) {
-    for (let on = districts; seats > 0 && on.length;) {
-      on = on.filter(q => seats > 0 && place(ROOMS.pods, q, how) && seats--)
+    for (let open = districts; seats > 0 && open.length;) {
+      open = open.filter(district => seats > 0 && place(ROOMS.pods, district, how) && seats--)
     }
   }
-  for (const q of districts) {
-    for (const t of TYPES) {
-      if (t.every && t.but !== q.zone) {
-        for (let n = Math.max(1, Math.round(q.cells / t.every)); n > 0; n--) {
-          place(t, q, { must: true, apart: 4 }) || n === 1 && place(t, q, { must: true })
+  for (const district of districts) {
+    for (const type of TYPES) {
+      if (type.every && type.but !== district.zone) {
+        for (let index = Math.max(1, Math.round(district.cells / type.every)); index > 0; index--) {
+          place(type, district, { must: true, apart: 4 }) || index === 1 && place(type, district, { must: true })
         }
       }
     }
-    const fill = TYPES.filter(t => t.fill && t.zone === q.zone)
-    const more = t => !t.most || alike(t).length < Math.max(1, people / t.most)
-    const bag = () => fill.filter(more).flatMap(t => Array(t.fill).fill(t))
-    const touches = (x, z, w, h) => {
+    const fill = TYPES.filter(type => type.fill && type.zone === district.zone)
+    const more = type => !type.most || alike(type).length < Math.max(1, people / type.most)
+    const bag = () => fill.filter(more).flatMap(type => Array(type.fill).fill(type))
+    const touches = (x, z, width, height) => {
       let yes = false
-      around(x, z, w, h, (a, b) => {
-        if (isWay(get(a, b, q.deck))) yes = true
+      around(x, z, width, height, (nextX, nextZ) => {
+        if (isWay(get(nextX, nextZ, district.deck))) yes = true
       })
       return yes
     }
     // What no corridor touches is first covered by rooms that reach from there to one, so that few have to lie behind
     // another
-    for (let x = q.x0; x <= q.x1; x++) {
-      for (let z = 0; z < W; z++) {
-        if (get(x, z, q.deck) !== FREE || touches(x, z, 1, 1)) continue
+    for (let x = district.x0; x <= district.x1; x++) {
+      for (let z = 0; z < cellsWide; z++) {
+        if (get(x, z, district.deck) !== FREE || touches(x, z, 1, 1)) continue
         const can = []
-        for (const t of fill.filter(more)) {
-          for (const [w, h] of [t.size, [t.size[1], t.size[0]]]) {
-            for (let a = x - w + 1; a <= x; a++) {
-              for (let b = z - h + 1; b <= z; b++) {
-                if (empty(a, b, w, h, q.deck, q.x0, q.x1) && touches(a, b, w, h)) {
-                  can.push([t.id, q.deck, a, b, w, h])
+        for (const type of fill.filter(more)) {
+          for (const [width, height] of [type.size, [type.size[1], type.size[0]]]) {
+            for (let left = x - width + 1; left <= x; left++) {
+              for (let index = z - height + 1; index <= z; index++) {
+                if (empty(left, index, width, height, district.deck, district.x0, district.x1) &&
+                  touches(left, index, width, height))
+                {
+                  can.push([type.id, district.deck, left, index, width, height])
                 }
               }
             }
@@ -658,11 +691,11 @@ function layOut(options, turn, anyway) {
       }
     }
     for (let miss = 0, was = null; miss < 14;) {
-      let t = pick(bag())
-      if (t === was && !t.beds) t = pick(bag())
-      if (place(t, q, { must: true })) {
+      let type = pick(bag())
+      if (type === was && !type.beds) type = pick(bag())
+      if (place(type, district, { must: true })) {
         miss = 0
-        was = t
+        was = type
       } else {
         miss++
       }
@@ -671,27 +704,29 @@ function layOut(options, turn, anyway) {
     const grow = () => {
       for (let on = true; on;) {
         on = false
-        for (const r of rooms) {
-          if (r.deck === q.deck && r.x >= q.x0 && r.x <= q.x1 && r.tall === 1 && r.shaft === undefined &&
-            r.type !== 'corridor' && !PRIVATE.includes(r.type))
+        for (const room of rooms) {
+          if (room.deck === district.deck && room.x >= district.x0 && room.x <= district.x1 && room.tall === 1 &&
+            room.shaft === undefined &&
+            room.type !== 'corridor' && !PRIVATE.includes(room.type))
           {
             for (const [u, v] of SIDES) {
-              const x = u < 0 ? r.x - 1 : u > 0 ? r.x + r.w : r.x
-              const z = v < 0 ? r.z - 1 : v > 0 ? r.z + r.h : r.z
-              const w = u ? 1 : r.w
-              const h = v ? 1 : r.h
-              if ((r.w + (u ? 1 : 0)) * (r.h + (v ? 1 : 0)) > 12 ||
-                Math.max(r.w + Math.abs(u), r.h + Math.abs(v)) > 5 || !empty(x, z, w, h, q.deck, q.x0, q.x1))
+              const x = u < 0 ? room.x - 1 : u > 0 ? room.x + room.width : room.x
+              const z = v < 0 ? room.z - 1 : v > 0 ? room.z + room.height : room.z
+              const width = u ? 1 : room.width
+              const height = v ? 1 : room.height
+              if ((room.width + (u ? 1 : 0)) * (room.height + (v ? 1 : 0)) > 12 ||
+                Math.max(room.width + Math.abs(u), room.height + Math.abs(v)) > 5 ||
+                !empty(x, z, width, height, district.deck, district.x0, district.x1))
               {
                 continue
               }
-              for (let a = x; a < x + w; a++) {
-                for (let b = z; b < z + h; b++) cell[at(a, b, q.deck)] = r.id
+              for (let cellX = x; cellX < x + width; cellX++) {
+                for (let atZ = z; atZ < z + height; atZ++) cell[cellAt(cellX, atZ, district.deck)] = room.id
               }
-              r.x = Math.min(r.x, x)
-              r.z = Math.min(r.z, z)
-              r.w += Math.abs(u)
-              r.h += Math.abs(v)
+              room.x = Math.min(room.x, x)
+              room.z = Math.min(room.z, z)
+              room.width += Math.abs(u)
+              room.height += Math.abs(v)
               on = true
             }
           }
@@ -699,44 +734,47 @@ function layOut(options, turn, anyway) {
       }
     }
     const bySize = [...fill].sort((a, b) => area(b) - area(a))
-    const small = t => area(t) < 3 && q.zone !== 'living'
-    for (const t of bySize) {
-      if (!small(t)) {
-        while (more(t) && place(t, q));
+    const small = type => area(type) < 3 && district.zone !== 'living'
+    for (const type of bySize) {
+      if (!small(type)) {
+        while (more(type) && place(type, district));
       }
     }
     grow()
-    for (const t of bySize) {
-      if (small(t)) {
-        while (more(t) && place(t, q));
+    for (const type of bySize) {
+      if (small(type)) {
+        while (more(type) && place(type, district));
       }
     }
     grow()
-    for (let x = q.x0; x <= q.x1; x++) {
-      for (let z = 0; z < W; z++) {
-        if (get(x, z, q.deck) === FREE) {
-          let w = 1
-          let h = 1
-          while (w < 3 && empty(x, z, w + 1, 1, q.deck, q.x0, q.x1)) w++
-          if (w === 1) {
-            while (h < 3 && empty(x, z, 1, h + 1, q.deck, q.x0, q.x1)) h++
+    for (let x = district.x0; x <= district.x1; x++) {
+      for (let z = 0; z < cellsWide; z++) {
+        if (get(x, z, district.deck) === FREE) {
+          let width = 1
+          let height = 1
+          while (width < 3 && empty(x, z, width + 1, 1, district.deck, district.x0, district.x1)) width++
+          if (width === 1) {
+            while (height < 3 && empty(x, z, 1, height + 1, district.deck, district.x0, district.x1)) height++
           }
-          add('closet', q.deck, x, z, w, h, { zone: q.zone })
+          add('closet', district.deck, x, z, width, height, { zone: district.zone })
         }
       }
     }
   }
   // A small ship may have had no space left for something vital: then an ordinary room gives way
-  for (const t of TYPES) {
-    if (t.vital && !rooms.some(r => r.type === t.id)) {
-      const could = rooms.filter(r =>
-        ROOMS[r.type].fill && r.w * r.h > 1 && r.parent === undefined && !rooms.some(q => q.parent === r.id)
+  for (const type of TYPES) {
+    if (type.vital && !rooms.some(room => room.type === type.id)) {
+      const could = rooms.filter(room =>
+        ROOMS[room.type].fill && room.width * room.height > 1 && room.parent === undefined &&
+        !rooms.some(child => child.parent === room.id)
       )
-      const worth = r => (r.zone === t.zone ? 3 : 0) + Math.min(area(t), r.w * r.h) - Math.max(0, r.w * r.h - area(t))
+      const worth = room =>
+        (room.zone === type.zone ? 3 : 0) + Math.min(area(type), room.width * room.height) -
+        Math.max(0, room.width * room.height - area(type))
       could.sort((a, b) => worth(b) - worth(a))
       if (could.length) {
-        could[0].type = t.id
-        could[0].zone = t.zone
+        could[0].type = type.id
+        could[0].zone = type.zone
       }
     }
   }
@@ -744,197 +782,213 @@ function layOut(options, turn, anyway) {
   // stay dry. Two rooms of a zone and of about the same size trade places
   // where that helps. (Weighing it while they are placed was tried: the space is nearly full by then, and it gained
   // nothing)
-  const cellsAround = (r, f) => {
-    around(r.x, r.z, r.w, r.h, (a, b) => f(get(a, b, r.deck) === VOID ? -1 : get(a, b, r.deck), 0))
-    for (let a = r.x; a < r.x + r.w; a++) {
-      for (let b = r.z; b < r.z + r.h; b++) {
-        if (r.deck) f(own(at(a, b, r.deck - 1)), 1)
-        if (r.deck + r.tall < D) f(own(at(a, b, r.deck + r.tall)), 2)
+  const cellsAround = (room, visit) => {
+    around(room.x, room.z, room.width, room.height,
+      (a, b) => visit(get(a, b, room.deck) === VOID ? -1 : get(a, b, room.deck), 0))
+    for (let cellX = room.x; cellX < room.x + room.width; cellX++) {
+      for (let atZ = room.z; atZ < room.z + room.height; atZ++) {
+        if (room.deck) visit(own(cellAt(cellX, atZ, room.deck - 1)), 1)
+        if (room.deck + room.tall < deckCount) visit(own(cellAt(cellX, atZ, room.deck + room.tall)), 2)
       }
     }
   }
   const touching = new Map()
-  const touch = r => {
-    let L = touching.get(r.id)
-    if (!L) {
-      const S = new Map()
-      cellsAround(r, (c, how) => {
-        if (c >= 0 && c !== r.id && rooms[c].type !== 'corridor') S.set(c * 3 + how, 1)
+  const touch = room => {
+    let neighbours = touching.get(room.id)
+    if (!neighbours) {
+      const touched = new Map()
+      cellsAround(room, (other, how) => {
+        if (other >= 0 && other !== room.id && rooms[other].type !== 'corridor') touched.set(other * 3 + how, 1)
       })
-      touching.set(r.id, L = [...S.keys()].map(k => [rooms[Math.floor(k / 3)], k % 3]))
+      touching.set(room.id, neighbours = [...touched.keys()].map(side => [rooms[Math.floor(side / 3)], side % 3]))
     }
-    return L
+    return neighbours
   }
-  const hush = t => t.quiet || t.beds
-  const harm = (t, o, how) =>
-    (t.loud && hush(o) || o.loud && hush(t) ? how ? .7 : 1 : 0) +
-    (how === 1 && t.uses?.includes('water') && o.dry || how === 2 && o.uses?.includes('water') && t.dry ? 1.5 : 0)
+  const hush = type => type.quiet || type.beds
+  const harm = (one, other, how) =>
+    (one.loud && hush(other) || other.loud && hush(one) ? how ? .7 : 1 : 0) +
+    (how === 1 && one.uses?.includes('water') && other.dry || how === 2 && other.uses?.includes('water') && one.dry
+      ? 1.5
+      : 0)
   // which stretch of its deck: what every stretch must have stays in it
-  const stretch = r => cross.findIndex(x => x > r.x)
-  const bother = (r, type, skip) => {
-    const t = ROOMS[type]
+  const stretch = room => cross.findIndex(x => x > room.x)
+  const bother = (room, type, skip) => {
+    const kind = ROOMS[type]
     let sum = 0
-    for (const [o, how] of touch(r)) {
-      if (o !== skip) sum += harm(t, ROOMS[o.type], how)
+    for (const [other, how] of touch(room)) {
+      if (other !== skip) sum += harm(kind, ROOMS[other.type], how)
     }
     return sum
   }
-  const free = rooms.filter(r => {
-    const t = ROOMS[r.type]
-    return (t.fill || t.per || t.every) && !t.with && !t.hull && !t.front && !t.level && !t.vital && !t.likes &&
-      !t.tall && r.shaft === undefined && r.tall === 1 && r.parent === undefined && r.w * r.h > 1
+  const free = rooms.filter(room => {
+    const kind = ROOMS[room.type]
+    return (kind.fill || kind.per || kind.every) && !kind.with && !kind.hull && !kind.front && !kind.level &&
+      !kind.vital && !kind.likes &&
+      !kind.tall && room.shaft === undefined && room.tall === 1 && room.parent === undefined &&
+      room.width * room.height > 1
   })
   {
-    const kids = new Set(rooms.map(r => r.parent))
-    for (let i = free.length; i--;) {
-      if (kids.has(free[i].id)) free.splice(i, 1)
+    const kids = new Set(rooms.map(room => room.parent))
+    for (let count = free.length; count--;) {
+      if (kids.has(free[count].id)) free.splice(count, 1)
     }
   }
   for (let round = 0; round < 3; round++) {
-    for (const r of free) {
-      const now = bother(r, r.type)
+    for (const room of free) {
+      const now = bother(room, room.type)
       if (!now) continue
       let best = null
       let won = .5
-      for (const o of free) {
-        if (o.type !== r.type && (o.zone === r.zone || o.deck === r.deck && stretch(o) === stretch(r)) &&
-          Math.abs(o.w * o.h - r.w * r.h) < 2 && Math.min(o.w, o.h) === Math.min(r.w, r.h))
+      for (const skip of free) {
+        if (skip.type !== room.type &&
+          (skip.zone === room.zone || skip.deck === room.deck && stretch(skip) === stretch(room)) &&
+          Math.abs(skip.width * skip.height - room.width * room.height) < 2 &&
+          Math.min(skip.width, skip.height) === Math.min(room.width, room.height))
         {
-          const gain = now + bother(o, o.type, r) - bother(r, o.type, o) - bother(o, r.type, r)
+          const gain = now + bother(skip, skip.type, room) - bother(room, skip.type, skip) -
+            bother(skip, room.type, room)
           if (gain > won) {
             won = gain
-            best = o
+            best = skip
           }
         }
       }
-      if (best) [r.type, r.zone, best.type, best.zone] = [best.type, best.zone, r.type, r.zone]
+      if (best) [room.type, room.zone, best.type, best.zone] = [best.type, best.zone, room.type, room.zone]
     }
   }
   // On every deck a room or two at the hull becomes an airlock, with the suits in it
-  const neighbours = r => {
+  const neighbours = room => {
     const out = new Map()
-    around(r.x, r.z, r.w, r.h, (a, b, u, v) => {
-      const c = get(a, b, r.deck)
-      if (c >= 0) (out.get(c) || out.set(c, []).get(c)).push([a, b, u, v])
+    around(room.x, room.z, room.width, room.height, (nextX, nextZ, u, v) => {
+      const neighbour = get(nextX, nextZ, room.deck)
+      if (neighbour >= 0) (out.get(neighbour) || out.set(neighbour, []).get(neighbour)).push([nextX, nextZ, u, v])
     })
     return out
   }
-  for (let deck = 0; deck < D; deck++) {
-    const could = rooms.filter(r =>
-      r.deck === deck && r.w * r.h >= 4 && r.w * r.h <= 9 && Math.min(r.w, r.h) > 1 && r.parent === undefined &&
-      ROOMS[r.type].fill && !ROOMS[r.type].beds &&
-      (get(r.x, r.z - 1, deck) === OUT || get(r.x, r.z + r.h, deck) === OUT) && [...neighbours(r).keys()].some(isWay)
+  for (let deck = 0; deck < deckCount; deck++) {
+    const could = rooms.filter(room =>
+      room.deck === deck && room.width * room.height >= 4 && room.width * room.height <= 9 &&
+      Math.min(room.width, room.height) > 1 && room.parent === undefined &&
+      ROOMS[room.type].fill && !ROOMS[room.type].beds &&
+      (get(room.x, room.z - 1, deck) === OUT || get(room.x, room.z + room.height, deck) === OUT) &&
+      [...neighbours(room).keys()].some(isWay)
     )
-    for (let k = 0; k < 2 && could.length; k++) {
-      const r = could.splice(Math.floor(dice() * could.length), 1)[0]
-      r.type = 'airlock'
-      r.zone = 'transit'
+    for (let index = 0; index < 2 && could.length; index++) {
+      const room = could.splice(Math.floor(dice() * could.length), 1)[0]
+      room.type = 'airlock'
+      room.zone = 'transit'
     }
   }
 
   // which wall of a corridor has the crawlway behind it
-  const service = serviceWalls({ rooms, get, at, N })
+  const service = serviceWalls({ rooms, get, at: cellAt, cellCount })
 
   // ---- doors: corridors run on, every room gets a way out, and some neighbours are joined, so that there are loops
   const linked = new Map()
   const key = (a, b) => Math.min(a, b) * 65536 + Math.max(a, b)
   const has = (a, b) => linked.has(key(a, b))
-  const shut = r => ROOMS[r.type].inside && r.parent !== undefined
-  const join = (a, b, deck, [x, z, u, v], kind) => {
+  const shut = room => ROOMS[room.type].inside && room.parent !== undefined
+  const join = (from, to, deck, [x, z, u, v], kind) => {
     doors.push({ deck, x: Math.min(x, u), z: Math.min(z, v), axis: x === u ? 1 : 0, kind })
-    linked.set(key(a, b), kind)
+    linked.set(key(from, to), kind)
   }
   const near = rooms.map(neighbours)
-  for (const r of rooms) {
+  for (const nearRoom of rooms) {
     // not through the crawlway, if there is another way
-    const S = near[r.id]
-    const ways = [...S].filter(([c]) => isWay(c))
-    const plain = ways.filter(([, [[a, b, u, v]]]) => service[at(a, b, r.deck)] !== sideOf(u - a, v - b))
-    if (r.type === 'corridor') {
-      for (const [c, w] of ways) {
-        if (c > r.id) {
-          const q = rooms[c]
-          const x = Math.max(r.x, q.x)
-          join(r.id, c, r.deck, w[0],
-            r.x !== q.x && r.z === q.z && !r.lane && !q.lane && cross.includes(x - 1) ? 'bulkhead' : 'arch')
+    const neighbours = near[nearRoom.id]
+    const ways = [...neighbours].filter(([cell]) => isWay(cell))
+    const plain = ways.filter(([, [[a, b, u, v]]]) => service[cellAt(a, b, nearRoom.deck)] !== sideOf(u - a, v - b))
+    if (nearRoom.type === 'corridor') {
+      for (const [neighbour, thisWays] of ways) {
+        if (neighbour > nearRoom.id) {
+          const other = rooms[neighbour]
+          const x = Math.max(nearRoom.x, other.x)
+          join(nearRoom.id, neighbour, nearRoom.deck, thisWays[0],
+            nearRoom.x !== other.x && nearRoom.z === other.z && !nearRoom.lane && !other.lane && cross.includes(x - 1)
+              ? 'bulkhead'
+              : 'arch')
         }
       }
       continue
     }
     // where the car stands
-    if (r.type === 'tram') {
-      for (const [c, w] of S) {
-        if (rooms[c].type === 'station') join(r.id, c, r.deck, w[2], 'door')
+    if (nearRoom.type === 'tram') {
+      for (const [neighbour, ways] of neighbours) {
+        if (rooms[neighbour].type === 'station') join(nearRoom.id, neighbour, nearRoom.deck, ways[2], 'door')
       }
       continue
     }
-    if (r.type === 'duct' || r.type === 'airwell') continue
-    if (r.type === 'atrium' || r.type === 'station') {
-      for (const [c, w] of ways) join(r.id, c, r.deck, w[0], 'arch')
+    if (nearRoom.type === 'duct' || nearRoom.type === 'airwell') continue
+    if (nearRoom.type === 'atrium' || nearRoom.type === 'station') {
+      for (const [neighbour, thisWays] of ways) join(nearRoom.id, neighbour, nearRoom.deck, thisWays[0], 'arch')
       continue
     }
-    if (r.parent !== undefined) {
-      join(r.id, r.parent, r.deck, pick(S.get(r.parent)), ROOMS[r.type].open ? 'arch' : 'door')
+    if (nearRoom.parent !== undefined) {
+      join(nearRoom.id, nearRoom.parent, nearRoom.deck, pick(neighbours.get(nearRoom.parent)),
+        ROOMS[nearRoom.type].open ? 'arch' : 'door')
     }
-    if (shut(r)) continue
-    if (r.shaft !== undefined) {
-      const s = shafts[r.shaft]
-      const [c, w] = ways.find(([c]) => rooms[c].x === s.x && Math.abs(rooms[c].z - s.z) === 1)
-      join(r.id, c, r.deck, w[0], r.type === 'ladder' ? 'arch' : 'door')
+    if (shut(nearRoom)) continue
+    if (nearRoom.shaft !== undefined) {
+      const shaft = shafts[nearRoom.shaft]
+      const [neighbour, thisWays] = ways.find(([neighbour]) =>
+        rooms[neighbour].x === shaft.x && Math.abs(rooms[neighbour].z - shaft.z) === 1
+      )
+      join(nearRoom.id, neighbour, nearRoom.deck, thisWays[0], nearRoom.type === 'ladder' ? 'arch' : 'door')
       continue
     }
     if (plain.length) {
       ways.length = 0
       ways.push(...plain)
     }
-    const big = r.w * r.h >= 12
+    const big = nearRoom.width * nearRoom.height >= 12
     let last = null
     // a second door as far from the first as possible
-    for (let k = big ? 2 : 1; k > 0 && ways.length; k--) {
+    for (let index = big ? 2 : 1; index > 0 && ways.length; index--) {
       const far = last
-        ? ways.map(([c], i) => [Math.hypot(rooms[c].x - last.x, rooms[c].z - last.z), i]).sort((a, b) =>
+        ? ways.map(([cell], i) => [Math.hypot(rooms[cell].x - last.x, rooms[cell].z - last.z), i]).sort((a, b) =>
           b[0] - a[0]
         )[0][1]
         : Math.floor(dice() * ways.length)
-      const [c, w] = ways.splice(far, 1)[0]
-      last = rooms[c]
-      join(r.id, c, r.deck, w[0], big ? 'arch' : 'door')
+      const [neighbour, thisWays] = ways.splice(far, 1)[0]
+      last = rooms[neighbour]
+      join(nearRoom.id, neighbour, nearRoom.deck, thisWays[0], big ? 'arch' : 'door')
     }
-    for (const [c, w] of S) {
-      const q = rooms[c]
-      if (isWay(c) || PRIVATE.includes(q.type) || shut(q) || has(r.id, c)) continue
+    for (const [neighbour, way] of neighbours) {
+      const room = rooms[neighbour]
+      if (isWay(neighbour) || PRIVATE.includes(room.type) || shut(room) || has(nearRoom.id, neighbour)) continue
       // nobody walks to work through a bedroom
-      if (q.type === 'atrium'
-        ? r.type === 'shop' || dice() < .3
-        : c > r.id && !ROOMS[r.type].beds && !ROOMS[q.type].beds && r.zone === q.zone && r.w * r.h + q.w * q.h > 7 &&
+      if (room.type === 'atrium'
+        ? nearRoom.type === 'shop' || dice() < .3
+        : neighbour > nearRoom.id && !ROOMS[nearRoom.type].beds && !ROOMS[room.type].beds &&
+          nearRoom.zone === room.zone && nearRoom.width * nearRoom.height + room.width * room.height > 7 &&
           dice() < .16)
       {
-        join(r.id, c, r.deck, pick(w), 'door')
+        join(nearRoom.id, neighbour, nearRoom.deck, pick(way), 'door')
       }
     }
   }
   // A tall room has a walkway round it on every deck above its floor, which opens to a corridor that passes there
-  for (const r of rooms) {
-    if (!ROOMS[r.type].bare) {
-      for (let e = 1; e < r.tall; e++) {
-        const deck = r.deck + e
+  for (const room of rooms) {
+    if (!ROOMS[room.type].bare) {
+      for (let index = 1; index < room.tall; index++) {
+        const deck = room.deck + index
         const found = []
-        around(r.x, r.z, r.w, r.h, (a, b, u, v) => {
-          const c = get(a, b, deck)
-          if (isWay(c)) found.push([c, [a, b, u, v]])
+        around(room.x, room.z, room.width, room.height, (nextX, nextZ, u, v) => {
+          const neighbour = get(nextX, nextZ, deck)
+          if (isWay(neighbour)) found.push([neighbour, [nextX, nextZ, u, v]])
         })
         if (!found.length) continue
-        if (r.type === 'atrium') {
-          for (const end of [r.x - 1, r.x + r.w]) {
-            const list = found.filter(([, w]) => w[0] === end)
+        if (room.type === 'atrium') {
+          for (const end of [room.x - 1, room.x + room.width]) {
+            const list = found.filter(([, way]) => way[0] === end)
             if (list.length) {
-              const [c, w] = pick(list)
-              join(r.id, c, deck, w, 'gallery')
+              const [neighbour, way] = pick(list)
+              join(room.id, neighbour, deck, way, 'gallery')
             }
           }
         } else {
-          const [c, w] = pick(found)
-          join(r.id, c, deck, w, 'gallery')
+          const [neighbour, way] = pick(found)
+          join(room.id, neighbour, deck, way, 'gallery')
         }
       }
     }
@@ -942,28 +996,28 @@ function layOut(options, turn, anyway) {
   tunnelDoors({ trunks, rooms, near, join, has, get, dice, PRIVATE })
   const next = rooms.map(() => [])
   const relink = () => {
-    for (const a of next) a.length = 0
-    const both = (a, b) => {
-      next[a].push(b)
-      next[b].push(a)
+    for (const links of next) links.length = 0
+    const both = (from, to) => {
+      next[from].push(to)
+      next[to].push(from)
     }
-    for (const k of linked.keys()) both(Math.floor(k / 65536), k % 65536)
-    for (const t of trunks) {
-      for (const w of t.wells) both(get(w.x, w.z, w.deck), get(w.x, w.z, w.deck + 1))
+    for (const index of linked.keys()) both(Math.floor(index / 65536), index % 65536)
+    for (const trunk of trunks) {
+      for (const well of trunk.wells) both(get(well.x, well.z, well.deck), get(well.x, well.z, well.deck + 1))
     }
-    for (const s of shafts) {
-      for (let deck = s.from; deck < s.to; deck++) {
-        if (!s.blocked.includes(deck)) both(get(s.x, s.z, deck), get(s.x, s.z, deck + 1))
+    for (const shaft of shafts) {
+      for (let deck = shaft.from; deck < shaft.to; deck++) {
+        if (!shaft.blocked.includes(deck)) both(get(shaft.x, shaft.z, deck), get(shaft.x, shaft.z, deck + 1))
       }
     }
   }
   const walk = (closed = () => false) => {
     relink()
-    const first = rooms.find(r => r.type === 'corridor').id
+    const first = rooms.find(room => room.type === 'corridor').id
     const seen = new Set([first])
-    for (const a of seen) {
-      for (const b of next[a]) {
-        if (!closed(rooms[a], rooms[b])) seen.add(b)
+    for (const here of seen) {
+      for (const there of next[here]) {
+        if (!closed(rooms[here], rooms[there])) seen.add(there)
       }
     }
     return seen
@@ -971,47 +1025,47 @@ function layOut(options, turn, anyway) {
   // Whatever cannot be reached gets a door to a neighbour that can. A small room that lies trapped becomes a service
   // space behind a hatch
   let seen = walk()
-  for (let k = 0; k < 60 && seen.size < rooms.length; k++) {
+  for (let index = 0; index < 60 && seen.size < rooms.length; index++) {
     const now = new Set(seen)
     let done = false
-    for (const r of rooms) {
-      if (!now.has(r.id)) {
-        const can = [...near[r.id]].filter(([c]) =>
-          now.has(c) && (k > 20 || !(k > 9 ? SHAFTS : PRIVATE).includes(rooms[c].type))
+    for (const room of rooms) {
+      if (!now.has(room.id)) {
+        const can = [...near[room.id]].filter(([key]) =>
+          now.has(key) && (index > 20 || !(index > 9 ? SHAFTS : PRIVATE).includes(rooms[key].type))
         )
-        const good = can.filter(([c]) => !ROOMS[rooms[c].type].inside && !ROOMS[rooms[c].type].beds)
-        const fair = can.filter(([c]) => !ROOMS[rooms[c].type].inside)
-        const use = good.length ? good : fair.length ? fair : k > 9 ? can : []
+        const good = can.filter(([cell]) => !ROOMS[rooms[cell].type].inside && !ROOMS[rooms[cell].type].beds)
+        const fair = can.filter(([cell]) => !ROOMS[rooms[cell].type].inside)
+        const use = good.length ? good : fair.length ? fair : index > 9 ? can : []
         if (use.length) {
-          const [c, w] = pick(use)
-          const trapped = !good.length && ROOMS[r.type].fill && !ROOMS[r.type].beds
+          const [neighbour, way] = pick(use)
+          const trapped = !good.length && ROOMS[room.type].fill && !ROOMS[room.type].beds
           if (trapped) {
-            r.type = 'service'
-            r.zone = 'transit'
+            room.type = 'service'
+            room.zone = 'transit'
           }
-          join(r.id, c, r.deck, pick(w), trapped ? 'hatch' : 'door')
-          now.add(r.id)
+          join(room.id, neighbour, room.deck, pick(way), trapped ? 'hatch' : 'door')
+          now.add(room.id)
           done = true
           continue
         }
         const over = []
-        around(r.x, r.z, r.w, r.h, (a, b, u, v) => {
-          if (get(a, b, r.deck) === VOID && now.has(above[at(a, b, r.deck)]) &&
-            !ROOMS[rooms[above[at(a, b, r.deck)]].type].bare)
+        around(room.x, room.z, room.width, room.height, (nextX, nextZ, u, v) => {
+          if (get(nextX, nextZ, room.deck) === VOID && now.has(above[cellAt(nextX, nextZ, room.deck)]) &&
+            !ROOMS[rooms[above[cellAt(nextX, nextZ, room.deck)]].type].bare)
           {
-            over.push([a, b, u, v])
+            over.push([nextX, nextZ, u, v])
           }
         })
         if (over.length) {
-          const w = pick(over)
-          join(r.id, above[at(w[0], w[1], r.deck)], r.deck, w, 'gallery')
-          now.add(r.id)
+          const way = pick(over)
+          join(room.id, above[cellAt(way[0], way[1], room.deck)], room.deck, way, 'gallery')
+          now.add(room.id)
           done = true
         }
       }
     }
     seen = walk()
-    if (!done && k > 20) break
+    if (!done && index > 20) break
   }
   if (seen.size < rooms.length && !anyway) return null
   const basin = lacks.has('bilge')
@@ -1019,84 +1073,88 @@ function layOut(options, turn, anyway) {
     : basinOf({ rooms, doors, linked, key, near, join, get, walk, relinked: relink, dice: luck('basin') })
   relink()
   // A bedroom that still lies behind another one is part of the same home
-  for (const r of rooms) {
-    if ((r.type === 'cabin' || r.type === 'cabins') && next[r.id].length === 1) {
-      const p = rooms[next[r.id][0]]
-      if (['cabin', 'cabins'].includes(p.type) && !p.kind) {
-        r.kind = r.w * r.h > 2 ? 'second bedroom' : "children's room"
-        r.parent = p.id
+  for (const room of rooms) {
+    if ((room.type === 'cabin' || room.type === 'cabins') && next[room.id].length === 1) {
+      const beside = rooms[next[room.id][0]]
+      if (['cabin', 'cabins'].includes(beside.type) && !beside.kind) {
+        room.kind = room.width * room.height > 2 ? 'second bedroom' : "children's room"
+        room.parent = beside.id
       }
     }
   }
   // In a tall room ladders lead from walkway to walkway and down to its floor, on a wall that is blank on both decks
   const ladders = []
-  const doorKeys = new Set(doors.map(q => [q.deck, q.x, q.z, q.axis].join()))
-  for (const r of rooms) {
-    if (!ROOMS[r.type].bare) {
-      for (let e = 1; e < r.tall; e++) {
+  const doorKeys = new Set(doors.map(door => [door.deck, door.x, door.z, door.axis].join()))
+  for (const room of rooms) {
+    if (!ROOMS[room.type].bare) {
+      for (let index = 1; index < room.tall; index++) {
         const spots = []
-        const deck = r.deck + e
-        around(r.x, r.z, r.w, r.h, (a, b, x, z) => {
-          const axis = a === x ? 1 : 0
-          const free = d => get(a, b, d) !== OUT && !doorKeys.has([d, Math.min(a, x), Math.min(b, z), axis].join())
-          if (free(deck) && free(deck - 1) && !ladders.some(l => l.x === x && l.z === z && l.room === r.id)) {
-            spots.push({ x, z, deck: deck - 1, wall: axis ? b < z ? 2 : 3 : a < x ? 0 : 1, room: r.id })
+        const deck = room.deck + index
+        around(room.x, room.z, room.width, room.height, (nextX, nextZ, x, z) => {
+          const axis = nextX === x ? 1 : 0
+          const free = deck =>
+            get(nextX, nextZ, deck) !== OUT &&
+            !doorKeys.has([deck, Math.min(nextX, x), Math.min(nextZ, z), axis].join())
+          if (free(deck) && free(deck - 1) &&
+            !ladders.some(ladder => ladder.x === x && ladder.z === z && ladder.room === room.id))
+          {
+            spots.push({ x, z, deck: deck - 1, wall: axis ? nextZ < z ? 2 : 3 : nextX < x ? 0 : 1, room: room.id })
           }
         })
-        if (spots.length) ladders.push(spots[Math.floor(spots.length * (e & 1 ? .3 : .7))])
+        if (spots.length) ladders.push(spots[Math.floor(spots.length * (index & 1 ? .3 : .7))])
       }
     }
   }
 
   // ---- ranks: officers live near the bridge, with a view if there is one. Bunkrooms lie far from it, without a view
-  const outer = r => {
-    let n = 0
-    for (let e = 0; e < r.tall; e++) {
-      around(r.x, r.z, r.w, r.h, (a, b) => {
-        if (get(a, b, r.deck + e) === OUT) n++
+  const outer = room => {
+    let count = 0
+    for (let index = 0; index < room.tall; index++) {
+      around(room.x, room.z, room.width, room.height, (nextX, nextZ) => {
+        if (get(nextX, nextZ, room.deck + index) === OUT) count++
       })
     }
-    return n
+    return count
   }
-  const bridge = rooms.find(r => r.type === 'bridge') || rooms[0]
+  const bridge = rooms.find(room => room.type === 'bridge') || rooms[0]
   const byBridge = type => {
-    const far = r => Math.abs(bridge.x - r.x) + Math.abs(bridge.deck - r.deck) * 9
-    return rooms.filter(r => r.type === type && !r.kind).sort((a, b) => far(a) - far(b))
+    const far = room => Math.abs(bridge.x - room.x) + Math.abs(bridge.deck - room.deck) * 9
+    return rooms.filter(room => room.type === type && !room.kind).sort((a, b) => far(a) - far(b))
   }
-  const viewFirst = a => [...a.filter(outer), ...a.filter(r => !outer(r))]
+  const viewFirst = a => [...a.filter(outer), ...a.filter(room => !outer(room))]
   const single = byBridge('cabin')
   const family = byBridge('cabins')
-  const part = (a, k) => a.slice(0, Math.ceil(a.length * k))
-  for (const r of viewFirst(part(single, .3)).slice(0, Math.ceil(single.length * .15))) {
-    r.type = 'officer'
+  const part = (list, share) => list.slice(0, Math.ceil(list.length * share))
+  for (const room of viewFirst(part(single, .3)).slice(0, Math.ceil(single.length * .15))) {
+    room.type = 'officer'
   }
-  for (const r of viewFirst(part(family, .12)).slice(0, Math.ceil(family.length * .05))) {
-    r.type = 'senior'
+  for (const room of viewFirst(part(family, .12)).slice(0, Math.ceil(family.length * .05))) {
+    room.type = 'senior'
   }
-  for (const r of [...family].reverse().filter(r => r.type === 'cabins' && !outer(r)).slice(0,
+  for (const room of [...family].reverse().filter(room => room.type === 'cabins' && !outer(room)).slice(0,
     Math.floor(family.length * .15)))
   {
-    r.type = 'bunks'
+    room.type = 'bunks'
   }
   // What sort of store, laboratory or grow bay: the one whose like is farthest away, a deck counted as three cells, so
   // that no two neighbours are the same
   const sorts = new Map()
-  for (const r of rooms) {
-    const K = ROOMS[r.type].kinds
-    if (!K) continue
+  for (const room of rooms) {
+    const kinds = ROOMS[room.type].kinds
+    if (!kinds) continue
     let best = -1
-    for (const k of K) {
+    for (const kind of kinds) {
       let far = 60
-      for (const q of sorts.get(k) || []) {
-        far = Math.min(far, Math.abs(q.x - r.x) + Math.abs(q.z - r.z) + Math.abs(q.deck - r.deck) * 3)
+      for (const sort of sorts.get(kind) || []) {
+        far = Math.min(far, Math.abs(sort.x - room.x) + Math.abs(sort.z - room.z) + Math.abs(sort.deck - room.deck) * 3)
       }
       far += dice() * 6
       if (far > best) {
         best = far
-        r.kind = k
+        room.kind = kind
       }
     }
-    sorts.has(r.kind) ? sorts.get(r.kind).push(r) : sorts.set(r.kind, [r])
+    sorts.has(room.kind) ? sorts.get(room.kind).push(room) : sorts.set(room.kind, [room])
   }
   const kiosks = lacks.has('shops') ? [] : kiosksOf(rooms, people, CELL, luck('kiosks'))
 
@@ -1105,52 +1163,52 @@ function layOut(options, turn, anyway) {
   // (straight through the floor of a corridor only where a deck has no shaft).
   // So every pipe belongs to a way from a source to a user, and none stops in the middle of nowhere
   const spread = (from, air = false) => {
-    const dist = new Float64Array(N).fill(1e9)
-    const back = new Int32Array(N).fill(-1)
-    const Q = [[]]
-    for (const a of from) {
-      dist[a] = 0
-      Q[0].push(a)
+    const dist = new Float64Array(cellCount).fill(1e9)
+    const back = new Int32Array(cellCount).fill(-1)
+    const queue = [[]]
+    for (const cellId of from) {
+      dist[cellId] = 0
+      queue[0].push(cellId)
     }
-    const price = rooms.map(r =>
-      r.type === 'corridor' || r.type === 'station'
+    const price = rooms.map(room =>
+      room.type === 'corridor' || room.type === 'station'
         ? 2
-        : air && (r.type === 'duct' || r.type === 'airwell')
+        : air && (room.type === 'duct' || room.type === 'airwell')
         ? 1
-        : r.shaft !== undefined || r.type === 'tram'
+        : room.shaft !== undefined || room.type === 'tram'
         ? 3
-        : r.tall > 1
+        : room.tall > 1
         ? 30
         : 12
     )
-    for (let c = 0; c < Q.length; c++) {
-      for (const a of Q[c] || []) {
-        if (dist[a] !== c) continue
-        const x = a % L
-        const z = Math.floor(a / L) % W
-        const deck = Math.floor(a / L / W)
-        const here = cell[a]
-        const go = (b, w) => {
-          if (c + w < dist[b]) {
-            dist[b] = c + w
-            back[b] = a
-            ;(Q[c + w] ||= []).push(b)
+    for (let index = 0; index < queue.length; index++) {
+      for (const cur of queue[index] || []) {
+        if (dist[cur] !== index) continue
+        const x = cur % cellsLong
+        const z = Math.floor(cur / cellsLong) % cellsWide
+        const deck = Math.floor(cur / cellsLong / cellsWide)
+        const here = cell[cur]
+        const reach = (cellId, cost) => {
+          if (index + cost < dist[cellId]) {
+            dist[cellId] = index + cost
+            back[cellId] = cur
+            ;(queue[index + cost] ||= []).push(cellId)
           }
         }
         // 60: along the walkway of a tall room
         for (const [u, v] of SIDES) {
-          const t = get(x + u, z + v, deck)
-          if (t >= 0 || t === VOID) go(at(x + u, z + v, deck), t === here ? 4 : price[t] ?? 60)
+          const there = get(x + u, z + v, deck)
+          if (there >= 0 || there === VOID) reach(cellAt(x + u, z + v, deck), there === here ? 4 : price[there] ?? 60)
         }
         if (isWay(here)) {
-          for (const e of [-1, 1]) {
-            if (isWay(get(x, z, deck + e))) go(at(x, z, deck + e), 150)
+          for (const side of [-1, 1]) {
+            if (isWay(get(x, z, deck + side))) reach(cellAt(x, z, deck + side), 150)
           }
         }
         if (here >= 0 && rooms[here].shaft !== undefined) {
-          for (const e of [-1, 1]) {
-            const t = get(x, z, deck + e)
-            if (t >= 0 && rooms[t].shaft === rooms[here].shaft) go(at(x, z, deck + e), 3)
+          for (const side of [-1, 1]) {
+            const there = get(x, z, deck + side)
+            if (there >= 0 && rooms[there].shaft === rooms[here].shaft) reach(cellAt(x, z, deck + side), 3)
           }
         }
       }
@@ -1159,146 +1217,150 @@ function layOut(options, turn, anyway) {
   }
   // ---- the rooms are asked. First the planner hangs up what the regulations want in the corridors; then every room
   // sketches itself, knowing its walls, and says what it needs and where it wants windows
-  const safety = safetyOf({ rooms, doors, L, W, D, at, get, service, dice: luck('safety') })
-  const early = { basin, L, W, D, rooms, doors, safety, service, cross, at, get }
-  for (const r of rooms) {
-    if (r.type === 'corridor') {
-      r.asks = { lines: [], must: [], sprinkler: false }
+  const safety = safetyOf({ rooms, doors, cellsLong, cellsWide, deckCount, at: cellAt, get, service,
+    dice: luck('safety') })
+  const early = { basin, cellsLong, cellsWide, deckCount, rooms, doors, safety, service, cross, at: cellAt, get }
+  for (const room of rooms) {
+    if (room.type === 'corridor') {
+      room.asks = { lines: [], must: [], sprinkler: false }
     } else {
-      r.asks = sketch(r, wallsOf(early, r, OUT), luck('room', r.id), mustSprinkle(r))
-      r.asks.must = rulesFor(r)
+      room.asks = sketch(room, wallsOf(early, room, OUT), luck('room', room.id), mustSprinkle(room))
+      room.asks.must = rulesFor(room)
     }
   }
   const lines = {}
   const ends = []
-  const power = wire({ rooms, W, at, get, districts, spread })
+  const power = wire({ rooms, cellsWide, at: cellAt, get, districts, spread })
   lines.power = power.edges
   for (const line of Object.keys(SOURCES)) {
     if (line === 'power') continue
     const { dist, back } = spread(
-      rooms.filter(r => r.type === SOURCES[line]).map(r => at(r.x + (r.w >> 1), r.z + (r.h >> 1), r.deck)),
+      rooms.filter(room => room.type === SOURCES[line]).map(room =>
+        cellAt(room.x + (room.width >> 1), room.z + (room.height >> 1), room.deck)
+      ),
       line === 'air'
     )
     const load = new Map()
-    for (const r of rooms) {
-      if (r.shaft !== undefined || r.type === SOURCES[line] || !r.asks.lines.includes(line)) {
+    for (const room of rooms) {
+      if (room.shaft !== undefined || room.type === SOURCES[line] || !room.asks.lines.includes(line)) {
         continue
       }
-      let b = -1
-      for (let x = r.x; x < r.x + r.w; x++) {
-        for (let z = r.z; z < r.z + r.h; z++) {
-          const a = at(x, z, r.deck)
-          if (b < 0 || dist[a] < dist[b]) b = a
+      let cell = -1
+      for (let x = room.x; x < room.x + room.width; x++) {
+        for (let z = room.z; z < room.z + room.height; z++) {
+          const cellId = cellAt(x, z, room.deck)
+          if (cell < 0 || dist[cellId] < dist[cell]) cell = cellId
         }
       }
-      if (dist[b] > 1e8) continue
-      ends.push({ line, room: r.id, cell: b, from: back[b] })
-      while (back[b] >= 0) {
-        load.set(b, (load.get(b) || 0) + 1)
-        b = back[b]
+      if (dist[cell] > 1e8) continue
+      ends.push({ line, room: room.id, cell, from: back[cell] })
+      while (back[cell] >= 0) {
+        load.set(cell, (load.get(cell) || 0) + 1)
+        cell = back[cell]
       }
     }
     if (line === 'fire') {
-      for (const h of safety) {
-        let b = h.cell
-        if (h.kind !== 'hose' || dist[b] > 1e8) continue
-        ends.push({ line, room: cell[b], cell: b, hose: 1 })
-        while (back[b] >= 0) {
-          load.set(b, (load.get(b) || 0) + 1)
-          b = back[b]
+      for (const item of safety) {
+        let cellId = item.cell
+        if (item.kind !== 'hose' || dist[cellId] > 1e8) continue
+        ends.push({ line, room: cell[cellId], cell: cellId, hose: 1 })
+        while (back[cellId] >= 0) {
+          load.set(cellId, (load.get(cellId) || 0) + 1)
+          cellId = back[cellId]
         }
       }
     }
-    lines[line] = [...load].map(([a, n]) => ({ a, b: back[a], n })) // n: how many rooms it serves
+    lines[line] = [...load].map(([cell, count]) => ({ cell, parent: back[cell], count })) // count: how many rooms it serves
   }
 
   // ---- damp: from wet rooms and burst pipes. It passes doors easily, walls badly, and seeps down through the decks
-  const damp = new Float32Array(N)
+  const damp = new Float32Array(cellCount)
   const leaks = []
-  const level = lines.water.filter(e => Math.abs(e.a - e.b) < L * W)
-  for (let k = lacks.has('leaks') ? 0 : Math.round(N / 450); k > 0 && level.length; k--) {
-    const a = pick(level).a
+  const level = lines.water.filter(up => Math.abs(up.cell - up.parent) < cellsLong * cellsWide)
+  for (let index = lacks.has('leaks') ? 0 : Math.round(cellCount / 450); index > 0 && level.length; index--) {
+    const cell = pick(level).cell
     const wet = .8 + .25 * dice()
-    leaks.push(a)
-    damp[a] = Math.max(damp[a], wet)
+    leaks.push(cell)
+    damp[cell] = Math.max(damp[cell], wet)
   }
-  const cellsOf = (r, f) => {
-    for (let z = r.z; z < r.z + r.h; z++) {
-      for (let x = r.x; x < r.x + r.w; x++) f(at(x, z, r.deck))
+  const cellsOf = (room, visit) => {
+    for (let z = room.z; z < room.z + room.height; z++) {
+      for (let x = room.x; x < room.x + room.width; x++) visit(cellAt(x, z, room.deck))
     }
   }
-  for (const r of rooms) {
-    if (ROOMS[r.type].damp) {
-      const wet = ROOMS[r.type].damp * (.55 + .7 * dice())
-      cellsOf(r, a => {
-        damp[a] = Math.max(damp[a], wet)
+  for (const room of rooms) {
+    if (ROOMS[room.type].damp) {
+      const wet = ROOMS[room.type].damp * (.55 + .7 * dice())
+      cellsOf(room, cellId => {
+        damp[cellId] = Math.max(damp[cellId], wet)
       })
     }
   }
-  for (const r of rooms) {
-    if (drowned({ basin }, r))
-      cellsOf(r, a => {
-        damp[a] = 1
+  for (const room of rooms) {
+    if (drowned({ basin }, room))
+      cellsOf(room, cellId => {
+        damp[cellId] = 1
       })
   }
-  const between = new Map(doors.map(q => [at(q.x, q.z, q.deck) * 2 + q.axis, q.kind]))
-  const pass = (a, b, axis) =>
-    own(a) === own(b)
+  const between = new Map(doors.map(door => [cellAt(door.x, door.z, door.deck) * 2 + door.axis, door.kind]))
+  const pass = (from, to, axis) =>
+    own(from) === own(to)
       ? .965
-      : { arch: .86, door: .65, gallery: .8, bulkhead: .45, hatch: .4 }[between.get(Math.min(a, b) * 2 + axis)] || .28
+      : { arch: .86, door: .65, gallery: .8, bulkhead: .45, hatch: .4 }[between.get(Math.min(from, to) * 2 + axis)] ||
+        .28
   for (let turn = 0, moved = true; moved && turn < 80; turn++) {
     moved = false
-    for (let a = 0; a < N; a++) {
-      const v = damp[a]
-      if (v < .05 || cell[a] === OUT) continue
-      const x = a % L
-      const z = Math.floor(a / L) % W
-      const deck = Math.floor(a / L / W)
-      const give = (b, k) => {
-        if (cell[b] !== OUT && v * k > damp[b] + .002) {
-          damp[b] = v * k
+    for (let cur = 0; cur < cellCount; cur++) {
+      const v = damp[cur]
+      if (v < .05 || cell[cur] === OUT) continue
+      const x = cur % cellsLong
+      const z = Math.floor(cur / cellsLong) % cellsWide
+      const deck = Math.floor(cur / cellsLong / cellsWide)
+      const give = (cellId, share) => {
+        if (cell[cellId] !== OUT && v * share > damp[cellId] + .002) {
+          damp[cellId] = v * share
           moved = true
         }
       }
-      if (x + 1 < L) give(a + 1, pass(a, a + 1, 0))
-      if (x) give(a - 1, pass(a, a - 1, 0))
-      if (z + 1 < W) give(a + L, pass(a, a + L, 1))
-      if (z) give(a - L, pass(a, a - L, 1))
-      if (deck) give(a - L * W, cell[a] === VOID ? .9 : .6)
-      if (deck + 1 < D) give(a + L * W, .15)
+      if (x + 1 < cellsLong) give(cur + 1, pass(cur, cur + 1, 0))
+      if (x) give(cur - 1, pass(cur, cur - 1, 0))
+      if (z + 1 < cellsWide) give(cur + cellsLong, pass(cur, cur + cellsLong, 1))
+      if (z) give(cur - cellsLong, pass(cur, cur - cellsLong, 1))
+      if (deck) give(cur - cellsLong * cellsWide, cell[cur] === VOID ? .9 : .6)
+      if (deck + 1 < deckCount) give(cur + cellsLong * cellsWide, .15)
     }
   }
 
   // ---- condition: follows from damp, daylight and what the room is made of
   const burnt = new Set()
-  const hot = rooms.filter(r => ROOMS[r.type].fire)
-  if (o.extra.includes('fires')) {
-    for (let k = Math.max(1, Math.round(hot.length * .22)); k > 0; k--) {
+  const hot = rooms.filter(room => ROOMS[room.type].fire)
+  if (options.extra.includes('fires')) {
+    for (let index = Math.max(1, Math.round(hot.length * .22)); index > 0; index--) {
       burnt.add(pick(hot).id)
     }
   }
-  for (const r of rooms) {
-    const t = ROOMS[r.type]
-    let s = 0
-    cellsOf(r, a => {
-      s += damp[a]
+  for (const room of rooms) {
+    const kind = ROOMS[room.type]
+    let sum = 0
+    cellsOf(room, cellId => {
+      sum += damp[cellId]
     })
-    const wet = r.damp = s / (r.w * r.h)
-    r.windows = r.shaft === undefined ? outer(r) : 0
-    r.light = Math.max(t.light || 0, r.windows ? .75 : .12)
-    r.growth = ramp(.3, .75, wet) * r.light
-    r.mould = ramp(.35, .8, wet) * (1 - r.light)
-    r.rust = ramp(.15, .6, wet)
-    r.rot = t.wood ? ramp(.12, .55, wet) : 0
-    r.state = burnt.has(r.id) && wet < .75
+    const wet = room.damp = sum / (room.width * room.height)
+    room.windows = room.shaft === undefined ? outer(room) : 0
+    room.light = Math.max(kind.light || 0, room.windows ? .75 : .12)
+    room.growth = ramp(.3, .75, wet) * room.light
+    room.mould = ramp(.35, .8, wet) * (1 - room.light)
+    room.rust = ramp(.15, .6, wet)
+    room.rot = kind.wood ? ramp(.12, .55, wet) : 0
+    room.state = burnt.has(room.id) && wet < .75
       ? 'burnt'
       : wet > .78
       ? 'flooded'
-      : r.growth > .35
+      : room.growth > .35
       ? 'overgrown'
-      : r.rot > .4
+      : room.rot > .4
       ? 'rotten'
-      : r.mould > .4
+      : room.mould > .4
       ? 'mouldy'
       : wet > .3
       ? 'rusted'
@@ -1306,64 +1368,71 @@ function layOut(options, turn, anyway) {
       ? 'worn'
       : 'dusty'
     // whose colours it wears
-    r.section = r.zone !== 'transit'
-      ? r.zone
-      : districts.find(q => q.deck === r.deck && r.x >= q.x0 && r.x <= q.x1)?.zone || 'transit'
+    room.section = room.zone !== 'transit'
+      ? room.zone
+      : districts.find(district => district.deck === room.deck && room.x >= district.x0 && room.x <= district.x1)
+        ?.zone || 'transit'
   }
-  const P = { basin, options: o, L, W, D, seed: o.seed, cell, above, rooms, doors, shafts, ladders, districts, lines,
-    ends, safety, leaks, damp, power, tram, kiosks, service, trunks, floor, cross, at, get,
-    own: (x, z, deck) => inside(x, z, deck) ? own(at(x, z, deck)) : OUT }
-  P.people = rooms.reduce((n, r) => n + (ROOMS[r.type].beds || 0), 0)
-  P.sleepers = rooms.reduce((n, r) => n + Math.round((ROOMS[r.type].sleepers || 0) * r.w * r.h * r.tall / 2), 0)
-  for (const r of rooms) r.code = codeOf(P, r)
-  wearOut(P, dice, !lacks.has('faults'))
+  const plan = { basin, options, cellsLong, cellsWide, deckCount, seed: options.seed, cell, above, rooms, doors, shafts,
+    ladders, districts, lines, ends, safety, leaks, damp, power, tram, kiosks, service, trunks, floor, cross,
+    at: cellAt, get, own: (x, z, deck) => inside(x, z, deck) ? own(cellAt(x, z, deck)) : OUT }
+  plan.people = rooms.reduce((sum, room) => sum + (ROOMS[room.type].beds || 0), 0)
+  plan.sleepers = rooms.reduce(
+    (sum, room) => sum + Math.round((ROOMS[room.type].sleepers || 0) * room.width * room.height * room.tall / 2),
+    0
+  )
+  for (const room of rooms) room.code = codeOf(plan, room)
+  wearOut(plan, dice, !lacks.has('faults'))
   if (tram) {
-    tram.stops.forEach((s, k) => {
-      s.name = `T${k + 1} ${districts.find(q => q.deck === tram.deck + 1 && s.x >= q.x0 && s.x <= q.x1).zone}`
+    tram.stops.forEach((stop, index) => {
+      stop.name = `T${index + 1} ${
+        districts.find(district => district.deck === tram.deck + 1 && stop.x >= district.x0 && stop.x <= district.x1)
+          .zone
+      }`
     })
   }
   // Some lifts are stuck and some stairs buried. If a room could then not be reached without a lift, the rubble is
   // taken away again
   const lot = luck('lifts')
   const climb = () => walk((a, b) => a.type === 'lift' && b.type === 'lift').size
-  for (const s of shafts) {
-    if (s.type === 'stairs' && lacks.has('stairs')) {
-      for (let deck = s.from; deck <= s.to; deck++) {
-        rooms[get(s.x, s.z, deck)].kind = 'ladder well'
+  for (const shaft of shafts) {
+    if (shaft.type === 'stairs' && lacks.has('stairs')) {
+      for (let deck = shaft.from; deck <= shaft.to; deck++) {
+        rooms[get(shaft.x, shaft.z, deck)].kind = 'ladder well'
       }
-    } else if (s.type === 'stairs' && !lacks.has('broken')) {
-      for (let deck = s.from; deck < s.to; deck++) {
-        if (lot() < .3) s.blocked.push(deck)
+    } else if (shaft.type === 'stairs' && !lacks.has('broken')) {
+      for (let deck = shaft.from; deck < shaft.to; deck++) {
+        if (lot() < .3) shaft.blocked.push(deck)
       }
-    } else if (s.type === 'lift' && !lacks.has('broken')) s.stuck = lot() < .35
+    } else if (shaft.type === 'lift' && !lacks.has('broken')) shaft.stuck = lot() < .35
     // where it stands, in decks: a stuck one hangs in between
-    if (s.type === 'lift') {
-      s.car = s.stuck
-        ? s.from + Math.floor(lot() * (s.to - s.from)) + .35 + .3 * lot()
-        : s.from + Math.floor(lot() * (s.to - s.from + 1))
+    if (shaft.type === 'lift') {
+      shaft.car = shaft.stuck
+        ? shaft.from + Math.floor(lot() * (shaft.to - shaft.from)) + .35 + .3 * lot()
+        : shaft.from + Math.floor(lot() * (shaft.to - shaft.from + 1))
     }
   }
-  P.climbable = climb()
-  if (P.climbable < rooms.length) {
-    for (const s of shafts) s.blocked = []
-    P.climbable = climb()
+  plan.climbable = climb()
+  if (plan.climbable < rooms.length) {
+    for (const shaft of shafts) shaft.blocked = []
+    plan.climbable = climb()
   }
-  P.crawl = crawlways(P, luck('crawlways'))
-  P.air = lofts(P, luck('air'))
-  P.doorAt = early.doorAt
-  P.hungAt = early.hungAt
-  P.streets = streetsOf(P, luck('streets'))
-  P.windows = [...rooms.flatMap(r => r.asks.windows || []), ...wayWindows(P, OUT)]
-  P.panes = allow(P, rooms.flatMap(r => r.asks.panes || []))
-  besides(P)
-  P.nests = nestsOf(P)
-  P.trails = trailsOf(P)
-  delete P.doorAt
-  delete P.hungAt
-  for (const r of rooms) {
-    delete r.asks.windows
-    delete r.asks.panes
+  plan.crawl = crawlways(plan, luck('crawlways'))
+  plan.air = lofts(plan, luck('air'))
+  plan.doorAt = early.doorAt
+  plan.hungAt = early.hungAt
+  plan.streets = streetsOf(plan, luck('streets'))
+  plan.windows = [...rooms.flatMap(room => room.asks.windows || []), ...wayWindows(plan, OUT)]
+  plan.panes = allow(plan, rooms.flatMap(room => room.asks.panes || []))
+  besides(plan)
+  plan.nests = nestsOf(plan)
+  plan.trails = trailsOf(plan)
+  delete plan.doorAt
+  delete plan.hungAt
+  for (const room of rooms) {
+    delete room.asks.windows
+    delete room.asks.panes
   }
-  P.reached = walk().size
-  return P
+  plan.reached = walk().size
+  return plan
 }

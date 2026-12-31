@@ -3,8 +3,8 @@
 // puts a slip of paper in a capsule and lets it go. If he later stands at that very station himself, his own slip is
 // waiting. Otherwise: Hours later, while he stands near any station, something comes back: mostly his own words
 // returned, or a letter that lost its way
-// a long time ago, and sometimes neither. save.post = { out: [[what, hour, address]], n: come back, last: hour, dead:
-// letters read, sent: { what: times } }
+// a long time ago, and sometimes neither. save.post = { out: [[what, hour, address]], count: come back, last: hour,
+// dead: letters read, sent: { what: times } }
 import { Mesh } from '../lib/things.js'
 import { capsule } from '../ship/post.js'
 import { Geo } from '../ship/geo.js'
@@ -91,120 +91,123 @@ const LOST = [ // letters that went round and round
   ]
 ]
 
-const secOf = r => r.id.split(',').slice(0, 3).map(Number)
-const addrOf = u => address(...secOf(u.room.room))
+const secOf = room => room.id.split(',').slice(0, 3).map(Number)
+const addrOf = use => address(...secOf(use.room.room))
 const LETTERS = 'ABCDEVWXYZ'
 
 export class Post {
   constructor(game) {
-    this.g = game
-    game.save.post ||= { out: [], n: 0, last: game.save.hours, dead: 0, sent: {} }
-    const g = new Geo(new Dice(3))
-    g.solid = false
-    g.dirt = 0
-    capsule(g, 0, 0, 0)
-    this.m = new Mesh(toGeometry(g.finish()), game.R.mat)
-    this.m.visible = false
-    game.R.scene.add(this.m)
+    this.game = game
+    game.save.post ||= { out: [], count: 0, last: game.save.hours, dead: 0, sent: {} }
+    const geo = new Geo(new Dice(3))
+    geo.solid = false
+    geo.dirt = 0
+    capsule(geo, 0, 0, 0)
+    this.mesh = new Mesh(toGeometry(geo.finish()), game.renderer.surface)
+    this.mesh.visible = false
+    game.renderer.scene.add(this.mesh)
     this.near = 0
     this.in = null
     this.here = null
   }
 
   due(at) {
-    const p = this.g.save.post
-    const h = this.g.save.hours
-    const own = p.out.findIndex(o => o[2] && o[2] === at && h - o[1] > .02)
+    const post = this.game.save.post
+    const hours = this.game.save.hours
+    const own = post.out.findIndex(origin => origin[2] && origin[2] === at && hours - origin[1] > .02)
     if (own >= 0) return own
-    const i = p.out.findIndex(o => h - o[1] > WAIT)
-    return i >= 0 ? i : p.dead < LOST.length && h - p.last > DEAD ? -2 : -1
+    const i = post.out.findIndex(origin => hours - origin[1] > WAIT)
+    return i >= 0 ? i : post.dead < LOST.length && hours - post.last > DEAD ? -2 : -1
   }
 
   update(dt) { // something arrives only while he is close enough to hear it
-    const g = this.g
-    const P = g.pl.p
-    const A = g.audio
+    const game = this.game
+    const pos = game.player.pos
+    const audio = game.audio
     if (this.here) {
-      const w = this.here.w
-      const O = g.R.O
-      this.m.position.set(w[0] - O[0], w[1] - O[1], w[2] - O[2])
-      if (!g.w.rooms.has(this.here.id)) {
+      const worldPos = this.here.worldPos
+      const origin = game.renderer.origin
+      this.mesh.position.set(worldPos[0] - origin[0], worldPos[1] - origin[1], worldPos[2] - origin[2])
+      if (!game.world.rooms.has(this.here.id)) {
         this.here = null
-        this.m.visible = false
+        this.mesh.visible = false
       }
     }
     if (this.in) {
-      const q = this.in
-      q.t += dt
-      if (q.t > q.k * .22 && q.t < 2.5) {
-        q.k++
-        const a = 1 - q.t / 2.6
-        A.noise([q.w[0] + a * 7, q.w[1] + 1.6, q.w[2] + a * 5], .1 + .2 * (1 - a), .09, 1500 + luck.f() * 900, 2.2,
-          'bandpass', .6, .004)
-        A.tone([q.w[0] + a * 7, q.w[1] + 1.6, q.w[2]], .06, .2, 300 + 160 * (1 - a), 340 + 160 * (1 - a), 'triangle',
-          .6, .05)
+      const here = this.in
+      here.time += dt
+      if (here.time > here.knocks * .22 && here.time < 2.5) {
+        here.knocks++
+        const fade = 1 - here.time / 2.6
+        audio.noise([here.worldPos[0] + fade * 7, here.worldPos[1] + 1.6, here.worldPos[2] + fade * 5],
+          .1 + .2 * (1 - fade), .09, 1500 + luck.random() * 900, 2.2, 'bandpass', .6, .004)
+        audio.tone([here.worldPos[0] + fade * 7, here.worldPos[1] + 1.6, here.worldPos[2]], .06, .2,
+          300 + 160 * (1 - fade), 340 + 160 * (1 - fade), 'triangle', .6, .05)
       }
-      if (q.t > 2.7) {
+      if (here.time > 2.7) {
         this.in = null
-        this.here = q
-        this.m.rotation.set(0, q.f, 1.35)
-        this.m.visible = true
-        A.clunk(q.w)
-        A.noise(q.w, .3, .5, 3300, .8, 'bandpass', .5, .02, 900)
-        g.ui.say('Something drops into the tray.', 4)
+        this.here = here
+        this.mesh.rotation.set(0, here.facing, 1.35)
+        this.mesh.visible = true
+        audio.clunk(here.worldPos)
+        audio.noise(here.worldPos, .3, .5, 3300, .8, 'bandpass', .5, .02, 900)
+        game.ui.say('Something drops into the tray.', 4)
       }
       return
     }
     if (this.here || (this.near -= dt) > 0) return
     this.near = 1
-    let b = null
-    for (const r of g.w.collidersNear(P)) {
-      for (const u of r.uses) {
-        if (u.t === 'post' && Math.hypot(u.w[0] - P[0], u.w[1] - P[1] - 1, u.w[2] - P[2]) < 7) {
-          b = u
+    let station = null
+    for (const room of game.world.collidersNear(pos)) {
+      for (const use of room.uses) {
+        if (use.type === 'post' &&
+          Math.hypot(use.worldPos[0] - pos[0], use.worldPos[1] - pos[1] - 1, use.worldPos[2] - pos[2]) < 7)
+        {
+          station = use
         }
       }
     }
-    if (!b || this.due(addrOf(b)) === -1) {
+    if (!station || this.due(addrOf(station)) === -1) {
       this.stood = 0
       return
     }
     if ((this.stood = (this.stood || 0) + 1) < 4) return
     this.stood = 0
-    this.in = { id: b.room.id, w: [b.w[0], b.w[1] - .47, b.w[2]], f: b.face ?? 0, t: 0, k: 0, u: b }
+    this.in = { id: station.room.id, worldPos: [station.worldPos[0], station.worldPos[1] - .47, station.worldPos[2]],
+      facing: station.face ?? 0, time: 0, knocks: 0, use: station }
   }
 
   target(u) {
-    const g = this.g
-    if (this.in?.u === u) {
-      return { label: 'The pipe', sub: 'Something is coming', f: () => {} }
+    const game = this.game
+    if (this.in?.use === u) {
+      return { label: 'The pipe', sub: 'Something is coming', act: () => {} }
     }
-    if (this.here?.u === u) return { label: 'Open the capsule', f: () => this.open() }
-    return { label: 'Pneumatic post', sub: g.save.post.out.length ? 'Nothing in the tray' : 'Station ' + addrOf(u),
-      f: () => this.write(u) }
+    if (this.here?.use === u) return { label: 'Open the capsule', act: () => this.open() }
+    return { label: 'Pneumatic post', sub: game.save.post.out.length ? 'Nothing in the tray' : 'Station ' + addrOf(u),
+      act: () => this.write(u) }
   }
 
   open() {
-    const g = this.g
-    const s = g.save
-    const p = s.post
-    const at = addrOf(this.here.u)
-    const i = this.due(at)
+    const game = this.game
+    const save = game.save
+    const post = save.post
+    const addr = addrOf(this.here.use)
+    const i = this.due(addr)
     let mark = ''
-    const say = (t, q) => g.ui.say(mark + t, q)
+    const say = (text, seconds) => game.ui.say(mark + text, seconds)
     this.here = null
-    this.m.visible = false
-    g.audio.pick()
-    p.n++
+    this.mesh.visible = false
+    game.audio.pick()
+    post.count++
     if (i >= 0) {
-      const [k, , to] = p.out.splice(i, 1)[0]
+      const [key, , to] = post.out.splice(i, 1)[0]
       const sec = where(to)
-      g.store()
-      if (to && to === at) {
+      game.store()
+      if (to && to === addr) {
         return say(
-          p.self++
+          post.self++
             ? 'Your own slip. It knew the way.'
-            : (p.self = 1,
+            : (post.self = 1,
               'Your own slip, just as you folded it. Sent to this address, and here it is. The pipes still know every station by heart.'),
           8
         )
@@ -213,133 +216,138 @@ export class Post {
       if (sec && floodAt(...sec)) {
         return say('Your slip, wet through. The ink has run down to the edge and stopped there.', 8)
       }
-      const n = p.back?.[k] || 0
-      ;(p.back ||= {})[k] = n + 1
-      if (n < BACK[k].length) {
-        if (n >= ODD[k]) s.hints++
-        const it = GIFT[k]?.[n]
-        if (it) g.give(it)
-        g.store()
-        return say(BACK[k][n], 11)
+      const count = post.back?.[key] || 0
+      ;(post.back ||= {})[key] = count + 1
+      if (count < BACK[key].length) {
+        if (count >= ODD[key]) save.hints++
+        const it = GIFT[key]?.[count]
+        if (it) game.give(it)
+        game.store()
+        return say(BACK[key][count], 11)
       }
-      if (p.dead >= LOST.length) return say('Your own slip, soft with travelling.', 5)
+      if (post.dead >= LOST.length) return say('Your own slip, soft with travelling.', 5)
     }
-    const L = LOST[p.dead++]
-    p.last = s.hours
-    if (!L) return say('An empty capsule. The felt is worn through.', 5)
-    s.notes.push({ text: L[0], who: L[1], year: L[2] })
-    say(`A letter that has been under way since year ${L[2]}.\n“${L[0]}”\n${L[1]}`, 14)
-    g.store()
+    const place = LOST[post.dead++]
+    post.last = save.hours
+    if (!place) return say('An empty capsule. The felt is worn through.', 5)
+    save.notes.push({ text: place[0], who: place[1], year: place[2] })
+    say(`A letter that has been under way since year ${place[2]}.\n“${place[0]}”\n${place[1]}`, 14)
+    game.store()
   }
 
   write(u) {
-    const g = this.g
-    const s = g.save
-    const p = s.post
-    if (p.out.length > 1) {
-      return g.ui.say('The rack is empty. Your capsules are still out there somewhere, going round.', 6)
+    const game = this.game
+    const save = game.save
+    const post = save.post
+    if (post.out.length > 1) {
+      return game.ui.say('The rack is empty. Your capsules are still out there somewhere, going round.', 6)
     }
-    const r = u.room.room
+    const room = u.room.room
     const from = addrOf(u)
-    const at = `I am in ${cap(sectionName(...secOf(r)))}, deck ${r.cy}.`
-    const el = (t, c, x) => {
-      const e = document.createElement(t)
-      if (c) e.className = c
-      if (x !== undefined) e.textContent = x
-      return e
+    const at = `I am in ${cap(sectionName(...secOf(room)))}, deck ${room.cy}.`
+    const element = (tag, className, textContent) => {
+      const element = document.createElement(tag)
+      if (className) element.className = className
+      if (textContent !== undefined) element.textContent = textContent
+      return element
     }
-    const box = el('div', 'post')
-    const scr = el('div', 'scr')
-    const keys = el('div', 'keys')
-    const slips = el('div', 'row')
+    const box = element('div', 'post')
+    const scr = element('div', 'scr')
+    const keys = element('div', 'keys')
+    const slips = element('div', 'row')
     let pick
     let to = ''
-    const press = k => {
-      if (k === '<') {
+    const press = key => {
+      if (key === '<') {
         to = to.slice(0, -1)
       } else if (to.length < 5) {
-        const L = to.length === 4
-        if (L ? !LETTERS.includes(k) : !/\d/.test(k) || to.length === 0 && k > '5' || to.length === 2 && k > '8') {
+        const place = to.length === 4
+        if (place
+          ? !LETTERS.includes(key)
+          : !/\d/.test(key) || to.length === 0 && key > '5' || to.length === 2 && key > '8')
+        {
           return
         }
-        to += k
+        to += key
       }
-      g.audio.tone(u.w, .04, .05, 900, 900, 'square', .1, .004)
+      game.audio.tone(u.worldPos, .04, .05, 900, 900, 'square', .1, .004)
       show()
     }
     const full = () => to.length === 5 ? `${to.slice(0, 2)}:${to.slice(2)}` : null
     const show = () => {
-      const a = full()
-      const w = a && where(a)
-      const t = to.padEnd(5, '_')
-      scr.replaceChildren(el('small', '', `THIS STATION  ${from}`), el('b', '', `TO  ${t.slice(0, 2)}:${t.slice(2)}`),
-        el('small', '', !a
+      const address = full()
+      const section = address && where(address)
+      const padded = to.padEnd(5, '_')
+      scr.replaceChildren(element('small', '', `THIS STATION  ${from}`),
+        element('b', '', `TO  ${padded.slice(0, 2)}:${padded.slice(2)}`), element('small', '', !address
           ? to.length < 2 ? 'DECK, TWO FIGURES' : to.length < 4 ? 'SECTION, TWO FIGURES' : 'SECTION, LETTER'
-          : !w
+          : !section
           ? 'NO SUCH STATION'
-          : a === from
+          : address === from
           ? 'THAT IS HERE'
-          : `${sectionName(...w)}  DECK ${w[1]}`))
-      for (const b of keys.children) {
-        const k = b.dataset.k
-        b.disabled = k === '<' ? !to : to.length > 4 || (to.length === 4 ? !LETTERS.includes(k) : !/\d/.test(k))
+          : `${sectionName(...section)}  DECK ${section[1]}`))
+      for (const child of keys.children) {
+        const kind = child.dataset.k
+        child.disabled = kind === '<'
+          ? !to
+          : to.length > 4 || (to.length === 4 ? !LETTERS.includes(kind) : !/\d/.test(kind))
       }
-      for (const b of slips.children) b.disabled = !w
+      for (const child of slips.children) child.disabled = !section
     }
-    for (const k of [...'1234567890', ...LETTERS, '<']) {
-      const b = el('button', 'btn', k === '<' ? 'Clear' : k)
-      b.dataset.k = k
-      b.onclick = () => press(k)
-      keys.append(b)
+    for (const key of [...'1234567890', ...LETTERS, '<']) {
+      const button = element('button', 'btn', key === '<' ? 'Clear' : key)
+      button.dataset.k = key
+      button.onclick = () => press(key)
+      keys.append(button)
     }
-    g.freeze()
-    for (const [k, [t]] of Object.entries(SLIPS)) {
-      const b = el('button', 'btn', t || at)
-      b.onclick = () => {
-        pick = k
-        g.ui.close()
+    game.freeze()
+    for (const [code, [key]] of Object.entries(SLIPS)) {
+      const button = element('button', 'btn', key || at)
+      button.onclick = () => {
+        pick = code
+        game.ui.close()
       }
-      slips.append(b)
+      slips.append(button)
     }
-    const typed = e => {
+    const typed = event => {
       if (!box.isConnected) return removeEventListener('keydown', typed, true)
-      const k = e.key === 'Backspace' ? '<' : e.key.toUpperCase()
-      if (k === '<' || /^[0-9A-Z]$/.test(k)) {
-        e.preventDefault()
-        e.stopPropagation()
-        press(k)
+      const key = event.key === 'Backspace' ? '<' : event.key.toUpperCase()
+      if (key === '<' || /^[0-9A-Z]$/.test(key)) {
+        event.preventDefault()
+        event.stopPropagation()
+        press(key)
       }
     }
     addEventListener('keydown', typed, true)
-    box.append(scr, keys, el('h3', '', 'What the slip says'), slips)
+    box.append(scr, keys, element('h3', '', 'What the slip says'), slips)
     show()
-    g.ui.panel('Pneumatic post', box, () => {
-      g.resume()
+    game.ui.panel('Pneumatic post', box, () => {
+      game.resume()
       if (!pick) return
-      const A = g.audio
-      const w = u.w
-      const up = [w[0], w[1] + 1.5, w[2]]
-      p.out.push([pick, s.hours, full()])
-      p.sent[pick] = (p.sent[pick] || 0) + 1
-      A.clunk(w)
+      const audio = game.audio
+      const worldPos = u.worldPos
+      const up = [worldPos[0], worldPos[1] + 1.5, worldPos[2]]
+      post.out.push([pick, save.hours, full()])
+      post.sent[pick] = (post.sent[pick] || 0) + 1
+      audio.clunk(worldPos)
       after(() => {
-        A.noise(w, .4, .7, 900, .8, 'bandpass', .6, .02, 4200)
+        audio.noise(worldPos, .4, .7, 900, .8, 'bandpass', .6, .02, 4200)
         for (let i = 0; i < 14; i++) {
           after(
             () =>
-              A.noise([up[0] + i * .9, up[1] + i * .3, up[2]], .26 * (1 - i / 15), .08, 1500 + luck.f() * 900, 2.2,
-                'bandpass', .7, .004),
+              audio.noise([up[0] + i * .9, up[1] + i * .3, up[2]], .26 * (1 - i / 15), .08, 1500 + luck.random() * 900,
+                2.2, 'bandpass', .7, .004),
             250 + i * (120 + i * 5)
           )
         }
       }, 380)
-      g.ui.say(
-        p.n || p.out.length > 1
+      game.ui.say(
+        post.count || post.out.length > 1
           ? SLIPS[pick][1]
           : 'It takes the capsule out of your fingers. You listen to it rattle away through the walls, for longer than you would have thought.',
         8
       )
-      g.store()
+      game.store()
     })
   }
 }

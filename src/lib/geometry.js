@@ -36,29 +36,29 @@ export class Attribute {
   }
 
   send(device) {
-    const a = this.array
+    const array = this.array
     if (!this.buffer) {
-      const all = new Uint8Array(a.buffer, a.byteOffset, a.byteLength)
+      const all = new Uint8Array(array.buffer, array.byteOffset, array.byteLength)
       const open = openBuffer(device, this.bytes, USE())
       this.buffer = open || this.room(device)
       if (open) {
         new Uint8Array(open.getMappedRange()).set(all)
         open.unmap()
       } else {
-        const q = new Uint8Array(this.bytes)
-        q.set(all)
-        device.queue.writeBuffer(this.buffer, 0, q)
+        const bytes = new Uint8Array(this.bytes)
+        bytes.set(all)
+        device.queue.writeBuffer(this.buffer, 0, bytes)
       }
     } else if (this.to > this.from) {
-      const n = 4 / a.BYTES_PER_ELEMENT || 1
-      const from = Math.floor(this.from / n) * n
-      const to = Math.ceil(this.to / n) * n
-      if (to <= a.length) {
-        device.queue.writeBuffer(this.buffer, from * a.BYTES_PER_ELEMENT, a, from, to - from)
+      const perWord = 4 / array.BYTES_PER_ELEMENT || 1
+      const from = Math.floor(this.from / perWord) * perWord
+      const to = Math.ceil(this.to / perWord) * perWord
+      if (to <= array.length) {
+        device.queue.writeBuffer(this.buffer, from * array.BYTES_PER_ELEMENT, array, from, to - from)
       } else { // a list that does not end on a whole four is filled up with zeros: the chip refuses it otherwise
-        const rest = new a.constructor(to - from)
-        rest.set(a.subarray(from))
-        device.queue.writeBuffer(this.buffer, from * a.BYTES_PER_ELEMENT, rest)
+        const rest = new array.constructor(to - from)
+        rest.set(array.subarray(from))
+        device.queue.writeBuffer(this.buffer, from * array.BYTES_PER_ELEMENT, rest)
       }
     }
     this.from = this.to = 0
@@ -100,76 +100,77 @@ export class Geometry {
   }
 
   send(device) {
-    const A = this.attributes
-    for (const k in A) {
-      const a = A[k]
-      if (!a.buffer || a.to > a.from) a.send(device)
+    const attributes = this.attributes
+    for (const key in attributes) {
+      const attribute = attributes[key]
+      if (!attribute.buffer || attribute.to > attribute.from) attribute.send(device)
     }
-    const i = this.index
-    if (!i.buffer || i.to > i.from) i.send(device)
+    const index = this.index
+    if (!index.buffer || index.to > index.from) index.send(device)
   }
 
   // off the graphics chip. Drawn again, it is sent again
   dispose() {
-    for (const a of this.lists) a.free()
+    for (const list of this.lists) list.free()
   }
 
   bounds() {
-    const P = this.attributes.position.array
-    const lo = [Infinity, Infinity, Infinity]
-    const hi = [-Infinity, -Infinity, -Infinity]
-    for (let i = 0; i < P.length; i += 3) {
-      for (let k = 0; k < 3; k++) {
-        const v = P[i + k]
-        if (v < lo[k]) lo[k] = v
-        if (v > hi[k]) hi[k] = v
+    const points = this.attributes.position.array
+    const lower = [Infinity, Infinity, Infinity]
+    const upper = [-Infinity, -Infinity, -Infinity]
+    for (let i = 0; i < points.length; i += 3) {
+      for (let axis = 0; axis < 3; axis++) {
+        const v = points[i + axis]
+        if (v < lower[axis]) lower[axis] = v
+        if (v > upper[axis]) upper[axis] = v
       }
     }
-    return [lo, hi]
+    return [lower, upper]
   }
 
   get boundingSphere() { // the ball round it, worked out once
     if (this.ball) return this.ball
-    const P = this.attributes.position.array
-    const [lo, hi] = this.bounds()
-    const c = lo.map((v, k) => (v + hi[k]) / 2)
+    const points = this.attributes.position.array
+    const [lower, upper] = this.bounds()
+    const middle = lower.map((v, axis) => (v + upper[axis]) / 2)
     let far = 0
-    for (let i = 0; i < P.length; i += 3) {
-      far = Math.max(far, (P[i] - c[0]) ** 2 + (P[i + 1] - c[1]) ** 2 + (P[i + 2] - c[2]) ** 2)
+    for (let i = 0; i < points.length; i += 3) {
+      far = Math.max(far,
+        (points[i] - middle[0]) ** 2 + (points[i + 1] - middle[1]) ** 2 + (points[i + 2] - middle[2]) ** 2)
     }
-    return this.ball = new Ball(new Vec3(...c), Math.sqrt(far))
+    return this.ball = new Ball(new Vec3(...middle), Math.sqrt(far))
   }
 
   centred() { // a copy that turns about its own middle, and where that middle was
-    const [lo, hi] = this.bounds()
-    const mid = lo.map((v, k) => (v + hi[k]) / 2)
-    const P = this.attributes.position.array.map((v, i) => v - mid[i % 3])
-    const geometry = new Geometry({ ...this.attributes, position: new Attribute(P, 3) }, this.index)
+    const [lower, upper] = this.bounds()
+    const mid = lower.map((v, axis) => (v + upper[axis]) / 2)
+    const points = this.attributes.position.array.map((v, i) => v - mid[i % 3])
+    const geometry = new Geometry({ ...this.attributes, position: new Attribute(points, 3) }, this.index)
     geometry.rare = this.rare
-    return { geometry, mid: new Vec3(...mid) }
+    return { geometry, middle: new Vec3(...mid) }
   }
 }
 
 // Many of the same shape in one go: two lists with four numbers for each, `ip` (where) and `ia` (how). Only as many are
 // sent as there are.
-// `put(a, i)` writes the i-th with four(A, i, ...) for each of the lists
-export const four = (A, i, x, y, z, w) => {
+// `put(a, i)` writes the i-th with four(array, i, ...) for each of the lists
+export const four = (array, i, x, y, z, last) => {
   i *= 4
-  A[i] = x
-  A[i + 1] = y
-  A[i + 2] = z
-  A[i + 3] = w
+  array[i] = x
+  array[i + 1] = y
+  array[i + 2] = z
+  array[i + 3] = last
 }
 
-export function crowd(h, L, put) {
-  const n = L.length
-  const g = h.g
-  h.mesh.visible = n > 0
-  if (!n && !g.instanceCount) return
-  g.instanceCount = n
-  const P = h.ip.array
-  const A = h.ia.array
-  for (let i = 0; i < n; i++) put(L[i], P, A, i)
-  h.ip.touch(0, n * 4)
-  h.ia.touch(0, n * 4)
+export function crowd(herd, things, put) {
+  const geometry = herd.geometry
+  const count = Math.min(things.length, herd.ip.array.length / 4)
+  herd.mesh.visible = count > 0
+  if (!count && !geometry.instanceCount) return
+  geometry.instanceCount = count
+  const list = herd.ip.array
+  const turns = herd.ia.array
+  for (let i = 0; i < count; i++) put(things[i], list, turns, i)
+  herd.ip.touch(0, count * 4)
+  herd.ia.touch(0, count * 4)
 }

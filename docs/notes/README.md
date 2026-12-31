@@ -46,7 +46,10 @@ Nothing is stored about the ship itself. The same seed always gives the same shi
 | seed, dice, stream | see [building.md](building.md#the-dice) |
 | use | something the player can press the button on |
 | part | a piece of furniture that opens or moves |
-| `grow`, `rust`, `ex` | numbers on every surface: how mossy, how rusty, and which variant of the material |
+| `grow`, `rust`, `variant` | numbers on every surface: how mossy, how rusty, and which variant of the material. The shader calls the last one `ex` |
+| `site` | what a builder of furniture is handed: the drawing kit, the dice, the size of the room, and calls for lamps and parts ([building.md](building.md#how-a-room-is-made)) |
+| `geo` | the drawing kit |
+| `loaded` | a room that is loaded just now, with its mesh, lamps and uses. `loaded.room` is the plain room of the plan |
 | rare surface | a surface only the large version of the shader can draw, such as a mirror or a screen |
 | preset | a set of graphics settings: `old`, `low`, `medium`, `high`. The menu calls them Old phone or tablet, Phone, Laptop, Desktop |
 | the computer, the phone, the tablet | the owner's own: a PC with an Intel Iris Plus 655, a Galaxy A26, and an old tablet. All times were measured on these |

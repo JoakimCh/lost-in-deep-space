@@ -5,37 +5,37 @@ import { planShip } from './planner.js'
 import { BUILD } from '../build.js'
 import { plain } from '../ship/sections.js'
 
-const shelf = (mode, f) =>
+const shelf = (mode, ask) =>
   new Promise((done, no) => {
-    const o = indexedDB.open('erebos.plan', 1)
-    o.onupgradeneeded = () => o.result.createObjectStore('plan')
-    o.onerror = no
-    o.onsuccess = () => {
-      const t = o.result.transaction('plan', mode)
-      const q = f(t.objectStore('plan'))
-      t.oncomplete = () => {
-        o.result.close()
-        done(q.result)
+    const opened = indexedDB.open('erebos.plan', 1)
+    opened.onupgradeneeded = () => opened.result.createObjectStore('plan')
+    opened.onerror = no
+    opened.onsuccess = () => {
+      const store = opened.result.transaction('plan', mode)
+      const request = ask(store.objectStore('plan'))
+      store.oncomplete = () => {
+        opened.result.close()
+        done(request.result)
       }
-      t.onerror = t.onabort = no
+      store.onerror = store.onabort = no
     }
   })
 
-self.onmessage = async e => {
-  const t = performance.now()
-  const name = BUILD.n && BUILD.n + JSON.stringify(e.data)
+self.onmessage = async event => {
+  const now = performance.now()
+  const key = BUILD.n && BUILD.n + JSON.stringify(event.data)
   let kept = null
   // private windows and full disks have none: then it is planned again
-  if (name) {
-    kept = await Promise.race([shelf('readonly', s => s.get('last')), new Promise(r => setTimeout(r, 400))]).catch(() =>
-      null
-    )
+  if (key) {
+    kept = await Promise.race([shelf('readonly', store => store.get('last')), new Promise(done =>
+      setTimeout(done, 400)
+    )]).catch(() => null)
   }
-  if (kept?.name === name) {
-    return self.postMessage({ plan: kept.plan, ms: performance.now() - t, kept: 1 })
+  if (kept?.name === key) {
+    return self.postMessage({ plan: kept.plan, ms: performance.now() - now, kept: 1 })
   }
-  const plan = plain(planShip(e.data))
-  self.postMessage({ plan, ms: performance.now() - t })
-  if (name) await shelf('readwrite', s => s.put({ name, plan }, 'last')).catch(() => 0)
+  const plan = plain(planShip(event.data))
+  self.postMessage({ plan, ms: performance.now() - now })
+  if (key) await shelf('readwrite', store => store.put({ name: key, plan }, 'last')).catch(() => 0)
   self.postMessage({ done: 1 })
 }

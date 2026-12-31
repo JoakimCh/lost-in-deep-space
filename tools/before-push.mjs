@@ -1,0 +1,61 @@
+// Everything that has to be right before a push, in one go: node tools/before-push.mjs
+// First what only needs the processor, a few at a time, then the game itself in a browser, one test after the other.
+// Checks that look at a share of the rooms take another share every day. About three minutes.
+//   node tools/before-push.mjs quick      without the browser
+import { spawn } from 'node:child_process'
+import { availableParallelism } from 'node:os'
+
+const day = Math.floor(Date.now() / 864e5)
+
+const CHECKS = [
+  ['the layout of the code', 'dprint', 'check'],
+  ['names used but not defined', 'node', 'tools/names.mjs'],
+  ['names that say nothing', 'node', 'tools/short.mjs'],
+  ['the files of the rooms', 'node', 'tools/rooms.mjs'],
+  ['the ship is the one on the blueprint', 'node', 'tools/ways.mjs'],
+  ['nothing stands without its pipe or drain', 'node', 'tools/fit.mjs', day % 5],
+  ['phone and computer build the same rooms', 'node', 'tools/dice.mjs', day % 9],
+  ['everything can be reached', 'node', 'tools/reach.mjs', (day + 3) % 9],
+  ['and on a phone', 'node', 'tools/reach.mjs', (day + 6) % 9, 'low'],
+  ['ships of every size can be planned', 'node', 'tools/plan.mjs']
+]
+const IN_THE_BROWSER = [
+  ['the real page: start, sound, menus, his save', 'node', 'tools/bench/check.mjs'],
+  ['a sixth of the rooms, everything used', 'node', 'tools/bench/explore.mjs', day % 6]
+]
+
+const wrong = []
+
+const run = ([what, program, ...args]) =>
+  new Promise(done => {
+    const began = Date.now()
+    let said = ''
+    const check = spawn(program, args.map(String))
+    const finish = good => {
+      console.log(good ? 'good ' : 'WRONG', what, `(${Math.round((Date.now() - began) / 1000)} s)`)
+      if (!good) wrong.push(`== ${[program, ...args].join(' ')}\n${said.trim().split('\n').slice(-30).join('\n')}`)
+      done()
+    }
+    check.stdout.on('data', text => said += text)
+    check.stderr.on('data', text => said += text)
+    check.on('error', error => {
+      said += error.message
+      finish(false)
+    })
+    // reach.mjs lists what cannot be reached, and is content all the same
+    check.on('close',
+      code => finish(code === 0 && !(args[0] === 'tools/reach.mjs' && said.trim().split('\n').length > 1)))
+  })
+
+const waiting = [...CHECKS]
+const worker = async () => {
+  while (waiting.length) await run(waiting.shift())
+}
+await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, worker))
+
+if (process.argv[2] !== 'quick') {
+  for (const check of IN_THE_BROWSER) await run(check)
+}
+
+console.log(wrong.length ? '\n' + wrong.join('\n\n') : '\nAll good')
+process.exit(wrong.length ? 1 : 0)

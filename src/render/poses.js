@@ -34,21 +34,21 @@ const THROUGH = `
     if (e < .05) { return flat; }
     let c = eye + (q - eye) * (e / (e - d)) - at.xyz;
     let x = dot(c, R);
-    let w = ${HOLE.w / 2 + .055};
-    let held = at.xyz + R * clamp(x, -w, w) + vec3f(0., min(c.y, ${HOLE.h + .055}), 0.);
+    let w = ${HOLE.width / 2 + .055};
+    let held = at.xyz + R * clamp(x, -w, w) + vec3f(0., min(c.y, ${HOLE.height + .055}), 0.);
     return held + (eye - held) * ((.012 + .024 * exp(d * 2.4)) / e);
   }
 `
 
-const through = (s, i) =>
-  s.includes('/*hatch*/') ? `if (isN < .5) { return through(pose_${i}(p, r, ip, a, isN), ip, at, eye); } ` : ''
+const through = (source, i) =>
+  source.includes('/*hatch*/') ? `if (isN < .5) { return through(pose_${i}(p, r, ip, a, isN), ip, at, eye); } ` : ''
 
 export const poseAny = () =>
-  [THROUGH, ...ALL.map((s, i) => s.trim().replace(/^(\/\*hatch\*\/)?fn\s+\w+/, `fn pose_${i}`)), `
+  [THROUGH, ...ALL.map((source, i) => source.trim().replace(/^(\/\*hatch\*\/)?fn\s+\w+/, `fn pose_${i}`)), `
     fn poseAny(kind: f32, p: vec3f, r: vec4f, ip: vec4f, a: vec4f, isN: f32, at: vec4f, eye: vec3f) -> vec3f {
       switch (i32(kind + .5)) {
         ${
-    ALL.map((s, i) => `case ${i}: { ${through(s, i)}return pose_${i}(p, r, ip, a, isN); }`).join(' ')
+    ALL.map((source, i) => `case ${i}: { ${through(source, i)}return pose_${i}(p, r, ip, a, isN); }`).join(' ')
   } default: { return p; }
       }
     }

@@ -3,27 +3,27 @@
 // The address holds the settings, so a ship can be shared as a link.
 import { planShip, fit, DEFAULTS, LIMITS, CELL } from '../plan/planner.js'
 import { ROOMS, FEATURES } from '../plan/aboard.js'
-import { blueprint, el } from './viewer.js'
+import { blueprint, node as element } from './viewer.js'
 
 const $ = id => document.getElementById(id)
 let options = fromAddress()
 
 function fromAddress() {
-  const q = new URLSearchParams(location.hash.slice(1))
-  const o = { ...DEFAULTS }
-  for (const k of ['seed', 'length', 'width', 'decks']) {
-    if (+q.get(k)) o[k] = +q.get(k)
+  const query = new URLSearchParams(location.hash.slice(1))
+  const options = { ...DEFAULTS }
+  for (const key of ['seed', 'length', 'width', 'decks']) {
+    if (+query.get(key)) options[key] = +query.get(key)
   }
-  for (const k of ['without', 'extra']) o[k] = (q.get(k) || '').split(',').filter(Boolean)
-  return fit(o)
+  for (const key of ['without', 'extra']) options[key] = (query.get(key) || '').split(',').filter(Boolean)
+  return fit(options)
 }
 
 const toAddress = () => {
-  const q = new URLSearchParams()
-  for (const k in options) {
-    if (String(options[k]) !== String(DEFAULTS[k])) q.set(k, options[k])
+  const query = new URLSearchParams()
+  for (const key in options) {
+    if (String(options[key]) !== String(DEFAULTS[key])) query.set(key, options[key])
   }
-  history.replaceState(null, '', '#' + String(q).replaceAll('%2C', ','))
+  history.replaceState(null, '', '#' + String(query).replaceAll('%2C', ','))
 }
 
 const sheet = blueprint({ mend: true, nav: [['New ship', () => {
@@ -34,19 +34,19 @@ const sheet = blueprint({ mend: true, nav: [['New ship', () => {
 $('sheet').append(sheet.root)
 
 function sizes() {
-  for (const k of ['length', 'width', 'decks']) {
-    $(k).labels[0].querySelector('span').textContent = k === 'decks' ? options[k] : options[k] * CELL + ' m'
+  for (const key of ['length', 'width', 'decks']) {
+    $(key).labels[0].querySelector('span').textContent = key === 'decks' ? options[key] : options[key] * CELL + ' m'
   }
 }
 
 function make() {
   options = fit(options)
-  const P = planShip(options)
-  const left = Object.values(ROOMS).filter(t => (t.optional || 0) > P.floor).map(t => t.name)
+  const plan = planShip(options)
+  const left = Object.values(ROOMS).filter(item => (item.optional || 0) > plan.floor).map(item => item.name)
   $('skips').textContent = left.length ? `Too small for: ${left.join(', ')}.` : 'Large enough for everything.'
-  for (const k in LIMITS) {
-    ;[$(k).min, $(k).max] = LIMITS[k]
-    $(k).value = options[k]
+  for (const key in LIMITS) {
+    ;[$(key).min, $(key).max] = LIMITS[key]
+    $(key).value = options[key]
   }
   $('seed').value = options.seed
   sizes()
@@ -54,27 +54,29 @@ function make() {
     i.checked = FEATURES[i.name].extra ? options.extra.includes(i.name) : !options.without.includes(i.name)
   }
   toAddress()
-  sheet.show(P)
+  sheet.show(plan)
 }
 
-for (const [k, f] of Object.entries(FEATURES)) {
-  $('aboard').append(el('label', { className: 'tick' }, el('input', { type: 'checkbox', name: k }), f.name))
+for (const [key, feature] of Object.entries(FEATURES)) {
+  $('aboard').append(
+    element('label', { className: 'tick' }, element('input', { type: 'checkbox', name: key }), feature.name)
+  )
 }
 let timer = 0
 const form = document.querySelector('form')
-form.onsubmit = e => e.preventDefault()
+form.onsubmit = event => event.preventDefault()
 
-form.oninput = e => {
-  const i = e.target
-  if (i.type === 'checkbox') {
-    const f = FEATURES[i.name]
-    const list = f.extra ? 'extra' : 'without'
-    const listed = !!f.extra === i.checked
-    options[list] = options[list].filter(k => k !== i.name).concat(listed ? [i.name] : [])
+form.oninput = event => {
+  const target = event.target
+  if (target.type === 'checkbox') {
+    const feature = FEATURES[target.name]
+    const list = feature.extra ? 'extra' : 'without'
+    const listed = !!feature.extra === target.checked
+    options[list] = options[list].filter(value => value !== target.name).concat(listed ? [target.name] : [])
   } else {
-    if (!+i.value) return
-    options[i.id] = +i.value
-    if (i.id !== 'seed') sizes()
+    if (!+target.value) return
+    options[target.id] = +target.value
+    if (target.id !== 'seed') sizes()
   }
   clearTimeout(timer)
   timer = setTimeout(make, 250)

@@ -1,210 +1,220 @@
 // What lies on a bed: a mattress somebody has worn a hollow into, a pillow with a dent in it, and a blanket left the
 // way it was left.
 // Drawn in the bed's own frame: long along x, the wall at the back (small z), the front edge towards the room.
-import { M, V } from './geo.js'
+import { MATERIAL, V } from './geo.js'
 
-const { FABRIC } = M
+const { FABRIC } = MATERIAL
 const TAU = Math.PI * 2
 
-const ss = (a, b, x) => {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
+const smooth = (from, to, x) => {
+  const top = Math.max(0, Math.min(1, (x - from) / (to - from)))
+  return top * top * (3 - 2 * top)
 }
 
 const WOOL = [[.35, .3, .26], [.3, .36, .4], [.5, .25, .18], [.28, .34, .27], [.46, .4, .3]]
 const TICK = [[.75, .7, .62], [.68, .7, .7], [.78, .72, .58]]
 
 // creases: sharp on top, round between
-const ripple = r => {
-  const W = Array.from({ length: 5 }, (_, i) => {
-    const a = r.r(0, TAU)
-    const f = 4 + i * 4.3
-    return [Math.cos(a) * f, Math.sin(a) * f, r.r(0, TAU), 1 / (1 + i * .8)]
+const ripple = dice => {
+  const window = Array.from({ length: 5 }, (_, i) => {
+    const from = dice.between(0, TAU)
+    const over = 4 + i * 4.3
+    return [Math.cos(from) * over, Math.sin(from) * over, dice.between(0, TAU), 1 / (1 + i * .8)]
   })
   return (x, z) => {
-    let s = 0
-    for (const [a, b, p, v] of W) s += v * (1 - Math.abs(Math.sin(a * x + b * z + p)) * 1.6)
-    return s * .45
+    let along = 0
+    for (const [freqX, freqZ, phase, strength] of window)
+      along += strength * (1 - Math.abs(Math.sin(freqX * x + freqZ * z + phase)) * 1.6)
+    return along * .45
   }
 }
 
 // lies on something: no underside
-export function pillow(g, r, x, y, z, yaw = 0, w = .56, d = .38, h = .13) {
-  const a = r.r(-.25, .25)
-  const b = r.r(-.2, .2)
-  const dent = r.r(.2, .55)
-  const q = ripple(r)
-  const c = Math.cos(yaw)
-  const s = Math.sin(yaw)
-  g.sheet(16, 12, (u, v) => {
-    const X = 1 - 2 * u
-    const Z = 2 * v - 1
-    const px = X * w / 2 * (1 - .09 * (1 - Z ** 4))
-    const pz = Z * d / 2 * (1 - .1 * (1 - X ** 4))
-    const up = Math.pow(Math.max(0, (1 - X ** 4) * (1 - Z ** 4)), .55)
-    const hy = h * up * (1 - dent * Math.exp(-((X - a) ** 2 * 5 + (Z - b) ** 2 * 5))) + q(px, pz) * .012 * up
-    return [x + c * px + s * pz, y + .004 + hy, z + c * pz - s * px]
+export function pillow(geo, dice, x, y, z, yaw = 0, wide = .56, distance = .38, height = .13) {
+  const tiltX = dice.between(-.25, .25)
+  const tiltZ = dice.between(-.2, .2)
+  const dent = dice.between(.2, .55)
+  const corner = ripple(dice)
+  const cosine = Math.cos(yaw)
+  const sine = Math.sin(yaw)
+  geo.sheet(16, 12, (u, v) => {
+    const farX = 1 - 2 * u
+    const farZ = 2 * v - 1
+    const pointX = farX * wide / 2 * (1 - .09 * (1 - farZ ** 4))
+    const pointZ = farZ * distance / 2 * (1 - .1 * (1 - farX ** 4))
+    const up = Math.pow(Math.max(0, (1 - farX ** 4) * (1 - farZ ** 4)), .55)
+    const halfY = height * up * (1 - dent * Math.exp(-((farX - tiltX) ** 2 * 5 + (farZ - tiltZ) ** 2 * 5))) +
+      corner(pointX, pointZ) * .012 * up
+    return [x + cosine * pointX + sine * pointZ, y + .004 + halfY, z + cosine * pointZ - sine * pointX]
   })
 }
 
-// The mattress: [x0, x1] by [z0, z1], y is what it lies on, h how thick. Returns the height of its top at a place
-export function mattress(g, r, x0, x1, y, h, z0, z1, wear = .5) {
-  const cx = (x0 + x1) / 2 + r.r(-.15, .15)
+// The mattress: [x0, x1] by [z0, z1], y is what it lies on, thickness how thick. Returns the height of its top at a
+// place
+export function mattress(geo, dice, x0, x1, y, thickness, z0, z1, wear = .5) {
+  const cx = (x0 + x1) / 2 + dice.between(-.15, .15)
   const cz = (z0 + z1) / 2
-  const L = (x1 - x0) / 2
-  const D = (z1 - z0) / 2
-  const q = ripple(r)
+  const halfLong = (x1 - x0) / 2
+  const halfWide = (z1 - z0) / 2
+  const corner = ripple(dice)
   const top = (x, z) =>
-    y + h - wear * .045 * Math.exp(-(((x - cx) / L) ** 2 * 3 + ((z - cz) / D) ** 2 * 2.5)) + q(x, z) * .004
-  const R = .045
+    y + thickness - wear * .045 * Math.exp(-(((x - cx) / halfLong) ** 2 * 3 + ((z - cz) / halfWide) ** 2 * 2.5)) +
+    corner(x, z) * .004
+  const radius = .045
   // from the middle of the top out over a round edge and down to the bed
-  g.set(FABRIC, r.pick(TICK), { grow: .3 })
+  geo.set(FABRIC, dice.pick(TICK), { grow: .3 })
   const rim = (u, v) => {
-    const a = u * TAU
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    const k = Math.max(Math.abs(c), Math.abs(s))
-    const ex = c / k
-    const ez = s / k
-    const t = Math.min(1, v / .7)
-    const e = Math.max(0, (v - .7) / .3)
-    const out = e < .5 ? Math.sin(e * Math.PI) * R : R
-    const dn = e < .5 ? (1 - Math.cos(e * Math.PI)) * R : R + (e - .5) * 2 * (h - R)
-    const X = (x0 + x1) / 2 + ex * ((L - R) * t + out)
-    const Z = cz + ez * ((D - R) * t + out)
-    return [X, Math.max(y, top(X, Z) - dn), Z]
+    const from = u * TAU
+    const innerCosine = Math.cos(from)
+    const sine = Math.sin(from)
+    const cosine = Math.max(Math.abs(innerCosine), Math.abs(sine))
+    const cornerX = innerCosine / cosine
+    const cornerZ = sine / cosine
+    const upper = Math.min(1, v / .7)
+    const thin = Math.max(0, (v - .7) / .3)
+    const out = thin < .5 ? Math.sin(thin * Math.PI) * radius : radius
+    const down = thin < .5 ? (1 - Math.cos(thin * Math.PI)) * radius : radius + (thin - .5) * 2 * (thickness - radius)
+    const farX = (x0 + x1) / 2 + cornerX * ((halfLong - radius) * upper + out)
+    const farZ = cz + cornerZ * ((halfWide - radius) * upper + out)
+    return [farX, Math.max(y, top(farX, farZ) - down), farZ]
   }
   {
-    const n0 = g.n
-    g.sheet(48, 12, rim).laid(n0)
-    const O = g.pt(rim(0, 0))
-    const up = V.sub(g.pt([0, 1, 0]), g.pt([0, 0, 0]))
-    for (let i = n0; i < g.n; i++) {
-      if (Math.hypot(g.pos[i * 3] - O[0], g.pos[i * 3 + 2] - O[2]) < .002) {
-        for (let j = 0; j < 3; j++) g.nor[i * 4 + j] = up[j] * 127
+    const vertexStart = geo.vertexCount
+    geo.sheet(48, 12, rim).laid(vertexStart)
+    const origin = geo.point(rim(0, 0))
+    const up = V.sub(geo.point([0, 1, 0]), geo.point([0, 0, 0]))
+    for (let firstVertex = vertexStart; firstVertex < geo.vertexCount; firstVertex++) {
+      if (Math.hypot(geo.pos[firstVertex * 3] - origin[0], geo.pos[firstVertex * 3 + 2] - origin[2]) < .002) {
+        for (let j = 0; j < 3; j++) geo.nor[firstVertex * 4 + j] = up[j] * 127
       }
     }
   } /* the middle point belongs to every wedge and has no slope of its own */
-  g.set(FABRIC, [.42, .38, .34], { grow: .3 })
-  for (const [a, b] of [[[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]]) {
-    g.cyl([a[0], y + h - .05, a[1]], [b[0], y + h - .05, b[1]], .006, .006, 5, false)
+  geo.set(FABRIC, [.42, .38, .34], { grow: .3 })
+  for (const [from, back] of [[[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]]) {
+    geo.cyl([from[0], y + thickness - .05, from[1]], [back[0], y + thickness - .05, back[1]], .006, .006, 5, false)
   }
   return top
 }
 
 // The blanket, over [x0, x1], tucked in at the wall; drop: how far it hangs over the front
-export function blanket(g, r, top, x0, x1, z0, z1, { drop = .22, heap = 0, colour = r.pick(WOOL) } = {}) {
-  const q = ripple(r)
-  const n = r.r(5, 8)
-  const ph = r.r(0, TAU)
-  const ph2 = r.r(0, TAU)
-  const D = z1 - z0
-  const len = D + drop
-  const slack = r.r(.35, 1)
-  const lean = r.r(-.05, .05)
-  g.set(FABRIC, colour, { grow: .25 })
-  const F = (u, v) => {
+export function blanket(geo, dice, top, x0, x1, z0, z1, { drop = .22, heap = 0, colour = dice.pick(WOOL) } = {}) {
+  const corner = ripple(dice)
+  const waves = dice.between(5, 8)
+  const phase = dice.between(0, TAU)
+  const otherPhase = dice.between(0, TAU)
+  const depth = z1 - z0
+  const len = depth + drop
+  const slack = dice.between(.35, 1)
+  const lean = dice.between(-.05, .05)
+  geo.set(FABRIC, colour, { grow: .25 })
+  const surfaceAt = (u, v) => {
     // hp: thrown together
     const x = x1 + (x0 - x1) * u + lean * v * (1 - u)
-    const s = v * len
-    const e = .035
-    const edge = .5 + .5 * Math.sin(x * n * 2.3 + ph) * Math.sin(x * n + ph2)
-    const hp = heap * ss(.0, .25, u) * ss(1.02, .72, u)
-    const cr = q(x, Math.min(s, D))
-    if (s < D) {
-      return [x, top(x, z0 + s) + .013 + (.009 + hp * .05) * Math.max(-.6, cr) +
-        hp * (.06 + .05 * Math.sin(u * 16 + ph + s * 3)) * ss(0, .1, s) * ss(D + .02, D - .16, s), z0 + s]
+    const along = v * len
+    const thin = .035
+    const edge = .5 + .5 * Math.sin(x * waves * 2.3 + phase) * Math.sin(x * waves + otherPhase)
+    const heaped = heap * smooth(.0, .25, u) * smooth(1.02, .72, u)
+    const crease = corner(x, Math.min(along, depth))
+    if (along < depth) {
+      return [x, top(x, z0 + along) + .013 + (.009 + heaped * .05) * Math.max(-.6, crease) +
+        heaped * (.06 + .05 * Math.sin(u * 16 + phase + along * 3)) * smooth(0, .1, along) *
+          smooth(depth + .02, depth - .16, along), z0 + along]
     }
-    const f = s - D
-    const o = Math.min(1, f / e)
-    const Y = top(x, z1) + .013
-    return [x + Math.sin(x * n * 3 + ph) * .012 * f / drop, Y - f * (1 - .16 * slack * edge * f / drop),
-      z1 + .012 + Math.sin(o * Math.PI / 2) * .02 + (edge * .05 * slack) * ss(0, drop, f)]
+    const over = along - depth
+    const lay = Math.min(1, over / thin)
+    const farY = top(x, z1) + .013
+    return [x + Math.sin(x * waves * 3 + phase) * .012 * over / drop,
+      farY - over * (1 - .16 * slack * edge * over / drop),
+      z1 + .012 + Math.sin(lay * Math.PI / 2) * .02 + (edge * .05 * slack) * smooth(0, drop, over)]
   }
-  g.sheet(34, 22, F)
+  geo.sheet(34, 22, surfaceAt)
   // the sheet turned down over it
   if (!heap) {
-    g.set(FABRIC, [.84, .82, .76], { grow: .2 })
-    const t = r.r(.12, .17)
-    g.sheet(6, 20, (u, v) => {
-      const x = x0 + .01 + t * (1 - u)
-      const s = v * (D + drop * .3)
-      const z = Math.min(z1 + .034, z0 + s)
-      return [x, (s < D ? top(x, z) : top(x, z1) - (s - D)) + .024 + Math.sin(u * Math.PI) * .012,
-        z + (s > D ? .012 : 0)]
+    geo.set(FABRIC, [.84, .82, .76], { grow: .2 })
+    const thick = dice.between(.12, .17)
+    geo.sheet(6, 20, (u, v) => {
+      const x = x0 + .01 + thick * (1 - u)
+      const along = v * (depth + drop * .3)
+      const z = Math.min(z1 + .034, z0 + along)
+      return [x, (along < depth ? top(x, z) : top(x, z1) - (along - depth)) + .024 + Math.sin(u * Math.PI) * .012,
+        z + (along > depth ? .012 : 0)]
     })
   }
-  return F
+  return surfaceAt
 }
 
 // squared off, the way they taught it
-export function folded(g, r, x, y, z, w = .44, d = .36, colour = r.pick(WOOL)) {
-  g.push().move(x, y, z).rotY(r.r(-.12, .12))
+export function folded(geo, dice, x, y, z, wide = .44, depth = .36, colour = dice.pick(WOOL)) {
+  geo.push().move(x, y, z).rotY(dice.between(-.12, .12))
   for (let i = 0; i < 4; i++) {
-    const k = r.r(-.008, .008)
-    g.set(FABRIC, colour.map(v => v * r.r(.93, 1.05)), { grow: .2 }).slab(-w / 2 + k, i * .026, -d / 2, w / 2 + k,
-      i * .026 + .029, d / 2 - (i % 2) * .008, .013)
+    const width = dice.between(-.008, .008)
+    geo.set(FABRIC, colour.map(v => v * dice.between(.93, 1.05)), { grow: .2 }).slab(-wide / 2 + width, i * .026,
+      -depth / 2, wide / 2 + width, i * .026 + .029, depth / 2 - (i % 2) * .008, .013)
   }
-  g.pop()
+  geo.pop()
 }
 
 // A whole bed. state: made, slept in, or stripped and left ready for somebody
-export function bedding(g, r, x0, x1, y, h, z0, z1,
-  { state = r.weighted({ made: 4, slept: 4, bare: 2 }), drop = .2, colour = r.pick(WOOL) } = {})
+export function bedding(geo, dice, x0, x1, y, height, z0, z1,
+  { state = dice.weighted({ made: 4, slept: 4, bare: 2 }), drop = .2, colour = dice.pick(WOOL) } = {})
 {
-  const top = mattress(g, r, x0, x1, y, h, z0, z1, state === 'made' ? .4 : r.r(.5, 1))
+  const top = mattress(geo, dice, x0, x1, y, height, z0, z1, state === 'made' ? .4 : dice.between(.5, 1))
   const cz = (z0 + z1) / 2
-  const white = r.pick([[1, .96, .88], [.88, .9, .88], [.92, .86, .72]])
-  const on = (x, z) => top(x, z)
+  const white = dice.pick([[1, .96, .88], [.88, .9, .88], [.92, .86, .72]])
+  const onTop = (x, z) => top(x, z)
   if (state === 'bare') {
-    const s = r.r(.26, .34)
-    folded(g, r, x1 - s, on(x1 - s, cz) - .01, cz, .44, .36, colour)
-    g.set(FABRIC, white, { grow: .25 })
-    pillow(g, r, x1 - s, on(x1 - s, cz) + .1, cz, r.r(-.2, .2))
+    const width = dice.between(.26, .34)
+    folded(geo, dice, x1 - width, onTop(x1 - width, cz) - .01, cz, .44, .36, colour)
+    geo.set(FABRIC, white, { grow: .25 })
+    pillow(geo, dice, x1 - width, onTop(x1 - width, cz) + .1, cz, dice.between(-.2, .2))
     return
   }
-  g.set(FABRIC, white, { grow: .25 })
-  pillow(g, r, x0 + .27, on(x0 + .27, cz) - .012, cz, Math.PI / 2 + (state === 'made' ? r.r(-.06, .06) : r.r(-.5, .5)),
-    Math.min(.58, z1 - z0 - .1))
+  geo.set(FABRIC, white, { grow: .25 })
+  pillow(geo, dice, x0 + .27, onTop(x0 + .27, cz) - .012, cz,
+    Math.PI / 2 + (state === 'made' ? dice.between(-.06, .06) : dice.between(-.5, .5)), Math.min(.58, z1 - z0 - .1))
   if (state === 'made') {
-    blanket(g, r, top, x0 + .52, x1 + .005, z0, z1, { drop, colour })
+    blanket(geo, dice, top, x0 + .52, x1 + .005, z0, z1, { drop, colour })
   } else {
-    const a = r.r(.35, .8)
-    blanket(g, r, top, x0 + .5 + a, x1 - .02, z0 + .02, z1, { drop: drop * r.r(.7, 1.5), heap: r.r(.6, 1), colour })
+    const width = dice.between(.35, .8)
+    blanket(geo, dice, top, x0 + .5 + width, x1 - .02, z0 + .02, z1, { drop: drop * dice.between(.7, 1.5),
+      heap: dice.between(.6, 1), colour })
   }
 }
 
 // One towel or sheet folded in three, all in one surface, the round edge to the front, .06 high
-export function towel(g, r, x, y, z, w, d, t) {
-  const n = g.n
-  const a = r.r(-.03, .03)
-  const h = .06
-  const x0 = x - w / 2 + r.r(-.008, .008)
-  const k = r.r(-.012, .012)
-  const zf = z + d / 2 + k
-  const zb = z - d / 2
-  g.set(FABRIC, t.map(v => v * r.r(.92, 1.06)), { rust: 0, grow: 0 })
-  const P = v =>
+export function towel(geo, dice, x, y, z, wide, distance, tint) {
+  const vertexStart = geo.vertexCount
+  const from = dice.between(-.03, .03)
+  const height = .06
+  const x0 = x - wide / 2 + dice.between(-.008, .008)
+  const shift = dice.between(-.012, .012)
+  const frontZ = z + distance / 2 + shift
+  const backZ = z - distance / 2
+  geo.set(FABRIC, tint.map(v => v * dice.between(.92, 1.06)), { rust: 0, grow: 0 })
+  const place = v =>
     v < .12
-      ? [0, zb + (d - .02) * v / .12]
+      ? [0, backZ + (distance - .02) * v / .12]
       : v > .88
-      ? [h, zb + (d - .02) * (1 - v) / .12]
-      : (q => [h * q, zf - .02 + .02 * Math.abs(Math.sin(q * 9.4248)) ** .6 * (1 - .25 * Math.abs(q * 2 - 1))])(
-        (v - .12) / .76
-      )
-  g.sheet(3, 20, (u, v) => {
-    const [b, c] = P(v)
-    return [x0 + w * u, y + b + .004 * Math.sin(u * 3 + a * 90) * (b > .03 ? 1 : 0), c + a * (u - .5)]
+      ? [height, backZ + (distance - .02) * (1 - v) / .12]
+      : (corner => [height * corner,
+        frontZ - .02 + .02 * Math.abs(Math.sin(corner * 9.4248)) ** .6 * (1 - .25 * Math.abs(corner * 2 - 1))])(
+          (v - .12) / .76
+        )
+  geo.sheet(3, 20, (u, v) => {
+    const [back, side] = place(v)
+    return [x0 + wide * u, y + back + .004 * Math.sin(u * 3 + from * 90) * (back > .03 ? 1 : 0), side + from * (u - .5)]
   })
-  for (let i = n; i < g.n; i++) {
-    const [b, c] = P(g.uv[i * 2 + 1])
-    g.uv[i * 2] *= w * 3
-    g.uv[i * 2 + 1] = (b + c) * 3
+  for (let firstVertex = vertexStart; firstVertex < geo.vertexCount; firstVertex++) {
+    const [back, side] = place(geo.uv[firstVertex * 2 + 1])
+    geo.uv[firstVertex * 2] *= wide * 3
+    geo.uv[firstVertex * 2 + 1] = (back + side) * 3
   }
-  for (const e of [0, 1]) {
-    const X = x0 + w * e
-    const q = [[X, y, zb], [X, y, zf - .012], [X, y + h, zf - .012], [X, y + h, zb]]
-    if (!e) q.reverse()
-    g.quad(...(e ? [q[1], q[0], q[3], q[2]] : [q[3], q[2], q[1], q[0]]), [e ? 1 : -1, 0, 0])
+  for (const end of [0, 1]) {
+    const farX = x0 + wide * end
+    const quad = [[farX, y, backZ], [farX, y, frontZ - .012], [farX, y + height, frontZ - .012], [farX, y + height,
+      backZ]]
+    if (!end) quad.reverse()
+    geo.quad(...(end ? [quad[1], quad[0], quad[3], quad[2]] : [quad[3], quad[2], quad[1], quad[0]]), [end ? 1 : -1, 0,
+      0])
   }
 }

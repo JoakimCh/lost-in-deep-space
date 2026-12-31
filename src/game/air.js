@@ -2,7 +2,7 @@
 import { pose } from '../render/poses.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
-import { M } from '../ship/geo.js'
+import { MATERIAL } from '../ship/geo.js'
 
 const TINTS = [[.9, .2, .14], [.95, .72, .2], [.2, .5, .62], [.92, .9, .8]]
 // rig.x: how far down the ribbon, rig.y: which strip. ia.x: time, ia.y: wind 0-1
@@ -27,96 +27,102 @@ const POSE = pose(
 )
 
 export class Air {
-  constructor(R, w, pl, audio) {
-    Object.assign(this, { R, w, pl, audio, t: 0, h: TINTS.map((tint, j) => {
-      const g = start(30 + j)
+  constructor(renderer, world, player, audio) {
+    Object.assign(this, { renderer, world, player, audio, time: 0, herds: TINTS.map((tint, index) => {
+      const geo = start(30 + index)
       const rig = []
-      g.set(M.CERAMIC, tint, { rust: 0, grow: 0, ex: 2 })
-      for (let s = 0; s < 3; s++) {
+      geo.set(MATERIAL.CERAMIC, tint, { rust: 0, grow: 0, variant: 2 })
+      for (let index = 0; index < 3; index++) {
         for (let i = 0; i < 6; i++) {
           for (const back of [0, 1]) {
-            const x = -.07 + s * .07
-            const n = g.n
-            const P = [[x - .02, 0, 0], [x + .02, 0, 0], [x + .02, 0, 0], [x - .02, 0, 0]]
-            g.quad(...(back ? [P[1], P[0], P[3], P[2]] : P), [0, 0, back ? -1 : 1], [[0, 0], [1, 0], [1, 1], [0, 1]])
-            for (let q = n; q < g.n; q++) {
-              rig[q * 4] = (i + (q - n < 2 ? 1 : 0)) / 6
-              rig[q * 4 + 1] = s
+            const x = -.07 + index * .07
+            const vertexStart = geo.vertexCount
+            const points = [[x - .02, 0, 0], [x + .02, 0, 0], [x + .02, 0, 0], [x - .02, 0, 0]]
+            geo.quad(...(back ? [points[1], points[0], points[3], points[2]] : points), [0, 0, back ? -1 : 1], [[0, 0],
+              [1, 0], [1, 1], [0, 1]])
+            for (let firstVertex = vertexStart; firstVertex < geo.vertexCount; firstVertex++) {
+              rig[firstVertex * 4] = (i + (firstVertex - vertexStart < 2 ? 1 : 0)) / 6
+              rig[firstVertex * 4 + 1] = index
             }
           }
         }
       }
-      return new Herd(R, 'i', 8, inst(g, rig), POSE)
+      return new Herd(renderer, 'i', 8, inst(geo, rig), POSE)
     }) })
   }
 
   update(dt) {
-    const P = this.pl.p
-    const near = this.w.visible
-    const T = this.R.time
-    for (const h of this.h) h.list = []
+    const pos = this.player.pos
+    const near = this.world.visible
+    const time = this.renderer.time
+    for (const herd of this.herds) herd.list = []
     let hum = null
     let draft = null
     let best = 9
     for (const id of near) {
-      const d = this.w.rooms.get(id)
-      if (!d?.airs) continue
-      for (const a of d.airs) {
-        const p = a.w ||= a.p.map((v, i) => v + d.org[i])
-        const q = Math.hypot(p[0] - P[0], p[2] - P[2])
-        if (q > 22) continue
-        if (a.t === 'steam') continue
-        if (a.t === 'draft') { if (id === this.w.cur?.id) draft = p }
-        else if (a.t === 'ribbon') {
-          const H = this.h[a.c]
-          if (H.list.length < 8) {
-            H.list.push({ p, yaw: a.y ??= Math.atan2(a.n[0], a.n[2]), ph: T + p[0],
-              v: d.live || d.cond === 'kept' ? .36 + .12 * Math.sin(T * .7 + p[2]) : .03, s: 1, id: 0 })
+      const room = this.world.rooms.get(id)
+      if (!room?.airs) continue
+      for (const air of room.airs) {
+        const worldPos = air.worldPos ||= air.pos.map((v, i) => v + room.origin[i])
+        const distance = Math.hypot(worldPos[0] - pos[0], worldPos[2] - pos[2])
+        if (distance > 22) continue
+        if (air.kind === 'steam') continue
+        if (air.kind === 'draft') { if (id === this.world.current?.id) draft = worldPos }
+        else if (air.kind === 'ribbon') {
+          const herd = this.herds[air.tint]
+          if (herd.list.length < 8) {
+            herd.list.push({ pos: worldPos, yaw: air.y ??= Math.atan2(air.normal[0], air.normal[2]),
+              phase: time + worldPos[0],
+              speed: room.live || room.cond === 'kept' ? .36 + .12 * Math.sin(time * .7 + worldPos[2]) : .03, size: 1,
+              id: 0 })
           }
-        } else if (a.on || d.live) {
-          if (q < best) {
-            best = q
-            hum = a
+        } else if (air.on || room.live) {
+          if (distance < best) {
+            best = distance
+            hum = air
           }
-          if (a.r === 1) {
-            a.l ??= d.lampsW.find(l => Math.hypot(l.p[0] - p[0], l.p[2] - p[2]) < .5) || 0
-            if (a.l) {
-              a.k0 ??= [...a.l.c]
-              const k = .62 + .38 * Math.sin(T * 1.21 * 6)
-              a.l.c = a.k0.map(v => v * k)
+          if (air.radius === 1) {
+            air.lamp ??= room.lampsW.find(lamp =>
+              Math.hypot(lamp.pos[0] - worldPos[0], lamp.pos[2] - worldPos[2]) < .5
+            ) || 0
+            if (air.lamp) {
+              air.fullColor ??= [...air.lamp.color]
+              const pulse = .62 + .38 * Math.sin(time * 1.21 * 6)
+              air.lamp.color = air.fullColor.map(v => v * pulse)
             }
           }
         }
       }
     }
     let fan = null
-    let fd = 14
-    for (const o of this.w.doors.values()) {
-      if (o.kind === 'fan' && o.t < .6 && !o.dead) {
-        const q = Math.hypot(o.p[0] - P[0], o.p[2] - P[2])
-        if (q < fd && Math.abs(o.p[1] - P[1]) < 3) {
-          fd = q
-          fan = o
+    let nearestFan = 14
+    for (const door of this.world.doors.values()) {
+      if (door.kind === 'fan' && door.opening < .6 && !door.dead) {
+        const distance = Math.hypot(door.pos[0] - pos[0], door.pos[2] - pos[2])
+        if (distance < nearestFan && Math.abs(door.pos[1] - pos[1]) < 3) {
+          nearestFan = distance
+          fan = door
         }
       }
     }
     if (fan) {
-      const n = Math.floor(fan.ang / 2.0944)
-      if (n !== this.beat) {
-        this.beat = n
-        this.audio.noise([fan.p[0], fan.p[1] + 1.5, fan.p[2]], .16, .9, 150, .8, 'lowpass', .25, .5)
+      const beat = Math.floor(fan.angle / 2.0944)
+      if (beat !== this.beat) {
+        this.beat = beat
+        this.audio.noise([fan.pos[0], fan.pos[1] + 1.5, fan.pos[2]], .16, .9, 150, .8, 'lowpass', .25, .5)
       }
     }
-    if (draft && (this.g = (this.g || 0) - dt) < 0) {
-      this.g = 1.6
-      this.audio.noise(null, .035 + .02 * Math.sin(T * .4), 2.6, 260 + 120 * Math.sin(T * .23), 1.6, 'bandpass', .8, 1)
+    if (draft && (this.gustWait = (this.gustWait || 0) - dt) < 0) {
+      this.gustWait = 1.6
+      this.audio.noise(null, .035 + .02 * Math.sin(time * .4), 2.6, 260 + 120 * Math.sin(time * .23), 1.6, 'bandpass',
+        .8, 1)
     }
-    if (hum && (this.t -= dt) < 0) {
-      this.t = 1.1
-      const b = hum.r === 1
-      this.audio.noise(hum.w, b ? .11 : .08, 1.9, b ? 130 : 420, .7, 'lowpass', .5, .6)
-      this.audio.tone(hum.w, .018, 1.9, b ? 41 : 96, b ? 42 : 97, 'triangle', .4, .6)
+    if (hum && (this.time -= dt) < 0) {
+      this.time = 1.1
+      const b = hum.radius === 1
+      this.audio.noise(hum.worldPos, b ? .11 : .08, 1.9, b ? 130 : 420, .7, 'lowpass', .5, .6)
+      this.audio.tone(hum.worldPos, .018, 1.9, b ? 41 : 96, b ? 42 : 97, 'triangle', .4, .6)
     }
-    for (const h of this.h) h.sync(this.R.O)
+    for (const herd of this.herds) herd.sync(this.renderer.origin)
   }
 }

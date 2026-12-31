@@ -1,6 +1,6 @@
 // What stands in the world: things, groups of things, things with a shape, the camera, and the line one looks or shoots
 // along.
-import { Vec3, Euler, Quat, Mat4, Ball } from './maths.js'
+import { Vec3, Euler, Quat, Mat4 } from './maths.js'
 
 const UP = new Vec3(0, 1, 0)
 const FORE = new Vec3(0, 0, 1)
@@ -45,22 +45,22 @@ export class Thing {
     return this.#turn
   }
 
-  add(...L) {
-    for (const c of L) {
-      c.parent?.remove(c)
-      c.parent = this
-      c.stale = true
-      this.children.push(c)
+  add(...things) {
+    for (const child of things) {
+      child.parent?.remove(child)
+      child.parent = this
+      child.stale = true
+      this.children.push(child)
     }
     return this
   }
 
-  remove(...L) {
-    for (const c of L) {
-      const i = this.children.indexOf(c)
+  remove(...things) {
+    for (const child of things) {
+      const i = this.children.indexOf(child)
       if (i >= 0) {
         this.children.splice(i, 1)
-        c.parent = null
+        child.parent = null
       }
     }
     return this
@@ -86,8 +86,8 @@ export class Thing {
     return LOOK.lookAt(at, this.position, UP)
   }
 
-  rotateZ(a) {
-    this.quaternion.multiply(ROLL.setFromAxisAngle(FORE, a))
+  rotateZ(angle) {
+    this.quaternion.multiply(ROLL.setFromAxisAngle(FORE, angle))
     return this
   }
 
@@ -101,36 +101,37 @@ export class Thing {
   #compose() { // true: it has moved
     if (this.fixedAt) return this.stale
     // 9: no turn has that, so angles are never taken for one
-    const w = this.#was
-    const p = this.position
-    const s = this.scale
-    const q = this.#byTurn ? this.#turn : this.#angles
-    const k = this.#byTurn ? q.w : 9
-    if (w[0] === p.x && w[1] === p.y && w[2] === p.z && w[3] === q.x && w[4] === q.y && w[5] === q.z && w[6] === k &&
-      w[7] === s.x && w[8] === s.y && w[9] === s.z)
+    const was = this.#was
+    const position = this.position
+    const scale = this.scale
+    const turn = this.#byTurn ? this.#turn : this.#angles
+    const known = this.#byTurn ? turn.w : 9
+    if (was[0] === position.x && was[1] === position.y && was[2] === position.z && was[3] === turn.x &&
+      was[4] === turn.y && was[5] === turn.z && was[6] === known &&
+      was[7] === scale.x && was[8] === scale.y && was[9] === scale.z)
     {
       return this.stale
     }
-    w[0] = p.x
-    w[1] = p.y
-    w[2] = p.z
-    w[3] = q.x
-    w[4] = q.y
-    w[5] = q.z
-    w[6] = k
-    w[7] = s.x
-    w[8] = s.y
-    w[9] = s.z
-    this.matrix.compose(p, this.#byTurn ? q : ROLL.setFromEuler(q), s)
+    was[0] = position.x
+    was[1] = position.y
+    was[2] = position.z
+    was[3] = turn.x
+    was[4] = turn.y
+    was[5] = turn.z
+    was[6] = known
+    was[7] = scale.x
+    was[8] = scale.y
+    was[9] = scale.z
+    this.matrix.compose(position, this.#byTurn ? turn : ROLL.setFromEuler(turn), scale)
     return true
   }
 
   // Where it and everything in it stands in the world. What is out of sight is left as it is, and catches up when it is
   // seen again (or when it is asked itself): most of the ship is out of sight
   updateMatrixWorld(moved = false) {
-    const up = this.parent
-    if (this.#compose() || moved || up && up.moves !== this.saw) {
-      if (up) this.saw = up.moves
+    const parent = this.parent
+    if (this.#compose() || moved || parent && parent.moves !== this.saw) {
+      if (parent) this.saw = parent.moves
       moved = true
       this.stale = false
       this.moves++
@@ -140,8 +141,8 @@ export class Thing {
         this.matrixWorld.copy(this.matrix)
       }
     }
-    for (const c of this.children) {
-      if (c.visible || !c.moves) c.updateMatrixWorld(moved)
+    for (const child of this.children) {
+      if (child.visible || !child.moves) child.updateMatrixWorld(moved)
     }
     return moved
   }
@@ -203,74 +204,76 @@ export class Ray {
   // numbers into its lists, index: where in the index that triangle begins, mesh }. both: the backs of triangles count
   // too
   hit(mesh, both = false) {
-    const g = mesh.geometry
-    const m = mesh.matrixWorld
-    const back = BACK.copy(m).invert().elements
-    const f = this.from
-    const w = this.way
-    const b = g.boundingSphere
+    const geometry = mesh.geometry
+    const matrixWorld = mesh.matrixWorld
+    const back = BACK.copy(matrixWorld).invert().elements
+    const from = this.from
+    const way = this.way
+    const boundingSphere = geometry.boundingSphere
     // along this one a step is still a metre in the world
-    const o = new Vec3().copy(f).applyMatrix4(BACK)
-    const dx = back[0] * w.x + back[4] * w.y + back[8] * w.z
-    const dy = back[1] * w.x + back[5] * w.y + back[9] * w.z
-    const dz = back[2] * w.x + back[6] * w.y + back[10] * w.z
+    const startInside = new Vec3().copy(from).applyMatrix4(BACK)
+    const dx = back[0] * way.x + back[4] * way.y + back[8] * way.z
+    const dy = back[1] * way.x + back[5] * way.y + back[9] * way.z
+    const dz = back[2] * way.x + back[6] * way.y + back[10] * way.z
     {
-      const x = b.center.x - o.x
-      const y = b.center.y - o.y
-      const z = b.center.z - o.z
-      const dd = dx * dx + dy * dy + dz * dz
-      const t = Math.max(0, (x * dx + y * dy + z * dz) / dd)
-      if ((x - dx * t) ** 2 + (y - dy * t) ** 2 + (z - dz * t) ** 2 > b.radius ** 2) return null
+      const x = boundingSphere.center.x - startInside.x
+      const y = boundingSphere.center.y - startInside.y
+      const z = boundingSphere.center.z - startInside.z
+      const squared = dx * dx + dy * dy + dz * dz
+      const along = Math.max(0, (x * dx + y * dy + z * dz) / squared)
+      if ((x - dx * along) ** 2 + (y - dy * along) ** 2 + (z - dz * along) ** 2 > boundingSphere.radius ** 2)
+        return null
     }
-    const P = g.attributes.position.array
-    const I = g.index.array
-    const end = g.end
+    const points = geometry.attributes.position.array
+    const indices = geometry.index.array
+    const end = geometry.end
     let best = this.far
-    let at = -1
-    for (let i = g.start; i < end; i += 3) {
-      const a = I[i] * 3
-      const b = I[i + 1] * 3
-      const c = I[i + 2] * 3
-      const ex = P[b] - P[a]
-      const ey = P[b + 1] - P[a + 1]
-      const ez = P[b + 2] - P[a + 2]
-      const fx = P[c] - P[a]
-      const fy = P[c + 1] - P[a + 1]
-      const fz = P[c + 2] - P[a + 2]
-      const px = dy * fz - dz * fy
-      const py = dz * fx - dx * fz
-      const pz = dx * fy - dy * fx
-      const det = ex * px + ey * py + ez * pz
+    let index = -1
+    for (let start = geometry.start; start < end; start += 3) {
+      const cornerA = indices[start] * 3
+      const cornerB = indices[start + 1] * 3
+      const cornerC = indices[start + 2] * 3
+      const edge1x = points[cornerB] - points[cornerA]
+      const edge1y = points[cornerB + 1] - points[cornerA + 1]
+      const edge1z = points[cornerB + 2] - points[cornerA + 2]
+      const edge2x = points[cornerC] - points[cornerA]
+      const edge2y = points[cornerC + 1] - points[cornerA + 1]
+      const edge2z = points[cornerC + 2] - points[cornerA + 2]
+      const crossX = dy * edge2z - dz * edge2y
+      const crossY = dz * edge2x - dx * edge2z
+      const crossZ = dx * edge2y - dy * edge2x
+      const det = edge1x * crossX + edge1y * crossY + edge1z * crossZ
       if (both ? !det : !(det > 0)) continue
-      const sx = o.x - P[a]
-      const sy = o.y - P[a + 1]
-      const sz = o.z - P[a + 2]
-      const u = (sx * px + sy * py + sz * pz) / det
+      const sx = startInside.x - points[cornerA]
+      const sy = startInside.y - points[cornerA + 1]
+      const sz = startInside.z - points[cornerA + 2]
+      const u = (sx * crossX + sy * crossY + sz * crossZ) / det
       if (u < 0 || u > 1) continue
-      const qx = sy * ez - sz * ey
-      const qy = sz * ex - sx * ez
-      const qz = sx * ey - sy * ex
-      const v = (dx * qx + dy * qy + dz * qz) / det
+      const sideX = sy * edge1z - sz * edge1y
+      const sideY = sz * edge1x - sx * edge1z
+      const sideZ = sx * edge1y - sy * edge1x
+      const v = (dx * sideX + dy * sideY + dz * sideZ) / det
       if (v < 0 || u + v > 1) continue
-      const t = (fx * qx + fy * qy + fz * qz) / det
-      if (t >= 0 && t <= best) {
-        best = t
-        at = i
+      const along = (edge2x * sideX + edge2y * sideY + edge2z * sideZ) / det
+      if (along >= 0 && along <= best) {
+        best = along
+        index = start
       }
     }
-    if (at < 0) return null
-    const [a, b2, c] = [I[at], I[at + 1], I[at + 2]]
-    const V = i => new Vec3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])
-    const A = V(a)
-    return { distance: best, point: new Vec3().copy(f).addScaledVector(w, best),
-      normal: new Vec3().crossVectors(V(b2).sub(A), V(c).sub(A)).normalize(), corners: [a, b2, c], index: at, mesh }
+    if (index < 0) return null
+    const [cornerA, cornerB, cornerC] = [indices[index], indices[index + 1], indices[index + 2]]
+    const thisCorner = i => new Vec3(points[i * 3], points[i * 3 + 1], points[i * 3 + 2])
+    const corner = thisCorner(cornerA)
+    return { distance: best, point: new Vec3().copy(from).addScaledVector(way, best),
+      normal: new Vec3().crossVectors(thisCorner(cornerB).sub(corner), thisCorner(cornerC).sub(corner)).normalize(),
+      corners: [cornerA, cornerB, cornerC], index, mesh }
   }
 
   first(meshes) {
     let best = null
-    for (const m of meshes) {
-      const h = this.hit(m)
-      if (h && (!best || h.distance < best.distance)) best = h
+    for (const mesh of meshes) {
+      const hit = this.hit(mesh)
+      if (hit && (!best || hit.distance < best.distance)) best = hit
     }
     return best
   }

@@ -4,95 +4,97 @@
 // gives (`ups`, `downs` of a
 // ladder's use: points from the lower deck to the upper), the same line the ladder is built from.
 const SPEED = 1.35
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+const dist = (place, b) => Math.hypot(place[0] - b[0], place[1] - b[1], place[2] - b[2])
 
 // what the action key does at this ladder: where he looks decides, if there are two ways
-export function target(game, u) {
+export function target(game, use) {
   // he is up there already
-  const pl = game.pl
-  const up = u.ups && (!u.downs || pl.pitch > -.3)
-  const line = up ? u.ups : u.downs
-  if (!line || up && pl.p[1] > line.at(-1)[1] + u.room.org[1] - .5) return null
-  const deck = u.room.room.cy + (u.to ?? (up ? 1 : -1)) /* to: decks above the floor of a hall */
+  const player = game.player
+  const up = use.ups && (!use.downs || player.pitch > -.3)
+  const line = up ? use.ups : use.downs
+  if (!line || up && player.pos[1] > line.at(-1)[1] + use.room.origin[1] - .5) return null
+  const deck = use.room.room.cy + (use.to ?? (up ? 1 : -1)) /* to: decks above the floor of a hall */
   return { label: `Climb ${up ? 'up' : 'down'}`,
-    sub: u.ups && u.downs ? `To deck ${deck}. Look ${up ? 'down' : 'up'} for the other way` : `To deck ${deck}`,
-    f: () => grab(pl, line.map(p => p.map((v, i) => v + u.room.org[i])), up ? 1 : -1) }
+    sub: use.ups && use.downs ? `To deck ${deck}. Look ${up ? 'down' : 'up'} for the other way` : `To deck ${deck}`,
+    act: () => grab(player, line.map(row => row.map((v, i) => v + use.room.origin[i])), up ? 1 : -1) }
 }
 
-export function grab(pl, pts, way) {
-  const len = [0]
-  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + dist(pts[i], pts[i - 1]))
-  pl.rung = { pts, len, end: len.at(-1), s: way > 0 ? 0 : len.at(-1), way, ease: 0 }
-  const y = pl.p[1]
+export function grab(player, pts, way) {
+  const lengths = [0]
+  for (let i = 1; i < pts.length; i++) lengths.push(lengths[i - 1] + dist(pts[i], pts[i - 1]))
+  player.rung = { pts, len: lengths, end: lengths.at(-1), gone: way > 0 ? 0 : lengths.at(-1), way, ease: 0 }
+  const y = player.pos[1]
   if (way > 0 && y > pts[0][1] + .5) {
-    pl.rung.s = Math.min(len.at(-1) - .3, len[1] + y - pts[1][1]) /* out of deep water he takes hold where he floats */
+    player.rung.gone = Math.min(lengths.at(-1) - .3,
+      lengths[1] + y - pts[1][1]) /* out of deep water he takes hold where he floats */
   }
-  pl.crouch = false
-  pl.swim = 0
-  pl.v = [0, 0, 0]
+  player.crouch = false
+  player.swim = 0
+  player.velocity = [0, 0, 0]
 }
 
-const along = (q, s) => {
-  let k = 1
-  while (k < q.len.length - 1 && s > q.len[k]) k++
-  const t = (s - q.len[k - 1]) / (q.len[k] - q.len[k - 1] || 1)
-  return q.pts[k].map((v, i) => q.pts[k - 1][i] + (v - q.pts[k - 1][i]) * t)
+const along = (rung, gone) => {
+  let piece = 1
+  while (piece < rung.len.length - 1 && gone > rung.len[piece]) piece++
+  const time = (gone - rung.len[piece - 1]) / (rung.len[piece] - rung.len[piece - 1] || 1)
+  return rung.pts[piece].map((v, i) => rung.pts[piece - 1][i] + (v - rung.pts[piece - 1][i]) * time)
 }
 
-export function drop(pl) { // to a place beside the opening, on the deck below
-  const q = pl.rung
-  const a = q.pts[0]
-  pl.rung = null
-  pl.onLadder = false
-  pl.p[0] = a[0]
-  pl.p[2] = a[2]
-  pl.v = [0, 0, 0]
-  pl.gnd = false
-  pl.base = pl.p[1]
+export function drop(player) { // to a place beside the opening, on the deck below
+  const rung = player.rung
+  const place = rung.pts[0]
+  player.rung = null
+  player.onLadder = false
+  player.pos[0] = place[0]
+  player.pos[2] = place[2]
+  player.velocity = [0, 0, 0]
+  player.onGround = false
+  player.base = player.pos[1]
 }
 
-export function climb(pl, dt, inp, k) { // instead of walking, as long as he holds on
-  const q = pl.rung
-  const p = pl.p
-  const f = inp.y
-  const w = pl.w
-  pl.onLadder = true
-  pl.gnd = false
-  pl.v = [0, 0, 0]
-  pl.h += ((q.low && p[1] > q.low ? .9 : 1.68) - pl.h) * Math.min(1, dt * (q.low ? 5 : 9))
-  if ((q.hold = (q.hold || 0) - dt) > 0) return
-  pl.stepped = null
-  pl.moving = 0
-  pl.hurdle = false
-  q.ease = Math.min(1, q.ease + dt * 3)
+export function climb(player, dt, inp, speedMul) { // instead of walking, as long as he holds on
+  const rung = player.rung
+  const pos = player.pos
+  const forward = inp.y
+  const world = player.world
+  player.onLadder = true
+  player.onGround = false
+  player.velocity = [0, 0, 0]
+  player.height += ((rung.low && pos[1] > rung.low ? .9 : 1.68) - player.height) * Math.min(1, dt * (rung.low ? 5 : 9))
+  if ((rung.hold = (rung.hold || 0) - dt) > 0) return
+  player.stepped = null
+  player.moving = 0
+  player.hurdle = false
+  rung.ease = Math.min(1, rung.ease + dt * 3)
   // the deck he is climbing to is still being built
-  const was = q.s
-  if (Math.abs(f) > .1) {
-    q.s = Math.max(0, Math.min(q.end, q.s + q.way * f * SPEED * (inp.run ? 1.35 : 1) * k * dt))
-    const y = along(q, q.s)[1] + .6
-    const r = w.roomAtPos(p[0], y, p[2])
-    if (r && !w.rooms.has(r.id)) q.s = was
+  const was = rung.gone
+  if (Math.abs(forward) > .1) {
+    rung.gone = Math.max(0,
+      Math.min(rung.end, rung.gone + rung.way * forward * SPEED * (inp.run ? 1.35 : 1) * speedMul * dt))
+    const y = along(rung, rung.gone)[1] + .6
+    const room = world.roomAtPos(pos[0], y, pos[2])
+    if (room && !world.rooms.has(room.id)) rung.gone = was
   }
-  const a = along(q, q.s)
-  const e = Math.min(1, dt * (4 + 10 * q.ease))
-  for (let i = 0; i < 3; i++) p[i] += (a[i] - p[i]) * e
-  const d = Math.abs(q.s - was)
-  if (d) {
-    pl.moving = .5
-    pl.bob += dt * 5
-    if ((pl.step += d * 1.55) > 1) {
-      pl.step = 0
-      pl.stepped = 'ladder'
+  const place = along(rung, rung.gone)
+  const eased = Math.min(1, dt * (4 + 10 * rung.ease))
+  for (let i = 0; i < 3; i++) pos[i] += (place[i] - pos[i]) * eased
+  const distance = Math.abs(rung.gone - was)
+  if (distance) {
+    player.moving = .5
+    player.bob += dt * 5
+    if ((player.step += distance * 1.55) > 1) {
+      player.step = 0
+      player.stepped = 'ladder'
     }
   }
-  if (was !== q.s && (q.s <= 0 || q.s >= q.end)) {
-    p[0] = a[0]
-    p[1] = a[1]
-    p[2] = a[2]
-    pl.rung = null
-    pl.onLadder = false
-    pl.gnd = true
-    pl.base = p[1]
-    if (q.low && p[1] > q.low) pl.h = Math.min(pl.h, .95)
+  if (was !== rung.gone && (rung.gone <= 0 || rung.gone >= rung.end)) {
+    pos[0] = place[0]
+    pos[1] = place[1]
+    pos[2] = place[2]
+    player.rung = null
+    player.onLadder = false
+    player.onGround = true
+    player.base = pos[1]
+    if (rung.low && pos[1] > rung.low) player.height = Math.min(player.height, .95)
   }
 }

@@ -1,129 +1,152 @@
-// Loading and cocking, as a list of moments. Each moment may say how the gun is held (g: right, up, back, and three
-// turns), where the left hand is (h), where the magazine
-// is (m: metres out of the gun, then an offset; null when nobody holds one), how far the slide is back (s) and what
-// happens then (e, heard and acted on by arms.js).
-// No two loads need be alike: he may pull the slide or let it go with his thumb, slap twice, scrape past the opening,
-// or drop the fresh one.
+// Loading and cocking, as a list of moments. Each moment may say how the gun is held (gun: right, up, back, and three
+// turns), where the left hand is (hand), where the magazine is (magazine: metres out of the gun, then an offset; null
+// when nobody holds one), how far the slide is back (slide) and what happens then (event, heard and acted on by
+// arms.js). No two loads need be alike: he may pull the slide or let it go with his thumb, slap twice, scrape past the
+// opening, or drop the fresh one.
 import { MAG } from '../ship/guns.js'
 
-const LONG = k => k === 'mac' || k === 'mp7'
+const LONG = gun => gun === 'mac' || gun === 'mp7'
 
 class Script {
   constructor() {
-    this.t = 0
-    this.k = { g: [], h: [], m: [], s: [] }
-    this.ev = []
+    this.time = 0
+    this.tracks = { gun: [], hand: [], magazine: [], slide: [] }
+    this.events = []
   }
 
-  at(dt, o) {
-    this.t += dt
-    for (const n in o) {
-      n === 'e' ? this.ev.push([this.t, o.e]) : this.k[n].push([this.t, o[n]])
+  at(dt, changes) {
+    this.time += dt
+    for (const key in changes) {
+      key === 'event' ? this.events.push([this.time, changes.event]) : this.tracks[key].push([this.time, changes[key]])
     }
     return this
   }
 
-  scale(T) {
-    const f = T / this.t
-    for (const n in this.k) {
-      for (const q of this.k[n]) q[0] *= f
+  scale(seconds) {
+    const scale = seconds / this.time
+    for (const key in this.tracks) {
+      for (const point of this.tracks[key]) point[0] *= scale
     }
-    for (const e of this.ev) e[0] *= f
-    this.t = T
+    for (const event of this.events) event[0] *= scale
+    this.time = seconds
     return this
   }
 
   // [before, after, how far between them] of one of the lists
-  get(n, t) {
-    const L = this.k[n]
-    if (!L.length) return null
+  get(part, time) {
+    const track = this.tracks[part]
+    if (!track.length) return null
     let i = 0
-    while (i < L.length - 1 && L[i + 1][0] <= t) i++
-    const a = L[i]
-    const b = L[i + 1]
+    while (i < track.length - 1 && track[i + 1][0] <= time) i++
+    const a = track[i]
+    const b = track[i + 1]
     if (!b) return [a[1], a[1], 0]
-    const x = Math.max(0, Math.min(1, (t - a[0]) / Math.max(1e-4, b[0] - a[0])))
-    return [a[1], b[1], n === 's' ? x : x * x * (3 - 2 * x)]
+    const x = Math.max(0, Math.min(1, (time - a[0]) / Math.max(1e-4, b[0] - a[0])))
+    return [a[1], b[1], part === 'slide' ? x : x * x * (3 - 2 * x)]
   }
 }
 
 const rest = [0, 0, 0, 0, 0, 0]
-const home = k => LONG(k) ? 'fore' : 'off'
+const home = gun => LONG(gun) ? 'fore' : 'off'
 
 // how: 'clean', 'twice' (it does not catch, so he hits it again), 'scrape' (misses the opening), 'drop' (loses the
 // fresh one and takes another), 'slip' (loses hold of the slide)
 // empty: it has to be cocked afterwards. open: the slide stands back
-export function loading(k, T, empty, how, thumb, open = empty) {
-  const S = new Script()
-  const D = MAG[k].long
-  const long = LONG(k)
+export function loading(gun, seconds, empty, how, thumb, open = empty) {
+  const script = new Script()
+  const fullLong = MAG[gun].long
+  const long = LONG(gun)
   const out = long ? [-.03, .07, -.05, .22, .12, -.42] : [-.06, .085, -.01, .3, .1, -.5]
   const low = [out[0], out[1] - .02, out[2], out[3] - .16, out[4], out[5] + .1]
-  const jolt = (q, y, r) => [q[0], q[1] + y, q[2], q[3] + r, q[4], q[5]]
-  S.at(0, { g: rest, h: home(k), s: open ? 1 : 0, m: [0, 0, 0, 0] }).at(.2, { g: out, e: 'release', m: [0, 0, 0, 0] })
-  S.at(.05, { m: [D * .5, 0, 0, 0], h: 'off' }).at(.02, { e: 'fall', m: null })
+  const jolt = (pose, y, turn) => [pose[0], pose[1] + y, pose[2], pose[3] + turn, pose[4], pose[5]]
+  script.at(0, { gun: rest, hand: home(gun), slide: open ? 1 : 0, magazine: [0, 0, 0, 0] }).at(.2, { gun: out,
+    event: 'release', magazine: [0, 0, 0, 0] })
+  script.at(.05, { magazine: [fullLong * .5, 0, 0, 0], hand: 'off' }).at(.02, { event: 'fall', magazine: null })
   const fetch = () =>
-    S.at(.2, { h: 'off', g: low }).at(.02, { m: [D + .16, -.12, -.12, .12], h: 'mag' }).at(.27, {
-      m: [D + .035, -.006, 0, .004],
-      h: 'mag',
-      g: out
-    })
+    script.at(.2, { hand: 'off', gun: low }).at(.02, { magazine: [fullLong + .16, -.12, -.12, .12], hand: 'mag' }).at(
+      .27,
+      {
+        magazine: [fullLong + .035, -.006, 0, .004],
+        hand: 'mag',
+        gun: out
+      }
+    )
   fetch()
   if (how === 'drop') {
-    S.at(.05, { e: 'lose', m: null, h: 'mag' }).at(.16, { h: 'gone', g: jolt(low, -.02, -.1) }).at(.2, { h: 'off' })
+    script.at(.05, { event: 'lose', magazine: null, hand: 'mag' }).at(.16, { hand: 'gone', gun: jolt(low, -.02, -.1) })
+      .at(.2, {
+        hand: 'off'
+      })
     fetch()
   }
   if (how === 'scrape') {
-    S.at(.09, { m: [D - .012, .011, 0, -.016], e: 'scrape', g: jolt(out, .008, .05) }).at(.13, {
-      m: [D + .025, .004, 0, .01],
-      g: out
-    }).at(.1, { m: [D - .008, -.009, 0, .013], e: 'scrape', g: jolt(out, .006, .03) }).at(.14, { m: [D + .02, 0, 0, 0],
-      g: out })
+    script.at(.09, { magazine: [fullLong - .012, .011, 0, -.016], event: 'scrape', gun: jolt(out, .008, .05) }).at(.13,
+      {
+        magazine: [fullLong + .025, .004, 0, .01],
+        gun: out
+      }).at(.1, { magazine: [fullLong - .008, -.009, 0, .013], event: 'scrape', gun: jolt(out, .006, .03) }).at(.14, {
+        magazine: [fullLong + .02, 0, 0, 0],
+        gun: out
+      })
   }
-  S.at(.07, { m: [D * .94, 0, 0, 0] }).at(.11, { m: [.018, 0, 0, 0], h: 'mag' }).at(.05, { m: [0, 0, 0, 0], h: 'mag',
-    e: 'in', g: jolt(out, .012, .05) })
+  script.at(.07, { magazine: [fullLong * .94, 0, 0, 0] }).at(.11, { magazine: [.018, 0, 0, 0], hand: 'mag' }).at(.05, {
+    magazine: [0, 0, 0, 0],
+    hand: 'mag',
+    event: 'in',
+    gun: jolt(out, .012, .05)
+  })
   if (how === 'twice') {
-    S.at(.12, { m: [.011, 0, 0, 0], h: 'under', g: out, e: 'loose' }).at(.13, { h: 'under', m: [.011, 0, 0, 0] }).at(
-      .05,
-      { h: 'slap', m: [0, 0, 0, 0], e: 'slap', g: jolt(out, .022, .1) }
-    ).at(.1, { h: 'under', g: out }).at(.05, { h: 'slap', e: 'slap', g: jolt(out, .016, .06) })
+    script.at(.12, { magazine: [.011, 0, 0, 0], hand: 'under', gun: out, event: 'loose' }).at(.13, { hand: 'under',
+      magazine: [.011, 0, 0, 0] })
+      .at(
+        .05,
+        { hand: 'slap', magazine: [0, 0, 0, 0], event: 'slap', gun: jolt(out, .022, .1) }
+      ).at(.1, { hand: 'under', gun: out }).at(.05, { hand: 'slap', event: 'slap', gun: jolt(out, .016, .06) })
   } else {
-    S.at(.08, { h: 'under', g: out }).at(.05, { h: 'slap', e: 'slap', g: jolt(out, .014, .06) })
+    script.at(.08, { hand: 'under', gun: out }).at(.05, { hand: 'slap', event: 'slap', gun: jolt(out, .014, .06) })
   }
   if (empty) {
     if (thumb && open && !long) {
-      S.at(.12, { h: 'under', g: [-.03, .03, .02, .12, .05, -.2], s: 1 }).at(.1, { s: 1, h: 'off' }).at(.03, { s: 0,
-        e: 'forward', g: [-.03, .024, .01, .04, .05, -.18] })
+      script.at(.12, { hand: 'under', gun: [-.03, .03, .02, .12, .05, -.2], slide: 1 }).at(.1, { slide: 1,
+        hand: 'off' }).at(.03, {
+          slide: 0,
+          event: 'forward',
+          gun: [-.03, .024, .01, .04, .05, -.18]
+        })
     } else {
-      rack(S, long || !open ? 0 : 1, how === 'slip', long)
+      rack(script, long || !open ? 0 : 1, how === 'slip', long)
     }
   }
-  // T is what a clean load takes; whatever goes wrong comes on top
-  S.at(.2, { h: home(k), g: rest, s: 0 })
-  return S.scale(T * S.t / (empty ? 1.5 : 1.17))
+  // The time asked for is what a clean load takes; whatever goes wrong comes on top
+  script.at(.2, { hand: home(gun), gun: rest, slide: 0 })
+  return script.scale(seconds * script.time / (empty ? 1.5 : 1.17))
 }
 
-function rack(S, open, slip, long) {
+function rack(script, open, slip, long) {
   // held out in front, or his glove fills the picture
-  const f = long ? -.13 : -.03
-  const d = long ? -.035 : 0
-  const hold = [-.05, .035 + d, .03 + f, .1, .22, -.1]
-  const back = [-.05, .04 + d, .055 + f, .16, .22, -.08]
-  S.at(.2, { h: 'over', g: hold, s: open })
+  const side = long ? -.13 : -.03
+  const distance = long ? -.035 : 0
+  const hold = [-.05, .035 + distance, .03 + side, .1, .22, -.1]
+  const back = [-.05, .04 + distance, .055 + side, .16, .22, -.08]
+  script.at(.2, { hand: 'over', gun: hold, slide: open })
   if (slip) {
-    S.at(.1, { h: 'back', s: Math.max(open, .5), g: back }).at(.05, { h: 'off2', s: open, e: 'slip', g: hold }).at(.2, {
-      h: 'over',
-      s: open
-    })
+    script.at(.1, { hand: 'back', slide: Math.max(open, .5), gun: back }).at(.05, { hand: 'off2', slide: open,
+      event: 'slip', gun: hold }).at(
+        .2,
+        {
+          hand: 'over',
+          slide: open
+        }
+      )
   }
-  S.at(.11, { h: 'back', s: 1, g: back, e: 'back' }).at(.04, { s: 1 }).at(.035, { s: 0, e: 'forward',
-    g: [-.05, .03 + d, .015 + f, .04, .2, -.1] }).at(.03, { h: 'off2' })
+  script.at(.11, { hand: 'back', slide: 1, gun: back, event: 'back' }).at(.04, { slide: 1 }).at(.035, { slide: 0,
+    event: 'forward', gun: [-.05, .03 + distance, .015 + side, .04, .2, -.1] }).at(.03, { hand: 'off2' })
 }
 
 // the first time he draws it
-export function check(k) {
-  const S = new Script()
-  S.at(0, { g: rest, h: home(k), s: 0, m: [0, 0, 0, 0] })
-  rack(S, 0, false, LONG(k))
-  return S.at(.22, { h: home(k), g: rest, s: 0 })
+export function check(inHand) {
+  const script = new Script()
+  script.at(0, { gun: rest, hand: home(inHand), slide: 0, magazine: [0, 0, 0, 0] })
+  rack(script, 0, false, LONG(inHand))
+  return script.at(.22, { hand: home(inHand), gun: rest, slide: 0 })
 }

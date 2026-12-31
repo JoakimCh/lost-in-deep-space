@@ -3,7 +3,7 @@
 import { OPT, HOME, configure, seedOf, secX, secZ } from '../ship/core.js'
 import { layout, doorsOf } from '../ship/layout.js'
 import { planShip } from '../plan/planner.js'
-import { usePlan, plain, revive, allRooms, P as SHIP } from '../ship/sections.js'
+import { usePlan, plain, revive, allRooms, PLAN as SHIP } from '../ship/sections.js'
 import { blueprint } from '../blueprint/viewer.js'
 import { sensed } from './sensors.js'
 import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, walkersAt,
@@ -13,17 +13,17 @@ import { $, folds } from './ui.js'
 import { spotOf, toSpot } from './lightinfo.js'
 import { GUNS } from '../ship/guns.js'
 
-const get = k => {
+const get = key => {
   try {
-    return JSON.parse(localStorage.getItem(k))
+    return JSON.parse(localStorage.getItem(key))
   } catch {
     return null
   }
 }
 
-const set = (k, v) => {
+const set = (key, value) => {
   try {
-    localStorage.setItem(k, JSON.stringify(v))
+    localStorage.setItem(key, JSON.stringify(value))
   } catch {}
 }
 
@@ -33,13 +33,14 @@ let cfg = { seed: HOME, opt: {} }
 
 // before anything is generated
 export function loadConfig() {
-  const P = new URLSearchParams(location.search)
-  const s = get(DEV)
-  const q = new URLSearchParams(location.search).get('seed')
-  cfg = { seed: q || s?.seed || HOME, opt: s?.opt || {} }
+  const query = new URLSearchParams(location.search)
+  const saved = get(DEV)
+  const seed = new URLSearchParams(location.search).get('seed')
+  cfg = { seed: seed || saved?.seed || HOME, opt: saved?.opt || {} }
   configure({ seed: seedOf(cfg.seed), opt: cfg.opt })
   planning = plan({ seed: cfg.seed === HOME ? undefined : seedOf(cfg.seed) >>> 8,
-    ...['length', 'width', 'decks'].reduce((o, k) => P.get(k) ? { ...o, [k]: +P.get(k) } : o, {}) })
+    ...['length', 'width', 'decks'].reduce((sum, kind) => query.get(kind) ? { ...sum, [kind]: +query.get(kind) } : sum,
+      {}) })
   return cfg
 }
 
@@ -47,182 +48,192 @@ export function loadConfig() {
 export let planning = null
 export const planTime = { ms: 0 }
 
-const plan = o =>
+const plan = options =>
   new Promise(done => {
     const here = () => {
-      const t = performance.now()
-      const p = planShip(o)
-      planTime.ms = performance.now() - t
-      return plain(p)
+      const now = performance.now()
+      const plan = planShip(options)
+      planTime.ms = performance.now() - now
+      return plain(plan)
     }
-    const use = p => {
-      usePlan(revive(p))
+    const use = plan => {
+      usePlan(revive(plan))
       done()
     }
     try {
-      const w = new Worker(new URL('../plan/worker.js', import.meta.url), { type: 'module' })
-      w.onmessage = ({ data }) => {
-        if (data.done || data.kept) w.terminate()
+      const worker = new Worker(new URL('../plan/worker.js', import.meta.url), { type: 'module' })
+      worker.onmessage = ({ data }) => {
+        if (data.done || data.kept) worker.terminate()
         if (data.plan) {
           planTime.ms = data.ms
           use(data.plan)
         }
       }
-      w.onerror = () => {
-        w.terminate()
+      worker.onerror = () => {
+        worker.terminate()
         use(here())
       }
-      w.postMessage(o)
+      worker.postMessage(options)
     } catch {
       use(here())
     }
   })
 
 export const shipName = () => cfg.seed
-export const cap = t =>
-  t.charAt(0).toUpperCase() + t.slice(1).toLowerCase().replace(/\d+[a-z]\b/g, c => c.toUpperCase())
+export const cap = text =>
+  text.charAt(0).toUpperCase() + text.slice(1).toLowerCase().replace(/\d+[a-z]\b/g, entry => entry.toUpperCase())
 const DIAL = { water: 'Flooded decks', creatures: 'Nests and vermin', decay: 'Rust and overgrowth',
   light: 'Working lights', dens: 'Hideouts', odd: 'Strange rooms', walkers: 'What walks the ship' }
 const STEPS = [[0, 'None'], [.5, 'Less'], [1, 'Normal'], [2, 'More'], [4, 'A lot']]
-const A =
+const FIRST_WORDS =
   'amber ashen black brass cobalt cold copper dim dusty faint far grey hollow iron late low mute old pale quiet rusted salt silent slow still sunken'
     .split(' ')
-const B =
+const SECOND_WORDS =
   'anchor bell crow dawn ember gull harbour heron keel lantern lark mast moth needle orchard owl raven reed river sparrow tide well wharf winter wren'
     .split(' ')
 
 const roll = () => {
-  const p = a => a[Math.random() * a.length | 0]
-  return p(A) + '-' + p(B)
+  const anyOf = words => words[Math.random() * words.length | 0]
+  return anyOf(FIRST_WORDS) + '-' + anyOf(SECOND_WORDS)
 }
 
-const lvl = r => levelAt(secX(r.cx), r.cy, secZ(r.cz))
+const lvl = room => levelAt(secX(room.cx), room.cy, secZ(room.cz))
 // What can be jumped to: every room type, and the special ones that are not a type of their own.
-const has = t => r => r.type === 'corridor' && buildRoom(r, .3, false).uses.some(u => u.t === t)
+const has = text => room => room.type === 'corridor' && buildRoom(room, .3, false).uses.some(use => use.type === text)
 
 const SPECIAL = {
-  recycler: ['Water recycler', r => r.type === 'lab' && buildRoom(r, .3, false).uses.some(u => u.t === 'recycler')],
-  bobble: ['Bobblehead',
-    r => r.type !== 'corridor' && buildRoom(r, .3, false).items.some(i => i.t === 'bobble' && i.shut === undefined)],
+  recycler: ['Water recycler',
+    room => room.type === 'lab' && buildRoom(room, .3, false).uses.some(use => use.type === 'recycler')],
+  bobble: ['Bobblehead', room =>
+    room.type !== 'corridor' &&
+    buildRoom(room, .3, false).items.some(item => item.kind === 'bobble' && item.shut === undefined)],
   walker: ['Something that walks',
-    r => r.type === 'corridor' && walkersAt(...beatOf(secX(r.cx), r.cy, secZ(r.cz))).length > 0],
-  hatch: ['Robot hatch', r => r.type === 'corridor' && buildRoom(r, .3, false).hatches.length > 0],
+    room => room.type === 'corridor' && walkersAt(...beatOf(secX(room.cx), room.cy, secZ(room.cz))).length > 0],
+  hatch: ['Robot hatch', room => room.type === 'corridor' && buildRoom(room, .3, false).hatches.length > 0],
   poster: ['Poster',
-    r => ['corridor', 'lounge', 'laundry', 'office'].includes(r.type) && buildRoom(r, .3, false).prints.length > 0],
+    room =>
+      ['corridor', 'lounge', 'laundry', 'office'].includes(room.type) && buildRoom(room, .3, false).prints.length > 0],
   post: ['Pneumatic post', has('post')],
   rods: ['Fishing rods', has('rods'), 2],
-  den: ['Hideout', r => r.den],
-  nest: ['Nest', r => r.nest],
-  pump: ['Pump room', r => r.pump, 1],
-  wet: ['Flooded corridor', r => r.type === 'corridor' && lvl(r) > 0, 1],
-  lockout: ['Airlock to the outside', r => !!r.lock],
-  deep: ['Deep water', r => r.type === 'corridor' && lvl(r) > 2, 1],
-  sealed: ['Sealed room', r => r.sealed],
-  sensor: ['Lamps with sensors', r =>
-    r.w * r.d >= 6 && sensed(r, 4) &&
-    sensed(r, buildRoom(r, .3, false).lamps.filter(l => l[7] > 7.5 && l[6] > 0).length)]
+  den: ['Hideout', room => room.den],
+  nest: ['Nest', room => room.nest],
+  pump: ['Pump room', room => room.pump, 1],
+  wet: ['Flooded corridor', room => room.type === 'corridor' && lvl(room) > 0, 1],
+  lockout: ['Airlock to the outside', room => !!room.lock],
+  deep: ['Deep water', room => room.type === 'corridor' && lvl(room) > 2, 1],
+  sealed: ['Sealed room', room => room.sealed],
+  sensor: ['Lamps with sensors', room =>
+    room.width * room.depth >= 6 && sensed(room, 4) &&
+    sensed(room, buildRoom(room, .3, false).lamps.filter(lamp => lamp[7] > 7.5 && lamp[6] > 0).length)]
 }
 
-const want = k => SPECIAL[k]?.[1] || (r => r.type === k && !r.den)
+const want = kind => SPECIAL[kind]?.[1] || (room => room.type === kind && !room.den)
 const seen = new Set()
 
 // the nearest one not jumped to before, searching outwards
 export async function findRoom(kind, from) {
   const ok = want(kind)
-  const far = r => Math.abs(secX(r.cx) - from[0]) + Math.abs(r.cy - from[1]) * .8 + Math.abs(secZ(r.cz) - from[2]) * .7
-  const S = allRooms().map(r => [far(r), r]).sort((a, b) => a[0] - b[0])
-  let t = performance.now()
-  for (const [, r] of S) {
-    if (ok(r) && !seen.has(r.id)) {
-      seen.add(r.id)
-      return r
+  const far = room =>
+    Math.abs(secX(room.cx) - from[0]) + Math.abs(room.cy - from[1]) * .8 + Math.abs(secZ(room.cz) - from[2]) * .7
+  const rooms = allRooms().map(room => [far(room), room]).sort((a, b) => a[0] - b[0])
+  let now = performance.now()
+  for (const [, room] of rooms) {
+    if (ok(room) && !seen.has(room.id)) {
+      seen.add(room.id)
+      return room
     }
-    if (performance.now() - t > 30) {
-      await new Promise(r => setTimeout(r))
-      t = performance.now()
+    if (performance.now() - now > 30) {
+      await new Promise(done => setTimeout(done))
+      now = performance.now()
     }
   }
   if (seen.size) {
-    const n = seen.size
+    const size = seen.size
     for (const id of seen) {
-      const [a, b, c, i] = id.split(',').map(Number)
-      const r = layout(a, b, c).rooms[i]
-      if (r && ok(r)) seen.delete(id)
+      const [sx, sy, sz, i] = id.split(',').map(Number)
+      const room = layout(sx, sy, sz).rooms[i]
+      if (room && ok(room)) seen.delete(id)
     }
-    if (seen.size < n) return findRoom(kind, from)
+    if (seen.size < size) return findRoom(kind, from)
   }
   return null
 }
 
-const facts = g => {
-  const r = g.w.cur
-  const d = g.w.rooms.get(r?.id)
-  if (!r) return null
-  const [a, b, c] = r.id.split(',').map(Number)
+const facts = game => {
+  const current = game.world.current
+  const room = game.world.rooms.get(current?.id)
+  if (!current) return null
+  const [sx, sy, sz] = current.id.split(',').map(Number)
   return {
     ship: cfg.seed,
-    id: r.id,
-    what: r.den ? 'hideout' : cap(nameOf(r) || 'corridor'),
-    where: `${cap(sectionName(a, b, c))}, deck ${b}`,
-    size: `${r.w * 4}x${r.d * 4} m`,
-    state: [d?.cond || sectorCondition(a, b, c), moodOf(r) + ' light', d?.live && 'lights restored',
-      wetRoom(r) && `${Math.round(g.w.level(d) * 100)} cm of water`, r.nest && 'nest',
-      !r.nest && r.infest && 'near a nest', r.sealed && 'sealed'].filter(Boolean).join(', ')
+    id: current.id,
+    what: current.den ? 'hideout' : cap(nameOf(current) || 'corridor'),
+    where: `${cap(sectionName(sx, sy, sz))}, deck ${sy}`,
+    size: `${current.width * 4}x${current.depth * 4} m`,
+    state: [room?.cond || sectorCondition(sx, sy, sz), moodOf(current) + ' light', room?.live && 'lights restored',
+      wetRoom(current) && `${Math.round(game.world.level(room) * 100)} cm of water`, current.nest && 'nest',
+      !current.nest && current.infest && 'near a nest', current.sealed && 'sealed'].filter(
+        Boolean
+      ).join(', ')
   }
 }
 
-const report = v =>
-  [`Ship ${cfg.seed}. Settings: ${Object.keys(DIAL).map(k => `${k} ${OPT[k]}`).join(', ')}.`, ...v.map(q =>
-    `${q.v > 0 ? 'FUN' : 'BORING'}  ${q.what}, ${q.where} [${q.id}${
-      q.ship !== cfg.seed ? ' on ' + q.ship : ''
-    }] ${q.size}. ${q.state}.${q.say ? '  "' + q.say + '"' : ''}`
+const report = votes =>
+  [`Ship ${cfg.seed}. Settings: ${Object.keys(DIAL).map(key => `${key} ${OPT[key]}`).join(', ')}.`, ...votes.map(vote =>
+    `${vote.fun > 0 ? 'FUN' : 'BORING'}  ${vote.what}, ${vote.where} [${vote.id}${
+      vote.ship !== cfg.seed ? ' on ' + vote.ship : ''
+    }] ${vote.size}. ${vote.state}.${vote.say ? '  "' + vote.say + '"' : ''}`
   )].join('\n')
 
 let page = 'tools' // which half of the test tab is open
 
 // The ship he is in, drawn from the very plan it is built from: to see for oneself that both agree
-const shipPage = (ui, g) =>
-  blueprint({ plan: SHIP, ...(g
-    ? { here: () => [g.pl.p[0] / 4, g.pl.p[2] / 4, Math.round(g.pl.p[1] / 4.5), g.pl.yaw], enter: r => {
-      const to = allRooms().find(q => q.plan === r.id)
-      if (to) {
-        ui.close()
-        g.goto(to)
+const shipPage = (screen, game) =>
+  blueprint({ plan: SHIP, ...(game
+    ? {
+      here:
+        () => [game.player.pos[0] / 4, game.player.pos[2] / 4, Math.round(game.player.pos[1] / 4.5), game.player.yaw],
+      enter: room => {
+        const to = allRooms().find(seed => seed.plan === room.id)
+        if (to) {
+          screen.close()
+          game.goto(to)
+        }
       }
-    } }
+    }
     : {}) }).root
 
-export function devPanel(ui, g, close) { // g: the running game, or null on the title screen
+export function devPanel(screen, game, close) { // game: the running game, or null on the title screen
   const halves = $('nav', { className: 'subs' },
-    ...[['tools', 'Tools'], ['ship', 'Ship']].map(([k, n]) =>
-      $('button', { ...(k === page ? { 'aria-current': 'page' } : {}), onclick: () => {
-        page = k
-        devPanel(ui, g, close)
-      } }, n)
+    ...[['tools', 'Tools'], ['ship', 'Ship']].map(([key, name]) =>
+      $('button', { ...(key === page ? { 'aria-current': 'page' } : {}), onclick: () => {
+        page = key
+        devPanel(screen, game, close)
+      } }, name)
     ))
   if (page === 'ship') {
-    return ui.panel('Test',
+    return screen.panel('Test',
       $('div', {}, halves,
-        SHIP ? shipPage(ui, g) : $('p', {}, 'The ship is still being planned. Try again in a moment.')), close)
+        SHIP ? shipPage(screen, game) : $('p', {}, 'The ship is still being planned. Try again in a moment.')), close)
   }
   const box = $('div', { className: 'dev' })
   const next = { seed: cfg.seed, opt: { ...cfg.opt } }
   const done = $('p', { role: 'status' })
-  if (g) {
-    const f = facts(g)
+  if (game) {
+    const known = facts(game)
     const votes = get(VOTES) || []
-    const n = $('p', {})
+    const node = $('p', {})
     const txt = $('textarea', { rows: 5, readOnly: true, ariaLabel: 'Your list' })
     const say = $('input', { placeholder: 'A word about why (optional)', ariaLabel: 'A word about why',
       maxLength: 200 })
     const show = () => {
-      n.textContent = votes.length ? `${votes.length} noted so far.` : 'Nothing noted yet.'
+      node.textContent = votes.length ? `${votes.length} noted so far.` : 'Nothing noted yet.'
       txt.value = report(votes)
       txt.classList.toggle('hide', !votes.length)
       tools.classList.toggle('hide', !votes.length)
     }
-    const vote = v => {
-      votes.push({ ...f, v, say: say.value.trim() })
+    const vote = fun => {
+      votes.push({ ...known, fun, say: say.value.trim() })
       say.value = ''
       set(VOTES, votes)
       show()
@@ -243,104 +254,105 @@ export function devPanel(ui, g, close) { // g: the running game, or null on the 
       set(VOTES, votes)
       show()
     } }, 'Clear'))
-    if (f) {
-      box.append($('h3', {}, 'Where you stand'), $('p', {}, `${f.what}, ${f.where}. ${cap(f.state)}.`), say,
+    if (known) {
+      box.append($('h3', {}, 'Where you stand'), $('p', {}, `${known.what}, ${known.where}. ${cap(known.state)}.`), say,
         $('div', { className: 'row' }, $('button', { className: 'btn pri', onclick: () => vote(1) }, 'Fun'),
-          $('button', { className: 'btn', onclick: () => vote(-1) }, 'Boring')), n, txt, tools)
+          $('button', { className: 'btn', onclick: () => vote(-1) }, 'Boring')), node, txt, tools)
     }
     show()
     const kinds = $('div', { className: 'chips' })
-    const at = [secX(g.w.cur.cx), g.w.cur.cy, secZ(g.w.cur.cz)]
-    const st = $('p', { role: 'status' }, 'Goes to the nearest one. Press the same one again for another.')
+    const at = [secX(game.world.current.cx), game.world.current.cy, secZ(game.world.current.cz)]
+    const status = $('p', { role: 'status' }, 'Goes to the nearest one. Press the same one again for another.')
     let busy = false
-    for (const [k, t] of [...Object.entries(SPECIAL).map(([k, v]) => [k, v[0]]),
-      ...Object.entries(ROOMNAME).filter(([k]) => k !== 'corridor' && !SPECIAL[k]).map(([k, v]) => [k, cap(v)]).sort((a,
-        b) => a[1] < b[1] ? -1 : 1
-      )])
+    for (const [kind, text] of [...Object.entries(SPECIAL).map(([key, v]) => [key, v[0]]),
+      ...Object.entries(ROOMNAME).filter(([key]) => key !== 'corridor' && !SPECIAL[key]).map((
+        [key, v]
+      ) => [key, cap(v)]).sort((a, b) => a[1] < b[1] ? -1 : 1)])
     {
       kinds.append($('button', { className: 'btn', onclick: async () => {
         if (busy) return
         busy = true
-        st.textContent = `Looking for: ${t}`
-        const r = await findRoom(k, at)
+        status.textContent = `Looking for: ${text}`
+        const room = await findRoom(kind, at)
         busy = false
-        if (!r) {
-          st.textContent = `This ship has none within reach: ${t}`
+        if (!room) {
+          status.textContent = `This ship has none within reach: ${text}`
           return
         }
-        ui.close()
-        g.goto(r)
-      } }, t))
+        screen.close()
+        game.goto(room)
+      } }, text))
     }
     const seek = $('input', { className: 'find', placeholder: 'Find a kind of room', ariaLabel: 'Find a kind of room',
       oninput: () => {
-        const q = seek.value.trim().toLowerCase()
-        for (const e of kinds.children) {
-          e.classList.toggle('hide', !e.textContent.toLowerCase().includes(q))
+        const seed = seek.value.trim().toLowerCase()
+        for (const child of kinds.children) {
+          child.classList.toggle('hide', !child.textContent.toLowerCase().includes(seed))
         }
       } })
-    box.append($('h3', {}, 'Jump to'), seek, st, kinds)
-    let cur = g.save.gun
+    box.append($('h3', {}, 'Jump to'), seek, status, kinds)
+    let cur = game.save.gun
     const guns = $('div', { className: 'row' })
     const arms = () =>
       guns.replaceChildren(
-        ...Object.keys(GUNS).map(k =>
-          $('button', { className: 'btn', ariaPressed: cur === k ? 'true' : null, onclick: () => {
-            g.arm(k)
-            cur = k
+        ...Object.keys(GUNS).map(kind =>
+          $('button', { className: 'btn', ariaPressed: cur === kind ? 'true' : null, onclick: () => {
+            game.arm(kind)
+            cur = kind
             arms()
-          } }, GUNS[k].name)
+          } }, GUNS[kind].name)
         )
       )
     arms()
     const spot = $('input', { ariaLabel: 'A place', placeholder: 'HERE ...' })
-    const safe = $('input', { type: 'checkbox', checked: !!g.save.safe, onchange: () => {
-      g.save.safe = safe.checked ? 1 : 0
-      g.store()
+    const safe = $('input', { type: 'checkbox', checked: !!game.save.safe, onchange: () => {
+      game.save.safe = safe.checked ? 1 : 0
+      game.store()
     } })
     box.prepend($('h3', {}, 'Help'),
       $('p', {}, 'In your hand. A gun comes with full magazines and takes the place of the one of its size.'), guns,
-      $('div', { className: 'row' }, $('button', { className: 'btn', onclick: e => {
-        g.supplies()
-        e.target.textContent = 'Supplies added'
-      } }, 'Give me supplies'), $('button', { className: 'btn', onclick: e => {
-        e.target.textContent = g.magazines() ? 'All guns are full' : 'You have no gun'
-      } }, 'New magazines'), $('button', { className: 'btn', onclick: e => {
-        g.save.cat ||= { c: 0, n: 3, h: g.save.hours }
-        g.save.cat.n = Math.max(3, g.save.cat.n)
-        if (!g.cats.me) g.cats.back = 3
-        e.target.textContent = 'Walk on, it will catch up'
-      } }, 'A cat that knows me'), $('button', { className: 'btn', onclick: e => {
-        g.save.pee = 95
-        e.target.textContent = 'Better hurry'
-      } }, 'Full bladder'), $('button', { className: 'btn', onclick: e => {
-        g.save.drunk = 75
-        e.target.textContent = 'Hic'
-      } }, 'Make me drunk'), $('button', { className: 'btn', onclick: e => {
-        g.save.drunk = 0
-        g.save.dr = { d: 90, t: 5, n: 0, know: 2 }
-        e.target.textContent = 'Last drink: five hours ago'
+      $('div', { className: 'row' }, $('button', { className: 'btn', onclick: event => {
+        game.supplies()
+        event.target.textContent = 'Supplies added'
+      } }, 'Give me supplies'), $('button', { className: 'btn', onclick: event => {
+        event.target.textContent = game.magazines() ? 'All guns are full' : 'You have no gun'
+      } }, 'New magazines'), $('button', { className: 'btn', onclick: event => {
+        game.save.cat ||= { cat: 0, meals: 3, hour: game.save.hours }
+        game.save.cat.meals = Math.max(3, game.save.cat.meals)
+        if (!game.cats.companion) game.cats.back = 3
+        event.target.textContent = 'Walk on, it will catch up'
+      } }, 'A cat that knows me'), $('button', { className: 'btn', onclick: event => {
+        game.save.pee = 95
+        event.target.textContent = 'Better hurry'
+      } }, 'Full bladder'), $('button', { className: 'btn', onclick: event => {
+        game.save.drunk = 75
+        event.target.textContent = 'Hic'
+      } }, 'Make me drunk'), $('button', { className: 'btn', onclick: event => {
+        game.save.drunk = 0
+        game.save.drinking = { habit: 90, time: 5, times: 0, know: 2 }
+        event.target.textContent = 'Last drink: five hours ago'
       } }, 'Make me dependent'), $('label', {}, safe, 'Nothing can hurt me')),
       $('div', { className: 'row' },
-        $('label', {}, $('input', { type: 'checkbox', checked: ui.opts.perf, onchange: e => {
-          ui.opts.perf = e.target.checked
-        } }), 'Show frame times'), $('label', {}, $('input', { type: 'checkbox', checked: g.lightInfo.on, onchange: e =>
-          g.lightInfo.set(e.target.checked) }), 'Show lights')),
-      $('div', { className: 'row' }, $('button', { className: 'btn', onclick: async e => {
-        const t = spotOf(g).join(' ')
-        spot.value = t
+        $('label', {}, $('input', { type: 'checkbox', checked: screen.opts.perf, onchange: event => {
+          screen.opts.perf = event.target.checked
+        } }), 'Show frame times'),
+        $('label', {}, $('input', { type: 'checkbox', checked: game.lightInfo.on, onchange: event =>
+          game.lightInfo.set(event.target.checked) }), 'Show lights')),
+      $('div', { className: 'row' }, $('button', { className: 'btn', onclick: async event => {
+        const text = spotOf(game).join(' ')
+        spot.value = text
         try {
-          await navigator.clipboard.writeText(t)
-          e.target.textContent = 'Copied'
+          await navigator.clipboard.writeText(text)
+          event.target.textContent = 'Copied'
         } catch {
           spot.select()
-          e.target.textContent = 'Copy it from the field'
+          event.target.textContent = 'Copy it from the field'
         }
-      } }, 'Copy where I am'), spot, $('button', { className: 'btn', onclick: e => {
-        if (toSpot(g, spot.value)) {
+      } }, 'Copy where I am'), spot, $('button', { className: 'btn', onclick: event => {
+        if (toSpot(game, spot.value)) {
           close?.()
         } else {
-          e.target.textContent = 'Not a place I know'
+          event.target.textContent = 'Not a place I know'
         }
       } }, 'Go there')))
   }
@@ -362,47 +374,49 @@ export function devPanel(ui, g, close) { // g: the running game, or null on the 
   const dials = $('div', { className: 'dials' })
   const draw = () => {
     dials.replaceChildren()
-    for (const k in DIAL) {
-      const v = next.opt[k] ?? 1
-      const s = $('select', { ariaLabel: DIAL[k], onchange: () => {
-        next.opt[k] = +s.value
+    for (const key in DIAL) {
+      const v = next.opt[key] ?? 1
+      const select = $('select', { ariaLabel: DIAL[key], onchange: () => {
+        next.opt[key] = +select.value
         diff()
-      } }, ...STEPS.map(([n, t]) => $('option', { value: n, selected: n === v }, t)))
-      dials.append($('label', {}, DIAL[k], s))
+      } }, ...STEPS.map(([step, text]) => $('option', { value: step, selected: step === v }, text)))
+      dials.append($('label', {}, DIAL[key], select))
     }
   }
   const go = $('button', { className: 'btn pri', disabled: true, onclick: () => {
-    g?.store()
+    game?.store()
     set(DEV, next)
-    const q = new URLSearchParams(location.search)
-    q.delete('seed')
-    if (location.search !== (q.size ? '?' + q : '')) {
-      location.search = q
+    const query = new URLSearchParams(location.search)
+    query.delete('seed')
+    if (location.search !== (query.size ? '?' + query : '')) {
+      location.search = query
     } else {
       location.reload()
     }
   } }, 'Use these settings')
   const diff = () => {
-    go.disabled = next.seed === cfg.seed && Object.keys(DIAL).every(k => (next.opt[k] ?? 1) === (cfg.opt[k] ?? 1))
+    go.disabled = next.seed === cfg.seed && Object.keys(DIAL).every(key => (next.opt[key] ?? 1) === (cfg.opt[key] ?? 1))
     done.textContent = go.disabled ? '' : 'The page reloads and the ship is rebuilt.'
   }
   draw()
   box.append(dials, $('div', { className: 'row' }, go), done)
-  folds(box, ['Help', 'Where you stand', 'Jump to', ...(g ? [] : ['The ship'])])
+  folds(box, ['Help', 'Where you stand', 'Jump to', ...(game ? [] : ['The ship'])])
   box.prepend(halves)
-  ui.panel('Test', box, close)
+  screen.panel('Test', box, close)
 }
 
 // Just inside a doorway, looking in.
-export function standIn(r) {
-  const d = doorsOf(r).find(d => d.kind !== 'vent') || doorsOf(r)[0]
-  if (!d) {
-    return { p: [(r.cx + r.w / 2) * 4, r.cy * 4.5 + .01, (r.cz + r.d / 2) * 4], yaw: 0 }
+export function standIn(room) {
+  const door = doorsOf(room).find(door => door.kind !== 'vent') || doorsOf(room)[0]
+  if (!door) {
+    return { pos: [(room.cx + room.width / 2) * 4, room.cy * 4.5 + .01, (room.cz + room.depth / 2) * 4], yaw: 0 }
   }
-  const ia = d.a[0] >= r.cx && d.a[0] < r.cx + r.w && d.a[2] >= r.cz && d.a[2] < r.cz + r.d
-  const me = ia ? d.a : d.b
-  const ot = ia ? d.b : d.a
-  const dx = me[0] - ot[0]
-  const dz = me[2] - ot[2]
-  return { p: [(me[0] + .5 - dx * .23) * 4, r.cy * 4.5 + .01, (me[2] + .5 - dz * .23) * 4], yaw: Math.atan2(-dx, -dz) }
+  const fromHere = door.from[0] >= room.cx && door.from[0] < room.cx + room.width && door.from[2] >= room.cz &&
+    door.from[2] < room.cz + room.depth
+  const me = fromHere ? door.from : door.to
+  const thereCell = fromHere ? door.to : door.from
+  const dx = me[0] - thereCell[0]
+  const dz = me[2] - thereCell[2]
+  return { pos: [(me[0] + .5 - dx * .23) * 4, room.cy * 4.5 + .01, (me[2] + .5 - dz * .23) * 4],
+    yaw: Math.atan2(-dx, -dz) }
 }

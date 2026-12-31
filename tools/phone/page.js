@@ -1,20 +1,21 @@
 // runs in the test page on the phone: going places and measuring
 const g = G.game
-G.ui.tt.classList.add('hide')
+G.ui.titleScreen.classList.add('hide')
 g.paused = false
 g.save.safe = 1
 g.walkers.look = () => {}
 g.walkers.list.length = 0
 const med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(1)
-const busy = () => G.w.pending.size || G.w.finished.length || G.w.todo.length || G.w.cold.length || G.w.going
+const busy = () =>
+  G.world.pending.size || G.world.finished.length || G.world.todo.length || G.world.cold.length || G.world.going
 window.idle = () => __T.dev.queue.onSubmittedWorkDone()
 
 window.size = s => {
-  G.R.scale = s
-  G.R.resize()
+  G.renderer.scale = s
+  G.renderer.resize()
 }
 
-window.full = G.R.scale
+window.full = G.renderer.scale
 
 window.run = async n => {
   for (let i = 0; i < n; i++) {
@@ -34,12 +35,12 @@ const home = [0, 25, 2]
 window.at = s => {
   const d = window.LONG
   const a = window.AX
-  const p = [d.org[0] + d.size[0] / 2, d.org[1], d.org[2] + d.size[2] / 2]
-  p[a] = d.org[a] + s
-  G.pl.p = p
-  G.pl.v = [0, 0, 0]
-  G.pl.yaw = a ? Math.PI : -Math.PI / 2
-  G.pl.pitch = 0
+  const p = [d.origin[0] + d.size[0] / 2, d.origin[1], d.origin[2] + d.size[2] / 2]
+  p[a] = d.origin[a] + s
+  G.player.pos = p
+  G.player.velocity = [0, 0, 0]
+  G.player.yaw = a ? Math.PI : -Math.PI / 2
+  G.player.pitch = 0
 }
 
 window.goto = async (k, lamp) => {
@@ -48,9 +49,9 @@ window.goto = async (k, lamp) => {
   size(full * .4)
   g.goto(r)
   g.paused = false
-  for (let i = 0; i < 70 && (G.w.cur?.id !== r.id || busy() || i < 12); i++) await run(3)
+  for (let i = 0; i < 70 && (G.world.current?.id !== r.id || busy() || i < 12); i++) await run(3)
   if (k === 'corridor') {
-    LONG = [...G.w.rooms.values()].filter(d =>
+    LONG = [...G.world.rooms.values()].filter(d =>
       d.room.type === 'corridor'
     ).sort((a, b) => Math.max(b.size[0], b.size[2]) - Math.max(a.size[0], a.size[2]) || (a.id < b.id ? -1 : 1))[0]
     AX = LONG.size[0] > LONG.size[2] ? 0 : 2
@@ -60,8 +61,8 @@ window.goto = async (k, lamp) => {
   g.save.lamp = 100
   size(full)
   for (let i = 0; i < 25 && (busy() || i < 10); i++) await run(3)
-  return { room: G.w.cur?.id, metres: k === 'corridor' ? Math.round(LONG.size[AX]) : undefined, size: G.R.size,
-    tris: G.w.tris, lamps: G.R.lamps.near }
+  return { room: G.world.current?.id, metres: k === 'corridor' ? Math.round(LONG.size[AX]) : undefined,
+    size: G.renderer.size, tris: G.world.tris, lamps: G.renderer.lamps.near }
 }
 
 window.meas = async n => {
@@ -109,7 +110,7 @@ window.walk = async lamp => {
   F.shift()
   const p = (k, q) => +F.map(x => x[k]).sort((a, b) => a - b)[Math.min(F.length - 1, F.length * q | 0)].toFixed(1)
   return { fps: +(1000 * F.length / F.reduce((n, x) => n + x[0], 0)).toFixed(1), gap: [p(0, .5), p(0, .95), p(0, 1)],
-    cpu: [p(1, .5), p(1, .95), p(1, 1)], size: G.R.size, err: __T.err }
+    cpu: [p(1, .5), p(1, .95), p(1, 1)], size: G.renderer.size, err: __T.err }
 }
 
 // every version by turns with today's shader, forwards and backwards, so heat and clock hit all of them alike

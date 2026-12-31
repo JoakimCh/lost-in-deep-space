@@ -7,48 +7,53 @@ import { shipName } from './dev.js'
 
 const COL = { on: '#7dff8a', in: '#ffe14d', out: '#ff9d3c', wait: '#ff5a5a', far: '#6cb6ff', off: '#9a9a9a',
   hid: '#c88cff' }
-const V = new Vec3()
-const H = 60
-const pct = v => Math.round(v * 100) + '%'
+const onScreen = new Vec3()
+const HIGH = 60
+const pct = power => Math.round(power * 100) + '%'
 
 // Exactly where he is and looks, and which doors near him are not as the ship had them: enough to stand in the same
 // picture again. Two lines on screen, one when copied
-export const spotOf = g => {
-  const P = g.pl.p
-  const n = v => v.toFixed(2)
-  const D = [...g.w.doors.values()].filter(o =>
-    o.leaf && Math.round(o.t) !== Math.round(o.std) && Math.hypot(o.p[0] - P[0], o.p[2] - P[2]) < 25
-  ).map(o => `${o.key}=${o.t > .5 ? 1 : 0}`)
-  return [`HERE ${n(P[0])} ${n(P[1])} ${n(P[2])} look ${n(g.pl.yaw % 6.28319)} ${n(g.pl.pitch)} room ${g.w.cur?.id}`,
-    `ship ${shipName()} ${g.R.gfx}${D.length ? ` doors ${D.join(' ')}` : ''}`]
+export const spotOf = game => {
+  const pos = game.player.pos
+  const twoDigits = v => v.toFixed(2)
+  const doors = [...game.world.doors.values()].filter(door =>
+    door.leaf && Math.round(door.opening) !== Math.round(door.std) &&
+    Math.hypot(door.pos[0] - pos[0], door.pos[2] - pos[2]) < 25
+  ).map(door => `${door.key}=${door.opening > .5 ? 1 : 0}`)
+  return [
+    `HERE ${twoDigits(pos[0])} ${twoDigits(pos[1])} ${twoDigits(pos[2])} look ${twoDigits(game.player.yaw % 6.28319)} ${
+      twoDigits(game.player.pitch)
+    } room ${game.world.current?.id}`,
+    `ship ${shipName()} ${game.renderer.gfx}${doors.length ? ` doors ${doors.join(' ')}` : ''}`
+  ]
 }
 
-export function toSpot(g, s) { // true if s was such a line
-  const m = /HERE (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) look (-?[\d.]+) (-?[\d.]+)/.exec(s)
-  if (!m) return false
-  const [x, y, z, yaw, pitch] = m.slice(1).map(Number)
-  const r = g.w.roomAtPos(x, y, z)
-  if (!r) return false
-  for (const d of (/doors (.*)$/.exec(s)?.[1] || '').split(' ')) {
-    const q = /^(.+)=([01])$/.exec(d)
-    if (q) {
-      g.save.doors[q[1]] = +q[2]
-      const o = g.w.doors.get(q[1])
-      if (o) o.target = +q[2]
+export function toSpot(game, text) { // true if it was such a line
+  const marks = /HERE (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) look (-?[\d.]+) (-?[\d.]+)/.exec(text)
+  if (!marks) return false
+  const [x, y, z, yaw, pitch] = marks.slice(1).map(Number)
+  const room = game.world.roomAtPos(x, y, z)
+  if (!room) return false
+  for (const id of (/doors (.*)$/.exec(text)?.[1] || '').split(' ')) {
+    const point = /^(.+)=([01])$/.exec(id)
+    if (point) {
+      game.save.doors[point[1]] = +point[2]
+      const door = game.world.doors.get(point[1])
+      if (door) door.target = +point[2]
     }
   }
-  Promise.resolve(g.goto(r, { p: [x, y, z], yaw })).then(() => {
-    g.pl.pitch = pitch
+  Promise.resolve(game.goto(room, { pos: [x, y, z], yaw })).then(() => {
+    game.player.pitch = pitch
   })
   return true
 }
 
 export class LightInfo {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.was = new Map()
     this.log = []
-    this.t = 0
+    this.time = 0
     this.on = false
     try {
       this.on = localStorage.getItem('erebos.lightinfo') === '1'
@@ -61,172 +66,188 @@ export class LightInfo {
       localStorage.setItem('erebos.lightinfo', v ? '1' : '0')
     } catch {}
     if (!v) {
-      this.el?.remove()
-      this.el = null
+      this.element?.remove()
+      this.element = null
       this.was.clear()
       this.log.length = 0
     }
   }
 
   // [state, reason] of one light
-  state(l, d, near, drawn) {
-    const g = this.g
-    const b = g.w.budget
-    const small = l.r <= 7.5
-    const q = Math.hypot(l.p[0] - g.pl.p[0], l.p[1] - g.pl.p[1] - 1, l.p[2] - g.pl.p[2])
-    l.q = q
-    if (l.sense && !l.s) return ['off', 'its sensor sees nobody, or it is dead']
-    if (!l.s) {
-      return ['off', g.save.dark?.[d.id] !== undefined ? 'switched off at the door' : 'dead or broken']
+  state(lamp, loaded, near, drawn) {
+    const game = this.game
+    const budget = game.world.budget
+    const small = lamp.reach <= 7.5
+    const distance = Math.hypot(lamp.pos[0] - game.player.pos[0], lamp.pos[1] - game.player.pos[1] - 1,
+      lamp.pos[2] - game.player.pos[2])
+    lamp.howFar = distance
+    if (lamp.sense && !lamp.burns) return ['off', 'its sensor sees nobody, or it is dead']
+    if (!lamp.burns) {
+      return ['off', game.save.dark?.[loaded.id] !== undefined ? 'switched off at the door' : 'dead or broken']
     }
-    if (l.idle && !l.f) {
+    if (lamp.idle && !lamp.glow) {
       return ['off', 'a line of light in the wall, enough light from other lamps reaches it']
     }
-    if (!g.w.visible.has(d.id)) return ['hid', 'its room does not count as in view']
-    if (q > 30) return ['far', 'over 30 m away']
-    if (near.has(l)) {
-      const skip = !drawn.has(l)
+    if (!game.world.visible.has(loaded.id)) return ['hid', 'its room does not count as in view']
+    if (distance > 30) return ['far', 'over 30 m away']
+    if (near.has(lamp)) {
+      const skip = !drawn.has(lamp)
         ? ', but none of its light is in the picture'
-        : l.wait
+        : lamp.wait
         ? ', dark until its shadow is ready'
         : ''
-      if (l.r > 7.5 || b.want.has(l)) {
-        return l.f < 1 && l.r <= 7.5
+      if (lamp.reach > 7.5 || budget.want.has(lamp)) {
+        return lamp.glow < 1 && lamp.reach <= 7.5
           ? ['in', 'fading in' + skip]
-          : ['on', (l.w < .99 ? 'dimmed by distance' : l.s >= 1.5 ? 'failing lamp, flickers' : 'lit') + skip]
+          : ['on',
+            (lamp.weight < .99 ? 'dimmed by distance' : lamp.burns >= 1.5 ? 'failing lamp, flickers' : 'lit') + skip]
       }
-      return ['out', small && l.k >= b.reach
+      return ['out', small && lamp.distance >= budget.reach
         ? 'fading out: too far'
-        : l.away
+        : lamp.away
         ? 'fading out: its light left the picture'
         : 'fading out: others count more']
     }
-    if (small && l.k >= b.reach) {
-      return ['far', `too far, counts from ${(q - l.k + b.reach).toFixed(0)} m`]
+    if (small && lamp.distance >= budget.reach) {
+      return ['far', `too far, counts from ${(distance - lamp.distance + budget.reach).toFixed(0)} m`]
     }
-    return ['wait', b.want.has(l)
+    return ['wait', budget.want.has(lamp)
       ? 'chosen, waits for one to fade out'
-      : l.away
+      : lamp.away
       ? 'none of its light is in the picture'
       : 'no free place, others count more']
   }
 
   draw(dt) {
     if (!this.on) return
-    const g = this.g
-    const w = g.w
-    const R = g.R
-    const b = w.budget
-    if (!b) return
-    this.t += dt
-    const el = this.el ||= (() => {
-      const e = document.createElement('canvas')
-      e.id = 'lightinfo'
-      e.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
-      g.ui.hud.prepend(e)
-      return e
+    const game = this.game
+    const world = game.world
+    const renderer = game.renderer
+    const budget = world.budget
+    if (!budget) return
+    this.time += dt
+    const element = this.element ||= (() => {
+      const canvas = document.createElement('canvas')
+      canvas.id = 'lightinfo'
+      canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+      game.ui.hud.prepend(canvas)
+      return canvas
     })()
-    const k = Math.min(2, devicePixelRatio || 1)
-    const W = innerWidth
-    const T = innerHeight
-    if (el.width !== Math.round(W * k) || el.height !== Math.round(T * k)) {
-      el.width = Math.round(W * k)
-      el.height = Math.round(T * k)
+    const ratio = Math.min(2, devicePixelRatio || 1)
+    const width = innerWidth
+    const tall = innerHeight
+    if (element.width !== Math.round(width * ratio) || element.height !== Math.round(tall * ratio)) {
+      element.width = Math.round(width * ratio)
+      element.height = Math.round(tall * ratio)
     }
-    const x = el.getContext('2d')
-    x.setTransform(k, 0, 0, k, 0, 0)
-    x.clearRect(0, 0, W, T)
-    x.textBaseline = 'top'
-    x.font = '11px ui-monospace,Menlo,Consolas,monospace'
-    const near = new Set(b.near)
-    const all = new Set(R.lamps)
-    const soft = (l, st) =>
-      (st === 'wait' || st === 'far') && l.s &&
+    const pen = element.getContext('2d')
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0)
+    pen.clearRect(0, 0, width, tall)
+    pen.textBaseline = 'top'
+    pen.font = '11px ui-monospace,Menlo,Consolas,monospace'
+    const near = new Set(budget.near)
+    const all = new Set(renderer.lamps)
+    const soft = (lamp, state) =>
+      (state === 'wait' || state === 'far') && lamp.burns &&
       all.has(
-        l
+        lamp
       ) /* no place among the lights that shine on surfaces, but it still lights the haze and what bounces off the walls */
-    const drawn = new Set(R.lamps.slice(0, R.lamps.near))
-    const cam = R.camera
-    const L = []
-    const n = { waiting: 0, big: 0, small: 0, out: 0, seen: 0, all: 0 }
+    const drawn = new Set(renderer.lamps.slice(0, renderer.lamps.near))
+    const cam = renderer.camera
+    const rows = []
+    const counts = { waiting: 0, big: 0, small: 0, out: 0, seen: 0, all: 0 }
     const now = new Map()
     cam.updateMatrixWorld()
-    for (const d of w.rooms.values()) {
-      for (const l of d.lampsW) {
-        const [st, why] = this.state(l, d, near, drawn)
-        n.all++
-        if (w.visible.has(d.id)) n.seen++
-        if (st === 'wait') n.waiting++
-        if (st === 'out') n.out++
-        if (near.has(l) && l.r <= 7.5) {
-          n.small++
-        } else if (near.has(l)) n.big++
-        const lit = near.has(l) && l.s ? 1 : 0
-        const old = this.was.get(l)
-        now.set(l, { st, lit })
-        if (old && (old.lit !== lit || st === 'out' && old.st !== 'out') && l.q < 30) {
-          this.log.unshift({ t: this.t, st,
-            s: `${lit && st !== 'out' ? 'ON ' : soft(l, st) || st === 'out' ? 'SOFT' : 'OFF'} ${
-              l.r > 7.5 ? 'ceiling' : 'small'
-            } ${l.q.toFixed(1)} m: ${why}` })
+    for (const room of world.rooms.values()) {
+      for (const lamp of room.lampsW) {
+        const [state, why] = this.state(lamp, room, near, drawn)
+        counts.all++
+        if (world.visible.has(room.id)) counts.seen++
+        if (state === 'wait') counts.waiting++
+        if (state === 'out') counts.out++
+        if (near.has(lamp) && lamp.reach <= 7.5) {
+          counts.small++
+        } else if (near.has(lamp)) counts.big++
+        const lit = near.has(lamp) && lamp.burns ? 1 : 0
+        const old = this.was.get(lamp)
+        now.set(lamp, { state, lit })
+        if (old && (old.lit !== lit || state === 'out' && old.state !== 'out') && lamp.howFar < 30) {
+          this.log.unshift({ time: this.time, state,
+            text: `${lit && state !== 'out' ? 'ON ' : soft(lamp, state) || state === 'out' ? 'SOFT' : 'OFF'} ${
+              lamp.reach > 7.5 ? 'ceiling' : 'small'
+            } ${lamp.howFar.toFixed(1)} m: ${why}` })
         }
-        if (l.q > 30 || st === 'hid' && l.q > 12) continue
-        V.set(l.p[0] - R.O[0], l.p[1], l.p[2] - R.O[2]).applyMatrix4(cam.matrixWorldInverse)
-        if (V.z > -.15) continue
-        const z = -V.z
-        V.applyMatrix4(cam.projectionMatrix)
-        const X = (V.x * .5 + .5) * W
-        const Y = (.5 - V.y * .5) * T
-        if (X < -40 || X > W + 40 || Y < -40 || Y > T + 40) continue
-        const h = Math.max(6, Math.min(130, (l.r > 7.5 ? .32 : .18) * cam.projectionMatrix.elements[5] * T / 2 / z))
-        L.push({ l, st, why, X, Y, h })
+        if (lamp.howFar > 30 || state === 'hid' && lamp.howFar > 12) continue
+        onScreen.set(lamp.pos[0] - renderer.origin[0], lamp.pos[1], lamp.pos[2] - renderer.origin[2]).applyMatrix4(
+          cam.matrixWorldInverse
+        )
+        if (onScreen.z > -.15) continue
+        const z = -onScreen.z
+        onScreen.applyMatrix4(cam.projectionMatrix)
+        const screenX = (onScreen.x * .5 + .5) * width
+        const farY = (.5 - onScreen.y * .5) * tall
+        if (screenX < -40 || screenX > width + 40 || farY < -40 || farY > tall + 40) continue
+        const height = Math.max(6,
+          Math.min(130, (lamp.reach > 7.5 ? .32 : .18) * cam.projectionMatrix.elements[5] * tall / 2 / z))
+        rows.push({ lamp, state, why, X: screenX, Y: farY, height })
       }
     }
     this.was = now
     if (this.log.length > 7) this.log.length = 7
-    const P = [`LIGHT BUDGET  ${near.size} of ${b.all} places used${n.out ? `, ${n.out} fading out` : ''}`,
-      `ceiling ${n.big} (${b.keep} kept for them, at most ${b.lamps}), small ${n.small}, no place for ${n.waiting}`,
-      `worked out in this picture: ${drawn.size}`, `small lights count up to about ${b.reach} m, setting: ${R.lit}`,
-      `lights in rooms in view ${n.seen}, loaded ${n.all}`, `power ${pct(R.env.power)}`, ...spotOf(g),
-      ...this.log.map(e => `${(this.t - e.t).toFixed(0).padStart(3)} s ago ${e.s}`)]
-    const phone = W < 700
+    const texts = [
+      `LIGHT BUDGET  ${near.size} of ${budget.all} places used${counts.out ? `, ${counts.out} fading out` : ''}`,
+      `ceiling ${counts.big} (${budget.keep} kept for them, at most ${budget.lamps}), small ${counts.small}, no place for ${counts.waiting}`,
+      `worked out in this picture: ${drawn.size}`,
+      `small lights count up to about ${budget.reach} m, setting: ${renderer.lit}`,
+      `lights in rooms in view ${counts.seen}, loaded ${counts.all}`,
+      `power ${pct(renderer.env.power)}`,
+      ...spotOf(game),
+      ...this.log.map(item => `${(this.time - item.time).toFixed(0).padStart(3)} s ago ${item.text}`)
+    ]
+    const phone = width < 700
     const x0 = 10
-    const pw = Math.min(W - 20, Math.max(...P.map(s => x.measureText(s).width)) + 16)
-    const ph = P.length * 14 + 10
-    const y0 = phone ? Math.max(H + 110, T * .24) : T - ph - 90
-    const used = [[x0, y0, x0 + pw, y0 + ph], [W - 215, 0, W, 255]] /* the small map */
-    L.sort((a, c) => a.l.q - c.l.q)
-    for (const { l, st, why, X, Y, h } of L) {
-      x.strokeStyle = x.fillStyle = COL[st]
-      x.lineWidth = st === 'on' || st === 'in' ? 2 : 1
-      x.setLineDash(st === 'hid' ? [2, 4] : st === 'on' || st === 'in' || st === 'out' ? [] : [5, 4])
-      x.strokeRect(X - h, Y - h, h * 2, h * 2)
-      if (st === 'hid' && l.q > 6) continue
+    const boxWide = Math.min(width - 20, Math.max(...texts.map(word => pen.measureText(word).width)) + 16)
+    const boxHigh = texts.length * 14 + 10
+    const y0 = phone ? Math.max(HIGH + 110, tall * .24) : tall - boxHigh - 90
+    const used = [[x0, y0, x0 + boxWide, y0 + boxHigh], [width - 215, 0, width, 255]] /* the small map */
+    rows.sort((a, b) => a.lamp.howFar - b.lamp.howFar)
+    for (const { lamp, state, why, X: x, Y: y, height } of rows) {
+      pen.strokeStyle = pen.fillStyle = COL[state]
+      pen.lineWidth = state === 'on' || state === 'in' ? 2 : 1
+      pen.setLineDash(state === 'hid' ? [2, 4] : state === 'on' || state === 'in' || state === 'out' ? [] : [5, 4])
+      pen.strokeRect(x - height, y - height, height * 2, height * 2)
+      if (state === 'hid' && lamp.howFar > 6) continue
       // no room for the words: the colour says most of it
-      const a = `${
-        st === 'on' || st === 'in' ? 'ON' : st === 'out' ? 'GOING' : soft(l, st) ? 'SOFT LIGHT ONLY' : 'OFF'
-      } ${near.has(l) && l.s ? pct(l.w ?? 1) + ' ' : ''}${l.r > 7.5 ? 'ceiling' : 'small'} ${l.q.toFixed(1)} m, reach ${
-        l.r.toFixed(1)
-      }`
-      const tw = Math.max(x.measureText(a).width, x.measureText(why).width) + 6
-      const bx = Math.max(2, Math.min(W - tw - 2, X - h))
-      const by = [Y + h + 2, Y - h - 30].find(v =>
-        v > 2 && v + 28 < T && !used.some(u => bx < u[2] && bx + tw > u[0] && v < u[3] && v + 28 > u[1])
+      const text = `${
+        state === 'on' || state === 'in'
+          ? 'ON'
+          : state === 'out'
+          ? 'GOING'
+          : soft(lamp, state)
+          ? 'SOFT LIGHT ONLY'
+          : 'OFF'
+      } ${near.has(lamp) && lamp.burns ? pct(lamp.weight ?? 1) + ' ' : ''}${lamp.reach > 7.5 ? 'ceiling' : 'small'} ${
+        lamp.howFar.toFixed(1)
+      } m, reach ${lamp.reach.toFixed(1)}`
+      const twist = Math.max(pen.measureText(text).width, pen.measureText(why).width) + 6
+      const boxX = Math.max(2, Math.min(width - twist - 2, x - height))
+      const by = [y + height + 2, y - height - 30].find(v =>
+        v > 2 && v + 28 < tall && !used.some(u => boxX < u[2] && boxX + twist > u[0] && v < u[3] && v + 28 > u[1])
       )
       if (by === undefined) continue
-      used.push([bx, by, bx + tw, by + 28])
-      x.fillStyle = 'rgba(6,7,6,.7)'
-      x.fillRect(bx, by, tw, 28)
-      x.fillStyle = COL[st]
-      x.fillText(a, bx + 3, by + 2)
-      x.fillText(why, bx + 3, by + 15)
+      used.push([boxX, by, boxX + twist, by + 28])
+      pen.fillStyle = 'rgba(6,7,6,.7)'
+      pen.fillRect(boxX, by, twist, 28)
+      pen.fillStyle = COL[state]
+      pen.fillText(text, boxX + 3, by + 2)
+      pen.fillText(why, boxX + 3, by + 15)
     }
-    x.setLineDash([])
-    x.fillStyle = 'rgba(6,7,6,.78)'
-    x.fillRect(x0, y0, pw, ph)
-    P.forEach((s, i) => {
-      x.fillStyle = i < 1 ? '#fff' : i < 6 ? '#d9d6c8' : i < 8 ? '#fff' : COL[this.log[i - 8].st]
-      x.fillText(s, x0 + 8, y0 + 6 + i * 14, pw - 12)
+    pen.setLineDash([])
+    pen.fillStyle = 'rgba(6,7,6,.78)'
+    pen.fillRect(x0, y0, boxWide, boxHigh)
+    texts.forEach((word, i) => {
+      pen.fillStyle = i < 1 ? '#fff' : i < 6 ? '#d9d6c8' : i < 8 ? '#fff' : COL[this.log[i - 8].state]
+      pen.fillText(word, x0 + 8, y0 + 6 + i * 14, boxWide - 12)
     })
   }
 }

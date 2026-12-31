@@ -5,7 +5,7 @@ import { VOX } from './core.js'
 
 export const BLANK = 99 // ex for PAPER with nothing printed on it
 
-export const M = {
+export const MATERIAL = {
   PANEL: 0,
   STEEL: 1,
   RUST: 2,
@@ -41,88 +41,91 @@ export const BULB = 115
 export const PLAN = 116
 export const HOOP = 114 // not a material: a ring of light, hit only on the ring itself
 
-const V = {
-  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
-  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
-  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  len: a => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]),
-  norm: a => {
-    const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1
-    return [a[0] / l, a[1] / l, a[2] / l]
+const VARIANT = {
+  sub: (corner, turn) => [corner[0] - turn[0], corner[1] - turn[1], corner[2] - turn[2]],
+  add: (corner, turn) => [corner[0] + turn[0], corner[1] + turn[1], corner[2] + turn[2]],
+  mul: (corner, seed) => [corner[0] * seed, corner[1] * seed, corner[2] * seed],
+  dot: (corner, turn) => corner[0] * turn[0] + corner[1] * turn[1] + corner[2] * turn[2],
+  cross: (corner,
+    turn) => [corner[1] * turn[2] - corner[2] * turn[1], corner[2] * turn[0] - corner[0] * turn[2],
+    corner[0] * turn[1] - corner[1] * turn[0]],
+  len: corner => Math.sqrt(corner[0] * corner[0] + corner[1] * corner[1] + corner[2] * corner[2]),
+  norm: corner => {
+    const length = Math.sqrt(corner[0] * corner[0] + corner[1] * corner[1] + corner[2] * corner[2]) || 1
+    return [corner[0] / length, corner[1] / length, corner[2] / length]
   }
 }
 
-export { V }
+export { VARIANT as V }
 // four bytes written at once
-const u8 = v => Math.trunc(v) & 255
-const pack = c => (u8(c[0]) | u8(c[1]) << 8 | u8(c[2]) << 16 | u8(c[3]) << 24) >>> 0
+const toByte = v => Math.trunc(v) & 255
+const pack = kind => (toByte(kind[0]) | toByte(kind[1]) << 8 | toByte(kind[2]) << 16 | toByte(kind[3]) << 24) >>> 0
 
 // Which triangles need the big shader: busy screens, mirrors, planetarium domes and aquariums (see FULL in
 // render/lib.js). Runs of the index,
 // joined over small gaps, 64 at the most: the big shader can draw anything, so a run may hold ordinary triangles too.
-const RARE = new Set([M.SCREEN, M.LAMP, M.FUR, M.GLOW, M.EYE, M.PAPER, M.SIGN, M.WATER])
-export const isRare = (id, ex) => RARE.has(id) || id === M.CERAMIC && ex > 5
+const RARE = new Set([MATERIAL.SCREEN, MATERIAL.LAMP, MATERIAL.FUR, MATERIAL.GLOW, MATERIAL.EYE, MATERIAL.PAPER,
+  MATERIAL.SIGN, MATERIAL.WATER])
+const isRare = (id, ex) => RARE.has(id) || id === MATERIAL.CERAMIC && ex > 5
 // a space behind a wall: drawn by a shader of its own (HOLE in render/lib.js), so never in one run with the others
-const isHole = (id, ex) => id === M.CERAMIC && ex > 7
+const isHole = (id, ex) => id === MATERIAL.CERAMIC && ex > 7
 
-export function rareOf(g) {
-  const { mat, idx } = g
-  const R = []
-  for (let i = 0; i < idx.length; i += 3) {
-    const v = idx[i] * 4
+export function rareOf(geo) {
+  const { mat, idx } = geo
+  const round = []
+  for (let start = 0; start < idx.length; start += 3) {
+    const v = idx[start] * 4
     if (!isRare(mat[v], mat[v + 3])) continue
-    const l = R.at(-1)
+    const lamp = round.at(-1)
     const hole = isHole(mat[v], mat[v + 3])
-    if (l && l.hole === hole && i - l.start - l.count < (hole ? 1 : 60)) {
-      l.count = i + 3 - l.start
+    if (lamp && lamp.hole === hole && start - lamp.start - lamp.count < (hole ? 1 : 60)) {
+      lamp.count = start + 3 - lamp.start
     } else {
-      R.push({ start: i, count: 3, hole })
+      round.push({ start, count: 3, hole })
     }
   }
-  while (R.length > 64) {
-    let k = 0
-    let b = 1e9
-    for (let i = 1; i < R.length; i++) {
-      if (R[i].hole || R[i - 1].hole) continue
-      const q = R[i].start - R[i - 1].start - R[i - 1].count
-      if (q < b) {
-        b = q
-        k = i
+  while (round.length > 64) {
+    let section = 0
+    let turn = 1e9
+    for (let i = 1; i < round.length; i++) {
+      if (round[i].hole || round[i - 1].hole) continue
+      const v = round[i].start - round[i - 1].start - round[i - 1].count
+      if (v < turn) {
+        turn = v
+        section = i
       }
     }
-    if (!k) break
-    R[k - 1].count = R[k].start + R[k].count - R[k - 1].start
-    R.splice(k, 1)
+    if (!section) break
+    round[section - 1].count = round[section].start + round[section].count - round[section - 1].start
+    round.splice(section, 1)
   }
-  return R
+  return round
 }
 
 // A room is one mesh, but built thing by thing, so triangles that follow each other lie close together. A box round
 // every BLOCK of them lets World.cull
 // leave out what is behind him or cannot be seen through the doorway: x y z x y z for each block
-export const FAR = 5 // metres: no wide surface has longer edges
+const FAR = 5 // metres: no wide surface has longer edges
 // FINE: smaller ones, for whoever feels for a surface (touch in game/crawl.js)
 export const BLOCK = 256
 export const FINE = 32
 
-export function boxesOf(g, block = BLOCK) {
-  const { pos: P, idx: I } = g
-  const n = block * 3
-  const B = new Float32Array(Math.ceil(I.length / n) * 6)
-  for (let b = 0, s = 0; s < I.length; b += 6, s += n) {
+export function boxesOf(geo, block = BLOCK) {
+  const { pos, idx } = geo
+  const blockLength = block * 3
+  const boxes = new Float32Array(Math.ceil(idx.length / blockLength) * 6)
+  for (let step = 0, index = 0; index < idx.length; step += 6, index += blockLength) {
     let x0 = 1e9
     let y0 = 1e9
     let z0 = 1e9
     let x1 = -1e9
     let y1 = -1e9
     let z1 = -1e9
-    for (let i = s, e = Math.min(I.length, s + n); i < e; i++) {
-      const v = I[i] * 3
-      const x = P[v]
-      const y = P[v + 1]
-      const z = P[v + 2]
+    for (let i = index, count = Math.min(idx.length, index + blockLength); i < count; i++) {
+      const v = idx[i] * 3
+      const x = pos[v]
+      const y = pos[v + 1]
+      const z = pos[v + 2]
       if (x < x0) x0 = x
       if (x > x1) x1 = x
       if (y < y0) y0 = y
@@ -130,58 +133,58 @@ export function boxesOf(g, block = BLOCK) {
       if (z < z0) z0 = z
       if (z > z1) z1 = z
     }
-    B[b] = x0
-    B[b + 1] = y0
-    B[b + 2] = z0
-    B[b + 3] = x1
-    B[b + 4] = y1
-    B[b + 5] = z1
+    boxes[step] = x0
+    boxes[step + 1] = y0
+    boxes[step + 2] = z0
+    boxes[step + 3] = x1
+    boxes[step + 4] = y1
+    boxes[step + 5] = z1
   }
-  return B
+  return boxes
 }
 
-export function sphereOf(p) { // bounding sphere [x, y, z, r]
-  let a = 1e9
-  let b = 1e9
-  let c = 1e9
-  let d = -1e9
-  let e = -1e9
-  let f = -1e9
-  let m = 0
-  for (let i = 0; i < p.length; i += 3) {
-    const x = p[i]
-    const y = p[i + 1]
-    const z = p[i + 2]
-    if (x < a) a = x
-    if (x > d) d = x
-    if (y < b) b = y
-    if (y > e) e = y
-    if (z < c) c = z
-    if (z > f) f = z
+export function sphereOf(pos) { // bounding sphere [x, y, z, r]
+  let x0 = 1e9
+  let y0 = 1e9
+  let z0 = 1e9
+  let x1 = -1e9
+  let y1 = -1e9
+  let z1 = -1e9
+  let corners = 0
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i]
+    const y = pos[i + 1]
+    const z = pos[i + 2]
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+    if (z < z0) z0 = z
+    if (z > z1) z1 = z
   }
-  const X = (a + d) / 2
-  const Y = (b + e) / 2
-  const Z = (c + f) / 2
-  for (let i = 0; i < p.length; i += 3) {
-    const x = p[i] - X
-    const y = p[i + 1] - Y
-    const z = p[i + 2] - Z
-    const q = x * x + y * y + z * z
-    if (q > m) m = q
+  const across = (x0 + x1) / 2
+  const cornerY = (y0 + y1) / 2
+  const otherZ = (z0 + z1) / 2
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i] - across
+    const y = pos[i + 1] - cornerY
+    const z = pos[i + 2] - otherZ
+    const v = x * x + y * y + z * z
+    if (v > corners) corners = v
   }
-  return [X, Y, Z, Math.sqrt(m)]
+  return [across, cornerY, otherZ, Math.sqrt(corners)]
 }
 
 // One piece of wood is lighter or darker than the next, not pinker or greener. Draws as often as the tint has numbers
-// a tile and its joint. g.skip = [across, up] moves the picture by whole tiles, so that cracks do not come back every
+// a tile and its joint. geo.skip = [across, up] moves the picture by whole tiles, so that cracks do not come back every
 // eight
 export const TILED = .15625
 
-export const plank = (r, t, a, b) => {
-  const k = r.r(a, b)
-  const w = (r.f() - .5) * .07
-  r.f()
-  return t.map((v, i) => v * k * (1 + (1 - i) * w))
+export const plank = (dice, along, dark, bright) => {
+  const shade = dice.between(dark, bright)
+  const wide = (dice.random() - .5) * .07
+  dice.random()
+  return along.map((v, i) => v * shade * (1 + (1 - i) * wide))
 }
 
 export class Geo {
@@ -189,11 +192,11 @@ export class Geo {
     // phone detail: no bevels on small parts, fewer sides on thin round ones. 2: for old devices, no bevels at all and
     // fewer sides still. Never touches the random stream, solids or colliders
     this.low = false
-    this.n = 0
-    this.ni = 0
+    this.vertexCount = 0
+    this.indexCount = 0
     this.cap = 4096
     this.icap = 8192
-    this.rng = rng
+    this.dice = rng
     this.pos = new Float32Array(this.cap * 3)
     this.nor = new Int8Array(this.cap * 4)
     this.uv = new Float32Array(this.cap * 2)
@@ -202,9 +205,9 @@ export class Geo {
     this.idx = new Uint32Array(this.icap)
     this.col32 = new Uint32Array(this.col.buffer)
     this.mat32 = new Uint32Array(this.mat.buffer)
-    this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] // columns x,y,z,t
+    this.matrix = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] // columns x,y,z,t
     this.stack = []
-    this.set(M.STEEL)
+    this.set(MATERIAL.STEEL)
     // upright round things and boxes drawn: rounds() finds out from them which colliders are really cylinders
     this.solids = []
     this.colliders = []
@@ -212,321 +215,334 @@ export class Geo {
     this.collide = false
     this.worn = []
     this.disc = []
-    this.sq = []
+    this.squares = []
     // condition of the place: scales rust and growth; dirt goes into normal.w (negative: flesh)
-    this.kr = this.kg = 1
-    this.kd = .5
+    this.rustScale = this.growScale = 1
+    this.growBase = .5
     this.dirt = 48
   }
 
-  set(layer, tint = [1, 1, 1], o = {}) {
+  set(layer, tint = [1, 1, 1], how = {}) {
     // tints are stored /4 so paint can be brighter than its base
-    this.c = [...tint.map(v => Math.min(255, v * 63.75)), (o.ao ?? 1) * 255]
-    this.k = [layer, Math.min(255, (o.rust ?? .5) * 255 * (this.kr ?? 1)),
-      Math.min(255, (o.grow ?? this.kd) * 255 * (this.kg ?? 1)), o.ex ?? 0]
-    if (layer === M.TIMBER) {
-      this.k[1] = this.k[2] /* wood has no rust: there it is how rotten it is */
+    this.color = [...tint.map(v => Math.min(255, v * 63.75)), (how.occlusion ?? 1) * 255]
+    this.kind = [layer, Math.min(255, (how.rust ?? .5) * 255 * (this.rustScale ?? 1)),
+      Math.min(255, (how.grow ?? this.growBase) * 255 * (this.growScale ?? 1)), how.variant ?? 0]
+    if (layer === MATERIAL.TIMBER) {
+      this.kind[1] = this.kind[2] /* wood has no rust: there it is how rotten it is */
     }
     this.tint = tint
-    this.cp = pack(this.c)
-    this.kp = pack(this.k)
-    this.plain = layer === 19 && o.ex === BLANK
+    this.packedTint = pack(this.color)
+    this.packedKind = pack(this.kind)
+    this.plain = layer === 19 && how.variant === BLANK
     if (this.plain) {
-      this.k[3] = 0
-      this.kp = pack(this.k)
+      this.kind[3] = 0
+      this.packedKind = pack(this.kind)
     }
     return this
   }
 
-  place(c) {
-    this.kr = c.rust
-    this.kg = c.grow
-    this.dirt = Math.round(Math.min(127, c.grime * 64)) * (c.flesh ? -1 : 1)
+  place(condition) {
+    this.rustScale = condition.rust
+    this.growScale = condition.grow
+    this.dirt = Math.round(Math.min(127, condition.grime * 64)) * (condition.flesh ? -1 : 1)
     return this
   }
 
   push() {
-    this.stack.push(this.m.slice())
+    this.stack.push(this.matrix.slice())
     return this
   }
 
   pop() {
-    this.m = this.stack.pop()
+    this.matrix = this.stack.pop()
     return this
   }
 
-  // draws f there, turned, and comes back by itself
-  at(x, y, z, turn, f = turn) {
+  // draws it there, turned, and comes back by itself
+  at(x, y, z, turn, draw = turn) {
     this.push().move(x, y, z)
-    if (f !== turn) this.rotY(turn)
-    f(this)
+    if (draw !== turn) this.rotY(turn)
+    draw(this)
     return this.pop()
   }
 
-  both(f) {
-    f(-1)
-    f(1)
+  both(draw) {
+    draw(-1)
+    draw(1)
     return this
   } // left and right, or front and back
 
-  times(n, f) {
-    for (let i = 0; i < n; i++) f(i)
+  times(count, draw) {
+    for (let i = 0; i < count; i++) draw(i)
     return this
   }
 
-  // from here to back(): other dice, and nothing to bump into. With c: whatever is called with c throws them too
-  own(dice, c) {
-    ;(this.kept ||= []).push([this.solid, this.rng, c, c?.r])
+  // from here to back(): other dice, and nothing to bump into. With site: whatever is called with it throws them too
+  own(dice, site) {
+    ;(this.kept ||= []).push([this.solid, this.dice, site, site?.dice])
     this.solid = false
-    this.rng = dice
-    if (c) c.r = dice
+    this.dice = dice
+    if (site) site.dice = dice
     return dice
   }
 
   back() {
-    const [solid, dice, c, r] = this.kept.pop()
+    const [solid, dice, site, ownDice] = this.kept.pop()
     this.solid = solid
-    this.rng = dice
-    if (c) c.r = r
+    this.dice = dice
+    if (site) site.dice = ownDice
     return this
   }
 
   // the same for one function
-  loose(dice, f, c) {
-    this.own(dice, c)
-    f(this, dice)
+  loose(dice, draw, site) {
+    this.own(dice, site)
+    draw(this, dice)
     return this.back()
   }
 
   // where this stands, for diceFor: two of a kind in one room then differ
-  spot(p = [0, 0, 0]) {
-    return this.pt(p).map(v => Math.round(v * 20))
+  spot(at = [0, 0, 0]) {
+    return this.point(at).map(v => Math.round(v * 20))
   }
 
   move(x, y, z) {
-    const m = this.m
-    for (let i = 0; i < 3; i++) m[9 + i] += m[i] * x + m[3 + i] * y + m[6 + i] * z
+    const matrix = this.matrix
+    for (let i = 0; i < 3; i++) matrix[9 + i] += matrix[i] * x + matrix[3 + i] * y + matrix[6 + i] * z
     return this
   }
 
-  basis(X, Y, Z) {
-    const m = this.m
-    const f = v => [0, 1, 2].map(i => m[i] * v[0] + m[3 + i] * v[1] + m[6 + i] * v[2])
-    this.m = [...f(X), ...f(Y), ...f(Z), m[9], m[10], m[11]]
+  basis(across, cornerY, z) {
+    const matrix = this.matrix
+    const turned = v => [0, 1, 2].map(i => matrix[i] * v[0] + matrix[3 + i] * v[1] + matrix[6 + i] * v[2])
+    this.matrix = [...turned(across), ...turned(cornerY), ...turned(z), matrix[9], matrix[10], matrix[11]]
     return this
   }
 
-  rotY(a) {
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    return this.basis([c, 0, -s], [0, 1, 0], [s, 0, c])
+  rotY(angle) {
+    const cosine = Math.cos(angle)
+    const sine = Math.sin(angle)
+    return this.basis([cosine, 0, -sine], [0, 1, 0], [sine, 0, cosine])
   }
 
-  rotX(a) {
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    return this.basis([1, 0, 0], [0, c, s], [0, -s, c])
+  rotX(angle) {
+    const cosine = Math.cos(angle)
+    const sine = Math.sin(angle)
+    return this.basis([1, 0, 0], [0, cosine, sine], [0, -sine, cosine])
   }
 
-  rotZ(a) {
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    return this.basis([c, s, 0], [-s, c, 0], [0, 0, 1])
+  rotZ(angle) {
+    const cosine = Math.cos(angle)
+    const sine = Math.sin(angle)
+    return this.basis([cosine, sine, 0], [-sine, cosine, 0], [0, 0, 1])
   }
 
-  pt(p) {
-    const m = this.m
-    return [m[0] * p[0] + m[3] * p[1] + m[6] * p[2] + m[9], m[1] * p[0] + m[4] * p[1] + m[7] * p[2] + m[10],
-      m[2] * p[0] + m[5] * p[1] + m[8] * p[2] + m[11]]
+  point(pos) {
+    const matrix = this.matrix
+    return [matrix[0] * pos[0] + matrix[3] * pos[1] + matrix[6] * pos[2] + matrix[9],
+      matrix[1] * pos[0] + matrix[4] * pos[1] + matrix[7] * pos[2] + matrix[10],
+      matrix[2] * pos[0] + matrix[5] * pos[1] + matrix[8] * pos[2] + matrix[11]]
   }
 
   grow() {
     this.cap *= 2
-    const g = (a, T, k) => {
-      const b = new T(this.cap * k)
-      b.set(a)
-      return b
+    const grown = (corner, thick, size) => {
+      const grown = new thick(this.cap * size)
+      grown.set(corner)
+      return grown
     }
-    this.pos = g(this.pos, Float32Array, 3)
-    this.nor = g(this.nor, Int8Array, 4)
-    this.uv = g(this.uv, Float32Array, 2)
-    this.col = g(this.col, Uint8Array, 4)
-    this.mat = g(this.mat, Uint8Array, 4)
+    this.pos = grown(this.pos, Float32Array, 3)
+    this.nor = grown(this.nor, Int8Array, 4)
+    this.uv = grown(this.uv, Float32Array, 2)
+    this.col = grown(this.col, Uint8Array, 4)
+    this.mat = grown(this.mat, Uint8Array, 4)
     this.col32 = new Uint32Array(this.col.buffer)
     this.mat32 = new Uint32Array(this.mat.buffer)
   }
 
-  v(p, n, u, v) {
-    if (this.n >= this.cap) this.grow()
-    const i = this.n++
-    const m = this.m
-    const q = this.pos
-    const w = this.nor
-    q[i * 3] = m[0] * p[0] + m[3] * p[1] + m[6] * p[2] + m[9]
-    q[i * 3 + 1] = m[1] * p[0] + m[4] * p[1] + m[7] * p[2] + m[10]
-    q[i * 3 + 2] = m[2] * p[0] + m[5] * p[1] + m[8] * p[2] + m[11]
-    w[i * 4] = (m[0] * n[0] + m[3] * n[1] + m[6] * n[2]) * 127
-    w[i * 4 + 1] = (m[1] * n[0] + m[4] * n[1] + m[7] * n[2]) * 127
-    w[i * 4 + 2] = (m[2] * n[0] + m[5] * n[1] + m[8] * n[2]) * 127
-    w[i * 4 + 3] = this.dirt
+  vertex(spot, normal, u, v) {
+    if (this.vertexCount >= this.cap) this.grow()
+    const i = this.vertexCount++
+    const matrix = this.matrix
+    const pos = this.pos
+    const nor = this.nor
+    pos[i * 3] = matrix[0] * spot[0] + matrix[3] * spot[1] + matrix[6] * spot[2] + matrix[9]
+    pos[i * 3 + 1] = matrix[1] * spot[0] + matrix[4] * spot[1] + matrix[7] * spot[2] + matrix[10]
+    pos[i * 3 + 2] = matrix[2] * spot[0] + matrix[5] * spot[1] + matrix[8] * spot[2] + matrix[11]
+    nor[i * 4] = (matrix[0] * normal[0] + matrix[3] * normal[1] + matrix[6] * normal[2]) * 127
+    nor[i * 4 + 1] = (matrix[1] * normal[0] + matrix[4] * normal[1] + matrix[7] * normal[2]) * 127
+    nor[i * 4 + 2] = (matrix[2] * normal[0] + matrix[5] * normal[1] + matrix[8] * normal[2]) * 127
+    nor[i * 4 + 3] = this.dirt
     if (this.plain) u = v = .02 // the empty corner every sheet has
     this.uv[i * 2] = u
     this.uv[i * 2 + 1] = v
-    this.col32[i] = this.cp
-    this.mat32[i] = this.kp
+    this.col32[i] = this.packedTint
+    this.mat32[i] = this.packedKind
     return i
   }
 
-  tri(a, b, c) {
-    if (this.ni + 3 > this.icap) {
+  tri(first, second, third) {
+    if (this.indexCount + 3 > this.icap) {
       this.icap *= 2
-      const t = new Uint32Array(this.icap)
-      t.set(this.idx)
-      this.idx = t
+      const uint32Array = new Uint32Array(this.icap)
+      uint32Array.set(this.idx)
+      this.idx = uint32Array
     }
-    this.idx[this.ni++] = a
-    this.idx[this.ni++] = b
-    this.idx[this.ni++] = c
+    this.idx[this.indexCount++] = first
+    this.idx[this.indexCount++] = second
+    this.idx[this.indexCount++] = third
   }
 
-  // Splits what was drawn since i0 until no wide surface has an edge over FAR: where moss, rust and water are is only
-  // read in the corners (FIELD in render/lib.js). Neighbours split alike, so no gaps
-  long(i0) {
+  // Splits what was drawn since firstIndex until no wide surface has an edge over FAR: where moss, rust and water are
+  // is only read in the corners (FIELD in render/lib.js). Neighbours split alike, so no gaps
+  long(firstIndex) {
     const mid = new Map()
-    const P = (i, k) => this.pos[i * 3 + k]
-    const len = (a, b) => Math.hypot(P(a, 0) - P(b, 0), P(a, 1) - P(b, 1), P(a, 2) - P(b, 2))
-    const key = (a, b) => a < b ? a * 1e7 + b : b * 1e7 + a
+    const coord = (i, section) => this.pos[i * 3 + section]
+    const len = (corner, turn) =>
+      Math.hypot(coord(corner, 0) - coord(turn, 0), coord(corner, 1) - coord(turn, 1),
+        coord(corner, 2) - coord(turn, 2))
+    const key = (corner, turn) => corner < turn ? corner * 1e7 + turn : turn * 1e7 + corner
     for (let pass = 0; pass < 6; pass++) {
-      const T = this.idx.slice(i0, this.ni)
+      const idx = this.idx.slice(firstIndex, this.indexCount)
       const cut = new Set()
-      for (let t = 0; t < T.length; t += 3) {
-        const [a, b, c] = [T[t], T[t + 1], T[t + 2]]
-        const x = len(a, b)
-        const y = len(b, c)
-        const z = len(c, a)
-        const s = (x + y + z) / 2
-        const L = Math.max(x, y, z)
-        if (L <= FAR || 2 * Math.sqrt(Math.max(0, s * (s - x) * (s - y) * (s - z))) / L < .4) {
+      for (let index = 0; index < idx.length; index += 3) {
+        const [cornerA, cornerB, cornerC] = [idx[index], idx[index + 1], idx[index + 2]]
+        const x = len(cornerA, cornerB)
+        const y = len(cornerB, cornerC)
+        const z = len(cornerC, cornerA)
+        const halfSum = (x + y + z) / 2
+        const long = Math.max(x, y, z)
+        if (long <= FAR ||
+          2 * Math.sqrt(Math.max(0, halfSum * (halfSum - x) * (halfSum - y) * (halfSum - z))) / long < .4)
+        {
           continue
         }
-        if (x === L) {
-          cut.add(key(a, b))
-        } else if (y === L) {
-          cut.add(key(b, c))
+        if (x === long) {
+          cut.add(key(cornerA, cornerB))
+        } else if (y === long) {
+          cut.add(key(cornerB, cornerC))
         } else {
-          cut.add(key(c, a))
+          cut.add(key(cornerC, cornerA))
         }
       }
       if (!cut.size) return this
-      this.ni = i0
-      for (let t = 0; t < T.length; t += 3) {
-        const todo = [[T[t], T[t + 1], T[t + 2]]]
+      this.indexCount = firstIndex
+      for (let index = 0; index < idx.length; index += 3) {
+        const todo = [[idx[index], idx[index + 1], idx[index + 2]]]
         while (todo.length) {
-          const [a, b, c] = todo.pop()
-          const e = [[a, b, c], [b, c, a], [c, a, b]].find(q => cut.has(key(q[0], q[1])))
-          if (!e) {
-            this.tri(a, b, c)
+          const [thisCornerA, thisCornerB, third] = todo.pop()
+          const edge = [[thisCornerA, thisCornerB, third], [thisCornerB, third, thisCornerA], [third, thisCornerA,
+            thisCornerB]].find(v => cut.has(key(v[0], v[1])))
+          if (!edge) {
+            this.tri(thisCornerA, thisCornerB, third)
             continue
           }
-          const [p, q, r] = e
-          const k = key(p, q)
-          let m = mid.get(k)
-          if (m === undefined) mid.set(k, m = this.half(p, q))
-          todo.push([m, q, r], [p, m, r])
+          const [cornerA, cornerB, cornerC] = edge
+          const code = key(cornerA, cornerB)
+          let wound = mid.get(code)
+          if (wound === undefined) mid.set(code, wound = this.half(cornerA, cornerB))
+          todo.push([wound, cornerB, cornerC], [cornerA, wound, cornerC])
         }
       }
     }
     return this
   }
 
-  half(a, b) {
-    if (this.n >= this.cap) this.grow()
-    const i = this.n++
-    for (const [A, k] of [[this.pos, 3], [this.uv, 2], [this.nor, 4], [this.col, 4], [this.mat, 4]]) {
-      for (let j = 0; j < k; j++) A[i * k + j] = (A[a * k + j] + A[b * k + j]) / 2
+  half(first, second) {
+    if (this.vertexCount >= this.cap) this.grow()
+    const i = this.vertexCount++
+    for (const [list, rows] of [[this.pos, 3], [this.uv, 2], [this.nor, 4], [this.col, 4], [this.mat, 4]]) {
+      for (let j = 0; j < rows; j++) list[i * rows + j] = (list[first * rows + j] + list[second * rows + j]) / 2
     }
     return i
   }
 
-  quad(a, b, c, d, n, uvs) { // counter-clockwise
-    n = n || V.norm(V.cross(V.sub(b, a), V.sub(d, a)))
-    const U = V.len(V.sub(b, a))
-    const W = V.len(V.sub(d, a))
-    uvs = uvs || [0, 0, U, 0, U, W, 0, W]
-    const i = this.v(a, n, uvs[0], uvs[1])
-    this.v(b, n, uvs[2], uvs[3])
-    this.v(c, n, uvs[4], uvs[5])
-    this.v(d, n, uvs[6], uvs[7])
-    const i0 = this.ni
+  quad(corner1, corner2, corner3, corner4, normal, uvs) { // counter-clockwise
+    normal = normal || VARIANT.norm(VARIANT.cross(VARIANT.sub(corner2, corner1), VARIANT.sub(corner4, corner1)))
+    const edgeU = VARIANT.len(VARIANT.sub(corner2, corner1))
+    const window = VARIANT.len(VARIANT.sub(corner4, corner1))
+    uvs = uvs || [0, 0, edgeU, 0, edgeU, window, 0, window]
+    const i = this.vertex(corner1, normal, uvs[0], uvs[1])
+    this.vertex(corner2, normal, uvs[2], uvs[3])
+    this.vertex(corner3, normal, uvs[4], uvs[5])
+    this.vertex(corner4, normal, uvs[6], uvs[7])
+    const firstIndex = this.indexCount
     this.tri(i, i + 1, i + 2)
     this.tri(i, i + 2, i + 3)
-    return Math.max(U, W) > FAR && Math.min(U, W) > .4 && this.k[0] !== M.WATER && this.k[0] !== M.SIGN &&
-        this.k[0] !== M.PAPER
-      ? this.long(i0)
+    return Math.max(edgeU, window) > FAR && Math.min(edgeU, window) > .4 && this.kind[0] !== MATERIAL.WATER &&
+        this.kind[0] !== MATERIAL.SIGN &&
+        this.kind[0] !== MATERIAL.PAPER
+      ? this.long(firstIndex)
       : this
   }
 
-  // Paint and bare steel wear in one piece: a face (first corner a, up to b, k corners apart) that lies on another of
-  // the same material, or right above or below it, goes on with its chips.
+  // Paint and bare steel wear in one piece: a face (from corner `source` up to `to`, `stride` corners apart) that lies
+  // on another of the same material, or right above or below it, goes on with its chips.
   // Side by side with a groove between is another plate, or the same damage would come back every two metres along a
   // wall
-  carry(a, b, k) {
-    const P = this.pos
-    const U = this.uv
-    const N = this.nor
-    const L = this.k[0]
-    const ax = [0, 1, 2].find(i => Math.abs(N[a * 4 + i]) > 122)
-    if (ax === undefined) return
-    const u = ax === 0 ? 2 : 0
-    const w = ax === 1 ? 2 : 1
-    const c = a + 2 * k
-    const u0 = Math.min(P[a * 3 + u], P[c * 3 + u])
-    const u1 = Math.max(P[a * 3 + u], P[c * 3 + u])
-    const w0 = Math.min(P[a * 3 + w], P[c * 3 + w])
-    const w1 = Math.max(P[a * 3 + w], P[c * 3 + w])
-    if (u1 - u0 < .04 || w1 - w0 < .03) return
-    const s = N[a * 4 + ax] > 0
-    const at = P[a * 3 + ax]
-    const F = this.worn
-    for (let i = F.length - 1; i >= 0; i--) {
-      const f = F[i]
-      if (f.L !== L || f.ax !== ax || f.s !== s || Math.abs(f.at - at) > .025) continue
-      const x = Math.min(u1, f.u1) - Math.max(u0, f.u0)
-      const y = Math.min(w1, f.w1) - Math.max(w0, f.w0)
-      if (x < .04 || y < (ax === 1 ? .04 : -.03)) continue
-      for (let j = a; j < b; j++) {
-        const p = P[j * 3 + u] - f.u0
-        const q = P[j * 3 + w] - f.w0
-        for (let t = 0; t < 2; t++) U[j * 2 + t] = f.m[t] + f.m[2 + t] * p + f.m[4 + t] * q
+  carry(source, to, stride) {
+    const pos = this.pos
+    const uvs = this.uv
+    const nor = this.nor
+    const layer = this.kind[0]
+    const axis = [0, 1, 2].find(i => Math.abs(nor[source * 4 + i]) > 122)
+    if (axis === undefined) return
+    const u = axis === 0 ? 2 : 0
+    const wide = axis === 1 ? 2 : 1
+    const opposite = source + 2 * stride
+    const u0 = Math.min(pos[source * 3 + u], pos[opposite * 3 + u])
+    const u1 = Math.max(pos[source * 3 + u], pos[opposite * 3 + u])
+    const edge0 = Math.min(pos[source * 3 + wide], pos[opposite * 3 + wide])
+    const width = Math.max(pos[source * 3 + wide], pos[opposite * 3 + wide])
+    if (u1 - u0 < .04 || width - edge0 < .03) return
+    const upper = nor[source * 4 + axis] > 0
+    const at = pos[source * 3 + axis]
+    const worn = this.worn
+    for (let i = worn.length - 1; i >= 0; i--) {
+      const track = worn[i]
+      if (track.layer !== layer || track.axis !== axis || track.size !== upper || Math.abs(track.at - at) > .025)
+        continue
+      const x = Math.min(u1, track.u1) - Math.max(u0, track.u0)
+      const y = Math.min(width, track.w1) - Math.max(edge0, track.w0)
+      if (x < .04 || y < (axis === 1 ? .04 : -.03)) continue
+      for (let from = source; from < to; from++) {
+        const at = pos[from * 3 + u] - track.u0
+        const v = pos[from * 3 + wide] - track.w0
+        for (let index = 0; index < 2; index++)
+          uvs[from * 2 + index] = track.kind[index] + track.kind[2 + index] * at + track.kind[4 + index] * v
       }
       break
     }
-    const B = a + k
-    const D = a + 3 * k
-    const d = (i, q) => P[i * 3 + q] - P[a * 3 + q]
-    const h = (i, t) => U[i * 2 + t] - U[a * 2 + t]
-    const det = d(B, u) * d(D, w) - d(B, w) * d(D, u)
+    const other = source + stride
+    const depth = source + 3 * stride
+    const edgeOf = (i, v) => pos[i * 3 + v] - pos[source * 3 + v]
+    const uvEdge = (i, along) => uvs[i * 2 + along] - uvs[source * 2 + along]
+    const det = edgeOf(other, u) * edgeOf(depth, wide) - edgeOf(other, wide) * edgeOf(depth, u)
     if (Math.abs(det) < 1e-6) return
-    const m = [0, 0, 0, 0, 0, 0]
-    for (let t = 0; t < 2; t++) {
-      m[2 + t] = (h(B, t) * d(D, w) - h(D, t) * d(B, w)) / det
-      m[4 + t] = (h(D, t) * d(B, u) - h(B, t) * d(D, u)) / det
-      m[t] = U[a * 2 + t] + m[2 + t] * (u0 - P[a * 3 + u]) + m[4 + t] * (w0 - P[a * 3 + w])
+    const kind = [0, 0, 0, 0, 0, 0]
+    for (let along = 0; along < 2; along++) {
+      kind[2 + along] = (uvEdge(other, along) * edgeOf(depth, wide) - uvEdge(depth, along) * edgeOf(other, wide)) / det
+      kind[4 + along] = (uvEdge(depth, along) * edgeOf(other, u) - uvEdge(other, along) * edgeOf(depth, u)) / det
+      kind[along] = uvs[source * 2 + along] + kind[2 + along] * (u0 - pos[source * 3 + u]) +
+        kind[4 + along] * (edge0 - pos[source * 3 + wide])
     }
-    F.push({ L, ax, s, at, u0, u1, w0, w1, m })
-    if (F.length > 80) F.splice(0, 40)
+    worn.push({ layer, axis, size: upper, at, u0, u1, w0: edge0, w1: width, kind })
+    if (worn.length > 80) worn.splice(0, 40)
   }
 
   aabb(x, y, z, sx, sy, sz) { // transformed bounds of a centred box
-    const c = this.pt([x, y, z])
-    const m = this.m
-    const e = [0, 1, 2].map(i => (Math.abs(m[i]) * sx + Math.abs(m[3 + i]) * sy + Math.abs(m[6 + i]) * sz) / 2)
-    return [c[0] - e[0], c[1] - e[1], c[2] - e[2], c[0] + e[0], c[1] + e[1], c[2] + e[2]]
+    const center = this.point([x, y, z])
+    const matrix = this.matrix
+    const edge = [0, 1, 2].map(i =>
+      (Math.abs(matrix[i]) * sx + Math.abs(matrix[3 + i]) * sy + Math.abs(matrix[6 + i]) * sz) / 2
+    )
+    return [center[0] - edge[0], center[1] - edge[1], center[2] - edge[2], center[0] + edge[0], center[1] + edge[1],
+      center[2] + edge[2]]
   }
 
   mark(x, y, z, sx, sy, sz) {
     if (this.solid && Math.min(sx, sy, sz) > .035 && sx * sy * sz > .012) {
-      this.solids.push(...this.aabb(x, y, z, sx, sy, sz), ...this.tint, this.k[0])
+      this.solids.push(...this.aabb(x, y, z, sx, sy, sz), ...this.tint, this.kind[0])
     }
     if (this.collide) this.colliders.push(...this.aabb(x, y, z, sx, sy, sz))
   }
@@ -535,621 +551,675 @@ export class Geo {
     this.colliders.push(...this.aabb(x, y, z, sx, sy, sz))
   }
 
-  ring(x, y0, y1, z, R) {
-    if (R < .13 || Math.abs(this.m[4]) < .97) return
-    const a = this.pt([x, y0, z])
-    const b = this.pt([x, y1, z])
-    this.disc.push(a[0], a[2], R, Math.min(a[1], b[1]), Math.max(a[1], b[1]))
+  ring(x, y0, y1, z, radius) {
+    if (radius < .13 || Math.abs(this.matrix[4]) < .97) return
+    const corner = this.point([x, y0, z])
+    const turn = this.point([x, y1, z])
+    this.disc.push(corner[0], corner[2], radius, Math.min(corner[1], turn[1]), Math.max(corner[1], turn[1]))
   }
 
   rounds() { // per collider: 0 for a box, else the radius of the cylinder that stands in its place
-    const C = this.colliders
-    const D = this.disc
-    const S = this.sq
-    const out = new Float32Array(C.length / 6)
-    for (let i = 0; i < C.length; i += 6) {
-      const h = (C[i + 3] - C[i]) / 2
-      const k = (C[i + 5] - C[i + 2]) / 2
-      if (h < .1 || h > 4 || Math.abs(h - k) > .04 * h) continue
-      const x = C[i] + h
-      const z = C[i + 2] + k
-      const y0 = C[i + 1]
-      const y1 = C[i + 4]
-      let R = 0
+    const colliders = this.colliders
+    const disc = this.disc
+    const squares = this.squares
+    const out = new Float32Array(colliders.length / 6)
+    for (let i = 0; i < colliders.length; i += 6) {
+      const height = (colliders[i + 3] - colliders[i]) / 2
+      const halfDeep = (colliders[i + 5] - colliders[i + 2]) / 2
+      if (height < .1 || height > 4 || Math.abs(height - halfDeep) > .04 * height) continue
+      const x = colliders[i] + height
+      const z = colliders[i + 2] + halfDeep
+      const innerCollider = colliders[i + 1]
+      const collider = colliders[i + 4]
+      let round = 0
       let box = 0
-      for (let j = 0; j < D.length; j += 5) {
-        if (D[j + 2] > h * .78 && D[j + 2] < h * 1.4 && Math.abs(D[j] - x) < h * .12 &&
-          Math.abs(D[j + 1] - z) < h * .12 && D[j + 3] < y1 - .02 && D[j + 4] > y0 + .02)
+      for (let j = 0; j < disc.length; j += 5) {
+        if (disc[j + 2] > height * .78 && disc[j + 2] < height * 1.4 && Math.abs(disc[j] - x) < height * .12 &&
+          Math.abs(disc[j + 1] - z) < height * .12 && disc[j + 3] < collider - .02 && disc[j + 4] > innerCollider + .02)
         {
-          R = Math.max(R, D[j + 2])
+          round = Math.max(round, disc[j + 2])
         }
       }
-      if (R) {
-        for (let j = 0; j < S.length && !box; j += 5) {
-          box = S[j + 2] > h * .8 && Math.abs(S[j] - x) < h * .3 && Math.abs(S[j + 1] - z) < h * .3 &&
-            S[j + 3] < y1 - .02 && S[j + 4] > Math.max(y0, .12)
+      if (round) {
+        for (let j = 0; j < squares.length && !box; j += 5) {
+          box = squares[j + 2] > height * .8 && Math.abs(squares[j] - x) < height * .3 &&
+            Math.abs(squares[j + 1] - z) < height * .3 &&
+            squares[j + 3] < collider - .02 && squares[j + 4] > Math.max(innerCollider, .12)
         }
       }
-      if (R && !box) out[i / 6] = R
+      if (round && !box) out[i / 6] = round
     }
     return out
   }
 
   // Bevelled box. The bevel is a real rounded-normal chamfer: it is what makes hard surface look real up close.
-  box(x, y, z, sx, sy, sz, b = .012) {
+  box(x, y, z, sx, sy, sz, bevel = .012) {
     this.mark(x, y, z, sx, sy, sz)
     if (sx > .25 && sz > .25) {
-      const c = this.pt([x, y, z])
-      this.sq.push(c[0], c[2], Math.min(sx, sz) / 2, c[1] - sy / 2, c[1] + sy / 2)
+      const center = this.point([x, y, z])
+      this.squares.push(center[0], center[2], Math.min(sx, sz) / 2, center[1] - sy / 2, center[1] + sy / 2)
     }
-    const h = [sx / 2, sy / 2, sz / 2]
-    b = Math.min(b, h[0] * .5, h[1] * .5, h[2] * .5)
-    const i0 = this.ni
-    const o = this.rng ? this.rng.f() * 7 : 0
-    const flat = !b || this.low > 1 ||
-      this.low && (b < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
-    for (let ax = 0; ax < 3; ax++) {
-      for (const s of [1, -1]) {
-        const u = (ax + 1) % 3
-        const w = (ax + 2) % 3
+    const heading = [sx / 2, sy / 2, sz / 2]
+    bevel = Math.min(bevel, heading[0] * .5, heading[1] * .5, heading[2] * .5)
+    const firstIndex = this.indexCount
+    const how = this.dice ? this.dice.random() * 7 : 0
+    const flat = !bevel || this.low > 1 ||
+      this.low && (bevel < .009 || sx + sy + sz - Math.max(sx, sy, sz) - Math.min(sx, sy, sz) < .13)
+    for (let index = 0; index < 3; index++) {
+      for (const side of [1, -1]) {
+        const u = (index + 1) % 3
+        const wide = (index + 2) % 3
         const id = []
-        const c0 = [x, y, z]
+        const cells = [x, y, z]
         // UV orientation: keep v vertical on side faces
         const flip = u === 1
         for (let ring = 0; ring < (flat ? 1 : 2); ring++) {
-          for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-            const p = [0, 0, 0]
-            const n = [0, 0, 0]
-            p[ax] = s * (h[ax] - (ring ? b * .5 : 0))
-            p[u] = a * (h[u] - (flat ? 0 : ring ? b * .5 : b))
-            p[w] = c * (h[w] - (flat ? 0 : ring ? b * .5 : b))
-            n[ax] = s
+          for (const [signU, amount] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const at = [0, 0, 0]
+            const normal = [0, 0, 0]
+            at[index] = side * (heading[index] - (ring ? bevel * .5 : 0))
+            at[u] = signU * (heading[u] - (flat ? 0 : ring ? bevel * .5 : bevel))
+            at[wide] = amount * (heading[wide] - (flat ? 0 : ring ? bevel * .5 : bevel))
+            normal[index] = side
             if (ring) {
-              n[u] = a * .9
-              n[w] = c * .9
+              normal[u] = signU * .9
+              normal[wide] = amount * .9
             } else {
-              n[u] = a * .0
-              n[w] = c * .0
+              normal[u] = signU * .0
+              normal[wide] = amount * .0
             }
-            const l = Math.hypot(...n)
-            n[0] /= l
-            n[1] /= l
-            n[2] /= l
-            let tu = p[u] + o
-            let tv = p[w] + o * 1.7
-            if (this.k[0] === 10) {
-              tu = p[u] + c0[u]
-              tv = p[w] + c0[w]
+            const distance = Math.hypot(...normal)
+            normal[0] /= distance
+            normal[1] /= distance
+            normal[2] /= distance
+            let shiftU = at[u] + how
+            let shiftV = at[wide] + how * 1.7
+            if (this.kind[0] === 10) {
+              shiftU = at[u] + cells[u]
+              shiftV = at[wide] + cells[wide]
             } /* tiles follow one grid, wherever a panel begins */
-            if (flip) [tu, tv] = [tv, tu]
-            if (this.k[0] === 10 && this.skip) {
-              tu += this.skip[0] * TILED
-              tv += this.skip[1] * TILED
+            if (flip) [shiftU, shiftV] = [shiftV, shiftU]
+            if (this.kind[0] === 10 && this.skip) {
+              shiftU += this.skip[0] * TILED
+              shiftV += this.skip[1] * TILED
             }
             // timber: grain runs the long way
-            if (this.k[0] === 22 && h[u] !== h[w] && (h[u] > h[w]) !== flip) [tu, tv] = [tv, tu]
+            if (this.kind[0] === 22 && heading[u] !== heading[wide] && (heading[u] > heading[wide]) !== flip)
+              [shiftU, shiftV] = [shiftV, shiftU]
             // paper: the whole print, upright and readable from every side; thin edges stay blank
-            if (this.k[0] === 19) {
-              const q = i => .5 + p[i] / h[i] * .495
-              if (Math.min(h[u], h[w]) < .3 * Math.max(h[u], h[w]) && Math.max(...h) !== Math.min(h[u], h[w])) {
-                tu = tv = .02
-              } else if (ax === 1) {
-                tu = s > 0 ? q(0) : 1 - q(0)
-                tv = q(2)
+            if (this.kind[0] === 19) {
+              const share = i => .5 + at[i] / heading[i] * .495
+              if (Math.min(heading[u], heading[wide]) < .3 * Math.max(heading[u], heading[wide]) &&
+                Math.max(...heading) !== Math.min(heading[u], heading[wide]))
+              {
+                shiftU = shiftV = .02
+              } else if (index === 1) {
+                shiftU = side > 0 ? share(0) : 1 - share(0)
+                shiftV = share(2)
               } else {
-                tu = (ax === 2) === (s > 0) ? q(ax === 2 ? 0 : 2) : 1 - q(ax === 2 ? 0 : 2)
-                tv = 1 - q(1)
+                shiftU = (index === 2) === (side > 0) ? share(index === 2 ? 0 : 2) : 1 - share(index === 2 ? 0 : 2)
+                shiftV = 1 - share(1)
               }
             }
-            id.push(this.v([c0[0] + p[0], c0[1] + p[1], c0[2] + p[2]], n, tu, tv))
+            id.push(this.vertex([cells[0] + at[0], cells[1] + at[1], cells[2] + at[2]], normal, shiftU, shiftV))
           }
         }
-        if (this.k[0] < 2) this.carry(id[0], this.n, 1)
-        const q = (a, b2, c, d) => {
-          if (s > 0) {
-            this.tri(a, b2, c)
+        if (this.kind[0] < 2) this.carry(id[0], this.vertexCount, 1)
+        const face = (a, b, c, d) => {
+          if (side > 0) {
+            this.tri(a, b, c)
             this.tri(a, c, d)
           } else {
-            this.tri(a, c, b2)
+            this.tri(a, c, b)
             this.tri(a, d, c)
           }
         }
-        q(id[0], id[1], id[2], id[3])
+        face(id[0], id[1], id[2], id[3])
         if (!flat) {
-          for (let k = 0; k < 4; k++) q(id[4 + k], id[4 + (k + 1) % 4], id[(k + 1) % 4], id[k])
+          for (let index = 0; index < 4; index++)
+            face(id[4 + index], id[4 + (index + 1) % 4], id[(index + 1) % 4], id[index])
         }
       }
     }
     const big = [sx, sy, sz].sort((a, b) => b - a)
-    return big[0] > FAR && big[1] > .4 ? this.long(i0) : this
+    return big[0] > FAR && big[1] > .4 ? this.long(firstIndex) : this
   }
 
-  slab(x0, y0, z0, x1, y1, z1, b) {
-    return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, b)
+  slab(x0, y0, z0, x1, y1, z1, bevel) {
+    return this.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, bevel)
   }
 
-  // A pressed plate seen from +z: the face at z, and round it a soft edge f wide that sinks to zo and gets darker (k).
-  // Plates side by side share that edge, so a joint is a shallow groove with nothing
-  // behind it to see: no slit that breaks up into dashes on a coarse picture. zb: how far back its sides go; c: rounded
-  // corners. One throw of the dice, like a slab
-  press(x0, y0, x1, y1, z, f, zo, { zb, c = 0, k = .5 } = {}) {
-    if (zb !== undefined) {
-      this.mark((x0 + x1) / 2, (y0 + y1) / 2, (z + zb) / 2, x1 - x0, y1 - y0, z - zb)
+  // A pressed plate seen from +z: the face at z, and round it a soft edge, `edge` wide, that sinks to `sunk` and gets
+  // darker (steep). Plates side by side share that edge, so a joint is a shallow groove with nothing
+  // behind it to see: no slit that breaks up into dashes on a coarse picture. back: how far back its sides go; cut:
+  // rounded corners. One throw of the dice, like a slab
+  press(x0, y0, x1, y1, z, edge, sunk, { back, cut = 0, steep = .5 } = {}) {
+    if (back !== undefined) {
+      this.mark((x0 + x1) / 2, (y0 + y1) / 2, (z + back) / 2, x1 - x0, y1 - y0, z - back)
     }
-    const o = this.rng ? this.rng.f() * 7 : 0
-    const i0 = this.ni
-    const m = c ? this.low > 1 ? 2 : this.low ? 3 : 5 : 1
-    const P = []
-    f = Math.min(f, (x1 - x0) / 4, (y1 - y0) / 4)
-    for (const [X, Y, sx, sy, a] of [[x0, y0, -1, -1, Math.PI], [x1, y0, 1, -1, Math.PI * 1.5], [x1, y1, 1, 1, 0], [x0,
-      y1, -1, 1, Math.PI / 2]])
+    const how = this.dice ? this.dice.random() * 7 : 0
+    const firstIndex = this.indexCount
+    const rows = cut ? this.low > 1 ? 2 : this.low ? 3 : 5 : 1
+    const place = []
+    edge = Math.min(edge, (x1 - x0) / 4, (y1 - y0) / 4)
+    for (const [cornerX, cornerY, sx, sy, amount] of [[x0, y0, -1, -1, Math.PI], [x1, y0, 1, -1, Math.PI * 1.5], [x1,
+      y1, 1, 1, 0], [x0, y1, -1, 1, Math.PI / 2]])
     {
-      for (let j = 0; j < m; j++) {
-        const t = a + (c ? j / (m - 1) * Math.PI / 2 : 0)
-        const dx = c ? Math.cos(t) : sx
-        const dy = c ? Math.sin(t) : sy
-        P.push([X - sx * c, Y - sy * c, dx, dy])
+      for (let j = 0; j < rows; j++) {
+        const angle = amount + (cut ? j / (rows - 1) * Math.PI / 2 : 0)
+        const dx = cut ? Math.cos(angle) : sx
+        const dy = cut ? Math.sin(angle) : sy
+        place.push([cornerX - sx * cut, cornerY - sy * cut, dx, dy])
       }
     }
-    const N = P.length
-    const ring = (r, Z, t, nz) =>
-      P.map(([X, Y, dx, dy]) => {
-        const x = X + dx * (c - r)
-        const y = Y + dy * (c - r)
-        return this.v([x, y, Z], V.norm([dx * t, dy * t, nz]), x + o, y + o * 1.7)
+    const count = place.length
+    const ring = (rise, back, along, rows) =>
+      place.map(([across, cornerY, dx, dy]) => {
+        const x = across + dx * (cut - rise)
+        const y = cornerY + dy * (cut - rise)
+        return this.vertex([x, y, back], VARIANT.norm([dx * along, dy * along, rows]), x + how, y + how * 1.7)
       })
-    const inn = ring(f, z, 0, 1)
-    const out = ring(0, zo, .7, 1)
-    if (this.k[0] < 2) this.carry(inn[0], this.n, m)
+    const inn = ring(edge, z, 0, 1)
+    const out = ring(0, sunk, .7, 1)
+    if (this.kind[0] < 2) this.carry(inn[0], this.vertexCount, rows)
     for (const i of out) {
-      for (let q = 0; q < 3; q++) this.col[i * 4 + q] *= k
+      for (let index = 0; index < 3; index++) this.col[i * 4 + index] *= steep
     }
-    for (let i = 1; i < N - 1; i++) this.tri(inn[0], inn[i], inn[i + 1])
-    for (let i = 0; i < N; i++) {
-      const j = (i + 1) % N
+    for (let i = 1; i < count - 1; i++) this.tri(inn[0], inn[i], inn[i + 1])
+    for (let i = 0; i < count; i++) {
+      const j = (i + 1) % count
       this.tri(out[i], out[j], inn[j])
       this.tri(out[i], inn[j], inn[i])
     }
-    if (zb !== undefined) {
-      for (let i = 0; i < N; i++) {
-        const [a, b] = [P[i], P[(i + 1) % N]]
-        const n = V.norm([b[1] - a[1], a[0] - b[0], 0])
-        const q = [[a, zb], [b, zb], [b, zo], [a, zo]].map(([p, Z]) =>
-          this.v([p[0] + p[2] * c, p[1] + p[3] * c, Z], n, p[0] + p[1] + o, Z + o)
+    if (back !== undefined) {
+      for (let i = 0; i < count; i++) {
+        const [corner, turn] = [place[i], place[(i + 1) % count]]
+        const normal = VARIANT.norm([turn[1] - corner[1], corner[0] - turn[0], 0])
+        const quad = [[corner, back], [turn, back], [turn, sunk], [corner, sunk]].map(([at, z]) =>
+          this.vertex([at[0] + at[2] * cut, at[1] + at[3] * cut, z], normal, at[0] + at[1] + how, z + how)
         )
-        this.tri(q[0], q[1], q[2])
-        this.tri(q[0], q[2], q[3])
+        this.tri(quad[0], quad[1], quad[2])
+        this.tri(quad[0], quad[2], quad[3])
       }
     }
-    return x1 - x0 > FAR || y1 - y0 > FAR ? this.long(i0) : this
+    return x1 - x0 > FAR || y1 - y0 > FAR ? this.long(firstIndex) : this
   }
 
-  // A smooth cloth: f(u, v) gives the point, u and v from 0 to 1. Seen from the side where u runs right and v runs up
-  sheet(nu, nv, f, k = 1) {
+  // A smooth cloth: shape(u, v) gives the point, u and v from 0 to 1. Seen from the side where u runs right and v runs
+  // up
+  sheet(stepsU, stepsV, shape, uvScale = 1) {
     if (this.low) {
-      const q = this.low > 1 && nu * nv > 40 ? .45 : .6
-      nu = Math.max(3, Math.ceil(nu * q), nu > 17 && nv < 7 ? 14 : 0)
-      nv = Math.max(2, Math.ceil(nv * q))
+      const fewer = this.low > 1 && stepsU * stepsV > 40 ? .45 : .6
+      stepsU = Math.max(3, Math.ceil(stepsU * fewer), stepsU > 17 && stepsV < 7 ? 14 : 0)
+      stepsV = Math.max(2, Math.ceil(stepsV * fewer))
     }
-    const e = .004
+    const STEP = .004
     const id = []
-    for (let j = 0; j <= nv; j++) {
-      for (let i = 0; i <= nu; i++) {
-        const u = i / nu
-        const v = j / nv
-        const p = f(u, v)
-        const a = V.sub(f(Math.min(1, u + e), v), f(Math.max(0, u - e), v))
-        const b = V.sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e)))
-        const n = V.cross(a, b)
-        id.push(this.v(p, V.len(n) > 1e-12 ? V.norm(n) : [0, 0, 1], u * k, v * k))
+    for (let j = 0; j <= stepsV; j++) {
+      for (let i = 0; i <= stepsU; i++) {
+        const u = i / stepsU
+        const v = j / stepsV
+        const pos = shape(u, v)
+        const alongU = VARIANT.sub(shape(Math.min(1, u + STEP), v), shape(Math.max(0, u - STEP), v))
+        const alongV = VARIANT.sub(shape(u, Math.min(1, v + STEP)), shape(u, Math.max(0, v - STEP)))
+        const normal = VARIANT.cross(alongU, alongV)
+        id.push(
+          this.vertex(pos, VARIANT.len(normal) > 1e-12 ? VARIANT.norm(normal) : [0, 0, 1], u * uvScale, v * uvScale)
+        )
       }
     }
-    for (let j = 0; j < nv; j++) {
-      for (let i = 0; i < nu; i++) {
-        const q = j * (nu + 1) + i
-        this.tri(id[q], id[q + 1], id[q + nu + 2])
-        this.tri(id[q], id[q + nu + 2], id[q + nu + 1])
+    for (let j = 0; j < stepsV; j++) {
+      for (let i = 0; i < stepsU; i++) {
+        const corner = j * (stepsU + 1) + i
+        this.tri(id[corner], id[corner + 1], id[corner + stepsU + 2])
+        this.tri(id[corner], id[corner + stepsU + 2], id[corner + stepsU + 1])
       }
     }
     return this
   }
 
   // hanging cloth: its size in metres times about 3
-  weave(from, a, b = a) {
-    for (let i = from; i < this.n; i++) {
-      this.uv[i * 2] *= a
-      this.uv[i * 2 + 1] *= b
+  weave(from, scaleU, scaleV = scaleU) {
+    for (let source = from; source < this.vertexCount; source++) {
+      this.uv[source * 2] *= scaleU
+      this.uv[source * 2 + 1] *= scaleV
     }
     return this
   }
 
   // a colour for every corner of a sheet, from its own u and v
-  paint(from, f) {
-    for (let i = from; i < this.n; i++) {
-      const t = f(this.uv[i * 2], this.uv[i * 2 + 1])
-      for (let q = 0; q < 3; q++) this.col[i * 4 + q] = Math.max(0, Math.min(255, t[q] * 63.75))
+  paint(from, tintAt) {
+    for (let source = from; source < this.vertexCount; source++) {
+      const uv = tintAt(this.uv[source * 2], this.uv[source * 2 + 1])
+      for (let index = 0; index < 3; index++)
+        this.col[source * 4 + index] = Math.max(0, Math.min(255, uv[index] * 63.75))
     }
     return this
   }
 
   // the pattern straight down from above: for round and lying sheets, whose own runs in rings
-  laid(from, k = 1) {
-    for (let i = from; i < this.n; i++) {
-      this.uv[i * 2] = this.pos[i * 3] * k
-      this.uv[i * 2 + 1] = this.pos[i * 3 + 2] * k
+  laid(from, scale = 1) {
+    for (let source = from; source < this.vertexCount; source++) {
+      this.uv[source * 2] = this.pos[source * 3] * scale
+      this.uv[source * 2 + 1] = this.pos[source * 3 + 2] * scale
     }
     return this
   }
 
-  frame(d) {
-    d = V.norm(d)
-    const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0]
-    const x = V.norm(V.cross(a, d))
-    return [x, V.cross(d, x), d]
+  frame(dir) {
+    dir = VARIANT.norm(dir)
+    const corner = Math.abs(dir[1]) < .9 ? [0, 1, 0] : [1, 0, 0]
+    const x = VARIANT.norm(VARIANT.cross(corner, dir))
+    return [x, VARIANT.cross(dir, x), dir]
   }
 
-  few(seg, r) {
+  few(seg, radius) {
     return this.low > 1
-      ? Math.min(seg, r < .013 ? 3 : r < .03 ? 4 : r < .05 ? 6 : r < .08 ? 8 : r < .2 ? 10 : r < .5 ? 14 : 20)
+      ? Math.min(seg, radius < .013
+        ? 3
+        : radius < .03
+        ? 4
+        : radius < .05
+        ? 6
+        : radius < .08
+        ? 8
+        : radius < .2
+        ? 10
+        : radius < .5
+        ? 14
+        : 20)
       : this.low
-      ? Math.min(seg, r < .006 ? 3 : r < .013 ? 4 : r < .03 ? 5 : r < .05 ? 8 : r < .08 ? 11 : r < .2 ? 14 : 99)
+      ? Math.min(seg, radius < .006
+        ? 3
+        : radius < .013
+        ? 4
+        : radius < .03
+        ? 5
+        : radius < .05
+        ? 8
+        : radius < .08
+        ? 11
+        : radius < .2
+        ? 14
+        : 99)
       : seg
   }
 
-  cyl(p, q, r0, r1 = r0, seg = 14, caps = true) {
-    seg = this.few(seg, Math.max(r0, r1))
-    if (this.low && r0 < .012 && r1 < .012) caps = false
-    const [X, Y, Z] = this.frame(V.sub(q, p))
-    const L = V.len(V.sub(q, p))
-    const o = this.rng ? this.rng.f() * 5 : 0
-    const base = this.n
-    const sl = (r0 - r1) / L
-    const circ = Math.max(1, Math.round(2 * Math.PI * Math.max(r0, r1) / .5)) * .5
+  cyl(start, end, radius0, radius1 = radius0, seg = 14, caps = true) {
+    seg = this.few(seg, Math.max(radius0, radius1))
+    if (this.low && radius0 < .012 && radius1 < .012) caps = false
+    const [across, cornerY, z] = this.frame(VARIANT.sub(end, start))
+    const long = VARIANT.len(VARIANT.sub(end, start))
+    const how = this.dice ? this.dice.random() * 5 : 0
+    const base = this.vertexCount
+    const slope = (radius0 - radius1) / long
+    const circ = Math.max(1, Math.round(2 * Math.PI * Math.max(radius0, radius1) / .5)) * .5
     for (let i = 0; i <= seg; i++) {
-      const a = i / seg * Math.PI * 2
-      const c = Math.cos(a)
-      const s = Math.sin(a)
-      const d = V.add(V.mul(X, c), V.mul(Y, s))
-      const n = V.norm(V.add(d, V.mul(Z, sl)))
-      this.v(V.add(p, V.mul(d, r0)), n, i / seg * circ + o, o)
-      this.v(V.add(q, V.mul(d, r1)), n, i / seg * circ + o, o + L)
+      const corner = i / seg * Math.PI * 2
+      const cosine = Math.cos(corner)
+      const sine = Math.sin(corner)
+      const outward = VARIANT.add(VARIANT.mul(across, cosine), VARIANT.mul(cornerY, sine))
+      const normal = VARIANT.norm(VARIANT.add(outward, VARIANT.mul(z, slope)))
+      this.vertex(VARIANT.add(start, VARIANT.mul(outward, radius0)), normal, i / seg * circ + how, how)
+      this.vertex(VARIANT.add(end, VARIANT.mul(outward, radius1)), normal, i / seg * circ + how, how + long)
     }
     for (let i = 0; i < seg; i++) {
-      const a = base + i * 2
-      this.tri(a, a + 2, a + 3)
-      this.tri(a, a + 3, a + 1)
+      const corner = base + i * 2
+      this.tri(corner, corner + 2, corner + 3)
+      this.tri(corner, corner + 3, corner + 1)
     }
     if (caps) {
-      for (const [c, r, n, f] of [[p, r0, V.mul(Z, -1), 1], [q, r1, Z, 0]]) {
-        if (r > .001) {
-          const card = this.k[0] === 19
-          const k = this.v(c, n, card ? .5 : o, card ? .5 : o)
+      for (const [pos, radius, normal, index] of [[start, radius0, VARIANT.mul(z, -1), 1], [end, radius1, z, 0]]) {
+        if (radius > .001) {
+          const card = this.kind[0] === 19
+          const hub = this.vertex(pos, normal, card ? .5 : how, card ? .5 : how)
           for (let i = 0; i <= seg; i++) {
-            const a = i / seg * Math.PI * 2
-            const x = Math.cos(a) * r
-            const y = Math.sin(a) * r
-            this.v(V.add(c, V.add(V.mul(X, x), V.mul(Y, y))), n,
-              ...(card ? [.5 + x / r * .49, .5 - y / r * .49] : [o + x, o + y]))
+            const corner = i / seg * Math.PI * 2
+            const x = Math.cos(corner) * radius
+            const y = Math.sin(corner) * radius
+            this.vertex(VARIANT.add(pos, VARIANT.add(VARIANT.mul(across, x), VARIANT.mul(cornerY, y))), normal,
+              ...(card ? [.5 + x / radius * .49, .5 - y / radius * .49] : [how + x, how + y]))
           }
           for (let i = 0; i < seg; i++) {
-            f ? this.tri(k, k + 2 + i, k + 1 + i) : this.tri(k, k + 1 + i, k + 2 + i)
+            index ? this.tri(hub, hub + 2 + i, hub + 1 + i) : this.tri(hub, hub + 1 + i, hub + 2 + i)
           }
         }
       }
     }
-    const c = V.mul(V.add(p, q), .5)
-    const r = Math.max(r0, r1) * 1.8
-    const e = [0, 1, 2].map(i => Math.abs(Z[i]) * L + (1 - Math.abs(Z[i])) * r)
-    this.mark(...c, ...e)
-    if (Math.abs(Z[1]) > .97) {
-      this.ring(c[0], Math.min(p[1], q[1]), Math.max(p[1], q[1]), c[2], Math.max(r0, r1))
+    const center = VARIANT.mul(VARIANT.add(start, end), .5)
+    const radius = Math.max(radius0, radius1) * 1.8
+    const edge = [0, 1, 2].map(i => Math.abs(z[i]) * long + (1 - Math.abs(z[i])) * radius)
+    this.mark(...center, ...edge)
+    if (Math.abs(z[1]) > .97) {
+      this.ring(center[0], Math.min(start[1], end[1]), Math.max(start[1], end[1]), center[2],
+        Math.max(radius0, radius1))
     }
     return this
   }
 
-  // Tube along a polyline (parallel-transported frame). rad may be a function of t.
-  tube(pts, rad, seg = 7, caps = false) {
-    const n = pts.length
-    const rf = typeof rad === 'function' ? rad : () => rad
-    const base = this.n
-    const o = this.rng ? this.rng.f() * 5 : 0
-    let X = this.frame(V.sub(pts[1], pts[0]))[0]
+  // Tube along a polyline (parallel-transported frame). radius may be a function of t.
+  tube(points, radius, seg = 7, caps = false) {
+    const pointCount = points.length
+    const radiusAt = typeof radius === 'function' ? radius : () => radius
+    const base = this.vertexCount
+    const how = this.dice ? this.dice.random() * 5 : 0
+    let across = this.frame(VARIANT.sub(points[1], points[0]))[0]
     let len = 0
-    let m = 0
+    let walked = 0
     let last = null
-    seg = this.few(seg, rf(0))
-    const thin = this.low && n > 3 && Math.max(rf(0), rf(.5)) < .05
-    const circ = Math.max(.25, Math.round(2 * Math.PI * rf(0) / .25) * .25)
-    for (let i = 0; i < n; i++) {
-      const Z = V.norm(V.sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]))
-      X = V.norm(V.sub(X, V.mul(Z, V.dot(X, Z))))
-      const Y = V.cross(Z, X)
-      const r = rf(i / (n - 1))
-      if (i) len += V.len(V.sub(pts[i], pts[i - 1]))
+    seg = this.few(seg, radiusAt(0))
+    const thin = this.low && pointCount > 3 && Math.max(radiusAt(0), radiusAt(.5)) < .05
+    const circ = Math.max(.25, Math.round(2 * Math.PI * radiusAt(0) / .25) * .25)
+    for (let i = 0; i < pointCount; i++) {
+      const z = VARIANT.norm(VARIANT.sub(points[Math.min(pointCount - 1, i + 1)], points[Math.max(0, i - 1)]))
+      across = VARIANT.norm(VARIANT.sub(across, VARIANT.mul(z, VARIANT.dot(across, z))))
+      const cornerY = VARIANT.cross(z, across)
+      const radius = radiusAt(i / (pointCount - 1))
+      if (i) len += VARIANT.len(VARIANT.sub(points[i], points[i - 1]))
       // phones: no ring where it runs straight on
-      if (thin && i && i < n - 1 && V.dot(last, V.norm(V.sub(pts[i + 1], pts[i]))) > .985) {
+      if (thin && i && i < pointCount - 1 &&
+        VARIANT.dot(last, VARIANT.norm(VARIANT.sub(points[i + 1], points[i]))) > .985)
+      {
         continue
       }
-      m++
-      if (i < n - 1) last = V.norm(V.sub(pts[i + 1], pts[i]))
-      for (let k = 0; k <= seg; k++) {
-        const a = k / seg * 6.28318
-        const d = V.add(V.mul(X, Math.cos(a)), V.mul(Y, Math.sin(a)))
-        this.v(V.add(pts[i], V.mul(d, r)), d, k / seg * circ + o, len + o)
+      walked++
+      if (i < pointCount - 1) last = VARIANT.norm(VARIANT.sub(points[i + 1], points[i]))
+      for (let index = 0; index <= seg; index++) {
+        const corner = index / seg * 6.28318
+        const outward = VARIANT.add(VARIANT.mul(across, Math.cos(corner)), VARIANT.mul(cornerY, Math.sin(corner)))
+        this.vertex(VARIANT.add(points[i], VARIANT.mul(outward, radius)), outward, index / seg * circ + how, len + how)
       }
     }
-    for (let i = 0; i < m - 1; i++) {
-      for (let k = 0; k < seg; k++) {
-        const a = base + i * (seg + 1) + k
-        const b = a + seg + 1
-        this.tri(a, a + 1, b + 1)
-        this.tri(a, b + 1, b)
+    for (let i = 0; i < walked - 1; i++) {
+      for (let index = 0; index < seg; index++) {
+        const corner = base + i * (seg + 1) + index
+        const third = corner + seg + 1
+        this.tri(corner, corner + 1, third + 1)
+        this.tri(corner, third + 1, third)
       }
     }
-    if (rf(0) > .09 && this.solid) {
-      for (let i = 0; i < n - 1; i += 2) {
-        const j = Math.min(n - 1, i + 2)
-        const c = V.mul(V.add(pts[i], pts[j]), .5)
-        const d = V.sub(pts[j], pts[i])
-        this.mark(...c, Math.abs(d[0]) + rf(0), Math.abs(d[1]) + rf(0), Math.abs(d[2]) + rf(0))
+    if (radiusAt(0) > .09 && this.solid) {
+      for (let i = 0; i < pointCount - 1; i += 2) {
+        const j = Math.min(pointCount - 1, i + 2)
+        const scale = VARIANT.mul(VARIANT.add(points[i], points[j]), .5)
+        const dir = VARIANT.sub(points[j], points[i])
+        this.mark(...scale, Math.abs(dir[0]) + radiusAt(0), Math.abs(dir[1]) + radiusAt(0),
+          Math.abs(dir[2]) + radiusAt(0))
       }
     }
     return this
   }
 
   // a trunk: ridges that run up it, turn slowly and spread into the roots
-  stem(pts, rad, { seg = 34, n = 5, amp = .13, twist = 1.4, flare = 2.6 } = {}) {
+  stem(points, reach, { seg = 34, lobes = 5, amp = .13, twist = 1.4, flare = 2.6 } = {}) {
     if (this.low) seg = Math.round(seg * .66)
-    const N = pts.length
-    const o = this.rng.f() * 5
-    const ph = o * 7
-    const P = []
-    const C = Math.max(1, Math.round(2 * Math.PI * rad(.4) / .5)) * .5
-    let X = this.frame(V.sub(pts[1], pts[0]))[0]
+    const pointCount = points.length
+    const how = this.dice.random() * 5
+    const phase = how * 7
+    const place = []
+    const count = Math.max(1, Math.round(2 * Math.PI * reach(.4) / .5)) * .5
+    let across = this.frame(VARIANT.sub(points[1], points[0]))[0]
     let len = 0
-    for (let i = 0; i < N; i++) {
-      const t = i / (N - 1)
-      const Z = V.norm(V.sub(pts[Math.min(N - 1, i + 1)], pts[Math.max(0, i - 1)]))
-      X = V.norm(V.sub(X, V.mul(Z, V.dot(X, Z))))
-      const Y = V.cross(Z, X)
-      const r = rad(t)
-      const A = amp * (1 + flare * Math.exp(-t * 8))
+    for (let i = 0; i < pointCount; i++) {
+      const along = i / (pointCount - 1)
+      const z = VARIANT.norm(VARIANT.sub(points[Math.min(pointCount - 1, i + 1)], points[Math.max(0, i - 1)]))
+      across = VARIANT.norm(VARIANT.sub(across, VARIANT.mul(z, VARIANT.dot(across, z))))
+      const cornerY = VARIANT.cross(z, across)
+      const round = reach(along)
+      const swell = amp * (1 + flare * Math.exp(-along * 8))
       const row = []
-      for (let k = 0; k <= seg; k++) {
-        const a = k / seg * 6.28318
-        const w = a + twist * t
-        const q = r *
+      for (let index = 0; index <= seg; index++) {
+        const corner = index / seg * 6.28318
+        const wide = corner + twist * along
+        const radius = round *
           (1 +
-            A *
-              (.62 * Math.cos(n * w + ph) + .3 * Math.cos((n + 3) * w - ph * 2 + t * 3) +
-                .2 * Math.cos((2 * n + 1) * w + ph * 3 - t * 5)))
-        row.push(V.add(pts[i], V.add(V.mul(X, Math.cos(a) * q), V.mul(Y, Math.sin(a) * q))))
+            swell *
+              (.62 * Math.cos(lobes * wide + phase) + .3 * Math.cos((lobes + 3) * wide - phase * 2 + along * 3) +
+                .2 * Math.cos((2 * lobes + 1) * wide + phase * 3 - along * 5)))
+        row.push(
+          VARIANT.add(points[i],
+            VARIANT.add(VARIANT.mul(across, Math.cos(corner) * radius),
+              VARIANT.mul(cornerY, Math.sin(corner) * radius)))
+        )
       }
-      P.push(row)
+      place.push(row)
     }
-    const base = this.n
-    for (let i = 0; i < N; i++) {
-      if (i) len += V.len(V.sub(pts[i], pts[i - 1]))
-      for (let k = 0; k <= seg; k++) {
-        const u = V.sub(P[i][k === seg ? 1 : k + 1], P[i][k ? k - 1 : seg - 1])
-        const v = V.sub(P[Math.min(N - 1, i + 1)][k], P[Math.max(0, i - 1)][k])
-        this.v(P[i][k], V.norm(V.cross(u, v)), k / seg * C + o, len * .5 + o)
+    const base = this.vertexCount
+    for (let i = 0; i < pointCount; i++) {
+      if (i) len += VARIANT.len(VARIANT.sub(points[i], points[i - 1]))
+      for (let index = 0; index <= seg; index++) {
+        const around = VARIANT.sub(place[i][index === seg ? 1 : index + 1], place[i][index ? index - 1 : seg - 1])
+        const dir = VARIANT.sub(place[Math.min(pointCount - 1, i + 1)][index], place[Math.max(0, i - 1)][index])
+        this.vertex(place[i][index], VARIANT.norm(VARIANT.cross(around, dir)), index / seg * count + how,
+          len * .5 + how)
       }
     }
-    for (let i = 0; i < N - 1; i++) {
-      for (let k = 0; k < seg; k++) {
-        const a = base + i * (seg + 1) + k
-        const b = a + seg + 1
-        this.tri(a, a + 1, b + 1)
-        this.tri(a, b + 1, b)
+    for (let i = 0; i < pointCount - 1; i++) {
+      for (let index = 0; index < seg; index++) {
+        const corner = base + i * (seg + 1) + index
+        const third = corner + seg + 1
+        this.tri(corner, corner + 1, third + 1)
+        this.tri(corner, third + 1, third)
       }
     }
     if (this.solid) {
-      for (let i = 0; i < N - 1; i += 2) {
-        const j = Math.min(N - 1, i + 2)
-        const c = V.mul(V.add(pts[i], pts[j]), .5)
-        const d = V.sub(pts[j], pts[i])
-        const R = rad(0)
-        this.mark(...c, Math.abs(d[0]) + R, Math.abs(d[1]) + R, Math.abs(d[2]) + R)
+      for (let i = 0; i < pointCount - 1; i += 2) {
+        const j = Math.min(pointCount - 1, i + 2)
+        const scale = VARIANT.mul(VARIANT.add(points[i], points[j]), .5)
+        const dir = VARIANT.sub(points[j], points[i])
+        const innerRound = reach(0)
+        this.mark(...scale, Math.abs(dir[0]) + innerRound, Math.abs(dir[1]) + innerRound, Math.abs(dir[2]) + innerRound)
       }
     }
     return this
   }
 
   // thin roots winding down round a trunk; own numbers, so nothing else moves
-  cords(pts, rad, m, w = .05) {
-    const N = pts.length
-    for (let c = 0; c < m; c++) {
-      const h = (c * 2.399 + pts[0][0] * 1.7) % 6.283
-      const turn = (c % 2 ? -1 : 1) * (.9 + (c * .37) % 1)
-      const end = .55 + (c * .23) % .4
-      const L = []
+  cords(points, round, count, wide = .05) {
+    const pointCount = points.length
+    for (let index = 0; index < count; index++) {
+      const height = (index * 2.399 + points[0][0] * 1.7) % 6.283
+      const turn = (index % 2 ? -1 : 1) * (.9 + (index * .37) % 1)
+      const end = .55 + (index * .23) % .4
+      const strands = []
       for (let i = 0; i <= 14; i++) {
-        const t = i / 14 * end
-        const k = Math.min(N - 2, Math.floor(t * (N - 1)))
-        const f = t * (N - 1) - k
-        const p = V.add(V.mul(pts[k], 1 - f), V.mul(pts[k + 1], f))
-        const a = h + turn * t * 3 + Math.sin(i * 1.3 + c) * .16
-        const r = rad(t) * (1.03 + .5 * Math.exp(-t * 16))
-        L.push([p[0] + Math.cos(a) * r, p[1], p[2] + Math.sin(a) * r])
+        const along = i / 14 * end
+        const section = Math.min(pointCount - 2, Math.floor(along * (pointCount - 1)))
+        const share = along * (pointCount - 1) - section
+        const outward = VARIANT.add(VARIANT.mul(points[section], 1 - share), VARIANT.mul(points[section + 1], share))
+        const corner = height + turn * along * 3 + Math.sin(i * 1.3 + index) * .16
+        const radius = round(along) * (1.03 + .5 * Math.exp(-along * 16))
+        strands.push([outward[0] + Math.cos(corner) * radius, outward[1], outward[2] + Math.sin(corner) * radius])
       }
-      this.tube(L, t => w * (1.25 - t) * (.7 + (c * .41) % .6), 7)
+      this.tube(strands, along => wide * (1.25 - along) * (.7 + (index * .41) % .6), 7)
     }
     return this
   }
 
-  lathe(x, y, z, prof, seg = 16) { // profile [[r,y],...] bottom to top
-    seg = this.few(seg, Math.max(...prof.map(p => p[0])))
-    const base = this.n
+  lathe(x, y, z, profile, seg = 16) { // profile [[r,y],...] bottom to top
+    seg = this.few(seg, Math.max(...profile.map(at => at[0])))
+    const base = this.vertexCount
     let len = 0
-    for (let i = 0; i < prof.length; i++) {
-      const a = prof[Math.max(0, i - 1)]
-      const b = prof[Math.min(prof.length - 1, i + 1)]
-      const t = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-      const nr = (b[1] - a[1]) / t
-      const ny = -(b[0] - a[0]) / t
-      if (i) len += Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])
-      for (let k = 0; k <= seg; k++) {
-        const w = k / seg * 6.28318
-        const c = Math.cos(w)
-        const s = Math.sin(w)
-        this.v([x + c * prof[i][0], y + prof[i][1], z + s * prof[i][0]], [c * nr, ny, s * nr], k / seg * 2, len)
+    for (let i = 0; i < profile.length; i++) {
+      const corner = profile[Math.max(0, i - 1)]
+      const turn = profile[Math.min(profile.length - 1, i + 1)]
+      const distance = Math.hypot(turn[0] - corner[0], turn[1] - corner[1]) || 1
+      const innerNormalY = (turn[1] - corner[1]) / distance
+      const normalY = -(turn[0] - corner[0]) / distance
+      if (i) len += Math.hypot(profile[i][0] - profile[i - 1][0], profile[i][1] - profile[i - 1][1])
+      for (let index = 0; index <= seg; index++) {
+        const wide = index / seg * 6.28318
+        const cosine = Math.cos(wide)
+        const sine = Math.sin(wide)
+        this.vertex([x + cosine * profile[i][0], y + profile[i][1], z + sine * profile[i][0]], [cosine * innerNormalY,
+          normalY, sine * innerNormalY], index / seg * 2, len)
       }
     }
     // a round top is sawn from planks: its grain runs straight across
     const flat = i =>
-      this.k[0] === 22 && Math.max(prof[i][0], prof[i + 1][0]) > .1 &&
-      Math.abs(prof[i + 1][1] - prof[i][1]) < .35 * Math.abs(prof[i + 1][0] - prof[i][0])
+      this.kind[0] === 22 && Math.max(profile[i][0], profile[i + 1][0]) > .1 &&
+      Math.abs(profile[i + 1][1] - profile[i][1]) < .35 * Math.abs(profile[i + 1][0] - profile[i][0])
     const rows = []
-    for (let i = 0; i < prof.length - 1; i++) {
+    for (let i = 0; i < profile.length - 1; i++) {
       rows.push(base + i * (seg + 1))
       if (flat(i)) {
-        const n0 = base + i * (seg + 1)
-        rows[i] = this.n
-        for (let q = 0; q < 2 * (seg + 1); q++) {
-          const w = q % (seg + 1) / seg * 6.28318
-          const [R, Y] = prof[i + (q > seg ? 1 : 0)]
-          const N = this.nor
-          const j = (n0 + q) * 4
-          this.v([x + Math.cos(w) * R, y + Y, z + Math.sin(w) * R], [0, 1, 0], x + Math.cos(w) * R, z + Math.sin(w) * R)
-          for (let e = 0; e < 4; e++) N[(this.n - 1) * 4 + e] = N[j + e]
+        const firstVertex = base + i * (seg + 1)
+        rows[i] = this.vertexCount
+        for (let index = 0; index < 2 * (seg + 1); index++) {
+          const wide = index % (seg + 1) / seg * 6.28318
+          const [round, cornerY] = profile[i + (index > seg ? 1 : 0)]
+          const nor = this.nor
+          const j = (firstVertex + index) * 4
+          this.vertex([x + Math.cos(wide) * round, y + cornerY, z + Math.sin(wide) * round], [0, 1, 0],
+            x + Math.cos(wide) * round, z + Math.sin(wide) * round)
+          for (let index = 0; index < 4; index++) nor[(this.vertexCount - 1) * 4 + index] = nor[j + index]
         }
       }
     }
-    for (let i = 0; i < prof.length - 1; i++) {
-      for (let k = 0; k < seg; k++) {
-        const a = rows[i] + k
-        const b = a + seg + 1
-        if (prof[i][0]) this.tri(a, b + 1, a + 1)
-        if (prof[i + 1][0]) this.tri(a, b, b + 1)
+    for (let i = 0; i < profile.length - 1; i++) {
+      for (let index = 0; index < seg; index++) {
+        const corner = rows[i] + index
+        const turn = corner + seg + 1
+        if (profile[i][0]) this.tri(corner, turn + 1, corner + 1)
+        if (profile[i + 1][0]) this.tri(corner, turn, turn + 1)
       }
     }
-    const R = Math.max(...prof.map(p => p[0]))
-    const y0 = Math.min(...prof.map(p => p[1]))
-    const y1 = Math.max(...prof.map(p => p[1]))
-    this.mark(x, y + (y0 + y1) / 2, z, R * 1.7, y1 - y0, R * 1.7)
-    this.ring(x, y + y0, y + y1, z, R)
+    const round = Math.max(...profile.map(at => at[0]))
+    const y0 = Math.min(...profile.map(at => at[1]))
+    const y1 = Math.max(...profile.map(at => at[1]))
+    this.mark(x, y + (y0 + y1) / 2, z, round * 1.7, y1 - y0, round * 1.7)
+    this.ring(x, y + y0, y + y1, z, round)
     return this
   }
 
   // Noisy ellipsoid; cut: keep only the upper part (mounds on a surface)
-  blob(x, y, z, rx, ry, rz, seg = 10, amp = .2, half = false) {
+  blob(x, y, z, radiusX, radiusY, radiusZ, seg = 10, amp = .2, half = false) {
     if (this.low) {
-      seg = Math.min(seg,
-        this.low > 1 ? rx < .05 ? 4 : rx < .16 ? 5 : rx < .4 ? 8 : 12 : rx < .05 ? 5 : rx < .16 ? 7 : 99)
+      seg = Math.min(seg, this.low > 1
+        ? radiusX < .05 ? 4 : radiusX < .16 ? 5 : radiusX < .4 ? 8 : 12
+        : radiusX < .05
+        ? 5
+        : radiusX < .16
+        ? 7
+        : 99)
     }
     const rows = half ? Math.ceil(seg / 2) : seg
-    const base = this.n
-    const s = this.rng.f() * 99
-    const P = []
-    const f = (a, b) =>
+    const base = this.vertexCount
+    const seed = this.dice.random() * 99
+    const place = []
+    const bump = (corner, at) =>
       1 +
       amp *
-        (Math.sin(a * 2 + s) * Math.sin(b * 3 + s * 2) +
-          .6 * Math.sin(a * 5 + s * 3) * Math.sin(b * 6 + s) * Math.sin(b))
-    const pos = (i, k) => {
-      const b = i / rows * Math.PI * (half ? .56 : 1)
-      const a = k / seg * 6.28318
-      const r = f(a, b)
-      return [Math.sin(b) * Math.cos(a) * rx * r, Math.cos(b) * ry * r, Math.sin(b) * Math.sin(a) * rz * r]
+        (Math.sin(corner * 2 + seed) * Math.sin(at * 3 + seed * 2) +
+          .6 * Math.sin(corner * 5 + seed * 3) * Math.sin(at * 6 + seed) * Math.sin(at))
+    const pos = (i, column) => {
+      const turn = i / rows * Math.PI * (half ? .56 : 1)
+      const angle = column / seg * 6.28318
+      const radius = bump(angle, turn)
+      return [Math.sin(turn) * Math.cos(angle) * radiusX * radius, Math.cos(turn) * radiusY * radius,
+        Math.sin(turn) * Math.sin(angle) * radiusZ * radius]
     }
     for (let i = 0; i <= rows; i++) {
-      for (let k = 0; k <= seg; k++) {
-        const p = pos(i, k)
-        const du = V.sub(pos(i, k + .1), pos(i, k - .1))
-        const dv = V.sub(pos(i + .1, k), pos(i - .1, k))
-        let n = V.cross(du, dv)
-        n = i === 0 ? [0, 1, 0] : V.norm(V.dot(n, p) < 0 ? V.mul(n, -1) : n)
-        const flat = half && rx > .6
-        this.v([x + p[0], y + p[1], z + p[2]], n, flat ? p[0] : k / seg * 6.28 * rx * .7,
-          flat ? p[2] : i / rows * 3 * ry)
-        P.push(p)
+      for (let column = 0; column <= seg; column++) {
+        const at = pos(i, column)
+        const around = VARIANT.sub(pos(i, column + .1), pos(i, column - .1))
+        const alongV = VARIANT.sub(pos(i + .1, column), pos(i - .1, column))
+        let normal = VARIANT.cross(around, alongV)
+        normal = i === 0 ? [0, 1, 0] : VARIANT.norm(VARIANT.dot(normal, at) < 0 ? VARIANT.mul(normal, -1) : normal)
+        const flat = half && radiusX > .6
+        this.vertex([x + at[0], y + at[1], z + at[2]], normal, flat ? at[0] : column / seg * 6.28 * radiusX * .7,
+          flat ? at[2] : i / rows * 3 * radiusY)
+        place.push(at)
       }
     }
     // none without an area at the tips
     for (let i = 0; i < rows; i++) {
-      for (let k = 0; k < seg; k++) {
-        const a = base + i * (seg + 1) + k
-        const b = a + seg + 1
-        if (i) this.tri(a, a + 1, b + 1)
-        if (half || i < rows - 1) this.tri(a, b + 1, b)
+      for (let index = 0; index < seg; index++) {
+        const corner = base + i * (seg + 1) + index
+        const third = corner + seg + 1
+        if (i) this.tri(corner, corner + 1, third + 1)
+        if (half || i < rows - 1) this.tri(corner, third + 1, third)
       }
     }
-    if (Math.abs(rx - rz) < rx * .12) this.ring(x, y - ry, y + ry, z, rx)
-    if (rx > .25) this.mark(x, y, z, rx * 1.3, ry * 1.2, rz * 1.3)
+    if (Math.abs(radiusX - radiusZ) < radiusX * .12) this.ring(x, y - radiusY, y + radiusY, z, radiusX)
+    if (radiusX > .25) this.mark(x, y, z, radiusX * 1.3, radiusY * 1.2, radiusZ * 1.3)
     return this
   }
 
   // Curved two-sided leaf strip; ex carries the sway amount (0 at the root).
-  leaf(p, dir, len, width, droop, seg = 4, sway = 1) {
-    dir = V.norm(dir)
-    let side = V.norm(V.cross(dir, [0, 1, 0.01]))
-    let q = p
-    let d = dir
-    const base = this.n
-    const ex = this.k[3]
-    const tw = this.rng.r(-.4, .4)
-    const thin = this.low && (len < .16 || width < .07)
-    if (this.low && len < .5) seg = Math.min(seg, 3)
-    side = V.norm(V.add(side, [0, tw, 0]))
+  leaf(spot, dir, length, width, droop, seg = 4, sway = 1) {
+    dir = VARIANT.norm(dir)
+    let side = VARIANT.norm(VARIANT.cross(dir, [0, 1, 0.01]))
+    let pos = spot
+    let heading = dir
+    const base = this.vertexCount
+    const edgeX = this.kind[3]
+    const twist = this.dice.between(-.4, .4)
+    const thin = this.low && (length < .16 || width < .07)
+    if (this.low && length < .5) seg = Math.min(seg, 3)
+    side = VARIANT.norm(VARIANT.add(side, [0, twist, 0]))
     // a small leaf on a phone: a diamond of four points, bent at the middle
-    if (thin && len < .2 || this.far && this.low || this.flat) {
-      const n0 = V.norm(V.cross(side, d))
-      const nn = n0[1] < 0 ? V.mul(n0, -1) : n0
-      const w = width * .5
-      const mid = V.add(q, V.mul(d, len * .45))
-      const end = V.add(mid, V.mul(V.norm(V.add(d, [0, -droop * .55, 0])), len * .55))
-      const at = (p, n, u, t) => {
-        this.k[3] = Math.min(255, sway * t * 60)
-        this.kp = pack(this.k)
-        this.v(p, n, u, t)
+    if (thin && length < .2 || this.far && this.low || this.flat) {
+      const normal0 = VARIANT.norm(VARIANT.cross(side, heading))
+      const normal = normal0[1] < 0 ? VARIANT.mul(normal0, -1) : normal0
+      const wide = width * .5
+      const mid = VARIANT.add(pos, VARIANT.mul(heading, length * .45))
+      const end = VARIANT.add(mid, VARIANT.mul(VARIANT.norm(VARIANT.add(heading, [0, -droop * .55, 0])), length * .55))
+      const addVertex = (variant, normal, u, v) => {
+        this.kind[3] = Math.min(255, sway * v * 60)
+        this.packedKind = pack(this.kind)
+        this.vertex(variant, normal, u, v)
       }
-      at(q, nn, .5, 0)
-      at(V.add(mid, V.mul(side, -w)), V.norm(V.add(nn, V.mul(side, -.5))), 0, .45)
-      at(V.add(mid, V.mul(side, w)), V.norm(V.add(nn, V.mul(side, .5))), 1, .45)
-      at(end, nn, .5, 1)
+      addVertex(pos, normal, .5, 0)
+      addVertex(VARIANT.add(mid, VARIANT.mul(side, -wide)), VARIANT.norm(VARIANT.add(normal, VARIANT.mul(side, -.5))),
+        0, .45)
+      addVertex(VARIANT.add(mid, VARIANT.mul(side, wide)), VARIANT.norm(VARIANT.add(normal, VARIANT.mul(side, .5))), 1,
+        .45)
+      addVertex(end, normal, .5, 1)
       this.tri(base, base + 1, base + 3)
       this.tri(base, base + 3, base + 2)
       this.tri(base, base + 3, base + 1)
       this.tri(base, base + 2, base + 3)
-      this.k[3] = ex
-      this.kp = pack(this.k)
+      this.kind[3] = edgeX
+      this.packedKind = pack(this.kind)
       return this
     }
     for (let i = 0; i <= seg; i++) {
-      const t = i / seg
-      const w = width * Math.sin(Math.PI * Math.min(1, t * .88 + .1)) * .5
-      const n = V.norm(V.cross(side, d))
-      const nn = n[1] < 0 ? V.mul(n, -1) : n
-      this.k[3] = Math.min(255, sway * t * 60)
-      this.kp = pack(this.k)
-      this.v(V.add(q, V.mul(side, -w)), V.norm(V.add(nn, V.mul(side, -.5))), 0, t)
-      if (!thin) this.v(V.add(q, V.mul(nn, -w * .35)), nn, .5, t)
-      this.v(V.add(q, V.mul(side, w)), V.norm(V.add(nn, V.mul(side, .5))), 1, t)
-      q = V.add(q, V.mul(d, len / seg))
-      d = V.norm(V.add(d, [0, -droop / seg, 0]))
+      const along = i / seg
+      const wide = width * Math.sin(Math.PI * Math.min(1, along * .88 + .1)) * .5
+      const facing = VARIANT.norm(VARIANT.cross(side, heading))
+      const normal = facing[1] < 0 ? VARIANT.mul(facing, -1) : facing
+      this.kind[3] = Math.min(255, sway * along * 60)
+      this.packedKind = pack(this.kind)
+      this.vertex(VARIANT.add(pos, VARIANT.mul(side, -wide)), VARIANT.norm(VARIANT.add(normal, VARIANT.mul(side, -.5))),
+        0, along)
+      if (!thin) this.vertex(VARIANT.add(pos, VARIANT.mul(normal, -wide * .35)), normal, .5, along)
+      this.vertex(VARIANT.add(pos, VARIANT.mul(side, wide)), VARIANT.norm(VARIANT.add(normal, VARIANT.mul(side, .5))),
+        1, along)
+      pos = VARIANT.add(pos, VARIANT.mul(heading, length / seg))
+      heading = VARIANT.norm(VARIANT.add(heading, [0, -droop / seg, 0]))
     }
     if (thin) {
       for (let i = 0; i < seg; i++) {
-        const a = base + i * 2
-        this.tri(a, a + 1, a + 3)
-        this.tri(a, a + 3, a + 2)
-        this.tri(a, a + 3, a + 1)
-        this.tri(a, a + 2, a + 3)
+        const corner = base + i * 2
+        this.tri(corner, corner + 1, corner + 3)
+        this.tri(corner, corner + 3, corner + 2)
+        this.tri(corner, corner + 3, corner + 1)
+        this.tri(corner, corner + 2, corner + 3)
       }
     } else {
       for (let i = 0; i < seg; i++) {
-        for (let k = 0; k < 2; k++) {
-          const a = base + i * 3 + k
-          this.tri(a, a + 1, a + 4)
-          this.tri(a, a + 4, a + 3)
-          this.tri(a, a + 4, a + 1)
-          this.tri(a, a + 3, a + 4)
+        for (let index = 0; index < 2; index++) {
+          const corner = base + i * 3 + index
+          this.tri(corner, corner + 1, corner + 4)
+          this.tri(corner, corner + 4, corner + 3)
+          this.tri(corner, corner + 4, corner + 1)
+          this.tri(corner, corner + 3, corner + 4)
         }
       }
     }
-    this.k[3] = ex
-    this.kp = pack(this.k)
+    this.kind[3] = edgeX
+    this.packedKind = pack(this.kind)
     return this
   }
 
@@ -1158,129 +1228,135 @@ export class Geo {
   fragile() {
     this.frag = []
     this.made = []
-    for (const [i, k] of ['box', 'quad', 'cyl', 'lathe', 'blob', 'tube'].entries()) {
-      const f = Geo.prototype[k]
-      this[k] = function(...a) {
-        const l = this.k[0]
+    for (const [index, section] of ['box', 'quad', 'cyl', 'lathe', 'blob', 'tube'].entries()) {
+      const method = Geo.prototype[section]
+      this[section] = function(...args) {
+        const lamp = this.kind[0]
         if (this.deep || this.tough ||
-          !(l === M.LAMP && i !== 1 || l === M.SCREEN || (l === M.CERAMIC || l === M.GLOW) && i > 1 && i < 5))
+          !(lamp === MATERIAL.LAMP && index !== 1 || lamp === MATERIAL.SCREEN ||
+            (lamp === MATERIAL.CERAMIC || lamp === MATERIAL.GLOW) && index > 1 && index < 5))
         {
-          return f.apply(this, a)
+          return method.apply(this, args)
         }
         this.deep = true
-        const n = this.n
-        const o = this.ni
-        f.apply(this, a)
+        const firstVertex = this.vertexCount
+        const indexCount = this.indexCount
+        method.apply(this, args)
         this.deep = false
-        if (this.n > n) this.frag.push(l, o, this.ni, n, this.n)
+        if (this.vertexCount > firstVertex)
+          this.frag.push(lamp, indexCount, this.indexCount, firstVertex, this.vertexCount)
         return this
       }
     }
     return this
   }
 
-  // everything f draws is really made of this (made.js)
-  as(kind, f) {
-    const i = this.ni
-    const r = f()
-    if (this.ni > i) this.made?.push(i, this.ni, kind)
-    return r
+  // everything drawn in it is really made of this (made.js)
+  as(kind, draw) {
+    const indexCount = this.indexCount
+    const radius = draw()
+    if (this.indexCount > indexCount) this.made?.push(indexCount, this.indexCount, kind)
+    return radius
   }
 
-  // what was drawn since then is one lit thing: a sign (M.SIGN) or a ring of light (HOOP), which goes out when it is
-  // hit
-  lit(kind, i0, n0) {
-    if (this.frag && !this.tough && this.n > n0) {
-      this.frag.push(kind, i0, this.ni, n0, this.n)
+  // what was drawn since then is one lit thing: a sign (MATERIAL.SIGN) or a ring of light (HOOP), which goes out when
+  // it is hit
+  lit(kind, firstIndex, firstVertex) {
+    if (this.frag && !this.tough && this.vertexCount > firstVertex) {
+      this.frag.push(kind, firstIndex, this.indexCount, firstVertex, this.vertexCount)
     }
     return this
   }
 
-  // the last n squares are a screen (n0 is found in shards)
-  pane(n) {
-    this.frag?.push(M.SCREEN, this.ni - 6 * n, this.ni, 0, this.n)
+  // the last `count` squares are a screen (its first corner is found in shards)
+  pane(count) {
+    this.frag?.push(MATERIAL.SCREEN, this.indexCount - 6 * count, this.indexCount, 0, this.vertexCount)
     return this
   }
 
-  shards() { // [layer, i0, i1, n0, n1, lo, hi] of each that is small enough
-    const F = this.frag || []
+  shards() { // [layer, first and last index, first and last corner, its box] of each that is small enough
+    const frag = this.frag || []
     const out = []
-    for (let k = 0; k < F.length; k += 5) {
-      if (!F[k + 3]) {
-        let m = 1e9
-        for (let i = F[k + 1]; i < F[k + 2]; i++) m = Math.min(m, this.idx[i])
-        F[k + 3] = m
+    for (let index = 0; index < frag.length; index += 5) {
+      if (!frag[index + 3]) {
+        let lowest = 1e9
+        for (let i = frag[index + 1]; i < frag[index + 2]; i++) lowest = Math.min(lowest, this.idx[i])
+        frag[index + 3] = lowest
       }
-      const lo = [1e9, 1e9, 1e9]
-      const hi = [-1e9, -1e9, -1e9]
-      for (let v = F[k + 3]; v < F[k + 4]; v++) {
-        for (let a = 0; a < 3; a++) {
-          const q = this.pos[v * 3 + a]
-          if (q < lo[a]) lo[a] = q
-          if (q > hi[a]) hi[a] = q
+      const lower = [1e9, 1e9, 1e9]
+      const upper = [-1e9, -1e9, -1e9]
+      for (let v = frag[index + 3]; v < frag[index + 4]; v++) {
+        for (let index = 0; index < 3; index++) {
+          const value = this.pos[v * 3 + index]
+          if (value < lower[index]) lower[index] = value
+          if (value > upper[index]) upper[index] = value
         }
       }
-      const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2])
-      if (s > .008 &&
-        s <
-          (F[k] === M.CERAMIC
+      const size = Math.max(upper[0] - lower[0], upper[1] - lower[1], upper[2] - lower[2])
+      if (size > .008 &&
+        size <
+          (frag[index] === MATERIAL.CERAMIC
             ? .36
-            : F[k] === M.GLOW
+            : frag[index] === MATERIAL.GLOW
             ? .5
-            : F[k] === M.LAMP
+            : frag[index] === MATERIAL.LAMP
             ? 16
-            : F[k] === M.SIGN
+            : frag[index] === MATERIAL.SIGN
             ? 6
-            : F[k] === HOOP
+            : frag[index] === HOOP
             ? 3
             : 1.3))
       {
-        out.push(F[k], F[k + 1], F[k + 2], F[k + 3], F[k + 4], ...lo, ...hi)
+        out.push(frag[index], frag[index + 1], frag[index + 2], frag[index + 3], frag[index + 4], ...lower, ...upper)
       }
     }
     return Float64Array.from(out)
   }
 
-  // take a stretch of what was drawn out as a mesh of its own, origin at p; it leaves nothing behind
-  cut(i0, n0, i1, n1, p) {
-    const pos = this.pos.slice(n0 * 3, n1 * 3)
-    const idx = Uint32Array.from(this.idx.subarray(i0, i1), i => i - n0)
-    for (let i = 0; i < pos.length; i++) pos[i] -= p[i % 3]
-    this.idx.fill(0, i0, i1)
-    return { pos, nor: this.nor.slice(n0 * 4, n1 * 4), uv: this.uv.slice(n0 * 2, n1 * 2),
-      col: this.col.slice(n0 * 4, n1 * 4), mat: this.mat.slice(n0 * 4, n1 * 4), idx }
+  // take a stretch of what was drawn out as a mesh of its own, origin at `spot`; it leaves nothing behind
+  cut(firstIndex, firstVertex, lastIndex, lastVertex, spot) {
+    const pos = this.pos.slice(firstVertex * 3, lastVertex * 3)
+    const idx = Uint32Array.from(this.idx.subarray(firstIndex, lastIndex), i => i - firstVertex)
+    for (let i = 0; i < pos.length; i++) pos[i] -= spot[i % 3]
+    this.idx.fill(0, firstIndex, lastIndex)
+    return { pos, nor: this.nor.slice(firstVertex * 4, lastVertex * 4),
+      uv: this.uv.slice(firstVertex * 2, lastVertex * 2), col: this.col.slice(firstVertex * 4, lastVertex * 4),
+      mat: this.mat.slice(firstVertex * 4, lastVertex * 4), idx }
   }
 
   finish() {
-    const n = this.n
+    const firstVertex = this.vertexCount
     return {
-      pos: this.pos.slice(0, n * 3),
-      nor: this.nor.slice(0, n * 4),
-      uv: this.uv.slice(0, n * 2),
-      col: this.col.slice(0, n * 4),
-      mat: this.mat.slice(0, n * 4),
-      idx: n < 65536 ? Uint16Array.from(this.idx.subarray(0, this.ni)) : this.idx.slice(0, this.ni)
+      pos: this.pos.slice(0, firstVertex * 3),
+      nor: this.nor.slice(0, firstVertex * 4),
+      uv: this.uv.slice(0, firstVertex * 2),
+      col: this.col.slice(0, firstVertex * 4),
+      mat: this.mat.slice(0, firstVertex * 4),
+      idx: firstVertex < 65536
+        ? Uint16Array.from(this.idx.subarray(0, this.indexCount))
+        : this.idx.slice(0, this.indexCount)
     }
   }
 }
 
-export function curve(pts, n) { // Catmull-Rom resample
+export function curve(pts, count) { // Catmull-Rom resample
   const out = []
-  const L = pts.length - 1
-  for (let i = 0; i <= n; i++) {
-    const t = i / n * L
-    const k = Math.min(L - 1, Math.floor(t))
-    const f = t - k
-    const P = j => pts[Math.max(0, Math.min(L, j))]
-    const a = P(k - 1)
-    const b = P(k)
-    const c = P(k + 1)
-    const d = P(k + 2)
+  const last = pts.length - 1
+  for (let i = 0; i <= count; i++) {
+    const cur = i / count * last
+    const piece = Math.min(last - 1, Math.floor(cur))
+    const share = cur - piece
+    const pointAt = j => pts[Math.max(0, Math.min(last, j))]
+    const before = pointAt(piece - 1)
+    const here = pointAt(piece)
+    const after = pointAt(piece + 1)
+    const afterNext = pointAt(piece + 2)
     out.push(
       [0, 1, 2].map(j =>
         .5 *
-        (2 * b[j] + (c[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f +
-          (3 * b[j] - a[j] - 3 * c[j] + d[j]) * f * f * f)
+        (2 * here[j] + (after[j] - before[j]) * share +
+          (2 * before[j] - 5 * here[j] + 4 * after[j] - afterNext[j]) * share * share +
+          (3 * here[j] - before[j] - 3 * after[j] + afterNext[j]) * share * share * share)
       )
     )
   }
@@ -1292,5 +1368,3 @@ export const LAYER_RGB = [[.42, .43, .40], [.16, .16, .17], [.28, .13, .06], [.2
   .04], [.07, .12, .03], [.22, .09, .07], [.14, .1, .07], [.25, .23, .2], [.5, .52, .5], [.1, .075, .05], [.08, .16,
   .04], [.02, .1, .04], [.7, .7, .7], [.5, .5, .5], [.1, .08, .07], [.1, .3, .25], [0, 0, 0], [.5, .46, .36], [.2, .2,
   .18], [.02, .03, .02], [.18, .125, .08], [.42, .42, .42], [.22, .21, .2]]
-
-export { VOX }

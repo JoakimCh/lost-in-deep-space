@@ -1,5 +1,5 @@
 // The welders: six legs with a magnet on each foot, at home on any wall and on the ceiling. The way is planned on the
-// coarse shape of the room (d.vox, 25 cm cells, made
+// coarse shape of the room (loaded.vox, 25 cm cells, made
 // for the light): from cell to cell along a wall, and where wall and ceiling meet over onto the next. Openings are gone
 // round. Then every foot feels for the triangles
 // that are really there (touch in crawl.js), three legs at a time, reaching ahead of the body. The body hangs between
@@ -8,11 +8,11 @@
 // What stands out from the wall (pipes, frames, lamps) is climbed over. How far it stands out is felt once, along the
 // whole way, before it sets off (survey), a few rays a picture;
 // the way is then lifted over it (raise), and walking costs no more than on a bare wall. What is too high goes out of
-// the plan of the room (d.cling), and it finds another way.
+// the plan of the room (loaded.cling), and it finds another way.
 import { pose } from '../render/poses.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
-import { M } from '../ship/geo.js'
+import { MATERIAL } from '../ship/geo.js'
 import { VOX } from '../ship/core.js'
 import { welder } from '../ship/bots.js'
 import { touch, facing, FACE } from './crawl.js'
@@ -33,30 +33,35 @@ const POSE = pose(
     }
   `
 )
-const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
-const sub = (a, b) => add(a, b, -1)
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const add = (start, dir,
+  length = 1) => [start[0] + dir[0] * length, start[1] + dir[1] * length, start[2] + dir[2] * length]
+const sub = (from, what) => add(from, what, -1)
+const dot = (first, second) => first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
+const cross = (first,
+  second) => [first[1] * second[2] - first[2] * second[1], first[2] * second[0] - first[0] * second[2],
+  first[0] * second[1] - first[1] * second[0]]
 const len = a => Math.hypot(a[0], a[1], a[2])
 
-const unit = a => {
-  const l = len(a) || 1
-  return [a[0] / l, a[1] / l, a[2] / l]
+const unit = vector => {
+  const length = len(vector) || 1
+  return [vector[0] / length, vector[1] / length, vector[2] / length]
 }
 
-const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
-const mean = L => L.reduce((a, b) => add(a, b), [0, 0, 0]).map(v => v / L.length)
-const N = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]
+const mix = (from, to,
+  share) => [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share,
+  from[2] + (to[2] - from[2]) * share]
+const mean = line => line.reduce((sum, spot) => add(sum, spot), [0, 0, 0]).map(v => v / line.length)
+const WAYS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]
 const FEMUR = .155
 const TIBIA = .2
 const WIDE = .25
-const LEGS = [-1, 1].flatMap(s => [.17, 0, -.17].map((z, i) => ({ s, z, group: (i + (s > 0 ? 1 : 0)) % 2 })))
+const LEGS = [-1, 1].flatMap(side => [.17, 0, -.17].map((z, i) => ({ side, z, group: (i + (side > 0 ? 1 : 0)) % 2 })))
 
-const turnTo = (h, to, n, k) => {
-  const c = Math.max(-1, Math.min(1, dot(h, to)))
-  const e = Math.acos(c) * (dot(cross(h, to), n) < 0 ? -1 : 1)
-  const a = Math.abs(e) > 3.1 ? k : Math.max(-k, Math.min(k, e))
-  return [unit(add(h.map(v => v * Math.cos(a)), cross(n, h), Math.sin(a))), Math.abs(e)]
+const turnTo = (heading, to, normal, most) => {
+  const cell = Math.max(-1, Math.min(1, dot(heading, to)))
+  const place = Math.acos(cell) * (dot(cross(heading, to), normal) < 0 ? -1 : 1)
+  const x = Math.abs(place) > 3.1 ? most : Math.max(-most, Math.min(most, place))
+  return [unit(add(heading.map(v => v * Math.cos(x)), cross(normal, heading), Math.sin(x))), Math.abs(place)]
 }
 
 // the highest it climbs, how close together it feels, and how many rays a picture for all of them
@@ -64,875 +69,931 @@ const CLIMB = .36
 const STEP = .08
 const RAYS = 8
 // the directions along each kind of wall
-const SIDES = N.map(n => N.concat([[0, 1, 0]]).filter(t => !dot(t, n)))
+const SIDES = WAYS.map(otherWay => WAYS.concat([[0, 1, 0]]).filter(way => !dot(way, otherWay)))
 
 export class Welders {
   constructor(bots) {
-    Object.assign(this, { b: bots, R: bots.R, w: bots.w, audio: bots.audio, list: [], seen: [] })
-    const R = this.R
-    const G = [.62, .64, .66]
-    const O = { rust: .04, grow: .02 }
-    const at = (g, rig, n) => {
-      for (let i = n; i < g.n; i++) rig[i * 4] = g.pos[i * 3 + 2] > .06 ? 1 : 0
+    Object.assign(this, { bots, renderer: bots.renderer, world: bots.world, audio: bots.audio, list: [], seen: [] })
+    const renderer = this.renderer
+    const PAINT = [.62, .64, .66]
+    const worn = { rust: .04, grow: .02 }
+    const rigOf = (group, rig, normal) => {
+      for (let i = normal; i < group.vertexCount; i++) rig[i * 4] = group.pos[i * 3 + 2] > .06 ? 1 : 0
     }
-    let g = start(10)
-    welder(g, null)
-    this.body = new Herd(R, 'i', 4, inst(g, []), POSE)
-    g = start(14)
-    g.set(M.STEEL, G, O).tube([[0, 0, 0], [0, 0, FEMUR]], t => .0155 - t * .003, 8).blob(0, 0, 0, .021, .021, .021, 9,
-      0)
-    g.set(M.CERAMIC, [.93, .93, .9], { ...O, ex: 2 }).slab(-.0145, .004, .03, .0145, .021, FEMUR - .035, .005)
-    g.set(M.RUBBER, [.5, .5, .5], O).cyl([-.02, 0, FEMUR], [.02, 0, FEMUR], .0165, .0165, 10)
-    this.thigh = new Herd(R, 'i', 24, inst(g, []), POSE)
-    g = start(15)
+    let geo = start(10)
+    welder(geo, null)
+    this.body = new Herd(renderer, 'i', 4, inst(geo, []), POSE)
+    geo = start(14)
+    geo.set(MATERIAL.STEEL, PAINT, worn).tube([[0, 0, 0], [0, 0, FEMUR]], share => .0155 - share * .003, 8).blob(0, 0,
+      0, .021, .021, .021, 9, 0)
+    geo.set(MATERIAL.CERAMIC, [.93, .93, .9], { ...worn, variant: 2 }).slab(-.0145, .004, .03, .0145, .021,
+      FEMUR - .035, .005)
+    geo.set(MATERIAL.RUBBER, [.5, .5, .5], worn).cyl([-.02, 0, FEMUR], [.02, 0, FEMUR], .0165, .0165, 10)
+    this.thigh = new Herd(renderer, 'i', 24, inst(geo, []), POSE)
+    geo = start(15)
     let rig = []
-    g.set(M.STEEL, G, O).tube([[0, 0, 0], [0, 0, TIBIA * .55]], .0125, 8).blob(0, 0, 0, .0165, .0165, .0165, 8, 0)
-    g.set(M.STEEL, [1.5, 1.5, 1.5], O).tube([[0, 0, .05], [0, 0, TIBIA - .02]], .0075, 7)
-    at(g, rig, 0)
-    for (let i = 0; i < g.n; i++) rig[i * 4] = g.pos[i * 3 + 2] > TIBIA * .6 ? 1 : 0
-    this.shin = new Herd(R, 'i', 24, inst(g, rig), POSE)
-    g = start(16)
-    g.set(M.RUBBER, [.5, .5, .5], O).cyl([0, 0, 0], [0, .012, 0], .03, .027, 12)
-    g.set(M.STEEL, [1.2, 1.2, 1.2], O).cyl([0, .012, 0], [0, .02, 0], .017, .012, 10).blob(0, .025, 0, .012, .012, .012,
-      8, 0)
-    this.foot = new Herd(R, 'i', 24, inst(g, []), POSE)
+    geo.set(MATERIAL.STEEL, PAINT, worn).tube([[0, 0, 0], [0, 0, TIBIA * .55]], .0125, 8).blob(0, 0, 0, .0165, .0165,
+      .0165, 8, 0)
+    geo.set(MATERIAL.STEEL, [1.5, 1.5, 1.5], worn).tube([[0, 0, .05], [0, 0, TIBIA - .02]], .0075, 7)
+    rigOf(geo, rig, 0)
+    for (let i = 0; i < geo.vertexCount; i++) rig[i * 4] = geo.pos[i * 3 + 2] > TIBIA * .6 ? 1 : 0
+    this.shin = new Herd(renderer, 'i', 24, inst(geo, rig), POSE)
+    geo = start(16)
+    geo.set(MATERIAL.RUBBER, [.5, .5, .5], worn).cyl([0, 0, 0], [0, .012, 0], .03, .027, 12)
+    geo.set(MATERIAL.STEEL, [1.2, 1.2, 1.2], worn).cyl([0, .012, 0], [0, .02, 0], .017, .012, 10).blob(0, .025, 0, .012,
+      .012, .012, 8, 0)
+    this.foot = new Herd(renderer, 'i', 24, inst(geo, []), POSE)
   }
 
-  load(d) {
-    const T = d.tears || []
-    if (!T.length || d.nest || d.brood || d.wet || !(chanceOf('welder', d.room.seed) < (d.live ? .35 : .2))) {
+  load(loaded) {
+    const tears = loaded.tears || []
+    if (!tears.length || loaded.nest || loaded.brood || loaded.wet ||
+      !(chanceOf('welder', loaded.room.seed) < (loaded.live ? .35 : .2)))
+    {
       return
     }
-    this.w.soon(d, () => this.grid(d))
-    this.w.soon(d, () => {
+    this.world.soon(loaded, () => this.grid(loaded))
+    this.world.soon(loaded, () => {
       for (let i = 0; i < 6; i++) {
-        const at = this.spot(d, T[(d.room.seed + i) % T.length])
+        const at = this.spot(loaded, tears[(loaded.room.seed + i) % tears.length])
         if (!at) continue
-        if (this.rise(d, this.point(d, at), N[at.k]) === null) {
-          this.grid(d).on[this.id(this.grid(d), at)] = 0
+        if (this.rise(loaded, this.point(loaded, at), WAYS[at.face]) === null) {
+          this.grid(loaded).on[this.id(this.grid(loaded), at)] = 0
           continue
         }
-        this.list.push(this.make(d, at))
+        this.list.push(this.make(loaded, at))
         break
       }
     })
   }
 
-  make(d, node) {
-    const own = luckOf('welder', d.room.seed)
-    const n = N[node.k]
-    const q = this.point(d, node)
-    const e = Math.max(0, this.rise(d, q, n) ?? 0)
-    const p = add(q, n, e)
-    const h = Math.abs(n[1]) ? [1, 0, 0] : [0, 1, 0]
-    const b = { kind: 'weld', d, node, P: p, e, n, h, s0: 0, line: [{ p, n }, { p: add(p, h, .01), n }], total: 0,
-      st: 'burn', in: true, luck: own, t: 1 + own.f() * 2, look: .5, v: 0, feet: null, C: p, up: n, fwd: h,
-      p: p.map((v, i) => v + d.org[i]), swing: -1 }
-    return b
+  make(loaded, node) {
+    const own = luckOf('welder', loaded.room.seed)
+    const way = WAYS[node.face]
+    const begin = this.point(loaded, node)
+    const stands = Math.max(0, this.rise(loaded, begin, way) ?? 0)
+    const start = add(begin, way, stands)
+    const dir = Math.abs(way[1]) ? [1, 0, 0] : [0, 1, 0]
+    const welder = { kind: 'weld', loaded, node, ground: start, stands, normal: way, heading: dir, walked: 0,
+      line: [{ pos: start, normal: way }, { pos: add(start, dir, .01), normal: way }], total: 0, state: 'burn',
+      in: true, luck: own, time: 1 + own.random() * 2, look: .5, speed: 0, feet: null, center: start, up: way,
+      forward: dir, pos: start.map((v, i) => v + loaded.origin[i]), swing: -1 }
+    return welder
   }
 
-  unload(d) {
-    this.list = this.list.filter(b => b.d !== d)
+  unload(loaded) {
+    this.list = this.list.filter(welder => welder.loaded !== loaded)
   }
 
   // ---- where it can walk. A place is an empty cell and the side of it that holds: four walls or the ceiling
-  grid(d) {
-    if (d.cling) return d.cling
-    const [nx, ny, nz] = d.dims
-    const on = new Uint8Array(nx * ny * nz * 5)
+  grid(loaded) {
+    if (loaded.cling) return loaded.cling
+    const [many, total, count] = loaded.dims
+    const on = new Uint8Array(many * total * count * 5)
     const solid = (x, y, z) =>
-      x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 1 : d.vox[((z * ny + y) * nx + x) * 4 + 3] > 0 ? 1 : 0
-    const S = d.size
-    const T = d.T
-    const w = Math.round(T / VOX)
+      x < 0 || y < 0 || z < 0 || x >= many || y >= total || z >= count
+        ? 1
+        : loaded.vox[((z * total + y) * many + x) * 4 + 3] > 0
+        ? 1
+        : 0
+    const size = loaded.size
+    const thick = loaded.thick
+    const wallCells = Math.round(thick / VOX)
     const ups = []
     for (let i = 0; i < 25; i++) {
-      const t = touch(d, [S[0] * (.12 + .19 * (i % 5)), Math.min(2, S[1] - .5), S[2] * (.12 + .19 * (i / 5 | 0))], [0,
-        1, 0], S[1])
-      if (t) ups.push(Math.min(2, S[1] - .5) + t[0])
+      const hit = touch(loaded, [size[0] * (.12 + .19 * (i % 5)), Math.min(2, size[1] - .5),
+        size[2] * (.12 + .19 * (i / 5 | 0))], [0, 1, 0], size[1])
+      if (hit) ups.push(Math.min(2, size[1] - .5) + hit[0])
     }
-    const top = ups.length ? ups.sort((a, b) => a - b)[ups.length * .6 | 0] : S[1]
+    const top = ups.length ? ups.sort((one, other) => one - other)[ups.length * .6 | 0] : size[1]
     const cy = Math.ceil(top / VOX - .3) - 1
-    for (let z = 0; z < nz; z++) {
-      for (let y = 3; y < ny; y++) {
-        for (let x = 0, mid = z > w && z < nz - 1 - w && Math.abs(y - cy) > 1; x < nx; x++) {
-          if (mid && x === w + 1 && nx - 1 - w > x) {
-            x = nx - 1 - w /* nothing to hold on to out there */
+    for (let z = 0; z < count; z++) {
+      for (let y = 3; y < total; y++) {
+        for (let x = 0, mid = z > wallCells && z < count - 1 - wallCells && Math.abs(y - cy) > 1; x < many; x++) {
+          if (mid && x === wallCells + 1 && many - 1 - wallCells > x) {
+            x = many - 1 - wallCells /* nothing to hold on to out there */
           }
           if (solid(x, y, z)) continue
-          for (let k = 0; k < 5; k++) {
-            const n = N[k]
-            if (!solid(x - n[0], y - n[1], z - n[2])) continue
-            if (k === 0 && x > w || k === 1 && x < nx - 1 - w || k === 2 && z > w || k === 3 && z < nz - 1 - w ||
-              k === 4 && Math.abs(y - cy) > 1)
+          for (let index = 0; index < 5; index++) {
+            const way = WAYS[index]
+            if (!solid(x - way[0], y - way[1], z - way[2])) continue
+            if (index === 0 && x > wallCells || index === 1 && x < many - 1 - wallCells ||
+              index === 2 && z > wallCells || index === 3 && z < count - 1 - wallCells ||
+              index === 4 && Math.abs(y - cy) > 1)
             {
               continue
             }
             let ok = 1
-            for (const t of SIDES[k]) {
-              if (!solid(x + t[0], y + t[1], z + t[2]) && !solid(x + t[0] - n[0], y + t[1] - n[1], z + t[2] - n[2])) {
+            for (const hit of SIDES[index]) {
+              if (!solid(x + hit[0], y + hit[1], z + hit[2]) &&
+                !solid(x + hit[0] - way[0], y + hit[1] - way[1], z + hit[2] - way[2]))
+              {
                 ok = 0
                 break
               }
             }
-            if (ok) on[((z * ny + y) * nx + x) * 5 + k] = 1
+            if (ok) on[((z * total + y) * many + x) * 5 + index] = 1
           }
         }
       }
     }
-    return d.cling = { nx, ny, nz, on, solid, top, w, plane: [T, S[0] - T, T, S[2] - T, top] }
+    return loaded.cling = { nx: many, ny: total, nz: count, on, solid, top, world: wallCells,
+      plane: [thick, size[0] - thick, thick, size[2] - thick, top] }
   }
 
-  id(G, c) {
-    return ((c.z * G.ny + c.y) * G.nx + c.x) * 5 + c.k
+  id(grid, cell) {
+    return ((cell.z * grid.ny + cell.y) * grid.nx + cell.x) * 5 + cell.face
   }
 
-  node(G, i) {
-    const k = i % 5
-    const q = (i - k) / 5
-    const x = q % G.nx
-    const r = (q - x) / G.nx
-    return { x, y: r % G.ny, z: Math.floor(r / G.ny), k }
+  node(grid, i) {
+    const face = i % 5
+    const slope = (i - face) / 5
+    const x = slope % grid.nx
+    const radius = (slope - x) / grid.nx
+    return { x, y: radius % grid.ny, z: Math.floor(radius / grid.ny), face }
   }
 
-  point(d, c) {
-    const G = this.grid(d)
-    const p = [(c.x + .5) * VOX, (c.y + .5) * VOX, (c.z + .5) * VOX]
-    p[c.k < 2 ? 0 : c.k < 4 ? 2 : 1] = G.plane[c.k]
-    return p
+  point(loaded, cell) {
+    const grid = this.grid(loaded)
+    const pos = [(cell.x + .5) * VOX, (cell.y + .5) * VOX, (cell.z + .5) * VOX]
+    pos[cell.face < 2 ? 0 : cell.face < 4 ? 2 : 1] = grid.plane[cell.face]
+    return pos
   }
 
-  spot(d, t) { // a place to stand in a torn piece of wall
-    const G = this.grid(d)
-    const k = t.n[0] ? t.n[0] > 0 ? 0 : 1 : t.n[1] > 0 ? 2 : 3
-    const L = []
-    const w = t.w / 2
-    for (let y = 3; y < G.ny; y++) {
-      for (let e = 0; e < (k < 2 ? G.nz : G.nx); e++) {
-        for (const o of [G.w - 1, G.w]) {
-          const c = { x: k === 0 ? o : k === 1 ? G.nx - 1 - o : e, y, z: k === 2 ? o : k === 3 ? G.nz - 1 - o : e, k }
-          if (!G.on[this.id(G, c)] || this.corner(G, c)) continue
-          const p = this.point(d, c)
-          const u = Math.abs((p[0] - t.p[0]) * t.n[1]) + Math.abs((p[2] - t.p[2]) * t.n[0])
-          if (u < Math.max(.15, w - .1) && p[1] > t.y0 && p[1] < Math.min(G.top - .5, t.y1)) {
-            L.push(c)
+  spot(loaded, tear) { // a place to stand in a torn piece of wall
+    const grid = this.grid(loaded)
+    const face = tear.normal[0] ? tear.normal[0] > 0 ? 0 : 1 : tear.normal[1] > 0 ? 2 : 3
+    const spots = []
+    const side = tear.width / 2
+    for (let y = 3; y < grid.ny; y++) {
+      for (let across = 0; across < (face < 2 ? grid.nz : grid.nx); across++) {
+        for (const index of [grid.world - 1, grid.world]) {
+          const cell = { x: face === 0 ? index : face === 1 ? grid.nx - 1 - index : across, y,
+            z: face === 2 ? index : face === 3 ? grid.nz - 1 - index : across, face }
+          if (!grid.on[this.id(grid, cell)] || this.corner(grid, cell)) continue
+          const pos = this.point(loaded, cell)
+          const u = Math.abs((pos[0] - tear.pos[0]) * tear.normal[1]) +
+            Math.abs((pos[2] - tear.pos[2]) * tear.normal[0])
+          if (u < Math.max(.15, side - .1) && pos[1] > tear.y0 && pos[1] < Math.min(grid.top - .5, tear.y1)) {
+            spots.push(cell)
           }
         }
       }
     }
-    return luck.pick(L)
+    return luck.pick(spots)
   }
 
-  corner(G, c) {
-    const n = N[c.k]
-    return N.concat([[0, 1, 0]]).some(t => !dot(t, n) && G.solid(c.x + t[0], c.y + t[1], c.z + t[2]))
+  corner(grid, cell) {
+    const thisWay = WAYS[cell.face]
+    return WAYS.concat([[0, 1, 0]]).some(way =>
+      !dot(way, thisWay) && grid.solid(cell.x + way[0], cell.y + way[1], cell.z + way[2])
+    )
   }
 
-  flood(d, from) { // everything it can reach, and the way there
-    const G = this.grid(d)
-    const a = this.id(G, from)
-    const prev = new Map([[a, -1]])
-    let Q = [a]
-    for (let s = 0; s < 46 && Q.length; s++) {
-      const L = []
-      for (const i of Q) {
-        const c = this.node(G, i)
-        const n = N[c.k]
-        for (const t of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) {
-          if (dot(t, n)) continue
-          const e = { x: c.x + t[0], y: c.y + t[1], z: c.z + t[2], k: c.k }
-          if (G.solid(e.x, e.y, e.z)) {
-            const k = N.findIndex(m => m[0] === -t[0] && m[1] === -t[1] && m[2] === -t[2])
-            if (k < 0) continue
-            Object.assign(e, { x: c.x, y: c.y, z: c.z, k })
+  flood(loaded, from) { // everything it can reach, and the way there
+    const grid = this.grid(loaded)
+    const start = this.id(grid, from)
+    const prev = new Map([[start, -1]])
+    let queue = [start]
+    for (let index = 0; index < 46 && queue.length; index++) {
+      const reached = []
+      for (const i of queue) {
+        const cell = this.node(grid, i)
+        const way = WAYS[cell.face]
+        for (const hit of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) {
+          if (dot(hit, way)) continue
+          const next = { x: cell.x + hit[0], y: cell.y + hit[1], z: cell.z + hit[2], face: cell.face }
+          if (grid.solid(next.x, next.y, next.z)) {
+            const face = WAYS.findIndex(way => way[0] === -hit[0] && way[1] === -hit[1] && way[2] === -hit[2])
+            if (face < 0) continue
+            Object.assign(next, { x: cell.x, y: cell.y, z: cell.z, face })
           }
-          const j = this.id(G, e)
-          if (G.on[j] && !prev.has(j)) {
+          const j = this.id(grid, next)
+          if (grid.on[j] && !prev.has(j)) {
             prev.set(j, i)
-            L.push(j)
+            reached.push(j)
           }
         }
       }
-      Q = L
+      queue = reached
     }
     return prev
   }
 
   // to a torn spot anywhere in the room, more often than not another one, or somewhere just to have a look
-  plan(b) {
-    const { d } = b
-    const G = this.grid(d)
-    const prev = this.flood(d, b.node)
+  plan(welder) {
+    const { loaded } = welder
+    const grid = this.grid(loaded)
+    const prev = this.flood(loaded, welder.node)
     const all = [...prev.keys()]
-    const here = this.id(G, b.node)
+    const here = this.id(grid, welder.node)
     let to = null
-    let work = b.luck.chance(.68) || !b.in
+    let work = welder.luck.chance(.68) || !welder.in
     for (let i = 0; i < 14 && !to; i++) {
-      const c = work && i < 9 ? this.spot(d, b.luck.pick(d.tears)) : this.node(G, b.luck.pick(all))
-      const j = c && this.id(G, c)
-      if (!c || j === here || !prev.has(j) || this.corner(G, c)) continue
-      const p = this.point(d, c)
-      if (len(sub(p, b.P)) < .5 && i < 7) continue
-      to = c
-      b.in = work && i < 9
+      const cell = work && i < 9
+        ? this.spot(loaded, welder.luck.pick(loaded.tears))
+        : this.node(grid, welder.luck.pick(all))
+      const j = cell && this.id(grid, cell)
+      if (!cell || j === here || !prev.has(j) || this.corner(grid, cell)) continue
+      const from = this.point(loaded, cell)
+      if (len(sub(from, welder.ground)) < .5 && i < 7) continue
+      to = cell
+      welder.in = work && i < 9
     }
     if (!to) {
-      b.t = 3
+      welder.time = 3
       return
     }
-    const L = []
-    for (let j = this.id(G, to); j >= 0; j = prev.get(j)) L.unshift(this.node(G, j))
-    const straight = (p, q) => {
-      const A = L[p]
-      const B = L[q]
-      const m = Math.max(Math.abs(A.x - B.x), Math.abs(A.y - B.y), Math.abs(A.z - B.z)) * 3
-      for (let i = 1; i < m; i++) {
-        const c = { x: Math.round(A.x + (B.x - A.x) * i / m), y: Math.round(A.y + (B.y - A.y) * i / m),
-          z: Math.round(A.z + (B.z - A.z) * i / m), k: A.k }
-        if (!G.on[this.id(G, c)]) return false
+    const path = []
+    for (let j = this.id(grid, to); j >= 0; j = prev.get(j)) path.unshift(this.node(grid, j))
+    const straight = (from, to) => {
+      const here = path[from]
+      const there = path[to]
+      const count = Math.max(Math.abs(here.x - there.x), Math.abs(here.y - there.y), Math.abs(here.z - there.z)) * 3
+      for (let i = 1; i < count; i++) {
+        const cell = { x: Math.round(here.x + (there.x - here.x) * i / count),
+          y: Math.round(here.y + (there.y - here.y) * i / count),
+          z: Math.round(here.z + (there.z - here.z) * i / count), face: here.face }
+        if (!grid.on[this.id(grid, cell)]) return false
       }
       return true
     }
-    const line = [{ p: this.point(d, b.node), n: N[L[0].k] }]
-    for (let i = 0; i < L.length - 1;) {
-      if (L[i + 1].k !== L[i].k) {
-        const p = this.point(d, L[i])
-        const q = this.point(d, L[i + 1])
-        const m = N[L[i + 1].k]
-        const ax = m.findIndex(v => v)
-        const k = [...p]
-        k[ax] = q[ax]
-        const l = line[line.length - 1]
-        if (Math.abs(l.p[ax] - k[ax]) < .2 && line.length > 1 && len(sub(l.p, p)) < .01) {
+    const line = [{ pos: this.point(loaded, welder.node), normal: WAYS[path[0].face] }]
+    for (let i = 0; i < path.length - 1;) {
+      if (path[i + 1].face !== path[i].face) {
+        const spot = this.point(loaded, path[i])
+        const foot = this.point(loaded, path[i + 1])
+        const way = WAYS[path[i + 1].face]
+        const axis = way.findIndex(v => v)
+        const pos = [...spot]
+        pos[axis] = foot[axis]
+        const last = line[line.length - 1]
+        if (Math.abs(last.pos[axis] - pos[axis]) < .2 && line.length > 1 && len(sub(last.pos, spot)) < .01) {
           line.pop()
         }
-        line.push({ p: k, n: m })
+        line.push({ pos, normal: way })
         i++
         continue
       }
-      let e = i + 1
-      while (e + 1 < L.length && L[e + 1].k === L[i].k && e - i < 40 && straight(i, e + 1)) e++
-      line.push({ p: this.point(d, L[e]), n: N[L[e].k] })
-      i = e
+      let next = i + 1
+      while (next + 1 < path.length && path[next + 1].face === path[i].face && next - i < 40 && straight(i, next + 1))
+        next++
+      line.push({ pos: this.point(loaded, path[next]), normal: WAYS[path[next].face] })
+      i = next
     }
     for (let i = line.length - 1; i > 0; i--) {
-      if (len(sub(line[i].p, line[i - 1].p)) < .02) {
-        line[i - 1].n = line[i].n
+      if (len(sub(line[i].pos, line[i - 1].pos)) < .02) {
+        line[i - 1].normal = line[i].normal
         line.splice(i, 1)
       }
     }
     if (line.length < 2) {
-      b.t = 2
+      welder.time = 2
       return
     }
     const pts = []
-    line.forEach((q, j) => {
-      const B = line[j + 1]
-      if (!B) return
-      const v = sub(B.p, q.p)
-      const l = len(v)
-      const h = unit(v)
-      const m = Math.max(1, Math.ceil(l / STEP))
-      for (let i = 0; i <= m; i++) {
-        pts.push({ p: add(q.p, h, l * i / m), n: q.n, h, j, a: l * i / m, z: l - l * i / m, e: 0, o: 0 })
+    line.forEach((foot, index) => {
+      const there = line[index + 1]
+      if (!there) return
+      const v = sub(there.pos, foot.pos)
+      const length = len(v)
+      const heading = unit(v)
+      const count = Math.max(1, Math.ceil(length / STEP))
+      for (let i = 0; i <= count; i++) {
+        pts.push({ pos: add(foot.pos, heading, length * i / count), normal: foot.normal, heading, leg: index,
+          a: length * i / count, z: length - length * i / count, stands: 0, overhang: 0 })
       }
     })
-    Object.assign(b, { st: 'scan', scan: { pts, i: 0, L, to } })
+    Object.assign(welder, { state: 'scan', scan: { pts, next: 0, long: path, to } })
   }
 
-  // how far whatever is there stands out from the wall at p. null: more than it can climb, and nothing to go under
-  rise(d, p, n) {
-    const m = n.map(v => -v)
-    const t = touch(d, add(p, n, .8), m, .92)
-    if (!t) return 0
-    const e = .8 - t[0]
-    if (e < CLIMB) return e
-    const q = add(p, n, CLIMB)
-    if (!touch(d, q, n, e - CLIMB + .01)) return null
-    const u = touch(d, q, m, CLIMB + .12)
+  // how far whatever is there stands out from the wall at pos. null: more than it can climb, and nothing to go under
+  rise(loaded, pos, dir) {
+    const nearest = dir.map(v => -v)
+    const hit = touch(loaded, add(pos, dir, .8), nearest, .92)
+    if (!hit) return 0
+    const standing = .8 - hit[0]
+    if (standing < CLIMB) return standing
+    const origin = add(pos, dir, CLIMB)
+    if (!touch(loaded, origin, dir, standing - CLIMB + .01)) return null
+    const u = touch(loaded, origin, nearest, CLIMB + .12)
     return u ? CLIMB - u[0] : 0
   }
 
   // the way as it was planned, a bit at a time: under the body (two rays) and under the feet (two)
-  survey(b) {
-    const S = b.scan
-    while (this.rays >= 4 && S.i < S.pts.length) {
-      const q = S.pts[S.i++]
-      const side = cross(q.n, q.h)
-      const at = w => this.rise(b.d, add(q.p, side, w), q.n)
-      const u = at(-.09)
-      const v = at(.09)
+  survey(welder) {
+    const scan = welder.scan
+    while (this.rays >= 4 && scan.next < scan.pts.length) {
+      const probe = scan.pts[scan.next++]
+      const side = cross(probe.normal, probe.heading)
+      const riseAt = wide => this.rise(welder.loaded, add(probe.pos, side, wide), probe.normal)
+      const u = riseAt(-.09)
+      const v = riseAt(.09)
       this.rays -= 4
-      q.e = u === null || v === null ? null : Math.max(0, u, v)
-      q.o = Math.max(0, at(-WIDE) ?? 0, at(WIDE) ?? 0)
+      probe.stands = u === null || v === null ? null : Math.max(0, u, v)
+      probe.overhang = Math.max(0, riseAt(-WIDE) ?? 0, riseAt(WIDE) ?? 0)
     }
-    if (S.i >= S.pts.length) this.raise(b)
+    if (scan.next >= scan.pts.length) this.raise(welder)
   }
 
-  raise(b) { // lift the way over what was found
-    const { pts, L, to } = b.scan
+  raise(welder) { // lift the way over what was found
+    const { pts, long: stroke, to: goal } = welder.scan
     const legs = []
-    for (const q of pts) (legs[q.j] ||= []).push(q)
-    const most = (l, f) => l.reduce((m, q) => f(q) ? Math.max(m, q.e ?? CLIMB) : m, 0)
+    for (const probe of pts) (legs[probe.leg] ||= []).push(probe)
+    const most = (leg, draw) => leg.reduce((sum, foot) => draw(foot) ? Math.max(sum, foot.stands ?? CLIMB) : sum, 0)
     for (let j = 1; j < legs.length; j++) {
-      const A = legs[j - 1]
-      const B = legs[j]
-      if (dot(A[0].n, B[0].n) > .5)
+      const thisLeg = legs[j - 1]
+      const leg = legs[j]
+      if (dot(thisLeg[0].normal, leg[0].normal) > .5)
         continue /* where two walls meet it turns off earlier, by as much as things stand out from the next one */
-      const u = most(A, q => q.z > .1 && q.z < .5)
-      const v = most(B, q => q.a >= u && q.a < u + .4)
-      legs[j - 1] = A.filter((q, i) => !i || q.z >= v)
-      legs[j] = B.filter((q, i) => i === B.length - 1 || q.a >= u)
+      const u = most(thisLeg, foot => foot.z > .1 && foot.z < .5)
+      const v = most(leg, foot => foot.a >= u && foot.a < u + .4)
+      legs[j - 1] = thisLeg.filter((foot, i) => !i || foot.z >= v)
+      legs[j] = leg.filter((foot, i) => i === leg.length - 1 || foot.a >= u)
     }
     // it stands there already
-    for (const q of legs[0]) {
-      if (q.e === null && q.a < .3) q.e = b.e || 0
+    for (const probe of legs[0]) {
+      if (probe.stands === null && probe.a < .3) probe.stands = welder.stands || 0
     }
-    const bad = legs.flat().filter(q => q.e === null)
-    b.scan = null
+    const bad = legs.flat().filter(leg => leg.stands === null)
+    welder.scan = null
     if (bad.length) {
-      const G = this.grid(b.d)
-      for (const o of bad) {
-        let c = null
-        let m = 9
-        for (const q of L.slice(1)) {
-          const l = len(sub(this.point(b.d, q), o.p))
-          if (l < m) {
-            m = l
-            c = q
+      const grid = this.grid(welder.loaded)
+      for (const low of bad) {
+        let best = null
+        let nearest = 9
+        for (const spot of stroke.slice(1)) {
+          const length = len(sub(this.point(welder.loaded, spot), low.pos))
+          if (length < nearest) {
+            nearest = length
+            best = spot
           }
         }
-        if (c) G.on[this.id(G, c)] = 0
+        if (best) grid.on[this.id(grid, best)] = 0
       }
-      b.st = 'burn'
-      b.in = false
-      b.look = 99
-      b.tries = (b.tries || 0) + 1
-      b.t = b.tries % 4 ? .1 : 5
+      welder.state = 'burn'
+      welder.in = false
+      welder.look = 99
+      welder.tries = (welder.tries || 0) + 1
+      welder.time = welder.tries % 4 ? .1 : 5
       return
     }
     const line = []
     for (let j = 0; j < legs.length;) {
-      const R = [...legs[j++]]
-      while (j < legs.length && dot(legs[j][0].n, R[0].n) > .5) R.push(...legs[j++])
-      let s = 0
-      R.forEach((q, i) => {
-        if (i) s += len(sub(q.p, R[i - 1].p))
-        q.s = s
+      const row = [...legs[j++]]
+      while (j < legs.length && dot(legs[j][0].normal, row[0].normal) > .5) row.push(...legs[j++])
+      let gone = 0
+      row.forEach((point, i) => {
+        if (i) gone += len(sub(point.pos, row[i - 1].pos))
+        point.gone = gone
       })
-      const near = (q, d, f) => {
-        let m = 0
-        let c = 0
-        for (const o of R) {
-          if (Math.abs(o.s - q.s) < d) {
-            c++
-            m = f(m, o)
+      const near = (point, distance, join) => {
+        let sum = 0
+        let weight = 0
+        for (const other of row) {
+          if (Math.abs(other.gone - point.gone) < distance) {
+            weight++
+            sum = join(sum, other)
           }
         }
-        return [m, c]
+        return [sum, weight]
       }
-      for (const q of R) q.top = near(q, .2, (m, o) => Math.max(m, o.e ?? 0))[0]
-      for (const q of R) {
-        const [m, c] = near(q, .13, (m, o) => m + o.top)
-        q.up = m / c < .012 ? 0 : m / c
-        q.out = near(q, .13, (m, o) => Math.max(m, o.o))[0]
+      for (const point of row) point.top = near(point, .2, (nearest, other) => Math.max(nearest, other.stands ?? 0))[0]
+      for (const point of row) {
+        const [sum, weight] = near(point, .13, (sum, other) => sum + other.top)
+        point.up = sum / weight < .012 ? 0 : sum / weight
+        point.out = near(point, .13, (nearest, other) => Math.max(nearest, other.overhang))[0]
       }
-      for (const q of R) {
-        line.push({ p: add(q.p, q.n, q.up), n: q.n, e: q.up, o: Math.max(0, q.out - q.up) })
+      for (const point of row) {
+        line.push({ pos: add(point.pos, point.normal, point.up), normal: point.normal, stands: point.up,
+          overhang: Math.max(0, point.out - point.up) })
       }
     }
     for (let i = line.length - 1; i > 0; i--) {
-      if (len(sub(line[i].p, line[i - 1].p)) < .02) {
-        line[i - 1].n = line[i].n
+      if (len(sub(line[i].pos, line[i - 1].pos)) < .02) {
+        line[i - 1].normal = line[i].normal
         line.splice(i, 1)
       }
     }
     if (line.length < 2) {
-      b.st = 'burn'
-      b.t = 2
+      welder.state = 'burn'
+      welder.time = 2
       return
     }
-    let s = 0
-    line.forEach((q, i) => {
-      if (i) s += len(sub(q.p, line[i - 1].p))
-      q.s = s
+    let sum = 0
+    line.forEach((point, i) => {
+      if (i) sum += len(sub(point.pos, line[i - 1].pos))
+      point.gone = sum
     })
-    Object.assign(b, { line, s0: 0, total: s, node: to, st: 'turn', tries: 0 })
+    Object.assign(welder, { line, walked: 0, total: sum, node: goal, state: 'turn', tries: 0 })
   }
 
   // a point on the way: where, which side is out, which way it goes. Before the start and after the end it goes
   // straight on
-  along(b, s) {
-    const L = b.line
+  along(welder, walked) {
+    const line = welder.line
     let i = 1
-    while (i < L.length - 1 && L[i].s < s) i++
-    const A = L[i - 1]
-    const B = L[i]
-    const h = unit(sub(B.p, A.p))
-    return { p: add(A.p, h, s - (A.s || 0)), n: A.n, h, e: Math.max(A.e || 0, B.e || 0),
-      o: Math.max(A.o || 0, B.o || 0) }
+    while (i < line.length - 1 && line[i].gone < walked) i++
+    const here = line[i - 1]
+    const there = line[i]
+    const heading = unit(sub(there.pos, here.pos))
+    return { pos: add(here.pos, heading, walked - (here.gone || 0)), normal: here.normal, heading,
+      stands: Math.max(here.stands || 0, there.stands || 0),
+      overhang: Math.max(here.overhang || 0, there.overhang || 0) }
   }
 
   // the way it goes, without up and down
-  flat(b, s) {
-    const A = this.along(b, s)
-    const h = add(A.h, A.n, -dot(A.h, A.n))
-    return len(h) > .2 ? unit(h) : b.h
+  flat(welder, walked) {
+    const here = this.along(welder, walked)
+    const vector = add(here.heading, here.normal, -dot(here.heading, here.normal))
+    return len(vector) > .2 ? unit(vector) : welder.heading
   }
 
   // ---- feet
-  home(b, l, lead) { // where a foot wants to stand: beside the way, on whatever is really there
-    const q = b.st === 'walk'
-      ? this.along(b, b.s0 + l.z + lead)
-      : { p: add(b.P, b.h, l.z), n: b.n, h: b.h, e: b.e, o: b.o }
-    const side = unit(cross(q.n, q.h))
-    const H = .13 + (q.o || 0)
-    const far = H + .12 + (q.e || 0)
+  home(welder, leg, lead) { // where a foot wants to stand: beside the way, on whatever is really there
+    const walking = welder.state === 'walk'
+      ? this.along(welder, welder.walked + leg.z + lead)
+      : { pos: add(welder.ground, welder.heading, leg.z), normal: welder.normal, heading: welder.heading,
+        stands: welder.stands, overhang: welder.overhang }
+    const side = unit(cross(walking.normal, walking.heading))
+    const height = .13 + (walking.overhang || 0)
+    const far = height + .12 + (walking.stands || 0)
     let best = null
-    for (const [w, f] of [[WIDE, 0], [WIDE - .05, .03], [WIDE + .04, -.03], [WIDE - .09, 0]]) {
-      const p = add(add(q.p, side, l.s * w), q.h, f)
-      const t = touch(b.d, add(p, q.n, H), q.n.map(v => -v), far)
-      if (t && dot(t[1], q.n) > .6) return { p: add(add(p, q.n, H), q.n, -t[0]), n: t[1] }
-      best ||= { p, n: q.n }
+    for (const [wide, along] of [[WIDE, 0], [WIDE - .05, .03], [WIDE + .04, -.03], [WIDE - .09, 0]]) {
+      const pos = add(add(walking.pos, side, leg.side * wide), walking.heading, along)
+      const hit = touch(welder.loaded, add(pos, walking.normal, height), walking.normal.map(v => -v), far)
+      if (hit && dot(hit[1], walking.normal) > .6)
+        return { pos: add(add(pos, walking.normal, height), walking.normal, -hit[0]), normal: hit[1] }
+      best ||= { pos, normal: walking.normal }
     }
     return best // nothing there: it feels about in the air just over the wall
   }
 
-  walk(b, dt) {
+  walk(welder, dt) {
     // feeling for the wall is dear: about 20 times a second on the way (10 on old devices, where it goes 3 cm
     // meanwhile), now and then while it stands
-    b.feet ||= LEGS.map(l => ({ ...this.home(b, l, 0), k: 1 }))
-    b.due ??= 0
-    const F = b.feet
-    const moving = b.st === 'walk' || b.st === 'turn'
-    const every = this.R.t.low > 1 ? .1 : .05
+    welder.feet ||= LEGS.map(leg => ({ ...this.home(welder, leg, 0), step: 1 }))
+    welder.due ??= 0
+    const feet = welder.feet
+    const moving = welder.state === 'walk' || welder.state === 'turn'
+    const every = this.renderer.tier.low > 1 ? .1 : .05
     let busy = false
-    b.rest = Math.min((b.rest || 0) - dt, moving ? every : 9)
-    F.forEach((f, i) => {
-      if (f.k >= 1) return
-      f.k = Math.min(1, f.k + dt / f.time)
+    welder.rest = Math.min((welder.rest || 0) - dt, moving ? every : 9)
+    feet.forEach((foot, i) => {
+      if (foot.step >= 1) return
+      foot.step = Math.min(1, foot.step + dt / foot.time)
       busy = true
-      const e = f.k * f.k * (3 - 2 * f.k)
-      const up = unit(add(f.a.n, f.b.n))
-      f.p = add(mix(f.a.p, f.b.p, e), up, Math.sin(Math.PI * f.k) * f.lift)
-      f.n = unit(mix(f.a.n, f.b.n, e))
-      if (f.k >= 1) {
-        f.p = f.b.p
-        f.n = f.b.n
-        if (b.near < 9 && i % 3 === 1) {
-          this.audio.noise(b.p, .035, .035, 1900 + b.luck.f() * 700, 2, 'bandpass', .4, .002)
+      const eased = foot.step * foot.step * (3 - 2 * foot.step)
+      const up = unit(add(foot.from.normal, foot.to.normal))
+      foot.pos = add(mix(foot.from.pos, foot.to.pos, eased), up, Math.sin(Math.PI * foot.step) * foot.lift)
+      foot.normal = unit(mix(foot.from.normal, foot.to.normal, eased))
+      if (foot.step >= 1) {
+        foot.pos = foot.to.pos
+        foot.normal = foot.to.normal
+        if (welder.near < 9 && i % 3 === 1) {
+          this.audio.noise(welder.pos, .035, .035, 1900 + welder.luck.random() * 700, 2, 'bandpass', .4, .002)
         }
       }
     })
-    if (!busy && b.rest <= 0) {
-      b.rest = moving ? every : .5
-      const H = LEGS.map(l => this.home(b, l, 0))
-      const E = [0, 1].map(g => Math.max(...LEGS.map((l, i) => l.group === g ? len(sub(H[i].p, F[i].p)) : 0)))
-      const g = E[0] > E[1] ? 0 : 1
-      b.due = E[g] > (moving ? .055 : .03)
-      if (b.due) {
-        LEGS.forEach((l, i) => {
-          if (l.group !== g) return
-          const to = b.st === 'walk' ? this.home(b, l, .09) : H[i]
-          const far = len(sub(to.p, F[i].p))
-          const over = dot(to.n, F[i].n) < .6
-          Object.assign(F[i], { a: { p: F[i].p, n: F[i].n }, b: to, k: 0, time: over ? .62 : .3 + (i % 3) * .03,
-            lift: over ? .1 : .045 + far * .12 })
+    if (!busy && welder.rest <= 0) {
+      welder.rest = moving ? every : .5
+      const holes = LEGS.map(leg => this.home(welder, leg, 0))
+      const errors = [0, 1].map(group =>
+        Math.max(...LEGS.map((leg, i) => leg.group === group ? len(sub(holes[i].pos, feet[i].pos)) : 0))
+      )
+      const group = errors[0] > errors[1] ? 0 : 1
+      welder.due = errors[group] > (moving ? .055 : .03)
+      if (welder.due) {
+        LEGS.forEach((leg, i) => {
+          if (leg.group !== group) return
+          const to = welder.state === 'walk' ? this.home(welder, leg, .09) : holes[i]
+          const far = len(sub(to.pos, feet[i].pos))
+          const over = dot(to.normal, feet[i].normal) < .6
+          Object.assign(feet[i], { from: { pos: feet[i].pos, normal: feet[i].normal }, to, step: 0,
+            time: over ? .62 : .3 + (i % 3) * .03, lift: over ? .1 : .045 + far * .12 })
         })
       }
     }
     // the body: between its feet, turned the way they are
-    const gp = F.map(f => f.k < 1 ? mix(f.a.p, f.b.p, f.k) : f.p)
-    const front = mean([gp[0], gp[3]])
-    const back = mean([gp[2], gp[5]])
-    const left = mean([gp[0], gp[1], gp[2]])
-    const right = mean([gp[3], gp[4], gp[5]])
-    const nn = mean(F.map(f => f.n))
-    const out = 1 - len(nn)
-    const f0 = unit(sub(front, back))
-    let n = cross(f0, unit(sub(right, left)))
-    if (dot(n, nn) < 0) n = n.map(v => -v)
-    n = unit(add(unit(n), unit(nn), .6))
+    const list = feet.map(foot => foot.step < 1 ? mix(foot.from.pos, foot.to.pos, foot.step) : foot.pos)
+    const front = mean([list[0], list[3]])
+    const back = mean([list[2], list[5]])
+    const left = mean([list[0], list[1], list[2]])
+    const right = mean([list[3], list[4], list[5]])
+    const meanNormal = mean(feet.map(foot => foot.normal))
+    const out = 1 - len(meanNormal)
+    const first = unit(sub(front, back))
+    let normal = cross(first, unit(sub(right, left)))
+    if (dot(normal, meanNormal) < 0) normal = normal.map(v => -v)
+    normal = unit(add(unit(normal), unit(meanNormal), .6))
     // the way lies over whatever is there, and the belly stays above the way
-    let C = add(mean(gp), n, .01 + Math.max(0, out) * .5)
+    let from = add(mean(list), normal, .01 + Math.max(0, out) * .5)
     {
-      const q = b.st === 'walk' ? this.along(b, b.s0) : { p: b.P, n: b.n }
-      const low = dot(n, q.n) > .5 ? Math.max(0, Math.min(CLIMB, .012 - dot(sub(C, q.p), q.n))) : 0
-      b.belly = (b.belly || 0) + (low - (b.belly || 0)) * Math.min(1, dt * 6)
-      C = add(C, q.n, b.belly)
+      const pose = welder.state === 'walk'
+        ? this.along(welder, welder.walked)
+        : { pos: welder.ground, normal: welder.normal }
+      const low = dot(normal, pose.normal) > .5
+        ? Math.max(0, Math.min(CLIMB, .012 - dot(sub(from, pose.pos), pose.normal)))
+        : 0
+      welder.belly = (welder.belly || 0) + (low - (welder.belly || 0)) * Math.min(1, dt * 6)
+      from = add(from, pose.normal, welder.belly)
     }
-    const k = Math.min(1, dt * 7)
-    b.C = mix(b.C, C, b.fresh ? k : 1)
-    b.up = unit(mix(b.up, n, b.fresh ? k : 1))
-    const h = add(f0, b.up, -dot(f0, b.up))
-    b.fwd = unit(mix(b.fwd, unit(h), b.fresh ? k : 1))
-    b.fwd = unit(add(b.fwd, b.up, -dot(b.fwd, b.up)))
-    b.fresh = 1
-    b.p = b.C.map((v, i) => v + b.d.org[i])
+    const ease = Math.min(1, dt * 7)
+    welder.center = mix(welder.center, from, welder.fresh ? ease : 1)
+    welder.up = unit(mix(welder.up, normal, welder.fresh ? ease : 1))
+    const vector = add(first, welder.up, -dot(first, welder.up))
+    welder.forward = unit(mix(welder.forward, unit(vector), welder.fresh ? ease : 1))
+    welder.forward = unit(add(welder.forward, welder.up, -dot(welder.forward, welder.up)))
+    welder.fresh = 1
+    welder.pos = welder.center.map((v, i) => v + welder.loaded.origin[i])
     return busy
   }
 
   // out of sight it has no feet, only a place. They are put down again in the picture in which it is seen
-  blind(b) {
-    const q = b.st === 'walk' ? this.along(b, b.s0) : { p: b.P, n: b.n, h: b.h }
-    b.feet = null
-    b.due = b.fresh = b.rest = 0
-    b.C = add(q.p, q.n, .1)
-    b.up = q.n
-    b.fwd = q.h
-    b.p = b.C.map((v, i) => v + b.d.org[i])
+  blind(welder) {
+    const pose = welder.state === 'walk'
+      ? this.along(welder, welder.walked)
+      : { pos: welder.ground, normal: welder.normal, heading: welder.heading }
+    welder.feet = null
+    welder.due = welder.fresh = welder.rest = 0
+    welder.center = add(pose.pos, pose.normal, .1)
+    welder.up = pose.normal
+    welder.forward = pose.heading
+    welder.pos = welder.center.map((v, i) => v + welder.loaded.origin[i])
   }
 
   // ---- knocked off the wall. It falls, lies on its back with its legs going, turns over, walks to a wall and climbs
   // up to where it can work again
-  knock(b, v, f) { // v: which way it was hit
-    const n = b.up || b.n
-    const on = b.st === 'down' && !b.fly
-    Object.assign(b, {
-      st: 'down',
+  knock(welder, v, force) { // v: which way it was hit
+    const normal = welder.up || welder.normal
+    const on = welder.state === 'down' && !welder.fly
+    Object.assign(welder, {
+      state: 'down',
       fly: 1,
-      vel: add(add(n.map(q => q * (on ? 0 : 1.1)), v, .9 * f), [0, 1, 0], on ? 1.8 : .5),
-      spin: unit([b.luck.f() - .5, (b.luck.f() - .5) * .4, b.luck.f() - .5]),
-      rate: 5 + b.luck.f() * 5,
+      velocity: add(add(normal.map(foot => foot * (on ? 0 : 1.1)), v, .9 * force), [0, 1, 0], on ? 1.8 : .5),
+      spin: unit([welder.luck.random() - .5, (welder.luck.random() - .5) * .4, welder.luck.random() - .5]),
+      rate: 5 + welder.luck.random() * 5,
       scan: null,
-      up: [...n],
-      fwd: [...(b.fwd || b.h)],
-      C: [...b.C],
+      up: [...normal],
+      forward: [...(welder.forward || welder.heading)],
+      center: [...welder.center],
       back: 0,
       tries: 0,
-      jumps: b.jumps || 0,
-      on: b.on || b.node
+      jumps: welder.jumps || 0,
+      on: welder.on || welder.node
     })
-    b.feet ||= LEGS.map(() => ({ p: b.C, n, k: 1 }))
+    welder.feet ||= LEGS.map(() => ({ pos: welder.center, normal, step: 1 }))
   }
 
-  twist(b, ax, a) {
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    const R = v => {
-      const k = dot(ax, v) * (1 - c)
-      const x = cross(ax, v)
-      return v.map((q, i) => q * c + x[i] * s + ax[i] * k)
+  twist(welder, first, angle) {
+    const cosine = Math.cos(angle)
+    const sine = Math.sin(angle)
+    const turnAbout = forward => {
+      const along = dot(first, forward) * (1 - cosine)
+      const x = cross(first, forward)
+      return forward.map((foot, i) => foot * cosine + x[i] * sine + first[i] * along)
     }
-    b.up = unit(R(b.up))
-    b.fwd = unit(R(b.fwd))
-    b.fwd = unit(add(b.fwd, b.up, -dot(b.fwd, b.up)))
+    welder.up = unit(turnAbout(welder.up))
+    welder.forward = unit(turnAbout(welder.forward))
+    welder.forward = unit(add(welder.forward, welder.up, -dot(welder.forward, welder.up)))
   }
 
-  legs(b, dt, T) { // in the air, or on its back: they feel for something to hold
-    const side = cross(b.up, b.fwd)
-    const O = b.d.org
+  legs(welder, dt, thick) { // in the air, or on its back: they feel for something to hold
+    const side = cross(welder.up, welder.forward)
+    const origin = welder.loaded.origin
     const low = .012
-    LEGS.forEach((l, i) => {
-      const w = T * (b.fly ? 13 : 6.5) + i * 1.9
-      const a = b.fly ? .5 : 1
-      const q = add(add(add(b.C, side, l.s * (.2 + .05 * Math.sin(w) * a)), b.fwd, l.z * 1.05 + .06 * Math.cos(w) * a),
-        b.up, .13 + .07 * Math.sin(w * .8 + 1) * a)
-      if (b.floor !== undefined && q[1] < b.floor + low) q[1] = b.floor + low
-      const f = b.feet[i]
-      f.p = mix(f.p, q, Math.min(1, dt * 16))
-      f.n = b.up
-      f.k = 1
+    LEGS.forEach((leg, i) => {
+      const hand = thick * (welder.fly ? 13 : 6.5) + i * 1.9
+      const pace = welder.fly ? .5 : 1
+      const thisFoot = add(
+        add(add(welder.center, side, leg.side * (.2 + .05 * Math.sin(hand) * pace)), welder.forward,
+          leg.z * 1.05 + .06 * Math.cos(hand) * pace),
+        welder.up,
+        .13 + .07 * Math.sin(hand * .8 + 1) * pace
+      )
+      if (welder.floor !== undefined && thisFoot[1] < welder.floor + low) thisFoot[1] = welder.floor + low
+      const foot = welder.feet[i]
+      foot.pos = mix(foot.pos, thisFoot, Math.min(1, dt * 16))
+      foot.normal = welder.up
+      foot.step = 1
     })
   }
 
-  tumble(b, dt) {
-    const d = b.d
-    const W = this.w
-    const A = this.audio
-    const world = p => p.map((q, i) => q + d.org[i])
-    const T = this.R.time
-    b.t = 1
-    if (b.fly) {
-      const n = Math.max(1, Math.ceil(dt / .012))
-      const h = dt / n
-      for (let i = 0; i < n && b.fly; i++) {
-        b.vel[1] -= 9.8 * h
-        for (const a of [0, 2]) {
-          const was = b.C[a]
-          b.C[a] += b.vel[a] * h
-          const p = world(b.C)
-          if (W.solid(p, .15, p[1] - .05, p[1] + .08, this.buf ||= [], d.room).length) {
-            b.C[a] = was
-            b.vel[a] *= -.35
+  tumble(thisWelder, dt) {
+    const loaded = thisWelder.loaded
+    const fullWorld = this.world
+    const audio = this.audio
+    const world = center => center.map((foot, i) => foot + loaded.origin[i])
+    const time = this.renderer.time
+    thisWelder.time = 1
+    if (thisWelder.fly) {
+      const count = Math.max(1, Math.ceil(dt / .012))
+      const height = dt / count
+      for (let i = 0; i < count && thisWelder.fly; i++) {
+        thisWelder.velocity[1] -= 9.8 * height
+        for (const index of [0, 2]) {
+          const was = thisWelder.center[index]
+          thisWelder.center[index] += thisWelder.velocity[index] * height
+          const pos = world(thisWelder.center)
+          if (fullWorld.solid(pos, .15, pos[1] - .05, pos[1] + .08, this.buffer ||= [], loaded.room).length) {
+            thisWelder.center[index] = was
+            thisWelder.velocity[index] *= -.35
           }
         }
-        const top = b.C[1]
-        b.C[1] += b.vel[1] * h
-        const p = world([b.C[0], Math.max(top, .1) + .05, b.C[2]])
-        const [t] = W.ray(p, [0, -1, 0], 6)
-        const floor = b.floor = Math.max(0, p[1] - t - d.org[1])
-        const rest = floor + (b.up[1] < 0 ? .15 : .05)
-        this.twist(b, b.spin, b.rate * h)
-        if (b.C[1] < rest && b.vel[1] < 0) {
-          b.C[1] = rest
-          const hard = -b.vel[1]
+        const top = thisWelder.center[1]
+        thisWelder.center[1] += thisWelder.velocity[1] * height
+        const from = world([thisWelder.center[0], Math.max(top, .1) + .05, thisWelder.center[2]])
+        const [distance] = fullWorld.ray(from, [0, -1, 0], 6)
+        const floor = thisWelder.floor = Math.max(0, from[1] - distance - loaded.origin[1])
+        const rest = floor + (thisWelder.up[1] < 0 ? .15 : .05)
+        this.twist(thisWelder, thisWelder.spin, thisWelder.rate * height)
+        if (thisWelder.center[1] < rest && thisWelder.velocity[1] < 0) {
+          thisWelder.center[1] = rest
+          const hard = -thisWelder.velocity[1]
           if (hard > .6) {
-            const at = world(b.C)
-            A.clang(at, 1.3 + b.luck.f() * .3, Math.max(.15, 1 - hard / 6))
-            A.noise(at, Math.min(.5, hard * .1), .12, 700, .8, 'bandpass', .5, .001)
-            if (hard > 2) this.b.game?.impacts.sparks(at, [0, 1, 0], 8, .5)
+            const at = world(thisWelder.center)
+            audio.clang(at, 1.3 + thisWelder.luck.random() * .3, Math.max(.15, 1 - hard / 6))
+            audio.noise(at, Math.min(.5, hard * .1), .12, 700, .8, 'bandpass', .5, .001)
+            if (hard > 2) this.bots.game?.impacts.sparks(at, [0, 1, 0], 8, .5)
           }
-          b.vel = [b.vel[0] * .45, hard > 1.4 ? hard * .24 : 0, b.vel[2] * .45]
-          b.rate *= .5
-          if (!b.vel[1]) {
-            b.fly = 0
-            b.lie = 0
-            b.wait = 2.2 + b.luck.f() * 1.6
-            b.side0 = 0
-            b.path = b.leg = null
+          thisWelder.velocity = [thisWelder.velocity[0] * .45, hard > 1.4 ? hard * .24 : 0,
+            thisWelder.velocity[2] * .45]
+          thisWelder.rate *= .5
+          if (!thisWelder.velocity[1]) {
+            thisWelder.fly = 0
+            thisWelder.lie = 0
+            thisWelder.wait = 2.2 + thisWelder.luck.random() * 1.6
+            thisWelder.rolled = 0
+            thisWelder.path = thisWelder.leg = null
           }
         }
       }
-      this.legs(b, dt, T)
-    } else if (b.lie !== undefined) { // settles on its back or its belly, whichever is nearer, then swings its legs until it is over
-      b.lie += dt
-      const down = b.up[1] < 0 && b.lie < b.wait
+      this.legs(thisWelder, dt, time)
+    } else if (thisWelder.lie !== undefined) { // settles on its back or its belly, whichever is nearer, then swings its legs until it is over
+      thisWelder.lie += dt
+      const down = thisWelder.up[1] < 0 && thisWelder.lie < thisWelder.wait
       const want = [0, down ? -1 : 1, 0]
-      const c = dot(b.up, want)
-      if (c < .9995) {
-        let ax = cross(b.up, want)
-        if (len(ax) < .05) ax = b.fwd
-        const a = Math.min(Math.acos(Math.max(-1, Math.min(1, c))), dt * (b.lie < .4 ? 7 : 4.2))
-        this.twist(b, unit(ax), a)
+      const innerUpright = dot(thisWelder.up, want)
+      if (innerUpright < .9995) {
+        let vector = cross(thisWelder.up, want)
+        if (len(vector) < .05) vector = thisWelder.forward
+        const angle = Math.min(Math.acos(Math.max(-1, Math.min(1, innerUpright))), dt * (thisWelder.lie < .4 ? 7 : 4.2))
+        this.twist(thisWelder, unit(vector), angle)
       }
-      if (b.lie > b.wait && !b.side0) {
-        b.side0 = 1
-        this.b.servo(world(b.C))
+      if (thisWelder.lie > thisWelder.wait && !thisWelder.rolled) {
+        thisWelder.rolled = 1
+        this.bots.servo(world(thisWelder.center))
       }
-      const s = b.up[1]
-      const y = b.floor + (s < 0 ? .15 * -s : .05 * s) + .12 * Math.sqrt(Math.max(0, 1 - s * s))
-      b.C[1] += (y - b.C[1]) * Math.min(1, dt * 12)
-      if (down) b.C = add(b.C, [Math.sin(T * 5), 0, Math.cos(T * 4.3)], .0012)
-      this.legs(b, dt, T)
-      if (b.lie > b.wait + .3 && s > .999) {
-        b.lie = undefined
-        b.n = [0, 1, 0]
-        b.h = [...b.fwd]
-        b.P = [b.C[0], b.floor, b.C[2]]
-        b.e = b.o = b.belly = 0
-        b.fresh = 1
-        b.seek = 0
+      const upright = thisWelder.up[1]
+      const y = thisWelder.floor + (upright < 0 ? .15 * -upright : .05 * upright) +
+        .12 * Math.sqrt(Math.max(0, 1 - upright * upright))
+      thisWelder.center[1] += (y - thisWelder.center[1]) * Math.min(1, dt * 12)
+      if (down) thisWelder.center = add(thisWelder.center, [Math.sin(time * 5), 0, Math.cos(time * 4.3)], .0012)
+      this.legs(thisWelder, dt, time)
+      if (thisWelder.lie > thisWelder.wait + .3 && upright > .999) {
+        thisWelder.lie = undefined
+        thisWelder.normal = [0, 1, 0]
+        thisWelder.heading = [...thisWelder.forward]
+        thisWelder.ground = [thisWelder.center[0], thisWelder.floor, thisWelder.center[2]]
+        thisWelder.stands = thisWelder.overhang = thisWelder.belly = 0
+        thisWelder.fresh = 1
+        thisWelder.seek = 0
       }
     } else { // on its feet: where can it get up?
-      b.st = 'turn'
-      b.hold = 0
-      b.line = [{ p: b.P, n: b.n, s: 0 }, { p: add(b.P, b.h, .01), n: b.n, s: .01 }]
-      this.walk(b, dt)
-      b.st = 'down'
-      if ((b.seek += dt) < .25) return
-      b.seek = 0
-      const way = this.ashore(b)
+      thisWelder.state = 'turn'
+      thisWelder.hold = 0
+      thisWelder.line = [{ pos: thisWelder.ground, normal: thisWelder.normal, gone: 0 }, {
+        pos: add(thisWelder.ground, thisWelder.heading, .01),
+        normal: thisWelder.normal,
+        gone: .01
+      }]
+      this.walk(thisWelder, dt)
+      thisWelder.state = 'down'
+      if ((thisWelder.seek += dt) < .25) return
+      thisWelder.seek = 0
+      const way = this.ashore(thisWelder)
       if (way) {
-        Object.assign(b, { line: way.line, total: way.total, node: way.node, s0: 0, st: 'turn', in: false, t: 1,
-          jumps: 0 })
-      } else if (++b.tries > 14 && !W.visible.has(d.id)) {
-        const at = this.spot(d, d.tears[0]) || b.on
-        const q = this.make(d, at)
-        if (b.L && d.lampsW.includes(b.L)) d.lampsW.splice(d.lampsW.indexOf(b.L), 1)
-        Object.assign(b, q, { L: b.L })
+        Object.assign(thisWelder, { line: way.line, total: way.total, node: way.node, walked: 0, state: 'turn',
+          in: false, time: 1, jumps: 0 })
+      } else if (++thisWelder.tries > 14 && !fullWorld.visible.has(loaded.id)) {
+        const at = this.spot(loaded, loaded.tears[0]) || thisWelder.on
+        const welder = this.make(loaded, at)
+        if (thisWelder.lamp && loaded.lampsW.includes(thisWelder.lamp))
+          loaded.lampsW.splice(loaded.lampsW.indexOf(thisWelder.lamp), 1)
+        Object.assign(thisWelder, welder, { lamp: thisWelder.lamp })
       }
     }
-    b.p = world(b.C)
+    thisWelder.pos = world(thisWelder.center)
   }
 
   // one wall to try at a time: over the floor to the foot of it, round the furniture, and up to the first place that
   // holds
-  ashore(b) {
+  ashore(welder) {
     // it lies on a table: down from there first
-    const { d } = b
-    const G = this.grid(d)
-    const B = this.b
-    const o = d.org
-    const from = add(b.C, o)
-    if (b.floor > .12) {
-      if (b.jumps++ < 4) {
-        const F = B.grid(d)
-        let m = 9
-        let g = null
-        for (let i = 0; i < F.b.length; i++) {
-          if (!F.b[i]) {
-            const q = B.mid(d, i)
-            const l = Math.hypot(q[0] - from[0], q[2] - from[2])
-            if (l < m) {
-              m = l
-              g = q
+    const { loaded } = welder
+    const grid = this.grid(loaded)
+    const bots = this.bots
+    const origin = loaded.origin
+    const from = add(welder.center, origin)
+    if (welder.floor > .12) {
+      if (welder.jumps++ < 4) {
+        const grid = bots.grid(loaded)
+        let nearest = 9
+        let goal = null
+        for (let i = 0; i < grid.blocked.length; i++) {
+          if (!grid.blocked[i]) {
+            const foot = bots.middle(loaded, i)
+            const distance = Math.hypot(foot[0] - from[0], foot[2] - from[2])
+            if (distance < nearest) {
+              nearest = distance
+              goal = foot
             }
           }
         }
-        if (g) {
-          const v = unit([g[0] - from[0], 0, g[2] - from[2]])
-          this.knock(b, [0, 0, 0], 0)
-          b.vel = [v[0] * 1.5, 1.3, v[2] * 1.5]
-          b.rate = 2
+        if (goal) {
+          const v = unit([goal[0] - from[0], 0, goal[2] - from[2]])
+          this.knock(welder, [0, 0, 0], 0)
+          welder.velocity = [v[0] * 1.5, 1.3, v[2] * 1.5]
+          welder.rate = 2
         }
       }
       return null
     }
-    if (!b.feet0) {
-      const L = []
-      for (let z = 0; z < G.nz; z++) {
-        for (let x = 0; x < G.nx; x++) {
-          for (let k = 0; k < 4; k++) {
+    if (!welder.untried) {
+      const spots = []
+      for (let z = 0; z < grid.nz; z++) {
+        for (let x = 0; x < grid.nx; x++) {
+          for (let face = 0; face < 4; face++) {
             for (let y = 3; y < 8; y++) {
-              const c = { x, y, z, k }
-              if (G.on[this.id(G, c)] && !this.corner(G, c)) {
-                const p = this.point(d, c)
-                L.push([Math.hypot(p[0] - b.C[0], p[2] - b.C[2]) + b.luck.f() * .6, c, p])
+              const cell = { x, y, z, face }
+              if (grid.on[this.id(grid, cell)] && !this.corner(grid, cell)) {
+                const pos = this.point(loaded, cell)
+                spots.push([
+                  Math.hypot(pos[0] - welder.center[0], pos[2] - welder.center[2]) + welder.luck.random() * .6,
+                  cell,
+                  pos
+                ])
                 break
               }
             }
           }
         }
       }
-      b.feet0 = L.sort((a, c) => a[0] - c[0])
+      welder.untried = spots.sort((a, cell) => a[0] - cell[0])
     }
     // close to furniture, where the way-finding sees no floor: it starts from the nearest free place
     {
-      const F = B.grid(d)
-      if (F.b[B.cell(d, from)]) {
-        let m = 9
-        let g = null
-        for (let i = 0; i < F.b.length; i++) {
-          if (!F.b[i]) {
-            const q = B.mid(d, i)
-            const l = Math.hypot(q[0] - from[0], q[2] - from[2])
-            if (l < m) {
-              m = l
-              g = q
+      const grid = bots.grid(loaded)
+      if (grid.blocked[bots.cell(loaded, from)]) {
+        let nearest = 9
+        let goal = null
+        for (let i = 0; i < grid.blocked.length; i++) {
+          if (!grid.blocked[i]) {
+            const foot = bots.middle(loaded, i)
+            const distance = Math.hypot(foot[0] - from[0], foot[2] - from[2])
+            if (distance < nearest) {
+              nearest = distance
+              goal = foot
             }
           }
         }
-        if (g) {
-          from[0] = g[0]
-          from[2] = g[2]
+        if (goal) {
+          from[0] = goal[0]
+          from[2] = goal[2]
         }
       }
     }
-    const D = B.flood(d, from)
-    const cand = b.feet0.splice(0, 5)
-    if (!b.feet0.length) b.feet0 = null
-    for (const [, c, p] of cand) {
-      const n = N[c.k]
-      const foot = add([p[0], 0, p[2]], n, .38)
-      const cell = B.cell(d, add(foot, o))
-      if (B.grid(d).b[cell] || D[cell] < 0) continue
-      let e = 0
+    const steps = bots.flood(loaded, from)
+    const cand = welder.untried.splice(0, 5)
+    if (!welder.untried.length) welder.untried = null
+    for (const [, node, start] of cand) {
+      const thisWay = WAYS[node.face]
+      const foot = add([start[0], 0, start[2]], thisWay, .38)
+      const cell = bots.cell(loaded, add(foot, origin))
+      if (bots.grid(loaded).blocked[cell] || steps[cell] < 0) continue
+      let stands = 0
       let ok = true
-      for (let y = .2; y <= p[1] + .05 && ok; y += .15) {
-        for (const w of b.tries > 24 ? [-.1, .1] : [-.2, 0, .2]) {
-          const u = this.rise(d, add([p[0], y, p[2]], cross([0, 1, 0], n), w), n)
-          if (u === null || u > (b.tries > 8 ? CLIMB - .02 : .22) /* it gets less choosy */) {
+      for (let y = .2; y <= start[1] + .05 && ok; y += .15) {
+        for (const high of welder.tries > 24 ? [-.1, .1] : [-.2, 0, .2]) {
+          const u = this.rise(loaded, add([start[0], y, start[2]], cross([0, 1, 0], thisWay), high), thisWay)
+          if (u === null || u > (welder.tries > 8 ? CLIMB - .02 : .22) /* it gets less choosy */) {
             ok = false
             break
           }
-          e = Math.max(e, u)
+          stands = Math.max(stands, u)
         }
       }
       if (!ok) continue
-      const W = B.way(d, from, add(foot, o))
-      if (!W) continue
-      const up = [0, 1, 0]
-      const pts = [[...b.P], ...W.map(q => [q[0] - o[0], b.floor, q[2] - o[2]])].filter((q, i, L) =>
-        !i || len(sub(q, L[i - 1])) > .05
-      )
-      const line = pts.map(q => ({ p: q, n: up, e: 0, o: 0 }))
-      const wall = q => add(q, n, e)
-      line.push({ p: wall([p[0], b.floor, p[2]]), n, e, o: 0 }, { p: wall(p), n, e, o: 0 })
-      let s = 0
-      line.forEach((q, i) => {
-        if (i) s += len(sub(q.p, line[i - 1].p))
-        q.s = s
+      const way = bots.way(loaded, from, add(foot, origin))
+      if (!way) continue
+      const normal = [0, 1, 0]
+      const pts = [[...welder.ground], ...way.map(foot => [foot[0] - origin[0], welder.floor, foot[2] - origin[2]])]
+        .filter((from, i, line) => !i || len(sub(from, line[i - 1])) > .05)
+      const line = pts.map(foot => ({ pos: foot, normal, stands: 0, overhang: 0 }))
+      const wall = start => add(start, thisWay, stands)
+      line.push({ pos: wall([start[0], welder.floor, start[2]]), normal: thisWay, stands, overhang: 0 }, {
+        pos: wall(start),
+        normal: thisWay,
+        stands,
+        overhang: 0
       })
-      if (line.length < 3 || s < .5) continue
-      b.feet0 = null
-      return { line, total: s, node: c }
+      let sum = 0
+      line.forEach((point, i) => {
+        if (i) sum += len(sub(point.pos, line[i - 1].pos))
+        point.gone = sum
+      })
+      if (line.length < 3 || sum < .5) continue
+      welder.untried = null
+      return { line, total: sum, node }
     }
     return null
   }
 
   // ---- what it does with its day
-  update(dt, P) {
+  update(dt, pos) {
     this.rays = RAYS
-    this.seen = this.list.filter(b => this.w.visible.has(b.d.id)).slice(0, 4)
-    const T = this.R.time
-    for (const b of this.list) {
-      const d = b.d
-      const near = b.near = Math.hypot(b.p[0] - P[0], b.p[2] - P[2])
-      const lit = b.L && d.lampsW.includes(b.L)
+    this.seen = this.list.filter(welder => this.world.visible.has(welder.loaded.id)).slice(0, 4)
+    const time = this.renderer.time
+    for (const welder of this.list) {
+      const loaded = welder.loaded
+      const near = welder.near = Math.hypot(welder.pos[0] - pos[0], welder.pos[2] - pos[2])
+      const lit = welder.lamp && loaded.lampsW.includes(welder.lamp)
       const off = () => {
-        if (lit) d.lampsW.splice(d.lampsW.indexOf(b.L), 1)
+        if (lit) loaded.lampsW.splice(loaded.lampsW.indexOf(welder.lamp), 1)
       }
-      if (near > 28 || Math.abs(P[1] - d.org[1]) > 5) {
+      if (near > 28 || Math.abs(pos[1] - loaded.origin[1]) > 5) {
         off()
         continue
       }
-      b.t -= dt
-      if (b.st === 'down') {
+      welder.time -= dt
+      if (welder.state === 'down') {
         off()
-        this.tumble(b, dt)
+        this.tumble(welder, dt)
         continue
       }
-      if (b.st === 'scan') {
-        this.survey(b)
-      } else if (b.st === 'turn') {
-        const [h, e] = turnTo(b.h, this.flat(b, .1), b.n, dt * .9)
-        b.h = h
-        if (e < .06) b.st = 'walk'
-      } else if (b.st === 'walk') {
-        const F = b.feet || []
-        const over = F.length ? 1 - len(mean(F.map(f => f.n))) : 0
-        const wait = b.due && F.some((f, i) => f.k >= 1 && len(sub(f.p, b.C)) > .43)
-        b.hold = wait ? (b.hold || 0) + dt : 0
-        if (!wait || b.hold > 1.2) b.s0 += dt * .27 * (over > .04 ? .5 : 1)
-        if (b.s0 >= b.total) {
-          const A = this.along(b, b.total)
-          b.P = A.p
-          b.e = A.e
-          b.o = A.o
-          b.n = A.n
-          b.h = this.flat(b, b.total)
-          b.st = 'burn'
-          b.t = b.in ? 3 + b.luck.f() * 3 : 1.5 + b.luck.f() * 2.5
-          b.look = b.in ? .9 : 99
+      if (welder.state === 'scan') {
+        this.survey(welder)
+      } else if (welder.state === 'turn') {
+        const [heading, left] = turnTo(welder.heading, this.flat(welder, .1), welder.normal, dt * .9)
+        welder.heading = heading
+        if (left < .06) welder.state = 'walk'
+      } else if (welder.state === 'walk') {
+        const feet = welder.feet || []
+        const over = feet.length ? 1 - len(mean(feet.map(foot => foot.normal))) : 0
+        const wait = welder.due && feet.some((foot, i) => foot.step >= 1 && len(sub(foot.pos, welder.center)) > .43)
+        welder.hold = wait ? (welder.hold || 0) + dt : 0
+        if (!wait || welder.hold > 1.2) welder.walked += dt * .27 * (over > .04 ? .5 : 1)
+        if (welder.walked >= welder.total) {
+          const here = this.along(welder, welder.total)
+          welder.ground = here.pos
+          welder.stands = here.stands
+          welder.overhang = here.overhang
+          welder.normal = here.normal
+          welder.heading = this.flat(welder, welder.total)
+          welder.state = 'burn'
+          welder.time = welder.in ? 3 + welder.luck.random() * 3 : 1.5 + welder.luck.random() * 2.5
+          welder.look = welder.in ? .9 : 99
         }
-      } else if (b.t < 0) this.plan(b)
-      if (this.w.visible.has(d.id)) {
-        this.walk(b, dt)
+      } else if (welder.time < 0) this.plan(welder)
+      if (this.world.visible.has(loaded.id)) {
+        this.walk(welder, dt)
       } else {
-        this.blind(b)
+        this.blind(welder)
       }
-      this.b.say(b, near)
-      const at = (f, o) => add(add(b.p, b.fwd, f), b.up, o)
-      const on = b.st === 'burn' && (b.look -= dt) < 0 && near > .9 && Math.sin(T * 2.3 + d.room.seed) > -.72
+      this.bots.say(welder, near)
+      const beside = (ahead, above) => add(add(welder.pos, welder.forward, ahead), welder.up, above)
+      const on = welder.state === 'burn' && (welder.look -= dt) < 0 && near > .9 &&
+        Math.sin(time * 2.3 + loaded.room.seed) > -.72
       if (!on) {
         off()
         continue
       }
-      const z = this.w.rooms.get(d.id)?.lampsW[0]
-      b.L ||= { p: at(.24, .3), c: [0, 0, 0], s: 1, r: 8, lo: z?.lo || d.lo, hi: z?.hi || d.hi, i: 0 }
-      if (!lit) d.lampsW.push(b.L)
-      const f = .35 + luck.f() * .65
-      b.L.p = at(.24, .22)
-      b.L.c = [.5 * f, 1.02 * f, 1.7 * f]
-      const tip = at(.21, .04)
-      const S = this.b.spark
-      const side = cross(b.up, b.fwd)
-      if (this.w.visible.has(d.id)) {
+      const lamp = this.world.rooms.get(loaded.id)?.lampsW[0]
+      welder.lamp ||= { pos: beside(.24, .3), color: [0, 0, 0], burns: 1, reach: 8, min: lamp?.min || loaded.min,
+        max: lamp?.max || loaded.max, brightness: 0 }
+      if (!lit) loaded.lampsW.push(welder.lamp)
+      const wait = .35 + luck.random() * .65
+      welder.lamp.pos = beside(.24, .22)
+      welder.lamp.color = [.5 * wait, 1.02 * wait, 1.7 * wait]
+      const tip = beside(.21, .04)
+      const spark = this.bots.spark
+      const side = cross(welder.up, welder.forward)
+      if (this.world.visible.has(loaded.id)) {
         for (let i = 0; i < 3; i++) {
-          if (S.list.length < S.max && luck.chance(dt * 28)) {
-            const v = .3 + luck.f() * 1.1
-            const k = luck.f() * 2 - 1
-            S.list.push({ p: [...tip],
-              w: [b.up[0] * v + side[0] * k, b.up[1] * v * .3 + side[1] * k * .4 + luck.f() * 1.6 - .2,
-                b.up[2] * v + side[2] * k], y0: d.org[1] + .01, life: .4 + luck.f() * .7, s: 1, yaw: 0, ph: 0, v: 0,
-              id: 0, hop: 0 })
+          if (spark.list.length < spark.max && luck.chance(dt * 28)) {
+            const v = .3 + luck.random() * 1.1
+            const sideways = luck.random() * 2 - 1
+            spark.list.push({ pos: [...tip],
+              velocity: [welder.up[0] * v + side[0] * sideways,
+                welder.up[1] * v * .3 + side[1] * sideways * .4 + luck.random() * 1.6 - .2,
+                welder.up[2] * v + side[2] * sideways], y0: loaded.origin[1] + .01, life: .4 + luck.random() * .7,
+              size: 1, yaw: 0, phase: 0, speed: 0, id: 0, hop: 0 })
           }
         }
       }
-      if ((b.snd = (b.snd || 0) - dt) < 0) {
-        b.snd = .05 + luck.f() * .1
-        this.audio.noise(tip, .05 + luck.f() * .06, .09, 2600 + luck.f() * 2600, 1.4, 'bandpass', .5, .002)
+      if ((welder.soundWait = (welder.soundWait || 0) - dt) < 0) {
+        welder.soundWait = .05 + luck.random() * .1
+        this.audio.noise(tip, .05 + luck.random() * .06, .09, 2600 + luck.random() * 2600, 1.4, 'bandpass', .5, .002)
         if (luck.chance(.2)) this.audio.tone(tip, .03, .3, 100, 98, 'sawtooth', .4, .01)
       }
     }
@@ -940,49 +1001,50 @@ export class Welders {
   }
 
   draw() {
-    const put = (H, p, n, h, o, y = 1) => {
-      const [w, yaw] = facing(n, h)
-      H.list.push({ p: add(p, o), yaw, ph: 0, v: 0, s: w, y })
+    const put = (herd, start, normal, heading, origin, y = 1) => {
+      const [packed, yaw] = facing(normal, heading)
+      herd.list.push({ pos: add(start, origin), yaw, phase: 0, speed: 0, size: packed, y })
     }
     const all = [this.body, this.thigh, this.shin, this.foot]
-    for (const H of all) H.list = []
-    if (!this.R.ride) {
-      for (const b of this.seen) {
-        if (!b.feet) continue
-        const o = b.d.org
-        const side = cross(b.up, b.fwd)
-        put(this.body, b.C, b.up, b.fwd, o)
+    for (const herd of all) herd.list = []
+    if (!this.renderer.ride) {
+      for (const welder of this.seen) {
+        if (!welder.feet) continue
+        const origin = welder.loaded.origin
+        const side = cross(welder.up, welder.forward)
+        put(this.body, welder.center, welder.up, welder.forward, origin)
         // hip, knee, foot: two bones and where they must meet, with the knee up and out
-        LEGS.forEach((l, i) => {
-          const f = b.feet[i]
-          const hip = add(add(add(b.C, side, l.s * .105), b.up, .085), b.fwd, l.z * .55)
-          const foot = add(f.p, f.n, .024)
+        LEGS.forEach((leg, i) => {
+          const thisFoot = welder.feet[i]
+          const hip = add(add(add(welder.center, side, leg.side * .105), welder.up, .085), welder.forward, leg.z * .55)
+          const foot = add(thisFoot.pos, thisFoot.normal, .024)
           const v = sub(foot, hip)
-          const D = Math.max(.06, len(v))
-          const e = v.map(q => q / D)
-          const reach = Math.min(D, FEMUR + TIBIA - .012)
+          const back = Math.max(.06, len(v))
+          const away = v.map(foot => foot / back)
+          const reach = Math.min(back, FEMUR + TIBIA - .012)
           const x = (FEMUR * FEMUR - TIBIA * TIBIA + reach * reach) / (2 * reach)
           const y = Math.sqrt(Math.max(0, FEMUR * FEMUR - x * x))
-          const out = add(b.up, side, l.s * .5)
-          const q = unit(add(out, e, -dot(out, e)))
-          const knee = add(add(hip, e, x), q, y)
-          const a = unit(sub(knee, hip))
-          const c = sub(foot, knee)
-          const m = len(c)
-          const cu = c.map(v => v / m)
-          const perp = u => unit(add(q, u, -dot(q, u)))
-          put(this.thigh, hip, perp(a), a, o)
-          put(this.shin, knee, perp(cu), cu, o, 1 + (m - TIBIA))
-          put(this.foot, f.p, f.n, unit(add(b.fwd, f.n, -dot(b.fwd, f.n))), o)
+          const out = add(welder.up, side, leg.side * .5)
+          const dir = unit(add(out, away, -dot(out, away)))
+          const knee = add(add(hip, away, x), dir, y)
+          const thigh = unit(sub(knee, hip))
+          const start = sub(foot, knee)
+          const innerReach = len(start)
+          const heading = start.map(v => v / innerReach)
+          const perp = u => unit(add(dir, u, -dot(dir, u)))
+          put(this.thigh, hip, perp(thigh), thigh, origin)
+          put(this.shin, knee, perp(heading), heading, origin, 1 + (innerReach - TIBIA))
+          put(this.foot, thisFoot.pos, thisFoot.normal,
+            unit(add(welder.forward, thisFoot.normal, -dot(welder.forward, thisFoot.normal))), origin)
         })
       }
     }
-    const O = this.R.O
-    for (const H of all) {
-      H.crowd = H.fresh = true
-      crowd(H, H.list, (a, P, A, i) => {
-        four(P, i, a.p[0] - O[0], a.p[1], a.p[2] - O[2], a.yaw)
-        four(A, i, 0, a.y, 1, a.s)
+    const origin = this.renderer.origin
+    for (const herd of all) {
+      herd.crowd = herd.fresh = true
+      crowd(herd, herd.list, (one, places, poses, i) => {
+        four(places, i, one.pos[0] - origin[0], one.pos[1], one.pos[2] - origin[2], one.yaw)
+        four(poses, i, 0, one.y, 1, one.size)
       })
     }
   }

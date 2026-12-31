@@ -6,41 +6,41 @@ import { usePlan, revive, mend } from './sections.js'
 import { makeSheet } from './pictures.js'
 import { sphereOf, rareOf, boxesOf, FINE } from './geo.js'
 
-const bufs = g => [g.pos, g.nor, g.uv, g.col, g.mat, g.idx].map(a => a.buffer)
+const bufs = geo => [geo.pos, geo.nor, geo.uv, geo.col, geo.mat, geo.idx].map(a => a.buffer)
 
-self.onmessage = e => {
-  if (e.data.sheet) {
-    return makeSheet(e.data.sheet).then(o => self.postMessage(o, [o.pix.buffer, ...bufs(o.geo)]), () =>
-      self.postMessage({ sheet: e.data.sheet.tag, failed: 1 }))
+self.onmessage = event => {
+  if (event.data.sheet) {
+    return makeSheet(event.data.sheet).then(sheet => self.postMessage(sheet, [sheet.pix.buffer, ...bufs(sheet.geo)]),
+      () => self.postMessage({ sheet: event.data.sheet.tag, failed: 1 }))
   }
-  if (e.data.key) {
-    const o = e.data
-    const g = doorGeo(o, o.low)
-    g.ball = sphereOf(g.pos)
-    g.rare = rareOf(g)
-    g.door = o.key
-    g.sig = o.sig
-    return self.postMessage(g, bufs(g))
+  if (event.data.key) {
+    const key = event.data
+    const geo = doorGeo(key, key.low)
+    geo.ball = sphereOf(geo.pos)
+    geo.rare = rareOf(geo)
+    geo.door = key.key
+    geo.signature = key.signature
+    return self.postMessage(geo, bufs(geo))
   }
-  if (e.data.mend) return mend(e.data.mend)
+  if (event.data.mend) return mend(event.data.mend)
   // everything asked for before this has been answered (tools/bench/walk.js)
-  if (e.data.fence) return self.postMessage(e.data)
+  if (event.data.fence) return self.postMessage(event.data)
   // first message: which ship
-  if (!Array.isArray(e.data)) {
-    configure(e.data)
-    usePlan(revive(e.data.ship))
-    mend(e.data.mended)
+  if (!Array.isArray(event.data)) {
+    configure(event.data)
+    usePlan(revive(event.data.ship))
+    mend(event.data.mended)
     return
   }
-  const [id, density, live, low] = e.data
-  const o = buildRoom(roomById(id), density, live, low)
-  const g = o.geo
-  delete o.doors
-  g.ball = sphereOf(g.pos)
-  g.rare = rareOf(g)
-  g.boxes = boxesOf(g)
-  g.fine = boxesOf(g, FINE)
-  if (o.skin) o.skin.ball = sphereOf(o.skin.pos)
-  self.postMessage(o, [...bufs(g), g.boxes.buffer, g.fine.buffer, ...(o.skin ? bufs(o.skin) : []),
-    ...o.turns.flatMap(t => bufs(t.geo)), o.vox.buffer, o.colliders.buffer])
+  const [id, density, live, low] = event.data
+  const room = buildRoom(roomById(id), density, live, low)
+  const geo = room.geo
+  delete room.doors
+  geo.ball = sphereOf(geo.pos)
+  geo.rare = rareOf(geo)
+  geo.boxes = boxesOf(geo)
+  geo.fine = boxesOf(geo, FINE)
+  if (room.skin) room.skin.ball = sphereOf(room.skin.pos)
+  self.postMessage(room, [...bufs(geo), geo.boxes.buffer, geo.fine.buffer, ...(room.skin ? bufs(room.skin) : []),
+    ...room.turns.flatMap(turn => bufs(turn.geo)), room.vox.buffer, room.colliders.buffer])
 }

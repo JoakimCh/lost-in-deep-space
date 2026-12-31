@@ -13,7 +13,7 @@ const Q = [[0, 25, 2], [0, 25, 3], [1, 25, 2], [0, 24, 2], [1, 24, 2], [0, 26, 2
 const T = {}
 
 for (const r of Q.flatMap(q => layout(...q).rooms)) {
-  if (r.h > 2 ||
+  if (r.height > 2 ||
     ['corridor', 'ladder', 'lift', 'duct', 'bridge', 'drift', 'tram', 'arbor', 'overlook', 'station', 'fanroom']
       .includes(r.type))
   {
@@ -40,9 +40,9 @@ for (const r of Q.flatMap(q => layout(...q).rooms)) {
     }
     // doors
     for (const q of nd) {
-      const ina = q.a[0] >= r.cx && q.a[0] < r.cx + r.w && q.a[2] >= r.cz && q.a[2] < r.cz + r.d
-      const me = ina ? q.a : q.b
-      const ot = ina ? q.b : q.a
+      const ina = q.from[0] >= r.cx && q.from[0] < r.cx + r.width && q.from[2] >= r.cz && q.from[2] < r.cz + r.depth
+      const me = ina ? q.from : q.to
+      const ot = ina ? q.to : q.from
       const side = ot[0] > me[0] ? 'x1' : ot[0] < me[0] ? 'x0' : ot[2] > me[2] ? 'z1' : 'z0'
       if (side !== s || ot[1] !== me[1]) continue
       const m = s[0] === 'x' ? (me[2] - r.cz + .5) * 4 : (me[0] - r.cx + .5) * 4

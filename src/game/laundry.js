@@ -3,7 +3,7 @@
 // Needs current and water, makes a noise others can hear, and he cannot leave it. Nothing is saved: walk away, or open
 // the door, and he has his clothes back as they are, wet.
 import { Mesh } from '../lib/things.js'
-import { M } from '../ship/geo.js'
+import { MATERIAL } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 import { luckOf } from '../lib/chance.js'
@@ -11,168 +11,173 @@ import { luckOf } from '../lib/chance.js'
 const luck = luckOf('laundry')
 const LONG = 48
 const SPIN = 34
-const C = { rust: 0, grow: 0, ex: 2 }
+const SMOOTH = { rust: 0, grow: 0, variant: 2 }
 
 export class Laundry {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.on = null
-    this.snd = this.far = 0
+    this.soundWait = this.far = 0
   }
 
   wants() {
-    const s = this.g.save
-    return s.soil || s.soak > .25
+    const save = this.game.save
+    return save.soil || save.soak > .25
   }
 
   runs(u) {
     return u.lit && !u.note
   } // the small lamp on the panel tells which ones do
 
-  target(u) {
-    const g = this.g
-    const s = g.save
-    const A = g.audio
-    const o = this.on
-    const say = (t, l = 6) => g.ui.say(t, l)
-    if (o?.u === u) {
-      return o.t >= LONG
-        ? { label: 'Get dressed', sub: 'Dry, and warm', f: () => this.dress() }
-        : { label: 'Stop it', sub: `${Math.ceil((LONG - o.t) / 5) * 5} seconds left`, f: () =>
+  target(use) {
+    const game = this.game
+    const save = game.save
+    const audio = game.audio
+    const load = this.on
+    const say = (text, seconds = 6) => game.ui.say(text, seconds)
+    if (load?.use === use) {
+      return load.time >= LONG
+        ? { label: 'Get dressed', sub: 'Dry, and warm', act: () => this.dress() }
+        : { label: 'Stop it', sub: `${Math.ceil((LONG - load.time) / 5) * 5} seconds left`, act: () =>
           this.give('Heavy, cold, and full of soap. You put it on anyway.') }
     }
-    return { label: 'Wash your clothes', sub: s.soil ? 'They need it' : s.soak > .25 ? 'It dries them too' : '',
-      f: () => {
-        A.clunk(u.w)
-        if (o) return say('Everything you own is in the other one.')
+    return { label: 'Wash your clothes', sub: save.soil ? 'They need it' : save.soak > .25 ? 'It dries them too' : '',
+      act: () => {
+        audio.clunk(use.worldPos)
+        if (load) return say('Everything you own is in the other one.')
         if (!this.wants()) return say('They have been worse. You keep them on.', 5)
-        if (s.ship.water < 4) return say('It hums, and waits for water that does not come.', 5)
-        if (!this.runs(u)) {
-          return say(u.note ? 'The note was telling the truth.' : 'The dial turns. Nothing else does.', 5)
+        if (save.ship.water < 4) return say('It hums, and waits for water that does not come.', 5)
+        if (!this.runs(use)) {
+          return say(use.note ? 'The note was telling the truth.' : 'The dial turns. Nothing else does.', 5)
         }
-        if (g.parts.open(u.room, u.door)) g.parts.use(u.room, u.door)
-        g.tally('laundry')
-        this.on = { u, d: u.room, t: 0, soil: s.soil, at: u.glass.map((v, i) => v + u.room.org[i]) }
-        s.soak = 0
-        s.ship.water = Math.max(0, s.ship.water - 3)
+        if (game.parts.open(use.room, use.door)) game.parts.use(use.room, use.door)
+        game.tally('laundry')
+        this.on = { use, loaded: use.room, time: 0, soil: save.soil,
+          at: use.glass.map((v, i) => v + use.room.origin[i]) }
+        save.soak = 0
+        save.ship.water = Math.max(0, save.ship.water - 3)
         say('Everything goes in. You stand there with your lamp and your dignity, and only one of them is lit.', 7)
       } }
   }
 
   dress() {
-    const g = this.g
-    const s = g.save
+    const game = this.game
+    const save = game.save
     this.off()
-    s.soil = 0
-    s.soak = 0
-    s.warmth = Math.min(100, s.warmth + 14)
-    g.audio.noise(null, .12, .5, 1400, .6, 'bandpass', .1, .1)
-    g.ui.say(
-      s.felt.washed
+    save.soil = 0
+    save.soak = 0
+    save.warmth = Math.min(100, save.warmth + 14)
+    game.audio.noise(null, .12, .5, 1400, .6, 'bandpass', .1, .1)
+    game.ui.say(
+      save.felt.washed
         ? 'Warm all the way through. You are somebody again.'
         : 'Warm from the drum. You hold them against your face for longer than you would like to say.',
       7
     )
-    s.felt.washed = 1
+    save.felt.washed = 1
   }
 
-  give(t) {
-    const s = this.g.save
-    const o = this.on
+  give(sentence) {
+    const save = this.game.save
+    const load = this.on
     this.off()
-    s.soak = o.t < 3 ? .3 : 1
-    if (o.t > 20) s.soil = 0
-    this.g.audio.noise(null, .12, .5, 900, .6, 'bandpass', .1, .1)
-    this.g.ui.say(t, 6)
+    save.soak = load.time < 3 ? .3 : 1
+    if (load.time > 20) save.soil = 0
+    this.game.audio.noise(null, .12, .5, 900, .6, 'bandpass', .1, .1)
+    this.game.ui.say(sentence, 6)
   }
 
   off() {
     this.on = null
-    if (this.m) this.m.visible = false
+    if (this.mesh) this.mesh.visible = false
   }
 
   drum() { // what goes round behind the glass
-    const g = start(359)
-    const T = [[.5, .46, .36], [.16, .2, .3], [.34, .12, .09], [.62, .62, .58]]
-    const n0 = g.n
-    g.set(M.CERAMIC, [1, 1, 1], C).sheet(40, 10, (u, v) => {
+    const game = start(359)
+    const TINTS = [[.5, .46, .36], [.16, .2, .3], [.34, .12, .09], [.62, .62, .58]]
+    const firstVertex = game.vertexCount
+    game.set(MATERIAL.CERAMIC, [1, 1, 1], SMOOTH).sheet(40, 10, (u, v) => {
       const a = -u * 6.28318
-      const q = Math.max(.001, v) * .156
-      return [Math.cos(a) * q, Math.sin(a) * q, .012 * (1 - v * v)]
+      const ring = Math.max(.001, v) * .156
+      return [Math.cos(a) * ring, Math.sin(a) * ring, .012 * (1 - v * v)]
     })
-    g.paint(n0, (u, v) => { // four soft bundles, darker where they meet and towards the edge
+    game.paint(firstVertex, (u, v) => { // four soft bundles, darker where they meet and towards the edge
       const x = Math.cos(u * 6.28318) * v
       const y = Math.sin(u * 6.28318) * v
-      const t = [0, 0, 0]
+      const thing = [0, 0, 0]
       let sum = 0
       let top = 0
-      T.forEach((q, i) => {
+      TINTS.forEach((tint, i) => {
         const a = i * 1.7 + .4
-        const r = .42 + .12 * (i & 1)
-        const dx = x - Math.cos(a) * r
-        const dy = y - Math.sin(a) * r
-        const w = Math.exp(-(dx * dx + dy * dy) * 7) *
+        const radius = .42 + .12 * (i & 1)
+        const dx = x - Math.cos(a) * radius
+        const dy = y - Math.sin(a) * radius
+        const width = Math.exp(-(dx * dx + dy * dy) * 7) *
           (.86 + .14 * Math.sin((dx * Math.cos(i * 2) + dy * Math.sin(i * 2)) * 15))
-        sum += w
-        top = Math.max(top, w)
-        for (let k = 0; k < 3; k++) t[k] += q[k] * w
+        sum += width
+        top = Math.max(top, width)
+        for (let index = 0; index < 3; index++) thing[index] += tint[index] * width
       })
-      const k = (.03 + .3 * top * top) * (1 - .75 * v ** 5)
-      return t.map(c => c / sum * k)
+      const wave = (.03 + .3 * top * top) * (1 - .75 * v ** 5)
+      return thing.map(value => value / sum * wave)
     })
-    return toGeometry(g.finish())
+    return toGeometry(game.finish())
   }
 
   update(dt) {
-    const o = this.on
-    const g = this.g
-    const s = g.save
-    const A = g.audio
-    const P = g.pl.p
-    if (!o) return
-    const O = g.R.O
-    const was = o.t
-    o.t += dt
-    if (g.w.rooms.get(o.d.id) !== o.d || Math.hypot(P[0] - o.at[0], P[2] - o.at[2]) > 9) {
+    const load = this.on
+    const game = this.game
+    const save = game.save
+    const audio = game.audio
+    const pos = game.player.pos
+    if (!load) return
+    const origin = game.renderer.origin
+    const was = load.time
+    load.time += dt
+    if (game.world.rooms.get(load.loaded.id) !== load.loaded ||
+      Math.hypot(pos[0] - load.at[0], pos[2] - load.at[2]) > 9)
+    {
       return this.give('You turn round. Not without trousers. They are still wet.')
     }
-    if (o.t > 1.2 && o.t < LONG && g.parts.open(o.d, o.u.door)) {
+    if (load.time > 1.2 && load.time < LONG && game.parts.open(load.loaded, load.use.door)) {
       return this.give('It stops, and gives you everything back at once, water included.')
     }
-    if (o.t < LONG) {
-      const spin = o.t > SPIN
-      const up = spin ? Math.min(1, (o.t - SPIN) / 5) * Math.min(1, (LONG - o.t) / 3) : 0
-      o.a = (o.a || 0) + dt * (spin ? 2 + up * 22 : Math.sin(o.t * .9) > -.2 ? 3.6 : -3.6)
-      s.warmth = Math.max(12, s.warmth - dt * .22)
-      if ((this.snd -= dt) < 0) {
-        this.snd = spin ? .5 : .85
+    if (load.time < LONG) {
+      const spin = load.time > SPIN
+      const up = spin ? Math.min(1, (load.time - SPIN) / 5) * Math.min(1, (LONG - load.time) / 3) : 0
+      load.angle = (load.angle || 0) + dt * (spin ? 2 + up * 22 : Math.sin(load.time * .9) > -.2 ? 3.6 : -3.6)
+      save.warmth = Math.max(12, save.warmth - dt * .22)
+      if ((this.soundWait -= dt) < 0) {
+        this.soundWait = spin ? .5 : .85
         if (spin) {
-          A.tone(o.at, .1 + .12 * up, .75, 60 + 70 * up, 62 + 72 * up, 'triangle', .4, .15)
-          A.noise(o.at, .06 + .08 * up, .8, 500 + 500 * up, .8, 'bandpass', .4, .2)
+          audio.tone(load.at, .1 + .12 * up, .75, 60 + 70 * up, 62 + 72 * up, 'triangle', .4, .15)
+          audio.noise(load.at, .06 + .08 * up, .8, 500 + 500 * up, .8, 'bandpass', .4, .2)
         } else {
-          A.noise(o.at, .13, .5, 420 + luck.f() * 160, 1, 'lowpass', .4, .08, 260)
-          A.tone(o.at, .09, .16, 78, 58, 'sine', .4, .01)
+          audio.noise(load.at, .13, .5, 420 + luck.random() * 160, 1, 'lowpass', .4, .08, 260)
+          audio.tone(load.at, .09, .16, 78, 58, 'sine', .4, .01)
         }
       }
       if ((this.far -= dt) < 0) {
         this.far = 4
-        g.brood.hear(o.at, spin ? 11 : 7)
+        game.brood.hear(load.at, spin ? 11 : 7)
       }
     } else if (was < LONG) {
-      A.clunk(o.at)
-      A.noise(o.at, .1, 1.2, 300, 1, 'lowpass', .4, .1, 140)
-      g.ui.say('It winds down and is quiet. So is everything else.', 5)
+      audio.clunk(load.at)
+      audio.noise(load.at, .1, 1.2, 300, 1, 'lowpass', .4, .1, 140)
+      game.ui.say('It winds down and is quiet. So is everything else.', 5)
     }
-    this.m ||= (() => {
-      const m = new Mesh(this.drum(), g.R.mat)
-      g.R.scene.add(m)
-      return m
+    this.mesh ||= (() => {
+      const mesh = new Mesh(this.drum(), game.renderer.surface)
+      game.renderer.scene.add(mesh)
+      return mesh
     })()
-    const m = this.m
-    m.rest = o.at
-    m.visible = g.w.visible.has(o.d.id) && o.t > .7 && !g.parts.open(o.d, o.u.door)
-    m.position.set(o.at[0] - O[0], o.at[1], o.at[2] - O[2])
-    m.rotation.order = 'YXZ'
-    m.rotation.set(0, Math.atan2(o.u.ahead[0] - o.u.glass[0], o.u.ahead[2] - o.u.glass[2]), o.a || 0)
+    const mesh = this.mesh
+    mesh.rest = load.at
+    mesh.visible = game.world.visible.has(load.loaded.id) && load.time > .7 &&
+      !game.parts.open(load.loaded, load.use.door)
+    mesh.position.set(load.at[0] - origin[0], load.at[1], load.at[2] - origin[2])
+    mesh.rotation.order = 'YXZ'
+    mesh.rotation.set(0, Math.atan2(load.use.ahead[0] - load.use.glass[0], load.use.ahead[2] - load.use.glass[2]),
+      load.angle || 0)
   }
 }

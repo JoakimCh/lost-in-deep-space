@@ -1,10 +1,10 @@
-// What a hit sets off besides a mark. A room notes where something is kept (`c.hold` in rooms.js: water, grain, gas,
+// What a hit sets off besides a mark. A room notes where something is kept (`site.hold` in rooms.js: water, grain, gas,
 // books, spores), and what happens follows from that:
 // a drum runs until the level is down at the hole, a sack trickles, a bottle of gas empties itself. How low things
 // stand is kept in save.low, so what has run out has run out.
 // Also: feathers, pages and leaves, things that make a sound of their own when struck, and what a bullet can go
 // through.
-import { M } from '../ship/geo.js'
+import { MATERIAL } from '../ship/geo.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 
@@ -15,144 +15,164 @@ const STONE = 1
 const WOOD = 2
 const SOFT = 3
 const SOIL = 4
-const NO = 9
-const at = (p, v, t) => p.map((q, i) => q + v[i] * t)
-const r = () => luck.f() * 2 - 1
+const NONE = 9
+const alongRay = (pos, normal, time) => pos.map((v, i) => v + normal[i] * time)
+const swing = () => luck.random() * 2 - 1
 
-const g0 = (ix, a, b) => {
-  ix.array.fill(0, a, b)
-  ix.touch()
+const wipe = (index, start, end) => {
+  index.array.fill(0, start, end)
+  index.touch()
 }
 
 // how often a square hit goes into a gas bottle
 const STEEL = { mp7: .62, colt: .52, beretta: .46, mac: .32 }
-// c: 1 is square on. Never when it lands at more than 45 degrees. Bottles and pipes alike
-export const enters = (gun, c) => c > .71 && luck.chance(STEEL[gun] || 0)
+// straight: 1 is square on. Never when it lands at more than 45 degrees. Bottles and pipes alike
+export const enters = (gun, straight) => straight > .71 && luck.chance(STEEL[gun] || 0)
 
 export class React {
   constructor(game) {
-    Object.assign(this, { g: game, w: game.w, runs: [], jets: [], clouds: [], lamps: [], lit: [], knocks: [], snd: 0,
-      tick: 0 })
-    game.w.listeners.push((e, d) => e === 'load' && this.load(d))
+    Object.assign(this, { game, world: game.world, runs: [], jets: [], clouds: [], lamps: [], lit: [], knocks: [],
+      soundWait: 0, tick: 0 })
+    game.world.listeners.push((event, loaded) => event === 'load' && this.load(loaded))
   }
 
   // ---- through and through
   // What it costs a bullet to go through this much of something, where 1 is all a big pistol round has. NO: it stays in
   // there
-  cost(h, x) {
+  cost(hit, out) {
     // watertight doors, and the ship's own walls and decks
-    const t = x.thick
-    const D = h.on && [...this.w.doors.values()].find(o => o.mesh === h.on)
-    if (D ? D.lock || D.big || D.kind === 'fan' || t > .13 : this.w.roomAtPos(...h.p) !== this.w.roomAtPos(...x.p)) {
-      return NO
+    const thick = out.thick
+    const door = hit.on && [...this.world.doors.values()].find(thing => thing.mesh === hit.on)
+    if (door
+      ? door.lock || door.big || door.kind === 'fan' || thick > .13
+      : this.world.roomAtPos(...hit.pos) !== this.world.roomAtPos(...out.pos))
+    {
+      return NONE
     }
-    if (h.k === WOOD) return t > .55 ? NO : 5 * Math.min(t, .09) + (t > .1 ? .25 : 0)
-    if (h.k === SOFT || h.sheet) return .04 + Math.min(t, .8) * .8
-    if (h.k === SOIL) return .1 + t * 3
+    if (hit.kind === WOOD) return thick > .55 ? NONE : 5 * Math.min(thick, .09) + (thick > .1 ? .25 : 0)
+    if (hit.kind === SOFT || hit.sheet) return .04 + Math.min(thick, .8) * .8
+    if (hit.kind === SOIL) return .1 + thick * 3
     // a sheet, or a cupboard made of sheets. Solid iron stops it
-    if (h.k === IRON) {
-      return h.l === M.STEEL ? t < .016 ? .4 : t < .05 ? 1.2 : NO : t < .08 ? .45 : t < .7 ? .8 : NO
+    if (hit.kind === IRON) {
+      return hit.layer === MATERIAL.STEEL
+        ? thick < .016 ? .4 : thick < .05 ? 1.2 : NONE
+        : thick < .08
+        ? .45
+        : thick < .7
+        ? .8
+        : NONE
     }
-    return h.k !== STONE || h.l === M.TILE || h.l === M.WALLPAPER && t > .1 || t > .7 ? NO : t < .07 ? .4 : .75
+    return hit.kind !== STONE || hit.layer === MATERIAL.TILE || hit.layer === MATERIAL.WALLPAPER && thick > .1 ||
+        thick > .7
+      ? NONE
+      : thick < .07
+      ? .4
+      : .75
   }
 
-  // A bullet has just arrived at h. If it comes out on the other side it flies on, a little slower and a little off.
-  // Hands back { e, d, power } or null
-  through(h, d, gun, power = POWER[gun]) {
-    if (!h || h.solid || h.k > SOIL) return null
-    const x = this.g.impacts.exit(h, d)
+  // A bullet has just arrived at hit. If it comes out on the other side it flies on, a little slower and a little off.
+  // Hands back { eye, toward, power, strength } or null
+  through(hit, heading, gun, power = POWER[gun]) {
+    if (!hit || hit.solid || hit.kind > SOIL) return null
+    const x = this.game.impacts.exit(hit, heading)
     if (!x) return null
-    const left = power - this.cost(h, x)
+    const left = power - this.cost(hit, x)
     if (left < .05) return null
-    this.g.impacts.leave(h, x, d)
-    const s = .05 * (1 - left / POWER[gun])
-    const q = d.map(v => v + r() * s)
-    const l = Math.hypot(...q)
-    return { e: at(x.p, d, .015), d: q.map(v => v / l), power: left, k: Math.max(.35, left / POWER[gun]) }
+    this.game.impacts.leave(hit, x, heading)
+    const strength = .05 * (1 - left / POWER[gun])
+    const dir = heading.map(v => v + swing() * strength)
+    const distance = Math.hypot(...dir)
+    return { eye: alongRay(x.pos, heading, .015), toward: dir.map(v => v / distance), power: left,
+      strength: Math.max(.35, left / POWER[gun]) }
   }
 
   // ---- what is kept in things
-  kept(d, p) {
-    const q = p.map((v, i) => v - d.org[i])
-    return (d.holds || []).findIndex(o => q.every((v, i) => v > o.a[i] - .035 && v < o.b[i] + .035))
+  kept(loaded, pos) {
+    const tank = pos.map((v, i) => v - loaded.origin[i])
+    return (loaded.holds || []).findIndex(hold =>
+      tank.every((v, i) => v > hold.from[i] - .035 && v < hold.to[i] + .035)
+    )
   }
 
-  low(d, i, v) {
-    const L = this.g.save.low ||= {}
-    const m = L[d.id] ||= {}
-    if (v !== undefined) m[i] = +v.toFixed(3)
-    return m[i]
+  low(loaded, i, v) {
+    const low = this.game.save.low ||= {}
+    const ratio = low[loaded.id] ||= {}
+    if (v !== undefined) ratio[i] = +v.toFixed(3)
+    return ratio[i]
   }
 
-  hit(h, v, bar) { // h: from Impacts.find
-    const { d, p, n, l, k } = h
-    if (!d) return
-    const g = this.g
-    const A = g.audio
-    const i = this.kept(d, p)
-    const o = d.holds?.[i]
+  hit(hit, v, bar) { // hit: from Impacts.find
+    const { loaded, pos, normal, layer, kind } = hit
+    if (!loaded) return
+    const game = this.game
+    const audio = game.audio
+    const index = this.kept(loaded, pos)
+    const hold = loaded.holds?.[index]
     const big = bar ? .6 : 1
-    if (o) {
-      const y = p[1] - d.org[1]
-      if (o.k === 'foam') return this.foam(d, i, at(p, n, .05), at(n, v, -.4))
-      if (o.k === 'volts') return this.arc(d, i, p, n)
-      if (o.k === 'books') {
-        this.shed('page', d, p, n, bar ? 3 : 6)
-      } else if (o.k === 'spores') {
-        g.impacts.puff(p, n, [.55, .5, .36], 5, 1)
-        this.shed('page', d, p, n, 0)
+    if (hold) {
+      const y = pos[1] - loaded.origin[1]
+      if (hold.kind === 'foam') return this.foam(loaded, index, alongRay(pos, normal, .05), alongRay(normal, v, -.4))
+      if (hold.kind === 'volts') return this.arc(loaded, index, pos, normal)
+      if (hold.kind === 'books') {
+        this.shed('page', loaded, pos, normal, bar ? 3 : 6)
+      } else if (hold.kind === 'spores') {
+        game.impacts.puff(pos, normal, [.55, .5, .36], 5, 1)
+        this.shed('page', loaded, pos, normal, 0)
       } else if (!bar) {
-        h.solid = o.k !== 'grain'
-        const full = chanceOf('full', d.room.seed, i)
-        const top = this.low(d, i) ??
-          (o.k === 'gas'
+        hit.solid = hold.kind !== 'grain'
+        const full = chanceOf('full', loaded.room.seed, index)
+        const top = this.low(loaded, index) ??
+          (hold.kind === 'gas'
             ? full < .45 ? 0 : 1
-            : o.a[1] + (o.b[1] - o.a[1]) * (o.k === 'grain' ? .95 : o.full ? 1 : .25 + full * .7))
-        if (o.k === 'gas') { this.bottle(d, i, o, p, n, top, full, h.tank) }
+            : hold.from[1] +
+              (hold.to[1] - hold.from[1]) * (hold.kind === 'grain' ? .95 : hold.full ? 1 : .25 + full * .7))
+        if (hold.kind === 'gas') { this.bottle(loaded, index, hold, pos, normal, top, full, hit.tank) }
         else if (top > y + .01) {
-          this.runs.push({ d, i, o, p: at(p, n, .006), n, y, top, t: 0, c: 0 })
+          this.runs.push({ loaded, index, holder: hold, pos: alongRay(pos, normal, .006), normal, y, top, time: 0,
+            ticks: 0 })
           if (this.runs.length > 6) this.runs.shift()
-          if (o.k === 'water') this.once('leak', 'It will run until it is down to the hole.')
-        } else if (o.k === 'water') A.clang(p, .5, .1)
+          if (hold.kind === 'water') this.once('leak', 'It will run until it is down to the hole.')
+        } else if (hold.kind === 'water') audio.clang(pos, .5, .1)
       }
     }
-    if (l === M.LEAF) this.shed('leaf', d, p, n, bar ? 3 : 5)
-    if (h.on) {
-      const q = d.turns.find(q => q.mesh === h.on)
-      if (q?.v === 'swing') {
-        q.v = 0
-        A.clang(p, 3, .6)
+    if (layer === MATERIAL.LEAF) this.shed('leaf', loaded, pos, normal, bar ? 3 : 5)
+    if (hit.on) {
+      const turn = loaded.turns.find(turn => turn.mesh === hit.on)
+      if (turn?.look === 'swing') {
+        turn.look = 0
+        audio.clang(pos, 3, .6)
         this.once('clock', 'It stops. You look at your wrist, where there has never been a watch.')
       }
     }
-    const u = this.near(d, p)
+    const u = this.near(loaded, pos)
     if (!u) return
-    if (u.t === 'bed' && k === SOFT) {
-      this.shed('feather', d, p, n, 10 * big | 0)
-      g.impacts.puff(p, n, [.7, .68, .64], 2, .7)
-    } else if (u.t === 'piano') {
-      for (let q = 0; q < (bar ? 5 : 7); q++) {
-        const f = 55 * 2 ** ((luck.f() * 40 | 0) / 12)
-        for (const [m, a] of [[1, .13], [2.01, .06], [3.02, .03]]) {
-          A.tone(p, a * big, 3.2 / m, f * m, f * m * .994, 'triangle', 1.2, .002, luck.f() * .05)
+    if (u.type === 'bed' && kind === SOFT) {
+      this.shed('feather', loaded, pos, normal, 10 * big | 0)
+      game.impacts.puff(pos, normal, [.7, .68, .64], 2, .7)
+    } else if (u.type === 'piano') {
+      for (let index = 0; index < (bar ? 5 : 7); index++) {
+        const freq = 55 * 2 ** ((luck.random() * 40 | 0) / 12)
+        for (const [first, amount] of [[1, .13], [2.01, .06], [3.02, .03]]) {
+          audio.tone(pos, amount * big, 3.2 / first, freq * first, freq * first * .994, 'triangle', 1.2, .002,
+            luck.random() * .05)
         }
       }
       this.once('piano', 'Every string in it answers.')
-    } else if (u.t === 'organ') {
-      for (const f of [98, 104, 147]) A.tone(p, .07, 1.1, f, f * .82, 'sawtooth', .8, .06)
-    } else if (u.t === 'radio' && bar && !(g.t < g.radioT)) {
-      g.radioT = g.t + 21
-      after(() => A.radio(u.w), 350)
+    } else if (u.type === 'organ') {
+      for (const pitch of [98, 104, 147]) audio.tone(pos, .07, 1.1, pitch, pitch * .82, 'sawtooth', .8, .06)
+    } else if (u.type === 'radio' && bar && !(game.elapsed < game.radioT)) {
+      game.radioT = game.elapsed + 21
+      after(() => audio.radio(u.worldPos), 350)
       this.once('thump', 'That is how you mend a radio.')
-    } else if (u.t === 'water' && bar && g.deadTap(u)) {
-      const T = g.save.thump ||= {}
-      const key = d.id + ':' + u.n
-      T[key] = (T[key] || 0) + 1
-      if (g.deadTap(u)) {
-        A.noise(p, .1, .5, 300, 1)
+    } else if (u.type === 'water' && bar && game.deadTap(u)) {
+      const thump = game.save.thump ||= {}
+      const key = loaded.id + ':' + u.number
+      thump[key] = (thump[key] || 0) + 1
+      if (game.deadTap(u)) {
+        audio.noise(pos, .1, .5, 300, 1)
       } else {
-        A.pump?.(p)
-        g.ui.say('Something in it lets go, and the little light comes on.', 5)
+        audio.pump?.(pos)
+        game.ui.say('Something in it lets go, and the little light comes on.', 5)
       }
     }
   }
@@ -160,246 +180,262 @@ export class React {
   // A bottle of gas is thick steel and round. Whether a bullet goes in depends on the gun and on how squarely it lands:
   // along the sides it glances off and leaves a dent.
   // Asked before the hole is drawn. null: not a bottle
-  bottled(h, v, gun) {
-    const i = h.d && !h.on ? this.kept(h.d, h.p) : -1
-    const o = h.d?.holds?.[i]
-    if (o?.k !== 'gas') return null
-    const c = Math.abs(h.n[0] * v[0] + h.n[1] * v[1] + h.n[2] * v[2])
-    return { i, c, in: enters(gun, c) }
+  bottled(hit, v, gun) {
+    const index = hit.loaded && !hit.on ? this.kept(hit.loaded, hit.pos) : -1
+    const hold = hit.loaded?.holds?.[index]
+    if (hold?.kind !== 'gas') return null
+    const square = Math.abs(hit.normal[0] * v[0] + hit.normal[1] * v[1] + hit.normal[2] * v[2])
+    return { index, square, in: enters(gun, square) }
   }
 
   // Every hole lets out a jet of its own, burning or not, and all of them empty the same bottle. Only a hit right
   // beside a hole, while there is still pressure behind it, tears it open
-  bottle(d, i, o, p, n, top, full, tank = { in: 1, c: 1 }) {
-    const g = this.g
-    let q = this.jets.find(q => q.d === d && q.i === i)
-    if (q && tank.in && q.line.left > q.line.all * .2 &&
-      q.holes.some(k => Math.hypot(...k.p.map((x, a) => x - p[a])) < .06))
+  bottle(loaded, index, holder, pos, normal, top, full, tank = { in: 1, square: 1 }) {
+    const game = this.game
+    let jet = this.jets.find(jet => jet.loaded === loaded && jet.index === index)
+    if (jet && tank.in && jet.line.left > jet.line.all * .2 &&
+      jet.holes.some(hole => Math.hypot(...hole.pos.map((x, index) => x - pos[index])) < .06))
     {
-      return this.burst(q)
+      return this.burst(jet)
     }
-    if (!tank.in || !q && top <= 0) return
-    const T = 14 + full * 14
-    if (!q) {
-      q = { d, i, o, n, line: { left: T, all: T }, holes: [] }
-      this.jets.push(q)
-      this.low(d, i, 0)
+    if (!tank.in || !jet && top <= 0) return
+    const lasts = 14 + full * 14
+    if (!jet) {
+      jet = { loaded, index, holder, normal, line: { left: lasts, all: lasts }, holes: [] }
+      this.jets.push(jet)
+      this.low(loaded, index, 0)
     }
-    if (q.holes.length > 5) return
-    const lit = o.fuel && (q.holes.some(k => k.lit) || luck.chance(.55)) ? 1 : 0
-    const k = { p: at(p, n, .02), n, lit, c: 0 }
+    if (jet.holes.length > 5) return
+    const lit = holder.fuel && (jet.holes.some(hole => hole.lit) || luck.chance(.55)) ? 1 : 0
+    const spray = { pos: alongRay(pos, normal, .02), normal, lit, puffWait: 0 }
     if (lit) {
-      for (const x of q.holes) x.lit = 1
+      for (const hole of jet.holes) hole.lit = 1
     }
-    q.holes.push(k)
-    k.h = g.steam.vent(d, p, n, q.line, lit)
-    g.shake = Math.max(g.shake, .12)
+    jet.holes.push(spray)
+    spray.jet = game.steam.vent(loaded, pos, normal, jet.line, lit)
+    game.shake = Math.max(game.shake, .12)
     if (lit) {
-      g.audio.noise(k.p, .8, .5, 500, .5, 'lowpass', .8, .01, 1600)
+      game.audio.noise(spray.pos, .8, .5, 500, .5, 'lowpass', .8, .01, 1600)
       this.once('fire', 'It burns like a torch. It would not take much more.')
     } else {
       this.once('gas', 'It empties itself in one long breath. Cold comes off it.')
     }
   }
 
-  burst(q) { // with fire if there was fuel in it; otherwise only the steel and the cold
-    const g = this.g
-    const { d, i, o } = q
-    const I = g.impacts
-    const P = g.pl
-    const hot = o.fuel
-    const c = [0, 1, 2].map(k => (o.a[k] + o.b[k]) / 2 + d.org[k])
-    this.jets = this.jets.filter(x => x !== q)
-    if (q.line) q.line.left = 0
-    this.low(d, i, -1)
-    this.gone(d, o)
-    g.audio.blast(c)
-    g.tally('blasts')
+  burst(tank) { // with fire if there was fuel in it; otherwise only the steel and the cold
+    const game = this.game
+    const { loaded, index: step, holder } = tank
+    const impacts = game.impacts
+    const player = game.player
+    const hot = holder.fuel
+    const spot = [0, 1, 2].map(axis => (holder.from[axis] + holder.to[axis]) / 2 + loaded.origin[axis])
+    this.jets = this.jets.filter(jet => jet !== tank)
+    if (tank.line) tank.line.left = 0
+    this.low(loaded, step, -1)
+    this.gone(loaded, holder)
+    game.audio.blast(spot)
+    game.tally('blasts')
     const big = hot ? 1 : .5
     if (hot) {
-      for (let k = 0; k < 18; k++) {
-        const v = [r(), r() * .7 + .35, r()]
-        const l = Math.hypot(...v)
-        const s = 1 + luck.f() * 3.5
-        I.flame(at(c, v, .15), v.map(x => x / l * s), .2 + luck.f() * .3, .2 + luck.f() * .35)
+      for (let index = 0; index < 18; index++) {
+        const v = [swing(), swing() * .7 + .35, swing()]
+        const distance = Math.hypot(...v)
+        const strength = 1 + luck.random() * 3.5
+        impacts.flame(alongRay(spot, v, .15), v.map(x => x / distance * strength), .2 + luck.random() * .3,
+          .2 + luck.random() * .35)
       }
-      this.lamps.push({ p: at(c, [0, .5, 0], 1), t: 0 })
+      this.lamps.push({ pos: alongRay(spot, [0, .5, 0], 1), time: 0 })
     }
-    I.sparks(c, [0, .5, 0], (g.R.t.low ? 14 : 34) * big | 0, 1.8)
-    for (let k = 0; k < (hot ? 3 : 6); k++) {
-      I.puff(at(c, [r(), r(), r()], .3), [r() * .5, .8, r() * .5], hot ? [.07, .065, .06] : [.62, .65, .68], 4, 2.4)
+    impacts.sparks(spot, [0, .5, 0], (game.renderer.tier.low ? 14 : 34) * big | 0, 1.8)
+    for (let index = 0; index < (hot ? 3 : 6); index++) {
+      impacts.puff(alongRay(spot, [swing(), swing(), swing()], .3), [swing() * .5, .8, swing() * .5],
+        hot ? [.07, .065, .06] : [.62, .65, .68], 4, 2.4)
     }
     if (hot) {
-      for (const v of [[0, -1, 0], q.n.map(x => -x), [q.n[2], 0, -q.n[0]], [-q.n[2], 0, q.n[0]]]) {
-        I.soot(I.find(at(c, [0, v[1] ? .2 : 0, 0], 1), v, 1.8), v[1] ? .9 : .7)
+      for (const v of [[0, -1, 0], tank.normal.map(x => -x), [tank.normal[2], 0, -tank.normal[0]], [-tank.normal[2], 0,
+        tank.normal[0]]])
+      {
+        impacts.soot(impacts.find(alongRay(spot, [0, v[1] ? .2 : 0, 0], 1), v, 1.8), v[1] ? .9 : .7)
       }
     }
-    g.parts.burst('dark', d, c, [0, 1, 0], 14, .3)
-    g.wicks.snuff(c, 5, 99)
-    for (const b of [...g.robots.crew, ...g.robots.weld.list]) {
-      const v = b.p.map((x, k) => x - c[k])
-      const l = Math.hypot(...v)
-      if (l < 4 * big + .5) g.robots.hit(b, v.map(x => x / l), at(b.p, [0, 1, 0], .2), 2)
+    game.parts.burst('dark', loaded, spot, [0, 1, 0], 14, .3)
+    game.wicks.snuff(spot, 5, 99)
+    for (const robot of [...game.robots.crew, ...game.robots.weld.list]) {
+      const v = robot.pos.map((x, index) => x - spot[index])
+      const distance = Math.hypot(...v)
+      if (distance < 4 * big + .5)
+        game.robots.hit(robot, v.map(x => x / distance), alongRay(robot.pos, [0, 1, 0], .2), 2)
     }
-    g.balls.blast(c, 5 * big)
-    const see = (p, up) => {
-      const e = [p[0], p[1] + up, p[2]]
-      const v = e.map((x, k) => x - c[k])
-      const l = Math.hypot(...v) || 1
-      return l < 6
-        ? (this.w.ray(at(c, v, .3 / l), v.map(x => x / l), l)[0] < l - .5 ? .25 : 1) * (1 - l / 6) ** 1.2 * big
+    game.balls.blast(spot, 5 * big)
+    const see = (pos, up) => {
+      const eye = [pos[0], pos[1] + up, pos[2]]
+      const v = eye.map((x, index) => x - spot[index])
+      const distance = Math.hypot(...v) || 1
+      return distance < 6
+        ? (this.world.ray(alongRay(spot, v, .3 / distance), v.map(x => x / distance), distance)[0] < distance - .5
+          ? .25
+          : 1) * (1 - distance / 6) ** 1.2 * big
         : 0
     }
-    const f = see(P.p, P.h * .7)
-    if (f) g.hurt(110 * f, c, 'blast')
-    const D = Math.hypot(...c.map((v, k) => v - P.p[k]))
-    g.shake = Math.max(g.shake, Math.min(1.6, 9 * big / (D + 2)))
-    for (const h of [g.walkers, g.brood, g.weavers]) {
-      for (const a of [...(h.list || [])]) {
-        if (a.p) {
-          const k = see(a.p, .5)
-          if (k > .02) h.hurt(a, 190 * k, c)
+    const share = see(player.pos, player.height * .7)
+    if (share) game.hurt(110 * share, spot, 'blast')
+    const distance = Math.hypot(...spot.map((v, index) => v - player.pos[index]))
+    game.shake = Math.max(game.shake, Math.min(1.6, 9 * big / (distance + 2)))
+    for (const herd of [game.walkers, game.brood, game.weavers]) {
+      for (const creature of [...(herd.list || [])]) {
+        if (creature.pos) {
+          const harm = see(creature.pos, .5)
+          if (harm > .02) herd.hurt(creature, 190 * harm, spot)
         }
       }
     }
-    for (const h of [g.brood, g.weavers]) h.hear(c, 60)
-    g.uproar = 1
+    for (const herd of [game.brood, game.weavers]) herd.hear(spot, 60)
+    game.uproar = 1
     // glass and china round about, windows, and the next bottle
-    const F = d.frag
-    const L = []
-    for (let k = 0; k < F.length; k += 11) {
-      if (!d.gone.has(k)) {
-        const m = [0, 1, 2].map(a => (F[k + 5 + a] + F[k + 8 + a]) / 2 + d.org[a])
-        const l = Math.hypot(...m.map((v, a) => v - c[a]))
-        if (l < 3.6 * big) L.push([l, m])
+    const frag = loaded.frag
+    const losses = []
+    for (let key = 0; key < frag.length; key += 11) {
+      if (!loaded.gone.has(key)) {
+        const ratio = [0, 1, 2].map(axis => (frag[key + 5 + axis] + frag[key + 8 + axis]) / 2 + loaded.origin[axis])
+        const distance = Math.hypot(...ratio.map((v, index) => v - spot[index]))
+        if (distance < 3.6 * big) losses.push([distance, ratio])
       }
     }
-    L.sort((a, b) => a[0] - b[0])
-    for (const [l, m] of L.slice(0, 14)) {
-      g.parts.hit(c, m.map((v, a) => (v - c[a]) / l), l + .1, .04)
+    losses.sort((one, other) => one[0] - other[0])
+    for (const [step, ratio] of losses.slice(0, 14)) {
+      game.parts.hit(spot, ratio.map((v, index) => (v - spot[index]) / step), step + .1, .04)
     }
-    for (const w of this.w.doors.values()) {
-      if (w.kind === 'pane' && Math.hypot(...w.p.map((v, a) => v - c[a] + (a === 1 ? 1.4 : 0))) < 5) {
-        for (const h of [0, 1]) {
-          if (g.panes.of(w, h)[0] < 2) {
-            g.panes.shatter(w, h,
-              w.ax === 'x' ? [Math.sign(w.p[0] - c[0]) || 1, 0, 0] : [0, 0, Math.sign(w.p[2] - c[2]) || 1])
+    for (const door of this.world.doors.values()) {
+      if (door.kind === 'pane' &&
+        Math.hypot(...door.pos.map((v, index) => v - spot[index] + (index === 1 ? 1.4 : 0))) < 5)
+      {
+        for (const end of [0, 1]) {
+          if (game.panes.of(door, end)[0] < 2) {
+            game.panes.shatter(door, end, door.axis === 'x'
+              ? [Math.sign(door.pos[0] - spot[0]) || 1, 0, 0]
+              : [0, 0, Math.sign(door.pos[2] - spot[2]) || 1])
           }
         }
       }
     }
     if (hot) {
-      d.holds.forEach((b, k) => {
-        if (k === i || b.k !== 'gas' || !b.fuel ||
-          (this.low(d, k) ?? (chanceOf('full', d.room.seed, k) < .45 ? 0 : 1)) <= 0)
+      loaded.holds.forEach((hold, index) => {
+        if (index === step || hold.kind !== 'gas' || !hold.fuel ||
+          (this.low(loaded, index) ?? (chanceOf('full', loaded.room.seed, index) < .45 ? 0 : 1)) <= 0)
         {
           return
         }
-        const m = [0, 1, 2].map(a => (b.a[a] + b.b[a]) / 2 + d.org[a])
-        if (Math.hypot(...m.map((v, a) => v - c[a])) < 1.6) {
+        const ratio = [0, 1, 2].map(axis => (hold.from[axis] + hold.to[axis]) / 2 + loaded.origin[axis])
+        if (Math.hypot(...ratio.map((v, index) => v - spot[index])) < 1.6) {
           after(() => {
-            if (this.w.rooms.get(d.id) !== d || g.dead) return
-            this.low(d, k, 0)
-            this.burst({ d, i: k, o: b, n: q.n })
-          }, 140 + luck.f() * 160)
+            if (this.world.rooms.get(loaded.id) !== loaded || game.dead) return
+            this.low(loaded, index, 0)
+            this.burst({ loaded, index, holder: hold, normal: tank.normal })
+          }, 140 + luck.random() * 160)
         }
       })
     }
-    if (!g.save.felt.blast) {
-      g.save.felt.blast = 1
+    if (!game.save.felt.blast) {
+      game.save.felt.blast = 1
       after(() => {
-        if (!g.dead) g.ui.say('Your ears ring. Everything on this deck heard that.', 6)
+        if (!game.dead) game.ui.say('Your ears ring. Everything on this deck heard that.', 6)
       }, 900)
     }
   }
 
   // A fire extinguisher blows itself empty, from a hole or from its own hose: a white cloud nobody sees through,
   // neither he nor what is after him, and flames go out in it
-  foam(d, i, p, n, own) {
-    const g = this.g
-    const A = g.audio
-    if (this.low(d, i) === 0) return A.clang(p, 2.6, .5)
-    this.low(d, i, 0)
-    const l = Math.hypot(...n) || 1
-    this.clouds.push({ d, p: [...p], n: n.map(q => q / l), t: 0, c: 0, own, R: 0, at: at(p, n, .8 / l) })
-    g.uproar = Math.max(g.uproar || 0, .5)
-    A.noise(p, .75, own ? 2.6 : 3.4, 2300, .5, 'bandpass', .7, .02, 900)
-    if (!own) A.clang(p, 2.2, .3)
+  foam(loaded, i, pos, normal, own) {
+    const game = this.game
+    const audio = game.audio
+    if (this.low(loaded, i) === 0) return audio.clang(pos, 2.6, .5)
+    this.low(loaded, i, 0)
+    const distance = Math.hypot(...normal) || 1
+    this.clouds.push({ loaded, pos: [...pos], normal: normal.map(v => v / distance), time: 0, coughWait: 0, own,
+      radius: 0, at: alongRay(pos, normal, .8 / distance) })
+    game.uproar = Math.max(game.uproar || 0, .5)
+    audio.noise(pos, .75, own ? 2.6 : 3.4, 2300, .5, 'bandpass', .7, .02, 900)
+    if (!own) audio.clang(pos, 2.2, .3)
     this.once('foam', 'It goes off like a door in a storm. Everything is white.')
   }
 
-  hides(e, p) {
-    return this.clouds.some(q => {
-      if (q.R < .5) return false
-      const v = p.map((x, i) => x - e[i])
-      const L = v.reduce((a, x) => a + x * x, 0) || 1
-      const t = Math.max(0, Math.min(1, v.reduce((a, x, i) => a + x * (q.at[i] - e[i]), 0) / L))
-      return Math.hypot(...e.map((x, i) => x + v[i] * t - q.at[i])) < q.R * .8
+  hides(eye, pos) {
+    return this.clouds.some(cloud => {
+      if (cloud.radius < .5) return false
+      const v = pos.map((x, i) => x - eye[i])
+      const losses = v.reduce((sum, x) => sum + x * x, 0) || 1
+      const time = Math.max(0, Math.min(1, v.reduce((sum, x, i) => sum + x * (cloud.at[i] - eye[i]), 0) / losses))
+      return Math.hypot(...eye.map((x, i) => x + v[i] * time - cloud.at[i])) < cloud.radius * .8
     })
   }
 
   fog(dt) {
-    const g = this.g
-    const low = g.R.t.low
-    const F = g.impacts.fly
-    this.clouds = this.clouds.filter(q => (q.t += dt) < 15 && this.w.rooms.get(q.d.id) === q.d)
-    for (const q of this.clouds) {
-      const on = q.t < 2.8
-      q.R = Math.min(1.9, q.t * .9) * Math.min(1, (15 - q.t) / 5)
+    const game = this.game
+    const low = game.renderer.tier.low
+    const fly = game.impacts.fly
+    this.clouds = this.clouds.filter(cloud =>
+      (cloud.time += dt) < 15 && this.world.rooms.get(cloud.loaded.id) === cloud.loaded
+    )
+    for (const cloud of this.clouds) {
+      const on = cloud.time < 2.8
+      cloud.radius = Math.min(1.9, cloud.time * .9) * Math.min(1, (15 - cloud.time) / 5)
       if (on) {
-        if (q.own) {
-          const P = g.pl.p
-          const d = g.pl.dir()
-          q.p = [P[0] + d[0] * .45 + .1 * -d[2], P[1] + g.pl.h - .28, P[2] + d[2] * .45 + .1 * d[0]]
-          q.n = d
-          q.at = q.at.map((v, i) => v + (q.p[i] + d[i] * 1.5 - v) * Math.min(1, dt * 1.5))
+        if (cloud.own) {
+          const pos = game.player.pos
+          const normal = game.player.dir()
+          cloud.pos = [pos[0] + normal[0] * .45 + .1 * -normal[2], pos[1] + game.player.height - .28,
+            pos[2] + normal[2] * .45 + .1 * normal[0]]
+          cloud.normal = normal
+          cloud.at = cloud.at.map((v, i) => v + (cloud.pos[i] + normal[i] * 1.5 - v) * Math.min(1, dt * 1.5))
         }
-        for (const j of this.jets) {
-          for (const k of j.holes) {
-            if (k.lit && Math.hypot(...k.p.map((v, i) => v - q.at[i])) < 2.6) {
-              k.lit = 0
-              g.audio.noise(k.p, .4, .8, 1800, .6, 'bandpass', .5, .02, 500)
+        for (const jet of this.jets) {
+          for (const hole of jet.holes) {
+            if (hole.lit && Math.hypot(...hole.pos.map((v, i) => v - cloud.at[i])) < 2.6) {
+              hole.lit = 0
+              game.audio.noise(hole.pos, .4, .8, 1800, .6, 'bandpass', .5, .02, 500)
             }
           }
         }
-        g.wicks.snuff(q.at, 1.8, 9)
+        game.wicks.snuff(cloud.at, 1.8, 9)
       }
-      if (on && (q.c -= dt) < 0 && F.length < g.impacts.air.max - 8) {
-        q.c = low ? .16 : .085
-        const s = 1.8 + luck.f() * 2.6
-        F.push({ k: 1, p: at(q.p, q.n, .1), u: q.n.map(v => v * s + r() * 1.5), t: 0, T: 7 + luck.f() * 5.5,
-          id: luck.f(), s: .09, g: .62 + luck.f() * .4, /* bigger ones are cut off straight where they meet the wall */
-          c: [.42, .43, .44], a: low ? .8 : .6 })
+      if (on && (cloud.coughWait -= dt) < 0 && fly.length < game.impacts.air.max - 8) {
+        cloud.coughWait = low ? .16 : .085
+        const strength = 1.8 + luck.random() * 2.6
+        fly.push({ kind: 1, pos: alongRay(cloud.pos, cloud.normal, .1), velocity: cloud.normal.map(v =>
+          v * strength + swing() * 1.5
+        ), time: 0, lasts: 7 + luck.random() * 5.5, id: luck.random(), size: .09,
+          grows: .62 + luck.random() * .4, /* bigger ones are cut off straight where they meet the wall */
+          color: [.42, .43, .44], opacity: low ? .8 : .6 })
       }
     }
   }
 
   // Something with the ship's current in it: it cracks and spits, and the lights in the room go down with it for a
   // moment
-  arc(d, i, p, n) {
-    const g = this.g
-    const A = g.audio
-    const I = g.impacts
-    if (!(d.live || d.lampsW.some(l => l.s && l.r >= 4)) || g.save.ship.power < 3) {
-      return A.clang(p, 2, .6)
+  arc(loaded, i, pos, normal) {
+    const game = this.game
+    const audio = game.audio
+    const impacts = game.impacts
+    if (!(loaded.live || loaded.lampsW.some(lamp => lamp.burns && lamp.reach >= 4)) || game.save.ship.power < 3) {
+      return audio.clang(pos, 2, .6)
     }
-    I.sparks(at(p, n, .03), n, g.R.t.low ? 16 : 34, 1.2)
-    I.puff(p, n, [.3, .3, .32], 3, 1)
-    const x = { p: at(p, n, .3), t: .2, c: [.55, .75, 1], i: 4 }
+    impacts.sparks(alongRay(pos, normal, .03), normal, game.renderer.tier.low ? 16 : 34, 1.2)
+    impacts.puff(pos, normal, [.3, .3, .32], 3, 1)
+    const x = { pos: alongRay(pos, normal, .3), time: .2, color: [.55, .75, 1], brightness: 4 }
     this.lamps.push(x)
-    for (let k = 0; k < 7; k++) {
+    for (let index = 0; index < 7; index++) {
       after(() => {
-        A.noise(p, .5, .06, 3000 + luck.f() * 3000, 1.3, 'bandpass', .5, .001)
-        A.tone(p, .2, .1, 100, 97, 'sawtooth', .4, .001)
-        if (k && k < 6) I.sparks(at(p, n, .03), n, 5, .8)
-      }, k * 85 + luck.f() * 60)
+        audio.noise(pos, .5, .06, 3000 + luck.random() * 3000, 1.3, 'bandpass', .5, .001)
+        audio.tone(pos, .2, .1, 100, 97, 'sawtooth', .4, .001)
+        if (index && index < 6) impacts.sparks(alongRay(pos, normal, .03), normal, 5, .8)
+      }, index * 85 + luck.random() * 60)
     }
-    if (g.t < (d.dip || 0)) return
-    d.dip = g.t + 1.6
+    if (game.elapsed < (loaded.dip || 0)) return
+    loaded.dip = game.elapsed + 1.6
     const put = on => {
-      if (this.w.rooms.get(d.id) === d && g.save.dark?.[d.id] === undefined) {
-        for (const l of g.parts.fittings(d)) {
-          if (on || l.l.s > 0) g.parts.glass(d, l, on)
+      if (this.world.rooms.get(loaded.id) === loaded && game.save.dark?.[loaded.id] === undefined) {
+        for (const fitting of game.parts.fittings(loaded)) {
+          if (on || fitting.lamp.burns > 0) game.parts.glass(loaded, fitting, on)
         }
       }
     }
@@ -409,160 +445,165 @@ export class React {
     this.once('arc', 'The light goes down with it, thinks it over, and comes back.')
   }
 
-  gone(d, o) {
-    if (o.r) g0(d.mesh.geometry.index, ...o.r)
+  gone(loaded, holder) {
+    if (holder.ranges) wipe(loaded.mesh.geometry.index, ...holder.ranges)
   }
 
-  load(d) {
-    const L = this.g.save.low?.[d.id]
-    if (L) {
-      for (const i in L) {
-        if (L[i] === -1 && d.holds?.[i]) this.gone(d, d.holds[i])
+  load(loaded) {
+    const losses = this.game.save.low?.[loaded.id]
+    if (losses) {
+      for (const i in losses) {
+        if (losses[i] === -1 && loaded.holds?.[i]) this.gone(loaded, loaded.holds[i])
       }
     }
   }
 
   // jets that burn, and the light of a blast. Lamps are put in every picture, like the muzzle flash
   burn(dt) {
-    const g = this.g
-    const R = g.R
-    const B = 1e5
-    const light = (p, c, i, r, brief) => ({ p, c, i, r, brief, k: 99, lo: [-B, -B, -B], hi: [B, B, B] })
+    const game = this.game
+    const renderer = game.renderer
+    const FAR = 1e5
+    const light = (pos, tint, brightness, reach, brief) => ({ pos, color: tint, brightness, reach, brief, kind: 99,
+      min: [-FAR, -FAR, -FAR], max: [FAR, FAR, FAR] })
     this.lit = []
-    this.jets = this.jets.filter(q => this.w.rooms.get(q.d.id) === q.d && q.line.left > 0)
-    for (const q of this.jets) {
-      const f = Math.min(1, 1.25 * q.line.left / q.line.all) ** .7
+    this.jets = this.jets.filter(jet => this.world.rooms.get(jet.loaded.id) === jet.loaded && jet.line.left > 0)
+    for (const jet of this.jets) {
+      const time = Math.min(1, 1.25 * jet.line.left / jet.line.all) ** .7
       let first = true
-      for (const k of q.holes) {
-        const n = k.n
-        if (!k.lit) {
-          if ((k.c -= dt) < 0 && k.h !== g.steam.at) {
-            k.c = .07
-            g.impacts.puff(at(k.p, n, .08), n, [.5, .52, .54], 1, .8 * f)
+      for (const hole of jet.holes) {
+        const normal = hole.normal
+        if (!hole.lit) {
+          if ((hole.puffWait -= dt) < 0 && hole.jet !== game.steam.at) {
+            hole.puffWait = .07
+            game.impacts.puff(alongRay(hole.pos, normal, .08), normal, [.5, .52, .54], 1, .8 * time)
           }
           continue
         }
-        k.h.thin = .2
-        if ((k.c -= dt) < 0) {
-          k.c = (R.t.low ? .035 : .018) * Math.min(3, q.holes.length)
-          const v = 4.2 * f
-          g.impacts.flame(k.p, [n[0] * v + r() * .35, n[1] * v + .5 + r() * .3, n[2] * v + r() * .35],
-            .06 + .03 * luck.f(), (.2 + luck.f() * .16) * (.4 + .6 * f))
+        hole.jet.thin = .2
+        if ((hole.puffWait -= dt) < 0) {
+          hole.puffWait = (renderer.tier.low ? .035 : .018) * Math.min(3, jet.holes.length)
+          const v = 4.2 * time
+          game.impacts.flame(hole.pos, [normal[0] * v + swing() * .35, normal[1] * v + .5 + swing() * .3,
+            normal[2] * v + swing() * .35], .06 + .03 * luck.random(), (.2 + luck.random() * .16) * (.4 + .6 * time))
           if (luck.chance(.12)) {
-            g.impacts.puff(at(k.p, n, .9 * f), [0, 1, 0], [.09, .085, .08], 1, .8)
+            game.impacts.puff(alongRay(hole.pos, normal, .9 * time), [0, 1, 0], [.09, .085, .08], 1, .8)
           }
         }
-        if (first && (q.s = (q.s || 0) - dt) < 0) {
-          q.s = .4
-          g.audio.noise(k.p, .3 * f, .8, 420, .5, 'lowpass', .5, .1, 300)
+        if (first && (jet.sparkWait = (jet.sparkWait || 0) - dt) < 0) {
+          jet.sparkWait = .4
+          game.audio.noise(hole.pos, .3 * time, .8, 420, .5, 'lowpass', .5, .1, 300)
         }
         if (first) {
           this.lit.push(
-            light(at(k.p, n, .55 * f), [1, .52, .16],
-              (2.6 + Math.sin(R.time * 31) * .4 + Math.sin(R.time * 47) * .3) * f, 9)
+            light(alongRay(hole.pos, normal, .55 * time), [1, .52, .16],
+              (2.6 + Math.sin(renderer.time * 31) * .4 + Math.sin(renderer.time * 47) * .3) * time, 9)
           )
         }
         first = false
-        const P = g.pl.p
-        const v = [P[0] - k.p[0], P[1] + g.pl.h * .7 - k.p[1], P[2] - k.p[2]]
-        const a = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]
-        if (a > 0 && a < 1.5 * f && Math.hypot(...v.map((x, i) => x - n[i] * a)) < .45 && (q.b = (q.b || 0) - dt) < 0) {
-          q.b = .4
-          g.hurt(7, k.p, 'blast')
+        const pos = game.player.pos
+        const v = [pos[0] - hole.pos[0], pos[1] + game.player.height * .7 - hole.pos[1], pos[2] - hole.pos[2]]
+        const along = v[0] * normal[0] + v[1] * normal[1] + v[2] * normal[2]
+        if (along > 0 && along < 1.5 * time && Math.hypot(...v.map((x, i) => x - normal[i] * along)) < .45 &&
+          (jet.burnWait = (jet.burnWait || 0) - dt) < 0)
+        {
+          jet.burnWait = .4
+          game.hurt(7, hole.pos, 'blast')
         }
       }
     }
-    this.lamps = this.lamps.filter(q => (q.t += dt) < 1.1)
-    for (const q of this.lamps) {
+    this.lamps = this.lamps.filter(lamp => (lamp.time += dt) < 1.1)
+    for (const lamp of this.lamps) {
       // Blasts and arcs fade in place. Keep the same lamp so Shade can reuse its shadow until the surrounding voxels
       // change.
-      const l = q.light ||= light(q.p, q.c || [1, .6, .26], 0, 18, 1)
+      const innerLight = lamp.light ||= light(lamp.pos, lamp.color || [1, .6, .26], 0, 18, 1)
       // Arms already submitted this lamp for the current frame. Publish the next intensity in light() next frame.
-      l.nextIntensity = (q.i || 38) * Math.max(0, 1 - q.t / 1.1) ** 4
-      this.lit.push(l)
+      innerLight.nextIntensity = (lamp.brightness || 38) * Math.max(0, 1 - lamp.time / 1.1) ** 4
+      this.lit.push(innerLight)
     }
   }
 
   light() { // called by arms.js, once the lamps of this picture are known
     if (!this.lit.length) return
-    for (const l of this.lit) {
-      if (l.brief) l.i = l.nextIntensity
+    for (const lamp of this.lit) {
+      if (lamp.brief) lamp.brightness = lamp.nextIntensity
     }
-    this.g.R.extra(...this.lit)
+    this.game.renderer.extra(...this.lit)
     if (!this.jets.length && !this.lamps.length) this.lit = []
   }
 
-  once(k, s) {
-    const f = this.g.save.felt
-    if (!f['hit_' + k]) {
-      f['hit_' + k] = 1
-      this.g.ui.say(s, 5)
+  once(what, text) {
+    const felt = this.game.save.felt
+    if (!felt['hit_' + what]) {
+      felt['hit_' + what] = 1
+      this.game.ui.say(text, 5)
     }
   }
 
-  near(d, p) {
-    let b = null
-    let l = 1.15
-    for (const u of d.uses) {
-      if (u.t === 'bed' || u.t === 'piano' || u.t === 'organ' || u.t === 'radio' || u.t === 'water') {
-        const w = u.w || at(u.p, d.org, 1)
-        const q = Math.hypot(w[0] - p[0], (w[1] - p[1]) * .8, w[2] - p[2])
-        if (q < l) {
-          l = q
-          b = u
+  near(loaded, pos) {
+    let best = null
+    let apart = 1.15
+    for (const use of loaded.uses) {
+      if (use.type === 'bed' || use.type === 'piano' || use.type === 'organ' || use.type === 'radio' ||
+        use.type === 'water')
+      {
+        const worldPos = use.worldPos || alongRay(use.pos, loaded.origin, 1)
+        const distance = Math.hypot(worldPos[0] - pos[0], (worldPos[1] - pos[1]) * .8, worldPos[2] - pos[2])
+        if (distance < apart) {
+          apart = distance
+          best = use
         }
       }
     }
-    return b
+    return best
   }
 
   // Light things that come down slowly
-  shed(kind, d, p, n, c) {
-    const h = this.g.parts.h[kind]
-    const floor = this.under(p, d)
-    for (let i = 0; i < c; i++) {
-      if (h.list.length >= h.max) h.list.shift()
-      h.list.push({
-        d,
-        p: p.map(q => q + r() * .05),
-        u: [n[0] * (.6 + luck.f()) + r() * .8, (kind === 'feather' ? 1.4 : .3) + luck.f() * 1.5,
-          n[2] * (.6 + luck.f()) + r() * .8],
-        yaw: r() * 3,
-        ph: r() * 3,
-        w: r() * 6,
-        v: 0,
+  shed(kind, loaded, pos, normal, count) {
+    const herd = this.game.parts.herds[kind]
+    const floor = this.under(pos, loaded)
+    for (let i = 0; i < count; i++) {
+      if (herd.list.length >= herd.max) herd.list.shift()
+      herd.list.push({
+        loaded,
+        pos: pos.map(v => v + swing() * .05),
+        velocity: [normal[0] * (.6 + luck.random()) + swing() * .8,
+          (kind === 'feather' ? 1.4 : .3) + luck.random() * 1.5, normal[2] * (.6 + luck.random()) + swing() * .8],
+        yaw: swing() * 3,
+        phase: swing() * 3,
+        spin: swing() * 6,
+        speed: 0,
         id: 0,
-        s: .7 + luck.f() * .7,
-        t: 90,
+        size: .7 + luck.random() * .7,
+        time: 90,
         floor: floor + .002,
         slow: kind === 'feather' ? .32 : kind === 'leaf' ? .75 : 1,
-        o: luck.f() * 9
+        offset: luck.random() * 9
       })
     }
   }
 
-  under(p, d) {
-    const [t] = this.w.ray([p[0], p[1] + .02, p[2]], [0, -1, 0], 6)
-    return t < 5.9 ? p[1] + .02 - t : d.org[1]
+  under(pos, loaded) {
+    const [distance] = this.world.ray([pos[0], pos[1] + .02, pos[2]], [0, -1, 0], 6)
+    return distance < 5.9 ? pos[1] + .02 - distance : loaded.origin[1]
   }
 
   // ---- knocking on a pipe. Once in the whole game, long after, somebody or something knocks back. Never explained
-  knock(d, o, p) {
-    const s = this.g.save
-    const t = this.g.t
-    this.knocks = this.knocks.filter(q => t - q < 5)
-    this.knocks.push(t)
-    if (this.knocks.length < 3 || s.felt.knock || s.hours < 4) return
-    s.felt.knock = 1
+  knock(loaded, holder, spot) {
+    const save = this.game.save
+    const elapsed = this.game.elapsed
+    this.knocks = this.knocks.filter(knock => elapsed - knock < 5)
+    this.knocks.push(elapsed)
+    if (this.knocks.length < 3 || save.felt.knock || save.hours < 4) return
+    save.felt.knock = 1
     this.knocks = []
-    s.hints = (s.hints || 0) + 1
-    const v = o.b.map((q, i) => q - o.a[i])
-    const l = Math.hypot(...v) || 1
-    const e = luck.chance(.5) ? -1 : 1
-    const q = [...at(p, v, 16 * e / l), 1500]
+    save.hints = (save.hints || 0) + 1
+    const v = holder.to.map((v, i) => v - holder.from[i])
+    const distance = Math.hypot(...v) || 1
+    const side = luck.chance(.5) ? -1 : 1
+    const pos = [...alongRay(spot, v, 16 * side / distance), 1500]
     ;[3600, 4150, 4700].forEach(ms =>
       after(() => {
-        if (!this.g.dead) this.g.audio.clang(q, .8, .45)
+        if (!this.game.dead) this.game.audio.clang(pos, .8, .45)
       }, ms)
     )
   }
@@ -570,53 +611,56 @@ export class React {
   update(dt) {
     if (this.clouds.length) this.fog(dt)
     if (this.jets.length || this.lamps.length) this.burn(dt)
-    const g = this.g
-    const P = g.pl.p
+    const game = this.game
+    const pos = game.player.pos
     if (!this.runs.length) return
-    this.runs = this.runs.filter(q =>
-      this.w.rooms.get(q.d.id) === q.d && !q.of?.gone && (q.of?.top ?? q.top) > q.y + .004
+    this.runs = this.runs.filter(run =>
+      this.world.rooms.get(run.loaded.id) === run.loaded && !run.of?.gone && (run.of?.top ?? run.top) > run.y + .004
     )
     this.tick -= dt
     const now = this.tick < 0
     if (now) this.tick = .02
-    for (const q of this.runs) {
-      const wet = q.o.k === 'water'
-      const head = q.top - q.y
-      const sp = wet ? Math.sqrt(19.6 * head) * .75 : .35
-      if (q.of) {
-        q.top = q.of.top
+    for (const run of this.runs) {
+      const wet = run.holder.kind === 'water'
+      const head = run.top - run.y
+      const pace = wet ? Math.sqrt(19.6 * head) * .75 : .35
+      if (run.of) {
+        run.top = run.of.top
       } else {
-        q.top -= dt * (wet ? .012 + .03 * Math.sqrt(head) : .02)
+        run.top -= dt * (wet ? .012 + .03 * Math.sqrt(head) : .02)
       }
-      if (!q.of && (q.t -= dt) < 0) {
-        q.t = 1
-        this.low(q.d, q.i, q.top)
+      if (!run.of && (run.time -= dt) < 0) {
+        run.time = 1
+        this.low(run.loaded, run.index, run.top)
       }
-      if (!now || Math.hypot(P[0] - q.p[0], P[2] - q.p[2]) > 16) continue
-      const h = g.parts.h[wet ? 'drop' : 'grain']
-      q.floor ??= this.under(at(q.p, q.n, .12), q.d)
-      const fall = Math.sqrt(Math.max(.02, q.p[1] - q.floor) / 4.9)
-      g.impacts.run([...q.p], [q.n[0] * sp + r() * .02, .03, q.n[2] * sp + r() * .02], fall,
-        wet ? [.62, .72, .76] : [1.05, .8, .42], (wet ? .009 : .008) * (.6 + Math.min(.6, head * 2)), wet ? .62 : .9)
-      if (q.c % 2 === 0) {
+      if (!now || Math.hypot(pos[0] - run.pos[0], pos[2] - run.pos[2]) > 16) continue
+      const herd = game.parts.herds[wet ? 'drop' : 'grain']
+      run.floor ??= this.under(alongRay(run.pos, run.normal, .12), run.loaded)
+      const fall = Math.sqrt(Math.max(.02, run.pos[1] - run.floor) / 4.9)
+      game.impacts.run([...run.pos], [run.normal[0] * pace + swing() * .02, .03, run.normal[2] * pace + swing() * .02],
+        fall, wet ? [.62, .72, .76] : [1.05, .8, .42], (wet ? .009 : .008) * (.6 + Math.min(.6, head * 2)),
+        wet ? .62 : .9)
+      if (run.ticks % 2 === 0) {
         for (let i = 0; i < 1; i++) {
-          if (h.list.length >= h.max) h.list.shift()
-          h.list.push({ d: q.d, p: at(q.p, q.n, i * .012),
-            u: [q.n[0] * sp + r() * .05, .05 + r() * .04, q.n[2] * sp + r() * .05], yaw: r() * 3, ph: 0, w: r() * 4,
-            v: 0, id: 0, s: wet ? .8 + luck.f() * .8 : .8 + luck.f() * .5,
-            t: wet ? .1 + Math.sqrt(Math.max(.02, q.p[1] - q.floor) / 4.9) : 60, floor: q.floor })
+          if (herd.list.length >= herd.max) herd.list.shift()
+          herd.list.push({ loaded: run.loaded, pos: alongRay(run.pos, run.normal, i * .012),
+            velocity: [run.normal[0] * pace + swing() * .05, .05 + swing() * .04, run.normal[2] * pace + swing() * .05],
+            yaw: swing() * 3, phase: 0, spin: swing() * 4, speed: 0, id: 0,
+            size: wet ? .8 + luck.random() * .8 : .8 + luck.random() * .5,
+            time: wet ? .1 + Math.sqrt(Math.max(.02, run.pos[1] - run.floor) / 4.9) : 60, floor: run.floor })
         }
       }
-      if (++q.c % 14 === 0) {
-        g.audio.noise([q.p[0], q.floor, q.p[2]], wet ? .05 : .025, .32, wet ? 1900 : 4200, .7, 'bandpass', .3, .08)
+      if (++run.ticks % 14 === 0) {
+        game.audio.noise([run.pos[0], run.floor, run.pos[2]], wet ? .05 : .025, .32, wet ? 1900 : 4200, .7, 'bandpass',
+          .3, .08)
       }
-      if (wet && q.c % 12 === 0) {
-        const t = Math.sqrt(Math.max(.02, q.p[1] - q.floor) / 4.9)
-        const f = [q.p[0] + q.n[0] * sp * t, q.floor, q.p[2] + q.n[2] * sp * t]
-        q.pool ??= g.body.drop('puddle', f, .42, q.d, [.95, .97, 1]) || 0
-        if (q.pool) {
-          q.pool.vol = Math.min(26, (q.pool.vol || 0) + 1.2)
-          q.pool.t = Math.min(q.pool.t, 5)
+      if (wet && run.ticks % 12 === 0) {
+        const time = Math.sqrt(Math.max(.02, run.pos[1] - run.floor) / 4.9)
+        const landing = [run.pos[0] + run.normal[0] * pace * time, run.floor, run.pos[2] + run.normal[2] * pace * time]
+        run.pool ??= game.body.drop('puddle', landing, .42, run.loaded, [.95, .97, 1]) || 0
+        if (run.pool) {
+          run.pool.vol = Math.min(26, (run.pool.vol || 0) + 1.2)
+          run.pool.time = Math.min(run.pool.time, 5)
         }
       }
     }

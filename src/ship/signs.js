@@ -1,7 +1,7 @@
 // Wayfinding. Every sign is computed from the real doors, so an arrow always tells the truth.
 import { CELL, secX, secZ } from './core.js'
 import { landmarks } from './sections.js'
-import { M } from './geo.js'
+import { MATERIAL } from './geo.js'
 import { layout, roomAt } from './layout.js'
 import { nameOf, lookOf, sectionName, districtOf, DISTRICTS } from './plan.js'
 
@@ -9,40 +9,48 @@ import { nameOf, lookOf, sectionName, districtOf, DISTRICTS } from './plan.js'
 export const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:'?!+ ←→↑↓"
 const AT_W = 1024
 const AT_H = 2560
-const GW = 64
-const GH = 128
-const GY = 2048
+const GLYPH_WIDE = 64
+const GLYPH_HIGH = 128
+const GLYPH_ROW = 2048
 
-const cell = ch => {
-  let i = GLYPHS.indexOf(ch)
+const cell = letter => {
+  let i = GLYPHS.indexOf(letter)
   if (i < 0) i = GLYPHS.indexOf(' ')
-  return [(i % 16) * GW, GY + (i >> 4) * GH]
+  return [(i % 16) * GLYPH_WIDE, GLYPH_ROW + (i >> 4) * GLYPH_HIGH]
 }
 
 // Text on a coloured plate, centred on (x, y), facing +z. ink: 0 light, 1 dark, 2 lit from inside.
 // lamp: a sign lit from inside, which can be shot out
-export function text(g, str, x, y, z, h, bg, { ink = 0, pad = .3, width = 0, grow = .35, lamp = 0 } = {}) {
-  const i9 = g.ni
-  const n9 = g.n
-  const was = g.solid
-  g.solid = false
-  g.set(M.SIGN, bg, { ex: ink, rust: 0, grow })
-  const w = h * .52
-  const W = Math.max(width, str.length * w + h * pad * 2)
-  const x0 = x - str.length * w / 2
-  const y0 = y - h / 2
-  const y1 = y + h / 2
-  const quad = (a, b, c, d, ch) => {
-    const [u, v] = cell(ch)
-    g.quad([a, b, z], [c, b, z], [c, d, z], [a, d, z], [0, 0, 1], [(u + 3) / AT_W, (v + GH - 3) / AT_H,
-      (u + GW - 3) / AT_W, (v + GH - 3) / AT_H, (u + GW - 3) / AT_W, (v + 3) / AT_H, (u + 3) / AT_W, (v + 3) / AT_H])
+export function text(geo, str, x, y, z, height, back, { ink = 0, pad = .3, width = 0, grow = .35, lamp = 0 } = {}) {
+  const indexCount = geo.indexCount
+  const firstVertex = geo.vertexCount
+  const was = geo.solid
+  geo.solid = false
+  geo.set(MATERIAL.SIGN, back, { variant: ink, rust: 0, grow })
+  const letterWide = height * .52
+  const fullWidth = Math.max(width, str.length * letterWide + height * pad * 2)
+  const x0 = x - str.length * letterWide / 2
+  const y0 = y - height / 2
+  const y1 = y + height / 2
+  const quad = (left, bottom, right, top, letter) => {
+    const [u, v] = cell(letter)
+    geo.quad([left, bottom, z], [right, bottom, z], [right, top, z], [left, top, z], [0, 0, 1], [
+      (u + 3) / AT_W,
+      (v + GLYPH_HIGH - 3) / AT_H,
+      (u + GLYPH_WIDE - 3) / AT_W,
+      (v + GLYPH_HIGH - 3) / AT_H,
+      (u + GLYPH_WIDE - 3) / AT_W,
+      (v + 3) / AT_H,
+      (u + 3) / AT_W,
+      (v + 3) / AT_H
+    ])
   }
-  quad(x - W / 2, y0, x0, y1, ' ')
-  quad(x0 + str.length * w, y0, x + W / 2, y1, ' ')
-  for (let i = 0; i < str.length; i++) quad(x0 + i * w, y0, x0 + (i + 1) * w, y1, str[i])
-  g.solid = was
-  if (lamp && ink === 2) g.lit(M.SIGN, i9, n9)
-  return W
+  quad(x - fullWidth / 2, y0, x0, y1, ' ')
+  quad(x0 + str.length * letterWide, y0, x + fullWidth / 2, y1, ' ')
+  for (let i = 0; i < str.length; i++) quad(x0 + i * letterWide, y0, x0 + (i + 1) * letterWide, y1, str[i])
+  geo.solid = was
+  if (lamp && ink === 2) geo.lit(MATERIAL.SIGN, indexCount, firstVertex)
+  return fullWidth
 }
 
 const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 'cinema', 'planetarium', 'mall',
@@ -54,160 +62,166 @@ const RANK = ['station', 'lift', 'arbor', 'drift', 'dock', 'cargobay', 'works', 
 function routes(room, doors) {
   const sx = secX(room.cx)
   const sz = secZ(room.cz)
-  const L = layout(sx, room.cy, sz)
+  const section = layout(sx, room.cy, sz)
   const adj = new Map()
   const here = districtOf(sx, room.cy, sz)
-  const idx = c => {
-    const q = roomAt(...c)
-    const i = q ? L.rooms.indexOf(q) : -1
+  const roomNumber = from => {
+    const room = roomAt(...from)
+    const i = room ? section.rooms.indexOf(room) : -1
     return i
   }
-  const link = (a, b) => {
-    if (!adj.has(a)) adj.set(a, [])
-    adj.get(a).push(b)
+  const link = (from, to) => {
+    if (!adj.has(from)) adj.set(from, [])
+    adj.get(from).push(to)
   }
-  for (const d of L.doors) {
-    if (d.kind === 'vent') continue
-    const a = idx(d.a)
-    const b = idx(d.b)
-    if (a >= 0 && b >= 0) {
-      link(a, b)
-      link(b, a)
+  for (const door of section.doors) {
+    if (door.kind === 'vent') continue
+    const key = roomNumber(door.from)
+    const innerNext = roomNumber(door.to)
+    if (key >= 0 && innerNext >= 0) {
+      link(key, innerNext)
+      link(innerNext, key)
     } else {
-      const i = a >= 0 ? a : b
-      const o = a >= 0 ? d.b : d.a
-      const n = roomAt(...o)
-      if (n && i >= 0) {
-        const ox = secX(o[0])
-        const oz = secZ(o[2])
-        link(i, n.type === 'tram'
+      const i = key >= 0 ? key : innerNext
+      const next = key >= 0 ? door.to : door.from
+      const nearRoom = roomAt(...next)
+      if (nearRoom && i >= 0) {
+        const width = secX(next[0])
+        const depth = secZ(next[2])
+        link(i, nearRoom.type === 'tram'
           ? ''
-          : districtOf(ox, room.cy, oz) !== here || ox >> 1 !== sx >> 1 || oz !== sz
-          ? sectionName(ox, room.cy, oz)
+          : districtOf(width, room.cy, depth) !== here || width >> 1 !== sx >> 1 || depth !== sz
+          ? sectionName(width, room.cy, depth)
           : '')
       }
     }
   }
   // breadth first from every door at once keeps "nearest door" right
   const best = new Map()
-  const dist = new Map([[room.i, 0]])
-  const q = []
-  for (const d of doors) {
-    if (d.kind === 'vent') continue
-    const a = idx(d.a)
-    const b = idx(d.b)
-    const n = a === room.i ? b : a
-    const o = a === room.i ? d.b : d.a
-    if (n >= 0) {
-      q.push([n, d, 1])
+  const dist = new Map([[room.index, 0]])
+  const queue = []
+  for (const door of doors) {
+    if (door.kind === 'vent') continue
+    const from = roomNumber(door.from)
+    const to = roomNumber(door.to)
+    const there = from === room.index ? to : from
+    const next = from === room.index ? door.to : door.from
+    if (there >= 0) {
+      queue.push([there, door, 1])
     } else {
-      for (const s of adj.get(room.i) || []) {
-        if (typeof s === 'string' && s) {
-          const ox = secX(o[0])
-          const oz = secZ(o[2])
-          if (s === sectionName(ox, room.cy, oz)) {
-            if (!best.has(s)) best.set(s, { d, n: 1, far: 1 })
+      for (const key of adj.get(room.index) || []) {
+        if (typeof key === 'string' && key) {
+          const sx = secX(next[0])
+          const sz = secZ(next[2])
+          if (key === sectionName(sx, room.cy, sz)) {
+            if (!best.has(key)) best.set(key, { door, n: 1, far: 1 })
           }
         }
       }
     }
   }
-  while (q.length) {
-    const [i, d, n] = q.shift()
+  while (queue.length) {
+    const [i, door, there] = queue.shift()
     if (dist.has(i)) continue
-    dist.set(i, n)
-    const t = L.rooms[i].pump ? 'ladder' : L.rooms[i].type
-    const nm = nameOf(L.rooms[i])
-    if (nm && !best.has(nm)) best.set(nm, { d, n, t })
-    for (const k of adj.get(i) || []) {
-      if (typeof k === 'string') { if (k && !best.has(k)) best.set(k, { d, n: n + 1, far: 1 }) }
-      else if (!dist.has(k)) q.push([k, d, n + 1])
+    dist.set(i, there)
+    const type = section.rooms[i].pump ? 'ladder' : section.rooms[i].type
+    const name = nameOf(section.rooms[i])
+    if (name && !best.has(name)) best.set(name, { door, there, type })
+    for (const key of adj.get(i) || []) {
+      if (typeof key === 'string') { if (key && !best.has(key)) best.set(key, { door, n: there + 1, far: 1 }) }
+      else if (!dist.has(key)) queue.push([key, door, there + 1])
     }
   }
   return [...best].map(([name, v]) => ({ name, ...v,
-    rank: v.far ? 3.5 : RANK.indexOf(v.t) < 0 ? 40 : RANK.indexOf(v.t) + v.n * .8 })
+    rank: v.far ? 3.5 : RANK.indexOf(v.type) < 0 ? 40 : RANK.indexOf(v.type) + v.there * .8 })
   ).sort((a, b) => a.rank - b.rank)
 }
 
 // Hanging boards along a corridor, a different list on each face.
-export function hangSigns(g, room, doors, W, D, H, cond, lit, r, runs = []) {
-  const X = room.along === 'x'
-  const L = X ? W : D
-  const n = L >= 20 ? 2 : L >= 10 ? 1 : 0
-  if (!n) return
-  const R = routes(room, doors)
+export function hangSigns(geo, room, doors, wide, depth, high, cond, lit, dice, runs = []) {
+  const alongX = room.along === 'x'
+  const long = alongX ? wide : depth
+  const boards = long >= 20 ? 2 : long >= 10 ? 1 : 0
+  if (!boards) return
+  const otherRoutes = routes(room, doors)
   const sx = secX(room.cx)
   const sz = secZ(room.cz)
-  const col = DISTRICTS[districtOf(sx, room.cy, sz)].col
-  const off = X ? room.cx * CELL : room.cz * CELL
-  const side = X ? 2 : 0
-  const mid = (X ? room.cz : room.cx) + .5
-  for (let k = 0; k < n; k++) {
-    const s = L * (n === 1 ? .5 : k ? .74 : .26)
-    const gone = r.chance({ kept: 0, worn: .06, green: .15, foul: .22 }[cond])
-    const tilt = r.chance({ kept: 0, worn: .1, green: .3, foul: .4 }[cond]) ? r.r(-.16, .16) : 0
+  const col = DISTRICTS[districtOf(sx, room.cy, sz)].color
+  const off = alongX ? room.cx * CELL : room.cz * CELL
+  const side = alongX ? 2 : 0
+  const mid = (alongX ? room.cz : room.cx) + .5
+  for (let index = 0; index < boards; index++) {
+    const along = long * (boards === 1 ? .5 : index ? .74 : .26)
+    const gone = dice.chance({ kept: 0, worn: .06, green: .15, foul: .22 }[cond])
+    const tilt = dice.chance({ kept: 0, worn: .1, green: .3, foul: .4 }[cond]) ? dice.between(-.16, .16) : 0
     if (gone) continue
     for (const face of [1, -1]) { // face: the viewer walks towards +s (1) or -s (-1)
       // what lies ahead along the whole corridor, with the distance: a hall is worth a sign long before one sees its
       // door
       const rows = []
       if (room.main) {
-        const at = Math.floor(s / CELL)
+        const at = Math.floor(along / CELL)
         const names = new Set()
-        const right = (X ? 1 : -1) * face
-        for (const [q, m, t] of landmarks(room.cx + (X ? at : 0), room.cy, room.cz + (X ? 0 : at), X ? face : 0,
-          X ? 0 : face))
+        const right = (alongX ? 1 : -1) * face
+        for (const [nearRoom, away, amount] of landmarks(room.cx + (alongX ? at : 0), room.cy,
+          room.cz + (alongX ? 0 : at), alongX ? face : 0, alongX ? 0 : face))
         {
-          const name = nameOf(q)
-          if (!name || m < 4 || names.has(name) || rows.length > 2) continue
+          const name = nameOf(nearRoom)
+          if (!name || away < 4 || names.has(name) || rows.length > 2) continue
           names.add(name)
-          rows.push([t && m < 9 ? t * right > 0 ? '→' : '←' : '↑', `${name} ${m} M`, lookOf(q).col])
+          rows.push([amount && away < 9 ? amount * right > 0 ? '→' : '←' : '↑', `${name} ${away} M`,
+            lookOf(nearRoom).color])
         }
       }
       if (rows.length < 2) {
-        for (const t of R) {
-          const d = t.d
-          const ax = d.a[0] !== d.b[0] ? 0 : 2
-          const end = ax === (X ? 0 : 2)
-          const c = X ? 0 : 2
-          const p = (end ? Math.max(d.a[c], d.b[c]) : d.a[c] + .5) * CELL - off
-          const ahead = (p - s) * face
+        for (const route of otherRoutes) {
+          const door = route.door
+          const innerAxis = door.from[0] !== door.to[0] ? 0 : 2
+          const end = innerAxis === (alongX ? 0 : 2)
+          const axis = alongX ? 0 : 2
+          const at = (end ? Math.max(door.from[axis], door.to[axis]) : door.from[axis] + .5) * CELL - off
+          const ahead = (at - along) * face
           if (ahead < .8 || rows.length >= 3) continue
-          let a = '↑'
+          let arrow = '↑'
           if (!end && ahead < 9) {
-            const o = Math.floor(d.a[side]) === Math.floor(mid) ? d.b : d.a
-            const right = (X ? 1 : -1) * face
-            a = (o[side] + .5 - mid) * right > 0 ? '→' : '←'
+            const next = Math.floor(door.from[side]) === Math.floor(mid) ? door.to : door.from
+            const right = (alongX ? 1 : -1) * face
+            arrow = (next[side] + .5 - mid) * right > 0 ? '→' : '←'
           }
-          rows.push([a, t.name])
+          rows.push([arrow, route.name])
         }
       }
       if (!rows.length) continue
       // below the pipes it would otherwise be cut by, but never where one walks into it
-      g.push()
-      X ? g.move(s, 0, D / 2).rotY(-face * Math.PI / 2) : g.move(W / 2, 0, s).rotY(face > 0 ? Math.PI : 0)
-      g.rotZ(tilt)
-      const h = .2
-      const w = Math.max(...rows.map(q => q[1].length + 2)) * h * .52 + .16
+      geo.push()
+      alongX
+        ? geo.move(along, 0, depth / 2).rotY(-face * Math.PI / 2)
+        : geo.move(wide / 2, 0, along).rotY(face > 0 ? Math.PI : 0)
+      geo.rotZ(tilt)
+      const height = .2
+      const width = Math.max(...rows.map(row => row[1].length + 2)) * height * .52 + .16
       const under = runs.reduce(
-        (y, [t, R]) => Math.abs(t - (X ? D : W) / 2) < w / 2 + R + .03 ? Math.min(y, H - .2 - R * 2.3) : y,
-        H
+        (sum, [place, radius]) =>
+          Math.abs(place - (alongX ? depth : wide) / 2) < width / 2 + radius + .03
+            ? Math.min(sum, high - .2 - radius * 2.3)
+            : sum,
+        high
       )
-      const top = Math.min(H - .15, 2.82, Math.max(under, 2 + rows.length * h))
-      const was = g.solid
-      g.solid = false
-      g.set(M.STEEL, [.9, .9, .9], { rust: .6 }).slab(-w / 2 - .02, top - rows.length * h - .03, 0, w / 2 + .02,
-        top + .03, .025, .006)
-      for (const q of [-w * .36, w * .36]) {
-        g.cyl([q, top, .01], [q, H + .02, .01], .008, .008, 5, false)
+      const top = Math.min(high - .15, 2.82, Math.max(under, 2 + rows.length * height))
+      const was = geo.solid
+      geo.solid = false
+      geo.set(MATERIAL.STEEL, [.9, .9, .9], { rust: .6 }).slab(-width / 2 - .02, top - rows.length * height - .03, 0,
+        width / 2 + .02, top + .03, .025, .006)
+      for (const index of [-width * .36, width * .36]) {
+        geo.cyl([index, top, .01], [index, high + .02, .01], .008, .008, 5, false)
       }
-      g.solid = was
-      rows.forEach((q, i) => {
-        const y = top - h * (i + .5)
-        text(g, q[0] + ' ' + q[1].padEnd(Math.round((w - .16) / h / .52) - 2), 0, y, .028, h,
-          q[2] || (i === 0 ? col : col.map(v => v * .75)), { ink: lit ? 2 : 0, width: w, lamp: 1 })
+      geo.solid = was
+      rows.forEach((row, i) => {
+        const y = top - height * (i + .5)
+        text(geo, row[0] + ' ' + row[1].padEnd(Math.round((width - .16) / height / .52) - 2), 0, y, .028, height,
+          row[2] || (i === 0 ? col : col.map(v => v * .75)), { ink: lit ? 2 : 0, width, lamp: 1 })
       })
-      g.pop()
+      geo.pop()
     }
   }
 }

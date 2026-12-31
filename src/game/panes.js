@@ -10,85 +10,86 @@ import { panesOf } from '../ship/layout.js'
 import { toGeometry } from '../render/shape.js'
 import { diceFor, chanceOf, numberOf } from '../lib/chance.js'
 
-const Y0 = .95
-const Y1 = 2.25
-const X0 = .018
-const X1 = 1.21
+const BOTTOM = .95
+const TOP = 2.25
+const NEAR = .018
+const FAR_SIDE = 1.21
 const WALL = { kept: 0, worn: 1, green: 2, foul: 3 }
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
 // by condition: how dirty, how often cracked, how often gone
 const FILM = [[.02, .1], [.15, .45], [.35, .7], [.55, .95]]
 const CRACK = [0, .07, .12, .2]
 const GONE = [0, .06, .12, .26]
-const deep = r => r?.type === 'corridor' ? r.main ? .42 : .6 : .2
+const deep = room => room?.type === 'corridor' ? room.main ? .42 : .6 : .2
 
 class Sheet {
   constructor() {
-    this.p = []
-    this.n = []
-    this.u = []
-    this.i = []
+    this.points = []
+    this.normals = []
+    this.uvs = []
+    this.corners = []
   }
 
-  poly(P, n, U) {
-    const k = this.p.length / 3
-    P.forEach((p, j) => {
-      this.p.push(...p)
-      this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0)
-      this.u.push(...U[j])
+  poly(points, normal, uvs) {
+    const first = this.points.length / 3
+    points.forEach((pos, index) => {
+      this.points.push(...pos)
+      this.normals.push(normal[0] * 127, normal[1] * 127, normal[2] * 127, 0)
+      this.uvs.push(...uvs[index])
     })
-    for (let j = 2; j < P.length; j++) this.i.push(k, k + j - 1, k + j)
+    for (let j = 2; j < points.length; j++) this.corners.push(first, first + j - 1, first + j)
   }
 
   // a broken edge, or a crack: light catches in it
-  line(a, b, w, k, f, n) {
-    const dx = b[0] - a[0]
-    const dy = b[1] - a[1]
-    const l = Math.hypot(dx, dy) || 1
-    const x = -dy / l * w / 2
-    const y = dx / l * w / 2
-    this.poly([f([a[0] - x, a[1] - y]), f([b[0] - x, b[1] - y]), f([b[0] + x, b[1] + y]), f([a[0] + x, a[1] + y])], n,
-      Array(4).fill([0, 2 + k]))
+  line(from, to, width, grime, uvOf, normal) {
+    const dx = to[0] - from[0]
+    const dy = to[1] - from[1]
+    const distance = Math.hypot(dx, dy) || 1
+    const x = -dy / distance * width / 2
+    const y = dx / distance * width / 2
+    this.poly([uvOf([from[0] - x, from[1] - y]), uvOf([to[0] - x, to[1] - y]), uvOf([to[0] + x, to[1] + y]),
+      uvOf([from[0] + x, from[1] + y])], normal, Array(4).fill([0, 2 + grime]))
   }
 
   done() {
-    const n = this.p.length / 3
-    return toGeometry({ pos: new Float32Array(this.p), nor: new Int8Array(this.n), uv: new Float32Array(this.u),
-      col: new Uint8Array(n * 4).fill(255), mat: new Uint8Array(n * 4), idx: new Uint32Array(this.i), rare: [] })
+    const count = this.points.length / 3
+    return toGeometry({ pos: new Float32Array(this.points), nor: new Int8Array(this.normals),
+      uv: new Float32Array(this.uvs), col: new Uint8Array(count * 4).fill(255), mat: new Uint8Array(count * 4),
+      idx: new Uint32Array(this.corners), rare: [] })
   }
 }
 
 export class Panes {
   constructor(game) {
-    this.g = game
-    this.w = game.w
-    this.R = game.R
-    this.t = 0
+    this.game = game
+    this.world = game.world
+    this.renderer = game.renderer
+    this.time = 0
     this.due = []
-    this.w.gaps = new Map()
-    this.w.listeners.push((e, d) => {
-      if (e === 'load') this.load(d)
+    this.world.gaps = new Map()
+    this.world.listeners.push((event, loaded) => {
+      if (event === 'load') this.load(loaded)
     })
   }
 
   // ---- how it stands
-  worst(o) {
-    return Math.max(...[o.ra, o.rb].map(r => r ? WALL[conditionOf(r)] ?? 1 : 0))
+  worst(pane) {
+    return Math.max(...[pane.roomA, pane.roomB].map(room => room ? WALL[conditionOf(room)] ?? 1 : 0))
   }
 
   // before anybody touched it. A room that was sealed has all its glass, or it would not have been sealed
-  first(o, h) {
-    const s = numberOf('pane', ...o.key.match(/-?\d+/g).map(Number), o.ax === 'x' ? 1 : 2)
-    const c = this.worst(o)
-    const f = chanceOf('hole', s, h)
-    const x = (X0 + .2 + chanceOf('hole across', s, h) * .8) * (h ? 1 : -1)
-    const y = Y0 + .25 + chanceOf('hole up', s, h) * .8
+  first(pane, half) {
+    const number = numberOf('pane', ...pane.key.match(/-?\d+/g).map(Number), pane.axis === 'x' ? 1 : 2)
+    const state = this.worst(pane)
+    const chance = chanceOf('hole', number, half)
+    const x = (NEAR + .2 + chanceOf('hole across', number, half) * .8) * (half ? 1 : -1)
+    const y = BOTTOM + .25 + chanceOf('hole up', number, half) * .8
     return [
-      o.ra?.sealed || o.rb?.sealed
+      pane.roomA?.sealed || pane.roomB?.sealed
         ? 0
-        : f < GONE[c]
-        ? chanceOf('hole kind', s, h) < .25 ? 3 : 2
-        : f < GONE[c] + CRACK[c]
+        : chance < GONE[state]
+        ? chanceOf('hole kind', number, half) < .25 ? 3 : 2
+        : chance < GONE[state] + CRACK[state]
         ? 1
         : 0,
       x,
@@ -96,463 +97,482 @@ export class Panes {
     ]
   }
 
-  of(o, h) {
-    return this.g.save.glass?.[o.key]?.[h] || (o.was ||= [0, 1].map(k => this.first(o, k)))[h]
+  of(pane, half) {
+    return this.game.save.glass?.[pane.key]?.[half] || (pane.was ||= [0, 1].map(end => this.first(pane, end)))[half]
   }
 
-  set(o, h, v) {
-    const S = this.g.save.glass ||= {}
-    ;(S[o.key] ||= [0, 0])[h] = v
-    const k = Object.keys(S)
-    if (k.length > 200) delete S[k[0]]
-    this.apply(o)
-    this.draw(o)
+  set(pane, half, v) {
+    const glass = this.game.save.glass ||= {}
+    ;(glass[pane.key] ||= [0, 0])[half] = v
+    const keys = Object.keys(glass)
+    if (keys.length > 200) delete glass[keys[0]]
+    this.apply(pane)
+    this.draw(pane)
   }
 
-  load(d) {
-    for (const k of panesOf(d.room)) {
-      const o = this.w.doors.get(k.key)
-      if (!o) continue
-      this.apply(o)
-      if (!o.mesh) {
-        this.w.soon(d, () => {
-          if (this.w.doors.get(o.key) === o && !o.mesh) this.draw(o)
+  load(loaded) {
+    for (const pane of panesOf(loaded.room)) {
+      const door = this.world.doors.get(pane.key)
+      if (!door) continue
+      this.apply(door)
+      if (!door.mesh) {
+        this.world.soon(loaded, () => {
+          if (this.world.doors.get(door.key) === door && !door.mesh) this.draw(door)
         })
       }
     }
   }
 
-  apply(o) { // what is gone stops nothing: not a shot, not a sound
-    for (const h of [0, 1]) this.solid(o, h, this.of(o, h)[0] < 2)
-    o.out = this.of(o, 0)[0] > 1 || this.of(o, 1)[0] > 1
-    if (o.out) {
-      for (const r of [o.ra, o.rb]) {
-        const d = r && this.w.rooms.get(r.id)
-        for (const q of d?.panes || []) {
-          if (q.key === o.key && q.blind) {
-            const ix = d.mesh.geometry.index
-            ix.array.fill(0, ...q.blind)
-            ix.touch()
-            q.blind = null
+  apply(thisPane) { // what is gone stops nothing: not a shot, not a sound
+    for (const end of [0, 1]) this.solid(thisPane, end, this.of(thisPane, end)[0] < 2)
+    thisPane.out = this.of(thisPane, 0)[0] > 1 || this.of(thisPane, 1)[0] > 1
+    if (thisPane.out) {
+      for (const nearRoom of [thisPane.roomA, thisPane.roomB]) {
+        const room = nearRoom && this.world.rooms.get(nearRoom.id)
+        for (const pane of room?.panes || []) {
+          if (pane.key === thisPane.key && pane.blind) {
+            const index = room.mesh.geometry.index
+            index.array.fill(0, ...pane.blind)
+            index.touch()
+            pane.blind = null
           }
         }
       }
     } /* the blind came down with it */
-    if (!o.ra || !o.rb) return
-    for (const [a, b] of [[o.ra, o.rb], [o.rb, o.ra]]) {
-      const L = this.w.gaps.get(a.id) || []
-      if (o.out && !L.includes(b)) this.w.gaps.set(a.id, [...L, b])
+    if (!thisPane.roomA || !thisPane.roomB) return
+    for (const [here, beyond] of [[thisPane.roomA, thisPane.roomB], [thisPane.roomB, thisPane.roomA]]) {
+      const gap = this.world.gaps.get(here.id) || []
+      if (thisPane.out && !gap.includes(beyond)) this.world.gaps.set(here.id, [...gap, beyond])
     }
   }
 
-  solid(o, h, on) { // the boxes that stand for the glass, one in each of the two rooms
-    for (const r of [o.ra, o.rb]) {
-      const d = r && this.w.rooms.get(r.id)
-      if (!d?.panes) continue
-      for (const q of d.panes) {
-        if (q.key === o.key) {
-          for (const i of q.at) {
-            const C = d.colliders
-            const K = q.keep ||= {}
-            const b = K[i] ||= C.slice(i, i + 6)
-            const c = this.into(o, [(b[0] + b[3]) / 2 + d.org[0], d.org[1], (b[2] + b[5]) / 2 + d.org[2]])
-            if (c[0] > 0 === !!h) on ? C.set(b, i) : C.fill(-99, i, i + 6)
+  solid(thisPane, half, on) { // the boxes that stand for the glass, one in each of the two rooms
+    for (const nearRoom of [thisPane.roomA, thisPane.roomB]) {
+      const room = nearRoom && this.world.rooms.get(nearRoom.id)
+      if (!room?.panes) continue
+      for (const pane of room.panes) {
+        if (pane.key === thisPane.key) {
+          for (const i of pane.at) {
+            const boxes = room.colliders
+            const keep = pane.keep ||= {}
+            const colliders = keep[i] ||= boxes.slice(i, i + 6)
+            const place = this.into(thisPane, [(colliders[0] + colliders[3]) / 2 + room.origin[0], room.origin[1],
+              (colliders[2] + colliders[5]) / 2 + room.origin[2]])
+            if (place[0] > 0 === !!half) on ? boxes.set(colliders, i) : boxes.fill(-99, i, i + 6)
           }
         }
       }
-      if (d.around) d.around.of = null
+      if (room.around) room.around.of = null
     }
   }
 
-  into(o, p) {
-    const x = p[0] - o.p[0]
-    const z = p[2] - o.p[2]
-    return o.ax === 'x' ? [-z, p[1] - o.p[1], x] : [x, p[1] - o.p[1], z]
+  into(pane, pos) {
+    const x = pos[0] - pane.pos[0]
+    const z = pos[2] - pane.pos[2]
+    return pane.axis === 'x' ? [-z, pos[1] - pane.pos[1], x] : [x, pos[1] - pane.pos[1], z]
   }
 
-  from(o, q) {
-    return o.ax === 'x' ? [o.p[0] + q[2], o.p[1] + q[1], o.p[2] - q[0]] : [o.p[0] + q[0], o.p[1] + q[1], o.p[2] + q[2]]
+  from(pane, point) {
+    return pane.axis === 'x'
+      ? [pane.pos[0] + point[2], pane.pos[1] + point[1], pane.pos[2] - point[0]]
+      : [pane.pos[0] + point[0], pane.pos[1] + point[1], pane.pos[2] + point[2]]
   }
 
   // ---- its shape
-  draw(o) {
-    const G = new Sheet()
-    const c = this.worst(o)
-    const s = numberOf('film much', ...o.key.match(/-?\d+/g).map(Number), 388)
-    const film = FILM[c][0] + chanceOf('film', s) * (FILM[c][1] - FILM[c][0])
-    const low = this.R.t.low
-    for (const h of [0, 1]) {
-      this.half(G, o, h, film, c === 2 || c === 3 && chanceOf('film full height', s) < .4 ? 4 : 2, low,
-        diceFor('film edge', s, h))
+  draw(pane) {
+    const sheet = new Sheet()
+    const state = this.worst(pane)
+    const number = numberOf('film much', ...pane.key.match(/-?\d+/g).map(Number), 388)
+    const film = FILM[state][0] + chanceOf('film', number) * (FILM[state][1] - FILM[state][0])
+    const low = this.renderer.tier.low
+    for (const end of [0, 1]) {
+      this.half(sheet, pane, end, film, state === 2 || state === 3 && chanceOf('film full height', number) < .4 ? 4 : 2,
+        low, diceFor('film edge', number, end))
     }
-    if (o.mesh && !G.i.length) {
-      o.mesh.geometry.dispose()
-      o.mesh.removeFromParent()
-      o.mesh = undefined
+    if (pane.mesh && !sheet.corners.length) {
+      pane.mesh.geometry.dispose()
+      pane.mesh.removeFromParent()
+      pane.mesh = undefined
     } /* both halves knocked clean: nothing left to draw. A shape without corners stopped every picture (builds 266 to 291) */
-    if (!G.i.length) return
-    if (o.mesh) {
-      o.mesh.geometry.dispose()
-      o.mesh.geometry = G.done()
+    if (!sheet.corners.length) return
+    if (pane.mesh) {
+      pane.mesh.geometry.dispose()
+      pane.mesh.geometry = sheet.done()
       return
     }
-    const m = o.mesh = new Mesh(G.done(), glassMat(this.R))
-    m.shadowless = true
-    m.renderOrder = 6
-    m.visible = false
-    if (o.ax === 'x') m.rotation.y = Math.PI / 2
-    this.w.group.add(m)
-    this.w.place(o)
+    const mesh = pane.mesh = new Mesh(sheet.done(), glassMat(this.renderer))
+    mesh.shadowless = true
+    mesh.renderOrder = 6
+    mesh.visible = false
+    if (pane.axis === 'x') mesh.rotation.y = Math.PI / 2
+    this.world.group.add(mesh)
+    this.world.place(pane)
   }
 
-  half(G, o, h, film, tint, low, r) {
-    const [st, cx, cy, ...W] = this.of(o, h)
-    const a = h ? X0 : -X1
-    const b = h ? X1 : -X0
-    const N = [0, 0, 1]
-    const F = p => [p[0], p[1], 0]
-    const w = low > 1 ? .007 : low ? .0036 : .0022
+  half(geo, pane, half, film, tint, low, dice) {
+    const [stage, cx, cy, ...cracks] = this.of(pane, half)
+    const left = half ? NEAR : -FAR_SIDE
+    const right = half ? FAR_SIDE : -NEAR
+    const normal = [0, 0, 1]
+    const flat = pos => [pos[0], pos[1], 0]
+    const width = low > 1 ? .007 : low ? .0036 : .0022
     // whole: a net of squares, each corner as dirty as its place, thickest at the rim. Where a sleeve went over it, one
     // can see through
-    if (st < 2) {
+    if (stage < 2) {
       // most of all in the corners, where no cloth gets
-      const nx = 10
-      const ny = 11
-      const xs = Array.from({ length: nx + 1 }, (_, i) => a + (b - a) * (i / nx))
-      const ys = Array.from({ length: ny + 1 }, (_, i) => Y0 + (Y1 - Y0) * (i / ny))
-      const at = (i, j) => {
-        const x = xs[i]
-        const y = ys[j]
-        const e = Math.min(x - a, b - x, y - Y0, Y1 - y)
-        const c = clamp(1 - Math.hypot(Math.min(x - a, b - x), Math.min(y - Y0, Y1 - y) * .8) / .42, 0, 1)
-        let k = film * (.7 + .3 * chanceOf('film on the pane', i, j, h)) * (1.15 - .3 * (y - Y0)) * (.82 + .6 * c * c)
-        for (let q = 0; q < W.length; q += 2) {
-          k *= clamp((Math.hypot((x - W[q]) * .8, y - W[q + 1]) - .1) / .17, .06, 1)
+      const count = 10
+      const innerRows = 11
+      const columns = Array.from({ length: count + 1 }, (_, i) => left + (right - left) * (i / count))
+      const rows = Array.from({ length: innerRows + 1 }, (_, i) => BOTTOM + (TOP - BOTTOM) * (i / innerRows))
+      const grimeAt = (i, j) => {
+        const x = columns[i]
+        const y = rows[j]
+        const edge = Math.min(x - left, right - x, y - BOTTOM, TOP - y)
+        const nearEdge = clamp(1 - Math.hypot(Math.min(x - left, right - x), Math.min(y - BOTTOM, TOP - y) * .8) / .42,
+          0, 1)
+        let grime = film * (.7 + .3 * chanceOf('film on the pane', i, j, half)) * (1.15 - .3 * (y - BOTTOM)) *
+          (.82 + .6 * nearEdge * nearEdge)
+        for (let index = 0; index < cracks.length; index += 2) {
+          grime *= clamp((Math.hypot((x - cracks[index]) * .8, y - cracks[index + 1]) - .1) / .17, .06, 1)
         }
-        return [tint + clamp(k, 0, .98), Math.min(1, e / .3)]
+        return [tint + clamp(grime, 0, .98), Math.min(1, edge / .3)]
       }
-      for (let j = 0; j < ny; j++) {
-        for (let i = 0; i < nx; i++) {
-          G.poly([F([xs[i], ys[j]]), F([xs[i + 1], ys[j]]), F([xs[i + 1], ys[j + 1]]), F([xs[i], ys[j + 1]])], N, [
-            at(i, j),
-            at(i + 1, j),
-            at(i + 1, j + 1),
-            at(i, j + 1)
+      for (let j = 0; j < innerRows; j++) {
+        for (let i = 0; i < count; i++) {
+          geo.poly([flat([columns[i], rows[j]]), flat([columns[i + 1], rows[j]]), flat([columns[i + 1], rows[j + 1]]),
+            flat([columns[i], rows[j + 1]])], normal, [
+            grimeAt(i, j),
+            grimeAt(i + 1, j),
+            grimeAt(i + 1, j + 1),
+            grimeAt(i, j + 1)
           ])
         }
       }
     }
-    if (st === 3 || !st) return
-    const n = 11
-    const A = Array.from({ length: n }, (_, i) => (i + r.r(.1, .9)) / n * 2 * Math.PI)
-    const rim = t => {
-      const x = Math.cos(t)
-      const y = Math.sin(t)
-      return Math.min(x > 0 ? (b - cx) / x : (a - cx) / x, y > 0 ? (Y1 - cy) / y : (Y0 - cy) / y)
+    if (stage === 3 || !stage) return
+    const count = 11
+    const angles = Array.from({ length: count }, (_, i) => (i + dice.between(.1, .9)) / count * 2 * Math.PI)
+    const rim = angle => {
+      const cosine = Math.cos(angle)
+      const sine = Math.sin(angle)
+      return Math.min(cosine > 0 ? (right - cx) / cosine : (left - cx) / cosine,
+        sine > 0 ? (TOP - cy) / sine : (BOTTOM - cy) / sine)
     }
-    const P = (t, k) => [cx + Math.cos(t) * k, cy + Math.sin(t) * k]
+    const around = (angle, radius) => [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius]
     // cracks run out from the blow, bend a little on the way, and a few cross over from one to the next
-    if (st === 1) {
-      const bend = A.map(t => t + r.r(-.12, .12))
-      const C = Array.from({ length: 9 }, (_, i) => P(i / 9 * 2 * Math.PI, r.r(.012, .03)))
+    if (stage === 1) {
+      const bend = angles.map(angle => angle + dice.between(-.12, .12))
+      const chip = Array.from({ length: 9 }, (_, i) => around(i / 9 * 2 * Math.PI, dice.between(.012, .03)))
       if (Math.round(Math.abs(cx) * 1000) % 10 !== 1) {
-        C.forEach((c, i) => G.line(c, C[(i + 1) % 9], w * 1.6, .95, F, N))
+        chip.forEach((corner, i) => geo.line(corner, chip[(i + 1) % 9], width * 1.6, .95, flat, normal))
       }
-      A.forEach((t, i) => {
-        const R = rim(t)
-        const m = P(bend[i], rim(bend[i]) * .5)
-        G.line(P(t, .01), m, w * 1.3, .85, F, N)
-        if (r.chance(.8)) G.line(m, P(t, R), w, .6, F, N)
-        for (const k of [.16, .42]) {
-          if (r.chance(.7)) {
-            const u = A[(i + 1) % n]
-            const q = (t, j) => {
-              const L = rim(t) * k
-              return k < .3 ? P(t * .7 + bend[j] * .3, L) : P(t * .16 + bend[j] * .84, L)
+      angles.forEach((time, i) => {
+        const rimAt = rim(time)
+        const middle = around(bend[i], rim(bend[i]) * .5)
+        geo.line(around(time, .01), middle, width * 1.3, .85, flat, normal)
+        if (dice.chance(.8)) geo.line(middle, around(time, rimAt), width, .6, flat, normal)
+        for (const place of [.16, .42]) {
+          if (dice.chance(.7)) {
+            const u = angles[(i + 1) % count]
+            const crackAt = (time, j) => {
+              const outline = rim(time) * place
+              return place < .3
+                ? around(time * .7 + bend[j] * .3, outline)
+                : around(time * .16 + bend[j] * .84, outline)
             }
-            G.line(q(t, i), q(u, (i + 1) % n), w * .9, .6, F, N)
+            geo.line(crackAt(time, i), crackAt(u, (i + 1) % count), width * .9, .6, flat, normal)
           }
         }
       })
       return
     }
     // teeth in the frame: their foot on the rim, corners filled, their points towards where the blow fell
-    const e = k => [tint + film * .7, k]
-    const M = [[a, Y0], [b, Y0], [b, Y1], [a, Y1]].map(p => [Math.atan2(p[1] - cy, p[0] - cx), p])
-    A.sort((x, y) => x - y)
-    for (let i = 0; i < n; i++) {
-      const t = A[i]
-      const u = A[(i + 1) % n] + (i === n - 1 ? 2 * Math.PI : 0)
-      if (r.chance(.12)) continue
-      const m = t + (u - t) * r.r(.25, .75)
-      const tip = P(m, Math.max(.05, rim(m) - r.r(.06, .13) - r.f() ** 2 * .42))
-      const K = M.map(([x, p]) => [x < t ? x + 2 * Math.PI : x, p]).filter(([x]) => x > t && x < u).sort((x, y) =>
-        x[0] - y[0]
-      ).map(q => q[1])
-      const L = [P(t, rim(t)), ...K, P(u, rim(u))]
-      G.poly([tip, ...L].map(F), N, [e(.9), ...L.map(() => e(.2))])
-      G.line(L[0], tip, w * 1.4, .9, F, N)
-      G.line(tip, L[L.length - 1], w * 1.4, .9, F, N)
+    const edgeTint = grime => [tint + film * .7, grime]
+    const corners = [[left, BOTTOM], [right, BOTTOM], [right, TOP], [left, TOP]].map(
+      point => [Math.atan2(point[1] - cy, point[0] - cx), point]
+    )
+    angles.sort((a, b) => a - b)
+    for (let i = 0; i < count; i++) {
+      const moment = angles[i]
+      const u = angles[(i + 1) % count] + (i === count - 1 ? 2 * Math.PI : 0)
+      if (dice.chance(.12)) continue
+      const time = moment + (u - moment) * dice.between(.25, .75)
+      const tip = around(time, Math.max(.05, rim(time) - dice.between(.06, .13) - dice.random() ** 2 * .42))
+      const between = corners.map(([x, part]) => [x < moment ? x + 2 * Math.PI : x, part]).filter(([x]) =>
+        x > moment && x < u
+      ).sort((a, b) => a[0] - b[0]).map(entry => entry[1])
+      const outline = [around(moment, rim(moment)), ...between, around(u, rim(u))]
+      geo.poly([tip, ...outline].map(flat), normal, [edgeTint(.9), ...outline.map(() => edgeTint(.2))])
+      geo.line(outline[0], tip, width * 1.4, .9, flat, normal)
+      geo.line(tip, outline[outline.length - 1], width * 1.4, .9, flat, normal)
     }
-    if (o.fall) return // still on its way down
-    for (const sg of [1, -1]) {
-      const R = this.side(o, sg)
-      const T = deep(R)
-      const wet = wetRoom(R)
+    if (pane.fall) return // still on its way down
+    for (const side of [1, -1]) {
+      const room = this.side(pane, side)
+      const thick = deep(room)
+      const wet = wetRoom(room)
       for (let i = low ? 12 : 20; i--;) {
         const sill = i % 5 === 0
-        const x = r.r(a - .05, b + .05)
-        const z = sg * (sill ? r.r(.03, T) : T + .06 + r.f() ** 1.7 * 1.1)
-        const y = sill ? Y0 + .012 : .024
-        const k = r.r(.018, .06) * (sill ? .7 : 1)
-        const t = r.r(0, 6.3)
-        const Q = [0, 2.1 + r.r(-.5, .5), 4.2 + r.r(-.5, .5)].map(v => {
-          const l = k * r.r(.5, 1.2)
-          return [x + Math.cos(t + v) * l, z + Math.sin(t + v) * l]
+        const x = dice.between(left - .05, right + .05)
+        const z = side * (sill ? dice.between(.03, thick) : thick + .06 + dice.random() ** 1.7 * 1.1)
+        const y = sill ? BOTTOM + .012 : .024
+        const toothWide = dice.between(.018, .06) * (sill ? .7 : 1)
+        const angle = dice.between(0, 6.3)
+        const point = [0, 2.1 + dice.between(-.5, .5), 4.2 + dice.between(-.5, .5)].map(v => {
+          const length = toothWide * dice.between(.5, 1.2)
+          return [x + Math.cos(angle + v) * length, z + Math.sin(angle + v) * length]
         })
-        const f = p => [p[0], y, p[1]]
+        const lying = pos => [pos[0], y, pos[1]]
         if (wet && !sill) continue
-        G.poly(Q.map(f), [0, 1, 0], Q.map(() => [0, 2.22]))
+        geo.poly(point.map(lying), [0, 1, 0], point.map(() => [0, 2.22]))
         if (low < 2) {
-          for (let j = 0; j < 3; j++) G.line(Q[j], Q[(j + 1) % 3], .0035, .7, f, [0, 1, 0])
+          for (let j = 0; j < 3; j++) geo.line(point[j], point[(j + 1) % 3], .0035, .7, lying, [0, 1, 0])
         }
       }
     }
   }
 
   // the room on the +z side of the window, or on the other
-  side(o, s) {
-    const x = o.ax === 'x' ? 0 : 2
-    const mid = r => (x ? r.cz + r.d / 2 : r.cx + r.w / 2) * 4
-    return mid(o.ra) - o.p[x] > 0 === s > 0 ? o.ra : o.rb
+  side(pane, side) {
+    const x = pane.axis === 'x' ? 0 : 2
+    const mid = roomA => (x ? roomA.cz + roomA.depth / 2 : roomA.cx + roomA.width / 2) * 4
+    return mid(pane.roomA) - pane.pos[x] > 0 === side > 0 ? pane.roomA : pane.roomB
   }
 
   // ---- what he does to it
-  meets(e, d, max, wall) { // the first whole pane on a line, if it is the glass that stopped it
+  meets(pos, dir, max, wall) { // the first whole pane on a line, if it is the glass that stopped it
     let best = null
-    for (const o of this.w.doors.values()) {
-      if (o.kind !== 'pane' || !o.ra || !o.rb) continue
-      const a = this.into(o, e)
-      const b = this.into(o, [e[0] + d[0], e[1] + d[1], e[2] + d[2]])
-      const v = b.map((q, i) => q - a[i])
-      const t = -a[2] / (v[2] || 1e-9)
-      if (t < 0 || t > max || best && t > best.t || wall !== undefined && Math.abs(t - wall) * Math.abs(v[2]) > .68) {
+    for (const door of this.world.doors.values()) {
+      if (door.kind !== 'pane' || !door.roomA || !door.roomB) continue
+      const from = this.into(door, pos)
+      const to = this.into(door, [pos[0] + dir[0], pos[1] + dir[1], pos[2] + dir[2]])
+      const v = to.map((x, i) => x - from[i])
+      const distance = -from[2] / (v[2] || 1e-9)
+      if (distance < 0 || distance > max || best && distance > best.distance ||
+        wall !== undefined && Math.abs(distance - wall) * Math.abs(v[2]) > .68)
+      {
         continue
       }
-      const x = a[0] + v[0] * t
-      const y = a[1] + v[1] * t
-      const h = x > 0 ? 1 : 0
-      if (Math.abs(x) < X0 + .01 || Math.abs(x) > X1 || y < Y0 || y > Y1 || this.of(o, h)[0] > 2) {
+      const x = from[0] + v[0] * distance
+      const y = from[1] + v[1] * distance
+      const half = x > 0 ? 1 : 0
+      if (Math.abs(x) < NEAR + .01 || Math.abs(x) > FAR_SIDE || y < BOTTOM || y > TOP || this.of(door, half)[0] > 2) {
         continue
       }
-      best = { o, h, t, x, y }
+      best = { door, half, distance, x, y }
     }
     return best
   }
 
   // a blow with the bar: the first cracks it, the next one takes it out, and one more clears the teeth out of the frame
-  blow(k, v) {
-    const { o, h } = k
-    const q = this.of(o, h)
-    const g = this.g
-    const A = g.audio
-    const p = this.from(o, [k.x, k.y, 0])
-    if (q[0] === 0) {
-      this.set(o, h, [1, +(+k.x.toFixed(2) + (k.x < 0 ? -.001 : .001)).toFixed(3), +k.y.toFixed(2),
-        ...q.slice(3)]) /* the odd thousandth says: a blow, not a bullet */
-      A.clang(p, 3.1, .6)
-      A.noise(p, .4, .09, 4200, .7, 'highpass', .5, .001)
-      this.flakes(p, v, 4)
+  blow(struck, v) {
+    const { door, half } = struck
+    const marks = this.of(door, half)
+    const game = this.game
+    const audio = game.audio
+    const pos = this.from(door, [struck.x, struck.y, 0])
+    if (marks[0] === 0) {
+      this.set(door, half, [1, +(+struck.x.toFixed(2) + (struck.x < 0 ? -.001 : .001)).toFixed(3), +struck.y.toFixed(2),
+        ...marks.slice(3)]) /* the odd thousandth says: a blow, not a bullet */
+      audio.clang(pos, 3.1, .6)
+      audio.noise(pos, .4, .09, 4200, .7, 'highpass', .5, .001)
+      this.flakes(pos, v, 4)
       return { loud: 14 }
     }
-    if (q[0] === 2) {
-      this.clean(o, h, v, p)
+    if (marks[0] === 2) {
+      this.clean(door, half, v, pos)
       return { loud: 9 }
     }
-    this.shatter(o, h, v)
+    this.shatter(door, half, v)
     return { loud: 20 }
   }
 
   // the teeth out of the frame
-  clean(o, h, v, p) {
-    const q = this.of(o, h)
-    this.set(o, h, [3, q[1], q[2]])
-    this.g.audio.smash(p, false)
-    this.flakes(this.from(o, [h ? .6 : -.6, Y0 + .1, 0]), v, 14, 1)
+  clean(pane, half, v, pos) {
+    const marks = this.of(pane, half)
+    this.set(pane, half, [3, marks[1], marks[2]])
+    this.game.audio.smash(pos, false)
+    this.flakes(this.from(pane, [half ? .6 : -.6, BOTTOM + .1, 0]), v, 14, 1)
   }
 
-  shatter(o, h, v) {
-    const g = this.g
-    const q = this.of(o, h)
-    const p = this.from(o, [q[1], q[2], 0])
-    o.fall = 1
-    this.set(o, h, [2, q[1], q[2]])
-    this.due.push([this.t + .55, () => {
-      o.fall = 0
-      if (this.w.doors.get(o.key) === o) this.draw(o)
+  shatter(pane, half, v) {
+    const game = this.game
+    const marks = this.of(pane, half)
+    const pos = this.from(pane, [marks[1], marks[2], 0])
+    pane.fall = 1
+    this.set(pane, half, [2, marks[1], marks[2]])
+    this.due.push([this.time + .55, () => {
+      pane.fall = 0
+      if (this.world.doors.get(pane.key) === pane) this.draw(pane)
     }])
-    g.audio.shatter(p)
+    game.audio.shatter(pos)
     for (const y of [1.2, 1.6, 2]) {
-      for (const x of [.35, .85]) this.flakes(this.from(o, [h ? x : -x, y, 0]), v, 7, .5)
+      for (const x of [.35, .85]) this.flakes(this.from(pane, [half ? x : -x, y, 0]), v, 7, .5)
     }
-    g.uproar = Math.max(g.uproar || 0, .8)
-    g.shake = Math.max(g.shake, .12)
-    g.tally('panes')
-    if (!g.save.felt.pane) {
-      g.save.felt.pane = 1
-      g.ui.say('It holds, and holds, and then it is all over the floor. Everything on this deck knows where you are.',
-        7)
+    game.uproar = Math.max(game.uproar || 0, .8)
+    game.shake = Math.max(game.shake, .12)
+    game.tally('panes')
+    if (!game.save.felt.pane) {
+      game.save.felt.pane = 1
+      game.ui.say(
+        'It holds, and holds, and then it is all over the floor. Everything on this deck knows where you are.',
+        7
+      )
     }
   }
 
-  flakes(p, v, n, s = .1) {
-    const d = this.w.rooms.get(this.w.cur?.id)
-    if (d) this.g.parts.burst('glass', d, p, v, n, s)
+  flakes(pos, v, count, size = .1) {
+    const room = this.world.rooms.get(this.world.current?.id)
+    if (room) this.game.parts.burst('glass', room, pos, v, count, size)
   }
 
   // a bullet goes through: the first leaves a hole and cracks, the second takes the pane out, and one more the teeth
   // that are left (owner). Hands back how to put up again what still stands
-  shot(e, d) {
-    const lids = this.g.shards.aside()
+  shot(from, dir) {
+    const lids = this.game.shards.aside()
     const up = []
     {
-      const k = this.meets(e, d, this.w.ray(e, d, 40)[0])
-      if (k && this.of(k.o, k.h)[0] === 2 && !k.o.fall) {
-        this.clean(k.o, k.h, d, this.from(k.o, [k.x, k.y, 0]))
+      const struck = this.meets(from, dir, this.world.ray(from, dir, 40)[0])
+      if (struck && this.of(struck.door, struck.half)[0] === 2 && !struck.door.fall) {
+        this.clean(struck.door, struck.half, dir, this.from(struck.door, [struck.x, struck.y, 0]))
       }
     }
     for (let i = 0; i < 4; i++) {
-      const [wall] = this.w.ray(e, d, 40)
-      const k = this.meets(e, d, 40, wall)
-      if (!k) break
-      const q = this.of(k.o, k.h)
-      if (q[0] > 1) break
-      if (q[0]) {
-        this.shatter(k.o, k.h, d)
+      const [wall] = this.world.ray(from, dir, 40)
+      const struck = this.meets(from, dir, 40, wall)
+      if (!struck) break
+      const marks = this.of(struck.door, struck.half)
+      if (marks[0] > 1) break
+      if (marks[0]) {
+        this.shatter(struck.door, struck.half, dir)
       } else {
-        this.set(k.o, k.h, [1, +k.x.toFixed(2), +k.y.toFixed(2), ...q.slice(3)])
-        const p = this.from(k.o, [k.x, k.y, 0])
-        this.g.audio.smash(p, false)
-        this.flakes(p, d, 5)
-        this.solid(k.o, k.h, false)
-        up.push(k)
+        this.set(struck.door, struck.half, [1, +struck.x.toFixed(2), +struck.y.toFixed(2), ...marks.slice(3)])
+        const pos = this.from(struck.door, [struck.x, struck.y, 0])
+        this.game.audio.smash(pos, false)
+        this.flakes(pos, dir, 5)
+        this.solid(struck.door, struck.half, false)
+        up.push(struck)
       }
     }
     return () => {
       lids()
-      for (const k of up) this.solid(k.o, k.h, true)
+      for (const struck of up) this.solid(struck.door, struck.half, true)
     }
   }
 
-  strike(e, d, max, wall) {
-    const k = this.meets(e, d, max, wall)
-    return k && this.blow(k, d)
+  strike(eye, dir, max, wall) {
+    const key = this.meets(eye, dir, max, wall)
+    return key && this.blow(key, dir)
   }
 
   // ---- climbing through, and wiping it with a sleeve
-  see(see, e, d) {
-    const P = this.g.pl.p
-    for (const o of this.w.doors.values()) {
-      if (o.kind !== 'pane' || !o.ra || !o.rb || Math.abs(o.p[1] - P[1]) > 1.5 ||
-        Math.hypot(o.p[0] - P[0], o.p[2] - P[2]) > 3)
+  see(see, eye, dir) {
+    const pos = this.game.player.pos
+    for (const door of this.world.doors.values()) {
+      if (door.kind !== 'pane' || !door.roomA || !door.roomB || Math.abs(door.pos[1] - pos[1]) > 1.5 ||
+        Math.hypot(door.pos[0] - pos[0], door.pos[2] - pos[2]) > 3)
       {
         continue
       }
-      for (const h of [0, 1]) {
-        const q = this.of(o, h)
-        const a = this.into(o, P)
-        if (q[0] > 1) {
-          see(this.from(o, [h ? .6 : -.6, 1.4, 0]), 1.9, .55, () => this.way(o, h))
+      for (const end of [0, 1]) {
+        const marks = this.of(door, end)
+        const hisPlace = this.into(door, pos)
+        if (marks[0] > 1) {
+          see(this.from(door, [end ? .6 : -.6, 1.4, 0]), 1.9, .55, () => this.way(door, end))
         } else {
-          const c = this.into(o, e)
-          const b = this.into(o, e.map((v, i) => v + d[i]))
-          const t = -c[2] / (b[2] - c[2] || 1e-9)
-          const x = c[0] + (b[0] - c[0]) * t
-          const y = c[1] + (b[1] - c[1]) * t
-          if (t < 0 || t > 1.35 || y < Y0 + .1 || y > Y1 - .1 || Math.abs(x) > X1 - .1 || x > 0 !== !!h ||
-            q.length > 12 || q.slice(3).some((v, i, L) => i % 2 === 0 && Math.hypot(v - x, L[i + 1] - y) < .22) ||
-            !this.dull(o))
+          const eyeAt = this.into(door, eye)
+          const ahead = this.into(door, eye.map((v, i) => v + dir[i]))
+          const angle = -eyeAt[2] / (ahead[2] - eyeAt[2] || 1e-9)
+          const x = eyeAt[0] + (ahead[0] - eyeAt[0]) * angle
+          const y = eyeAt[1] + (ahead[1] - eyeAt[1]) * angle
+          if (angle < 0 || angle > 1.35 || y < BOTTOM + .1 || y > TOP - .1 || Math.abs(x) > FAR_SIDE - .1 ||
+            x > 0 !== !!end ||
+            marks.length > 12 || marks.slice(3).some((v, i, outline) =>
+              i % 2 === 0 && Math.hypot(v - x, outline[i + 1] - y) < .22
+            ) ||
+            !this.dull(door))
           {
             continue
           }
-          see(this.from(o, [x, y, 0]), 1.5, .3, () => ({ label: 'Wipe the glass', f: () => this.wipe(o, h, x, y) }))
+          see(this.from(door, [x, y, 0]), 1.5, .3, () => ({ label: 'Wipe the glass', act: () =>
+            this.wipe(door, end, x, y) }))
         }
       }
     }
   }
 
-  dull(o) {
-    const c = this.worst(o)
-    const s = numberOf('film much', ...o.key.match(/-?\d+/g).map(Number), 388)
-    return FILM[c][0] + chanceOf('film', s) * (FILM[c][1] - FILM[c][0]) > .4
+  dull(pane) {
+    const state = this.worst(pane)
+    const number = numberOf('film much', ...pane.key.match(/-?\d+/g).map(Number), 388)
+    return FILM[state][0] + chanceOf('film', number) * (FILM[state][1] - FILM[state][0]) > .4
   }
 
-  wipe(o, h, x, y) {
-    const g = this.g
-    const q = this.of(o, h)
-    this.set(o, h, [...q, +x.toFixed(2), +y.toFixed(2)])
-    g.audio.noise(this.from(o, [x, y, 0]), .1, .45, 1500, 2.2, 'bandpass', .1, .1, 900)
-    if (!g.save.felt.wipe) {
-      g.save.felt.wipe = 1
-      g.ui.say('Your sleeve comes away black. There is a room behind it.', 5)
+  wipe(pane, half, x, y) {
+    const game = this.game
+    const marks = this.of(pane, half)
+    this.set(pane, half, [...marks, +x.toFixed(2), +y.toFixed(2)])
+    game.audio.noise(this.from(pane, [x, y, 0]), .1, .45, 1500, 2.2, 'bandpass', .1, .1, 900)
+    if (!game.save.felt.wipe) {
+      game.save.felt.wipe = 1
+      game.ui.say('Your sleeve comes away black. There is a room behind it.', 5)
     }
   }
 
-  way(o, h) {
-    const g = this.g
-    const teeth = this.of(o, h)[0] === 2
-    return { label: 'Climb through', sub: teeth ? 'Glass in the frame. It will cut' : '', f: () => {
-      const pl = g.pl
-      const a = this.into(o, pl.p)
-      const s = a[2] > 0 ? -1 : 1
-      const R = this.side(o, s)
-      const T = deep(R)
-      if (pl.climb || pl.swim || !this.w.rooms.has(R.id)) return
+  way(pane, half) {
+    const game = this.game
+    const teeth = this.of(pane, half)[0] === 2
+    return { label: 'Climb through', sub: teeth ? 'Glass in the frame. It will cut' : '', act: () => {
+      const player = game.player
+      const his = this.into(pane, player.pos)
+      const side = his[2] > 0 ? -1 : 1
+      const room = this.side(pane, side)
+      const thick = deep(room)
+      if (player.climb || player.swim || !this.world.rooms.has(room.id)) return
       for (const far of [.36, .6]) {
         for (const x of [.6, .4, .85]) {
-          const b = this.from(o, [h ? x : -x, 0, s * (T + far)])
-          b[1] += .02
-          if (this.w.solid(b, .25, b[1] + .1, b[1] + 1.6, [], R).length) continue
-          pl.climb = { t: 0, a: [...pl.p], b, m: this.from(o, [h ? .6 : -.6, 0, 0]), sill: o.p[1] + Y0 + .04,
-            e: pl.p[1] + pl.h }
-          g.audio.noise(b, .12, .5, 500, .7, 'lowpass', .1, .1)
+          const pos = this.from(pane, [half ? x : -x, 0, side * (thick + far)])
+          pos[1] += .02
+          if (this.world.solid(pos, .25, pos[1] + .1, pos[1] + 1.6, [], room).length) continue
+          player.climb = { time: 0, from: [...player.pos], to: pos, middle: this.from(pane, [half ? .6 : -.6, 0, 0]),
+            sill: pane.pos[1] + BOTTOM + .04, eye: player.pos[1] + player.height }
+          game.audio.noise(pos, .12, .5, 500, .7, 'lowpass', .1, .1)
           if (teeth) {
-            this.due.push([this.t + .6, () => {
-              g.hurt(5, pl.p)
-              g.audio.smash(this.from(o, [a[0], Y0, 0]), false)
+            this.due.push([this.time + .6, () => {
+              game.hurt(5, player.pos)
+              game.audio.smash(this.from(pane, [his[0], BOTTOM, 0]), false)
             }])
           }
-          g.tally('climbed')
+          game.tally('climbed')
           return
         }
       }
-      g.ui.say('Something stands right behind it. No way through here.', 4)
+      game.ui.say('Something stands right behind it. No way through here.', 4)
     } }
   }
 
   // glass under his feet
-  near(p) {
-    let n = 0
-    for (const o of this.w.doors.values()) {
-      if (o.kind === 'pane' && o.out && Math.abs(o.p[1] - p[1]) < 1) {
-        const a = this.into(o, p)
-        for (const h of [0, 1]) {
-          if (this.of(o, h)[0] > 1 && Math.abs(a[0] - (h ? .6 : -.6)) < .75 && Math.abs(a[2]) < 1.6) {
-            n = 1
+  near(pos) {
+    let normal = 0
+    for (const door of this.world.doors.values()) {
+      if (door.kind === 'pane' && door.out && Math.abs(door.pos[1] - pos[1]) < 1) {
+        const his = this.into(door, pos)
+        for (const end of [0, 1]) {
+          if (this.of(door, end)[0] > 1 && Math.abs(his[0] - (end ? .6 : -.6)) < .75 && Math.abs(his[2]) < 1.6) {
+            normal = 1
           }
         }
       }
     }
-    return n
+    return normal
   }
 
   update(dt) {
-    this.t += dt
+    this.time += dt
     if (this.due.length) {
-      const L = this.due.filter(q => q[0] <= this.t)
-      if (L.length) {
-        this.due = this.due.filter(q => q[0] > this.t)
-        for (const q of L) q[1]()
+      const due = this.due.filter(entry => entry[0] <= this.time)
+      if (due.length) {
+        this.due = this.due.filter(entry => entry[0] > this.time)
+        for (const entry of due) entry[1]()
       }
     }
   }

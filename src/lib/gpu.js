@@ -5,7 +5,7 @@
 export async function openDevice() {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' })
   if (!adapter) throw new Error('WebGPU is not available in this browser')
-  return adapter.requestDevice({ requiredFeatures: ['shader-f16'].filter(f => adapter.features.has(f)) })
+  return adapter.requestDevice({ requiredFeatures: ['shader-f16'].filter(key => adapter.features.has(key)) })
 }
 
 // A buffer that can be filled at once, before the chip gets it: the quickest way in. Null when the browser has no room
@@ -22,9 +22,9 @@ export function openBuffer(device, size, usage) {
 // A shader that does not compile draws nothing and says nothing. This makes it say something
 export function compile(device, code, label) {
   const module = device.createShaderModule({ code, label })
-  module.getCompilationInfo?.().then(i => {
-    for (const m of i.messages) {
-      if (m.type === 'error') console.error('WGSL', label, m.lineNum, m.linePos, m.message)
+  module.getCompilationInfo?.().then(info => {
+    for (const message of info.messages) {
+      if (message.type === 'error') console.error('WGSL', label, message.lineNum, message.linePos, message.message)
     }
   })
   return module
@@ -32,22 +32,22 @@ export function compile(device, code, label) {
 
 // ---- pictures
 const DRAWN = () => GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT
-export const levels = (w, h) => 1 + Math.floor(Math.log2(Math.max(w, h)))
+export const levels = (width, height) => 1 + Math.floor(Math.log2(Math.max(width, height)))
 
 // from a canvas, or from four bytes a dot
-export function pictureOf(device, source, w, h, { mips = true } = {}) {
-  const texture = device.createTexture({ size: [w, h], format: 'rgba8unorm', mipLevelCount: mips ? levels(w, h) : 1,
-    usage: DRAWN() | GPUTextureUsage.COPY_DST })
+export function pictureOf(device, source, width, height, { mips = true } = {}) {
+  const texture = device.createTexture({ size: [width, height], format: 'rgba8unorm',
+    mipLevelCount: mips ? levels(width, height) : 1, usage: DRAWN() | GPUTextureUsage.COPY_DST })
   repaint(device, texture, source)
   return texture
 }
 
 export function repaint(device, texture, source) {
-  const { width: w, height: h } = texture
+  const { width, height } = texture
   if (source.BYTES_PER_ELEMENT) {
-    device.queue.writeTexture({ texture }, source, { bytesPerRow: w * 4 }, [w, h])
+    device.queue.writeTexture({ texture }, source, { bytesPerRow: width * 4 }, [width, height])
   } else {
-    device.queue.copyExternalImageToTexture({ source }, { texture }, [w, h])
+    device.queue.copyExternalImageToTexture({ source }, { texture }, [width, height])
   }
   if (texture.mipLevelCount > 1) shrink(device, texture)
 }
@@ -60,20 +60,20 @@ function shrink(device, texture) { // the smaller copies a picture is read from 
       new Pass(device, { name: 'smaller copy', given: { T: 'texture_2d<f32>', S: 'sampler' }, format: texture.format,
         call: 'textureSampleLevel(T, S, uv, 0.)', now: true }))
   }
-  const p = shrinkers.get(device)
-  const S = sampler(device)
-  const view = l => texture.createView({ baseMipLevel: l, mipLevelCount: 1 })
+  const shrinker = shrinkers.get(device)
+  const samplers = sampler(device)
+  const view = level => texture.createView({ baseMipLevel: level, mipLevelCount: 1 })
   const enc = device.createCommandEncoder()
-  for (let l = 1; l < texture.mipLevelCount; l++) {
-    p.run(enc, view(l), p.give({ T: view(l - 1), S }))
+  for (let index = 1; index < texture.mipLevelCount; index++) {
+    shrinker.run(enc, view(index), shrinker.give({ T: view(index - 1), S: samplers }))
   }
   device.queue.submit([enc.finish()])
 }
 
 // sharp: how many extra looks along a surface seen at a flat angle
 export const sampler = (device, { repeat = false, mips = false, sharp = 1 } = {}) => {
-  const w = repeat ? 'repeat' : 'clamp-to-edge'
-  return device.createSampler({ addressModeU: w, addressModeV: w, addressModeW: w, magFilter: 'linear',
+  const mode = repeat ? 'repeat' : 'clamp-to-edge'
+  return device.createSampler({ addressModeU: mode, addressModeV: mode, addressModeW: mode, magFilter: 'linear',
     minFilter: 'linear', mipmapFilter: mips ? 'linear' : 'nearest', maxAnisotropy: sharp })
 }
 
@@ -86,24 +86,24 @@ export class Target {
 
   resize(width, height) {
     if (this.texture?.width === width && this.texture.height === height) return false
-    for (const t of this.all) t.destroy()
+    for (const texture of this.all) texture.destroy()
     this.all = []
     const make = (format, sampleCount, usage) => {
-      const t = this.device.createTexture({ size: [width, height], format, sampleCount, usage })
-      this.all.push(t)
-      return t
+      const texture = this.device.createTexture({ size: [width, height], format, sampleCount, usage })
+      this.all.push(texture)
+      return texture
     }
-    const c = this.pass.colorAttachments[0]
+    const colorAttachment = this.pass.colorAttachments[0]
     const many = this.samples > 1
     this.texture = make(this.format, 1, DRAWN() | this.usage)
     this.view = this.texture.createView()
     // only the finished dots are kept: sending all samples of each to memory is what costs a phone most
     if (many) {
-      c.view = make(this.format, this.samples, GPUTextureUsage.RENDER_ATTACHMENT).createView()
-      c.resolveTarget = this.view
-      c.storeOp = 'discard'
+      colorAttachment.view = make(this.format, this.samples, GPUTextureUsage.RENDER_ATTACHMENT).createView()
+      colorAttachment.resolveTarget = this.view
+      colorAttachment.storeOp = 'discard'
     } else {
-      c.view = this.view
+      colorAttachment.view = this.view
     }
     if (this.depth) {
       this.pass.depthStencilAttachment = {
@@ -119,27 +119,27 @@ export class Target {
 
 // Reads a picture back: its rows without gaps, as bytes
 export async function readBack(device, texture, bytes = 4) {
-  const { width: w, height: h } = texture
-  const row = w * bytes
+  const { width, height } = texture
+  const row = width * bytes
   const step = Math.ceil(row / 256) * 256
-  const buffer = device.createBuffer({ size: step * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+  const buffer = device.createBuffer({ size: step * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
   const enc = device.createCommandEncoder()
-  enc.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: step }, [w, h])
+  enc.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: step }, [width, height])
   device.queue.submit([enc.finish()])
   await buffer.mapAsync(GPUMapMode.READ)
   const from = new Uint8Array(buffer.getMappedRange())
-  const to = new Uint8Array(row * h)
-  for (let y = 0; y < h; y++) to.set(from.subarray(y * step, y * step + row), y * row)
+  const to = new Uint8Array(row * height)
+  for (let y = 0; y < height; y++) to.set(from.subarray(y * step, y * step + row), y * row)
   buffer.destroy()
   return to
 }
 
 // The same list as a shader writes it
 export const given = (group, kinds) =>
-  Object.entries(kinds).map(([n, kind], i) => {
-    const [k, ...of] = kind.split(' ')
-    const t = of.join(' ')
-    return `@group(${group}) @binding(${i}) var${t ? '<uniform>' : ''} ${n}: ${t || k};`
+  Object.entries(kinds).map(([name, kind], i) => {
+    const [key, ...of] = kind.split(' ')
+    const texture = of.join(' ')
+    return `@group(${group}) @binding(${i}) var${texture ? '<uniform>' : ''} ${name}: ${texture || key};`
   }).join('\n')
 
 // ---- what a shader is given
@@ -154,25 +154,25 @@ export class Given {
     const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT
     this.wgsl = given(group, kinds)
     this.layout = device.createBindGroupLayout({
-      entries: this.kinds.map((k, binding) => ({ binding, visibility, ...k === 'sampler'
+      entries: this.kinds.map((kind, binding) => ({ binding, visibility, ...kind === 'sampler'
         ? { sampler: {} }
-        : k.startsWith('texture')
-        ? { texture: { viewDimension: dimension(k) } }
-        : { buffer: { hasDynamicOffset: k.startsWith('moving') } } })
+        : kind.startsWith('texture')
+        ? { texture: { viewDimension: dimension(kind) } }
+        : { buffer: { hasDynamicOffset: kind.startsWith('moving') } } })
       )
     })
   }
 
   with(values) { // values by name: textures, views of them, samplers, buffers, { buffer, size }
-    return this.device.createBindGroup({ layout: this.layout, entries: this.names.map((n, binding) => {
-      const v = values[n]
-      const k = this.kinds[binding]
-      if (!v) throw new Error(`a shader is not given its ${n}`)
-      return { binding, resource: v instanceof GPUTexture
-        ? v.createView({ dimension: dimension(k) })
-        : v instanceof GPUBuffer
-        ? { buffer: v }
-        : v }
+    return this.device.createBindGroup({ layout: this.layout, entries: this.names.map((name, binding) => {
+      const value = values[name]
+      const kind = this.kinds[binding]
+      if (!value) throw new Error(`a shader is not given its ${name}`)
+      return { binding, resource: value instanceof GPUTexture
+        ? value.createView({ dimension: dimension(kind) })
+        : value instanceof GPUBuffer
+        ? { buffer: value }
+        : value }
     }) })
   }
 }
@@ -181,10 +181,10 @@ const dimension = kind => /3d/.test(kind) ? '3d' : /2d_array/.test(kind) ? '2d-a
 
 // A few numbers for a shader
 export class Uniform {
-  constructor(device, n) {
+  constructor(device, count) {
     this.device = device
-    this.numbers = new Float32Array(n)
-    this.buffer = device.createBuffer({ size: n * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+    this.numbers = new Float32Array(count)
+    this.buffer = device.createBuffer({ size: count * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
   }
 
   set(...v) {
@@ -205,9 +205,9 @@ export class Pipeline {
       this.ready = device.createRenderPipeline(description)
       return
     }
-    this.done = device.createRenderPipelineAsync(description).then(p => {
-      this.ready = p
-    }, e => console.error('no pipeline:', description.label, e.message)).finally(() => making.delete(this.done))
+    this.done = device.createRenderPipelineAsync(description).then(pipeline => {
+      this.ready = pipeline
+    }, error => console.error('no pipeline:', description.label, error.message)).finally(() => making.delete(this.done))
     making.add(this.done)
   }
 }
@@ -244,13 +244,13 @@ export class Pass {
 
   run(enc, view, group, pipeline = this.pipeline) {
     if (!pipeline.ready) return
-    const p = enc.beginRenderPass({
+    const pass = enc.beginRenderPass({
       colorAttachments: [{ view, clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }]
     })
-    p.setPipeline(pipeline.ready)
-    p.setBindGroup(0, group)
-    p.draw(3)
-    p.end()
+    pass.setPipeline(pipeline.ready)
+    pass.setBindGroup(0, group)
+    pass.draw(3)
+    pass.end()
   }
 }
 
@@ -266,12 +266,12 @@ export function computePass(device, code, label) {
     run(enc, res, x, y = 1, z = 1) {
       this.go(enc, this.bind(res), x, y, z)
     },
-    go(enc, bg, x, y = 1, z = 1) {
-      const p = enc.beginComputePass()
-      p.setPipeline(pipeline)
-      p.setBindGroup(0, bg)
-      p.dispatchWorkgroups(x, y, z)
-      p.end()
+    go(enc, group, x, y = 1, z = 1) {
+      const pass = enc.beginComputePass()
+      pass.setPipeline(pipeline)
+      pass.setBindGroup(0, group)
+      pass.dispatchWorkgroups(x, y, z)
+      pass.end()
     }
   }
 }

@@ -44,9 +44,9 @@ for (const r of allRooms()) {
     }
   }
   const at = doorsOf(r).map(q => {
-    const ina = q.a[0] >= r.cx && q.a[0] < r.cx + r.w && q.a[2] >= r.cz && q.a[2] < r.cz + r.d
-    const me = ina ? q.a : q.b
-    const ot = ina ? q.b : q.a
+    const ina = q.from[0] >= r.cx && q.from[0] < r.cx + r.width && q.from[2] >= r.cz && q.from[2] < r.cz + r.depth
+    const me = ina ? q.from : q.to
+    const ot = ina ? q.to : q.from
     const ux = Math.sign(ot[0] - me[0])
     const uz = Math.sign(ot[2] - me[2])
     if (ot[1] !== me[1] || me[1] !== r.cy) return null
@@ -92,19 +92,19 @@ for (const r of allRooms()) {
       fill(q[0], q[1])
     }
   }
-  for (const u of [...d.uses, ...(d.items || []).map(i => ({ what: 'item', p: i.p }))]) {
-    if (!u.p || u.p[1] > 2.4 || ['domeseat', 'cineseat'].includes(u.what))
+  for (const u of [...d.uses, ...(d.items || []).map(i => ({ what: 'item', pos: i.pos }))]) {
+    if (!u.pos || u.pos[1] > 2.4 || ['domeseat', 'cineseat'].includes(u.what))
       continue /* the middle of a full row: he sits down further along */
     uses++
     const arm = ARM + (u.rim || 0) /* a big round thing is used from its edge */
     let ok = false
-    for (let z = Math.max(0, Math.floor((u.p[2] - arm) / S)); z < Math.min(nz, (u.p[2] + arm) / S) && !ok; z++) {
-      for (let x = Math.max(0, Math.floor((u.p[0] - arm) / S)); x < Math.min(nx, (u.p[0] + arm) / S) && !ok; x++) {
-        ok = seen[z * nx + x] && Math.hypot((x + .5) * S - u.p[0], (z + .5) * S - u.p[2]) < arm
+    for (let z = Math.max(0, Math.floor((u.pos[2] - arm) / S)); z < Math.min(nz, (u.pos[2] + arm) / S) && !ok; z++) {
+      for (let x = Math.max(0, Math.floor((u.pos[0] - arm) / S)); x < Math.min(nx, (u.pos[0] + arm) / S) && !ok; x++) {
+        ok = seen[z * nx + x] && Math.hypot((x + .5) * S - u.pos[0], (z + .5) * S - u.pos[2]) < arm
       }
     }
     if (!ok) {
-      add('use ' + (u.what || u.t) + ' in ' + r.type, `${r.id} ${[...u.p].map(v => v.toFixed(1))}`)
+      add('use ' + (u.what || u.type) + ' in ' + r.type, `${r.id} ${[...u.pos].map(v => v.toFixed(1))}`)
     }
   }
 }

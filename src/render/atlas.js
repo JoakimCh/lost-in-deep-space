@@ -4,159 +4,159 @@ import { GLYPHS } from '../ship/signs.js'
 import { Dice } from '../lib/chance.js'
 
 export function drawAtlas() {
-  const cv = document.createElement('canvas')
-  cv.width = 1024
-  cv.height = 2560
-  const x = cv.getContext('2d')
-  const r = new Dice(77)
-  x.fillStyle = '#000'
-  x.fillRect(0, 0, 1024, 2560)
-  const W = ['PRESSURE', 'COOLANT', 'SCRUBBER', 'BUS A', 'BUS B', 'DECK SEAL', 'RECLAIM', 'BIOMASS', 'CREW', 'DRIVE',
-    'NAV', 'HULL TEMP', 'O2 PART', 'CO2 PPM']
-  const S = ['NOMINAL', 'FAULT', 'OFFLINE', 'LOW', 'NO CARRIER', '-- --', 'OVERGROWN?', 'MANUAL']
+  const canvas = document.createElement('canvas')
+  canvas.width = 1024
+  canvas.height = 2560
+  const pen = canvas.getContext('2d')
+  const dice = new Dice(77)
+  pen.fillStyle = '#000'
+  pen.fillRect(0, 0, 1024, 2560)
+  const NAMES = ['PRESSURE', 'COOLANT', 'SCRUBBER', 'BUS A', 'BUS B', 'DECK SEAL', 'RECLAIM', 'BIOMASS', 'CREW',
+    'DRIVE', 'NAV', 'HULL TEMP', 'O2 PART', 'CO2 PPM']
+  const STATES = ['NOMINAL', 'FAULT', 'OFFLINE', 'LOW', 'NO CARRIER', '-- --', 'OVERGROWN?', 'MANUAL']
   for (let i = 1; i < 16; i++) {
-    x.save()
-    x.translate((i % 4) * 256, (i / 4 | 0) * 256)
-    x.beginPath()
-    x.rect(0, 0, 256, 256)
-    x.clip()
-    x.fillStyle = x.strokeStyle = '#fff'
-    x.font = 'bold 15px monospace'
-    const k = i % 6
-    x.fillRect(12, 12, 232, 20)
-    x.fillStyle = '#000'
-    x.fillText(['EREBOS LSS-4', 'SHIPNET', 'POWER RING', 'DECK MAP', 'LOG', 'CARRIER'][k], 18, 27)
-    x.fillStyle = '#ddd'
-    if (k === 0 || k === 2) {
+    pen.save()
+    pen.translate((i % 4) * 256, (i / 4 | 0) * 256)
+    pen.beginPath()
+    pen.rect(0, 0, 256, 256)
+    pen.clip()
+    pen.fillStyle = pen.strokeStyle = '#fff'
+    pen.font = 'bold 15px monospace'
+    const kind = i % 6
+    pen.fillRect(12, 12, 232, 20)
+    pen.fillStyle = '#000'
+    pen.fillText(['EREBOS LSS-4', 'SHIPNET', 'POWER RING', 'DECK MAP', 'LOG', 'CARRIER'][kind], 18, 27)
+    pen.fillStyle = '#ddd'
+    if (kind === 0 || kind === 2) {
       for (let j = 0; j < 11; j++) {
-        x.fillText(r.pick(W), 14, 54 + j * 18)
-        x.fillText(r.pick(S), 134, 54 + j * 18)
+        pen.fillText(dice.pick(NAMES), 14, 54 + j * 18)
+        pen.fillText(dice.pick(STATES), 134, 54 + j * 18)
       }
-    } else if (k === 1) {
-      x.lineWidth = 2
-      for (let g = 0; g < 3; g++) {
-        x.strokeRect(14, 44 + g * 68, 228, 58)
-        x.beginPath()
+    } else if (kind === 1) {
+      pen.lineWidth = 2
+      for (let step = 0; step < 3; step++) {
+        pen.strokeRect(14, 44 + step * 68, 228, 58)
+        pen.beginPath()
         let y = 30
-        for (let q = 0; q < 228; q += 4) {
-          y += r.r(-7, 7)
+        for (let index = 0; index < 228; index += 4) {
+          y += dice.between(-7, 7)
           y = Math.max(6, Math.min(52, y))
-          q ? x.lineTo(14 + q, 44 + g * 68 + y) : x.moveTo(14, 44 + g * 68 + y)
+          index ? pen.lineTo(14 + index, 44 + step * 68 + y) : pen.moveTo(14, 44 + step * 68 + y)
         }
-        x.stroke()
+        pen.stroke()
       }
-    } else if (k === 3) {
-      x.lineWidth = 2
-      for (let q = 0; q < 26; q++) {
-        const a = 14 + r.i(0, 13) * 16
-        const b = 44 + r.i(0, 11) * 16
-        x.strokeRect(a, b, r.i(1, 3) * 16, r.i(1, 3) * 16)
+    } else if (kind === 3) {
+      pen.lineWidth = 2
+      for (let index = 0; index < 26; index++) {
+        const left = 14 + dice.whole(0, 13) * 16
+        const top = 44 + dice.whole(0, 11) * 16
+        pen.strokeRect(left, top, dice.whole(1, 3) * 16, dice.whole(1, 3) * 16)
       }
-      x.fillRect(118, 140, 9, 9)
-    } else if (k === 4) {
+      pen.fillRect(118, 140, 9, 9)
+    } else if (kind === 4) {
       for (let j = 0; j < 11; j++) {
-        let s = ''
-        for (let q = r.i(8, 24); q--;) {
-          s += r.chance(.18) ? ' ' : String.fromCharCode(97 + r.i(0, 25))
+        let text = ''
+        for (let index = dice.whole(8, 24); index--;) {
+          text += dice.chance(.18) ? ' ' : String.fromCharCode(97 + dice.whole(0, 25))
         }
-        x.fillText('> ' + s, 14, 54 + j * 18)
+        pen.fillText('> ' + text, 14, 54 + j * 18)
       }
     } else {
-      x.font = 'bold 26px monospace'
-      x.fillText('ARE YOU', 60, 116)
-      x.fillText('STILL THERE', 34, 146)
-      x.font = 'bold 15px monospace'
-      x.fillText('[Y/N] _', 92, 186)
+      pen.font = 'bold 26px monospace'
+      pen.fillText('ARE YOU', 60, 116)
+      pen.fillText('STILL THERE', 34, 146)
+      pen.font = 'bold 15px monospace'
+      pen.fillText('[Y/N] _', 92, 186)
     }
-    x.restore()
+    pen.restore()
   }
   for (let i = 0; i < 16; i++) {
-    x.save()
-    x.translate((i % 4) * 256, (4 + (i / 4 | 0)) * 256)
-    x.beginPath()
-    x.rect(0, 0, 256, 256)
-    x.clip()
-    x.fillStyle = '#e9e2cf'
-    x.fillRect(0, 0, 256, 256)
+    pen.save()
+    pen.translate((i % 4) * 256, (4 + (i / 4 | 0)) * 256)
+    pen.beginPath()
+    pen.rect(0, 0, 256, 256)
+    pen.clip()
+    pen.fillStyle = '#e9e2cf'
+    pen.fillRect(0, 0, 256, 256)
     if (i < 3) {
-      x.fillStyle = '#333'
-      x.font = 'bold 14px monospace'
-      x.fillText(['MAINTENANCE ORDER', 'PERSONAL', 'RATION CARD'][i], 20, 34)
+      pen.fillStyle = '#333'
+      pen.font = 'bold 14px monospace'
+      pen.fillText(['MAINTENANCE ORDER', 'PERSONAL', 'RATION CARD'][i], 20, 34)
       for (let j = 0; j < 12; j++) {
-        let q = 20
-        while (q < 220) {
-          const w = r.r(6, 34)
-          x.fillRect(q, 54 + j * 15, w, i === 1 ? 2 + r.f() * 2 : 5)
-          q += w + 6
-          if (r.chance(.08)) break
+        let penY = 20
+        while (penY < 220) {
+          const width = dice.between(6, 34)
+          pen.fillRect(penY, 54 + j * 15, width, i === 1 ? 2 + dice.random() * 2 : 5)
+          penY += width + 6
+          if (dice.chance(.08)) break
         }
       }
     }
     if (i === 3) {
-      x.translate(128, 128)
-      x.strokeStyle = '#111'
-      x.lineWidth = 5
-      for (let a = -4; a <= 4; a++) {
-        x.save()
-        x.rotate(a * .55)
-        x.beginPath()
-        x.moveTo(0, -108)
-        x.lineTo(0, -86)
-        x.stroke()
-        x.restore()
+      pen.translate(128, 128)
+      pen.strokeStyle = '#111'
+      pen.lineWidth = 5
+      for (let index = -4; index <= 4; index++) {
+        pen.save()
+        pen.rotate(index * .55)
+        pen.beginPath()
+        pen.moveTo(0, -108)
+        pen.lineTo(0, -86)
+        pen.stroke()
+        pen.restore()
       }
-      x.rotate(1.1)
-      x.strokeStyle = '#b32215'
-      x.beginPath()
-      x.moveTo(0, 14)
-      x.lineTo(0, -92)
-      x.stroke()
+      pen.rotate(1.1)
+      pen.strokeStyle = '#b32215'
+      pen.beginPath()
+      pen.moveTo(0, 14)
+      pen.lineTo(0, -92)
+      pen.stroke()
     }
     if (i > 7) {
-      drawPrint(x, i, r)
+      drawPrint(pen, i, dice)
     } else if (i >= 4) {
-      const [bg, fg, t] =
+      const [ground, ink, text] =
         [['#d9a520', '#111', 'CAUTION'], ['#a32018', '#eee', 'SEAL IN'], ['#2a5a48', '#eee', 'EREBOS'], ['#ddd6c0',
           '#222', 'DECK']][i % 4]
-      x.fillStyle = bg
-      x.fillRect(0, 0, 256, 256)
-      x.fillStyle = fg
-      x.font = 'bold 46px sans-serif'
-      x.fillText(t, 14, 110)
-      x.font = '22px sans-serif'
-      x.fillText('KEEP CLEAR OF', 16, 160)
-      x.fillText('PRESSURE DOOR', 16, 190)
-      x.fillRect(14, 215, 228, 12)
+      pen.fillStyle = ground
+      pen.fillRect(0, 0, 256, 256)
+      pen.fillStyle = ink
+      pen.font = 'bold 46px sans-serif'
+      pen.fillText(text, 14, 110)
+      pen.font = '22px sans-serif'
+      pen.fillText('KEEP CLEAR OF', 16, 160)
+      pen.fillText('PRESSURE DOOR', 16, 190)
+      pen.fillRect(14, 215, 228, 12)
     }
-    x.restore()
+    pen.restore()
   }
   // sign lettering
-  x.fillStyle = x.strokeStyle = '#fff'
-  x.textAlign = 'center'
-  x.textBaseline = 'alphabetic'
-  x.lineJoin = 'miter'
+  pen.fillStyle = pen.strokeStyle = '#fff'
+  pen.textAlign = 'center'
+  pen.textBaseline = 'alphabetic'
+  pen.lineJoin = 'miter'
   for (let i = 0; i < GLYPHS.length; i++) {
-    const ch = GLYPHS[i]
-    const a = '←→↑↓'.indexOf(ch)
-    x.save()
-    x.translate((i % 16) * 64 + 32, 2048 + (i >> 4) * 128 + 64)
-    if (a >= 0) {
-      x.rotate([-1.5708, 1.5708, 0, 3.1416][a])
-      x.lineWidth = 10
-      x.beginPath()
-      x.moveTo(0, 28)
-      x.lineTo(0, -22)
-      x.moveTo(-20, -2)
-      x.lineTo(0, -24)
-      x.lineTo(20, -2)
-      x.stroke()
+    const glyph = GLYPHS[i]
+    const arrow = '←→↑↓'.indexOf(glyph)
+    pen.save()
+    pen.translate((i % 16) * 64 + 32, 2048 + (i >> 4) * 128 + 64)
+    if (arrow >= 0) {
+      pen.rotate([-1.5708, 1.5708, 0, 3.1416][arrow])
+      pen.lineWidth = 10
+      pen.beginPath()
+      pen.moveTo(0, 28)
+      pen.lineTo(0, -22)
+      pen.moveTo(-20, -2)
+      pen.lineTo(0, -24)
+      pen.lineTo(20, -2)
+      pen.stroke()
     } else {
-      x.font = '700 92px "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif'
-      const m = Math.max(1, x.measureText(ch).width)
-      x.scale(Math.min(1, 52 / m), 1)
-      x.fillText(ch, 0, 33)
+      pen.font = '700 92px "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif'
+      const width = Math.max(1, pen.measureText(glyph).width)
+      pen.scale(Math.min(1, 52 / width), 1)
+      pen.fillText(glyph, 0, 33)
     }
-    x.restore()
+    pen.restore()
   }
-  return cv
+  return canvas
 }

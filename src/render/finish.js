@@ -106,12 +106,14 @@ const FINAL = `
       var far = vec3f(0.);
       if (g14.y > .5) {
         var fa = vec4f(0.);
-        // at either end only one painting counts, and the other may be half made: reading it cost a fifth of a picture on the bridge and left black patches
+        // at either end only one painting counts, and the other may be half made: reading it cost a fifth of a picture
+        // on the bridge and left black patches
         if (g13.w > 0.) {
           fa = recall(f0, s, cam - g12.xyz, d, g14.z, time);
           far = fa.rgb;
         }
-        // from one painting to the next: softly where both show the same thing, in one step where one has a near edge and the other what is behind it, or he sees it twice
+        // from one painting to the next: softly where both show the same thing, in one step where one has a near edge
+        // and the other what is behind it, or he sees it twice
         if (g13.w < 1.) {
           let fb = recall(f1, s, cam - g13.xyz, d, g14.z, time);
           far = fb.rgb;
@@ -175,7 +177,9 @@ const RECALL = `
     return c;
   }
   fn nearStars(d: vec3f, time: f32) -> vec3f {
-    // the ship makes way towards +x: stars close by slide aft, each shell further out slower, the rest stand still. The shells are tubes round the ship: seen from bow or stern they would crowd together, so there most are left out (keep)
+    // the ship makes way towards +x: stars close by slide aft, each shell further out slower, the rest stand still. The
+    // shells are tubes round the ship: seen from bow or stern they would crowd together, so there most are left out
+    // (keep)
     let r = max(length(d.yz), .04);
     let th = atan2(d.y, d.z) / 6.2831853 + .5;
     var c = vec3f(0.);
@@ -203,7 +207,8 @@ const RECALL = `
     return c;
   }
   fn soft(f: texture_2d<f32>, s: sampler, e: vec2f, n: vec2f) -> vec3f {
-    // cubic B-spline in four taps: the panorama lies at 45 degrees to the walls, plain filtering turns every upright edge into a comb
+    // cubic B-spline in four taps: the panorama lies at 45 degrees to the walls, plain filtering turns every upright
+    // edge into a comb
     let x = e * n - .5;
     let i = floor(x);
     let f1 = x - i;
@@ -233,8 +238,9 @@ const RECALL = `
   }
   fn recall(f: texture_2d<f32>, s: sampler, off: vec3f, d: vec3f, hemi: f32, time: f32) -> vec4f {
     // and how far away that is
-    // The picture was painted from a spot "off" away from here. Follow the line of sight outwards through its stored distances, in even steps across the picture, to the first
-    // thing it really meets. Where it only slips behind the edge of something near, go on: that is a place the painter could not see, filled with what lies furthest back.
+    // The picture was painted from a spot "off" away from here. Follow the line of sight outwards through its stored
+    // distances, in even steps across the picture, to the first thing it really meets. Where it only slips behind the
+    // edge of something near, go on: that is a place the painter could not see, filled with what lies furthest back.
     if (hemi != 0. && d.z * hemi < .0) { return vec4f(0.); }
     let n = vec2f(textureDimensions(f));
     var v = d;
@@ -284,7 +290,8 @@ const RECALL = `
       if (deep >= 0.) {
         far = min(deep, 5e4);
         q = off / far + d;
-        // what lies there is hidden from the painter by the near thing itself, and looking it up would draw that thing a second time beside the real one: take what is seen just outside its edge, as in a mirror
+        // what lies there is hidden from the painter by the near thing itself, and looking it up would draw that thing
+        // a second time beside the real one: take what is seen just outside its edge, as in a mirror
         if (cut && textureLoad(f, min(vec2i(octE(q, hemi) * n), top), 0).a < far * .5) {
           q = edge * 2. - q;
           if (textureLoad(f, clamp(vec2i(octE(q, hemi) * n), vec2i(0), top), 0).a < far * .5) {
@@ -308,19 +315,19 @@ const RECALL = `
   }
 `
 
-const T = 'texture_2d<f32>'
+const PICTURE = 'texture_2d<f32>'
 
 export class Finish {
-  constructor(device, t) {
+  constructor(device, tier) {
     this.device = device
-    const pass = (name, code, call) => new Pass(device, { name, given: { t: T, s: 'sampler' }, code, call })
+    const pass = (name, code, call) => new Pass(device, { name, given: { t: PICTURE, s: 'sampler' }, code, call })
     // The picture shrunk to a quarter and a sixteenth, each blurred sideways and downwards
     this.b1 = new Target(device)
     this.b1b = new Target(device)
     this.b2 = new Target(device)
     this.b2b = new Target(device)
-    this.lum = new Target(device, { usage: GPUTextureUsage.COPY_SRC })
-    this.lum.resize(16, 8)
+    this.brightness = new Target(device, { usage: GPUTextureUsage.COPY_SRC })
+    this.brightness.resize(16, 8)
     const first = pass('glow', HDR + DOWN, 'down(t, s, uv, 1.)')
     const down = pass('glow, smaller', HDR + DOWN, 'down(t, s, uv, 0.)')
     const side = pass('blur sideways', BLUR, 'blur(t, s, uv, vec2f(1., 0.))')
@@ -329,33 +336,34 @@ export class Finish {
       this.b2], [side, this.b2, this.b2b], [fall, this.b2b, this.b2]]
     this.meter = pass('how bright', HDR + METER, 'meter(uv)')
     this.format = navigator.gpu.getPreferredCanvasFormat()
-    const code = t.soft > 1
+    const code = tier.soft > 1
       ? FINAL.replace(FRINGE, 'a.rgb').replace('* .25) * .9, lo, hi)', '* .25) * .55, lo, hi)').replace('/*soft*/',
         CALM)
-      : t.soft
+      : tier.soft
       ? FINAL.replace('/*soft*/', SOFT)
       : FINAL
     this.last = new Pass(device, { name: 'finished picture', format: this.format,
-      given: { GB: NUMBERS, t: T, s: 'sampler', b1: T, b2: T, f0: T, f1: T, fog: 'texture_3d<f32>', fs: 'sampler' },
-      code: [GL_DRAW, HDR, LIB, RECALL, code].join('\n'), call: 'fin(uv)' })
+      given: { GB: NUMBERS, t: PICTURE, s: 'sampler', b1: PICTURE, b2: PICTURE, f0: PICTURE, f1: PICTURE,
+        fog: 'texture_3d<f32>', fs: 'sampler' }, code: [GL_DRAW, HDR, LIB, RECALL, code].join('\n'), call: 'fin(uv)' })
   }
 
-  // rt: the scene as drawn. with: { GB, f0, f1, fog }
-  resize(rt, given) {
-    const [w, h] = [rt.texture.width, rt.texture.height]
-    const s = sampler(this.device)
-    for (const x of [this.b1, this.b1b]) x.resize(w >> 2, h >> 2)
-    for (const x of [this.b2, this.b2b]) x.resize(w >> 4, h >> 4)
-    this.groups = this.steps.map(([p, from]) => p.give({ t: (from || rt).view, s }))
-    this.meterGroup = this.meter.give({ t: rt.view, s })
-    this.lastGroup = this.last.give({ ...given, t: rt.view, s, fs: s, b1: this.b1.view, b2: this.b2.view })
+  // target: the scene as drawn. with: { GB, f0, f1, fog }
+  resize(target, given) {
+    const [width, height] = [target.texture.width, target.texture.height]
+    const smoothSampler = sampler(this.device)
+    for (const x of [this.b1, this.b1b]) x.resize(width >> 2, height >> 2)
+    for (const x of [this.b2, this.b2b]) x.resize(width >> 4, height >> 4)
+    this.groups = this.steps.map(([part, from]) => part.give({ t: (from || target).view, s: smoothSampler }))
+    this.meterGroup = this.meter.give({ t: target.view, s: smoothSampler })
+    this.lastGroup = this.last.give({ ...given, t: target.view, s: smoothSampler, fs: smoothSampler, b1: this.b1.view,
+      b2: this.b2.view })
     this.dark = false
   }
 
   glow(enc, on) {
     if (on) {
       this.dark = false
-      this.steps.forEach(([p, , to], i) => p.run(enc, to.view, this.groups[i]))
+      this.steps.forEach(([part, , to], i) => part.run(enc, to.view, this.groups[i]))
     } else if (!this.dark) {
       this.dark = true
       for (const x of [this.b1, this.b2]) enc.beginRenderPass(x.pass).end()
@@ -367,45 +375,45 @@ export class Finish {
   }
   // How bright is it, on the whole and most of all in the middle?
   measure(enc) {
-    this.meter.run(enc, this.lum.view, this.meterGroup)
+    this.meter.run(enc, this.brightness.view, this.meterGroup)
   }
 
   async measured() {
-    const d = new Uint16Array((await readBack(this.device, this.lum.texture, 8)).buffer)
-    let a = 0
-    let w = 0
+    const halves = new Uint16Array((await readBack(this.device, this.brightness.texture, 8)).buffer)
+    let sum = 0
+    let width = 0
     for (let y = 0; y < 8; y++) {
       for (let x = 0; x < 16; x++) {
-        const v = fromHalf(d[(y * 16 + x) * 4])
-        const k = 1 - Math.hypot((x - 7.5) / 9, (y - 3.5) / 5) * .6
+        const v = fromHalf(halves[(y * 16 + x) * 4])
+        const scale = 1 - Math.hypot((x - 7.5) / 9, (y - 3.5) / 5) * .6
         if (isFinite(v)) {
-          a += v * k
-          w += k
+          sum += v * scale
+          width += scale
         }
       }
     }
-    return w ? 2 ** (a / w) : undefined
+    return width ? 2 ** (sum / width) : undefined
   }
 
-  // The picture just drawn, small, cut to W x H: four bytes a dot. Painted once more for it, since a canvas cannot be
-  // read everywhere
-  async photo(canvas, W, H) {
-    const k = Math.max(W / canvas.width, H / canvas.height)
-    const w = Math.ceil(canvas.width * k)
-    const h = Math.ceil(canvas.height * k)
-    const rt = new Target(this.device, { format: 'rgba8unorm-srgb', usage: GPUTextureUsage.COPY_SRC })
+  // The picture just drawn, small, cut to `fullWidth` x `fullHeight`: four bytes a dot. Painted once more for it, since
+  // a canvas cannot be read everywhere
+  async photo(canvas, fullWidth, fullHeight) {
+    const scale = Math.max(fullWidth / canvas.width, fullHeight / canvas.height)
+    const width = Math.ceil(canvas.width * scale)
+    const height = Math.ceil(canvas.height * scale)
+    const target = new Target(this.device, { format: 'rgba8unorm-srgb', usage: GPUTextureUsage.COPY_SRC })
     const enc = this.device.createCommandEncoder()
-    rt.resize(w, h)
-    this.last.run(enc, rt.view, this.lastGroup, this.small ||= this.last.make(rt.format, true))
+    target.resize(width, height)
+    this.last.run(enc, target.view, this.lastGroup, this.small ||= this.last.make(target.format, true))
     this.device.queue.submit([enc.finish()])
-    const d = await readBack(this.device, rt.texture)
-    const o = new Uint8ClampedArray(W * H * 4)
-    const x0 = (w - W) >> 1
-    const y0 = (h - H) >> 1
-    for (let y = 0; y < H; y++) {
-      o.set(d.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x0 + W) * 4), y * W * 4)
+    const pixels = await readBack(this.device, target.texture)
+    const dots = new Uint8ClampedArray(fullWidth * fullHeight * 4)
+    const x0 = (width - fullWidth) >> 1
+    const y0 = (height - fullHeight) >> 1
+    for (let y = 0; y < fullHeight; y++) {
+      dots.set(pixels.subarray(((y + y0) * width + x0) * 4, ((y + y0) * width + x0 + fullWidth) * 4), y * fullWidth * 4)
     }
-    rt.texture.destroy()
-    return o
+    target.texture.destroy()
+    return dots
   }
 }

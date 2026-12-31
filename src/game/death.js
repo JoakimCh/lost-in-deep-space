@@ -17,32 +17,32 @@ import { after } from '../lib/clock.js'
 
 const luck = luckOf('death')
 const key = () => saveKey() + '.lives'
-const pick = L => luck.pick(L)
+const pick = choices => luck.pick(choices)
 
 export const lives = () => {
   try {
-    return { n: 0, best: 0, ...JSON.parse(localStorage.getItem(key())) }
+    return { count: 0, best: 0, ...JSON.parse(localStorage.getItem(key())) }
   } catch {
-    return { n: 0, best: 0 }
+    return { count: 0, best: 0 }
   }
 }
 
-export const keepLives = L => {
+export const keepLives = lives => {
   try {
-    localStorage.setItem(key(), JSON.stringify(L))
+    localStorage.setItem(key(), JSON.stringify(lives))
   } catch {}
 }
 
 // the very first life begins where it always has
 export const nextStart = () => {
   const { last } = lives()
-  const L = starts().map((_, i) => i).filter(i => i !== last)
-  return last === undefined ? 0 : pick(L)
+  const choices = starts().map((_, i) => i).filter(i => i !== last)
+  return last === undefined ? 0 : pick(choices)
 }
 
 // begun again without dying
-export const leaveLife = s => keepLives({ ...lives(), ...closing(s), last: s.start || 0 })
-export const hours = t => (Math.floor(t / 360) / 10).toFixed(1) + 'h' // of play, with one decimal
+export const leaveLife = save => keepLives({ ...lives(), ...closing(save), last: save.start || 0 })
+export const hours = seconds => (Math.floor(seconds / 360) / 10).toFixed(1) + 'h' // of play, with one decimal
 
 export const END = {
   walker: ['You died. The monster got you! Next time: hide?',
@@ -112,220 +112,223 @@ const SOON = {
 
 export class Death {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.hit = null
     this.on = null
     this.said = {}
   }
 
   struck(who) {
-    this.hit = { who, t: this.g.t }
+    this.hit = { who, elapsed: this.game.elapsed }
   }
 
   // what the body is losing by itself, health per ship hour. In a freezer or black water it goes fast once he is cold
   // through
   drain(deep, cur) {
-    const s = this.g.save
+    const save = this.game.save
     const icy = cur && coldRoom(cur) ? 'freezer' : deep > .05 ? 'water' : 'cold'
-    const D = this.D = { hunger: s.food < 1 ? 9 : 0, thirst: s.water < 1 ? 14 : 0,
-      [icy]: s.warmth < 5 ? icy === 'cold' ? 9 : 60 : 0, air: s.ship.air < 3 ? 6 : 0,
-      drown: this.g.dive.choking ? 1900 : 0, dts: this.g.booze.drain }
-    const worst = Object.keys(D).reduce((a, b) => D[b] > D[a] ? b : a)
-    const k = worst === 'freezer' || worst === 'water' ? 'cold' : worst
-    if (D[worst] && worst !== 'drown' && s.health < 40 && !this.said[k]) {
-      this.said[k] = 1
-      this.g.ui.say(SOON[k], 8)
+    const dying = this.dying = { hunger: save.food < 1 ? 9 : 0, thirst: save.water < 1 ? 14 : 0,
+      [icy]: save.warmth < 5 ? icy === 'cold' ? 9 : 60 : 0, air: save.ship.air < 3 ? 6 : 0,
+      drown: this.game.dive.choking ? 1900 : 0, dts: this.game.booze.drain }
+    const worst = Object.keys(dying).reduce((a, b) => dying[b] > dying[a] ? b : a)
+    const innerWorst = worst === 'freezer' || worst === 'water' ? 'cold' : worst
+    if (dying[worst] && worst !== 'drown' && save.health < 40 && !this.said[innerWorst]) {
+      this.said[innerWorst] = 1
+      this.game.ui.say(SOON[innerWorst], 8)
     }
-    if (s.health > 60) this.said = {}
-    return D.hunger + D.thirst + D[icy] + D.air + D.drown + D.dts
+    if (save.health > 60) this.said = {}
+    return dying.hunger + dying.thirst + dying[icy] + dying.air + dying.drown + dying.dts
   }
 
   cause() {
-    const g = this.g
-    if (this.hit && g.t - this.hit.t < 12) return this.hit.who
-    const D = this.D || {}
-    const w = Object.keys(D).reduce((a, b) => D[b] > (D[a] || 0) ? b : a, null)
-    return w && D[w] ? w : this.hit ? this.hit.who === 'weaver' ? 'weaver' : 'wounds' : 'wounds'
+    const game = this.game
+    if (this.hit && game.elapsed - this.hit.elapsed < 12) return this.hit.who
+    const dying = this.dying || {}
+    const worst = Object.keys(dying).reduce((a, b) => dying[b] > (dying[a] || 0) ? b : a, null)
+    return worst && dying[worst] ? worst : this.hit ? this.hit.who === 'weaver' ? 'weaver' : 'wounds' : 'wounds'
   }
 
   go(why = this.cause()) {
     if (this.on) return
-    const g = this.g
-    const s = g.save
-    const L = lives()
-    const t = s.played || 0
-    const best = L.best
-    g.hideouts.out()
-    if (g.sit) {
-      if (g.sit.back) g.pl.p = [...g.sit.back]
-      g.unscope?.()
-      g.sit = null
+    const game = this.game
+    const save = game.save
+    const record = lives()
+    const played = save.played || 0
+    const best = record.best
+    game.hideouts.out()
+    if (game.sit) {
+      if (game.sit.back) game.player.pos = [...game.sit.back]
+      game.unscope?.()
+      game.sit = null
     }
-    keepLives({ ...L, ...closing(s), n: L.n + 1, best: Math.max(best, t), last: s.start || 0,
-      ways: { ...L.ways, [why]: (L.ways?.[why] || 0) + 1 } })
+    keepLives({ ...record, ...closing(save), count: record.count + 1, best: Math.max(best, played),
+      last: save.start || 0, ways: { ...record.ways, [why]: (record.ways?.[why] || 0) + 1 } })
     burn()
     try {
       localStorage.removeItem(saveKey())
     } catch {}
-    this.on = { why, t: 0, a: 0, text: pick(END[why] || END.wounds), time: t, record: t > best && L.n > 0, best,
-      n: L.n + 1 }
-    g.dead = this
-    g.ui.crtClose?.()
-    g.ui.nav = null
-    g.ui.close()
-    g.paused = true
-    g.still = false
-    s.gun = null
-    g.arms.held = false
-    g.lampOn = false
-    if (g.input) g.input.enabled = false
-    g.audio.hold(false)
+    this.on = { why, elapsed: 0, angle: 0, text: pick(END[why] || END.wounds), time: played,
+      record: played > best && record.count > 0, best, count: record.count + 1 }
+    game.dead = this
+    game.ui.crtClose?.()
+    game.ui.nav = null
+    game.ui.close()
+    game.paused = true
+    game.still = false
+    save.gun = null
+    game.arms.held = false
+    game.lampOn = false
+    if (game.input) game.input.enabled = false
+    game.audio.hold(false)
     document.body.classList.add('dying')
-    g.fadeTo = 1
-    g.audio.thud(null)
+    game.fadeTo = 1
+    game.audio.thud(null)
   }
 
   // ---- after
   settle() { // where he lies: along the longest free line through the spot
-    const g = this.g
-    const w = g.w
-    const P = g.pl.p
-    const d = w.rooms.get(w.cur?.id)
-    const free = (y, a) => {
-      const [t, n] = w.ray([P[0], y, P[2]], [Math.sin(a), 0, Math.cos(a)], 1.3)
-      return n ? t : 1.3
+    const game = this.game
+    const world = game.world
+    const pos = game.player.pos
+    const room = world.rooms.get(world.current?.id)
+    const free = (y, angle) => {
+      const [distance, normal] = world.ray([pos[0], y, pos[2]], [Math.sin(angle), 0, Math.cos(angle)], 1.3)
+      return normal ? distance : 1.3
     }
-    const H = g.R.camera.position.y
-    let [t, n] = w.ray([P[0], P[1] + .4, P[2]], [0, -1, 0], 7)
-    let y = n ? P[1] + .4 - t : P[1]
-    if (d && y < d.org[1] && !d.room.down) y = d.org[1]
-    const lv = d?.wet ? w.level(d) : 0
-    const pool = d?.pool && P[1] < d.org[1] + d.pool.y - .3 ? d.pool.y : 0
-    this.wet = lv > .45 || pool
-    if (this.wet) y = d.org[1] + (lv || pool) - .1
+    const herd = game.renderer.camera.position.y
+    let [distance, normal] = world.ray([pos[0], pos[1] + .4, pos[2]], [0, -1, 0], 7)
+    let y = normal ? pos[1] + .4 - distance : pos[1]
+    if (room && y < room.origin[1] && !room.room.down) y = room.origin[1]
+    const level = room?.wet ? world.level(room) : 0
+    const pool = room?.pool && pos[1] < room.origin[1] + room.pool.y - .3 ? room.pool.y : 0
+    this.wet = level > .45 || pool
+    if (this.wet) y = room.origin[1] + (level || pool) - .1
     let best = 0
     let yaw = 0
     for (let i = 0; i < 16; i++) {
-      const a = i * .3927
-      const q = Math.min(free(y + .25, a), .95) + Math.min(free(y + .25, a + Math.PI), .95)
-      if (q > best + .01) {
-        best = q
-        yaw = a
+      const angle = i * .3927
+      const roomThere = Math.min(free(y + .25, angle), .95) + Math.min(free(y + .25, angle + Math.PI), .95)
+      if (roomThere > best + .01) {
+        best = roomThere
+        yaw = angle
       }
     }
-    const a = free(y + .25, yaw)
-    const b = free(y + .25, yaw + Math.PI)
-    const k = a < 1 ? (a - 1) : b < 1 ? 1 - b : 0
-    this.at = [P[0] + Math.sin(yaw) * k, y, P[2] + Math.cos(yaw) * k]
+    const ahead = free(y + .25, yaw)
+    const behind = free(y + .25, yaw + Math.PI)
+    const shift = ahead < 1 ? (ahead - 1) : behind < 1 ? 1 - behind : 0
+    this.at = [pos[0] + Math.sin(yaw) * shift, y, pos[2] + Math.cos(yaw) * shift]
     this.yaw = yaw + Math.PI
-    const m = this.m = new Mesh(toGeometry(man(start(336), LIE, g.R.t.low).finish()), g.R.mat)
-    m.rotation.y = this.yaw
-    m.frustumCulled = false
-    g.R.scene.add(m)
-    g.brood.small.list = g.brood.small.list.filter(a => a.st !== 'hunt')
-    for (const a of g.walkers.list) {
-      if (a.st !== 'dead') {
-        a.st = 'walk'
-        a.sus = 0
-        a.wind = 0
-        a.to = null
-        a.path = null
-        g.walkers.rounds(a)
+    const mesh = this.mesh = new Mesh(toGeometry(man(start(336), LIE, game.renderer.tier.low).finish()),
+      game.renderer.surface)
+    mesh.rotation.y = this.yaw
+    mesh.frustumCulled = false
+    game.renderer.scene.add(mesh)
+    game.brood.small.list = game.brood.small.list.filter(animal => animal.state !== 'hunt')
+    for (const walker of game.walkers.list) {
+      if (walker.state !== 'dead') {
+        walker.state = 'walk'
+        walker.suspicion = 0
+        walker.wind = 0
+        walker.to = null
+        walker.path = null
+        game.walkers.rounds(walker)
       }
     }
-    this.room = d
-    this.top = d ? d.org[1] + d.size[1] - .35 : y + 2.2
+    this.room = room
+    this.top = room ? room.origin[1] + room.size[1] - .35 : y + 2.2
     let far = 0
     for (let i = 0; i < 12; i++) {
-      const q = this.want(i * .5236)
-      if (q[1] > far + .05) {
-        far = q[1]
-        this.on.a = i * .5236
-        this.cam = q[0]
+      const space = this.want(i * .5236)
+      if (space[1] > far + .05) {
+        far = space[1]
+        this.on.angle = i * .5236
+        this.cam = space[0]
       }
     }
   }
 
-  want(a) { // a place above him to look from, and how far away it is
-    const c = [this.at[0], this.at[1] + .5, this.at[2]]
-    const h = 1.15 + .3 * Math.sin(a * 1.7)
-    const v = [Math.sin(a) * 2.1, Math.min(h, Math.max(.2, this.top - c[1])), Math.cos(a) * 2.1]
-    const l = Math.hypot(...v)
-    const n = v.map(q => q / l)
-    const [t, hit] = this.g.w.ray(c, n, l + .3)
-    const seen = this.room ? touch(this.room, c.map((q, i) => q - this.room.org[i]), n, l + .3) : null
-    const k = Math.max(.35, Math.min(l, hit ? t - .3 : l, seen ? seen[0] - .25 : l))
-    return [c.map((q, i) => q + n[i] * k), k]
+  want(angle) { // a place above him to look from, and how far away it is
+    const from = [this.at[0], this.at[1] + .5, this.at[2]]
+    const height = 1.15 + .3 * Math.sin(angle * 1.7)
+    const v = [Math.sin(angle) * 2.1, Math.min(height, Math.max(.2, this.top - from[1])), Math.cos(angle) * 2.1]
+    const gap = Math.hypot(...v)
+    const dir = v.map(v => v / gap)
+    const [away, hit] = this.game.world.ray(from, dir, gap + .3)
+    const seen = this.room ? touch(this.room, from.map((v, i) => v - this.room.origin[i]), dir, gap + .3) : null
+    const distance = Math.max(.35, Math.min(gap, hit ? away - .3 : gap, seen ? seen[0] - .25 : gap))
+    return [from.map((v, i) => v + dir[i] * distance), distance]
   }
 
   film(dt) { // after the player's own camera has been set
-    const o = this.on
-    const g = this.g
-    const cam = g.R.camera
-    const O = g.R.O
-    o.t += dt
-    if (o.why === 'airlock' && !this.out) {
-      this.out = new Outside(g, g.lock)
-      g.fade = 1
-      g.fadeTo = 0
+    const fallen = this.on
+    const game = this.game
+    const cam = game.renderer.camera
+    const origin = game.renderer.origin
+    fallen.elapsed += dt
+    if (fallen.why === 'airlock' && !this.out) {
+      this.out = new Outside(game, game.lock)
+      game.fade = 1
+      game.fadeTo = 0
       after(() => this.show(), 5000)
     }
-    if (o.t < 2 && !this.out) {
-      const k = Math.min(1, o.t / .9) ** 2
-      cam.position.y -= (g.pl.h - .25) * k
-      cam.rotation.z += k * 1.1
+    if (fallen.elapsed < 2 && !this.out) {
+      const fall = Math.min(1, fallen.elapsed / .9) ** 2
+      cam.position.y -= (game.player.height - .25) * fall
+      cam.rotation.z += fall * 1.1
       cam.updateMatrixWorld()
       return
     }
     if (this.out) return this.out.film(dt)
-    if (!this.m) {
+    if (!this.mesh) {
       this.settle()
-      g.fadeTo = 0
+      game.fadeTo = 0
       this.show()
     }
-    this.m.position.set(this.at[0] - O[0], this.at[1] + (this.wet ? Math.sin(g.t * .7) * .025 : 0), this.at[2] - O[2])
-    if (this.wet) this.m.rotation.y = this.yaw + Math.sin(g.t * .11) * .2
-    o.a += dt * .11
-    if (!((this.n = (this.n || 0) + 1) % 6) || !this.goal) this.goal = this.want(o.a)[0]
-    const p = this.goal
-    for (let i = 0; i < 3; i++) this.cam[i] += (p[i] - this.cam[i]) * Math.min(1, dt * .7)
-    cam.position.set(this.cam[0] - O[0], this.cam[1], this.cam[2] - O[2])
-    cam.lookAt(this.at[0] - O[0], this.at[1] + .12, this.at[2] - O[2])
-    cam.rotateZ(Math.sin(g.t * .23) * .035)
+    this.mesh.position.set(this.at[0] - origin[0], this.at[1] + (this.wet ? Math.sin(game.elapsed * .7) * .025 : 0),
+      this.at[2] - origin[2])
+    if (this.wet) this.mesh.rotation.y = this.yaw + Math.sin(game.elapsed * .11) * .2
+    fallen.angle += dt * .11
+    if (!((this.count = (this.count || 0) + 1) % 6) || !this.goal) this.goal = this.want(fallen.angle)[0]
+    const goal = this.goal
+    for (let i = 0; i < 3; i++) this.cam[i] += (goal[i] - this.cam[i]) * Math.min(1, dt * .7)
+    cam.position.set(this.cam[0] - origin[0], this.cam[1], this.cam[2] - origin[2])
+    cam.lookAt(this.at[0] - origin[0], this.at[1] + .12, this.at[2] - origin[2])
+    cam.rotateZ(Math.sin(game.elapsed * .23) * .035)
     cam.updateMatrixWorld()
   }
 
-  light(fl) { // his lamp has rolled a little way off, and still shines on him
-    if (this.out) return this.out.light(fl)
-    if (!this.m) return
-    const O = this.g.R.O
-    const a = this.yaw + 1.15
-    const r = 1.25
-    const p = [this.at[0] + Math.sin(a) * r, this.at[1] + .3, this.at[2] + Math.cos(a) * r]
-    const [t, n] = this.g.w.ray([this.at[0], this.at[1] + .3, this.at[2]], [Math.sin(a), 0, Math.cos(a)], r + .15)
-    if (n) {
-      const k = Math.max(.3, t - .15)
-      p[0] = this.at[0] + Math.sin(a) * k
-      p[2] = this.at[2] + Math.cos(a) * k
+  light(lamp) { // his lamp has rolled a little way off, and still shines on him
+    if (this.out) return this.out.light(lamp)
+    if (!this.mesh) return
+    const origin = this.game.renderer.origin
+    const angle = this.yaw + 1.15
+    const radius = 1.25
+    const pos = [this.at[0] + Math.sin(angle) * radius, this.at[1] + .3, this.at[2] + Math.cos(angle) * radius]
+    const [distance, normal] = this.game.world.ray([this.at[0], this.at[1] + .3, this.at[2]], [Math.sin(angle), 0,
+      Math.cos(angle)], radius + .15)
+    if (normal) {
+      const dim = Math.max(.3, distance - .15)
+      pos[0] = this.at[0] + Math.sin(angle) * dim
+      pos[2] = this.at[2] + Math.cos(angle) * dim
     }
-    fl.pos.set(p[0] - O[0], p[1], p[2] - O[2])
-    fl.dir.set(this.at[0] - p[0], -.12, this.at[2] - p[2]).normalize()
-    fl.power = 9
-    const b = this.g.R.bounce
-    b.i = .9
-    b.p.set(this.at[0] - O[0], this.at[1] + .35, this.at[2] - O[2])
-    b.n.set(0, 1, 0)
+    lamp.pos.set(pos[0] - origin[0], pos[1], pos[2] - origin[2])
+    lamp.dir.set(this.at[0] - pos[0], -.12, this.at[2] - pos[2]).normalize()
+    lamp.power = 9
+    const bounce = this.game.renderer.bounce
+    bounce.brightness = .9
+    bounce.pos.set(this.at[0] - origin[0], this.at[1] + .35, this.at[2] - origin[2])
+    bounce.normal.set(0, 1, 0)
   }
 
   show() {
     document.exitPointerLock?.()
-    const o = this.on
-    this.g.ui.dead({
-      time: hours(o.time),
-      text: o.text,
-      note: `${o.record ? 'Your longest life so far. ' : o.best ? `Your longest life: ${hours(o.best)}. ` : ''}${
-        o.n === 1 ? 'Your first death.' : `Death number ${o.n}.`
-      }`,
+    const fallen = this.on
+    this.game.ui.dead({
+      time: hours(fallen.time),
+      text: fallen.text,
+      note: `${
+        fallen.record ? 'Your longest life so far. ' : fallen.best ? `Your longest life: ${hours(fallen.best)}. ` : ''
+      }${fallen.count === 1 ? 'Your first death.' : `Death number ${fallen.count}.`}`,
       again: () => {
         try {
           sessionStorage.setItem('erebos.again', '1')

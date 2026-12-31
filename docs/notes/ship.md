@@ -5,7 +5,7 @@ How the ship is planned stands in [new-ship.md](new-ship.md), the larger picture
 ## Rooms and doors
 
 - A door to the next section leads to a cell outside this one. Ask `roomAt`.
-- **Windows between rooms** are in `L.panes`, never in `L.doors`, because nobody walks or hears through them.
+- **Windows between rooms** are in the `panes` of a section's layout, never in its `doors`, because nobody walks or hears through them.
 - **Hatches, dead doors and hideouts** (`later.js`) have dice of their own, so they never move a wall.
 - Rooms that belong nowhere are placed by `later.js`, behind hatches, each step in stranger than the last.
 

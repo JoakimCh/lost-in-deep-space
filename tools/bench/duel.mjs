@@ -28,7 +28,7 @@ async function run(k) { // milliseconds of graphics for each room
   await b.go('&test&ship=new', '!!window.G')
   const o = {}
   await b.ev(
-    `const g = G.game; g.ui.tt.classList.add('hide'); g.paused = false; g.save.safe = 1; if (g.walkers) g.walkers.look = () => {}; window.idle = () => __T.dev.queue.onSubmittedWorkDone(); window.run = async n => { for (let i = 0; i < n; i++) { g.fade = g.fadeTo = 0; G.frame(.016); if (i % 2) await idle(); await new Promise(r => setTimeout(r)) } }; window.size = s => { G.R.scale = s; G.R.resize() }; window.full = G.R.scale; await run(60); window.home = G.w.cur.id.split(',').slice(0, 3).map(Number)`
+    `const g = G.game; g.ui.titleScreen.classList.add('hide'); g.paused = false; g.save.safe = 1; if (g.walkers) g.walkers.look = () => {}; window.idle = () => __T.dev.queue.onSubmittedWorkDone(); window.run = async n => { for (let i = 0; i < n; i++) { g.fade = g.fadeTo = 0; G.frame(.016); if (i % 2) await idle(); await new Promise(r => setTimeout(r)) } }; window.size = s => { G.renderer.scale = s; G.renderer.resize() }; window.full = G.renderer.scale; await run(60); window.home = G.world.current.id.split(',').slice(0, 3).map(Number)`
   )
   for (const q of rooms) {
     const v = await b.ev(
@@ -36,7 +36,7 @@ async function run(k) { // milliseconds of graphics for each room
         JSON.stringify(q.replace('*', ''))
       }, home); if (!r) return 0; size(.15); g.goto(r); g.paused = false; g.lampOn = ${
         q.endsWith('*')
-      }; g.save.lamp = 100; await run(40); for (let i = 0; i < 150 && (G.w.pending.size || G.w.finished.length || G.w.todo.length || G.w.cold.length || i < 30); i++) await run(4); await run(120); size(full); await run(8); const S = []; for (let i = 0; i < 24; i++) { g.fade = g.fadeTo = 0; __T.begin(); G.frame(.016); S.push((await __T.end()).r.reduce((s, x) => s + x[1], 0)) } return S.sort((x, y) => x - y)[12]`
+      }; g.save.lamp = 100; await run(40); for (let i = 0; i < 150 && (G.world.pending.size || G.world.finished.length || G.world.todo.length || G.world.cold.length || i < 30); i++) await run(4); await run(120); size(full); await run(8); const S = []; for (let i = 0; i < 24; i++) { g.fade = g.fadeTo = 0; __T.begin(); G.frame(.016); S.push((await __T.end()).r.reduce((s, x) => s + x[1], 0)) } return S.sort((x, y) => x - y)[12]`
     )
     if (v) o[q] = v
   }

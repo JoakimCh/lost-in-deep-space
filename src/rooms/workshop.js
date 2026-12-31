@@ -32,13 +32,13 @@ export default {
         uses: ['water'] },
       wall: { workbench: 3, crop: 3, sacks: 2, shelf: 1.5, water: .8, toolchest: .8 },
       crop: 'herbs',
-      mid: 'hydro',
+      middle: 'hydro',
       farm: 1
     },
     bots: {
       plan: { name: 'robot bay', zone: 'engineering', vital: 1, size: [3, 2], per: 400, level: 1, front: 3, glass: .6 },
       wall: { dock: 5, botparts: 4, breaker: .8, workbench: .8 },
-      mid: 'bots',
+      middle: 'bots',
       lamps: ['cold']
     },
     smithy: { plan: { name: 'metal shop', zone: 'engineering', size: [3, 2], fill: 1, most: 300, fire: 1, loud: 1 },

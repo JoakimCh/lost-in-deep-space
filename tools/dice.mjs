@@ -11,16 +11,16 @@ const [mode, type, what] = process.argv.slice(2)
 usePlan(planShip())
 const rooms = allRooms().filter((r, i) => mode === 'find' || i % 9 === +(mode || 0))
 const sig = d =>
-  JSON.stringify([d.items?.map(i => [i.t, i.p]), d.uses.map(u => [u.t, u.what, u.p?.map(v => +v.toFixed(2))]),
+  JSON.stringify([d.items?.map(i => [i.type, i.pos]), d.uses.map(u => [u.type, u.what, u.pos?.map(v => +v.toFixed(2))]),
     d.colliders.length])
 
 if (mode === 'find') {
   for (const r of rooms) {
     if (r.type === type) {
       const d = buildRoom(r)
-      const u = d.uses.filter(u => u.what === what || u.t === what)
+      const u = d.uses.filter(u => u.what === what || u.type === what)
       if (u.length) {
-        console.log(r.id, d.size.join(' x '), u.map(u => u.p.map(v => v.toFixed(1)).join()).join('  '))
+        console.log(r.id, d.size.join(' x '), u.map(u => u.pos.map(v => v.toFixed(1)).join()).join('  '))
       }
     }
   }
@@ -29,15 +29,15 @@ if (mode === 'find') {
 
 Error.stackTraceLimit = 9
 let log = null
-const f = Dice.prototype.f
+const f = Dice.prototype.random
 const apart = Dice.prototype.apart
 
-Dice.prototype.f = function() {
+Dice.prototype.random = function() {
   if (log) {
     log.push(
       new Error().stack.split('\n').slice(2).map(l => (l.match(/(\w+\.js:\d+):\d+/) || [])[1]).filter(l =>
         l && !/^chance/.test(l)
-      ).slice(0, 4).join(' < ') + '#' + this.s
+      ).slice(0, 4).join(' < ') + '#' + this.state
     )
   }
   return f.call(this)

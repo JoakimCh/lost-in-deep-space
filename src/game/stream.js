@@ -4,7 +4,7 @@
 // falls towards the end. Sober his aim sways a little, drunk a lot.
 import { pose } from '../render/poses.js'
 import { Mesh } from '../lib/things.js'
-import { M } from '../ship/geo.js'
+import { MATERIAL } from '../ship/geo.js'
 import { Herd } from './fauna.js'
 import { Bits } from './drips.js'
 import { toGeometry } from '../render/shape.js'
@@ -15,10 +15,10 @@ import { after } from '../lib/clock.js'
 
 const luck = luckOf('stream')
 const TINT = [.95, .66, .08]
-const C = { rust: 0, grow: 0, ex: 2 }
+const SMOOTH = { rust: 0, grow: 0, variant: 2 }
 const EVERY = 1 / 45
-const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
-const pick = a => luck.pick(a)
+const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value))
+const pick = list => luck.pick(list)
 // ip: from where, how thick. a: to where
 const POSE = pose(
   `
@@ -32,7 +32,7 @@ const POSE = pose(
     }
   `
 )
-const inst = g => toGeometry(g.finish(), new Float32Array(g.n * 4))
+const inst = geo => toGeometry(geo.finish(), new Float32Array(geo.vertexCount * 4))
 const HERE = ['Ah.', 'The deck slopes a little here. You learn that now.', 'You write half your name.',
   'You write your whole name. Somebody will want to know who that was.']
 
@@ -47,417 +47,435 @@ const BOWL = [[.97, ['Every drop. Nobody saw it. That is how it always goes.',
 
 export class Stream {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.on = null
-    this.L = []
+    this.list = []
     this.fly = []
-    this.T = 0
-    this.snd = 0
-    const g = start(356)
-    g.set(M.CERAMIC, TINT, C).lathe(0, 0, 0, [[0, -.08], [.75, -.02], [1, .14], [1, .86], [.75, 1.02], [0, 1.08]], 8)
-    this.herd = new Herd(game.R, 'd', 70, inst(g), POSE)
-    this.drops = new Bits(game.R, 90, q => q.set(M.CERAMIC, TINT, C).blob(0, 0, 0, 1, 1, 1, 8, 0))
+    this.checkWait = 0
+    this.soundWait = 0
+    const theGame = start(356)
+    theGame.set(MATERIAL.CERAMIC, TINT, SMOOTH).lathe(0, 0, 0, [[0, -.08], [.75, -.02], [1, .14], [1, .86], [.75, 1.02],
+      [0, 1.08]], 8)
+    this.herd = new Herd(game.renderer, 'd', 70, inst(theGame), POSE)
+    this.drops = new Bits(game.renderer, 90,
+      drop => drop.set(MATERIAL.CERAMIC, TINT, SMOOTH).blob(0, 0, 0, 1, 1, 1, 8, 0))
   }
 
-  // aim: { k: 'bowl' | 'funnel', at, r, u or q }, or nothing at all
+  // aim: { kind: 'bowl' | 'funnel', at, reach, use or part }, or nothing at all
   start(aim) {
-    const s = this.g.save
+    const save = this.game.save
     if (this.on) return
-    this.on = { aim, t: 0, n: 0, in: 0, last: null, seen: -9, hp: s.health, v: 1, w: luck.f() * 9 }
-    this.g.audio.noise(null, .07, .16, 3200, 2.2, 'bandpass', .05, .02, 5200)
+    this.on = { aim, time: 0, drops: 0, in: 0, last: null, seen: -9, health: save.health, speed: 1,
+      wobble: luck.random() * 9 }
+    this.game.audio.noise(null, .07, .16, 3200, 2.2, 'bandpass', .05, .02, 5200)
   }
 
   get button() {
-    const o = this.on
-    const a = o.aim
-    return { label: 'Stop', sub: a?.k === 'funnel' ? `In the glass, ${Math.round(o.in)}%` : '', f: () => this.stop() }
+    const stream = this.on
+    const aim = stream.aim
+    return { label: 'Stop', sub: aim?.kind === 'funnel' ? `In the glass, ${Math.round(stream.in)}%` : '',
+      act: () => this.stop() }
   }
 
   stop(cut) {
-    const g = this.g
-    const s = g.save
-    const o = this.on
-    const a = o.aim
-    const acc = o.n ? o.in / o.n : 0
-    const say = t => g.ui.say(t, 6)
+    const game = this.game
+    const save = game.save
+    const stream = this.on
+    const aim = stream.aim
+    const acc = stream.drops ? stream.in / stream.drops : 0
+    const say = text => game.ui.say(text, 6)
     this.on = null
-    if (s.pee < 1.5) s.pee = 0
-    if (o.n > 5) g.tally('pee')
-    if (a?.k === 'funnel') {
-      g.recycle.caught(a.u, o.in / 100, acc)
+    if (save.pee < 1.5) save.pee = 0
+    if (stream.drops > 5) game.tally('pee')
+    if (aim?.kind === 'funnel') {
+      game.recycle.caught(aim.use, stream.in / 100, acc)
     } else if (cut) {
       say('You are interrupted.')
-    } else if (o.n < 5) {
+    } else if (stream.drops < 5) {
       return
-    } else if (a) {
-      if (o.in > 1) {
-        a.q.left = 0
-        a.q.used = 1
+    } else if (aim) {
+      if (stream.in > 1) {
+        aim.part.left = 0
+        aim.part.used = 1
       }
-      if (o.n > 20 && acc > .97) {
-        g.tally('sharp')
-        if (s.drunk > 60) g.tally('odds')
+      if (stream.drops > 20 && acc > .97) {
+        game.tally('sharp')
+        if (save.drunk > 60) game.tally('odds')
       }
-      say(pick(BOWL.find(b => acc >= b[0])[1]))
+      say(pick(BOWL.find(row => acc >= row[0])[1]))
     } else {
       say(pick(HERE))
     }
   }
 
-  room(p) {
-    let r = null
-    for (const d of this.g.w.collidersNear(this.g.pl.p)) {
-      if (d.mesh && [0, 1, 2].every(i => p[i] > d.org[i] - .06 && p[i] < d.org[i] + d.size[i] + .06)) {
-        if (d.id === this.g.w.cur?.id) return d
-        r ||= d
+  room(pos) {
+    let room = null
+    for (const loaded of this.game.world.collidersNear(this.game.player.pos)) {
+      if (loaded.mesh &&
+        [0, 1, 2].every(i => pos[i] > loaded.origin[i] - .06 && pos[i] < loaded.origin[i] + loaded.size[i] + .06))
+      {
+        if (loaded.id === this.game.world.current?.id) return loaded
+        room ||= loaded
       }
     }
-    return r
+    return room
   }
 
   throwIt(dt) { // where he looks, and how hard it must go to come down there
-    const g = this.g
-    const P = g.pl
-    const o = this.on
-    const s = g.save
-    const press = cl(s.pee / 32) ** .55 * cl((o.t - .55) * 3)
-    const D = cl(((s.drunk || 0) - 12) / 70 + g.booze.shake * .35)
-    const T = g.t * (1 + D * .3) + o.w
-    const e = [P.p[0], P.p[1] + P.h, P.p[2]]
-    let d = P.dir()
-    const room = this.room(e) || this.room([e[0], P.p[1] + .5, e[2]])
-    const h = room && touch(room, e.map((v, i) => v - room.org[i]), d, 4)
-    const l = h ? h[0] : d[1] < -.05 ? Math.min(4, P.h / -d[1]) : 4
-    const to = e.map((v, i) => v + d[i] * l)
-    const cy = Math.cos(P.yaw)
-    const sy = Math.sin(P.yaw)
-    const drop = P.h * .5
-    const low = -P.pitch + (g.R.camera.fov / 2 + 5) / 57.3
-    const fw = low > .05 ? Math.max(-.62, Math.min(.17, drop / Math.tan(low))) : .17
-    const from = [P.p[0] - sy * fw, P.p[1] + P.h - drop, P.p[2] - cy * fw]
-    const x = Math.max(.12,
-      Math.hypot(to[0] - from[0], to[2] - from[2]) * ((to[0] - from[0]) * -sy + (to[2] - from[2]) * -cy > 0 ? 1 : 0))
+    const game = this.game
+    const player = game.player
+    const stream = this.on
+    const save = game.save
+    const press = clamp(save.pee / 32) ** .55 * clamp((stream.time - .55) * 3)
+    const drunk = clamp(((save.drunk || 0) - 12) / 70 + game.booze.shake * .35)
+    const time = game.elapsed * (1 + drunk * .3) + stream.wobble
+    const point = [player.pos[0], player.pos[1] + player.height, player.pos[2]]
+    let dir = player.dir()
+    const room = this.room(point) || this.room([point[0], player.pos[1] + .5, point[2]])
+    const hit = room && touch(room, point.map((v, i) => v - room.origin[i]), dir, 4)
+    const length = hit ? hit[0] : dir[1] < -.05 ? Math.min(4, player.height / -dir[1]) : 4
+    const to = point.map((v, i) => v + dir[i] * length)
+    const cosine = Math.cos(player.yaw)
+    const sine = Math.sin(player.yaw)
+    const drop = player.height * .5
+    const low = -player.pitch + (game.renderer.camera.fov / 2 + 5) / 57.3
+    const forward = low > .05 ? Math.max(-.62, Math.min(.17, drop / Math.tan(low))) : .17
+    const from = [player.pos[0] - sine * forward, player.pos[1] + player.height - drop,
+      player.pos[2] - cosine * forward]
+    const x = Math.max(.12, Math.hypot(to[0] - from[0], to[2] - from[2]) *
+      ((to[0] - from[0]) * -sine + (to[2] - from[2]) * -cosine > 0 ? 1 : 0))
     const y = to[1] - from[1]
-    const el = cl(Math.max(.12, Math.atan2(y, x) + .42), 0, 1.25)
-    const k = x * Math.tan(el) - y
-    const need = k > .01 ? Math.sqrt(9.8 * x * x / (2 * Math.cos(el) ** 2 * k)) : 9
+    const element = clamp(Math.max(.12, Math.atan2(y, x) + .42), 0, 1.25)
+    const under = x * Math.tan(element) - y
+    const need = under > .01 ? Math.sqrt(9.8 * x * x / (2 * Math.cos(element) ** 2 * under)) : 9
     const max = 3.7 * press
-    o.v += (Math.min(need, max) - o.v) * Math.min(1, dt * 11)
-    o.e = (o.e ?? el) + (el - (o.e ?? el)) * Math.min(1, dt * 11)
-    const wob = .034 + .28 * D + (P.moving > .5 ? .04 : 0)
-    const yaw = P.yaw + wob * (Math.sin(T * 1.7) * .55 + Math.sin(T * 2.9 + 1) * .4) +
-      .028 * (Math.sin(T * 17) * .6 + Math.sin(T * 26 + Math.sin(T * 5)) * .5) /* nobody holds it still */
-    const v = o.v * (1 + wob * 1.5 * (Math.sin(T * 2.2 + 2) * .6 + Math.sin(T * 3.7) * .4)) *
-      (1 + Math.sin(T * 21 + 1) * .022 + Math.sin(T * 34) * .014)
-    const c = Math.cos(o.e) * v
-    return { from, v: [-Math.sin(yaw) * c + P.v[0] * .8, Math.sin(o.e) * v, -Math.cos(yaw) * c + P.v[2] * .8], press }
+    stream.speed += (Math.min(need, max) - stream.speed) * Math.min(1, dt * 11)
+    stream.lift = (stream.lift ?? element) + (element - (stream.lift ?? element)) * Math.min(1, dt * 11)
+    const wob = .034 + .28 * drunk + (player.moving > .5 ? .04 : 0)
+    const yaw = player.yaw + wob * (Math.sin(time * 1.7) * .55 + Math.sin(time * 2.9 + 1) * .4) +
+      .028 * (Math.sin(time * 17) * .6 + Math.sin(time * 26 + Math.sin(time * 5)) * .5) /* nobody holds it still */
+    const v = stream.speed * (1 + wob * 1.5 * (Math.sin(time * 2.2 + 2) * .6 + Math.sin(time * 3.7) * .4)) *
+      (1 + Math.sin(time * 21 + 1) * .022 + Math.sin(time * 34) * .014)
+    const level = Math.cos(stream.lift) * v
+    return { from,
+      speed: [-Math.sin(yaw) * level + player.velocity[0] * .8, Math.sin(stream.lift) * v,
+        -Math.cos(yaw) * level + player.velocity[2] * .8], press }
   }
 
   bowls() { // the water in a toilet turns, a little at a time, until somebody flushes
-    const g = this.g
-    const O = g.R.O
-    const W = this.W ||= new Map()
-    for (const [q, b] of W) {
-      if (g.w.rooms.get(b.d.id) !== b.d || !q.yel) {
-        g.R.scene.remove(b.m)
-        W.delete(q)
+    const game = this.game
+    const origin = game.renderer.origin
+    const wet = this.width ||= new Map()
+    for (const [bowl, spot] of wet) {
+      if (game.world.rooms.get(spot.loaded.id) !== spot.loaded || !bowl.yellow) {
+        game.renderer.scene.remove(spot.mix)
+        wet.delete(bowl)
       }
     }
-    const a = this.on?.aim
-    if (a?.q?.yel > .03 && !W.has(a.q)) {
-      const d = this.room([a.at[0], a.at[1] + .1, a.at[2]])
-      if (d) {
-        const m = new Mesh(this.water(0), g.R.mat)
-        m.rest = a.at
-        m.scale.setScalar(a.q.wide || 1)
-        g.R.scene.add(m)
-        W.set(a.q, { d, m, at: a.at })
+    const aim = this.on?.aim
+    if (aim?.part?.yellow > .03 && !wet.has(aim.part)) {
+      const loaded = this.room([aim.at[0], aim.at[1] + .1, aim.at[2]])
+      if (loaded) {
+        const mesh = new Mesh(this.water(0), game.renderer.surface)
+        mesh.rest = aim.at
+        mesh.scale.setScalar(aim.part.wide || 1)
+        game.renderer.scene.add(mesh)
+        wet.set(aim.part, { loaded, mix: mesh, at: aim.at })
       }
     }
-    for (const [q, b] of W) {
-      q.show = (q.show || 0) + (q.yel - (q.show || 0)) * .03
-      b.m.geometry = this.water(Math.round(q.show * 14))
-      b.m.visible = g.w.visible.has(b.d.id)
-      b.m.position.set(b.at[0] - q.mv[0] * (q.back || 0) - O[0], b.d.org[1] + (q.sea || .2735),
-        b.at[2] - q.mv[2] * (q.back || 0) - O[2])
+    for (const [bowl, spot] of wet) {
+      bowl.show = (bowl.show || 0) + (bowl.yellow - (bowl.show || 0)) * .03
+      spot.mix.geometry = this.water(Math.round(bowl.show * 14))
+      spot.mix.visible = game.world.visible.has(spot.loaded.id)
+      spot.mix.position.set(spot.at[0] - bowl.slide[0] * (bowl.back || 0) - origin[0],
+        spot.loaded.origin[1] + (bowl.sea || .2735), spot.at[2] - bowl.slide[2] * (bowl.back || 0) - origin[2])
     }
   }
 
-  water(k) {
-    const L = this.shades ||= []
-    if (L[k]) return L[k]
-    const f = (k / 14) ** .8
-    const g = start(357)
-    g.set(M.CERAMIC, [.12 + f * .34, .16 + f * .19, .15 - f * .12], C).sheet(20, 1, (u, v) => {
-      const t = -u * 6.28319
-      return [Math.sin(t) * v * .0905, 0, Math.cos(t) * v * .0905]
-    })
-    for (let j = 0; j < g.n; j++) {
-      g.nor[j * 4] = g.nor[j * 4 + 2] = 0
-      g.nor[j * 4 + 1] = 127
+  water(shade) {
+    const shades = this.shades ||= []
+    if (shades[shade]) return shades[shade]
+    const spread = (shade / 14) ** .8
+    const geo = start(357)
+    geo.set(MATERIAL.CERAMIC, [.12 + spread * .34, .16 + spread * .19, .15 - spread * .12], SMOOTH).sheet(20, 1,
+      (u, v) => {
+        const time = -u * 6.28319
+        return [Math.sin(time) * v * .0905, 0, Math.cos(time) * v * .0905]
+      })
+    for (let j = 0; j < geo.vertexCount; j++) {
+      geo.nor[j * 4] = geo.nor[j * 4 + 2] = 0
+      geo.nor[j * 4 + 1] = 127
     }
-    return L[k] = toGeometry(g.finish())
+    return shades[shade] = toGeometry(geo.finish())
   }
 
-  splash(p, n, k) {
-    for (let i = 0; i < k && this.fly.length < 44; i++) {
-      const a = luck.f() * 6.3
-      const v = .15 + luck.f() * .45
-      this.fly.push([p[0] + n[0] * .006, p[1] + n[1] * .006, p[2] + n[2] * .006, Math.cos(a) * v + n[0] * .5,
-        (.25 + luck.f() * .8) * (n[1] > .5 ? 1 : .4), Math.sin(a) * v + n[2] * .5, .3])
+  splash(pos, normal, count) {
+    for (let i = 0; i < count && this.fly.length < 44; i++) {
+      const angle = luck.random() * 6.3
+      const v = .15 + luck.random() * .45
+      this.fly.push([pos[0] + normal[0] * .006, pos[1] + normal[1] * .006, pos[2] + normal[2] * .006,
+        Math.cos(angle) * v + normal[0] * .5, (.25 + luck.random() * .8) * (normal[1] > .5 ? 1 : .4),
+        Math.sin(angle) * v + normal[2] * .5, .3])
     }
   }
 
-  land(q, p, n, d, wet) { // one bit of it has hit something
-    const o = this.on
-    const a = q.aim
-    const g = this.g
-    const r = a ? Math.hypot(p[0] - a.at[0], p[2] - a.at[2]) : 9
-    const got = a && r < a.r && p[1] < a.at[1] + .03 && p[1] > a.at[1] - .4
-    if (o && !q.gen) o.where = p
+  land(drop, pos, normal, loaded, wet) { // one bit of it has hit something
+    const stream = this.on
+    const aim = drop.aim
+    const game = this.game
+    const distance = aim ? Math.hypot(pos[0] - aim.at[0], pos[2] - aim.at[2]) : 9
+    const got = aim && distance < aim.reach && pos[1] < aim.at[1] + .03 && pos[1] > aim.at[1] - .4
+    if (stream && !drop.gen) stream.where = pos
     if (got) {
-      if (a.q && !q.gen) a.q.yel = Math.min(1, (a.q.yel || 0) + q.m / 55)
-      if (o && o.aim === a) {
-        o.in += q.m
-        o.seen = g.t
-        o.last = a.k
+      if (aim.part && !drop.gen) aim.part.yellow = Math.min(1, (aim.part.yellow || 0) + drop.mix / 55)
+      if (stream && stream.aim === aim) {
+        stream.in += drop.mix
+        stream.seen = game.elapsed
+        stream.last = aim.kind
       }
-      if (luck.chance(.25)) this.splash([p[0], p[1] + .01, p[2]], [0, 1, 0], 1)
+      if (luck.chance(.25)) this.splash([pos[0], pos[1] + .01, pos[2]], [0, 1, 0], 1)
       return
     }
-    if (!q.gen && !wet && d && this.live(d, p)) return
-    if (o && !q.gen) o.last = wet ? 'water' : n[1] > .6 ? 'floor' : 'wall'
-    if (wet) return luck.chance(.5) && this.splash(p, [0, 1, 0], 1)
-    if (luck.chance(.6)) this.splash(p, n, 1)
-    const low = d ? p[1] - d.org[1] < .1 : true
+    if (!drop.gen && !wet && loaded && this.live(loaded, pos)) return
+    if (stream && !drop.gen) stream.last = wet ? 'water' : normal[1] > .6 ? 'floor' : 'wall'
+    if (wet) return luck.chance(.5) && this.splash(pos, [0, 1, 0], 1)
+    if (luck.chance(.6)) this.splash(pos, normal, 1)
+    const low = loaded ? pos[1] - loaded.origin[1] < .1 : true
     // it runs down, and off
-    if (n[1] > .6 && low) {
-      if (d) this.wet(p, q.m, d)
+    if (normal[1] > .6 && low) {
+      if (loaded) this.wet(pos, drop.mix, loaded)
       return
     }
-    if (q.gen < 2 && this.L.length < 110) {
-      this.L.push({ p: p.map((v, i) => v + n[i] * .012),
-        v: [n[0] * .22 + (luck.f() - .5) * .12, n[1] > .6 ? .15 : -.1, n[2] * .22 + (luck.f() - .5) * .12], m: q.m,
-        aim: a, gen: q.gen + 1, t: 0, d })
+    if (drop.gen < 2 && this.list.length < 110) {
+      this.list.push({ pos: pos.map((v, i) => v + normal[i] * .012),
+        velocity: [normal[0] * .22 + (luck.random() - .5) * .12, normal[1] > .6 ? .15 : -.1,
+          normal[2] * .22 + (luck.random() - .5) * .12], mix: drop.mix, aim, gen: drop.gen + 1, time: 0, loaded })
     }
   }
 
-  near(p) {
-    const P = this.g.pl.p
-    return Math.hypot(p[0] - P[0], p[2] - P[2]) < 1.1
+  near(spot) {
+    const pos = this.game.player.pos
+    return Math.hypot(spot[0] - pos[0], spot[2] - pos[2]) < 1.1
   }
 
-  live(d, p) { // torn walls have wires in them. Where the lights are on, so are they
-    const s = this.g.save
-    if (s.ship.power < 3 || !(d.live || d.lampsW.some(l => l.s && l.r >= 4))) return false
-    const w = d.tears?.find(o => {
-      const x = p[0] - d.org[0] - o.p[0]
-      const y = p[1] - d.org[1]
-      const z = p[2] - d.org[2] - o.p[2]
-      return Math.abs(x * o.n[1] - z * o.n[0]) < o.w / 2 && Math.abs(x * o.n[0] + z * o.n[1]) < .22 && y > o.y0 &&
-        y < o.y1
+  live(loaded, pos) { // torn walls have wires in them. Where the lights are on, so are they
+    const save = this.game.save
+    if (save.ship.power < 3 || !(loaded.live || loaded.lampsW.some(lamp => lamp.burns && lamp.reach >= 4))) return false
+    const tear = loaded.tears?.find(tear => {
+      const x = pos[0] - loaded.origin[0] - tear.pos[0]
+      const y = pos[1] - loaded.origin[1]
+      const z = pos[2] - loaded.origin[2] - tear.pos[2]
+      return Math.abs(x * tear.normal[1] - z * tear.normal[0]) < tear.width / 2 &&
+        Math.abs(x * tear.normal[0] + z * tear.normal[1]) < .22 && y > tear.y0 &&
+        y < tear.y1
     })
-    if (!w) return false
-    this.zap(p, d, this.near(p) ? 200 : 38, 'wire',
+    if (!tear) return false
+    this.zap(pos, loaded, this.near(pos) ? 200 : 38, 'wire',
       'The stream breaks up just before it gets there. It is the only reason you are still standing.')
     return true
   }
 
   // whole near him, in drops further off: the closer he stands, the more of it comes back
-  zap(p, d, n, who, say) {
-    const g = this.g
-    const A = g.audio
-    const P = g.pl.p
-    if (g.t < (this.numb || 0)) return false
-    this.numb = g.t + 4
+  zap(spot, loaded, count, who, say) {
+    const game = this.game
+    const audio = game.audio
+    const pos = game.player.pos
+    if (game.elapsed < (this.numb || 0)) return false
+    this.numb = game.elapsed + 4
     if (this.on) {
-      const o = this.on
+      const stream = this.on
       this.on = null
-      if (o.aim?.u) g.recycle.caught(o.aim.u, o.in / 100, 0)
+      if (stream.aim?.use) game.recycle.caught(stream.aim.use, stream.in / 100, 0)
     }
     for (let i = 0; i < 6; i++) {
       after(() => {
-        A.noise(p, .4, .07, 3400 + luck.f() * 2500, 1.4, 'bandpass', .3, .001)
-        A.tone(p, .16, .09, 100, 96, 'sawtooth', .3, .001)
-      }, i * 62 + luck.f() * 30)
+        audio.noise(spot, .4, .07, 3400 + luck.random() * 2500, 1.4, 'bandpass', .3, .001)
+        audio.tone(spot, .16, .09, 100, 96, 'sawtooth', .3, .001)
+      }, i * 62 + luck.random() * 30)
     }
-    g.parts.burst('spark', d, p, [0, 1, 0], 16, 1)
-    g.shake = Math.max(g.shake, 1.2)
-    if (who === 'wire' && n > 99) g.tally('wired')
-    g.hurt(n, [p[0], P[1], p[2]], who)
-    if (g.save.health > .5) g.ui.say(say, 7)
+    game.parts.burst('spark', loaded, spot, [0, 1, 0], 16, 1)
+    game.shake = Math.max(game.shake, 1.2)
+    if (who === 'wire' && count > 99) game.tally('wired')
+    game.hurt(count, [spot[0], pos[1], spot[2]], who)
+    if (game.save.health > .5) game.ui.say(say, 7)
     return true
   }
 
-  bots(q, to) { // the ship's robots mind it, and so does he, a moment later
-    const R = this.g.robots
-    for (const [L, y, h, r] of [[R.crew, 0, .36, .27], [R.weld.seen, -.15, .3, .24]]) {
-      for (const a of L) {
-        const p = a.C ? a.C.map((v, i) => v + a.d.org[i]) : a.p
-        if (p && Math.hypot(p[0] - to[0], p[2] - to[2]) < r && to[1] > p[1] + y &&
-          to[1] < p[1] + (a.kind === 'water' ? 1.1 : h))
+  bots(drop, to) { // the ship's robots mind it, and so does he, a moment later
+    const robots = this.game.robots
+    for (const [foes, y, low, amount] of [[robots.crew, 0, .36, .27], [robots.weld.seen, -.15, .3, .24]]) {
+      for (const robot of foes) {
+        const pos = robot.center ? robot.center.map((v, i) => v + robot.loaded.origin[i]) : robot.pos
+        if (pos && Math.hypot(pos[0] - to[0], pos[2] - to[2]) < amount && to[1] > pos[1] + y &&
+          to[1] < pos[1] + (robot.kind === 'water' ? 1.1 : low))
         {
-          return p
+          return pos
         }
       }
     }
   }
 
-  wet(p, m, d) { // it spreads where it lands
-    const B = this.g.body
+  wet(pos, amount, loaded) { // it spreads where it lands
+    const body = this.game.body
     let best = null
-    let l = .22
-    for (const q of B.list) {
-      if (q.vol !== undefined && q.d === d) {
-        const r = Math.hypot(q.w[0] - p[0], q.w[2] - p[2]) - .1 * Math.sqrt(Math.min(1, q.vol / 20))
-        if (r < l) {
-          l = r
-          best = q
+    let length = .22
+    for (const wetSpot of body.list) {
+      if (wetSpot.vol !== undefined && wetSpot.loaded === loaded) {
+        const radius = Math.hypot(wetSpot.worldPos[0] - pos[0], wetSpot.worldPos[2] - pos[2]) -
+          .1 * Math.sqrt(Math.min(1, wetSpot.vol / 20))
+        if (radius < length) {
+          length = radius
+          best = wetSpot
         }
       }
     }
-    best ||= B.drop('puddle', p, .3, d)
+    best ||= body.drop('puddle', pos, .3, loaded)
     if (best) {
-      best.vol = (best.vol || 0) + m
-      best.t = Math.min(best.t, 5)
+      best.vol = (best.vol || 0) + amount
+      best.time = Math.min(best.time, 5)
     }
   }
 
   update(dt) {
-    const g = this.g
-    const s = g.save
-    const P = g.pl
-    const O = g.R.O
-    const o = this.on
-    const A = g.audio
-    if (o && dt) {
-      o.t += dt
-      const a = o.aim
-      if (a && o.t < .65) {
-        const e = [P.p[0], P.p[1] + P.h, P.p[2]]
-        const x = a.at[0] - e[0]
-        const y = a.at[1] - e[1]
-        const z = a.at[2] - e[2]
-        const k = Math.min(1, dt * 7)
-        const w = Math.atan2(-x, -z) - P.yaw
-        P.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * k
-        P.pitch += (Math.atan2(y, Math.hypot(x, z)) - P.pitch) * k
+    const game = this.game
+    const save = game.save
+    const player = game.player
+    const origin = game.renderer.origin
+    const stream = this.on
+    const audio = game.audio
+    if (stream && dt) {
+      stream.time += dt
+      const aim = stream.aim
+      if (aim && stream.time < .65) {
+        const point = [player.pos[0], player.pos[1] + player.height, player.pos[2]]
+        const x = aim.at[0] - point[0]
+        const y = aim.at[1] - point[1]
+        const z = aim.at[2] - point[2]
+        const ease = Math.min(1, dt * 7)
+        const angle = Math.atan2(-x, -z) - player.yaw
+        player.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * ease
+        player.pitch += (Math.atan2(y, Math.hypot(x, z)) - player.pitch) * ease
       }
-      if (o.t > .55) {
-        const { from, v, press } = this.throwIt(dt)
-        const out = Math.min(s.pee, (1.2 + 11.5 * press) * dt)
-        s.pee -= out
-        o.n += out
-        o.m = (o.m || 0) + out
-        o.from = from
-        this.T += dt
-        while (this.T > EVERY) {
-          this.T -= EVERY
+      if (stream.time > .55) {
+        const { from, speed, press } = this.throwIt(dt)
+        const out = Math.min(save.pee, (1.2 + 11.5 * press) * dt)
+        save.pee -= out
+        stream.drops += out
+        stream.missed = (stream.missed || 0) + out
+        stream.from = from
+        this.checkWait += dt
+        while (this.checkWait > EVERY) {
+          this.checkWait -= EVERY
           if (press > .16 || luck.chance(.5)) {
-            this.L.push({ p: [...from], v, m: o.m, aim: a, gen: 0, t: 0, id: this.id = (this.id || 0) + 1,
-              thin: .55 + .45 * press })
-            o.m = 0
+            this.list.push({ pos: [...from], velocity: speed, mix: stream.missed, aim, gen: 0, time: 0,
+              id: this.id = (this.id || 0) + 1, thin: .55 + .45 * press })
+            stream.missed = 0
           }
         }
-        if ((this.snd -= dt) < 0 && o.where) {
-          this.snd = .13
-          const [f, q, vol, ty] =
+        if ((this.soundWait -= dt) < 0 && stream.where) {
+          this.soundWait = .13
+          const [forward, turn, vol, kind] =
             { bowl: [620, 1.4, .1, 'bandpass'], funnel: [2100, 3, .055, 'bandpass'], water: [760, 1.2, .1, 'bandpass'],
-              floor: [2700, .7, .05, 'bandpass'], wall: [1500, .8, .04, 'lowpass'] }[o.last] ||
+              floor: [2700, .7, .05, 'bandpass'], wall: [1500, .8, .04, 'lowpass'] }[stream.last] ||
             [2300, .7, .04, 'bandpass']
-          A.noise(o.where, vol * (.6 + .5 * press) * (.8 + luck.f() * .4), .3, f * (.9 + luck.f() * .2), q, ty, .25,
-            .06)
-          if ((o.last === 'bowl' || o.last === 'water') && luck.chance(.7)) {
-            A.tone(o.where, .035 * press, .07, 330 + luck.f() * 260, 640 + luck.f() * 300, 'sine', .3, .004)
+          audio.noise(stream.where, vol * (.6 + .5 * press) * (.8 + luck.random() * .4), .3,
+            forward * (.9 + luck.random() * .2), turn, kind, .25, .06)
+          if ((stream.last === 'bowl' || stream.last === 'water') && luck.chance(.7)) {
+            audio.tone(stream.where, .035 * press, .07, 330 + luck.random() * 260, 640 + luck.random() * 300, 'sine',
+              .3, .004)
           }
         }
       }
-      if (P.swim || P.onLadder || g.sit || g.dead || s.health < o.hp - 1) {
+      if (player.swim || player.onLadder || game.sit || game.dead || save.health < stream.health - 1) {
         this.stop(1)
-      } else if (s.pee < .4) this.stop()
+      } else if (save.pee < .4) this.stop()
     }
     const keep = []
-    for (const q of dt ? this.L.splice(0) : []) {
-      q.t += dt
-      q.v = [q.v[0], q.v[1] - 9.8 * dt, q.v[2]]
-      const st = q.v.map(v => v * dt)
-      const l = Math.hypot(...st) || 1e-6
-      const dir = st.map(v => v / l)
-      const d = this.room(q.p)
-      const to = q.p.map((v, i) => v + st[i])
-      if (q.t > 2.5) continue
-      const bot = !q.gen && this.bots(q, to)
-      if (bot && d) {
-        if (this.zap(to, d, this.near(to) ? 24 : 12, 'bot',
+    for (const drop of dt ? this.list.splice(0) : []) {
+      drop.time += dt
+      drop.velocity = [drop.velocity[0], drop.velocity[1] - 9.8 * dt, drop.velocity[2]]
+      const step = drop.velocity.map(v => v * dt)
+      const distance = Math.hypot(...step) || 1e-6
+      const dir = step.map(v => v / distance)
+      const loaded = this.room(drop.pos)
+      const pos = drop.pos.map((v, i) => v + step[i])
+      if (drop.time > 2.5) continue
+      const bot = !drop.gen && this.bots(drop, pos)
+      if (bot && loaded) {
+        if (this.zap(pos, loaded, this.near(pos) ? 24 : 12, 'bot',
           pick(['It was switched on. So, for a moment, were you.',
             'It turns its lamp towards you. You both know what you did.',
             'All your teeth ring. The robot dries itself, slowly, looking at you.'])))
         {
-          this.g.audio.chirp(bot)
-          this.g.tally('botted')
+          this.game.audio.chirp(bot)
+          this.game.tally('botted')
         }
         continue
       }
-      const h = d && touch(d, q.p.map((v, i) => v - d.org[i]), dir, l + .004)
-      const sea = d?.wet ? d.org[1] + g.w.level(d) : -1e9
-      if (sea > to[1]) {
-        this.land(q, [to[0], sea, to[2]], [0, 1, 0], d, 1)
+      const hit = loaded && touch(loaded, drop.pos.map((v, i) => v - loaded.origin[i]), dir, distance + .004)
+      const sea = loaded?.wet ? loaded.origin[1] + game.world.level(loaded) : -1e9
+      if (sea > pos[1]) {
+        this.land(drop, [pos[0], sea, pos[2]], [0, 1, 0], loaded, 1)
         continue
       }
-      if (h) {
-        this.land(q, q.p.map((v, i) => v + dir[i] * h[0]), h[1], d)
+      if (hit) {
+        this.land(drop, drop.pos.map((v, i) => v + dir[i] * hit[0]), hit[1], loaded)
         continue
       }
       // a shut door
-      if (q.d !== undefined && d !== q.d && g.w.solid(to, .01, to[1] - .01, to[1] + .01, this.buf ||= []).length) {
-        this.land(q, q.p, dir.map((v, i) => i === 1 ? 0 : -v), q.d)
+      if (drop.loaded !== undefined && loaded !== drop.loaded &&
+        game.world.solid(pos, .01, pos[1] - .01, pos[1] + .01, this.buffer ||= []).length)
+      {
+        this.land(drop, drop.pos, dir.map((v, i) => i === 1 ? 0 : -v), drop.loaded)
         continue
       }
-      q.d = d
-      if (!d && to[1] < P.p[1] - 1.5) continue
-      q.p = to
-      keep.push(q)
+      drop.loaded = loaded
+      if (!loaded && pos[1] < player.pos[1] - 1.5) continue
+      drop.pos = pos
+      keep.push(drop)
     }
-    if (dt) this.L.push(...keep.concat(this.L.splice(0)))
+    if (dt) this.list.push(...keep.concat(this.list.splice(0)))
     this.bowls()
     // drawn: whole near him, in drops further down
-    const H = this.herd
-    const N = []
-    const line = this.L.filter(q => !q.gen).sort((a, b) => b.id - a.id)
-    line.forEach((q, i) => {
-      const b = i ? line[i - 1] : o?.from ? { p: o.from, id: q.id + 1 } : null
-      let to = b && b.id - q.id === 1 ? b.p : q.p.map((v, k) => v - q.v[k] * .008)
-      let w = [0, 1, 2].map(k => to[k] - q.p[k])
-      if (Math.hypot(...w) > .25) w = q.v.map(v => v * -.008)
-      const broke = cl((q.t - .2) / .16)
-      const f = 1 - .45 * broke
-      if (N.length < 70) {
-        N.push([q.p, w.map(v => v * f), (.0034 + .0008 * broke) * (q.thin || 1)])
+    const herd = this.herd
+    const points = []
+    const line = this.list.filter(drop => !drop.gen).sort((one, other) => other.id - one.id)
+    line.forEach((drop, i) => {
+      const before = i ? line[i - 1] : stream?.from ? { pos: stream.from, id: drop.id + 1 } : null
+      let to = before && before.id - drop.id === 1
+        ? before.pos
+        : drop.pos.map((v, index) => v - drop.velocity[index] * .008)
+      let toDrop = [0, 1, 2].map(share => to[share] - drop.pos[share])
+      if (Math.hypot(...toDrop) > .25) toDrop = drop.velocity.map(v => v * -.008)
+      const broke = clamp((drop.time - .2) / .16)
+      const thin = 1 - .45 * broke
+      if (points.length < 70) {
+        points.push([drop.pos, toDrop.map(v => v * thin), (.0034 + .0008 * broke) * (drop.thin || 1)])
       }
     })
-    N.forEach(([p, w, r], i) => {
-      H.ip.array.set([p[0] - O[0], p[1], p[2] - O[2], r], i * 4)
-      H.ia.array.set([...w, 0], i * 4)
+    points.forEach(([pos, toDrop, thick], i) => {
+      herd.ip.array.set([pos[0] - origin[0], pos[1], pos[2] - origin[2], thick], i * 4)
+      herd.ia.array.set([...toDrop, 0], i * 4)
     })
-    H.g.instanceCount = N.length
-    H.mesh.visible = N.length > 0
-    if (N.length) {
-      H.ip.touch()
-      H.ia.touch()
+    herd.geometry.instanceCount = points.length
+    herd.mesh.visible = points.length > 0
+    if (points.length) {
+      herd.ip.touch()
+      herd.ia.touch()
     }
     if (dt) {
-      this.fly = this.fly.filter(f => {
-        f[4] -= 9.8 * dt
-        for (let i = 0; i < 3; i++) f[i] += f[3 + i] * dt
-        return (f[6] -= dt) > 0 && f[1] > P.p[1] - .5
+      this.fly = this.fly.filter(spread => {
+        spread[4] -= 9.8 * dt
+        for (let i = 0; i < 3; i++) spread[i] += spread[3 + i] * dt
+        return (spread[6] -= dt) > 0 && spread[1] > player.pos[1] - .5
       })
     }
-    const B = this.drops
-    B.list.length = 0
-    for (const f of this.fly) B.list.push([f[0], f[1], f[2], .0017, .0017])
-    for (const q of this.L) {
-      if (q.gen && B.list.length < 88) B.list.push([...q.p, .003, .0045])
+    const drops = this.drops
+    drops.list.length = 0
+    for (const spread of this.fly) drops.list.push([spread[0], spread[1], spread[2], .0017, .0017])
+    for (const drop of this.list) {
+      if (drop.gen && drops.list.length < 88) drops.list.push([...drop.pos, .003, .0045])
     }
-    if (B.list.length || B.g.instanceCount) B.sync(O)
+    if (drops.list.length || drops.geometry.instanceCount) drops.sync(origin)
   }
 }

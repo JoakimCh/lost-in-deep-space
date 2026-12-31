@@ -10,44 +10,46 @@ const HINT = { hatch: 'You draw your knees up. It smells of machine oil and warm
 
 export class Hideouts {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.beat = 0
   }
 
   see(see) {
-    const g = this.g
-    const P = g.pl.p
-    const wary = g.pl.crouch || g.walkers.near()
-    for (const h of g.robots.homes) {
-      if (!h.bot && h.deep < .4 && Math.abs(h.p[1] - P[1]) < 1) {
-        see([h.p[0], h.p[1] + HOLE.h / 2, h.p[2]], 2.3, .5,
-          () => ({ label: 'Hide in the hatch', sub: 'The robot is long gone', f: () =>
-            this.enter('hatch', [h.p[0] - h.n[0] * .02, h.p[1] + .37, h.p[2] - h.n[1] * .02], h.yaw + Math.PI, h) }))
+    const game = this.game
+    const pos = game.player.pos
+    const wary = game.player.crouch || game.walkers.near()
+    for (const home of game.robots.homes) {
+      if (!home.bot && home.deep < .4 && Math.abs(home.pos[1] - pos[1]) < 1) {
+        see([home.pos[0], home.pos[1] + HOLE.height / 2, home.pos[2]], 2.3, .5,
+          () => ({ label: 'Hide in the hatch', sub: 'The robot is long gone', act: () =>
+            this.enter('hatch', [home.pos[0] - home.normal[0] * .02, home.pos[1] + .37,
+              home.pos[2] - home.normal[1] * .02], home.yaw + Math.PI, home) }))
       }
     }
     if (!wary) return
-    for (const d of g.w.collidersNear(P)) {
-      for (const [i, q] of d.parts.entries()) {
-        if (q.name === 'locker' && (!q.jam || g.save.forced?.[d.id + ':' + i])) {
-          const p = q.w ||= g.parts.world(d, q.at)
-          if (Math.hypot(p[0] - P[0], p[2] - P[2]) < 2.2) {
-            see(p, 2.1, .6, () => {
-              const x = q.at[0] - q.p[0]
-              const z = q.at[2] - q.p[2]
-              const a = Math.abs(x) < Math.abs(z) ? Math.atan2(x, 0) : Math.atan2(0, z)
-              return { label: 'Hide in the locker', f: () =>
-                this.enter('locker', [p[0] - Math.sin(a) * .07, d.org[1] + 1.48, p[2] - Math.cos(a) * .07], a + Math.PI,
-                  null, [d, i]) }
+    for (const loaded of game.world.collidersNear(pos)) {
+      for (const [index, part] of loaded.parts.entries()) {
+        if (part.name === 'locker' && (!part.jam || game.save.forced?.[loaded.id + ':' + index])) {
+          const worldPos = part.worldPos ||= game.parts.world(loaded, part.at)
+          if (Math.hypot(worldPos[0] - pos[0], worldPos[2] - pos[2]) < 2.2) {
+            see(worldPos, 2.1, .6, () => {
+              const x = part.at[0] - part.pos[0]
+              const z = part.at[2] - part.pos[2]
+              const angle = Math.abs(x) < Math.abs(z) ? Math.atan2(x, 0) : Math.atan2(0, z)
+              return { label: 'Hide in the locker', act: () =>
+                this.enter('locker', [worldPos[0] - Math.sin(angle) * .07, loaded.origin[1] + 1.48,
+                  worldPos[2] - Math.cos(angle) * .07], angle + Math.PI, null, [loaded, index]) }
             })
           }
         }
       }
-      for (const u of d.uses) {
-        if (u.t === 'bed') {
-          see([u.w[0], d.org[1] + .25, u.w[2]], 2.4, .75, () => ({ label: 'Hide under the bunk', f: () => {
-            const y = Math.atan2(P[0] - u.w[0], P[2] - u.w[2])
-            this.enter('bed', [u.w[0], d.org[1] + .2, u.w[2]], y + Math.PI)
-          } }))
+      for (const use of loaded.uses) {
+        if (use.type === 'bed') {
+          see([use.worldPos[0], loaded.origin[1] + .25, use.worldPos[2]], 2.4, .75,
+            () => ({ label: 'Hide under the bunk', act: () => {
+              const angle = Math.atan2(pos[0] - use.worldPos[0], pos[2] - use.worldPos[2])
+              this.enter('bed', [use.worldPos[0], loaded.origin[1] + .2, use.worldPos[2]], angle + Math.PI)
+            } }))
         }
       }
     }
@@ -56,86 +58,94 @@ export class Hideouts {
   // door: the locker's own. It is shut behind him, left out of the picture while he looks out through the slits, and
   // opened again when he leaves
   enter(kind, eye, yaw, home, door) {
-    const g = this.g
-    const P = g.pl
-    const s = g.save
-    const known = g.walkers.list.some(a => a.st === 'hunt' && a.level && a.lost < 1.2)
-    const n = s.felt['hid_' + kind] = (s.felt['hid_' + kind] || 0) + 1
-    g.tally('hid')
-    this.lamp = g.lampOn
-    g.lampOn = false
-    g.arms.aiming = false
+    const game = this.game
+    const player = game.player
+    const save = game.save
+    const known = game.walkers.list.some(a => a.state === 'hunt' && a.level && a.lost < 1.2)
+    const count = save.felt['hid_' + kind] = (save.felt['hid_' + kind] || 0) + 1
+    game.tally('hid')
+    this.lamp = game.lampOn
+    game.lampOn = false
+    game.arms.aiming = false
     this.home = home
     if (home) home.peek = 1
     if (this.door = door) {
-      const [d, i] = door
-      d.parts[i].woke = 1
-      d.parts.forEach((q, k) => {
-        if (q.name === 'locker' && g.parts.open(d, k) &&
-          Math.hypot(q.at[0] - d.parts[i].at[0], q.at[2] - d.parts[i].at[2]) < 1)
+      const [loaded, i] = door
+      loaded.parts[i].woke = 1
+      loaded.parts.forEach((part, index) => {
+        if (part.name === 'locker' && game.parts.open(loaded, index) &&
+          Math.hypot(part.at[0] - loaded.parts[i].at[0], part.at[2] - loaded.parts[i].at[2]) < 1)
         {
-          g.parts.use(d, k)
+          game.parts.use(loaded, index)
         }
       })
-      const a = this.leaf = g.parts.lift(d, i)
-      a.hid = 1
-      g.parts.place(a)
+      const leaf = this.leaf = game.parts.lift(loaded, i)
+      leaf.hid = 1
+      game.parts.place(leaf)
     }
-    g.sit = { u: { what: 'hide', w: eye, face: yaw, n: 0, room: g.w.rooms.get(g.w.cur?.id) }, back: [...P.p], t: 0,
-      hp: s.health, n: 0, hide: { kind, known }, eye: .3, face: yaw }
-    P.p = [eye[0], eye[1] - .3, eye[2]]
-    P.h = .3
-    P.v = [0, 0, 0]
-    P.moving = 0
-    P.stepped = null
-    P.yaw = yaw
-    P.pitch = 0
+    game.sit = {
+      use: { what: 'hide', worldPos: eye, face: yaw, count: 0, room: game.world.rooms.get(game.world.current?.id) },
+      back: [...player.pos],
+      time: 0,
+      health: save.health,
+      count: 0,
+      hide: { kind, known },
+      eye: .3,
+      face: yaw
+    }
+    player.pos = [eye[0], eye[1] - .3, eye[2]]
+    player.height = .3
+    player.velocity = [0, 0, 0]
+    player.moving = 0
+    player.stepped = null
+    player.yaw = yaw
+    player.pitch = 0
     document.body.classList.add('hid', kind)
-    g.audio.noise(null, .12, .4, kind === 'locker' ? 900 : 420, .8, 'bandpass', .3, .05)
-    if (kind !== 'bed') after(() => g.audio.clunk(eye), 300)
-    if (n === 1) g.ui.say(known ? 'It saw you.' : HINT[kind], 5)
+    game.audio.noise(null, .12, .4, kind === 'locker' ? 900 : 420, .8, 'bandpass', .3, .05)
+    if (kind !== 'bed') after(() => game.audio.clunk(eye), 300)
+    if (count === 1) game.ui.say(known ? 'It saw you.' : HINT[kind], 5)
   }
 
   out(dragged) {
-    const g = this.g
-    const q = g.sit
-    if (!q?.hide) return
-    g.pl.p = q.back
-    g.pl.h = .9
-    g.sit = null
+    const game = this.game
+    const sit = game.sit
+    if (!sit?.hide) return
+    game.player.pos = sit.back
+    game.player.height = .9
+    game.sit = null
     this.done()
-    if (dragged) g.ui.say('It has you by the arm.', 3)
+    if (dragged) game.ui.say('It has you by the arm.', 3)
   }
 
   done() {
-    const g = this.g
+    const game = this.game
     document.body.classList.remove('hid', 'hatch', 'locker', 'bed')
     if (this.home) this.home.peek = 0
     this.home = null
     if (this.door) {
-      const [d, i] = this.door
+      const [loaded, i] = this.door
       this.leaf.hid = 0
       this.door = null
-      if (g.w.rooms.get(d.id) === d && !g.parts.open(d, i)) g.parts.use(d, i)
-      g.parts.place(this.leaf)
+      if (game.world.rooms.get(loaded.id) === loaded && !game.parts.open(loaded, i)) game.parts.use(loaded, i)
+      game.parts.place(this.leaf)
     }
-    if (this.lamp && !g.lampOn) g.lampOn = true
+    if (this.lamp && !game.lampOn) game.lampOn = true
     this.lamp = false
   }
 
   update(dt) { // his own heart, when it is close
-    const g = this.g
-    const q = g.sit
-    if (!q?.hide) return
-    const P = g.pl
-    const e = Math.atan2(Math.sin(P.yaw - q.face), Math.cos(P.yaw - q.face))
-    const E = q.hide.kind === 'locker' ? .5 : .95
-    P.yaw = q.face + Math.max(-E, Math.min(E, e))
-    P.pitch = Math.max(-.4, Math.min(.6, P.pitch))
-    const d = Math.min(99, ...g.walkers.list.filter(a => a.level && a.st !== 'dead').map(a => a.d))
-    if (d < 14 && (this.beat -= dt) < 0) {
-      this.beat = .62 + d * .035
-      g.audio.heart()
+    const game = this.game
+    const sit = game.sit
+    if (!sit?.hide) return
+    const player = game.player
+    const angle = Math.atan2(Math.sin(player.yaw - sit.face), Math.cos(player.yaw - sit.face))
+    const swing = sit.hide.kind === 'locker' ? .5 : .95
+    player.yaw = sit.face + Math.max(-swing, Math.min(swing, angle))
+    player.pitch = Math.max(-.4, Math.min(.6, player.pitch))
+    const distance = Math.min(99, ...game.walkers.list.filter(a => a.level && a.state !== 'dead').map(a => a.distance))
+    if (distance < 14 && (this.beat -= dt) < 0) {
+      this.beat = .62 + distance * .035
+      game.audio.heart()
     }
   }
 }

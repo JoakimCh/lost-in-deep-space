@@ -302,7 +302,7 @@ try {
       console.log(
         JSON.stringify(
           await ev(
-            `const O=[]; for(const s of [full,full/2,full/4,full/12,full]){ size(s); await run(4); const m=await meas(9); O.push(G.R.size.join('x')+': '+m.by.slice(0,4).join(', ')+' | all '+m.gpu+', processor '+m.cpu) } return O`
+            `const O=[]; for(const s of [full,full/2,full/4,full/12,full]){ size(s); await run(4); const m=await meas(9); O.push(G.renderer.size.join('x')+': '+m.by.slice(0,4).join(', ')+' | all '+m.gpu+', processor '+m.cpu) } return O`
           ),
           null,
           1
@@ -332,7 +332,9 @@ try {
         continue
       }
       for (let i = 0; i < +opt('views', 2); i++) {
-        await ev(`G.pl.yaw+=${i ? -.9 : .45}; G.pl.pitch=${i % 2 ? .1 : -.08}; await run(45); await idle(); return 1`)
+        await ev(
+          `G.player.yaw+=${i ? -.9 : .45}; G.player.pitch=${i % 2 ? .1 : -.08}; await run(45); await idle(); return 1`
+        )
         const { u, n, black, at } = await ev(SHIMMER)
         console.log(k, i,
           n.toFixed(2) + ' in a thousand blink per step, ' + black.toFixed(2) + ' are dark cracks, worst at',
@@ -348,7 +350,7 @@ try {
       console.log(k, JSON.stringify(await go(k)))
       for (const v of [1, .5, 0]) {
         await ev(
-          `const g=G.game||window.erebos; Object.defineProperty(g.ui.opts,'dusk',{configurable:true,get:()=>${v}}); for(const d of g.w.rooms.values())for(const l of d.lampsW)l.s=0; g.lampOn=false; await run(60); g.eye=undefined; await run(40); await idle(); const E=g.R.env; return 'slider '+g.ui.opts.dusk+', eyes '+g.eye.toFixed(2)+', exposure '+E.exposure.toFixed(2)+', light from nowhere '+E.amb.toFixed(4)+', picture '+(g.R.lum??0).toFixed(4)`
+          `const g=G.game||window.erebos; Object.defineProperty(g.ui.opts,'dusk',{configurable:true,get:()=>${v}}); for(const d of g.world.rooms.values())for(const l of d.lampsW)l.s=0; g.lampOn=false; await run(60); g.eye=undefined; await run(40); await idle(); const E=g.renderer.env; return 'slider '+g.ui.opts.dusk+', eyes '+g.eye.toFixed(2)+', exposure '+E.exposure.toFixed(2)+', light from nowhere '+E.amb.toFixed(4)+', picture '+(g.renderer.brightness??0).toFixed(4)`
         ).then(s => console.log(' ', s))
         await wait(150)
         writeFileSync(`.bench/tour/${k}_dark${v}.png`, adb('exec-out', 'screencap', '-p'))
@@ -367,7 +369,7 @@ try {
       console.log(k, JSON.stringify(r))
       for (let i = 0; i < +opt('views', 3); i++) {
         await ev(
-          `${i ? 'G.pl.yaw+=2.1;' : ''} G.pl.pitch=${i === 1 ? -.35 : -.08}; await run(${
+          `${i ? 'G.player.yaw+=2.1;' : ''} G.player.pitch=${i === 1 ? -.35 : -.08}; await run(${
             i ? 40 : 50
           }); await idle(); return 1`
         )
@@ -610,7 +612,7 @@ try {
       U = x
       await test()
       const r = await ev(
-        `const w=G.w,q=w.workers[0],old=w.receive,ids=${
+        `const w=G.world,q=w.workers[0],old=w.receive,ids=${
           JSON.stringify(ids)
         },O=[]; for(let i=0;i<200&&(w.pending.size||w.workers.some(q=>q.busy));i++) await run(1); const one=id=>new Promise(ok=>{const t=performance.now(); w.receive=()=>ok(performance.now()-t); q.postMessage([id,w.R.t.density,'',w.R.t.low])}); try{ for(const id of ids.slice(0,12)) await one(id); for(const id of ids) O.push(+(await one(id)).toFixed(1)) } finally { w.receive=old } return O`
       )
@@ -643,7 +645,7 @@ try {
       `const SET='${set}', MINE=${JSON.stringify(set === 'mine' ? await mine() : null)};` + here('./edits.js') +
         `; __P.check=${cmd === 'compile'}; const only=${
           JSON.stringify(only)
-        }; for(const k in E) if(!only.length||only.includes(k)) await __P.make(G.R.dev,k,E[k]); return __P.err`
+        }; for(const k in E) if(!only.length||only.includes(k)) await __P.make(G.renderer.device,k,E[k]); return __P.err`
     )
     for (const e of m) console.log('NOT TRIED', e)
     if (cmd === 'compile') {

@@ -36,7 +36,7 @@ export default {
 | **`sign`** | the words over the door |
 | **`group`** | its colour on the map: `live`, `food`, `tech`, `med`, `store`, `guard`, `view`, `odd` |
 | **`plan`** | what the planner must know. See below |
-| **`floor`, `walls`** | a material from the list `M` in `src/ship/geo.js`: `TILE`, `PANEL`, `STEEL`, `TREAD`, `GRATE`, `CARPET` … |
+| **`floor`, `walls`** | a material from the list `MATERIAL` in `src/ship/geo.js`: `TILE`, `PANEL`, `STEEL`, `TREAD`, `GRATE`, `CARPET` … |
 | **`lamps`** | `warm`, `cold`, `green`, `red`, `sodium`. One is drawn for each lamp; named twice, twice as often |
 | **`wall`, `centre`** | what stands along the walls and in the middle, and how often next to the others |
 | `letter` | its letter on the map in a terminal |
@@ -103,7 +103,7 @@ It knows nothing about a room but what `plan` says, so that is where the sense o
 
 ### `sorts` and `kinds`
 
-What a variation says replaces what the room says: `wall`, `centre`, `lamps`. Also `mid`: whose middle it has (`MIDDLE` in `middle.js`), `null` for none. `crop`: what grows there (`crops.js`). `wares`: what a shop sells. A sort also has a `plan`.
+What a variation says replaces what the room says: `wall`, `centre`, `lamps`. Also `middle`: whose middle it has (`MIDDLE` in `middle.js`), `null` for none. `crop`: what grows there (`crops.js`). `wares`: what a shop sells. A sort also has a `plan`.
 
 ## Furniture
 
@@ -119,16 +119,16 @@ pieces: {
     once: 1,                        // no more than one to a room
     made: 'iron',                   // how it sounds: iron, wood, china, card, soft. Otherwise plastic
     look: ['Samovar', 'What he thinks when he looks at it.', 'And the second time.'],
-    draw({ g, r, M, on, lamp, surf }) {
-      g.set(M.TIMBER, [1, .8, .5]).slab(-.3, 0, .02, .3, .8, .5)
-      g.set(M.STEEL, [1.6, 1.1, .6], { rust: .3 }).lathe(0, .8, .25, [[.12, 0], [.17, .1], [.17, .35], [.05, .45], [0, .45]])
+    draw({ geo, dice, MATERIAL, on, lamp, surf }) {
+      geo.set(MATERIAL.TIMBER, [1, .8, .5]).slab(-.3, 0, .02, .3, .8, .5)
+      geo.set(MATERIAL.STEEL, [1.6, 1.1, .6], { rust: .3 }).lathe(0, .8, .25, [[.12, 0], [.17, .1], [.17, .35], [.05, .45], [0, .45]])
       surf([.2, .82, .4])
     }
   }
 }
 ```
 
-Draw it with its back to the wall: `x` along the wall from the middle, `y` up, `z` out into the room. `g` is the drawing kit ([building.md](building.md#the-drawing-kit)), `r` the dice, `M` the materials. `on` says whether it has power, `lamp(place, colour, strength, reach)` adds a light, `surf(place)` is a spot where something may lie.
+Draw it with its back to the wall: `x` along the wall from the middle, `y` up, `z` out into the room. `geo` is the drawing kit ([building.md](building.md#the-drawing-kit)), `dice` the chance, `MATERIAL` the materials. `on` says whether it has power, `lamp(place, colour, strength, reach)` adds a light, `surf(place)` is a spot where something may lie.
 
 What you need not think about: that it is solid, that it has dice of its own, that it stands the right way round in the middle of a room, and that nothing blocks the door.
 

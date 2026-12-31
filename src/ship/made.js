@@ -4,15 +4,15 @@
 // Kinds: card, china, iron, wood (laminate), soft (stuffed). The innermost one counts.
 import { KINDS } from '../rooms/index.js'
 
-export function made(kind, f, args) {
-  const a = args[0]
-  const g = a?.g || a
-  return kind && g?.as ? g.as(kind, () => f(...args)) : f(...args)
+export function made(kind, draw, args) {
+  const arg = args[0]
+  const geo = arg?.geo || arg
+  return kind && geo?.as ? geo.as(kind, () => draw(...args)) : draw(...args)
 }
 
-const OF = {} // wall pieces, by their name in PROPS
+const WALL_PIECES = {} // wall pieces, by their name in PROPS
 
-for (const [k, L] of Object.entries({
+for (const [key, names] of Object.entries({
   iron:
     'rack fridge washers lockers filing warden breaker drawers handler airbox tank machine engine reactor cooler gunrack ammoshelf treadmill weights labbench fumehood incubator toolchest workbench containers winder cell drums tins bottles suits ironing bunk',
   wood:
@@ -20,13 +20,13 @@ for (const [k, L] of Object.entries({
   china: 'tub',
   card: 'tubes'
 })) {
-  for (const n of L.split(' ')) OF[n] = k
+  for (const name of names.split(' ')) WALL_PIECES[name] = key
 }
 
 for (const kind of Object.values(KINDS)) {
   for (const name in kind.pieces) {
-    if (kind.pieces[name].made) OF[name] = kind.pieces[name].made
+    if (kind.pieces[name].made) WALL_PIECES[name] = kind.pieces[name].made
   }
 }
 
-export const fit = (P, name) => (...a) => made(OF[name], P[name], a)
+export const fit = (props, name) => (...args) => made(WALL_PIECES[name], props[name], args)

@@ -34,11 +34,11 @@ What one needs to know to use it:
 
 - **Changed numbers have to be sent:** call `attribute.touch()` after changing a list.
 - **A shader is given its things in three groups.** 0 is the same for the whole picture (`GIVEN` in `lib.js`). 1 is the mesh: its place, `rest`, `number`. 2 belongs to one material or mesh: a poster, a film. Set `mesh.own` or `material.own` for it.
-- **A new kind of surface** is `R.material({...})`; what can stand in it is written at the top of `material.js`. `cinema.js` and `tram.js` in `src/game/` are short examples.
-- **Shaders are always made in the background.** Until one is ready, nothing is drawn with it and the game goes on. `R.wait` holds those still being made.
+- **A new kind of surface** is `renderer.material({...})`; what can stand in it is written at the top of `material.js`. `cinema.js` and `tram.js` in `src/game/` are short examples.
+- **Shaders are always made in the background.** Until one is ready, nothing is drawn with it and the game goes on. `renderer.wait` holds those still being made.
 - **Nobody gives his place back.** Each mesh has a slot in one long buffer (`Slots` in `picture.js`). Only what has moved is sent. A slot not used for ten seconds goes to another mesh.
 - A mesh that throws no shadow has `shadowless`, one that never moves has `fixed`, and `rest` is the spot in the ship its dirt belongs to.
-- A canvas must have been drawn on, or at least opened with `getContext`, before `R.picture2d` can copy it.
+- A canvas must have been drawn on, or at least opened with `getContext`, before `renderer.picture2d` can copy it.
 
 What it gave, build 335 against 336, on the computer: the pictures are the same (0.03 to 0.18 of 255 apart), the graphics chip needs the same time, the processor 1.2 instead of 1.7 ms in the kitchen on Low and 2.3 instead of 3.2 in a corridor on Medium. The game's file went from 4.5 to 3.6 MB.
 
@@ -63,7 +63,7 @@ Phones calculate much faster with 16-bit numbers, the owner's computer slightly 
 - Positions, texture coordinates and the normal always stay `f32`.
 - The two cannot be mixed: wrap with `hf(...)` or `f32(...)`. `select(0., 1., x)` is `f32`, so write `select(hf(0.), hf(1.), x)`.
 - 16 bits end at 65504, so every light is held under 4000.
-- Each device times both kinds behind the menu and uses the faster one from the next start (`src/render/pick.js`). Raise `V` there after a large change to the shader.
+- Each device times both kinds behind the menu and uses the faster one from the next start (`src/render/pick.js`). Raise `VERSION` there after a large change to the shader.
 
 ### Other rules
 
@@ -81,7 +81,7 @@ Robot hatches and rat holes look as if there was a passage behind them. Nothing 
 
 `src/render/gfx.js` holds every graphics setting (`DIALS`) and the presets made from them.
 
-- The rest of the game asks `R.t` for a number by name, never for the name of the preset.
+- The rest of the game asks `renderer.tier` for a number by name, never for the name of the preset.
 - A new setting needs a line in `DIALS` and a choice in every preset. `live: 1` means it works at once, the others after a restart.
 - If a setting replaces a fixed number, check every place that compared with that number.
 - To try something for one visit: `?gfx=medium,lights:14`.
@@ -93,7 +93,7 @@ Robot hatches and rat holes look as if there was a passage behind them. Nothing 
 - It runs once more just before drawing, when the camera has its final place.
 - A room's triangles are in blocks of 256, each with a box round it, so that only the visible blocks are drawn. This works because rooms are built thing by thing: keep it that way.
 - An opening whose far side is not loaded gets a dark board (`World.boards`), so that corridors end in haze and never in nothing.
-- To find out whether one of these shortcuts is to blame for a fault, turn it off in the console: `G.game.w.beam = false`, `G.game.w.few = false`, `G.R.picture.once = true` (no depth first).
+- To find out whether one of these shortcuts is to blame for a fault, turn it off in the console: `G.world.beam = false`, `G.world.few = false`, `G.renderer.picture.once = true` (no depth first).
 
 Traps:
 
@@ -111,10 +111,10 @@ The rule: **the main thread builds nothing large.** Workers make rooms, doors an
 
 - How far ahead rooms are loaded is a graphics setting (`ahead`): 24, 32 or 44 m along corridors.
 - `World.ahead()` and `World.outer` have the sections around the player planned in good time. Calling `layout()` on the main thread for an unplanned section makes a visible stop.
-- **Work that can wait** goes through `World.soon(d, f)`: one piece in each picture. Anything over a millisecond or two when a room loads belongs there. It runs later, so check first that the thing is still wanted.
+- **Work that can wait** goes through `World.soon(loaded, draw)`: one piece in each picture. Anything over a millisecond or two when a room loads belongs there. It runs later, so check first that the thing is still wanted.
 - Large rooms go to the graphics chip in pieces (`src/render/send.js`), and other large data through `src/render/carry.js`. A new texture format needs a line in `TEXEL` there.
 - **Shaders** are all made behind the loading screen, later ones in the background. A shape that is first made when needed goes in the `later` list in `src/game/game.js`, or the first cat stops the game for a tenth of a second.
-- The first picture's shaders are made side by side (`R.together`), not one after the other. An older Brave on the phone did not remember shaders made in the background; 1.101 on the tablet does, as long as they fit in its store, and ours do not: see [SLOW-DEVICES.md](../SLOW-DEVICES.md), the new ship on the old tablet.
+- The first picture's shaders are made side by side (`renderer.together`), not one after the other. An older Brave on the phone did not remember shaders made in the background; 1.101 on the tablet does, as long as they fit in its store, and ours do not: see [SLOW-DEVICES.md](../SLOW-DEVICES.md), the new ship on the old tablet.
 - An animal kind that is not in view must have `mesh.visible` off, not only a count of 0.
 - Animals behind walls think only every fourth picture. A new animal that is heavy to work out should do the same.
 

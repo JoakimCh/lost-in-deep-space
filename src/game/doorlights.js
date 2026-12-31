@@ -1,7 +1,7 @@
 // The light on the plate beside a door: a ring when it will open, arrows while it moves, a red bar when it will not.
 // Housing: doorPlate() in ship/innards.js.
 import { pose } from '../render/poses.js'
-import { M } from '../ship/geo.js'
+import { MATERIAL } from '../ship/geo.js'
 import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 
@@ -16,49 +16,54 @@ const POSE = pose(
   `
 )
 
-const icon = (seed, col, f) => {
-  const g = start(seed)
-  g.set(M.LAMP, col, { rust: 0, grow: 0, ex: 1 })
-  f(g, (a, b, c, d) => g.quad([a, b, 0], [c, b, 0], [c, d, 0], [a, d, 0], [0, 0, 1]))
-  return inst(g, [])
+const icon = (seed, col, draw) => {
+  const geo = start(seed)
+  geo.set(MATERIAL.LAMP, col, { rust: 0, grow: 0, variant: 1 })
+  draw(geo, (x0, y0, x1, y1) => geo.quad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], [0, 0, 1]))
+  return inst(geo, [])
 }
 
-const ring = (g, y, r, w) => {
+const ring = (geo, y, radius, width) => {
   for (let i = 0; i < 20; i++) {
-    const a = i / 20 * 6.2832
-    const b = (i + 1) / 20 * 6.2832
-    const P = (t, q) => [Math.cos(t) * q, y + Math.sin(t) * q, 0]
-    g.quad(P(a, r), P(a, r + w), P(b, r + w), P(b, r), [0, 0, 1])
+    const before = i / 20 * 6.2832
+    const angle = (i + 1) / 20 * 6.2832
+    const pointAt = (time, amount) => [Math.cos(time) * amount, y + Math.sin(time) * amount, 0]
+    geo.quad(pointAt(before, radius), pointAt(before, radius + width), pointAt(angle, radius + width),
+      pointAt(angle, radius), [0, 0, 1])
   }
 }
 
-const arrow = (g, s) => {
-  for (const k of [0, .022]) {
-    const x = s * (.012 + k)
-    const w = s * .008
-    const P = [[x, .055, 0], [x + w, .055, 0], [x + w + s * .017, .03, 0], [x + s * .017, .03, 0], [x, .005, 0], [x + w,
-      .005, 0]]
-    const q = (a, b, c, d) => g.quad(...(s > 0 ? [a, d, c, b] : [a, b, c, d]), [0, 0, 1])
-    q(P[0], P[1], P[2], P[3])
-    q(P[3], P[2], P[5], P[4])
+const arrow = (geo, side) => {
+  for (const place of [0, .022]) {
+    const x = side * (.012 + place)
+    const width = side * .008
+    const points = [[x, .055, 0], [x + width, .055, 0], [x + width + side * .017, .03, 0], [x + side * .017, .03, 0], [
+      x,
+      .005,
+      0
+    ], [x + width, .005, 0]]
+    const face = (first, second, third, fourth) =>
+      geo.quad(...(side > 0 ? [first, fourth, third, second] : [first, second, third, fourth]), [0, 0, 1])
+    face(points[0], points[1], points[2], points[3])
+    face(points[3], points[2], points[5], points[4])
   }
 }
 
 export class DoorLights {
   constructor(game) {
-    const { R } = Object.assign(this, { game, R: game.R, w: game.w })
-    const H = g => new Herd(R, 'd', 12, g, POSE)
-    this.ready = H(icon(311, [.5, .72, .62], (g, box) => {
-      ring(g, .03, .021, .006)
+    const { renderer } = Object.assign(this, { game, renderer: game.renderer, world: game.world })
+    const herdOf = shape => new Herd(renderer, 'd', 12, shape, POSE)
+    this.ready = herdOf(icon(311, [.5, .72, .62], (geo, box) => {
+      ring(geo, .03, .021, .006)
       box(-.03, -.066, .03, -.06)
     }))
-    this.moving = H(icon(312, [.95, .55, .14], (g, box) => {
-      arrow(g, 1)
-      arrow(g, -1)
+    this.moving = herdOf(icon(312, [.95, .55, .14], (geo, box) => {
+      arrow(geo, 1)
+      arrow(geo, -1)
       box(-.03, -.066, .03, -.06)
     }))
-    this.shut = H(icon(313, [.95, .13, .06], (g, box) => {
-      ring(g, .03, .021, .006)
+    this.shut = herdOf(icon(313, [.95, .13, .06], (geo, box) => {
+      ring(geo, .03, .021, .006)
       box(-.014, .0265, .014, .0335)
       box(-.03, -.066, -.012, -.06)
     }))
@@ -66,31 +71,32 @@ export class DoorLights {
 
   update() {
     const all = [this.ready, this.moving, this.shut]
-    const P = this.game.pl.p
-    for (const h of all) h.list = []
-    for (const id of this.w.visible) {
-      const d = this.w.rooms.get(id)
-      if (d?.keypads) {
-        for (const k of d.keypads) {
-          const o = this.w.doors.get(k.key)
-          const p = k.w ||= k.p.map((v, i) => v + d.org[i])
-          const q = Math.hypot(p[0] - P[0], p[2] - P[2])
-          if (!o || q > 16) continue
-          const no = this.w.locked(o)
-          if (!no && !(d.live || d.cond === 'kept' || (o.seed >>> 9) % 10 < 5)) continue
-          const h = no ? this.shut : o.t !== o.target ? this.moving : this.ready
-          if (h.list.length < h.max) {
-            h.list.push({ p, yaw: k.y ??= Math.atan2(k.n[0], k.n[1]), ph: 0, v: 0, s: q < 1.9 ? 1.22 : 1, id: 0 })
+    const pos = this.game.player.pos
+    for (const herd of all) herd.list = []
+    for (const id of this.world.visible) {
+      const room = this.world.rooms.get(id)
+      if (room?.keypads) {
+        for (const keypad of room.keypads) {
+          const door = this.world.doors.get(keypad.key)
+          const worldPos = keypad.worldPos ||= keypad.pos.map((v, i) => v + room.origin[i])
+          const distance = Math.hypot(worldPos[0] - pos[0], worldPos[2] - pos[2])
+          if (!door || distance > 16) continue
+          const no = this.world.locked(door)
+          if (!no && !(room.live || room.cond === 'kept' || (door.seed >>> 9) % 10 < 5)) continue
+          const herd = no ? this.shut : door.opening !== door.target ? this.moving : this.ready
+          if (herd.list.length < herd.max) {
+            herd.list.push({ pos: worldPos, yaw: keypad.y ??= Math.atan2(keypad.normal[0], keypad.normal[1]), phase: 0,
+              speed: 0, size: distance < 1.9 ? 1.22 : 1, id: 0 })
           }
-          if (o.told !== o.target) {
-            if (o.told !== undefined && q < 9) {
-              this.game.audio.tone(p, .035, .11, o.target ? 720 : 560, o.target ? 960 : 420, 'sine', .3)
+          if (door.told !== door.target) {
+            if (door.told !== undefined && distance < 9) {
+              this.game.audio.tone(worldPos, .035, .11, door.target ? 720 : 560, door.target ? 960 : 420, 'sine', .3)
             }
-            o.told = o.target
+            door.told = door.target
           }
         }
       }
     }
-    for (const h of all) h.sync(this.R.O)
+    for (const herd of all) herd.sync(this.renderer.origin)
   }
 }

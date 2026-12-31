@@ -9,8 +9,8 @@ import { ITEMS } from './ui.js'
 import { Dice, numberOf, luckOf } from '../lib/chance.js'
 
 const luck = luckOf('rail robots')
-const V = (...a) => new Vec3(...a)
-const Z = V(0, 0, 1)
+const vec = (...arm) => new Vec3(...arm)
+const FORWARD = vec(0, 0, 1)
 const NAME = { bots: 'Repair arm', surgery: 'Surgeon' }
 
 const SAID = {
@@ -30,373 +30,390 @@ const SAY = ['STOCK COUNT. PLEASE HOLD STILL.', 'ITEM: ONE PERSON. SHELF: NONE. 
 
 export class RailArms {
   constructor(game) {
-    const { R, w } = Object.assign(this, { game, R: game.R, w: game.w })
+    const { renderer, world } = Object.assign(this, { game, renderer: game.renderer, world: game.world })
     this.list = []
-    w.listeners.push((e, d) => {
-      if (e === 'load') {
-        this.add(d)
+    world.listeners.push((event, loaded) => {
+      if (event === 'load') {
+        this.add(loaded)
       } else {
-        this.list = this.list.filter(a =>
-          a.d !== d || ([...a.m, ...a.hands.flatMap(h => h.m)].forEach(m => R.scene.remove(m)), this.off(a), false)
+        this.list = this.list.filter(arm =>
+          arm.loaded !== loaded ||
+          ([...arm.mesh, ...arm.hands.flatMap(hand => hand.mesh)].forEach(value => renderer.scene.remove(value)),
+            this.off(arm), false)
         )
       }
     })
   }
 
-  shape(key, f) {
+  shape(key, build) {
     return (this.shapes ||= new Map()).get(key) || (() => {
-      const g = new Geo(new Dice(360 + this.shapes.size))
-      g.solid = false
-      g.dirt = 10
-      f(g)
-      const q = toGeometry(g.finish())
-      this.shapes.set(key, q)
-      return q
+      const geo = new Geo(new Dice(360 + this.shapes.size))
+      geo.solid = false
+      geo.dirt = 10
+      build(geo)
+      const piece = toGeometry(geo.finish())
+      this.shapes.set(key, piece)
+      return piece
     })()
   }
 
-  add(d) {
-    if (!d.rail) return
-    this.geo ||= PIECES.map((f, i) => {
-      const g = new Geo(new Dice(340 + i))
-      g.solid = false
-      g.dirt = 10
-      f(g)
-      return toGeometry(g.finish())
+  add(loaded) {
+    if (!loaded.rail) return
+    this.geo ||= PIECES.map((make, i) => {
+      const geo = new Geo(new Dice(340 + i))
+      geo.solid = false
+      geo.dirt = 10
+      make(geo)
+      return toGeometry(geo.finish())
     })
-    const wp = p => V(...p.map((v, i) => v + d.org[i]))
-    const m = this.geo.map(q => {
-      const m = new Mesh(q, this.R.mat)
-      m.visible = false
-      this.R.scene.add(m)
-      return m
+    const inShip = pos => vec(...pos.map((v, i) => v + loaded.origin[i]))
+    const mesh = this.geo.map(piece => {
+      const mesh = new Mesh(piece, this.renderer.surface)
+      mesh.visible = false
+      this.renderer.scene.add(mesh)
+      return mesh
     })
-    const A = wp(d.rail.a)
-    const B = wp(d.rail.b)
-    const n = B.clone().sub(A)
-    const L = n.length()
-    n.divideScalar(L)
-    const own = luckOf('rail arm', d.room.seed)
-    const u = own.r(0, L)
-    const a = {
-      d,
+    const from = inShip(loaded.rail.from)
+    const to = inShip(loaded.rail.to)
+    const normal = to.clone().sub(from)
+    const long = normal.length()
+    normal.divideScalar(long)
+    const own = luckOf('rail arm', loaded.room.seed)
+    const along = own.between(0, long)
+    const arm = {
+      loaded,
       luck: own,
-      m,
-      A,
-      n,
-      L,
-      u,
-      v: 0,
-      to: u,
-      st: 'rest',
-      t: own.r(0, 3),
+      mesh,
+      start: from,
+      normal,
+      long,
+      along,
+      speed: 0,
+      to: along,
+      state: 'rest',
+      time: own.between(0, 3),
       bored: 0,
       met: 0,
       shy: 0,
-      eye: V(),
-      look: V(),
-      alongX: Math.abs(n.x) > .5,
-      key: d.id + ':arm',
-      hands: (JOBS[d.rail.job] || []).map((tool, i) => ({ s: i ? 1 : -1, tool, t: 0, at: null, tip: null,
-        m: [['upper', LIMBS[0]], ['fore', LIMBS[1]], [tool, TOOLS[tool]]].map(([k, f]) => {
-          const q = new Mesh(this.shape(k, f), this.R.mat)
-          q.visible = false
-          this.R.scene.add(q)
-          return q
+      eye: vec(),
+      look: vec(),
+      alongX: Math.abs(normal.x) > .5,
+      key: loaded.id + ':arm',
+      hands: (JOBS[loaded.rail.job] || []).map((tool, i) => ({ side: i ? 1 : -1, tool, time: 0, at: null, tip: null,
+        mesh: [['upper', LIMBS[0]], ['fore', LIMBS[1]], [tool, TOOLS[tool]]].map(([piece, build]) => {
+          const mesh = new Mesh(this.shape(piece, build), this.renderer.surface)
+          mesh.visible = false
+          this.renderer.scene.add(mesh)
+          return mesh
         }) })
       )
     }
-    a.eye.copy(A).addScaledVector(n, u).add(V(0, -.6, 0))
-    a.look.copy(a.eye).add(V(0, -1, 0))
-    this.list.push(a)
-    this.pick(a)
+    arm.eye.copy(from).addScaledVector(normal, along).add(vec(0, -.6, 0))
+    arm.look.copy(arm.eye).add(vec(0, -1, 0))
+    this.list.push(arm)
+    this.pick(arm)
   }
 
-  base(a, u = a.u) {
-    return a.A.clone().addScaledVector(a.n, u).add(V(0, -DROP, 0))
+  base(arm, u = arm.along) {
+    return arm.start.clone().addScaledVector(arm.normal, u).add(vec(0, -DROP, 0))
   }
 
   // in a robot bay mostly the robot on the table. Elsewhere the next thing to look at: something in reach of the rail,
   // with nothing in the way of the arm
-  pick(a) {
-    a.mending = 0
-    if (a.d.rail.mend && a.luck.chance(.8)) {
-      const p = V(...a.d.rail.mend.map((v, i) => v + a.d.org[i]))
-      a.mending = 1
-      a.to = Math.max(0, Math.min(a.L, p.clone().sub(a.A).dot(a.n) + a.luck.r(-.15, .15)))
-      a.aim = p.clone().add(V(a.luck.r(-.08, .08), -.02, a.luck.r(-.08, .08)))
-      a.goal = p.clone().add(V(a.luck.r(-.16, .16), a.luck.r(.2, .3), a.luck.r(-.16, .16)))
-      a.st = 'go'
+  pick(arm) {
+    arm.mending = 0
+    if (arm.loaded.rail.mend && arm.luck.chance(.8)) {
+      const pos = vec(...arm.loaded.rail.mend.map((v, i) => v + arm.loaded.origin[i]))
+      arm.mending = 1
+      arm.to = Math.max(0, Math.min(arm.long, pos.clone().sub(arm.start).dot(arm.normal) + arm.luck.between(-.15, .15)))
+      arm.aim = pos.clone().add(vec(arm.luck.between(-.08, .08), -.02, arm.luck.between(-.08, .08)))
+      arm.goal = pos.clone().add(
+        vec(arm.luck.between(-.16, .16), arm.luck.between(.2, .3), arm.luck.between(-.16, .16))
+      )
+      arm.state = 'go'
       return
     }
-    a.to = a.luck.r(0, a.L)
-    const b = this.base(a, a.to)
-    const s = a.luck.chance(.5) ? 1 : -1
-    const r = a.luck.r(.15, .75) * s
-    const side = a.alongX ? V(0, 0, r) : V(r, 0, 0)
-    a.goal = b.clone().add(side).add(V(0, -a.luck.r(.35, .8), 0))
-    a.aim = a.goal.clone().add(side.multiplyScalar(1.1)).add(V(a.luck.r(-.3, .3), -.8, a.luck.r(-.3, .3)))
-    if (this.w.solid([a.goal.x, a.goal.y, a.goal.z], .16, a.goal.y - .16, a.goal.y + .16, []).length) {
-      a.goal = b.add(V(0, -.4, 0))
+    arm.to = arm.luck.between(0, arm.long)
+    const base = this.base(arm, arm.to)
+    const hand = arm.luck.chance(.5) ? 1 : -1
+    const radius = arm.luck.between(.15, .75) * hand
+    const side = arm.alongX ? vec(0, 0, radius) : vec(radius, 0, 0)
+    arm.goal = base.clone().add(side).add(vec(0, -arm.luck.between(.35, .8), 0))
+    arm.aim = arm.goal.clone().add(side.multiplyScalar(1.1)).add(
+      vec(arm.luck.between(-.3, .3), -.8, arm.luck.between(-.3, .3))
+    )
+    if (this.world.solid([arm.goal.x, arm.goal.y, arm.goal.z], .16, arm.goal.y - .16, arm.goal.y + .16, []).length) {
+      arm.goal = base.add(vec(0, -.4, 0))
     }
-    a.st = 'go'
+    arm.state = 'go'
   }
 
-  hurt(a) {
-    a.shy = 18
-    a.bored = 30
-    a.to = Math.hypot(...['x', 'z'].map(k => this.base(a, 0)[k] - this.game.pl.p[k === 'x' ? 0 : 2])) > a.L / 2
-      ? 0
-      : a.L
-    a.st = 'shy'
-    this.game.audio.tone([...a.eye], .06, .3, 900, 420, 'square', .4)
+  hurt(arm) {
+    arm.shy = 18
+    arm.bored = 30
+    arm.to =
+      Math.hypot(...['x', 'z'].map(axis => this.base(arm, 0)[axis] - this.game.player.pos[axis === 'x' ? 0 : 2])) >
+          arm.long / 2
+        ? 0
+        : arm.long
+    arm.state = 'shy'
+    this.game.audio.tone([...arm.eye], .06, .3, 900, 420, 'square', .4)
   }
 
-  struck(e, d, max) {
-    for (const a of this.list) {
-      const v = a.eye.clone().sub(V(...e))
-      const t = v.dot(V(...d))
-      if (t > 0 && t < max && v.lengthSq() - t * t < .035) {
-        this.hurt(a)
-        return t
+  struck(innerEye, dir, max) {
+    for (const arm of this.list) {
+      const eye = arm.eye.clone().sub(vec(...innerEye))
+      const time = eye.dot(vec(...dir))
+      if (time > 0 && time < max && eye.lengthSq() - time * time < .035) {
+        this.hurt(arm)
+        return time
       }
     }
     return 0
   }
 
   see(see) {
-    for (const a of this.list) {
-      if (!a.shy) {
-        see([a.eye.x, a.eye.y, a.eye.z], 1.9, .3, () => {
-          const s = this.game.save
-          const gift = !s.taken[a.key]
-          return { label: NAME[a.d.rail.job] || 'Stockkeeper',
-            sub: gift && a.bored > 1.5 ? 'It is holding something out to you' : 'It is looking at you', f: () => {
-              this.game.audio.chirp([...a.eye])
-              a.bored = Math.min(a.bored, 5)
-              if (gift && a.bored > 1.5) {
-                s.taken[a.key] = 1
-                const k = ['battery', 'fuse', 'can', 'coil', 'meds', 'filter'][numberOf('gift', a.d.room.seed) % 6]
-                this.game.give(k)
+    for (const arm of this.list) {
+      if (!arm.shy) {
+        see([arm.eye.x, arm.eye.y, arm.eye.z], 1.9, .3, () => {
+          const save = this.game.save
+          const gift = !save.taken[arm.key]
+          return { label: NAME[arm.loaded.rail.job] || 'Stockkeeper',
+            sub: gift && arm.bored > 1.5 ? 'It is holding something out to you' : 'It is looking at you', act: () => {
+              this.game.audio.chirp([...arm.eye])
+              arm.bored = Math.min(arm.bored, 5)
+              if (gift && arm.bored > 1.5) {
+                save.taken[arm.key] = 1
+                const kind =
+                  ['battery', 'fuse', 'can', 'coil', 'meds', 'filter'][numberOf('gift', arm.loaded.room.seed) % 6]
+                this.game.give(kind)
                 return this.game.ui.say(
                   `${
-                    ITEMS[k][0]
+                    ITEMS[kind][0]
                   }. It must have come from the top of a shelf, right at the back.\nSOMEBODY SHOULD USE THIS, it says.`,
                   7
                 )
               }
-              const L = SAID[a.d.rail.job] || SAY
-              this.game.ui.say(luck.pick(L), 6)
+              const say = SAID[arm.loaded.rail.job] || SAY
+              this.game.ui.say(luck.pick(say), 6)
             } }
         })
       }
     }
   }
 
-  off(a) {
-    const L = a.d.lampsW
-    const i = L?.indexOf(a.lamp) ?? -1
-    if (i >= 0) L.splice(i, 1)
+  off(arm) {
+    const lampsW = arm.loaded.lampsW
+    const i = lampsW?.indexOf(arm.lamp) ?? -1
+    if (i >= 0) lampsW.splice(i, 1)
   }
 
   update(dt) {
-    const G = this.game
-    const P = G.pl.p
-    const O = this.R.O
-    const A = G.audio
-    const his = V(P[0], P[1] + G.pl.h, P[2])
-    for (const a of this.list) {
-      const on = this.w.visible.has(a.d.id)
-      for (const m of a.m) m.visible = on
-      for (const h of a.hands) {
-        for (const m of h.m) m.visible = on
+    const game = this.game
+    const pos = game.player.pos
+    const origin = this.renderer.origin
+    const audio = game.audio
+    const his = vec(pos[0], pos[1] + game.player.height, pos[2])
+    for (const arm of this.list) {
+      const visible = this.world.visible.has(arm.loaded.id)
+      for (const mesh of arm.mesh) mesh.visible = visible
+      for (const hand of arm.hands) {
+        for (const mesh of hand.mesh) mesh.visible = visible
       }
-      const far = Math.hypot(a.eye.x - P[0], a.eye.z - P[2])
+      const far = Math.hypot(arm.eye.x - pos[0], arm.eye.z - pos[2])
       if (far > 26) {
-        this.off(a)
+        this.off(arm)
         continue
       }
-      const here = this.w.cur?.id === a.d.id
-      const u0 = Math.max(0, Math.min(a.L, his.clone().sub(a.A).dot(a.n)))
-      const across = this.base(a, u0).setY(0).distanceTo(his.clone().setY(0))
-      a.t -= dt
-      a.shy = Math.max(0, a.shy - dt)
+      const here = this.world.current?.id === arm.loaded.id
+      const long = Math.max(0, Math.min(arm.long, his.clone().sub(arm.start).dot(arm.normal)))
+      const across = this.base(arm, long).setY(0).distanceTo(his.clone().setY(0))
+      arm.time -= dt
+      arm.shy = Math.max(0, arm.shy - dt)
       let goal
       let aim
-      let sp = .55
-      if (here && !a.shy && across < 2.6 && a.bored < 24) { // him
-        a.bored += dt
-        const b = this.base(a, u0)
-        const v = b.clone().sub(his).setY(0)
-        const l = v.length()
-        if (l < .25) v.copy(a.n).multiplyScalar(u0 > a.L / 2 ? -1 : 1)
+      let pace = .55
+      if (here && !arm.shy && across < 2.6 && arm.bored < 24) { // him
+        arm.bored += dt
+        const base = this.base(arm, long)
+        const v = base.clone().sub(his).setY(0)
+        const length = v.length()
+        if (length < .25) v.copy(arm.normal).multiplyScalar(long > arm.long / 2 ? -1 : 1)
         v.normalize()
-        a.to = Math.max(0, Math.min(a.L, u0 + (l < .7 ? (u0 > a.L / 2 ? -.75 : .75) : 0)))
+        arm.to = Math.max(0, Math.min(arm.long, long + (length < .7 ? (long > arm.long / 2 ? -.75 : .75) : 0)))
         goal = his.clone().addScaledVector(v, .82)
-        if (l < .7) goal = his.clone().addScaledVector(a.n, (u0 > a.L / 2 ? -1 : 1) * .82)
-        goal.y = Math.max(a.d.org[1] + 1.35, his.y + .06 + .03 * Math.sin(G.t * 1.7))
+        if (length < .7) goal = his.clone().addScaledVector(arm.normal, (long > arm.long / 2 ? -1 : 1) * .82)
+        goal.y = Math.max(arm.loaded.origin[1] + 1.35, his.y + .06 + .03 * Math.sin(game.elapsed * 1.7))
         aim = his
-        sp = .95
-        a.st = 'him'
-        if (!a.met && far < 2.2) {
-          a.met = 1
-          A.chirp([...a.eye])
+        pace = .95
+        arm.state = 'him'
+        if (!arm.met && far < 2.2) {
+          arm.met = 1
+          audio.chirp([...arm.eye])
         }
         // it does not care for a lamp in the eye
-        if (G.lampOn && G.save.lamp > 0 && G.beamHits([...a.eye])) {
-          aim = his.clone().add(V(a.n.z * .9, -.7, -a.n.x * .9))
-          a.bored += dt
+        if (game.lampOn && game.save.lamp > 0 && game.beamHits([...arm.eye])) {
+          aim = his.clone().add(vec(arm.normal.z * .9, -.7, -arm.normal.x * .9))
+          arm.bored += dt
         }
       } else {
         if (!here || across > 4) {
-          a.bored = Math.max(0, a.bored - dt * .5)
-          if (far > 7) a.met = 0
+          arm.bored = Math.max(0, arm.bored - dt * .5)
+          if (far > 7) arm.met = 0
         }
-        if (a.st === 'him') this.pick(a)
-        if (a.st === 'shy' && !a.shy) this.pick(a)
-        if (a.shy) {
-          const b = this.base(a)
-          goal = b.clone().addScaledVector(a.n, .2).add(V(0, -.24, 0))
-          aim = goal.clone().add(V(0, -1, 0))
-          sp = 1.6
-        } else if (Math.abs(a.u - a.to) > .03) {
-          const b = this.base(a)
-          goal = b.add(V(0, -.5, 0)).addScaledVector(a.n, .22)
-          aim = goal.clone().add(V(0, -1, 0)).addScaledVector(a.n, Math.sign(a.to - a.u) * .7)
+        if (arm.state === 'him') this.pick(arm)
+        if (arm.state === 'shy' && !arm.shy) this.pick(arm)
+        if (arm.shy) {
+          const base = this.base(arm)
+          goal = base.clone().addScaledVector(arm.normal, .2).add(vec(0, -.24, 0))
+          aim = goal.clone().add(vec(0, -1, 0))
+          pace = 1.6
+        } else if (Math.abs(arm.along - arm.to) > .03) {
+          const base = this.base(arm)
+          goal = base.add(vec(0, -.5, 0)).addScaledVector(arm.normal, .22)
+          aim = goal.clone().add(vec(0, -1, 0)).addScaledVector(arm.normal, Math.sign(arm.to - arm.along) * .7)
         } else {
-          if (a.st === 'go') {
-            a.st = 'work'
-            a.t = a.luck.r(4, 9)
-            this.servo(a, far)
+          if (arm.state === 'go') {
+            arm.state = 'work'
+            arm.time = arm.luck.between(4, 9)
+            this.servo(arm, far)
           }
-          goal = a.goal
-          aim = a.mending ? a.aim : a.aim.clone().add(V(Math.sin(G.t * .8) * .34, 0, Math.cos(G.t * .63) * .34))
-          if (a.mending && this.w.powered(a.d.id) && !a.shy) {
-            a.arc = (a.arc ?? 1) - dt
-            if (a.arc < 0) {
-              a.arc = a.luck.chance(.3) ? a.luck.r(1.2, 3) : a.luck.r(.08, .22)
-              if (on && far < 16) {
-                const at = a.hands.find(h => h.tool === 'welder')?.tip || a.aim
-                if (a.d.rail.job === 'surgery') continue
-                G.impacts.sparks([...at], [a.luck.r(-.5, .5), 1, a.luck.r(-.5, .5)], 3, .5)
-                A.noise([...at], .05, .09, 3200, 1.2, 'bandpass', .3, .02)
+          goal = arm.goal
+          aim = arm.mending
+            ? arm.aim
+            : arm.aim.clone().add(vec(Math.sin(game.elapsed * .8) * .34, 0, Math.cos(game.elapsed * .63) * .34))
+          if (arm.mending && this.world.powered(arm.loaded.id) && !arm.shy) {
+            arm.arc = (arm.arc ?? 1) - dt
+            if (arm.arc < 0) {
+              arm.arc = arm.luck.chance(.3) ? arm.luck.between(1.2, 3) : arm.luck.between(.08, .22)
+              if (visible && far < 16) {
+                const tip = arm.hands.find(hand => hand.tool === 'welder')?.tip || arm.aim
+                if (arm.loaded.rail.job !== 'surgery') {
+                  game.impacts.sparks([...tip], [arm.luck.between(-.5, .5), 1, arm.luck.between(-.5, .5)], 3, .5)
+                  audio.noise([...tip], .05, .09, 3200, 1.2, 'bandpass', .3, .02)
+                }
               }
             }
           }
-          if (a.t < 0) {
-            this.pick(a)
-            this.servo(a, far)
+          if (arm.time < 0) {
+            this.pick(arm)
+            this.servo(arm, far)
           }
         }
       }
-      const dx = a.to - a.u
-      const want = Math.sign(dx) * Math.min(sp, Math.abs(dx) * 2.4)
-      a.v += (want - a.v) * Math.min(1, dt * 3.5)
-      a.u = Math.max(0, Math.min(a.L, a.u + a.v * dt))
-      const b = this.base(a)
-      const step = goal.clone().sub(a.eye)
-      const l = step.length()
-      const k = Math.min(1, dt * 2.6)
-      if (l > .001) a.eye.addScaledVector(step, Math.min(k, dt * 1.5 / l))
-      a.look.lerp(aim, Math.min(1, dt * 4))
-      const v = a.eye.clone().sub(b)
+      const dx = arm.to - arm.along
+      const want = Math.sign(dx) * Math.min(pace, Math.abs(dx) * 2.4)
+      arm.speed += (want - arm.speed) * Math.min(1, dt * 3.5)
+      arm.along = Math.max(0, Math.min(arm.long, arm.along + arm.speed * dt))
+      const base = this.base(arm)
+      const step = goal.clone().sub(arm.eye)
+      const length = step.length()
+      const ease = Math.min(1, dt * 2.6)
+      if (length > .001) arm.eye.addScaledVector(step, Math.min(ease, dt * 1.5 / length))
+      arm.look.lerp(aim, Math.min(1, dt * 4))
+      const eye = arm.eye.clone().sub(base)
       const reach = LINK[0] + LINK[1] - .02
-      const d = Math.max(.2, Math.min(reach, v.length()))
-      v.normalize()
-      a.eye.copy(b).addScaledVector(v, d)
-      if (!on) {
-        this.off(a)
+      const innerReach = Math.max(.2, Math.min(reach, eye.length()))
+      eye.normalize()
+      arm.eye.copy(base).addScaledVector(eye, innerReach)
+      if (!visible) {
+        this.off(arm)
         continue
       }
-      const q = (d * d + LINK[0] ** 2 - LINK[1] ** 2) / (2 * d)
-      const h = Math.sqrt(Math.max(0, LINK[0] ** 2 - q * q))
-      const side = a.pole ||= a.n.clone()
-      const want2 = a.n.clone().multiplyScalar(a.u > a.L / 2 ? 1 : -1).add(V(0, .12, 0))
+      const cosine = (innerReach * innerReach + LINK[0] ** 2 - LINK[1] ** 2) / (2 * innerReach)
+      const hand = Math.sqrt(Math.max(0, LINK[0] ** 2 - cosine * cosine))
+      const side = arm.pole ||= arm.normal.clone()
+      const want2 = arm.normal.clone().multiplyScalar(arm.along > arm.long / 2 ? 1 : -1).add(vec(0, .12, 0))
       side.lerp(want2, Math.min(1, dt * 2))
-      const pole = side.clone().addScaledVector(v, -side.dot(v))
-      if (pole.lengthSq() < .01) pole.set(v.z, 0, -v.x)
+      const pole = side.clone().addScaledVector(eye, -side.dot(eye))
+      if (pole.lengthSq() < .01) pole.set(eye.z, 0, -eye.x)
       pole.normalize()
-      const elbow = b.clone().addScaledVector(v, q).addScaledVector(pole, h)
-      const lo = v => v.clone().sub(V(O[0], 0, O[2]))
-      const [car, up, fore, head] = a.m
-      car.position.copy(lo(b)).add(V(0, DROP, 0))
-      car.rotation.y = a.alongX ? 0 : Math.PI / 2
-      up.position.copy(lo(b))
-      up.quaternion.setFromUnitVectors(Z, elbow.clone().sub(b).normalize())
-      fore.position.copy(lo(elbow))
-      fore.quaternion.setFromUnitVectors(Z, a.eye.clone().sub(elbow).normalize())
-      head.position.copy(lo(a.eye))
-      head.lookAt(lo(a.look))
-      a.tilt = (a.tilt || 0) + ((a.st === 'him' ? Math.sin(G.t * .55) * .45 : 0) - (a.tilt || 0)) * Math.min(1, dt * 2)
-      head.rotateZ(a.tilt)
-      if (a.hands.length) this.work(a, b, dt, lo)
-      const f = a.look.clone().sub(a.eye).normalize()
-      const z = a.d.lampsW.find(l => l !== a.lamp)
-      a.lamp ||= { p: [0, 0, 0], c: [.62, .58, .46], s: 1, r: 4.5, lo: z?.lo || a.d.lo, hi: z?.hi || a.d.hi, i: 0,
-        own: 1 }
-      a.lamp.p = [...a.eye.clone().addScaledVector(f, .22)]
-      if (!a.d.lampsW.includes(a.lamp)) a.d.lampsW.push(a.lamp)
-      if (Math.abs(a.v) > .15 && (a.hum = (a.hum || 0) - dt) < 0 && far < 9) {
-        a.hum = .5
-        A.tone([...b], .018, .6, 150 + Math.abs(a.v) * 90, 150 + Math.abs(a.v) * 90, 'triangle', .3, .15)
+      const elbow = base.clone().addScaledVector(eye, cosine).addScaledVector(pole, hand)
+      const toScene = v => v.clone().sub(vec(origin[0], 0, origin[2]))
+      const [car, mesh, fore, head] = arm.mesh
+      car.position.copy(toScene(base)).add(vec(0, DROP, 0))
+      car.rotation.y = arm.alongX ? 0 : Math.PI / 2
+      mesh.position.copy(toScene(base))
+      mesh.quaternion.setFromUnitVectors(FORWARD, elbow.clone().sub(base).normalize())
+      fore.position.copy(toScene(elbow))
+      fore.quaternion.setFromUnitVectors(FORWARD, arm.eye.clone().sub(elbow).normalize())
+      head.position.copy(toScene(arm.eye))
+      head.lookAt(toScene(arm.look))
+      arm.tilt = (arm.tilt || 0) +
+        ((arm.state === 'him' ? Math.sin(game.elapsed * .55) * .45 : 0) - (arm.tilt || 0)) * Math.min(1, dt * 2)
+      head.rotateZ(arm.tilt)
+      if (arm.hands.length) this.work(arm, base, dt, toScene)
+      const look = arm.look.clone().sub(arm.eye).normalize()
+      const lamp = arm.loaded.lampsW.find(lamp => lamp !== arm.lamp)
+      arm.lamp ||= { pos: [0, 0, 0], color: [.62, .58, .46], burns: 1, reach: 4.5, min: lamp?.min || arm.loaded.min,
+        max: lamp?.max || arm.loaded.max, brightness: 0, own: 1 }
+      arm.lamp.pos = [...arm.eye.clone().addScaledVector(look, .22)]
+      if (!arm.loaded.lampsW.includes(arm.lamp)) arm.loaded.lampsW.push(arm.lamp)
+      if (Math.abs(arm.speed) > .15 && (arm.hum = (arm.hum || 0) - dt) < 0 && far < 9) {
+        arm.hum = .5
+        audio.tone([...base], .018, .6, 150 + Math.abs(arm.speed) * 90, 150 + Math.abs(arm.speed) * 90, 'triangle', .3,
+          .15)
       }
     }
   }
 
   // The two hands. At work each goes to a place on the table, or to the tray, and stays a moment. When somebody comes
   // near they are folded and held still, tools down
-  work(a, b, dt, lo) {
-    const R = a.d.rail
-    const busy = a.st === 'work' && a.mending && this.w.powered(a.d.id)
-    const T = p => V(...p.map((v, i) => v + a.d.org[i]))
-    const across = V(a.n.z, 0, a.n.x)
-    for (const h of a.hands) {
-      const foot = b.clone().addScaledVector(a.n, h.s * .12)
-      h.t -= dt
-      if (h.t < 0 || !h.at) {
-        const tray = R.tray && a.luck.chance(.35)
-        const p = T(tray ? R.tray : R.mend)
-        h.t = a.luck.r(1.4, 4.5)
-        h.at = p.addScaledVector(a.n, h.s * a.luck.r(.03, tray ? .2 : .16)).addScaledVector(across, a.luck.r(-.12, .12))
-          .add(V(0, a.luck.r(0, .02), 0))
-        h.lean = a.luck.r(.1, .3)
+  work(arm, base, dt, relative) {
+    const rail = arm.loaded.rail
+    const busy = arm.state === 'work' && arm.mending && this.world.powered(arm.loaded.id)
+    const inShip = pos => vec(...pos.map((v, i) => v + arm.loaded.origin[i]))
+    const across = vec(arm.normal.z, 0, arm.normal.x)
+    for (const otherHand of arm.hands) {
+      const foot = base.clone().addScaledVector(arm.normal, otherHand.side * .12)
+      otherHand.time -= dt
+      if (otherHand.time < 0 || !otherHand.at) {
+        const tray = rail.tray && arm.luck.chance(.35)
+        const pos = inShip(tray ? rail.tray : rail.mend)
+        otherHand.time = arm.luck.between(1.4, 4.5)
+        otherHand.at = pos.addScaledVector(arm.normal, otherHand.side * arm.luck.between(.03, tray ? .2 : .16))
+          .addScaledVector(across, arm.luck.between(-.12, .12))
+          .add(vec(0, arm.luck.between(0, .02), 0))
+        otherHand.lean = arm.luck.between(.1, .3)
       }
       const tip = busy
-        ? h.at.clone().add(V(0, Math.sin(this.game.t * 2.1 + h.s) * .008, 0))
-        : foot.clone().addScaledVector(a.n, h.s * .1).add(V(0, -.95, 0))
-      const from = busy ? tip.clone().add(V(0, 1, 0)).addScaledVector(a.n, h.s * h.lean) : tip.clone().add(V(0, 1, 0))
-      h.tip ||= foot.clone().add(V(0, -.95, 0))
-      h.dir ||= V(0, -1, 0)
-      const step = tip.clone().sub(h.tip)
-      const l = step.length()
-      if (l > .001) h.tip.addScaledVector(step, Math.min(1, dt * 3, dt * .7 / l))
-      h.dir.lerp(tip.clone().sub(from).normalize(), Math.min(1, dt * 4)).normalize()
-      const hand = h.tip.clone().addScaledVector(h.dir, -TIP)
-      const v = hand.clone().sub(foot)
-      const d = Math.max(.3, Math.min(ARM[0] + ARM[1] - .02, v.length()))
-      v.normalize()
-      hand.copy(foot).addScaledVector(v, d)
-      h.tip.copy(hand).addScaledVector(h.dir, TIP)
-      const q = (d * d + ARM[0] ** 2 - ARM[1] ** 2) / (2 * d)
-      const out = Math.sqrt(Math.max(0, ARM[0] ** 2 - q * q))
-      const pole = a.n.clone().multiplyScalar(d < 1.2 ? (a.u > a.L / 2 ? -1 : 1) : h.s)
-      pole.addScaledVector(v, -pole.dot(v)).normalize()
-      ;(h.pole ||= pole.clone()).lerp(pole, Math.min(1, dt * 3))
-      const side = h.pole.clone().addScaledVector(v, -h.pole.dot(v))
+        ? otherHand.at.clone().add(vec(0, Math.sin(this.game.elapsed * 2.1 + otherHand.side) * .008, 0))
+        : foot.clone().addScaledVector(arm.normal, otherHand.side * .1).add(vec(0, -.95, 0))
+      const from = busy
+        ? tip.clone().add(vec(0, 1, 0)).addScaledVector(arm.normal, otherHand.side * otherHand.lean)
+        : tip.clone().add(vec(0, 1, 0))
+      otherHand.tip ||= foot.clone().add(vec(0, -.95, 0))
+      otherHand.dir ||= vec(0, -1, 0)
+      const step = tip.clone().sub(otherHand.tip)
+      const length = step.length()
+      if (length > .001) otherHand.tip.addScaledVector(step, Math.min(1, dt * 3, dt * .7 / length))
+      otherHand.dir.lerp(tip.clone().sub(from).normalize(), Math.min(1, dt * 4)).normalize()
+      const hand = otherHand.tip.clone().addScaledVector(otherHand.dir, -TIP)
+      const reaching = hand.clone().sub(foot)
+      const reach = Math.max(.3, Math.min(ARM[0] + ARM[1] - .02, reaching.length()))
+      reaching.normalize()
+      hand.copy(foot).addScaledVector(reaching, reach)
+      otherHand.tip.copy(hand).addScaledVector(otherHand.dir, TIP)
+      const cosine = (reach * reach + ARM[0] ** 2 - ARM[1] ** 2) / (2 * reach)
+      const out = Math.sqrt(Math.max(0, ARM[0] ** 2 - cosine * cosine))
+      const pole = arm.normal.clone().multiplyScalar(reach < 1.2 ? (arm.along > arm.long / 2 ? -1 : 1) : otherHand.side)
+      pole.addScaledVector(reaching, -pole.dot(reaching)).normalize()
+      ;(otherHand.pole ||= pole.clone()).lerp(pole, Math.min(1, dt * 3))
+      const side = otherHand.pole.clone().addScaledVector(reaching, -otherHand.pole.dot(reaching))
       if (side.lengthSq() < .01) side.copy(across)
       side.normalize()
-      const elbow = foot.clone().addScaledVector(v, q).addScaledVector(side, out)
-      const [up, fore, tool] = h.m
-      up.position.copy(lo(foot))
-      up.quaternion.setFromUnitVectors(Z, elbow.clone().sub(foot).normalize())
-      fore.position.copy(lo(elbow))
-      fore.quaternion.setFromUnitVectors(Z, hand.clone().sub(elbow).normalize())
-      tool.position.copy(lo(hand))
-      tool.quaternion.setFromUnitVectors(Z, h.dir)
+      const elbow = foot.clone().addScaledVector(reaching, cosine).addScaledVector(side, out)
+      const [mesh, fore, tool] = otherHand.mesh
+      mesh.position.copy(relative(foot))
+      mesh.quaternion.setFromUnitVectors(FORWARD, elbow.clone().sub(foot).normalize())
+      fore.position.copy(relative(elbow))
+      fore.quaternion.setFromUnitVectors(FORWARD, hand.clone().sub(elbow).normalize())
+      tool.position.copy(relative(hand))
+      tool.quaternion.setFromUnitVectors(FORWARD, otherHand.dir)
     }
   }
 
-  servo(a, far) {
-    if (far < 9) this.game.audio.tone([...a.eye], .025, .3, 380, 560, 'triangle', .3, .06)
+  servo(arm, far) {
+    if (far < 9) this.game.audio.tone([...arm.eye], .025, .3, 380, 560, 'triangle', .3, .06)
   }
 }

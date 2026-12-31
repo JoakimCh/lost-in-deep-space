@@ -41,62 +41,68 @@ const OLD = [
   'To whoever takes my bunk: the third panel from the door is loose, and it is a good place for the things you do not want to look at.'
 ]
 
-export const ALL = Object.entries(NOTES).flatMap(([k, L]) => L.map(t => [k, t])).concat(OLD.map(t => ['any', t]))
+const ALL = Object.entries(NOTES).flatMap(([key, section]) => section.map(value => [key, value])).concat(
+  OLD.map(value => ['any', value])
+)
 
 const HINT = ['Last login: 00:47 ago   user: ----', 'Last login: 6 days ago   user: maint',
   'Last login: 3 hours ago   user: ----', 'Last login: 112 years ago   user: {n}',
   'Last login: 91 years ago   user: {n}', 'Last login: 104 years ago   user: {n}',
   'Last login: 88 years ago   user: {n}']
 
-export const person = r => r.pick(FIRST) + ' ' + r.pick(LAST)
+export const person = dice => dice.pick(FIRST) + ' ' + dice.pick(LAST)
 
 // The next note he has not read: used holds the numbers already read. What fits the room comes first, and nothing
 // repeats before everything has been read.
 export function note(seed, used = [], type = '') {
-  const r = diceFor('diary', seed)
-  const who = person(r)
-  const year = r.i(38, 97)
+  const dice = diceFor('diary', seed)
+  const who = person(dice)
+  const year = dice.whole(38, 97)
   const had = new Set(used)
   const left = ALL.map((_, i) => i).filter(i => !had.has(i))
   const near = left.filter(i => ALL[i][0] === KINDS[type]?.notes)
   const any = left.filter(i => ALL[i][0] === 'any')
-  const i = near.length && r.chance(.75)
-    ? r.pick(near)
+  const number = near.length && dice.chance(.75)
+    ? dice.pick(near)
     : any.length
-    ? r.pick(any)
+    ? dice.pick(any)
     : left.length
-    ? r.pick(left)
-    : r.i(0, ALL.length - 1)
-  return { who, year, i, text: ALL[i][1].replace(/\{n\}/g, person(r)) }
+    ? dice.pick(left)
+    : dice.whole(0, ALL.length - 1)
+  return { who, year, number, text: ALL[number][1].replace(/\{n\}/g, person(dice)) }
 }
 
 export const lastLogin = seed => {
-  const r = diceFor('last login', seed)
-  return r.pick(HINT).replace('{n}', person(r).toLowerCase().replace(' ', '.'))
+  const dice = diceFor('last login', seed)
+  return dice.pick(HINT).replace('{n}', person(dice).toLowerCase().replace(' ', '.'))
 }
 
-const CH = each('letter')
+const letterDice = each('letter')
 
-export function map(room, p) { // the section he is in
+export function map(room, pos) { // the section he is in
   const sx = secX(room.cx)
   const sz = secZ(room.cz)
-  const L = layout(sx, room.cy, sz)
+  const section = layout(sx, room.cy, sz)
   const out = []
-  const R = L.rooms
-  const x0 = Math.min(...R.map(r => r.cx))
-  const x1 = Math.max(...R.map(r => r.cx + r.w))
-  const z0 = Math.min(...R.map(r => r.cz))
-  const z1 = Math.max(...R.map(r => r.cz + r.d))
-  const px = Math.floor(p[0] / 4)
-  const pz = Math.floor(p[2] / 4)
+  const rooms = section.rooms
+  const x0 = Math.min(...rooms.map(room => room.cx))
+  const x1 = Math.max(...rooms.map(room => room.cx + room.width))
+  const z0 = Math.min(...rooms.map(room => room.cz))
+  const z1 = Math.max(...rooms.map(room => room.cz + room.depth))
+  const cellX = Math.floor(pos[0] / 4)
+  const cellZ = Math.floor(pos[2] / 4)
   for (let z = z0; z < z1; z++) {
-    let s = '  '
+    let text = '  '
     for (let x = x0; x < x1; x++) {
-      const q = roomAt(x, room.cy, z)
-      s += (x === px && z === pz ? '@' : !q || !R.includes(q) ? q && q.cy < room.cy ? 'H' : ' ' : CH[q.type] || '?') +
+      const nearRoom = roomAt(x, room.cy, z)
+      text += (x === cellX && z === cellZ
+        ? '@'
+        : !nearRoom || !rooms.includes(nearRoom)
+        ? nearRoom && nearRoom.cy < room.cy ? 'H' : ' '
+        : letterDice[nearRoom.type] || '?') +
         ' '
     }
-    out.push(s)
+    out.push(text)
   }
   return [`FRAME ${x0}  DECK ${room.cy}  ROW ${sz}   ${sectionName(sx, room.cy, sz)}`, '', ...out, '',
     '. corridor  # ladder  U/E machines  G/K food', 'M medical   q bunks   O window      H hall   T tram   ! armoury',
@@ -119,9 +125,9 @@ export const DRAWINGS = [
 export const LOOKS = {
   // furniture written in a room's own file
   ...Object.fromEntries(
-    Object.values(KINDS).flatMap(k => Object.entries(k.pieces || {})).filter(([, p]) => p.look).map((
-      [name, p]
-    ) => [name, p.look.slice(1)])
+    Object.values(KINDS).flatMap(key => Object.entries(key.pieces || {})).filter(([, pages]) => pages.look).map((
+      [name, pages]
+    ) => [name, pages.look.slice(1)])
   ),
   gunboard: [
     'An outline is painted for every gun, so that anyone could see at a glance which were out. Nearly all of them are out.',

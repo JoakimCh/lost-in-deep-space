@@ -9,23 +9,23 @@ import { planShip } from '../../src/plan/planner.js'
 
 usePlan(planShip())
 const SHUT = new Set(['dead', 'stuck', 'fan', 'vent'])
-const inside = (r, c) => c[0] >= r.cx && c[0] < r.cx + r.w && c[2] >= r.cz && c[2] < r.cz + r.d && c[1] === r.cy
+const inside = (r, c) => c[0] >= r.cx && c[0] < r.cx + r.width && c[2] >= r.cz && c[2] < r.cz + r.depth && c[1] === r.cy
 
 export function route(sec = starts()[0], far = 60) {
   const all = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].flatMap(([x, z]) =>
     layout(sec[0] + x, sec[1], sec[2] + z).rooms
   )
   const of = c => all.find(r => inside(r, c))
-  const len = r => Math.max(r.w, r.d) * CELL
+  const len = r => Math.max(r.width, r.depth) * CELL
   const ways = r =>
-    doorsOf(r).filter(d => !SHUT.has(d.kind) && !d.lock && d.a[1] === d.b[1]).map(d => {
-      const [me, ot] = inside(r, d.a) ? [d.a, d.b] : [d.b, d.a]
+    doorsOf(r).filter(d => !SHUT.has(d.kind) && !d.lock && d.from[1] === d.to[1]).map(d => {
+      const [me, ot] = inside(r, d.from) ? [d.from, d.to] : [d.to, d.from]
       return { key: d.key, to: of(ot), at: [(me[0] + ot[0] + 1) / 2 * CELL, (me[2] + ot[2] + 1) / 2 * CELL],
         dir: [Math.sign(ot[0] - me[0]), Math.sign(ot[2] - me[2])] }
     }).filter(d => d.to).sort((a, b) => a.key < b.key ? -1 : 1)
   let r =
     all.filter(r => r.type === 'corridor' && inSec(r, sec)).sort((a, b) => len(b) - len(a) || (a.id < b.id ? -1 : 1))[0]
-  const mid = r => [(r.cx + r.w / 2) * CELL, (r.cz + r.d / 2) * CELL]
+  const mid = r => [(r.cx + r.width / 2) * CELL, (r.cz + r.depth / 2) * CELL]
   const P = []
   const seen = new Set()
   const rooms = []
@@ -38,11 +38,11 @@ export function route(sec = starts()[0], far = 60) {
   }
   const along = (r, p) => {
     const m = mid(r)
-    return r.w >= r.d ? [p[0], m[1]] : [m[0], p[1]]
+    return r.width >= r.depth ? [p[0], m[1]] : [m[0], p[1]]
   }
   {
     const m = mid(r)
-    go(r.w >= r.d ? [r.cx * CELL + 2, m[1]] : [m[0], r.cz * CELL + 2])
+    go(r.width >= r.depth ? [r.cx * CELL + 2, m[1]] : [m[0], r.cz * CELL + 2])
   }
   while (sum < far && r) {
     seen.add(r.id)

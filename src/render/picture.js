@@ -22,15 +22,16 @@ class Slots {
     this.grow(1024)
   }
 
-  grow(n) {
+  grow(max) {
     if (this.buffer) this.send()
     this.old?.destroy()
     this.old = this.buffer /* the picture being drawn may still need it */
     const was = this.data
-    this.data = new Float32Array(n * NUMBERS)
+    this.data = new Float32Array(max * NUMBERS)
     if (was) this.data.set(was)
-    this.max = n
-    this.buffer = this.device.createBuffer({ size: n * SLOT, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+    this.max = max
+    this.buffer = this.device.createBuffer({ size: max * SLOT,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
     this.group = this.given.with({ me: { buffer: this.buffer, size: 96 } })
     if (was) this.device.queue.writeBuffer(this.buffer, 0, this.data)
   }
@@ -46,78 +47,78 @@ class Slots {
   next() {
     if (++this.frame % IDLE) return
     this.free = []
-    this.of.forEach((m, i) => {
-      if (!m || m.drawn < this.frame - IDLE) {
+    this.of.forEach((mesh, i) => {
+      if (!mesh || mesh.drawn < this.frame - IDLE) {
         this.of[i] = null
         this.free.push(i)
       }
     })
   }
 
-  put(mesh, O) {
+  put(mesh, origin) {
     mesh.drawn = this.frame
-    let i = mesh.slot
-    if (i === undefined || this.of[i] !== mesh) {
-      i = mesh.slot = this.find()
-      this.of[i] = mesh
+    let slot = mesh.slot
+    if (slot === undefined || this.of[slot] !== mesh) {
+      slot = mesh.slot = this.find()
+      this.of[slot] = mesh
       mesh.told = -1
     }
     if (mesh.told === mesh.moves && mesh.toldRest === mesh.rest && mesh.toldNumber === mesh.number) {
       return
     }
-    const e = mesh.matrixWorld.elements
-    const d = this.data
-    const o = i * NUMBERS
-    for (let k = 0; k < 16; k++) d[o + k] = e[k]
+    const elements = mesh.matrixWorld.elements
+    const numbers = this.data
+    const start = slot * NUMBERS
+    for (let index = 0; index < 16; index++) numbers[start + index] = elements[index]
     // Dirt, rust and moss come from a pattern that fills the whole ship. What stands still looks it up where it is;
     // anything that can move keeps to the spot it had when it was first seen
     // (or mesh.rest), or the stains would drift over it like the shadows of clouds. mesh.fixed: never moves (rooms,
     // water)
     if (mesh.fixed) {
-      d[o + 19] = 0
+      numbers[start + 19] = 0
     } else {
-      const r = mesh.rest ||= [e[12] + O[0], e[13] + O[1], e[14] + O[2]]
-      d[o + 16] = r[0]
-      d[o + 17] = r[1]
-      d[o + 18] = r[2]
-      d[o + 19] = 1
+      const rest = mesh.rest ||= [elements[12] + origin[0], elements[13] + origin[1], elements[14] + origin[2]]
+      numbers[start + 16] = rest[0]
+      numbers[start + 17] = rest[1]
+      numbers[start + 18] = rest[2]
+      numbers[start + 19] = 1
     }
-    d[o + 20] = mesh.number
+    numbers[start + 20] = mesh.number
     mesh.told = mesh.moves
     mesh.toldRest = mesh.rest
     mesh.toldNumber = mesh.number
-    this.moved.push(i)
+    this.moved.push(slot)
   }
 
   send() { // neighbours go together, small gaps too
-    const L = this.moved
-    if (!L.length) return
-    L.sort((a, b) => a - b)
-    const Q = this.device.queue
-    let a = L[0]
-    let b = a
-    for (let i = 1; i <= L.length; i++) {
-      const n = L[i]
-      if (n <= b + 4) {
-        b = n
+    const moved = this.moved
+    if (!moved.length) return
+    moved.sort((a, b) => a - b)
+    const queue = this.device.queue
+    let first = moved[0]
+    let last = first
+    for (let i = 1; i <= moved.length; i++) {
+      const slot = moved[i]
+      if (slot <= last + 4) {
+        last = slot
         continue
       }
-      Q.writeBuffer(this.buffer, a * SLOT, this.data, a * NUMBERS, (b - a) * NUMBERS + 24)
-      a = b = n
+      queue.writeBuffer(this.buffer, first * SLOT, this.data, first * NUMBERS, (last - first) * NUMBERS + 24)
+      first = last = slot
     }
-    L.length = 0
+    moved.length = 0
   }
 }
 
-const near = (a, b) => a.far - b.far
-const late = (a, b) => a.renderOrder - b.renderOrder || b.far - a.far
+const nearFirst = (one, other) => one.far - other.far
+const drawnLater = (one, other) => one.renderOrder - other.renderOrder || other.far - one.far
 const NONE = []
 
 export class Picture {
-  constructor(R) {
-    this.R = R
-    this.device = R.dev
-    this.slots = new Slots(R.dev, R.stage.me)
+  constructor(renderer) {
+    this.renderer = renderer
+    this.device = renderer.device
+    this.slots = new Slots(renderer.device, renderer.stage.me)
     this.sight = new Sight()
     this.solid = []
     this.clear = []
@@ -128,84 +129,88 @@ export class Picture {
 
   // Everything in sight, solid things from near to far
   look(scene, camera, lamp) {
-    const S = this.solid
-    const C = this.clear
+    const solid = this.solid
+    const clear = this.clear
     const sight = this.sight.from(camera)
-    const e = camera.matrixWorld.elements
-    S.length = C.length = 0
+    const parts = camera.matrixWorld.elements
+    solid.length = clear.length = 0
     this.fresh = NONE
     const fresh = !lamp && this.ahead ? this.fresh = [] : null
-    const walk = o => {
-      for (const m of o.children) {
-        const g = m.geometry
-        if (!g) {
-          if (m.visible) {
-            walk(m)
-          } else if (fresh) this.unsent(m, fresh)
+    const walk = object => {
+      for (const child of object.children) {
+        const geometry = child.geometry
+        if (!geometry) {
+          if (child.visible) {
+            walk(child)
+          } else if (fresh) this.unsent(child, fresh)
           continue
         }
         // rooms are sent by themselves (World.work)
-        if (!m.visible) {
-          if (fresh && !g.sent && !m.boxes) fresh.push(m)
-          if (fresh && m.children.length) this.unsent(m, fresh)
+        if (!child.visible) {
+          if (fresh && !geometry.sent && !child.boxes) fresh.push(child)
+          if (fresh && child.children.length) this.unsent(child, fresh)
           continue
         }
-        if (!lamp || !m.shadowless) {
-          const w = m.matrixWorld.elements
-          const b = g.boundingSphere
-          const c = b.center
-          const x = w[0] * c.x + w[4] * c.y + w[8] * c.z + w[12]
-          const y = w[1] * c.x + w[5] * c.y + w[9] * c.z + w[13]
-          const z = w[2] * c.x + w[6] * c.y + w[10] * c.z + w[14]
-          const size = m.frustumCulled
+        if (!lamp || !child.shadowless) {
+          const elements = child.matrixWorld.elements
+          const boundingSphere = geometry.boundingSphere
+          const center = boundingSphere.center
+          const x = elements[0] * center.x + elements[4] * center.y + elements[8] * center.z + elements[12]
+          const y = elements[1] * center.x + elements[5] * center.y + elements[9] * center.z + elements[13]
+          const z = elements[2] * center.x + elements[6] * center.y + elements[10] * center.z + elements[14]
+          const size = child.frustumCulled
             ? Math.sqrt(
-              Math.max(w[0] ** 2 + w[1] ** 2 + w[2] ** 2, w[4] ** 2 + w[5] ** 2 + w[6] ** 2,
-                w[8] ** 2 + w[9] ** 2 + w[10] ** 2)
+              Math.max(elements[0] ** 2 + elements[1] ** 2 + elements[2] ** 2,
+                elements[4] ** 2 + elements[5] ** 2 + elements[6] ** 2,
+                elements[8] ** 2 + elements[9] ** 2 + elements[10] ** 2)
             )
             : 0
-          if (g.instanceCount && g.count && (!m.frustumCulled || sight.meets(x, y, z, b.radius * size))) {
-            m.far = -(e[8] * (w[12] - e[12]) + e[9] * (w[13] - e[13]) + e[10] * (w[14] - e[14]))
-            if (lamp || m.material.solid) {
-              S.push(m)
+          if (geometry.instanceCount && geometry.count &&
+            (!child.frustumCulled || sight.meets(x, y, z, boundingSphere.radius * size)))
+          {
+            child.far = -(parts[8] * (elements[12] - parts[12]) + parts[9] * (elements[13] - parts[13]) +
+              parts[10] * (elements[14] - parts[14]))
+            if (lamp || child.material.solid) {
+              solid.push(child)
             } else {
-              C.push(m)
+              clear.push(child)
             }
           }
         }
-        if (m.children.length) walk(m)
+        if (child.children.length) walk(child)
       }
     }
     walk(scene)
-    S.sort(near)
-    C.sort(late)
+    solid.sort(nearFirst)
+    clear.sort(drawnLater)
   }
 
-  unsent(o, L) {
-    for (const m of o.children) {
-      if (m.geometry && !m.geometry.sent && !m.boxes) L.push(m)
-      if (m.children.length) this.unsent(m, L)
+  unsent(object, meshes) {
+    for (const child of object.children) {
+      if (child.geometry && !child.geometry.sent && !child.boxes) meshes.push(child)
+      if (child.children.length) this.unsent(child, meshes)
     }
   }
 
   // Everything the lists need on the graphics chip
-  ready(L) {
-    const O = this.R.O
-    const d = this.device
-    for (const m of L) {
-      const g = m.geometry
-      if (!g.sent) this.first(m)
-      g.send(d)
-      this.slots.put(m, O)
+  ready(meshes) {
+    const origin = this.renderer.origin
+    const device = this.device
+    for (const mesh of meshes) {
+      const geometry = mesh.geometry
+      if (!geometry.sent) this.first(mesh)
+      geometry.send(device)
+      this.slots.put(mesh, origin)
     }
   }
 
   // shapes put together by hand (the tram) need not say themselves what is rare in them
-  first(m) {
-    const g = m.geometry
-    const M = m.material
-    for (const w of [...M.ways, M.lamp]) w.check(g)
-    if (g.rare === null && g.attributes.mat) {
-      g.rare = rareOf({ mat: g.attributes.mat.array, idx: g.index.array }) || NONE
+  first(mesh) {
+    const geometry = mesh.geometry
+    const material = mesh.material
+    for (const way of [...material.ways, material.lamp]) way.check(geometry)
+    if (geometry.rare === null && geometry.attributes.mat) {
+      geometry.rare = rareOf({ mat: geometry.attributes.mat.array, idx: geometry.index.array }) || NONE
     }
   }
 
@@ -213,131 +218,133 @@ export class Picture {
   // and papers in one picture, and it came late
   sendAhead(camera) {
     if (!this.fresh.length) return
-    const e = camera.matrixWorld.elements
-    const far = m => {
-      const p = m.matrixWorld.elements
-      return (p[12] - e[12]) ** 2 + (p[13] - e[13]) ** 2 * 4 + (p[14] - e[14]) ** 2
+    const parts = camera.matrixWorld.elements
+    const far = mesh => {
+      const elements = mesh.matrixWorld.elements
+      return (elements[12] - parts[12]) ** 2 + (elements[13] - parts[13]) ** 2 * 4 + (elements[14] - parts[14]) ** 2
     }
-    for (let n = this.ahead; n-- && this.fresh.length;) {
-      let b = 0
-      let d = Infinity
-      this.fresh.forEach((m, i) => {
-        const q = far(m)
-        if (q < d) {
-          d = q
-          b = i
+    for (let ahead = this.ahead; ahead-- && this.fresh.length;) {
+      let before = 0
+      let away = Infinity
+      this.fresh.forEach((mesh, i) => {
+        const distance = far(mesh)
+        if (distance < away) {
+          away = distance
+          before = i
         }
       })
-      const [m] = this.fresh.splice(b, 1)
-      this.first(m)
-      m.geometry.send(this.device)
+      const [mesh] = this.fresh.splice(before, 1)
+      this.first(mesh)
+      mesh.geometry.send(this.device)
     }
   }
 
   begin(enc, target, given) {
-    const p = this.pass = enc.beginRenderPass(target.pass)
-    p.setBindGroup(0, given)
+    const pass = this.pass = enc.beginRenderPass(target.pass)
+    pass.setBindGroup(0, given)
     this.way =
       this.geometry =
       this.own =
       this.mesh =
         null
     this.at = []
-    return p
+    return pass
   }
 
   // One mesh, one way: the pieces of its index that `runs` lists
-  draw(m, way, runs) {
+  draw(mesh, way, runs) {
     const pipe = way?.ready
-    const p = this.pass
+    const pass = this.pass
     if (!pipe || !runs.length) return
-    const g = m.geometry
+    const geometry = mesh.geometry
     if (this.way !== way) {
-      p.setPipeline(pipe)
+      pass.setPipeline(pipe)
       this.way = way
     }
-    if (this.mesh !== m) {
-      p.setBindGroup(1, this.slots.group, [m.slot * SLOT])
-      const own = m.own || m.material.own
+    if (this.mesh !== mesh) {
+      pass.setBindGroup(1, this.slots.group, [mesh.slot * SLOT])
+      const own = mesh.own || mesh.material.own
       if (own && own !== this.own) {
-        p.setBindGroup(2, own)
+        pass.setBindGroup(2, own)
         this.own = own
       }
-      this.mesh = m
+      this.mesh = mesh
     }
-    if (this.geometry !== g) {
-      p.setIndexBuffer(g.index.buffer, g.index.array.BYTES_PER_ELEMENT === 2 ? 'uint16' : 'uint32')
-      this.geometry = g
+    if (this.geometry !== geometry) {
+      pass.setIndexBuffer(geometry.index.buffer, geometry.index.array.BYTES_PER_ELEMENT === 2 ? 'uint16' : 'uint32')
+      this.geometry = geometry
     }
-    const L = way.lists
+    const lists = way.lists
     const at = this.at
-    for (let i = 0; i < L.length; i++) {
-      const b = g.attributes[L[i]].buffer
-      if (at[i] !== b) {
-        p.setVertexBuffer(i, b)
-        at[i] = b
+    for (let i = 0; i < lists.length; i++) {
+      const buffer = geometry.attributes[lists[i]].buffer
+      if (at[i] !== buffer) {
+        pass.setVertexBuffer(i, buffer)
+        at[i] = buffer
       }
     }
-    const n = g.instanceCount
-    for (const r of runs) p.drawIndexed(r.count, n, r.start)
+    const instanceCount = geometry.instanceCount
+    for (const run of runs) pass.drawIndexed(run.count, instanceCount, run.start)
   }
 
-  all(g) {
-    const r = this.whole[0]
-    r.start = g.start
-    r.count = g.end - g.start
+  all(geo) {
+    const room = this.whole[0]
+    room.start = geo.start
+    room.count = geo.end - geo.start
     return this.whole
   }
 
   // How far it is from the flashlight to whatever its light meets first
   shadow(enc) {
-    const { shadowRT, shadowCam, scene, stage } = this.R
+    const { shadowRT, shadowCam, scene, stage } = this.renderer
     this.look(scene, shadowCam, true)
     this.ready(this.solid)
     this.begin(enc, shadowRT, stage.lamp.group)
-    for (const m of this.solid) {
-      this.draw(m, m.material.lamp, m.runs && m.lit || this.all(m.geometry))
+    for (const mesh of this.solid) {
+      this.draw(mesh, mesh.material.lamp, mesh.runs && mesh.lit || this.all(mesh.geometry))
     }
     this.pass.end()
   }
 
-  paint(enc, target = this.R.rt) {
-    const { scene, camera, stage } = this.R
+  paint(enc, target = this.renderer.target) {
+    const { scene, camera, stage } = this.renderer
     this.slots.next()
     this.look(scene, camera)
-    const S = this.solid
-    const C = this.clear
-    this.ready(S)
-    this.ready(C)
+    const solid = this.solid
+    const clear = this.clear
+    this.ready(solid)
+    this.ready(clear)
     if (this.ahead) this.sendAhead(camera)
     this.begin(enc, target, stage.scene.group)
     // Until all ways of a material are there nothing of it is drawn, or its depth alone would leave a black shape
-    const there = m => {
-      const M = m.material
-      return M.there ||= [M.depth, M.full, M.hole, ...M.ways].every(w => !w || w.ready)
+    const there = mesh => {
+      const material = mesh.material
+      return material.there ||= [material.depth, material.full, material.hole, ...material.ways].every(way =>
+        !way || way.ready
+      )
     }
-    const runs = m => m.runs || this.all(m.geometry)
+    const runs = mesh => mesh.runs || this.all(mesh.geometry)
     if (!this.once) {
-      for (const m of S) {
-        if (m.material.depth && there(m)) this.draw(m, m.material.depth, runs(m))
+      for (const mesh of solid) {
+        if (mesh.material.depth && there(mesh)) this.draw(mesh, mesh.material.depth, runs(mesh))
       }
     }
-    for (const m of S) {
-      if (there(m)) this.draw(m, m.material.ways[0], runs(m))
+    for (const mesh of solid) {
+      if (there(mesh)) this.draw(mesh, mesh.material.ways[0], runs(mesh))
     }
     for (const hole of [false, true]) {
-      for (const m of S) {
-        const M = m.material
-        const way = hole ? M.hole : M.full
-        const R = way && there(m) && (m.runs ? m.rare : m.geometry.rare)
-        if (R?.length && R.some(r => !!r.hole === hole)) {
-          this.draw(m, way, R.filter(r => !!r.hole === hole))
+      for (const mesh of solid) {
+        const material = mesh.material
+        const way = hole ? material.hole : material.full
+        const rare = way && there(mesh) && (mesh.runs ? mesh.rare : mesh.geometry.rare)
+        if (rare?.length && rare.some(item => !!item.hole === hole)) {
+          this.draw(mesh, way, rare.filter(item => !!item.hole === hole))
         }
       }
     }
-    for (const m of C) {
-      if (there(m)) {
-        for (const w of m.material.ways) this.draw(m, w, runs(m))
+    for (const mesh of clear) {
+      if (there(mesh)) {
+        for (const way of mesh.material.ways) this.draw(mesh, way, runs(mesh))
       }
     }
     this.pass.end()

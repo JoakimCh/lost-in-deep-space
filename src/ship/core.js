@@ -4,30 +4,29 @@ import { Dice, seedChance, seedOf as numberFrom } from '../lib/chance.js'
 // metres; a sector is 12x12 cells, 48x48 m
 export const CELL = 4
 export const DECK = 4.5
-export const SECT = 12
-export const SM = CELL * SECT
+const SECT = 12
+export const SECTION_SIZE = CELL * SECT
 // light-field window around the player (metres)
 export const VOX = 0.25
 export const WIN = [48, 12, 48]
-// decks, the last section and cells across. Known once the ship is planned (sections.js)
+// decks, and cells across. Known once the ship is planned (sections.js)
 export let DECKS = 0
-export let SX = 0
 export let WIDE = 0
 export let secX = cx => 0
 export let secZ = cz => 0 // in which section a cell lies
-export const setShip = s => {
-  ;({ secX, secZ, decks: DECKS, long: SX, wide: WIDE } = s)
+export const setShip = size => {
+  ;({ secX, secZ, decks: DECKS, wide: WIDE } = size)
 }
 export const HOME = 'erebos' // the usual ship
-export const seedOf = s => s === HOME ? 0x51DE2A7 : numberFrom(s)
+export const seedOf = home => home === HOME ? 0x51DE2A7 : numberFrom(home)
 export let SEED = seedOf(HOME)
 seedChance(SEED)
 // how much of each; the test panel turns these. They never move walls
 export const OPT = { water: 1, creatures: 1, decay: 1, light: 1, dens: 1, odd: 1, walkers: 1 }
 // which of the suspension bays he woke up in this life. It moves no walls, only says whose pod is lit
 export let BAY = 0
-export const setBay = n => {
-  BAY = n || 0
+export const setBay = start => {
+  BAY = start || 0
 }
 
 // once, before anything is generated: layouts are cached
@@ -35,7 +34,7 @@ export function configure({ seed, opt, bay }) {
   SEED = seed
   seedChance(seed)
   BAY = bay || 0
-  for (const k in OPT) OPT[k] = opt?.[k] ?? 1
+  for (const key in OPT) OPT[key] = opt?.[key] ?? 1
 }
 
 // 32^3 tileable RGBA noise volume, used identically by the CPU (placement) and the GPU (shading),
@@ -43,43 +42,48 @@ export function configure({ seed, opt, bay }) {
 export const NOISE_N = 32
 
 export const noiseData = (() => {
-  const r = new Dice(9137)
-  const d = new Uint8Array(NOISE_N ** 3 * 4)
-  for (let i = 0; i < d.length; i++) d[i] = r.f() * 256
-  return d
+  const dice = new Dice(9137)
+  const data = new Uint8Array(NOISE_N ** 3 * 4)
+  for (let i = 0; i < data.length; i++) data[i] = dice.random() * 256
+  return data
 })()
 
-export function noise3(x, y, z, c) {
-  const N = NOISE_N
-  const M = N - 1
+export function noise3(x, y, z, channel) {
+  const noiseN = NOISE_N
+  const middle = noiseN - 1
   x -= .5
   y -= .5
   z -= .5
-  const xi = Math.floor(x)
-  const yi = Math.floor(y)
-  const zi = Math.floor(z)
-  const fx = x - xi
-  const fy = y - yi
-  const fz = z - zi
-  const s = (i, j, k) => noiseData[(((k & M) * N + (j & M)) * N + (i & M)) * 4 + c]
-  const l = (a, b, t) => a + (b - a) * t
-  return l(l(l(s(xi, yi, zi), s(xi + 1, yi, zi), fx), l(s(xi, yi + 1, zi), s(xi + 1, yi + 1, zi), fx), fy),
-    l(l(s(xi, yi, zi + 1), s(xi + 1, yi, zi + 1), fx), l(s(xi, yi + 1, zi + 1), s(xi + 1, yi + 1, zi + 1), fx), fy),
-    fz) / 255
+  const cellX = Math.floor(x)
+  const cellY = Math.floor(y)
+  const cellZ = Math.floor(z)
+  const partX = x - cellX
+  const partY = y - cellY
+  const partZ = z - cellZ
+  const sample = (i, j, amount) =>
+    noiseData[(((amount & middle) * noiseN + (j & middle)) * noiseN + (i & middle)) * 4 + channel]
+  const lerp = (from, to, share) => from + (to - from) * share
+  return lerp(
+    lerp(lerp(sample(cellX, cellY, cellZ), sample(cellX + 1, cellY, cellZ), partX),
+      lerp(sample(cellX, cellY + 1, cellZ), sample(cellX + 1, cellY + 1, cellZ), partX), partY),
+    lerp(lerp(sample(cellX, cellY, cellZ + 1), sample(cellX + 1, cellY, cellZ + 1), partX),
+      lerp(sample(cellX, cellY + 1, cellZ + 1), sample(cellX + 1, cellY + 1, cellZ + 1), partX), partY),
+    partZ
+  ) / 255
 }
 
-const sstep = (a, b, x) => {
-  x = Math.min(1, Math.max(0, (x - a) / (b - a)))
+const sstep = (from, to, x) => {
+  x = Math.min(1, Math.max(0, (x - from) / (to - from)))
   return x * x * (3 - 2 * x)
 }
 
 // The biome field. Mirrored in WGSL as `field()`.
 export function field(x, y, z) {
-  const a = c => noise3(x / 22, y / 9, z / 22, c) * .62 + noise3(x / 6, y / 5, z / 6, c) * .38
+  const layered = channel => noise3(x / 22, y / 9, z / 22, channel) * .62 + noise3(x / 6, y / 5, z / 6, channel) * .38
   return {
-    growth: sstep(.40, .68, a(0)),
-    rust: sstep(.25, .75, a(1)),
-    wet: sstep(.42, .66, a(2)),
+    growth: sstep(.40, .68, layered(0)),
+    rust: sstep(.25, .75, layered(1)),
+    wet: sstep(.42, .66, layered(2)),
     flesh: sstep(.47, .60, noise3(x / 55, y / 14, z / 55, 3))
   }
 }
@@ -93,12 +97,15 @@ export const rustAt = (x, y, z) =>
 // a candle or a fire: it breathes a little, needs no power, and no switch turns it off
 export const FLAME = 60
 
-export function flick(s, t) {
-  if (s < .5) return 0
-  if (s < 1.5) return 1
-  if (s === FLAME) {
-    return .92 + .05 * Math.sin(t * 5.3) * Math.sin(t * 3.1 + 1) + .03 * Math.sin(t * 9.7 + 2) * Math.sin(t * 1.3)
+export function flick(burns, share) {
+  if (burns < .5) return 0
+  if (burns < 1.5) return 1
+  if (burns === FLAME) {
+    return .92 + .05 * Math.sin(share * 5.3) * Math.sin(share * 3.1 + 1) +
+      .03 * Math.sin(share * 9.7 + 2) * Math.sin(share * 1.3)
   }
   return .06 +
-    .94 * sstep(-.2, .1, Math.sin(t * 7.3 + s) * Math.sin(t * 3.1 + s * 1.7) + .55 * Math.sin(t * .47 + s * 2.3) + .3)
+    .94 *
+      sstep(-.2, .1, Math.sin(share * 7.3 + burns) * Math.sin(share * 3.1 + burns * 1.7) +
+        .55 * Math.sin(share * .47 + burns * 2.3) + .3)
 }

@@ -4,23 +4,23 @@
 // = 1, save.big = heaviest, in grams
 import { Vec3, Quat, Euler } from '../lib/maths.js'
 import { Mesh } from '../lib/things.js'
-import { Geo, M } from '../ship/geo.js'
+import { Geo, MATERIAL } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { Dice, luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 
 const luck = luckOf('fishing')
 
-const make = f => {
-  const g = new Geo(new Dice(5))
-  g.solid = false
-  g.dirt = 0
-  f(g)
-  return toGeometry(g.finish())
+const make = flight => {
+  const geo = new Geo(new Dice(5))
+  geo.solid = false
+  geo.dirt = 0
+  flight(geo)
+  return toGeometry(geo.finish())
 }
 
-const V3 = Vec3
-const NO = { rust: 0, grow: 0 }
+const VEC3 = Vec3
+const CLEAN = { rust: 0, grow: 0 }
 
 const BOTTLE = [ // corked, and all of them written to nobody
   ['If you are reading this then the current goes round. I had a bet about it.', 'no name', 97],
@@ -48,249 +48,262 @@ const OTHER = [ // once each, in turn, when it is not a fish
 
 export class Fishing {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.had = new Map() // room: [taken, when], a place goes quiet for half a day
     this.on = null
     this.up = 0
-    const R = game.R
+    const renderer = game.renderer
     const add = geo => {
-      const m = new Mesh(geo, R.mat)
-      m.visible = false
-      m.frustumCulled = false
-      R.scene.add(m)
-      return m
+      const mesh = new Mesh(geo, renderer.surface)
+      mesh.visible = false
+      mesh.frustumCulled = false
+      renderer.scene.add(mesh)
+      return mesh
     }
-    this.rod = add(make(g => {
-      g.set(M.TIMBER, [.95, .58, .28], NO).cyl([0, 0, .12], [0, 0, -.7], .0066, .0052, 9).cyl([0, 0, -.7], [0, .012,
-        -1.5], .005, .0022, 8)
-      g.set(M.TIMBER, [.95, .7, .46], NO).cyl([0, 0, .14], [0, 0, -.14], .0112, .0104, 12)
-      g.set(M.STEEL, [2, 1.45, .7], NO).cyl([0, -.03, -.18], [.028, -.03, -.18], .03, .03, 16).cyl([0, -.002, -.2], [0,
-        -.03, -.18], .004, .004, 6)
-      g.set(M.FABRIC, [.5, .1, .08], NO)
+    this.rod = add(make(geo => {
+      geo.set(MATERIAL.TIMBER, [.95, .58, .28], CLEAN).cyl([0, 0, .12], [0, 0, -.7], .0066, .0052, 9).cyl([0, 0, -.7], [
+        0,
+        .012,
+        -1.5
+      ], .005, .0022, 8)
+      geo.set(MATERIAL.TIMBER, [.95, .7, .46], CLEAN).cyl([0, 0, .14], [0, 0, -.14], .0112, .0104, 12)
+      geo.set(MATERIAL.STEEL, [2, 1.45, .7], CLEAN).cyl([0, -.03, -.18], [.028, -.03, -.18], .03, .03, 16).cyl([0,
+        -.002, -.2], [0, -.03, -.18], .004, .004, 6)
+      geo.set(MATERIAL.FABRIC, [.5, .1, .08], CLEAN)
       for (const z of [-.7, -1, -1.25]) {
-        g.cyl([0, z < -.7 ? .004 : 0, z], [0, z < -.7 ? .004 : 0, z - .012], .0064, .0064, 8)
+        geo.cyl([0, z < -.7 ? .004 : 0, z], [0, z < -.7 ? .004 : 0, z - .012], .0064, .0064, 8)
       }
     }))
-    this.float = add(make(g => {
-      g.set(M.CERAMIC, [1.15, .1, .06], { ...NO, ex: 2 }).lathe(0, 0, 0, [[0, -.002], [.024, .002], [.021, .02], [.007,
-        .034], [0, .036]], 14)
-      g.set(M.CERAMIC, [1.2, 1.15, 1.05], { ...NO, ex: 2 }).lathe(0, -.024, 0, [[0, 0], [.018, .008], [.024, .024]], 14)
+    this.float = add(make(game => {
+      game.set(MATERIAL.CERAMIC, [1.15, .1, .06], { ...CLEAN, variant: 2 }).lathe(0, 0, 0, [[0, -.002], [.024, .002], [
+        .021,
+        .02
+      ], [.007, .034], [0, .036]], 14)
+      game.set(MATERIAL.CERAMIC, [1.2, 1.15, 1.05], { ...CLEAN, variant: 2 }).lathe(0, -.024, 0, [[0, 0], [.018, .008],
+        [.024, .024]], 14)
         .cyl([0, .03, 0], [0, .075, 0], .0025, .002, 6)
     }))
-    this.line = add(make(g => g.set(M.FABRIC, [1.1, 1.1, 1.05], NO).cyl([0, 0, 0], [0, 0, 1], .0011, .0011, 4, false)))
+    this.line = add(
+      make(game => game.set(MATERIAL.FABRIC, [1.1, 1.1, 1.05], CLEAN).cyl([0, 0, 0], [0, 0, 1], .0011, .0011, 4, false))
+    )
     this.ring = [0, 1, 2].map(() => {
-      const m = add(
-        make(g =>
-          g.set(M.CERAMIC, [.2, .23, .24], { ...NO, ex: 2 }).tube(
+      const mesh = add(
+        make(game =>
+          game.set(MATERIAL.CERAMIC, [.2, .23, .24], { ...CLEAN, variant: 2 }).tube(
             Array.from({ length: 25 }, (_, i) => [Math.cos(i * .2618), 0, Math.sin(i * .2618)]),
             .012,
             4
           )
         )
       )
-      m.t = 9
-      return m
+      mesh.time = 9
+      return mesh
     })
   }
 
-  water(e, d) { // the open water he is looking at: [x, y, z], or nothing
-    if (d[1] > -.12) return null
-    const w = this.g.w
-    const hit = y => {
-      const t = (y - e[1]) / d[1]
-      return t > 1 && t < 6.5 ? [e[0] + d[0] * t, y, e[2] + d[2] * t, t] : null
+  water(from, dir) { // the open water he is looking at: [x, y, z], or nothing
+    if (dir[1] > -.12) return null
+    const world = this.game.world
+    const hit = height => {
+      const time = (height - from[1]) / dir[1]
+      return time > 1 && time < 6.5 ? [from[0] + dir[0] * time, height, from[2] + dir[2] * time, time] : null
     }
-    let p = null
-    for (const r of w.collidersNear(this.g.pl.p)) {
-      if (r.wet && w.level(r) > .12) {
-        const q = hit(r.org[1] + w.level(r))
-        if (q && q[0] > r.org[0] + .35 && q[2] > r.org[2] + .35 && q[0] < r.org[0] + r.size[0] - .35 &&
-          q[2] < r.org[2] + r.size[2] - .35)
+    let points = null
+    for (const loaded of world.collidersNear(this.game.player.pos)) {
+      if (loaded.wet && world.level(loaded) > .12) {
+        const water = hit(loaded.origin[1] + world.level(loaded))
+        if (water && water[0] > loaded.origin[0] + .35 && water[2] > loaded.origin[2] + .35 &&
+          water[0] < loaded.origin[0] + loaded.size[0] - .35 &&
+          water[2] < loaded.origin[2] + loaded.size[2] - .35)
         {
-          p = q
+          points = water
         }
       }
-      for (const u of r.uses) {
-        if (u.t === 'pond') {
-          const q = hit(u.w[1])
-          if (q && Math.hypot(q[0] - u.w[0], q[2] - u.w[2]) < 2.2) p = q
+      for (const use of loaded.uses) {
+        if (use.type === 'pond') {
+          const water = hit(use.worldPos[1])
+          if (water && Math.hypot(water[0] - use.worldPos[0], water[2] - use.worldPos[2]) < 2.2) points = water
         }
       }
     }
-    return p && w.ray(e, d, p[3])[0] >= p[3] - .05 ? p : null
+    return points && world.ray(from, dir, points[3])[0] >= points[3] - .05 ? points : null
   }
 
-  target(e, d) {
-    const s = this.g.save
+  target(eye, dir) {
+    const save = this.game.save
     if (this.on) {
-      return { label: this.on.st === 'bite' ? 'Now' : 'Pull it in', f: () => this.pull() }
+      return { label: this.on.state === 'bite' ? 'Now' : 'Pull it in', act: () => this.pull() }
     }
-    if (!s.rod || this.g.arms.cur) return null
-    const p = this.water(e, d)
-    return p ? { label: 'Cast', sub: '', f: () => this.cast(p) } : null
+    if (!save.rod || this.game.arms.inHand) return null
+    const pos = this.water(eye, dir)
+    return pos ? { label: 'Cast', sub: '', act: () => this.cast(pos) } : null
   }
 
   tub(u) {
-    const g = this.g
-    const s = g.save
-    return { label: s.rod ? 'The tub of rods' : 'Take a rod', f: () => {
-      if (s.rod) {
-        return g.ui.say(
+    const game = this.game
+    const save = game.save
+    return { label: save.rod ? 'The tub of rods' : 'Take a rod', act: () => {
+      if (save.rod) {
+        return game.ui.say(
           ['On the tub, in white paint: BACK BY SUPPER.',
-            'You straighten the net. It was not crooked.'][(s.felt.tub = (s.felt.tub || 0) + 1) % 2],
+            'You straighten the net. It was not crooked.'][(save.felt.tub = (save.felt.tub || 0) + 1) % 2],
           6
         )
       }
-      s.rod = 1
-      g.audio.pick()
-      g.ui.say(
+      save.rod = 1
+      game.audio.pick()
+      game.ui.say(
         'Cane, cork, a brass reel. It weighs nothing.\nCarp were let loose in the lower decks in year ninety, says a card on the tub, “as nobody could think of a reason not to”. Look at open water to cast.',
         11
       )
-      g.store()
+      game.store()
     } }
   }
 
-  cast(p) {
-    const g = this.g
-    const A = g.audio
-    this.on = { p, from: [...g.pl.p], t: 0, st: 'fly', nib: 0, dip: 0,
-      next: (7 + luck.f() * 24) * (1 + this.quiet() * .7), nods: luck.f() * 3 | 0 }
-    A.noise(null, .14, .35, 1800, .9, 'bandpass', .15, .1, 4200)
-    if (!g.save.felt.cast) {
-      g.save.felt.cast = 1
-      g.ui.say('Now you wait. It may nod a little first. Pull when it goes under.', 7)
+  cast(pos) {
+    const game = this.game
+    const audio = game.audio
+    this.on = { pos, from: [...game.player.pos], time: 0, state: 'fly', dip: 0,
+      next: (7 + luck.random() * 24) * (1 + this.quiet() * .7), nods: luck.random() * 3 | 0 }
+    audio.noise(null, .14, .35, 1800, .9, 'bandpass', .15, .1, 4200)
+    if (!game.save.felt.cast) {
+      game.save.felt.cast = 1
+      game.ui.say('Now you wait. It may nod a little first. Pull when it goes under.', 7)
     }
   }
 
   quiet() {
-    const q = this.had.get(this.g.w.cur?.id)
-    return q && this.g.save.hours - q[1] < 12 ? q[0] : 0
+    const water = this.had.get(this.game.world.current?.id)
+    return water && this.game.save.hours - water[1] < 12 ? water[0] : 0
   }
 
-  ripple(p, s = 1) {
-    const m = this.ring.reduce((a, b) => a.t > b.t ? a : b)
-    m.t = 0
-    m.p = p
-    m.s = s
+  ripple(pos, size = 1) {
+    const mesh = this.ring.reduce((sum, b) => sum.time > b.time ? sum : b)
+    mesh.time = 0
+    mesh.pos = pos
+    mesh.size = size
   }
 
   pull() {
-    const g = this.g
-    const s = g.save
-    const q = this.on
-    const A = g.audio
-    const say = (t, k = 7) => g.ui.say(t, k)
-    if (!q || q.st === 'fly') return
+    const game = this.game
+    const save = game.save
+    const line = this.on
+    const audio = game.audio
+    const say = (text, seconds = 7) => game.ui.say(text, seconds)
+    if (!line || line.state === 'fly') return
     this.on = null
-    this.ripple(q.p, 1.4)
-    A.noise(q.p, .22, .4, 900, .8, 'lowpass', .5, .01, 300)
-    A.noise(null, .07, .5, 3800, 3, 'bandpass', .1, .02)
-    if (q.st !== 'bite') {
+    this.ripple(line.pos, 1.4)
+    audio.noise(line.pos, .22, .4, 900, .8, 'lowpass', .5, .01, 300)
+    audio.noise(null, .07, .5, 3800, 3, 'bandpass', .1, .02)
+    if (line.state !== 'bite') {
       return say(
-        q.dip > 0
+        line.dip > 0
           ? 'Too soon. It was only tasting.'
           : luck.pick(['Nothing. The worm looks relieved.', 'A bare hook, and a circle that goes on widening.',
             'Not today, says the water.']),
         4
       )
     }
-    const n = s.felt.fish = (s.felt.fish || 0) + 1
-    const k = s.felt.junk || 0
-    s.rest = Math.min(100, s.rest + 2)
-    if (n > 2 && luck.chance(.26)) {
-      if (luck.chance(.35) && (s.felt.bottle || 0) < BOTTLE.length) {
-        const L = BOTTLE[s.felt.bottle = s.felt.bottle || 0]
-        s.felt.bottle++
-        s.notes.push({ text: L[0], who: L[1], year: L[2] })
-        A.pick()
-        g.store()
-        return say(`A bottle, corked, with a paper in it.\n“${L[0]}”\n${L[1]}, year ${L[2]}`, 12)
+    const fish = save.felt.fish = (save.felt.fish || 0) + 1
+    const junk = save.felt.junk || 0
+    save.rest = Math.min(100, save.rest + 2)
+    if (fish > 2 && luck.chance(.26)) {
+      if (luck.chance(.35) && (save.felt.bottle || 0) < BOTTLE.length) {
+        const bottle = BOTTLE[save.felt.bottle = save.felt.bottle || 0]
+        save.felt.bottle++
+        save.notes.push({ text: bottle[0], who: bottle[1], year: bottle[2] })
+        audio.pick()
+        game.store()
+        return say(`A bottle, corked, with a paper in it.\n“${bottle[0]}”\n${bottle[1]}, year ${bottle[2]}`, 12)
       }
-      const o = OTHER[k]
-      if (o) {
-        s.felt.junk = k + 1
-        if (o[1]) g.give(o[1])
-        if (o[2]) s.hints++
-        A.pick()
-        g.store()
-        return say(o[0], 8)
+      const origin = OTHER[junk]
+      if (origin) {
+        save.felt.junk = junk + 1
+        if (origin[1]) game.give(origin[1])
+        if (origin[2]) save.hints++
+        audio.pick()
+        game.store()
+        return say(origin[0], 8)
       }
     }
-    this.had.set(g.w.cur?.id, [this.quiet() + 1, s.hours])
-    const w = Math.round(280 + Math.pow(luck.f(), 2.4) * 4200)
-    const big = w > (s.big || 0)
-    if (big) s.big = w
-    g.tally('fish')
-    g.give('fish', w > 2600 ? 2 : 1)
-    A.squelch(q.p, .5)
+    this.had.set(game.world.current?.id, [this.quiet() + 1, save.hours])
+    const grams = Math.round(280 + Math.pow(luck.random(), 2.4) * 4200)
+    const big = grams > (save.big || 0)
+    if (big) save.big = grams
+    game.tally('fish')
+    game.give('fish', grams > 2600 ? 2 : 1)
+    audio.squelch(line.pos, .5)
     for (let i = 0; i < 5; i++) {
-      after(() => A.noise(q.p, .1, .05, 700 + luck.f() * 500, 1), 200 + i * 110)
+      after(() => audio.noise(line.pos, .1, .05, 700 + luck.random() * 500, 1), 200 + i * 110)
     }
-    const kg = w > 999 ? `${(w / 1000).toFixed(1)} kilos` : `${w} grams`
+    const weight = grams > 999 ? `${(grams / 1000).toFixed(1)} kilos` : `${grams} grams`
     say(
-      n === 1
-        ? `A carp, white as a plate, without eyes. ${kg[0].toUpperCase() + kg.slice(1)}. It has never needed them.`
+      fish === 1
+        ? `A carp, white as a plate, without eyes. ${
+          weight[0].toUpperCase() + weight.slice(1)
+        }. It has never needed them.`
         : big
-        ? `${kg[0].toUpperCase() + kg.slice(1)}. The biggest so far.${w > 2600 ? ' Enough for two meals.' : ''}`
-        : [`A pale one, ${kg}.`, `${kg[0].toUpperCase() + kg.slice(1)}. It looks past you, politely.`,
-          `Another. ${kg[0].toUpperCase() + kg.slice(1)}.`][n % 3],
+        ? `${weight[0].toUpperCase() + weight.slice(1)}. The biggest so far.${
+          grams > 2600 ? ' Enough for two meals.' : ''
+        }`
+        : [`A pale one, ${weight}.`, `${weight[0].toUpperCase() + weight.slice(1)}. It looks past you, politely.`,
+          `Another. ${weight[0].toUpperCase() + weight.slice(1)}.`][fish % 3],
       6
     )
-    g.store()
+    game.store()
   }
 
   update(dt) {
-    const g = this.g
-    const R = g.R
-    const O = R.O
-    const c = R.camera
-    const A = g.audio
-    const q = this.on
-    for (const m of this.ring) {
-      m.t += dt
-      m.visible = m.t < 1.6
-      if (m.visible) {
-        m.position.set(m.p[0] - O[0], m.p[1] + .004, m.p[2] - O[2])
-        const k = .04 + m.t * .42 * m.s
-        m.scale.set(k, Math.max(.02, .5 * (1 - m.t / 1.6)), k)
+    const game = this.game
+    const renderer = game.renderer
+    const origin = renderer.origin
+    const camera = renderer.camera
+    const audio = game.audio
+    const cast = this.on
+    for (const mesh of this.ring) {
+      mesh.time += dt
+      mesh.visible = mesh.time < 1.6
+      if (mesh.visible) {
+        mesh.position.set(mesh.pos[0] - origin[0], mesh.pos[1] + .004, mesh.pos[2] - origin[2])
+        const pull = .04 + mesh.time * .42 * mesh.size
+        mesh.scale.set(pull, Math.max(.02, .5 * (1 - mesh.time / 1.6)), pull)
       }
     }
-    if (q) {
-      const P = g.pl.p
-      q.t += dt
-      q.dip = Math.max(0, q.dip - dt)
-      if (Math.hypot(P[0] - q.from[0], P[2] - q.from[2]) > 1.2 || g.sit || g.arms.cur) {
+    if (cast) {
+      const pos = game.player.pos
+      cast.time += dt
+      cast.dip = Math.max(0, cast.dip - dt)
+      if (Math.hypot(pos[0] - cast.from[0], pos[2] - cast.from[2]) > 1.2 || game.sit || game.arms.inHand) {
         this.on = null
-        this.ripple(q.p)
-      } else if (q.st === 'fly') {
-        if (q.t > .55) {
-          q.st = 'wait'
-          q.t = 0
-          this.ripple(q.p)
-          A.noise(q.p, .2, .1, 900, 1.2, 'bandpass', .6, .002, 500)
-          A.tone(q.p, .12, .12, 420, 900, 'sine', .6, .004)
+        this.ripple(cast.pos)
+      } else if (cast.state === 'fly') {
+        if (cast.time > .55) {
+          cast.state = 'wait'
+          cast.time = 0
+          this.ripple(cast.pos)
+          audio.noise(cast.pos, .2, .1, 900, 1.2, 'bandpass', .6, .002, 500)
+          audio.tone(cast.pos, .12, .12, 420, 900, 'sine', .6, .004)
         }
-      } else if (q.st === 'wait' && q.t > q.next) {
-        if (q.nods-- > 0) {
-          q.dip = .32
-          q.next = q.t + .7 + luck.f() * 2.4
-          this.ripple(q.p, .5)
-          A.tone(q.p, .1, .07, 700, 1100, 'sine', .5, .003)
+      } else if (cast.state === 'wait' && cast.time > cast.next) {
+        if (cast.nods-- > 0) {
+          cast.dip = .32
+          cast.next = cast.time + .7 + luck.random() * 2.4
+          this.ripple(cast.pos, .5)
+          audio.tone(cast.pos, .1, .07, 700, 1100, 'sine', .5, .003)
         } else {
-          q.st = 'bite'
-          q.t = 0
-          this.ripple(q.p, 1.5)
-          A.tone(q.p, .3, .16, 260, 620, 'sine', .7, .004)
-          A.noise(q.p, .24, .22, 700, 1, 'lowpass', .5, .004, 260)
+          cast.state = 'bite'
+          cast.time = 0
+          this.ripple(cast.pos, 1.5)
+          audio.tone(cast.pos, .3, .16, 260, 620, 'sine', .7, .004)
+          audio.noise(cast.pos, .24, .22, 700, 1, 'lowpass', .5, .004, 260)
           navigator.vibrate?.(60)
         }
-      } else if (q.st === 'bite' && q.t > 1.9) {
-        q.st = 'wait'
-        q.t = 0
-        q.next = 9 + luck.f() * 20
-        q.nods = luck.f() * 3 | 0
-        g.ui.say('It let go.', 3)
+      } else if (cast.state === 'bite' && cast.time > 1.9) {
+        cast.state = 'wait'
+        cast.time = 0
+        cast.next = 9 + luck.random() * 20
+        cast.nods = luck.random() * 3 | 0
+        game.ui.say('It let go.', 3)
       }
     }
     const on = this.on
@@ -298,37 +311,41 @@ export class Fishing {
     this.rod.visible = this.up > .03
     this.float.visible = this.line.visible = !!on
     if (!this.rod.visible) return
-    const pull = on?.st === 'bite' ? .1 + .05 * Math.sin(on.t * 31) : on?.dip > 0 ? .035 : 0
-    const whip = on?.st === 'fly' ? Math.sin(Math.min(1, on.t / .5) * Math.PI) * .7 : 0
-    const tall = c.aspect < 1
-    this.rod.position.copy(c.position).add(
-      new V3(tall ? .11 : .2, -.24 - (1 - this.up) * .4, -.34).applyQuaternion(c.quaternion)
+    const pull = on?.state === 'bite' ? .1 + .05 * Math.sin(on.time * 31) : on?.dip > 0 ? .035 : 0
+    const whip = on?.state === 'fly' ? Math.sin(Math.min(1, on.time / .5) * Math.PI) * .7 : 0
+    const tall = camera.aspect < 1
+    this.rod.position.copy(camera.position).add(
+      new VEC3(tall ? .11 : .2, -.24 - (1 - this.up) * .4, -.34).applyQuaternion(camera.quaternion)
     )
-    this.rod.quaternion.copy(c.quaternion).multiply(
+    this.rod.quaternion.copy(camera.quaternion).multiply(
       new Quat().setFromEuler(
-        new Euler(.3 + whip - pull - c.rotation.x * .75 + Math.sin(R.time * .9) * .006, tall ? .08 : .13, 0, 'YXZ')
+        new Euler(.3 + whip - pull - camera.rotation.x * .75 + Math.sin(renderer.time * .9) * .006, tall ? .08 : .13, 0,
+          'YXZ')
       )
     )
     if (!on) return
-    const tip = new V3(0, .012, -1.5).applyQuaternion(this.rod.quaternion).add(this.rod.position)
-    const f = on.st === 'fly' ? Math.min(1, on.t / .55) : 1
-    const F = this.float
-    const sink = on.st === 'bite'
-      ? -.07 - .03 * Math.sin(on.t * 23)
+    const tip = new VEC3(0, .012, -1.5).applyQuaternion(this.rod.quaternion).add(this.rod.position)
+    const flight = on.state === 'fly' ? Math.min(1, on.time / .55) : 1
+    const float = this.float
+    const sink = on.state === 'bite'
+      ? -.07 - .03 * Math.sin(on.time * 23)
       : on.dip > 0
       ? -.022 * Math.sin(on.dip / .32 * Math.PI)
-      : Math.sin(R.time * 1.7) * .003
+      : Math.sin(renderer.time * 1.7) * .003
     // a mesh looks along +z
-    F.scale.setScalar(1.5)
-    F.position.set(on.p[0] - O[0], on.p[1] + sink, on.p[2] - O[2])
-    if (f < 1) {
-      F.position.lerpVectors(tip, F.position.clone(), f).add(new V3(0, Math.sin(f * Math.PI) * .5, 0))
+    float.scale.setScalar(1.5)
+    float.position.set(on.pos[0] - origin[0], on.pos[1] + sink, on.pos[2] - origin[2])
+    if (flight < 1) {
+      float.position.lerpVectors(tip, float.position.clone(), flight).add(
+        new VEC3(0, Math.sin(flight * Math.PI) * .5, 0)
+      )
     }
-    F.rotation.set(Math.sin(R.time * 1.1) * .12, 0, Math.cos(R.time * .8) * .12 + (on.st === 'bite' ? .5 : 0))
-    const L = this.line
-    const to = F.position.clone().add(new V3(0, .07, 0))
-    L.position.copy(tip)
-    L.lookAt(to)
-    L.scale.set(1, 1, tip.distanceTo(to))
+    float.rotation.set(Math.sin(renderer.time * 1.1) * .12, 0,
+      Math.cos(renderer.time * .8) * .12 + (on.state === 'bite' ? .5 : 0))
+    const line = this.line
+    const position = float.position.clone().add(new VEC3(0, .07, 0))
+    line.position.copy(tip)
+    line.lookAt(position)
+    line.scale.set(1, 1, tip.distanceTo(position))
   }
 }

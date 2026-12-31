@@ -1,5 +1,5 @@
 // Does the real page start and run without an error? Presses start with a real click (or there is no sound), and opens
-// every page of the menu.
+// every page of the menu, and models.html.
 //   node tools/bench/check.mjs
 import { ROOT, B, site, open, sh, wait } from './browser.mjs'
 
@@ -22,7 +22,7 @@ try {
   })
   await b.go('', '!!window.erebos')
   await till('the start button', `document.querySelector('#title .btn.pri')?.disabled === false`)
-  await till('a picture behind the start menu', `erebos.R.env.fade < .99`)
+  await till('a picture behind the start menu', `erebos.renderer.env.fade < .99`)
   const [x, y] = await b.ev(
     `const r = document.querySelector('#title .btn.pri').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]`
   )
@@ -31,7 +31,7 @@ try {
   }
   await wait(5000)
   const now = await b.ev(
-    `return { sound: erebos.audio.c?.state, played: erebos.save.played, room: erebos.w.cur?.type }`
+    `return { sound: erebos.audio.context?.state, played: erebos.save.played, room: erebos.world.current?.type }`
   )
   console.log('started:', JSON.stringify(now))
   if (now.sound !== 'running' || !(now.played > 1)) {
@@ -54,7 +54,7 @@ try {
   }
   // Start again with his own save, and with one from an older build that lacks a field: it may start over, but it must
   // start
-  const again = async (what, change) => {
+  const again = async (what, change, kept) => {
     await b.ev(
       `erebos.store(); erebos.store = () => {}; const k = Object.keys(localStorage).find(k => /^erebos\\.save/.test(k)), s = JSON.parse(localStorage.getItem(k)); (${change})(s); localStorage.setItem(k, JSON.stringify(s)); window.old = 1`
     )
@@ -63,18 +63,33 @@ try {
     try {
       await till('the start button with ' + what,
         `document.querySelector('#title .btn.pri')?.disabled === false && window.erebos`)
+      const says = await b.ev(`return document.querySelector('#title .btn.pri').textContent`)
+      if (kept && says !== 'Continue') {
+        bad = 1
+        console.log(what, 'is not taken up again: the button says', says)
+      }
     } catch (e) {
       bad = 1
       console.log(e.message, '|', await b.ev(`return document.querySelector('#title')?.innerText`))
     }
   }
-  await again('his own save', 's => {}')
+  await again('his own save', 's => {}', true)
   await again('a save from build 318', 's => { delete s.mended }')
   await wait(1000)
   const faults = await b.ev('return FAULTS')
   if (faults.length) {
     bad = 1
     console.log(faults.length, 'errors, the first:', faults[0])
+  }
+  // the page for comparing models: both must be drawn, at the places a number can say
+  site.page = 'models.html'
+  await b.go('&a=full&b=simplest', '!!window.models')
+  await till('the page for comparing models', 'window.models.state.wide > 0 && !window.models.busy')
+  const wrong = await b.ev(`const { a, b, wide, err } = window.models.state
+    return a !== 'full' || b !== 'simplest' || !Number.isFinite(wide) || err || FAULTS[0] || ''`)
+  if (wrong) {
+    bad = 1
+    console.log('models.html:', wrong)
   }
 } catch (e) {
   bad = 1

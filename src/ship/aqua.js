@@ -1,356 +1,392 @@
 // Aquariums. The glass is four quads of WATER; everything behind it (fish, weed, sand, light) is drawn in the shader,
 // see id 21 in render/lib.js.
-import { M } from './geo.js'
+import { MATERIAL } from './geo.js'
 import { cushion } from './cushion.js'
 import { text } from './signs.js'
-import { FISH as N, scape, fishchart, feeding } from './keeper.js'
+import { FISH, scape, fishchart, feeding } from './keeper.js'
 import { diceFor } from '../lib/chance.js'
 
-const { CERAMIC, STEEL, LAMP, WATER, GLOW, FABRIC, TIMBER } = M
+const { CERAMIC, STEEL, LAMP, WATER, FABRIC, TIMBER } = MATERIAL
 const SHELL = [.95, .95, .92]
 const NEAT = { rust: .1, grow: .1 }
-const O = { rust: .3, grow: .35 }
-export const Y0 = .6
-export const Y1 = 2.3
+const WORN = { rust: .3, grow: .35 }
+export const BOTTOM = .6
+export const TOP = 2.3
 
 // The glass round x, z in the current frame. ix: half length .5 + ix * .25 (0-11), iz: half depth .3 + iz * .2 (0-4).
 // sides: which faces to draw
-export function glass(g, x, z, ix, iz, on, sides = 'fblr') {
-  const hx = .5 + ix * .25
-  const hz = .3 + iz * .2
-  const c = g.pt([x, 0, z])
-  const a = g.pt([x + 1, 0, z])
-  const swap = Math.abs(a[2] - c[2]) > .5
-  const was = g.solid
-  const uv = p => {
-    const q = g.pt(p)
-    return [q[0] - c[0] + 10, q[2] - c[2] + 10]
+export function glass(geo, x, z, ix, iz, variant, sides = 'fblr') {
+  const width = .5 + ix * .25
+  const depth = .3 + iz * .2
+  const site = geo.point([x, 0, z])
+  const otherX = geo.point([x + 1, 0, z])
+  const swap = Math.abs(otherX[2] - site[2]) > .5
+  const was = geo.solid
+  const uv = pos => {
+    const point = geo.point(pos)
+    return [point[0] - site[0] + 10, point[2] - site[2] + 10]
   }
-  g.solid = false
-  if (on) {
-    g.set(WATER, [1, 1, 1], { rust: 0, grow: 0, ex: 132 + ix + 12 * iz + (swap ? 60 : 0) })
+  geo.solid = false
+  if (variant) {
+    geo.set(WATER, [1, 1, 1], { rust: 0, grow: 0, variant: 132 + ix + 12 * iz + (swap ? 60 : 0) })
   } else {
-    g.solid = was
-    dry(g, x, z, hx, hz, sides)
-    return [hx, hz]
+    geo.solid = was
+    dry(geo, x, z, width, depth, sides)
+    return [width, depth]
   }
-  const F = { f: [[-hx, hz], [hx, hz], [0, 0, 1]], b: [[hx, -hz], [-hx, -hz], [0, 0, -1]],
-    r: [[hx, hz], [hx, -hz], [1, 0, 0]], l: [[-hx, -hz], [-hx, hz], [-1, 0, 0]] }
-  for (const s of sides) {
-    const [p, q, n] = F[s]
-    const A = [x + p[0], Y0, z + p[1]]
-    const B = [x + q[0], Y0, z + q[1]]
-    const C = [x + q[0], Y1, z + q[1]]
-    const D = [x + p[0], Y1, z + p[1]]
-    g.quad(A, B, C, D, n, [...uv(A), ...uv(B), ...uv(C), ...uv(D)])
+  const FACES = { f: [[-width, depth], [width, depth], [0, 0, 1]], b: [[width, -depth], [-width, -depth], [0, 0, -1]],
+    r: [[width, depth], [width, -depth], [1, 0, 0]], l: [[-width, -depth], [-width, depth], [-1, 0, 0]] }
+  for (const side of sides) {
+    const [pos, skin, normal] = FACES[side]
+    const corner1 = [x + pos[0], BOTTOM, z + pos[1]]
+    const corner2 = [x + skin[0], BOTTOM, z + skin[1]]
+    const corner3 = [x + skin[0], TOP, z + skin[1]]
+    const corner4 = [x + pos[0], TOP, z + pos[1]]
+    geo.quad(corner1, corner2, corner3, corner4, normal, [...uv(corner1), ...uv(corner2), ...uv(corner3),
+      ...uv(corner4)])
   }
-  g.solid = was
-  return [hx, hz]
+  geo.solid = was
+  return [width, depth]
 }
 
 // A tank nobody filled again: rippled sand, stones, weed gone to paper, what is left of the fish, and green crusts low
 // on glass that is otherwise clear
-function dry(g, x, z, hx, hz, sides) {
-  const dice = g.rng
-  const was = g.solid
-  const r = diceFor('swell', Math.round(g.m[12] * 40), Math.round(g.m[14] * 40))
-  const ph = [r.r(0, 6), r.r(0, 6), r.r(0, 6)]
-  const P = { rust: 0, grow: .05 }
-  g.rng = r
-  g.solid = false
-  const sand = (a, b) =>
-    Y0 + .1 + .05 * Math.sin(a * 1.7 + ph[0]) * Math.sin(b * 2.3 + ph[1]) +
-    .012 * Math.sin(a * 21 + Math.sin(b * 5 + ph[2]) * 2) + .05 * Math.max(0, Math.abs(a) / hx - .7)
-  const at = () => {
-    const a = r.r(-.86, .86) * hx
-    const b = r.r(-.75, .75) * hz
-    return [x + a, sand(a, b), z + b]
+function dry(geo, x, z, width, depth, sides) {
+  const dice = geo.dice
+  const was = geo.solid
+  const ownDice = diceFor('swell', Math.round(geo.matrix[12] * 40), Math.round(geo.matrix[14] * 40))
+  const phase = [ownDice.between(0, 6), ownDice.between(0, 6), ownDice.between(0, 6)]
+  const clean = { rust: 0, grow: .05 }
+  geo.dice = ownDice
+  geo.solid = false
+  const sand = (place, z) =>
+    BOTTOM + .1 + .05 * Math.sin(place * 1.7 + phase[0]) * Math.sin(z * 2.3 + phase[1]) +
+    .012 * Math.sin(place * 21 + Math.sin(z * 5 + phase[2]) * 2) + .05 * Math.max(0, Math.abs(place) / width - .7)
+  const anywhere = () => {
+    const place = ownDice.between(-.86, .86) * width
+    const hereZ = ownDice.between(-.75, .75) * depth
+    return [x + place, sand(place, hereZ), z + hereZ]
   }
   {
-    const n0 = g.n
-    g.set(CERAMIC, [.62, .53, .38], { rust: .2, grow: .12, ex: 4 }).sheet(Math.round(hx * 22), Math.round(8 + hz * 8),
-      (u, v) => {
-        const a = (u * 2 - 1) * hx
-        const b = (1 - v * 2) * hz
-        return [x + a, sand(a, b), z + b]
-      }).laid(n0)
+    const firstVertex = geo.vertexCount
+    geo.set(CERAMIC, [.62, .53, .38], { rust: .2, grow: .12, variant: 4 }).sheet(Math.round(width * 22),
+      Math.round(8 + depth * 8), (u, v) => {
+      const place = (u * 2 - 1) * width
+      const hereZ = (1 - v * 2) * depth
+      return [x + place, sand(place, hereZ), z + hereZ]
+    }).laid(firstVertex)
   }
   if (!sides.includes('b')) {
-    g.set(CERAMIC, [.2, .26, .2], { rust: .3, grow: .5, ex: 4 }).slab(x - hx, Y0, z - hz - .02, x + hx, Y1, z - hz, 0)
+    geo.set(CERAMIC, [.2, .26, .2], { rust: .3, grow: .5, variant: 4 }).slab(x - width, BOTTOM, z - depth - .02,
+      x + width, TOP, z - depth, 0)
   }
-  const n = Math.round(4 + hx * hz * 5)
-  for (let i = 0; i < n; i++) {
-    const p = at()
-    const s = r.r(.03, .11)
-    g.set(CERAMIC, [.42, .4, .37].map(v => v * r.r(.6, 1.2)), { rust: .2, grow: .2, ex: 4 }).blob(p[0], p[1] + s * .2,
-      p[2], s * r.r(.8, 1.4), s * .7, s, 11, .25)
+  const plants = Math.round(4 + width * depth * 5)
+  for (let i = 0; i < plants; i++) {
+    const pos = anywhere()
+    const radiusZ = ownDice.between(.03, .11)
+    geo.set(CERAMIC, [.42, .4, .37].map(v => v * ownDice.between(.6, 1.2)), { rust: .2, grow: .2, variant: 4 }).blob(
+      pos[0],
+      pos[1] + radiusZ * .2,
+      pos[2],
+      radiusZ * ownDice.between(.8, 1.4),
+      radiusZ * .7,
+      radiusZ,
+      11,
+      .25
+    )
   }
-  for (let i = 0; i < n * 2; i++) {
-    const p = at()
-    const k = r.i(2, 4)
-    const h = r.r(.12, .5)
-    const t = r.pick([[.75, .6, .3], [.6, .5, .28], [.5, .55, .28]])
-    for (let j = 0; j < k; j++) {
-      const a = r.r(0, 6.283)
-      const up = r.chance(.5) ? 1.6 : .2
-      g.set(M.LEAF, t.map(v => v * r.r(.6, 1)), { rust: .8 }).leaf([p[0], p[1] - .01, p[2]], [Math.cos(a), up,
-        Math.sin(a)], h, .018, up > 1 ? 1.7 : .3, 6, .5)
+  for (let i = 0; i < plants * 2; i++) {
+    const pos = anywhere()
+    const stones = ownDice.whole(2, 4)
+    const length = ownDice.between(.12, .5)
+    const tint = ownDice.pick([[.75, .6, .3], [.6, .5, .28], [.5, .55, .28]])
+    for (let j = 0; j < stones; j++) {
+      const x = ownDice.between(0, 6.283)
+      const up = ownDice.chance(.5) ? 1.6 : .2
+      geo.set(MATERIAL.LEAF, tint.map(v => v * ownDice.between(.6, 1)), { rust: .8 }).leaf([pos[0], pos[1] - .01,
+        pos[2]], [Math.cos(x), up, Math.sin(x)], length, .018, up > 1 ? 1.7 : .3, 6, .5)
     }
   }
-  const f = 2 + Math.round(hx * 1.5)
-  for (let i = 0; i < f; i++) {
-    const p = at()
-    const L = r.r(.1, .19)
-    const a = r.r(0, 6.283)
-    g.push().move(p[0], p[1] + .012, p[2]).rotY(a)
-    g.set(CERAMIC, [.85, .8, .66], { rust: 0, grow: 0, ex: 2 }).tube([[-L * .3, .004, 0], [L * .1, .008, .004], [
-      L * .45,
+  const count = 2 + Math.round(width * 1.5)
+  for (let i = 0; i < count; i++) {
+    const pos = anywhere()
+    const long = ownDice.between(.1, .19)
+    const angle = ownDice.between(0, 6.283)
+    geo.push().move(pos[0], pos[1] + .012, pos[2]).rotY(angle)
+    geo.set(CERAMIC, [.85, .8, .66], { rust: 0, grow: 0, variant: 2 }).tube([[-long * .3, .004, 0], [long * .1, .008,
+      .004], [
+      long * .45,
       .004,
       0
     ]], .003, 5)
-    g.blob(-L * .42, .004, 0, L * .15, .009, L * .09, 10, .1)
-    for (let q = 0; q < 7; q++) {
-      const u = -L * .22 + q * L * .085
-      const w = L * .17 * (1 - q * .11)
-      for (const s of [-1, 1]) {
-        g.tube([[u, .006, 0], [u + w * .25, .009, s * w * .6], [u + w * .6, .001, s * w]], .0013, 4)
+    geo.blob(-long * .42, .004, 0, long * .15, .009, long * .09, 10, .1)
+    for (let index = 0; index < 7; index++) {
+      const u = -long * .22 + index * long * .085
+      const halfWide = long * .17 * (1 - index * .11)
+      for (const side of [-1, 1]) {
+        geo.tube([[u, .006, 0], [u + halfWide * .25, .009, side * halfWide * .6], [u + halfWide * .6, .001,
+          side * halfWide]], .0013, 4)
       }
     }
-    for (const s of [-1, 0, 1]) {
-      g.tube([[L * .45, .004, 0], [L * .6, .003, s * L * .11]], .0014, 4)
+    for (const place of [-1, 0, 1]) {
+      geo.tube([[long * .45, .004, 0], [long * .6, .003, place * long * .11]], .0014, 4)
     }
-    g.pop()
+    geo.pop()
   }
-  if (hx > 1.2) scape(g, r, x, z, hx, hz, sand)
+  if (width > 1.2) scape(geo, ownDice, x, z, width, depth, sand)
   {
-    const p = at()
-    g.push().move(p[0], p[1] + .05, p[2]).rotY(r.r(0, 6)).rotZ(1.35)
-    g.set(CERAMIC, [.75, .42, .26], { rust: 0, grow: .1, ex: 4 }).lathe(0, 0, 0, [[0, 0], [.03, 0], [.065, .06], [.07,
-      .12], [.045, .19], [.028, .22], [.04, .25], [.034, .25], [.022, .22], [.035, .19], [0, .1]], 18)
-    g.pop()
+    const pos = anywhere()
+    geo.push().move(pos[0], pos[1] + .05, pos[2]).rotY(ownDice.between(0, 6)).rotZ(1.35)
+    geo.set(CERAMIC, [.75, .42, .26], { rust: 0, grow: .1, variant: 4 }).lathe(0, 0, 0, [[0, 0], [.03, 0], [.065, .06],
+      [.07, .12], [.045, .19], [.028, .22], [.04, .25], [.034, .25], [.022, .22], [.035, .19], [0, .1]], 18)
+    geo.pop()
   }
-  const F = { f: [0, 1, hx, hz], b: [0, -1, hx, hz], r: [1, 0, hz, hx], l: [-1, 0, hz, hx] }
-  for (const s of sides) {
-    const [nx, nz, w, d] = F[s]
-    const q = .004
-    const on = (a, h) => nx ? [x + nx * (d + q), h, z - nx * a] : [x + nz * a, h, z + nz * (d + q)]
+  const FACES = { f: [0, 1, width, depth], b: [0, -1, width, depth], r: [1, 0, depth, width], l: [-1, 0, depth, width] }
+  for (const side of sides) {
+    const [normalX, normalZ, reach, distance] = FACES[side]
+    const gap = .004
+    const onWall = (hereX, height) =>
+      normalX
+        ? [x + normalX * (distance + gap), height, z - normalX * hereX]
+        : [x + normalZ * hereX, height, z + normalZ * (distance + gap)]
     // the crust
-    const from = g.n
-    g.set(CERAMIC, [.16, .2, .11], { rust: .2, grow: .35, ex: 4 })
+    const from = geo.vertexCount
+    geo.set(CERAMIC, [.16, .2, .11], { rust: .2, grow: .35, variant: 4 })
     {
-      const m = Math.round(w * (g.low ? 30 : 70))
-      const e = [r.r(0, 6), r.r(0, 6)]
+      const stepsU = Math.round(reach * (geo.low ? 30 : 70))
+      const phases = [ownDice.between(0, 6), ownDice.between(0, 6)]
       const top = u => {
-        const a = u * w
-        return .05 + .025 * Math.sin(a * 3 + e[0]) + .014 * Math.sin(a * 11 + e[1]) + .008 * Math.sin(a * 37) +
-          .006 * Math.sin(a * 83) + .16 * Math.abs(u) ** 14
+        const x = u * reach
+        return .05 + .025 * Math.sin(x * 3 + phases[0]) + .014 * Math.sin(x * 11 + phases[1]) +
+          .008 * Math.sin(x * 37) +
+          .006 * Math.sin(x * 83) + .16 * Math.abs(u) ** 14
       }
-      g.sheet(m, 1, (u, v) => {
-        const a = u * 2 - 1
-        return on(a * w, Y0 + top(a) * v)
+      geo.sheet(stepsU, 1, (u, v) => {
+        const out = u * 2 - 1
+        return onWall(out * reach, BOTTOM + top(out) * v)
       })
     }
-    for (let i = Math.round(20 + w * 60); i--;) {
-      const far = r.f() ** 2.6
-      const edge = r.chance(.25)
-      const a = edge ? (r.chance(.5) ? 1 : -1) * w * (1 - r.f() ** 2 * .06) : r.r(-.99, .99) * w
-      const h = Y0 + (edge ? r.r(.05, 1.05) : .03 + far * 1)
-      const R = r.r(.004, .03) * (1 - far * .7)
-      const e = r.r(0, 6)
-      if (Math.abs(a) > w - R * 1.4) continue
-      g.sheet(11, 1, (u, v) => {
-        const t = -u * 6.283
-        const k = R * v * (1 + .16 * Math.sin(t * 2 + e) + .1 * Math.sin(t * 5 + e))
-        return on(a + Math.cos(t) * k, h + Math.sin(t) * k)
+    for (let i = Math.round(20 + reach * 60); i--;) {
+      const far = ownDice.random() ** 2.6
+      const edge = ownDice.chance(.25)
+      const x = edge
+        ? (ownDice.chance(.5) ? 1 : -1) * reach * (1 - ownDice.random() ** 2 * .06)
+        : ownDice.between(-.99, .99) * reach
+      const height = BOTTOM + (edge ? ownDice.between(.05, 1.05) : .03 + far * 1)
+      const round = ownDice.between(.004, .03) * (1 - far * .7)
+      const phase = ownDice.between(0, 6)
+      if (Math.abs(x) > reach - round * 1.4) continue
+      geo.sheet(11, 1, (u, v) => {
+        const angle = -u * 6.283
+        const radius = round * v * (1 + .16 * Math.sin(angle * 2 + phase) + .1 * Math.sin(angle * 5 + phase))
+        return onWall(x + Math.cos(angle) * radius, height + Math.sin(angle) * radius)
       })
     }
     {
-      const a = g.pt([0, 0, 0])
-      const b = g.pt([nx, 0, nz])
-      for (let i = from; i < g.n; i++) {
-        for (let q = 0; q < 3; q++) g.nor[i * 4 + q] = Math.round((b[q] - a[q]) * 127)
+      const x = geo.point([0, 0, 0])
+      const z = geo.point([normalX, 0, normalZ])
+      for (let source = from; source < geo.vertexCount; source++) {
+        for (let index = 0; index < 3; index++) geo.nor[source * 4 + index] = Math.round((z[index] - x[index]) * 127)
       }
     }
     // where the water used to stand
-    g.set(CERAMIC, [.5, .5, .42], P)
+    geo.set(CERAMIC, [.5, .5, .42], clean)
     {
-      const e = r.r(0, 6)
-      const W = u => Y0 + 1.08 + .004 * Math.sin(u * 40 + e)
+      const phase = ownDice.between(0, 6)
+      const waveAt = u => BOTTOM + 1.08 + .004 * Math.sin(u * 40 + phase)
       let u = -1
       while (u < 1) {
-        const v = Math.min(1, u + r.r(.03, .22))
-        g.quad(on(u * w, W(u)), on(v * w, W(v)), on(v * w, W(v) + r.r(.003, .012)), on(u * w, W(u) + r.r(.003, .012)), [
-          nx,
+        const v = Math.min(1, u + ownDice.between(.03, .22))
+        geo.quad(onWall(u * reach, waveAt(u)), onWall(v * reach, waveAt(v)),
+          onWall(v * reach, waveAt(v) + ownDice.between(.003, .012)),
+          onWall(u * reach, waveAt(u) + ownDice.between(.003, .012)), [
+          normalX,
           0,
-          nz
+          normalZ
         ], [0, 0, 1, 0, 1, 1, 0, 1])
-        u = v + r.r(0, .08)
+        u = v + ownDice.between(0, .08)
       }
     }
-    g.set(M.GLOW, [.16, .18, .17], { rust: 0, grow: 0, ex: 1 })
+    geo.set(MATERIAL.GLOW, [.16, .18, .17], { rust: 0, grow: 0, variant: 1 })
     for (let i = 0; i < 2; i++) {
-      const a = r.r(-.8, .6) * w
-      const k = r.r(.1, .3)
-      g.quad(on(a, Y0 + .4), on(a + .006, Y0 + .4), on(a + k + .006, Y1 - .1), on(a + k, Y1 - .1), [nx, 0, nz], [0, 0,
-        1, 0, 1, 1, 0, 1])
+      const x = ownDice.between(-.8, .6) * reach
+      const size = ownDice.between(.1, .3)
+      geo.quad(onWall(x, BOTTOM + .4), onWall(x + .006, BOTTOM + .4), onWall(x + size + .006, TOP - .1),
+        onWall(x + size, TOP - .1), [normalX, 0, normalZ], [0, 0, 1, 0, 1, 1, 0, 1])
     }
   }
-  g.rng = dice
-  g.solid = was
+  geo.dice = dice
+  geo.solid = was
 }
 
 export const AQUA = {
   // one long tank down the middle, from hip to over his head, and seats to look at it from
-  aquarium(k) {
-    const { c, g, W, D, H, T, room } = k
-    const r = diceFor('aquarium', room.seed)
-    const along = W >= D
-    const L = along ? W : D
-    const Q = along ? D : W
-    const on = c.lampState(.88) && !c.spilt ? 1 : 0
-    const ix = Math.max(2, Math.min(11, Math.floor((L / 2 - T - 1.9 - .5) / .25)))
-    const iz = Math.max(0, Math.min(4, Math.floor((Q / 2 - T - 1.75 - .3) / .2)))
-    g.push().move(W / 2, 0, D / 2)
-    if (!along) g.rotY(Math.PI / 2)
-    const [hx, hz] = glass(g, 0, 0, ix, iz, on)
-    const E = { ...O, ex: 4 }
-    g.set(CERAMIC, SHELL, E).slab(-hx - .09, 0, -hz - .09, hx + .09, .12, hz + .09, .02).slab(-hx - .05, .12, -hz - .05,
-      hx + .05, Y0 - .05, hz + .05, .03).slab(-hx - .11, Y0 - .06, -hz - .11, hx + .11, Y0, hz + .11, .025).slab(
-        -hx - .11,
-        Y1,
-        -hz - .11,
-        hx + .11,
-        Y1 + .09,
-        hz + .11,
-        .03
-      ).slab(-hx - .04, Y1 + .08, -hz - .04, hx + .04, H, hz + .04, .03)
-    g.hit(0, 1.2, 0, hx * 2 + .16, 2.4, hz * 2 + .16)
-    g.solid = false
-    g.set(STEEL, [.5, .52, .52], NEAT)
-    for (const a of [-1, 1]) {
-      for (const b of [-1, 1]) {
-        g.slab(a * hx - .014, Y0, b * hz - .014, a * hx + .014, Y1, b * hz + .014, .003)
+  aquarium(kit) {
+    const { site, geo, width: roomWidth, depth: roomDepth, height: roomHeight, thick: wallThick, room } = kit
+    const dice = diceFor('aquarium', room.seed)
+    const along = roomWidth >= roomDepth
+    const long = along ? roomWidth : roomDepth
+    const across = along ? roomDepth : roomWidth
+    const variant = site.lampState(.88) && !site.spilt ? 1 : 0
+    const ix = Math.max(2, Math.min(11, Math.floor((long / 2 - wallThick - 1.9 - .5) / .25)))
+    const iz = Math.max(0, Math.min(4, Math.floor((across / 2 - wallThick - 1.75 - .3) / .2)))
+    geo.push().move(roomWidth / 2, 0, roomDepth / 2)
+    if (!along) geo.rotY(Math.PI / 2)
+    const [width, depth] = glass(geo, 0, 0, ix, iz, variant)
+    const LIT = { ...WORN, variant: 4 }
+    geo.set(CERAMIC, SHELL, LIT).slab(-width - .09, 0, -depth - .09, width + .09, .12, depth + .09, .02).slab(
+      -width - .05,
+      .12,
+      -depth - .05,
+      width + .05,
+      BOTTOM - .05,
+      depth + .05,
+      .03
+    ).slab(-width - .11, BOTTOM - .06, -depth - .11, width + .11, BOTTOM, depth + .11, .025).slab(
+      -width - .11,
+      TOP,
+      -depth - .11,
+      width + .11,
+      TOP + .09,
+      depth + .11,
+      .03
+    ).slab(-width - .04, TOP + .08, -depth - .04, width + .04, roomHeight, depth + .04, .03)
+    geo.hit(0, 1.2, 0, width * 2 + .16, 2.4, depth * 2 + .16)
+    geo.solid = false
+    geo.set(STEEL, [.5, .52, .52], NEAT)
+    for (const end of [-1, 1]) {
+      for (const side of [-1, 1]) {
+        geo.slab(end * width - .014, BOTTOM, side * depth - .014, end * width + .014, TOP, side * depth + .014, .003)
       }
     }
-    g.set(LAMP, on ? [.5, .95, 1] : [.08, .09, .09], { rust: 0, grow: 0, ex: on })
-    g.tough = 1
-    for (const s of [-1, 1]) {
-      g.slab(-hx, Y1 + .02, s * (hz + .108), hx, Y1 + .035, s * (hz + .115), 0)
+    geo.set(LAMP, variant ? [.5, .95, 1] : [.08, .09, .09], { rust: 0, grow: 0, variant })
+    geo.tough = 1
+    for (const side of [-1, 1]) {
+      geo.slab(-width, TOP + .02, side * (depth + .108), width, TOP + .035, side * (depth + .115), 0)
     }
-    g.tough = 0
-    if (on) {
-      const n = hx > 1.8 ? 2 : 1
-      for (const s of [-1, 1]) {
-        for (let i = 0; i < n; i++) {
-          c.lamp([(i - (n - 1) / 2) * hx, 1.5, s * (hz + .45)], [.28, 1.05, 1.2], 1, 7)
+    geo.tough = 0
+    if (variant) {
+      const count = width > 1.8 ? 2 : 1
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < count; i++) {
+          site.lamp([(i - (count - 1) / 2) * width, 1.5, side * (depth + .45)], [.28, 1.05, 1.2], 1, 7)
         }
       }
     }
-    const a = r.i(0, 4)
-    for (const s of [-1, 1]) {
-      g.push().rotY(s > 0 ? 0 : Math.PI)
-      for (const u of [-1, 1]) {
-        const x = u * hx * .55
-        g.set(STEEL, [1.5, 1.3, .8], NEAT).slab(x - .2, Y0 - .2, hz + .05, x + .2, Y0 - .09, hz + .058, .002)
-        text(g, N[(a + (s + u + 2) / 2 + (u > 0 ? 2 : 0)) % 5], x, Y0 - .145, hz + .06, .055, [.12, .1, .06], {
+    const tilt = dice.whole(0, 4)
+    for (const end of [-1, 1]) {
+      geo.push().rotY(end > 0 ? 0 : Math.PI)
+      for (const side of [-1, 1]) {
+        const x = side * width * .55
+        geo.set(STEEL, [1.5, 1.3, .8], NEAT).slab(x - .2, BOTTOM - .2, depth + .05, x + .2, BOTTOM - .09, depth + .058,
+          .002)
+        text(geo, FISH[(tilt + (end + side + 2) / 2 + (side > 0 ? 2 : 0)) % 5], x, BOTTOM - .145, depth + .06, .055, [
+          .12,
+          .1,
+          .06
+        ], {
           ink: 1
         })
       }
-      g.pop()
+      geo.pop()
     }
-    for (const s of [-1, 1]) {
-      c.use('look', [0, 1.45, s * hz], { what: on ? 'aquarium' : 'aquadead', label: 'The fish' })
-      const z = s * (hz + 1.15)
-      g.solid = true
-      g.set(CERAMIC, SHELL, E).slab(-.75, 0, z - .17, .75, .34, z + .17, .07)
-      g.set(FABRIC, r.pick([[.12, .28, .34], [.35, .14, .1], [.5, .4, .22]]), O).push().move(0, .335, z)
-      cushion(g, r, 1.6, .1, .46, { sag: .03, crown: .015, nu: 20, nv: 10 })
-      g.pop()
-      g.hit(0, .21, z, 1.6, .42, .46)
-      g.solid = false
-      if (on) c.use('seat', [0, 1.03, z], { what: 'aquaseat', f: [0, 0, -s] })
+    for (const side of [-1, 1]) {
+      site.use('look', [0, 1.45, side * depth], { what: variant ? 'aquarium' : 'aquadead', label: 'The fish' })
+      const z = side * (depth + 1.15)
+      geo.solid = true
+      geo.set(CERAMIC, SHELL, LIT).slab(-.75, 0, z - .17, .75, .34, z + .17, .07)
+      geo.set(FABRIC, dice.pick([[.12, .28, .34], [.35, .14, .1], [.5, .4, .22]]), WORN).push().move(0, .335, z)
+      cushion(geo, dice, 1.6, .1, .46, { sag: .03, crown: .015, stepsU: 20, stepsV: 10 })
+      geo.pop()
+      geo.hit(0, .21, z, 1.6, .42, .46)
+      geo.solid = false
+      if (variant) site.use('seat', [0, 1.03, z], { what: 'aquaseat', facing: [0, 0, -side] })
     }
-    g.pop()
-    g.solid = true
+    geo.pop()
+    geo.solid = true
     let i = 0
-    k.each(() => {
-      const q = i++ % 3
+    kit.each(() => {
+      const which = i++ % 3
       if (i === 3 || i === 6) {
-        ;(i === 3 ? fishchart : feeding)(c)
-      } else if (q === 1) {
-        g.set(CERAMIC, SHELL, E).lathe(0, 0, .34, [[0, 0], [.2, 0], [.27, .1], [.3, .5], [.27, .56], [.24, .5], [0,
+        ;(i === 3 ? fishchart : feeding)(site)
+      } else if (which === 1) {
+        geo.set(CERAMIC, SHELL, LIT).lathe(0, 0, .34, [[0, 0], [.2, 0], [.27, .1], [.3, .5], [.27, .56], [.24, .5], [0,
           .5]], 26)
-        for (let j = 0; j < 3; j++) c.plant([r.r(-.1, .1), .5, .34 + r.r(-.1, .1)], r.r(.5, .95))
-        g.hit(0, .3, .34, .55, .6, .55)
+        for (let j = 0; j < 3; j++)
+          site.plant([dice.between(-.1, .1), .5, .34 + dice.between(-.1, .1)], dice.between(.5, .95))
+        geo.hit(0, .3, .34, .55, .6, .55)
       } else {
-        const s = c.lampState(.75)
-        g.solid = false
-        g.set(CERAMIC, SHELL, E).slab(-.32, 1.9, 0, .32, 1.96, .12, .02)
-        g.set(LAMP, s ? [1, .75, .45] : [.09, .09, .09], { rust: 0, grow: 0, ex: s }).slab(-.29, 1.885, .03, .29, 1.9,
-          .1, 0)
-        if (s) c.lamp([0, 1.8, .25], [.9, .6, .34], s, 5)
-        g.solid = true
+        const variant = site.lampState(.75)
+        geo.solid = false
+        geo.set(CERAMIC, SHELL, LIT).slab(-.32, 1.9, 0, .32, 1.96, .12, .02)
+        geo.set(LAMP, variant ? [1, .75, .45] : [.09, .09, .09], { rust: 0, grow: 0, variant }).slab(-.29, 1.885, .03,
+          .29, 1.9, .1, 0)
+        if (variant) site.lamp([0, 1.8, .25], [.9, .6, .34], variant, 5)
+        geo.solid = true
       }
     })
   }
 }
 
-export function aquawall(c) { // a smaller one in its cabinet, against a wall
-  const { g } = c
-  const r = diceFor('fish tank', c.seed)
-  const on = c.lampState(.75) && !c.spilt ? 1 : 0
+export function aquawall(site) { // a smaller one in its cabinet, against a wall
+  const { geo } = site
+  const dice = diceFor('fish tank', site.seed)
+  const variant = site.lampState(.75) && !site.spilt ? 1 : 0
   const ix = 2
   const z = .36
-  const E = { ...O, ex: 4 }
-  const [hx, hz] = glass(g, 0, z, ix, 0, on, 'flr')
-  g.set(CERAMIC, SHELL, E).slab(-hx - .06, 0, .02, hx + .06, Y0, z + hz + .04, .035).slab(-hx - .06, Y1, .02, hx + .06,
-    Y1 + .16, z + hz + .04, .035)
-  g.hit(0, 1.2, .35, hx * 2 + .12, 2.4, .7)
-  g.solid = false
-  g.set(STEEL, [.5, .52, .52], NEAT)
-  for (const s of [-1, 1]) {
-    g.slab(s * hx - .012, Y0, z + hz - .012, s * hx + .012, Y1, z + hz + .012, .003)
-    const x = s * hx * .5
-    g.set(CERAMIC, [.8, .8, .77], E).slab(x - hx * .47, .08, z + hz + .04, x + hx * .47, Y0 - .06, z + hz + .052, .006)
-    g.set(STEEL, [.5, .52, .52], NEAT)
+  const LIT = { ...WORN, variant: 4 }
+  const [width, depth] = glass(geo, 0, z, ix, 0, variant, 'flr')
+  geo.set(CERAMIC, SHELL, LIT).slab(-width - .06, 0, .02, width + .06, BOTTOM, z + depth + .04, .035).slab(-width - .06,
+    TOP, .02, width + .06, TOP + .16, z + depth + .04, .035)
+  geo.hit(0, 1.2, .35, width * 2 + .12, 2.4, .7)
+  geo.solid = false
+  geo.set(STEEL, [.5, .52, .52], NEAT)
+  for (const side of [-1, 1]) {
+    geo.slab(side * width - .012, BOTTOM, z + depth - .012, side * width + .012, TOP, z + depth + .012, .003)
+    const x = side * width * .5
+    geo.set(CERAMIC, [.8, .8, .77], LIT).slab(x - width * .47, .08, z + depth + .04, x + width * .47, BOTTOM - .06,
+      z + depth + .052, .006)
+    geo.set(STEEL, [.5, .52, .52], NEAT)
   }
-  g.tough = 1 /* the light of a tank is in its water: this strip never goes out alone */
-  g.set(LAMP, on ? [.5, .95, 1] : [.08, .09, .09], { rust: 0, grow: 0, ex: on }).slab(-hx, Y1 - .012, z + hz + .01, hx,
-    Y1, z + hz + .03, 0)
-  g.tough = 0
-  g.solid = true
-  if (on) c.lamp([0, 1.4, z + hz + .4], [.24, .9, 1.02], 1, 5.5)
-  c.use('look', [0, 1.45, z + hz], { what: on ? 'aquarium' : 'aquadead', label: 'The fish' })
-  r.f()
+  geo.tough = 1 /* the light of a tank is in its water: this strip never goes out alone */
+  geo.set(LAMP, variant ? [.5, .95, 1] : [.08, .09, .09], { rust: 0, grow: 0, variant }).slab(-width, TOP - .012,
+    z + depth + .01, width, TOP, z + depth + .03, 0)
+  geo.tough = 0
+  geo.solid = true
+  if (variant) site.lamp([0, 1.4, z + depth + .4], [.24, .9, 1.02], 1, 5.5)
+  site.use('look', [0, 1.45, z + depth], { what: variant ? 'aquarium' : 'aquadead', label: 'The fish' })
+  dice.random()
 }
 
 // the one somebody brought from home: a narrow tank in a walnut cabinet, the same water as the big ones
-export function fishbowl(c) {
-  const { g } = c
-  const on = c.lampState(.75) && !c.spilt ? 1 : 0
+export function fishbowl(site) {
+  const { geo } = site
+  const variant = site.lampState(.75) && !site.spilt ? 1 : 0
   const z = .38
-  const W = [.62, .36, .2]
-  const P = { rust: 0, grow: .2 }
-  const B = [2, 1.5, .62]
-  const [hx, hz] = glass(g, 0, z, 0, 0, on, 'flr')
-  const Z = z + hz
-  const a = hx + .035
-  g.set(TIMBER, W, P).slab(-a, .07, .04, a, Y0 - .04, Z + .03, .008).slab(-a - .025, Y0 - .045, .03, a + .025, Y0,
-    Z + .055, .01).slab(-a - .025, Y1, .03, a + .025, Y1 + .03, Z + .055, .008).slab(-a, Y1 + .03, .04, a, Y1 + .15,
-      Z + .03, .012)
-  g.hit(0, 1.2, .37, a * 2, 2.4, .7)
-  g.solid = false
+  const wet = [.62, .36, .2]
+  const clean = { rust: 0, grow: .2 }
+  const brass = [2, 1.5, .62]
+  const [wide, halfZ] = glass(geo, 0, z, 0, 0, variant, 'flr')
+  const depth = z + halfZ
+  const width = wide + .035
+  geo.set(TIMBER, wet, clean).slab(-width, .07, .04, width, BOTTOM - .04, depth + .03, .008).slab(-width - .025,
+    BOTTOM - .045, .03, width + .025, BOTTOM, depth + .055, .01).slab(-width - .025, TOP, .03, width + .025, TOP + .03,
+      depth + .055, .008).slab(-width, TOP + .03, .04, width, TOP + .15, depth + .03, .012)
+  geo.hit(0, 1.2, .37, width * 2, 2.4, .7)
+  geo.solid = false
   // two doors, and a post at each corner
-  g.set(TIMBER, W.map(v => v * .5), P).slab(-a + .04, 0, .06, a - .04, .08, Z - .02, .003)
-  for (const s of [-1, 1]) {
-    g.set(TIMBER, W.map(v => v * 1.1), P).slab(s * a / 2 - a / 2 + .02, .1, Z + .028, s * a / 2 + a / 2 - .02, Y0 - .07,
-      Z + .042, .006)
-    g.set(STEEL, B, { rust: 0, grow: 0 }).cyl([s * .045, .34, Z + .04], [s * .045, .34, Z + .062], .008, .013, 12)
-    g.set(TIMBER, W, P).slab(s * (hx + .012) - .014, Y0, Z - .016, s * (hx + .012) + .014, Y1, Z + .014, .004)
+  geo.set(TIMBER, wet.map(v => v * .5), clean).slab(-width + .04, 0, .06, width - .04, .08, depth - .02, .003)
+  for (const side of [-1, 1]) {
+    geo.set(TIMBER, wet.map(v => v * 1.1), clean).slab(side * width / 2 - width / 2 + .02, .1, depth + .028,
+      side * width / 2 + width / 2 - .02, BOTTOM - .07, depth + .042, .006)
+    geo.set(STEEL, brass, { rust: 0, grow: 0 }).cyl([side * .045, .34, depth + .04], [side * .045, .34, depth + .062],
+      .008, .013, 12)
+    geo.set(TIMBER, wet, clean).slab(side * (wide + .012) - .014, BOTTOM, depth - .016, side * (wide + .012) + .014,
+      TOP, depth + .014, .004)
   }
-  g.set(LAMP, on ? [.5, .95, 1] : [.5, .5, .46], { rust: 0, grow: 0, ex: on }).slab(-hx + .03, Y1 - .012, Z + .016,
-    hx - .03, Y1, Z + .034, 0)
-  g.solid = true
-  if (on) c.lamp([0, 1.4, Z + .4], [.2, .75, .85], 1, 5)
-  c.use('look', [0, 1.4, Z], { what: on ? 'bowl' : 'aquadead', label: 'Fish tank', f: [0, 0, -1] })
+  geo.set(LAMP, variant ? [.5, .95, 1] : [.5, .5, .46], { rust: 0, grow: 0, variant }).slab(-wide + .03, TOP - .012,
+    depth + .016, wide - .03, TOP, depth + .034, 0)
+  geo.solid = true
+  if (variant) site.lamp([0, 1.4, depth + .4], [.2, .75, .85], 1, 5)
+  site.use('look', [0, 1.4, depth], { what: variant ? 'bowl' : 'aquadead', label: 'Fish tank', facing: [0, 0, -1] })
 }

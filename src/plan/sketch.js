@@ -25,62 +25,67 @@ const WORK = new Set(['engineering', 'cargo', 'life'])
 // stretches of corridor where people pass their time
 const LIVED = new Set(['homes', 'social', 'command', 'care'])
 
-const styleOf = (r, as) =>
-  as === 'control'
+const styleOf = (room, type) =>
+  type === 'control'
     ? 'deck'
-    : COMFORT.has(as) || r.type === 'captain' || r.type === 'senior'
+    : COMFORT.has(type) || room.type === 'captain' || room.type === 'senior'
     ? 'bay'
-    : as === 'quarters'
+    : type === 'quarters'
     ? 'round'
-    : as === 'storage'
+    : type === 'storage'
     ? 'slit'
-    : WORK.has(r.zone)
+    : WORK.has(room.zone)
     ? 'port'
     : 'smooth'
 
 // one broad window over cells beside each other
-const run = (L, most, along) => {
-  for (const w of L) {
-    if (!w.cells) continue
-    const [u, v] = along(w)
-    for (let n = 1; n < most; n++) {
-      const next = L.find(q => q.cells === 1 && q.side === w.side && q.x === w.x + u * n && q.z === w.z + v * n)
+const run = (walls, most, along) => {
+  for (const first of walls) {
+    if (!first.cells) continue
+    const [u, v] = along(first)
+    for (let index = 1; index < most; index++) {
+      const next = walls.find(wall =>
+        wall.cells === 1 && wall.side === first.side && wall.x === first.x + u * index &&
+        wall.z === first.z + v * index
+      )
       if (!next) break
-      w.cells++
+      first.cells++
       next.cells = 0
     }
   }
-  return L.filter(w => w.cells)
+  return walls.filter(wall => wall.cells)
 }
 
-const beside = w => w.side < 2 ? [0, 1] : [1, 0]
+const beside = wall => wall.side < 2 ? [0, 1] : [1, 0]
 
 // What the planner tells a room about its walls. A piece of wall is one cell of one side: to is `space` (nothing of the
 // ship in front of it), `way` (a corridor, and the wall between is free) or `shut` (anything else)
-export function wallsOf(P, r, OUT) {
-  const { get, at, rooms } = P
-  const door = P.doorAt ||= new Set(P.doors.map(q => at(q.x, q.z, q.deck) * 2 + q.axis))
-  const hung = P.hungAt ||= new Set(P.safety.map(s => s.cell * 4 + s.side))
+export function wallsOf(early, room, OUT) {
+  const { get, at, rooms } = early
+  const door = early.doorAt ||= new Set(early.doors.map(door => at(door.x, door.z, door.deck) * 2 + door.axis))
+  const hung = early.hungAt ||= new Set(early.safety.map(item => item.cell * 4 + item.side))
   const out = []
-  for (let z = r.z; z < r.z + r.h; z++) {
-    for (let x = r.x; x < r.x + r.w; x++) {
-      if (get(x, z, r.deck) !== r.id) continue
+  for (let z = room.z; z < room.z + room.height; z++) {
+    for (let x = room.x; x < room.x + room.width; x++) {
+      if (get(x, z, room.deck) !== room.id) continue
       for (let side = 0; side < 4; side++) {
         const [u, v] = NEXT[side]
-        const b = get(x + u, z + v, r.deck)
-        if (b === r.id) continue
+        const beyond = get(x + u, z + v, room.deck)
+        if (beyond === room.id) continue
         let to = 'shut'
-        if (b === OUT) {
+        if (beyond === OUT) {
           let clear = true
-          for (let a = x + u, c = z + v; clear && a >= 0 && c >= 0 && a < P.L && c < P.W; a += u, c += v) {
-            clear = get(a, c, r.deck) === OUT
+          for (let outX = x + u, outZ = z + v;
+            clear && outX >= 0 && outZ >= 0 && outX < early.cellsLong && outZ < early.cellsWide; outX += u, outZ += v)
+          {
+            clear = get(outX, outZ, room.deck) === OUT
           }
           if (clear) to = 'space'
-        } else if (rooms[b]?.type === 'corridor') {
-          const c = at(x + u, z + v, r.deck)
+        } else if (rooms[beyond]?.type === 'corridor') {
+          const cell = at(x + u, z + v, room.deck)
           const back = side ^ 1
-          if (P.service[c] !== back && !hung.has(c * 4 + back) &&
-            !door.has(at(x - (side === 0), z - (side === 2), r.deck) * 2 + (side >> 1)))
+          if (early.service[cell] !== back && !hung.has(cell * 4 + back) &&
+            !door.has(at(x - (side === 0), z - (side === 2), room.deck) * 2 + (side >> 1)))
           {
             to = 'way'
           }
@@ -94,33 +99,35 @@ export function wallsOf(P, r, OUT) {
 
 // The room's own sketch, from what it is, how large it is, and dice of its own: what changes in one room changes
 // nothing in the next
-export function sketch(r, walls, dice, must) {
-  const t = ROOMS[r.type]
-  const as = t.as || r.type
-  const asks = manifest(r, dice, must)
+export function sketch(room, walls, dice, must) {
+  const kind = ROOMS[room.type]
+  const type = kind.as || room.type
+  const asks = manifest(room, dice, must)
   const windows = []
   const panes = []
-  const sky = BLIND.has(r.type) || r.shaft !== undefined || SHUT.has(as) || as === 'observation' ||
-      (r.tall || 1) > 1 && !HIGH.has(as)
+  const sky = BLIND.has(room.type) || room.shaft !== undefined || SHUT.has(type) || type === 'observation' ||
+      (room.tall || 1) > 1 && !HIGH.has(type)
     ? []
-    : walls.filter(w => w.to === 'space')
+    : walls.filter(wall => wall.to === 'space')
   if (sky.length) {
-    const style = styleOf(r, as)
+    const style = styleOf(room, type)
     const big = style === 'bay' || style === 'deck'
     const wide = dice() < .3
-    const few = SOME.has(as) ? .45 : .9
-    const L = sky.map(w => ({ room: r.id, side: w.side, x: w.x, z: w.z, deck: r.deck, style, cells: 1, across: 0 }))
-    const rolls = L.map(() => dice())
-    let mine = big ? L : L.filter((w, i) => rolls[i] < few)
-    if (!mine.length) mine = [L[Math.floor(rolls[0] * L.length)]]
+    const few = SOME.has(type) ? .45 : .9
+    const innerWindows = sky.map(wall => ({ room: room.id, side: wall.side, x: wall.x, z: wall.z, deck: room.deck,
+      style, cells: 1, across: 0 })
+    )
+    const rolls = innerWindows.map(() => dice())
+    let mine = big ? innerWindows : innerWindows.filter((wall, i) => rolls[i] < few)
+    if (!mine.length) mine = [innerWindows[Math.floor(rolls[0] * innerWindows.length)]]
     // a large room may take one broad window or several smaller ones
     const pair = !big && (style === 'smooth' || style === 'port') && dice() < .6
     const most = big ? [1, 2, 2, 3, 3, 3][Math.floor(dice() * 6)] : pair ? 2 : 1
-    for (const w of run(mine, most, beside)) {
-      w.across = pair && w.cells > 1
+    for (const window of run(mine, most, beside)) {
+      window.across = pair && window.cells > 1
         ? 5
         : big
-        ? w.cells * 4 - 1.2
+        ? window.cells * 4 - 1.2
         : style === 'round'
         ? 1.2
         : style === 'slit'
@@ -128,24 +135,24 @@ export function sketch(r, walls, dice, must) {
         : wide
         ? 2.7
         : 1.5
-      windows.push(w)
+      windows.push(window)
     }
   }
   // into the corridor: up to three in a row, on the side where most of the wall is free
   if (asks.glass) {
     const by = [[], [], [], []]
-    for (const w of walls) {
-      if (w.to === 'way') by[w.side].push(w)
+    for (const wall of walls) {
+      if (wall.to === 'way') by[wall.side].push(wall)
     }
-    const L = by.sort((a, b) => b.length - a.length)[0]
+    const longest = by.sort((a, b) => b.length - a.length)[0]
     const row = []
-    for (const w of L) {
-      const p = row.at(-1)
-      if (row.length < 3 && (!p || Math.abs(p.x - w.x) + Math.abs(p.z - w.z) === 1)) row.push(w)
+    for (const wall of longest) {
+      const last = row.at(-1)
+      if (row.length < 3 && (!last || Math.abs(last.x - wall.x) + Math.abs(last.z - wall.z) === 1)) row.push(wall)
     }
-    for (const w of row.slice(0, 1 + Math.floor(dice() * 3))) {
-      panes.push({ x: w.x - (w.side === 0), z: w.z - (w.side === 2), deck: r.deck, axis: w.side >> 1, room: r.id,
-        side: w.side })
+    for (const wall of row.slice(0, 1 + Math.floor(dice() * 3))) {
+      panes.push({ x: wall.x - (wall.side === 0), z: wall.z - (wall.side === 2), deck: room.deck, axis: wall.side >> 1,
+        room: room.id, side: wall.side })
     }
   }
   return { ...asks, windows, panes }
@@ -153,24 +160,24 @@ export function sketch(r, walls, dice, must) {
 
 // The planner's yes or no. Nobody may look from a public room straight at the door of somebody's cabin, and two rooms
 // do not stare at each other across a corridor
-export function allow(P, wishes) {
-  const { get, rooms, at } = P
+export function allow(plan, wishes) {
+  const { get, rooms, at } = plan
   const out = []
   const cells = new Map()
-  for (const w of wishes) {
-    const [u, v] = NEXT[w.side]
-    const x = w.x + (w.side === 0)
-    const z = w.z + (w.side === 2)
-    const way = at(x + u, z + v, w.deck)
-    const over = rooms[get(x + u * 2, z + v * 2, w.deck)]
+  for (const wish of wishes) {
+    const [u, v] = NEXT[wish.side]
+    const x = wish.x + (wish.side === 0)
+    const z = wish.z + (wish.side === 2)
+    const way = at(x + u, z + v, wish.deck)
+    const over = rooms[get(x + u * 2, z + v * 2, wish.deck)]
     if (over && ROOMS[over.type]?.beds &&
-      P.doorAt.has(at(x + u - (w.side === 0), z + v - (w.side === 2), w.deck) * 2 + w.axis))
+      plan.doorAt.has(at(x + u - (wish.side === 0), z + v - (wish.side === 2), wish.deck) * 2 + wish.axis))
     {
       continue
     }
-    if (cells.has(way) && cells.get(way) !== w.room) continue
-    cells.set(way, w.room)
-    const { side, ...pane } = w
+    if (cells.has(way) && cells.get(way) !== wish.room) continue
+    cells.set(way, wish.room)
+    const { side, ...pane } = wish
     out.push(pane)
   }
   return out
@@ -178,23 +185,26 @@ export function allow(P, wishes) {
 
 // The corridors are the planner's own: a window where one ends at the hull, straight ahead. Wide where people live, a
 // plain port where they work
-export function wayWindows(P, OUT) {
-  const { rooms, get } = P
+export function wayWindows(early, OUT) {
+  const { rooms, get } = early
   const out = []
-  for (const r of rooms) {
-    if (r.type === 'corridor') {
-      for (const w of wallsOf(P, r, OUT)) {
-        if (w.to === 'space') {
-          const [u, v] = NEXT[w.side]
-          if (rooms[get(w.x - u, w.z - v, r.deck)]?.type !== 'corridor' ||
-            [[v, u], [-v, -u]].some(([a, b]) => rooms[get(w.x + a, w.z + b, r.deck)]?.type === 'corridor'))
+  for (const room of rooms) {
+    if (room.type === 'corridor') {
+      for (const wall of wallsOf(early, room, OUT)) {
+        if (wall.to === 'space') {
+          const [u, v] = NEXT[wall.side]
+          if (rooms[get(wall.x - u, wall.z - v, room.deck)]?.type !== 'corridor' ||
+            [[v, u], [-v, -u]].some(([alongX, alongZ]) =>
+              rooms[get(wall.x + alongX, wall.z + alongZ, room.deck)]?.type === 'corridor'
+            ))
           {
             continue
           }
           // the robots' passage takes a metre of the end wall
-          const lived = LIVED.has(r.street?.group)
-          out.push({ room: r.id, side: w.side, x: w.x, z: w.z, deck: r.deck, style: lived ? 'smooth' : 'port', cells: 1,
-            across: lived && !(P.service[P.at(w.x, w.z, r.deck)] >= 0) ? 2.7 : 1.5 })
+          const lived = LIVED.has(room.street?.group)
+          out.push({ room: room.id, side: wall.side, x: wall.x, z: wall.z, deck: room.deck,
+            style: lived ? 'smooth' : 'port', cells: 1,
+            across: lived && !(early.service[early.at(wall.x, wall.z, room.deck)] >= 0) ? 2.7 : 1.5 })
         }
       }
     }

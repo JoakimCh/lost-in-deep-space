@@ -1,5 +1,11 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [344, 'Something lives in the air tunnels again',
+    'Large spiders in some of the tunnels one can walk in, and smaller ones in some of the ducts above the corridors. Silk, small bones, and threads hanging out of a grating are the warning. They feel you walk and do not like the lamp'],
+  [344, 'Small things that were wrong',
+    'Taking a diary page no longer takes the seeds in the same room, a goods lift has buttons for the decks there are, and the red light on the model of the ship shows where you are'],
+  [344, 'Tidied up behind the walls',
+    'All the code was laid out anew and nearly everything in it got a proper name. It should look and play exactly as before: please say so if anything does not. The start menu says Continue again when there is a save. Old saves start over'],
   [340, 'The ship wakes up',
     'The loading bar is the ship itself, seen from outside with its real windows. They come on from the stern to the bow, and it remembers how long your device took the last time'],
   [338, 'The pottery',

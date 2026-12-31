@@ -49,7 +49,7 @@ The ship is planned once from a seed (`src/plan/`) and kept as a small plan. Wha
 
 ## How some of it works
 
-**Water.** The bow end of the lowest deck stands under water behind watertight doors (`src/plan/basin.js`); `save.tide` holds what the pump has changed since. Water is one quad per room in the shared material (`WATER`), so `World.lv` can move the surface while the pump runs (`pour`, `mix`). `World.lockGeo` builds the watertight doors and is rebuilt when a lamp changes.
+**Water.** The bow end of the lowest deck stands under water behind watertight doors (`src/plan/basin.js`); `save.tide` holds what the pump has changed since. Water is one quad per room in the shared material (`WATER`), so `World.waterLevels` can move the surface while the pump runs (`pour`, `mix`). `World.lockGeo` builds the watertight doors and is rebuilt when a lamp changes.
 
 **Lifts.** The lift cab has the same seed, state and lamps on every deck, so `liftTick` can move him by whole decks while the gate is shut and the lamps drop out; the target cab is loaded first (`World.hold`).
 

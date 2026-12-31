@@ -11,16 +11,16 @@ import { GUNS } from '../ship/guns.js'
 import { EASY, MAX, kilos } from './pack.js'
 import { zone, setZone } from './input.js'
 
-const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const icon = shapes => `<svg viewBox="0 0 24 24" aria-hidden="true">${shapes}</svg>`
 
 export const ICON = {
-  hand: I(
+  hand: icon(
     '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2 6.500-5.500 6.500S7 18.500 5.300 15l-1.500-3a1.400 1.400 0 0 1 2.400-1.400L8 13"/>'
   ),
-  gun: I('<path d="M3 7h17v4h-8l-1.500 3H8l-1.500 5.500H3L4.500 11H3zM11.500 14l1.500-3"/>'),
-  lamp: I('<path d="M3 9.500h9l3.500-2.500v10L12 14.500H3zM18.500 12H22m-4-5 2.500-2M18 17l2.500 2"/>'),
-  jump: I('<path d="m6 12 6-6 6 6M12 6v9M5 20h14"/>'),
-  duck: I('<path d="m6 7 6 5 6-5M6 13l6 5 6-5"/>')
+  gun: icon('<path d="M3 7h17v4h-8l-1.500 3H8l-1.500 5.500H3L4.500 11H3zM11.500 14l1.500-3"/>'),
+  lamp: icon('<path d="M3 9.500h9l3.500-2.500v10L12 14.500H3zM18.500 12H22m-4-5 2.500-2M18 17l2.500 2"/>'),
+  jump: icon('<path d="m6 12 6-6 6 6M12 6v9M5 20h14"/>'),
+  duck: icon('<path d="m6 7 6 5 6-5M6 13l6 5 6-5"/>')
 }
 
 const CSS = `
@@ -924,11 +924,11 @@ const CSS = `
   }
 `
 
-const $ = (t, a = {}, ...k) => {
-  const e = document.createElement(t)
-  for (const i in a) i in e ? e[i] = a[i] : e.setAttribute(i, a[i])
-  e.append(...k)
-  return e
+const $ = (tag, props = {}, ...children) => {
+  const element = document.createElement(tag)
+  for (const i in props) i in element ? element[i] = props[i] : element.setAttribute(i, props[i])
+  element.append(...children)
+  return element
 }
 
 export const ITEMS = {
@@ -989,22 +989,22 @@ const opened = new Map()
 
 // a section that opens and closes, and remembers which while the game runs
 export function fold(name, open, small, body) {
-  const d = $('details', { className: 'fold', open: opened.get(name) ?? open }, $('summary', {}, name, small || ''),
-    $('div', {}, body))
-  d.addEventListener('toggle', () => opened.set(name, d.open))
-  return d
+  const section = $('details', { className: 'fold', open: opened.get(name) ?? open },
+    $('summary', {}, name, small || ''), $('div', {}, body))
+  section.addEventListener('toggle', () => opened.set(name, section.open))
+  return section
 }
 
 // turns a page written as headings with things under them into such sections. open: the names that start open
 export function folds(box, open) {
   const out = []
   let cur = null
-  for (const e of [...box.childNodes]) {
-    if (e.tagName === 'H3') {
-      const [name, n] = e.textContent.split('  ')
-      out.push(fold(name, open.includes(name), $('small', {}, n || ''), cur = $('div')))
+  for (const element of [...box.childNodes]) {
+    if (element.tagName === 'H3') {
+      const [name, thisName] = element.textContent.split('  ')
+      out.push(fold(name, open.includes(name), $('small', {}, thisName || ''), cur = $('div')))
     } else {
-      cur ? cur.append(e) : out.push(e)
+      cur ? cur.append(element) : out.push(element)
     }
   }
   box.replaceChildren(...out)
@@ -1019,194 +1019,203 @@ export class UI {
     this.dot = $('div', { id: 'dot' })
     this.prompt = $('div', { id: 'prompt' })
     this.msg = $('div', { id: 'msg', role: 'status' })
-    this.vit = $('div', { id: 'vit' })
+    this.vitalsBox = $('div', { id: 'vit' })
     this.top = $('div', { id: 'top' })
-    this.am = $('div', { id: 'ammo' })
-    this.hr = $('div', { id: 'hurt', className: 'full' })
-    this.fl = $('div', { id: 'flash' })
+    this.ammoBox = $('div', { id: 'ammo' })
+    this.hurtFrame = $('div', { id: 'hurt', className: 'full' })
+    this.flashBox = $('div', { id: 'flash' })
     this.look = $('div', { id: 'look', className: 'touch' })
     this.nub = $('div', { id: 'nub' }, $('i'))
     this.act = $('div', { id: 'act', className: 'touch' })
-    this.hud = $('div', { id: 'hud', className: 'full hide' }, ...(this.touch ? [this.look, this.nub] : []), this.hr,
-      this.am, this.dot, this.prompt, this.msg, this.vit, ...(this.touch ? [this.act] : []), this.top)
-    document.body.append(this.hud, this.fl)
+    this.hud = $('div', { id: 'hud', className: 'full hide' }, ...(this.touch ? [this.look, this.nub] : []),
+      this.hurtFrame, this.ammoBox, this.dot, this.prompt, this.msg, this.vitalsBox, ...(this.touch ? [this.act] : []),
+      this.top)
+    document.body.append(this.hud, this.flashBox)
     this.bars = {}
-    for (const [k, n] of [['health', 'Health'], ['breath', 'Breath'], ['hold', 'Hold it'], ['food', 'Hunger'], ['water',
-      'Thirst'], ['warmth', 'Warmth'], ['rest', 'Rest'], ['lamp', 'Lamp']])
-    {
+    for (const [key, name] of [['health', 'Health'], ['breath', 'Breath'], ['hold', 'Hold it'], ['food', 'Hunger'], [
+      'water',
+      'Thirst'
+    ], ['warmth', 'Warmth'], ['rest', 'Rest'], ['lamp', 'Lamp']]) {
       const u = $('u')
-      const d = $('div', {}, n, $('i', {}, u))
-      this.vit.append(d)
-      this.bars[k] = [d, u]
+      const row = $('div', {}, name, $('i', {}, u))
+      this.vitalsBox.append(row)
+      this.bars[key] = [row, u]
     }
   }
 
-  say(t, s = 4.5) {
-    this.msg.textContent = t
+  say(textContent, seconds = 4.5) {
+    this.msg.textContent = textContent
     this.msg.classList.add('on')
-    clearTimeout(this.mt)
-    this.mt = setTimeout(() => this.msg.classList.remove('on'), s * 1000)
+    clearTimeout(this.messageTimer)
+    this.messageTimer = setTimeout(() => this.msg.classList.remove('on'), seconds * 1000)
   }
 
-  ammo(a, own) {
-    this.am.textContent = a?.length ? `${a[0]} / ${a[1]}` : ''
+  ammo(rounds, own) {
+    this.ammoBox.textContent = rounds?.length ? `${rounds[0]} / ${rounds[1]}` : ''
     document.body.classList.toggle('armed', !!own)
-    document.body.classList.toggle('drawn', !!a)
+    document.body.classList.toggle('drawn', !!rounds)
   }
 
-  sights(k) {
-    if (k === (this.sk || '')) return
-    const c = document.body.classList
-    if (this.sk) c.remove('sights', this.sk)
-    if (this.sk = k) c.add('sights', k)
+  sights(sightKind) {
+    if (sightKind === (this.sightKind || '')) return
+    const classList = document.body.classList
+    if (this.sightKind) classList.remove('sights', this.sightKind)
+    if (this.sightKind = sightKind) classList.add('sights', sightKind)
   }
 
-  perf(ms, cpu, g) { // frame times on screen, for finding out what stutters on a real phone
+  perf(ms, cpu, game) { // frame times on screen, for finding out what stutters on a real phone
     if (!ms) {
-      this.pf?.remove()
-      this.pf = null
+      this.profile?.remove()
+      this.profile = null
       return
     }
-    const p = this.pf ||= (() => {
-      const e = $('pre', { id: 'perf' })
-      this.hud.append(e)
-      e.f = []
-      e.t = 0
-      return e
+    const profile = this.profile ||= (() => {
+      const perfBox = $('pre', { id: 'perf' })
+      this.hud.append(perfBox)
+      perfBox.frames = []
+      perfBox.time = 0
+      return perfBox
     })()
-    p.f.push([ms, cpu])
-    if (p.f.length > 300) p.f.shift()
-    if (performance.now() - p.t < 500) return
-    p.t = performance.now()
-    const s = p.f.map(f => f[0]).sort((a, b) => a - b)
-    const c = p.f.map(f => f[1]).sort((a, b) => a - b)
-    const q = (a, k) => a[Math.floor((a.length - 1) * k)].toFixed(0)
-    p.textContent = `${(1000 / s[s.length >> 1]).toFixed(0)} fps\nframe ${q(s, .5)} ms, worst ${q(s, 1)}, over 34: ${
-      s.filter(v => v > 34).length
-    }/${s.length}\nscript ${q(c, .5)} ms, worst ${q(c, 1)}\nsize ${g.R.size.join(' x ')} (${
-      (g.R.scale / g.R.t.scale * 100).toFixed(0)
-    }%)\ntriangles ${(g.w.tris / 1000).toFixed(0)}k, rooms ${g.w.rooms.size}\n${this.opts.shaders(g.R)}`
+    profile.frames.push([ms, cpu])
+    if (profile.frames.length > 300) profile.frames.shift()
+    if (performance.now() - profile.time < 500) return
+    profile.time = performance.now()
+    const innerTimes = profile.frames.map(frame => frame[0]).sort((a, b) => a - b)
+    const times = profile.frames.map(frame => frame[1]).sort((a, b) => a - b)
+    const percentile = (times, share) => times[Math.floor((times.length - 1) * share)].toFixed(0)
+    profile.textContent = `${(1000 / innerTimes[innerTimes.length >> 1]).toFixed(0)} fps\nframe ${
+      percentile(innerTimes, .5)
+    } ms, worst ${percentile(innerTimes, 1)}, over 34: ${
+      innerTimes.filter(v => v > 34).length
+    }/${innerTimes.length}\nscript ${percentile(times, .5)} ms, worst ${percentile(times, 1)}\nsize ${
+      game.renderer.size.join(' x ')
+    } (${(game.renderer.scale / game.renderer.tier.scale * 100).toFixed(0)}%)\ntriangles ${
+      (game.world.tris / 1000).toFixed(0)
+    }k, rooms ${game.world.rooms.size}\n${this.opts.shaders(game.renderer)}`
   }
 
   state(lamp, low) {
-    const c = document.body.classList
-    if (this._l !== lamp) c.toggle('lit', this._l = lamp)
-    if (this._c !== low) c.toggle('low', this._c = low)
+    const classList = document.body.classList
+    if (this._lit !== lamp) classList.toggle('lit', this._lit = lamp)
+    if (this._low !== low) classList.toggle('low', this._low = low)
   }
 
   hurt() {
-    this.hr.classList.remove('on')
-    void this.hr.offsetWidth
-    this.hr.classList.add('on')
+    this.hurtFrame.classList.remove('on')
+    void this.hurtFrame.offsetWidth
+    this.hurtFrame.classList.add('on')
   }
 
   foe(v) { // how much is left in what he has just hit. Below 0: put it away
-    const e = this.fb ||= (() => {
-      const u = $('u')
-      const d = $('div', { id: 'foe' }, u)
-      this.hud.append(d)
-      return Object.assign(d, { u })
+    const foeBar = this.fedBack ||= (() => {
+      const bar = $('u')
+      const row = $('div', { id: 'foe' }, bar)
+      this.hud.append(row)
+      return Object.assign(row, { bar })
     })()
     const on = v >= 0
-    if (e.on !== on) e.classList.toggle('on', e.on = on)
-    if (on && e.v !== v) {
-      e.v = v
-      e.u.style.width = Math.max(0, v) * 100 + '%'
+    if (foeBar.on !== on) foeBar.classList.toggle('on', foeBar.on = on)
+    if (on && foeBar.value !== v) {
+      foeBar.value = v
+      foeBar.bar.style.width = Math.max(0, v) * 100 + '%'
     }
   }
 
   flash() {
-    this.fl.classList.remove('on')
-    void this.fl.offsetWidth
-    this.fl.classList.add('on')
+    this.flashBox.classList.remove('on')
+    void this.flashBox.offsetWidth
+    this.flashBox.classList.add('on')
   }
 
-  target(t) {
-    const k = t ? t.label + '|' + (t.sub || '') : ''
-    if (k === this.pk) return
-    this.pk = k
-    document.body.classList.toggle('aim', !!t)
-    this.dot.classList.toggle('on', !!t)
+  target(target) {
+    const promptShown = target ? target.label + '|' + (target.sub || '') : ''
+    if (promptShown === this.promptShown) return
+    this.promptShown = promptShown
+    document.body.classList.toggle('aim', !!target)
+    this.dot.classList.toggle('on', !!target)
     this.prompt.replaceChildren(
-      ...(t ? [$('b', {}, (this.touch ? '' : 'E  ') + t.label), ...(t.sub ? [$('small', {}, t.sub)] : [])] : [])
+      ...(target
+        ? [$('b', {}, (this.touch ? '' : 'E  ') + target.label), ...(target.sub ? [$('small', {}, target.sub)] : [])]
+        : [])
     )
   }
 
   dead({ time, text, note, again }) { // over the picture, never hiding it
-    const b = $('button', { className: 'btn pri', onclick: () => {
-      b.disabled = true
-      b.textContent = 'Waking'
+    const node = $('button', { className: 'btn pri', onclick: () => {
+      node.disabled = true
+      node.textContent = 'Waking'
       again()
     } }, 'Wake up again')
-    const d = $('div', { id: 'dead', className: 'full', role: 'dialog', ariaLabel: 'You died' },
+    const element = $('div', { id: 'dead', className: 'full', role: 'dialog', ariaLabel: 'You died' },
       $('div', {}, $('b', {}, time), $('small', {}, 'survived')),
-      $('div', {}, $('p', {}, text), $('small', {}, note), b))
-    document.body.append(d)
+      $('div', {}, $('p', {}, text), $('small', {}, note), node))
+    document.body.append(element)
     setTimeout(() => {
-      d.classList.add('on')
-      b.focus()
+      element.classList.add('on')
+      node.focus()
     }, 900)
   }
 
   // a line in the corner that goes away by itself. Several wait in line under each other
   goal(text, done) {
-    const b = this.gl ||= (() => {
-      const e = $('div', { id: 'goals', ariaLive: 'polite' })
-      this.hud.append(e)
-      return e
+    const goalList = this.glassFrame ||= (() => {
+      const goalBox = $('div', { id: 'goals', ariaLive: 'polite' })
+      this.hud.append(goalBox)
+      return goalBox
     })()
-    const e = $('div', { className: done ? 'done' : '' }, $('i'), $('span', {}, text))
-    b.append(e)
-    setTimeout(() => e.classList.add('on'), 40)
-    setTimeout(() => e.classList.remove('on'), done ? 5200 : 7500)
-    setTimeout(() => e.remove(), done ? 6200 : 8500)
+    const element = $('div', { className: done ? 'done' : '' }, $('i'), $('span', {}, text))
+    goalList.append(element)
+    setTimeout(() => element.classList.add('on'), 40)
+    setTimeout(() => element.classList.remove('on'), done ? 5200 : 7500)
+    setTimeout(() => element.remove(), done ? 6200 : 8500)
   }
 
   vitals(v) { // out of sight until one of them matters, or something you did just changed it
     const now = performance.now()
-    for (const k in this.bars) {
-      const B = this.bars[k]
-      const [d, u] = B
-      const x = Math.round(v[k] ?? 100)
-      if (B.x === undefined) B.x = x
-      if (Math.abs(x - B.x) > 2) B.t = now + 5000
-      if (B.x !== x) {
-        B.x = x
-        u.style.width = x + '%'
-        d.classList.toggle('low', x < 25)
-      } else if (!u.style.width) u.style.width = x + '%'
-      const on = x < 45 || now < (B.t || 0) && x < 99
-      if (B.on !== on) {
-        B.on = on
-        d.classList.toggle('off', !on)
+    for (const key in this.bars) {
+      const bar = this.bars[key]
+      const [node, element] = bar
+      const x = Math.round(v[key] ?? 100)
+      if (bar.x === undefined) bar.x = x
+      if (Math.abs(x - bar.x) > 2) bar.time = now + 5000
+      if (bar.x !== x) {
+        bar.x = x
+        element.style.width = x + '%'
+        node.classList.toggle('low', x < 25)
+      } else if (!element.style.width) element.style.width = x + '%'
+      const on = x < 45 || now < (bar.time || 0) && x < 99
+      if (bar.on !== on) {
+        bar.on = on
+        node.classList.toggle('off', !on)
       }
     }
   }
 
   build() { // what is running, and whether something newer is out
-    const n = BUILD
-    const el = $('div', { id: 'build' }, n.n ? `Build ${n.n}, ${n.date}` : 'Development build')
-    if (n.n) {
+    const build = BUILD
+    const element = $('div', { id: 'build' }, build.n ? `Build ${build.n}, ${build.date}` : 'Development build')
+    if (build.n) {
       ;(this.newest && Date.now() - this.asked < 6e4
         ? this.newest
-        : (this.asked = Date.now(), this.newest = fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r =>
-          r.json()
-        ))).then(v => {
-          if (v.n > n.n) {
-            el.append(' ', $('button', { className: 'btn', onclick: () => {
-              this.keep?.()
-              const q = new URLSearchParams(location.search)
-              q.set('b', v.n)
-              location.search = q
-            } }, `Load build ${v.n}`))
+        : (this.asked = Date.now(),
+          this.newest = fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(room => room.json()))).then(
+          v => {
+            if (v.n > build.n) {
+              element.append(' ', $('button', { className: 'btn', onclick: () => {
+                this.keep?.()
+                const query = new URLSearchParams(location.search)
+                query.set('b', v.n)
+                location.search = query
+              } }, `Load build ${v.n}`))
+            }
           }
-        }).catch(() => {})
+        ).catch(() => {})
     }
-    return el
+    return element
   }
 
   title({ onStart, has, ship }) {
-    const st = this.st = $('div', { id: 'status' }, 'Starting')
+    const saveState = this.saveState = $('div', { id: 'status' }, 'Starting')
     const bar = this.bar = $('div', { id: 'bar' }, $('div', { className: 'line' }, $('i')))
     const row = this.trow = $('div', { className: 'go hide' })
     const again = $('button', { className: 'btn', onclick: () => {
@@ -1224,35 +1233,38 @@ export class UI {
         this.help()
       } }, 'How to play'), $('button', { className: 'btn', onclick: () => this.setup() }, 'Settings'),
         $('button', { className: 'btn', onclick: () => this.news() }, 'What’s new')))
-    this.tt = $('div', { id: 'title', className: 'full boot' }, $('h1', {}, 'Lost in Deep Space'),
+    this.titleScreen = $('div', { id: 'title', className: 'full boot' }, $('h1', {}, 'Lost in Deep Space'),
       $('p', {},
         'You went to sleep with everyone else. You wake up alone, more than a century late, on a ship half a kilometre long and seven decks high. Keep four things running, eat what you can catch, and see how far the corridors go.'),
-      bar, row, st, $('div', { className: 'foot' }, this.build(), ...(ship ? [$('span', {}, 'Ship: ' + ship)] : [])))
-    document.body.append(this.tt)
+      bar, row, saveState,
+      $('div', { className: 'foot' }, this.build(), ...(ship ? [$('span', {}, 'Ship: ' + ship)] : [])))
+    document.body.append(this.titleScreen)
   }
 
   news(done) {
-    if (this.nav) this.nav = { ...this.nav, cur: '', subs: null }
-    const go = this.pn
-    if (go) { this.onClose = null }
+    if (this.nav) this.nav = { ...this.nav, current: '', subs: null }
+    const openPanel = this.openPanel
+    if (openPanel) { this.onClose = null }
     this.panel('What’s new',
       $('div', { style: 'max-width:66ch' },
-        ...NEWS.map(([n, t, w]) => $('div', { className: 'note' }, t, $('small', {}, `${w}. Build ${n}`)))), done)
+        ...NEWS.map(([name, target, text]) =>
+          $('div', { className: 'note' }, target, $('small', {}, `${text}. Build ${name}`))
+        )), done)
   }
 
   // The loading bar (waking.js). fill: be at p (0 to 1) in so many ms. vessel: the ship asleep and awake, the second
   // one uncovered as it fills
-  say1(t) {
-    this.st.textContent = t
+  say1(textContent) {
+    this.saveState.textContent = textContent
   }
 
-  fill(p, ms) {
-    this.filled = [p, performance.now() + ms]
-    const [a, b] = [this.bar.querySelectorAll('i, .on'), this.bar.querySelectorAll('.on canvas')]
-    for (const [L, x] of [[a, p - 1], [b, 1 - p]]) {
-      for (const e of L) {
-        e.style.transitionDuration = ms + 'ms'
-        e.style.transform = `translateX(${x * 100}%)`
+  fill(share, ms) {
+    this.filled = [share, performance.now() + ms]
+    const [bars, pictures] = [this.bar.querySelectorAll('i, .on'), this.bar.querySelectorAll('.on canvas')]
+    for (const [row, x] of [[bars, share - 1], [pictures, 1 - share]]) {
+      for (const element of row) {
+        element.style.transitionDuration = ms + 'ms'
+        element.style.transform = `translateX(${x * 100}%)`
       }
     }
   }
@@ -1262,11 +1274,11 @@ export class UI {
     const on = $('div', { className: 'on' }, awake)
     const line = this.bar.querySelector('i').getBoundingClientRect()
     const all = this.bar.getBoundingClientRect()
-    const p = Math.max(0, Math.min(1, (line.right - all.left) / all.width))
+    const share = Math.max(0, Math.min(1, (line.right - all.left) / all.width))
     this.bar.append(asleep, on)
     this.bar.classList.add('ship')
-    for (const [e, x] of [[on, p - 1], [awake, 1 - p]]) {
-      e.style.transform = `translateX(${x * 100}%)`
+    for (const [element, x] of [[on, share - 1], [awake, 1 - share]]) {
+      element.style.transform = `translateX(${x * 100}%)`
     }
     on.getBoundingClientRect()
     if (this.filled) {
@@ -1275,289 +1287,299 @@ export class UI {
   }
 
   ready() {
-    this.tt.classList.remove('boot')
-    this.st.textContent = this.touch
+    this.titleScreen.classList.remove('boot')
+    this.saveState.textContent = this.touch
       ? 'Walk with a thumb low on the left, look around anywhere else. Headphones help.'
       : 'WASD to walk, mouse to look, E to use, F for the lamp, Tab for the menu. Headphones help.'
-    this.tt.querySelector('#bar').remove()
+    this.titleScreen.querySelector('#bar').remove()
     this.trow.classList.remove('hide')
   }
 
-  fail(t) {
-    this.st.textContent = t
-    this.tt.querySelector('#bar')?.remove()
+  fail(textContent) {
+    this.saveState.textContent = textContent
+    this.titleScreen.querySelector('#bar')?.remove()
   }
 
   play() {
-    this.tt.classList.add('hide')
+    this.titleScreen.classList.add('hide')
     this.hud.classList.remove('hide')
   }
 
   // One page of the menu, or a panel by itself. nav: { tabs, cur, subs, sub, go }: the tabs along the top and, under
   // them, the pages of the tab that is open
   panel(title, body, onClose) {
-    const quiet = !!this.pn || performance.now() - (this.left || -1e4) < 60
-    const N = this.nav
-    const pick = (L, cur, cls, go) =>
-      $('nav', { className: cls }, ...L.map(([k, n]) =>
-        $('button', { ...(k === cur ? { 'aria-current': 'page' } : {}), onclick: () =>
-          go(k) }, n)
+    const quiet = !!this.openPanel || performance.now() - (this.left || -1e4) < 60
+    const nav = this.nav
+    const pick = (tabs, cur, cls, go) =>
+      $('nav', { className: cls }, ...tabs.map(([key, name]) =>
+        $('button', { ...(key === cur ? { 'aria-current': 'page' } : {}), onclick: () =>
+          go(key) }, name)
       ))
-    this.pn?.remove()
+    this.openPanel?.remove()
     this.onClose = null
-    const p = this.pn = $('div', { className: 'panel full' + (quiet ? ' still' : '') },
+    const openPanel = this.openPanel = $('div', { className: 'panel full' + (quiet ? ' still' : '') },
       $('div', { className: 'in' },
         $('header', {},
-          $('div', { className: 'bar' }, N ? pick(N.tabs, N.cur, 'tabs', k => N.go(k)) : $('h2', {}, title),
-            $('button', { className: 'x', ariaLabel: 'Close', innerHTML: I('<path d="M5 5l14 14M19 5 5 19"/>'),
-              onclick: () => this.close() })), ...(N?.subs ? [pick(N.subs, N.sub, 'subs', k => N.go(N.cur, k))] : [])),
-        body,
+          $('div', { className: 'bar' },
+            nav ? pick(nav.tabs, nav.current, 'tabs', kind => nav.go(kind)) : $('h2', {}, title),
+            $('button', { className: 'x', ariaLabel: 'Close', innerHTML: icon('<path d="M5 5l14 14M19 5 5 19"/>'),
+              onclick: () => this.close() })),
+          ...(nav?.subs ? [pick(nav.subs, nav.sub, 'subs', kind => nav.go(nav.current, kind))] : [])), body,
         $('div', { className: 'foot' }, this.build(),
           $('button', { className: 'lnk', onclick: () => this.news(onClose) }, 'What’s new'))))
-    if (title === 'What’s new') p.querySelector('.lnk').remove()
+    if (title === 'What’s new') openPanel.querySelector('.lnk').remove()
     this.onClose = onClose
-    document.body.append(p)
-    for (const e of p.querySelectorAll('[aria-current]')) {
-      e.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    document.body.append(openPanel)
+    for (const current of openPanel.querySelectorAll('[aria-current]')) {
+      current.scrollIntoView({ inline: 'nearest', block: 'nearest' })
     }
   }
 
   bars_(list, v) {
-    return list.map(([k, n]) =>
-      $('div', { className: 'sys' }, n,
-        $('i', {}, $('u', { style: `width:${v[k]}%` + (v[k] < 25 ? ';background:var(--rust)' : '') })),
-        Math.round(v[k]) + '%')
+    return list.map(([key, name]) =>
+      $('div', { className: 'sys' }, name,
+        $('i', {}, $('u', { style: `width:${v[key]}%` + (v[key] < 25 ? ';background:var(--rust)' : '') })),
+        Math.round(v[key]) + '%')
     )
   }
 
   shut() {
-    return !!(this.pn || this.crt)
+    return !!(this.openPanel || this.crt)
   } // something covers the picture
 
   close() {
-    if (this.pn) {
-      this.pn.remove()
-      this.pn = null
+    if (this.openPanel) {
+      this.openPanel.remove()
+      this.openPanel = null
       this.left = performance.now()
-      const f = this.onClose
+      const onClose = this.onClose
       this.onClose = null
-      f?.()
+      onClose?.()
     }
   }
 
-  bag(g, use, done) { // how he is on top, then everything he carries, by what it is for
-    const s = g.save
-    const b = $('div')
-    const again = f => {
-      f()
-      const y = this.pn.scrollTop
+  bag(game, use, done) { // how he is on top, then everything he carries, by what it is for
+    const save = game.save
+    const element = $('div')
+    const again = redraw => {
+      redraw()
+      const scrollTop = this.openPanel.scrollTop
       const nav = this.nav
       this.swap = 1
       this.close()
       this.swap = 0
       this.nav = nav
-      this.bag(g, use, done)
-      this.pn.scrollTop = y
+      this.bag(game, use, done)
+      this.openPanel.scrollTop = scrollTop
     }
-    const put = (name, L) => {
-      if (L.length) b.append($('h3', {}, name), $('div', { className: 'kit' }, ...L))
+    const put = (name, lines) => {
+      if (lines.length) element.append($('h3', {}, name), $('div', { className: 'kit' }, ...lines))
     }
-    const it = (name, small, n, act, f, k) =>
-      $('div', { className: 'it' }, $('span', {}, name, ...(n > 1 ? [$('b', {}, `× ${n}`)] : [])),
-        $('small', {}, small), ...(k
+    const itemRow = (name, small, thisName, act, onclick, kind) =>
+      $('div', { className: 'it' }, $('span', {}, name, ...(thisName > 1 ? [$('b', {}, `× ${thisName}`)] : [])),
+        $('small', {}, small), ...(kind
           ? [
-            $('div', { className: 'acts' }, ...(act ? [$('button', { className: 'btn', onclick: f }, act)] : []),
+            $('div', { className: 'acts' }, ...(act ? [$('button', { className: 'btn', onclick }, act)] : []),
               $('button', { className: 'btn drop', ariaLabel: 'Put down: ' + name, onclick: () =>
-                again(() => g.pack.drop(k)) }, 'Drop'))
+                again(() => game.pack.drop(kind)) }, 'Drop'))
           ]
           : act
-          ? [$('button', { className: 'btn', onclick: f }, act)]
+          ? [$('button', { className: 'btn', onclick }, act)]
           : []))
-    const kg = g.pack.kg
-    const G = { food: [], meds: [], parts: [], gear: [] }
-    b.append(
+    const weight = game.pack.kg
+    const groups = { food: [], meds: [], parts: [], gear: [] }
+    element.append(
       $('div', { className: 'strip' },
         ...this.bars_([['health', 'Health'], ['food', 'Hunger'], ['water', 'Thirst'], ['warmth', 'Warmth'], ['rest',
-          'Rest'], ['lamp', 'Lamp']], s)),
-      ...g.body.state.map(t => $('p', { style: 'margin:.1em 0 .4em' }, t + '.')),
-      $('div', { className: 'load' + (kg > EASY ? ' much' : '') },
-        $('i', {}, $('u', { style: `width:${Math.min(100, kg / MAX * 100)}%` }),
+          'Rest'], ['lamp', 'Lamp']], save)),
+      ...game.body.state.map(target => $('p', { style: 'margin:.1em 0 .4em' }, target + '.')),
+      $('div', { className: 'load' + (weight > EASY ? ' much' : '') },
+        $('i', {}, $('u', { style: `width:${Math.min(100, weight / MAX * 100)}%` }),
           $('s', { style: `left:${EASY / MAX * 100}%` })),
-        $('small', {}, `You carry ${kg.toFixed(1)} of ${MAX} kg` + (kg > EASY ? ', and walk slower for it' : '')))
+        $('small', {},
+          `You carry ${weight.toFixed(1)} of ${MAX} kg` + (weight > EASY ? ', and walk slower for it' : '')))
     )
-    put('Weapons', g.arms.owned().map(k => {
-      const q = GUNS[k]
-      return it(q.name, q.melee
+    put('Weapons', game.arms.owned().map(key => {
+      const gun = GUNS[key]
+      return itemRow(gun.name, gun.melee
         ? 'Opens what is stuck. Also breaks things'
-        : `${s.mag[k]} in it, ${g.arms.loose(k)} loose${g.arms.drums(k) ? ', and a drum' : ''}. ${
-          q.big ? 'Your bigger gun' : 'Your pistol'
-        }`, 1, 0, null, k)
+        : `${save.rounds[key]} in it, ${game.arms.loose(key)} loose${game.arms.drums(key) ? ', and a drum' : ''}. ${
+          gun.big ? 'Your bigger gun' : 'Your pistol'
+        }`, 1, 0, null, key)
     }))
-    for (const k of Object.keys(ITEMS).filter(k => s.inv[k] > 0)) {
-      const [n, w, act] = ITEMS[k]
-      G[
+    for (const key of Object.keys(ITEMS).filter(kind => save.inventory[kind] > 0)) {
+      const [name, weight, act] = ITEMS[key]
+      groups[
         act === 'Eat' || act === 'Drink'
           ? 'food'
           : act === 'Take' || act === 'Use'
           ? 'meds'
-          : ['fuse', 'filter', 'gasket', 'coil'].includes(k)
+          : ['fuse', 'filter', 'gasket', 'coil'].includes(key)
           ? 'parts'
           : 'gear'
-      ].push(it(n, `${w}. ${kilos(g.pack.one(k) * s.inv[k])}`, s.inv[k], act, () => again(() => use(k)), k))
-    }
-    if (s.tracker) {
-      const T = s.tracker
-      const low = T.c < 70 && s.inv.battery > 0
-      G.gear.push(
-        it('Motion tracker', `${T.on ? 'On' : 'Off'}, ${Math.round(T.c)}% left. Shows what moves near you`, 1,
-          low ? 'Load a cell' : T.on ? 'Switch off' : 'Switch on', () =>
-          again(() => low ? g.tracker.load() && (T.on = 1) : g.tracker.toggle()), 'tracker')
+      ].push(
+        itemRow(name, `${weight}. ${kilos(game.pack.one(key) * save.inventory[key])}`, save.inventory[key], act, () =>
+          again(() => use(key)), key)
       )
     }
-    if (!Object.values(G).some(L => L.length)) {
-      b.append($('p', {}, 'Nothing in your bag yet. Shelves, desks and lockers are worth a look.'))
+    if (save.tracker) {
+      const tracker = save.tracker
+      const low = tracker.charge < 70 && save.inventory.battery > 0
+      groups.gear.push(
+        itemRow('Motion tracker',
+          `${tracker.on ? 'On' : 'Off'}, ${Math.round(tracker.charge)}% left. Shows what moves near you`, 1,
+          low ? 'Load a cell' : tracker.on ? 'Switch off' : 'Switch on', () =>
+          again(() => low ? game.tracker.load() && (tracker.on = 1) : game.tracker.toggle()), 'tracker')
+      )
     }
-    put('Food and drink', G.food)
-    put('Medicine', G.meds)
-    put('Tools and supplies', G.gear)
-    put('Parts for the machines', G.parts)
+    if (!Object.values(groups).some(lines => lines.length)) {
+      element.append($('p', {}, 'Nothing in your bag yet. Shelves, desks and lockers are worth a look.'))
+    }
+    put('Food and drink', groups.food)
+    put('Medicine', groups.meds)
+    put('Tools and supplies', groups.gear)
+    put('Parts for the machines', groups.parts)
     put('Seeds',
-      Object.entries(s.seeds || {}).filter(e => e[1] > 0).map(([k, n]) =>
-        it(SEEDS[k].name, 'For a box of earth and a little water', n)
+      Object.entries(save.seeds || {}).filter(entry => entry[1] > 0).map(([kind, count]) =>
+        itemRow(SEEDS[kind].name, 'For a box of earth and a little water', count)
       ))
     {
-      const bs = []
-      put('Tapes', (s.tapes || []).map(i => {
-        const on = () => g.tape && !g.tape.dead && g.tape.i === i
-        const e = it(TAPES[i].name, TAPES[i].by, 1, 'Play', () => {
-          g.playTape(i)
-          for (const f of bs) f()
+      const buttons = []
+      put('Tapes', (save.tapes || []).map(tape => {
+        const playing = () => game.tape && !game.tape.dead && game.tape.number === tape
+        const row = itemRow(TAPES[tape].name, TAPES[tape].by, 1, 'Play', () => {
+          game.playTape(tape)
+          for (const refresh of buttons) refresh()
         })
-        const B = e.lastChild
-        bs.push(() => {
-          B.textContent = on() ? 'Stop' : 'Play'
+        const lastChild = row.lastChild
+        buttons.push(() => {
+          lastChild.textContent = playing() ? 'Stop' : 'Play'
         })
-        bs.at(-1)()
-        return e
+        buttons.at(-1)()
+        return row
       }))
     }
     {
-      const B = Object.entries(SIGNS).map((
-        [k, v]
-      ) => [k, $('button', { className: 'btn', title: v[1], ariaLabel: v[1], onclick: () => {
-        g.chalk.hold(k)
-        if (g.chalk.sign) {
+      const boxes = Object.entries(SIGNS).map((
+        [scale, v]
+      ) => [scale, $('button', { className: 'btn', title: v[1], ariaLabel: v[1], onclick: () => {
+        game.chalk.hold(scale)
+        if (game.chalk.sign) {
           this.close()
         } else {
-          B.forEach(q => q[1].removeAttribute('aria-pressed'))
+          boxes.forEach(point => point[1].removeAttribute('aria-pressed'))
         }
       } }, v[0])])
-      for (const [k, e] of B) {
-        if (g.chalk.sign === k) e.setAttribute('aria-pressed', 'true')
+      for (const [mark, entry] of boxes) {
+        if (game.chalk.sign === mark) entry.setAttribute('aria-pressed', 'true')
       }
-      b.append($('h3', {}, 'A stub of chalk'), $('div', { className: 'chalk' }, ...B.map(e => e[1])),
+      element.append($('h3', {}, 'A stub of chalk'), $('div', { className: 'chalk' }, ...boxes.map(event => event[1])),
         $('small', { style: 'color:#a3a295' },
-          g.chalk.sign ? 'In your hand. Press the sign again to put it away.' : 'Pick a sign, then a bare wall.'))
+          game.chalk.sign ? 'In your hand. Press the sign again to put it away.' : 'Pick a sign, then a bare wall.'))
     }
-    this.panel('Bag', b, done)
+    this.panel('Bag', element, done)
   }
 
   // the first page of the journal: what he has on his mind, the ship, and how far he has come
-  today(g, done) {
-    const s = g.save
-    const O = g.goals.open
-    const row = (a, b) => $('div', {}, $('span', {}, a), $('span', {}, b))
-    this.panel('Today', $('div', {}, $('h3', {}, 'On your mind'), ...(O.length
-      ? [$('div', { className: 'kit' }, ...O.map(t => $('div', { className: 'it' }, $('span', {}, t))))]
+  today(game, done) {
+    const save = game.save
+    const open = game.goals.open
+    const row = (name, value) => $('div', {}, $('span', {}, name), $('span', {}, value))
+    this.panel('Today', $('div', {}, $('h3', {}, 'On your mind'), ...(open.length
+      ? [$('div', { className: 'kit' }, ...open.map(target => $('div', { className: 'it' }, $('span', {}, target))))]
       : [$('p', {}, 'Nothing pressing.')]), $('h3', {}, 'The ship, as far as you can tell'),
       $('div', { className: 'strip' },
-        ...this.bars_([['power', 'Power'], ['air', 'Air'], ['water', 'Water'], ['heat', 'Heat']], s.ship)),
+        ...this.bars_([['power', 'Power'], ['air', 'Air'], ['water', 'Water'], ['heat', 'Heat']], save.ship)),
       $('h3', {}, 'This life'),
-      $('div', { className: 'ctl' }, row('Alive for', hours(s.played)), row('Day', 1 + Math.floor(s.hours / 24)),
-        row('Rooms seen', s.seen), row('Walked', `${(s.dist / 1000).toFixed(1)} km`))), done)
+      $('div', { className: 'ctl' }, row('Alive for', hours(save.played)), row('Day', 1 + Math.floor(save.hours / 24)),
+        row('Rooms seen', save.seen), row('Walked', `${(save.dist / 1000).toFixed(1)} km`))), done)
   }
 
   page(img, at) {
-    this.pg?.remove()
-    const p = this.pg = $('img', { id: 'page', src: img, alt: /^Four/.test(at) ? at : 'Pencil drawing. ' + at })
-    this.hud.append(p)
-    setTimeout(() => p.classList.add('on'), 60)
-    setTimeout(() => p.classList.remove('on'), 5200)
-    setTimeout(() => p.remove(), 6400)
+    this.shownPage?.remove()
+    const shownPage = this.shownPage = $('img', { id: 'page', src: img,
+      alt: /^Four/.test(at) ? at : 'Pencil drawing. ' + at })
+    this.hud.append(shownPage)
+    setTimeout(() => shownPage.classList.add('on'), 60)
+    setTimeout(() => shownPage.classList.remove('on'), 5200)
+    setTimeout(() => shownPage.remove(), 6400)
   }
 
-  sketches(g, done) {
-    const S = book().reverse()
-    const boo = p => /boo|left/.test(p.id)
-    this.panel('Sketches', S.length
+  sketches(game, done) {
+    const sketches = book().reverse()
+    const boo = entry => /boo|left/.test(entry.id)
+    this.panel('Sketches', sketches.length
       ? $('div', { className: 'book' },
-        ...S.map(p =>
-          $('figure', { className: boo(p) ? 'big' : '' }, $('button', { ariaLabel: 'Enlarge or shrink', onclick: e =>
-            e.currentTarget.parentNode.classList.toggle('big') },
-            $('img', { src: p.img, alt: (boo(p) ? 'Photographs. ' : 'Pencil drawing. ') + p.at })),
-            $('figcaption', {}, p.at, $('small', {}, `Day ${p.day}`)))
+        ...sketches.map(sketch =>
+          $('figure', { className: boo(sketch) ? 'big' : '' },
+            $('button', { ariaLabel: 'Enlarge or shrink', onclick: event =>
+              event.currentTarget.parentNode.classList.toggle('big') },
+              $('img', { src: sketch.img, alt: (boo(sketch) ? 'Photographs. ' : 'Pencil drawing. ') + sketch.at })),
+            $('figcaption', {}, sketch.at, $('small', {}, `Day ${sketch.day}`)))
         ))
       : $('p', {}, 'Empty pages. Sit down somewhere worth remembering, and draw what you see.'), done)
   }
 
-  notes(g, done) {
-    const L = g.save.notes
-    const b = $('div', { style: 'max-width:66ch' })
-    const loose = L.filter(n => !(n.life >= 0)).slice(-60).reverse()
-    if (!L.length) {
-      b.append($('p', {}, 'Nothing yet. People left notes on desks, bunks and shelves.'))
+  notes(game, done) {
+    const notes = game.save.notes
+    const element = $('div', { style: 'max-width:66ch' })
+    const loose = notes.filter(note => !(note.life >= 0)).slice(-60).reverse()
+    if (!notes.length) {
+      element.append($('p', {}, 'Nothing yet. People left notes on desks, bunks and shelves.'))
     }
     const lives = new Map()
-    for (const n of L) {
-      if (n.life >= 0) lives.set(n.life, [...(lives.get(n.life) || []), n])
+    for (const note of notes) {
+      if (note.life >= 0) lives.set(note.life, [...(lives.get(note.life) || []), note])
     }
-    if (lives.size) b.append($('h3', {}, 'Diaries'))
-    for (const P of [...lives.values()].reverse()) {
-      b.append(
-        $('details', { className: 'life', open: P.length < 5 },
-          $('summary', {}, `${P[0].who}, ${P[0].job}`,
-            $('small', {}, P.length < 5 ? `${P.length} of 5 pages` : 'all 5 pages')), ...P.sort((a, b) =>
-            a.part - b.part).map(n => $('p', {}, n.text, $('small', {}, `Year ${n.year}`))))
+    if (lives.size) element.append($('h3', {}, 'Diaries'))
+    for (const points of [...lives.values()].reverse()) {
+      element.append(
+        $('details', { className: 'life', open: points.length < 5 },
+          $('summary', {}, `${points[0].who}, ${points[0].job}`,
+            $('small', {}, points.length < 5 ? `${points.length} of 5 pages` : 'all 5 pages')),
+          ...points.sort((one, other) => one.part - other.part).map(name =>
+            $('p', {}, name.text, $('small', {}, `Year ${name.year}`))
+          ))
       )
     }
-    if (loose.length) b.append($('h3', {}, 'Loose pages'))
-    for (const n of loose) {
-      b.append($('div', { className: 'note' }, n.text, $('small', {}, `${n.who}, year ${n.year}`)))
+    if (loose.length) element.append($('h3', {}, 'Loose pages'))
+    for (const note of loose) {
+      element.append($('div', { className: 'note' }, note.text, $('small', {}, `${note.who}, year ${note.year}`)))
     }
-    this.panel('Notes', b, done)
+    this.panel('Notes', element, done)
   }
 
   // The pages under Settings, in the game and from the start menu
-  options(k, g, done) {
-    if (k === 'gfx') {
-      this.graphics(g, done)
-    } else if (k === 'keys') {
+  options(tab, game, done) {
+    if (tab === 'gfx') {
+      this.graphics(game, done)
+    } else if (tab === 'keys') {
       this.controls(done)
-    } else if (k === 'dev') {
+    } else if (tab === 'dev') {
       this.opts.dev(done)
     } else {
-      this.settings(g, done)
+      this.settings(game, done)
     }
   }
 
   // from the start menu
-  setup(k = 'set') {
-    this.nav = { tabs: OPTIONS, cur: k, go: k => this.setup(k) }
-    this.options(k, null)
+  setup(current = 'set') {
+    this.nav = { tabs: OPTIONS, current, go: kind => this.setup(kind) }
+    this.options(current, null)
   }
 
-  settings(g, done) {
-    const o = this.opts
-    const slide = (n, k, lo, hi) =>
-      $('label', {}, n, $('input', { type: 'range', min: lo, max: hi, step: .05, value: o[k], oninput: e => {
-        o[k] = +e.target.value
+  settings(game, done) {
+    const opts = this.opts
+    const slide = (name, key, min, max) =>
+      $('label', {}, name, $('input', { type: 'range', min, max, step: .05, value: opts[key], oninput: event => {
+        opts[key] = +event.target.value
       } }))
     const snd = $('select', { onchange: () => {
-      g?.store()
-      o.onSound(snd.value)
+      game?.store()
+      opts.onSound(snd.value)
     } },
-      ...[['simple', 'Simple'], ['full', 'Advanced']].map(([t, n]) =>
-        $('option', { value: t, selected: t === o.sound }, n)
+      ...[['simple', 'Simple'], ['full', 'Advanced']].map(([mode, name]) =>
+        $('option', { value: mode, selected: mode === opts.sound }, name)
       ))
     this.panel('Settings',
       $('div', { className: 'set' }, $('h3', {}, 'Sound'), slide('Volume', 'vol', 0, 1.2),
@@ -1574,32 +1596,32 @@ export class UI {
   thumb() {
     const box = $('div', { className: 'set' })
     const draw = () => {
-      const W = innerWidth
-      const H = innerHeight
-      const up = H > W
-      const k = 170 / Math.max(W, H)
-      const a = $('i')
-      const b = $('i', { className: 'gun' })
-      const pic = $('div', { className: 'phone', ariaHidden: 'true' }, a, b)
-      pic.style.width = W * k + 'px'
-      pic.style.height = H * k + 'px'
+      const width = innerWidth
+      const height = innerHeight
+      const up = height > width
+      const scale = 170 / Math.max(width, height)
+      const walk = $('i')
+      const gun = $('i', { className: 'gun' })
+      const pic = $('div', { className: 'phone', ariaHidden: 'true' }, walk, gun)
+      pic.style.width = width * scale + 'px'
+      pic.style.height = height * scale + 'px'
       const show = () => {
         const z = zone()
-        for (const [e, h] of [[a, z.h], [b, z.gun]]) {
-          e.style.width = z.w * 100 + '%'
-          e.style.height = h * 100 + '%'
+        for (const [element, amount] of [[walk, z.high], [gun, z.gun]]) {
+          element.style.width = z.wide * 100 + '%'
+          element.style.height = amount * 100 + '%'
         }
       }
-      const slide = (n, q, lo, hi) =>
-        $('label', {}, n, $('input', { type: 'range', min: lo, max: hi, step: .01, value: zone()[q], oninput: e => {
-          setZone({ [q]: +e.target.value })
+      const slide = (name, query, min, max) =>
+        $('label', {}, name, $('input', { type: 'range', min, max, step: .01, value: zone()[query], oninput: event => {
+          setZone({ [query]: +event.target.value })
           show()
         } }))
       box.replaceChildren($('h3', {}, up ? 'Walking area, phone upright' : 'Walking area, phone on its side'),
         $('p', {},
           'A thumb that starts in here walks. Anywhere else it looks around. The line is its height with a weapon out. Turn the phone to set the other way.'),
-        pic, slide('Height', 'h', .12, .9), slide('Height with a weapon out', 'gun', .12, .9),
-        slide('Width', 'w', .2, .6), $('div', { className: 'row' }, $('button', { className: 'btn', onclick: () => {
+        pic, slide('Height', 'high', .12, .9), slide('Height with a weapon out', 'gun', .12, .9),
+        slide('Width', 'wide', .2, .6), $('div', { className: 'row' }, $('button', { className: 'btn', onclick: () => {
           setZone(null)
           draw()
         } }, 'Back to usual')))
@@ -1615,95 +1637,96 @@ export class UI {
     this.panel('Controls',
       $('div', {}, ...(this.touch ? [this.thumb(), $('h3', {}, 'Everything else')] : []),
         $('div', { className: 'ctl' },
-          ...keysOf(this.touch).map(([n, k]) => $('div', {}, $('span', {}, n), $('span', {}, k))))), done)
+          ...keysOf(this.touch).map(([name, does]) => $('div', {}, $('span', {}, name), $('span', {}, does))))), done)
   }
 
   help(done) {
     this.panel('How to play', helpPage($, fold, this.touch), done)
   }
 
-  graphics(g, done) { // every setting in gfx.js, with the presets on top
-    const o = this.opts
-    const G = o.gfx
-    const was = Gfx.read(o.started)
+  graphics(game, done) { // every setting in gfx.js, with the presets on top
+    const opts = this.opts
+    const gfx = opts.gfx
+    const was = Gfx.read(opts.started)
     const again = $('button', { className: 'btn pri', onclick: () => {
-      g?.store()
-      o.restart()
+      game?.store()
+      opts.restart()
     } }, 'Restart the game with these')
-    const S = {}
+    const selects = {}
     const sums = []
     const note = $('small', {})
     const show = () => {
-      const due = DIALS.some(i => !i.live && G.get(i.k) !== was.get(i.k))
+      const due = DIALS.some(dial => !dial.live && gfx.get(dial.key) !== was.get(dial.key))
       again.classList.toggle('hide', !due)
-      own.hidden = !G.own
-      own.textContent = `${PRESETS[G.base][0]}, changed`
-      base.value = G.own ? '' : G.base
-      for (const i of DIALS) S[i.k].value = G.get(i.k)
-      for (const [e, L] of sums) {
-        const n = L.filter(i => G.set[i.k] !== undefined).length
-        e.textContent = n ? `${n} changed` : ''
+      own.hidden = !gfx.own
+      own.textContent = `${PRESETS[gfx.base][0]}, changed`
+      base.value = gfx.own ? '' : gfx.base
+      for (const dial of DIALS) selects[dial.key].value = gfx.get(dial.key)
+      for (const [element, fields] of sums) {
+        const count = fields.filter(i => gfx.set[i.key] !== undefined).length
+        element.textContent = count ? `${count} changed` : ''
       }
-      note.textContent = G.own
-        ? `${G.own} changed from ${PRESETS[G.base][0]}. Choose a preset to put everything back.`
+      note.textContent = gfx.own
+        ? `${gfx.own} changed from ${PRESETS[gfx.base][0]}. Choose a preset to put everything back.`
         : 'Choose the one nearest to what you have, then change what you like.'
     }
     const own = $('option', { value: '' })
     const base = $('select', { onchange: () => {
       if (!base.value) return show()
-      G.base = base.value
-      G.set = {}
-      o.onGfx()
+      gfx.base = base.value
+      gfx.set = {}
+      opts.onGfx()
       show()
-    } }, own, ...Object.entries(PRESETS).map(([k, [n]]) => $('option', { value: k }, n)))
+    } }, own, ...Object.entries(PRESETS).map(([key, [name]]) => $('option', { value: key }, name)))
     const row = i =>
       $('div', {},
-        $('label', {}, $('span', {}, i.n, ...(i.live ? [] : [tag()])), S[i.k] = $('select', { onchange: e => {
-          G.put(i.k, e.target.value)
-          o.onGfx()
-          show()
-        } }, ...Object.entries(i.of).sort((a, b) =>
-          i.k === 'paint' ? Object.values(a[1][1])[0] - Object.values(b[1][1])[0] : 0
-        ).map(([k, [n]]) =>
-          $('option', { value: k }, n)
-        ))), i.say && $('p', {}, i.say))
+        $('label', {}, $('span', {}, i.title, ...(i.live ? [] : [tag()])),
+          selects[i.key] = $('select', { onchange: event => {
+            gfx.put(i.key, event.target.value)
+            opts.onGfx()
+            show()
+          } }, ...Object.entries(i.of).sort((one, other) =>
+            i.key === 'paint' ? Object.values(one[1][1])[0] - Object.values(other[1][1])[0] : 0
+          ).map(([key, [name]]) =>
+            $('option', { value: key }, name)
+          ))), i.say && $('p', {}, i.say))
     const box = $('div', { className: 'set gfx' }, $('label', {}, 'Preset', base), $('p', {}, note),
       $('div', { className: 'due' }, again))
-    const rest = DIALS.filter(i => !Object.values(PARTS).flat().includes(i.k))
-    for (const [name, ks] of Object.entries(PARTS)) {
-      const L = [...ks.map(k => DIALS.find(i => i.k === k)), ...(name === 'The ship' ? rest : [])]
-      const e = $('small')
-      sums.push([e, L])
-      box.append(fold(name, name === 'Picture', e, $('div', { className: 'set gfx' }, ...L.map(row))))
+    const rest = DIALS.filter(dial => !Object.values(PARTS).flat().includes(dial.key))
+    for (const [name, part] of Object.entries(PARTS)) {
+      const lines = [...part.map(key => DIALS.find(dial => dial.key === key)), ...(name === 'The ship' ? rest : [])]
+      const small = $('small')
+      sums.push([small, lines])
+      box.append(fold(name, name === 'Picture', small, $('div', { className: 'set gfx' }, ...lines.map(row))))
     }
     show()
     this.panel('Graphics', box, done)
   }
 
   // lines that come by themselves, each with a pause in 60ths of a second. A tap hurries it on
-  boot(L, hue, tick, done, onClose) {
+  boot(lines, hue, tick, done, onClose) {
     this.terminal([], [], onClose, hue)
-    clearInterval(this.ty)
-    const el = this.crt
-    const pre = el.querySelector('pre')
+    clearInterval(this.typing)
+    const crt = this.crt
+    const pre = crt.querySelector('pre')
     let i = 0
-    let w = 30
+    let wait = 30
     let fast = 0
     pre.textContent = '_'
-    el.addEventListener('pointerdown', e => {
-      if (e.target.tagName !== 'BUTTON') fast = 1
+    crt.addEventListener('pointerdown', event => {
+      if (event.target.tagName !== 'BUTTON') fast = 1
     })
-    this.ty = setInterval(() => {
-      if ((w -= fast ? 12 : 1) > 0) return
-      if (i >= L.length) {
-        clearInterval(this.ty)
+    this.typing = setInterval(() => {
+      if ((wait -= fast ? 12 : 1) > 0) return
+      if (i >= lines.length) {
+        clearInterval(this.typing)
         return done()
       }
-      w = L[i][1] * 2
+      wait = lines[i][1] * 2
       i++
-      pre.textContent = L.slice(0, i).map(l => l[0]).join('\n') + '\n_'
+      pre.textContent = lines.slice(0, i).map(point => point[0]).join('\n') + '\n_'
       pre.scrollTop = 1e5
-      el.scrollTop = 1e5
+      crt.scrollTop = 1e5
       tick()
     }, 16)
   }
@@ -1713,34 +1736,34 @@ export class UI {
     this.crt?.remove()
     const pre = $('pre')
     const row = $('div', { className: 'row' })
-    const el = this.crt = $('div', { id: 'crt', className: 'full' }, pre, row)
-    el.dataset.hue = hue
-    document.body.append(el)
+    const crt = this.crt = $('div', { id: 'crt', className: 'full' }, pre, row)
+    crt.dataset.hue = hue
+    document.body.append(crt)
     this.crtClose = () => {
-      el.remove()
-      clearInterval(this.ty)
+      crt.remove()
+      clearInterval(this.typing)
       this.crt = null
       this.crtClose = null
       onClose?.()
     }
-    const show = L => {
-      clearInterval(this.ty)
-      const t = L.join('\n')
+    const show = lines => {
+      clearInterval(this.typing)
+      const target = lines.join('\n')
       let i = 0
       pre.textContent = ''
-      this.ty = setInterval(() => {
+      this.typing = setInterval(() => {
         i += 9
-        pre.textContent = t.slice(0, i) + (i < t.length ? '█' : '\n_')
-        if (i >= t.length) clearInterval(this.ty)
+        pre.textContent = target.slice(0, i) + (i < target.length ? '█' : '\n_')
+        if (i >= target.length) clearInterval(this.typing)
       }, 16)
     }
-    for (const [n, f] of buttons) {
+    for (const [name, act] of buttons) {
       row.append($('button', { onclick: () => {
         this.onKey?.()
-        el.querySelectorAll('.cam,.pad').forEach(e => e.remove())
-        const L = f()
-        L && show(L)
-      } }, n))
+        crt.querySelectorAll('.cam,.pad').forEach(element => element.remove())
+        const lines = act()
+        lines && show(lines)
+      } }, name))
     }
     row.append($('button', { onclick: () => this.crtClose() }, 'LEAVE'))
     show(lines)
@@ -1753,25 +1776,27 @@ export const fullscreen = { // not offered where the browser has no page fullscr
     return !!(document.fullscreenElement || document.webkitFullscreenElement)
   },
   toggle() {
-    const d = document
-    const e = d.documentElement
+    const page = document
+    const documentElement = page.documentElement
     try {
-      const p = this.on
-        ? (d.exitFullscreen || d.webkitExitFullscreen).call(d)
-        : (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' })
-      p?.catch?.(() => {})
+      const measured = this.on
+        ? (page.exitFullscreen || page.webkitExitFullscreen).call(page)
+        : (documentElement.requestFullscreen || documentElement.webkitRequestFullscreen).call(documentElement, {
+          navigationUI: 'hide'
+        })
+      measured?.catch?.(() => {})
     } catch {}
   },
   button(cls = '') {
-    const b = $('button', { className: cls, onclick: () => this.toggle() })
-    const f = () => {
-      b.textContent = this.on ? 'Exit fullscreen' : 'Fullscreen'
+    const element = $('button', { className: cls, onclick: () => this.toggle() })
+    const relabel = () => {
+      element.textContent = this.on ? 'Exit fullscreen' : 'Fullscreen'
     }
-    f()
-    for (const n of ['fullscreenchange', 'webkitfullscreenchange']) {
-      document.addEventListener(n, f)
+    relabel()
+    for (const name of ['fullscreenchange', 'webkitfullscreenchange']) {
+      document.addEventListener(name, relabel)
     }
-    return b
+    return element
   }
 }
 

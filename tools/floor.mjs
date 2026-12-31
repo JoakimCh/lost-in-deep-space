@@ -37,6 +37,6 @@ const { doorsOf } = await import(R + 'layout.js')
 
 console.log(
   doorsOf(r).map(d =>
-    [d.kind, d.a.map((v, i) => v - [r.cx, r.cy, r.cz][i]), d.b.map((v, i) => v - [r.cx, r.cy, r.cz][i])].join(' ')
+    [d.kind, d.from.map((v, i) => v - [r.cx, r.cy, r.cz][i]), d.to.map((v, i) => v - [r.cx, r.cy, r.cz][i])].join(' ')
   )
 )

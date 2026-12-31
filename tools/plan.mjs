@@ -49,8 +49,8 @@ for (let k = 0; k < count; k++) {
   }
   for (const r of P.rooms) {
     for (let e = 0; e < r.tall; e++) {
-      for (let x = r.x; x < r.x + r.w; x++) {
-        for (let z = r.z; z < r.z + r.h; z++) {
+      for (let x = r.x; x < r.x + r.width; x++) {
+        for (let z = r.z; z < r.z + r.height; z++) {
           if (P.own(x, z, r.deck + e) !== r.id || (P.get(x, z, r.deck + e) === VOID) !== e > 0) {
             tell(`${r.type} ${r.code} overlaps something`)
           }
@@ -75,9 +75,9 @@ for (let k = 0; k < count; k++) {
       if (P.crawl.hatches.find(h => h.bay === r.id)?.room !== r.id) away++
     }
   }
-  const goal = new Set(P.crawl.runs.map(q => q.a))
+  const goal = new Set(P.crawl.runs.map(q => q.from))
   for (const h of P.crawl.hatches) {
-    if (h.kind !== 'bay' && !goal.has(h.cell) && !P.crawl.runs.some(q => q.b === h.cell)) {
+    if (h.kind !== 'bay' && !goal.has(h.cell) && !P.crawl.runs.some(q => q.to === h.cell)) {
       tell(`hatch ${h.name} leads nowhere`)
     }
   }

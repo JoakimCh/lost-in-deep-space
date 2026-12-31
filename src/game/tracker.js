@@ -6,131 +6,135 @@ const LIFE = 600 // metres, and seconds of a full cell
 
 export class Tracker {
   constructor(game) {
-    this.g = game
-    this.t = 0
+    this.game = game
+    this.time = 0
     this.next = 0
     this.ping = -9
     this.dots = []
   }
 
-  get s() {
-    return this.g.save.tracker
+  get saved() {
+    return this.game.save.tracker
   }
   get on() {
-    return !!this.s?.on && this.s.c > 0
+    return !!this.saved?.on && this.saved.charge > 0
   }
 
   found() {
-    const g = this.g
-    if (this.s) {
-      g.give('battery')
-      return g.ui.say('Another tracker. The screen is cracked. You keep the cell.', 5)
+    const game = this.game
+    if (this.saved) {
+      game.give('battery')
+      return game.ui.say('Another tracker. The screen is cracked. You keep the cell.', 5)
     }
-    g.save.tracker = { c: 100, on: 1 }
-    g.ui.say(
+    game.save.tracker = { charge: 100, on: 1 }
+    game.ui.say(
       `A motion tracker, the size of a torch. It wakes when you lift it, and finds nothing.\nWhat moves nearby shows as a dot on your map. ${
-        g.ui.touch ? 'Switch it off in the bag' : 'T switches it off'
+        game.ui.touch ? 'Switch it off in the bag' : 'T switches it off'
       }, it eats battery cells.`,
       11
     )
-    g.store()
+    game.store()
   }
 
   toggle() {
-    const g = this.g
-    const s = this.s
-    if (g.paused && !g.still) return
-    if (!s) return
-    if (!s.on && s.c <= 0 && !this.load()) {
-      return g.ui.say('The tracker is dead. It needs a battery cell.', 4)
+    const game = this.game
+    const saved = this.saved
+    if (game.paused && !game.still) return
+    if (!saved) return
+    if (!saved.on && saved.charge <= 0 && !this.load()) {
+      return game.ui.say('The tracker is dead. It needs a battery cell.', 4)
     }
-    s.on = s.on ? 0 : 1
-    g.audio.noise(null, .06, .03, 2600, 2, 'bandpass', .1, .001)
-    g.ui.say(s.on ? `Tracker on. ${Math.round(s.c)}% left.` : 'Tracker off.', 2)
+    saved.on = saved.on ? 0 : 1
+    game.audio.noise(null, .06, .03, 2600, 2, 'bandpass', .1, .001)
+    game.ui.say(saved.on ? `Tracker on. ${Math.round(saved.charge)}% left.` : 'Tracker off.', 2)
   }
 
   load() {
-    const g = this.g
-    const i = g.save.inv
-    if (!(i.battery > 0)) return false
-    i.battery--
-    this.s.c = 100
-    g.audio.clunk(g.pl.p)
+    const game = this.game
+    const inventory = game.save.inventory
+    if (!(inventory.battery > 0)) return false
+    inventory.battery--
+    this.saved.charge = 100
+    game.audio.clunk(game.player.pos)
     return true
   }
 
   update(dt) {
-    const g = this.g
-    const s = this.s
-    const P = g.pl.p
-    this.t += dt
-    if (!s || !this.on) return
-    s.c = Math.max(0, s.c - dt / LIFE * 100)
-    if (s.c <= 0) {
-      s.on = 0
-      g.audio.tone(null, .04, .5, 700, 240, 'sine', .2, .01)
-      return g.ui.say(
-        g.save.inv.battery > 0 ? 'The tracker goes dark. There is a cell in your bag.' : 'The tracker goes dark.',
+    const game = this.game
+    const saved = this.saved
+    const pos = game.player.pos
+    this.time += dt
+    if (!saved || !this.on) return
+    saved.charge = Math.max(0, saved.charge - dt / LIFE * 100)
+    if (saved.charge <= 0) {
+      saved.on = 0
+      game.audio.tone(null, .04, .5, 700, 240, 'sine', .2, .01)
+      return game.ui.say(
+        game.save.inventory.battery > 0
+          ? 'The tracker goes dark. There is a cell in your bag.'
+          : 'The tracker goes dark.',
         5
       )
     }
-    if (this.t < this.next) return
-    const L = g.walkers.list.filter(a => a.level && a.v > .12 && a.d < RANGE && a.st !== 'dead')
-    if (!L.length) {
-      this.next = this.t + .25
+    if (this.time < this.next) return
+    const list = game.walkers.list.filter(walker =>
+      walker.level && walker.speed > .12 && walker.distance < RANGE && walker.state !== 'dead'
+    )
+    if (!list.length) {
+      this.next = this.time + .25
       return
     }
-    const d = Math.min(...L.map(a => a.d))
-    const k = 1 - d / RANGE
-    this.dots = L.map(a => [a.p[0], a.p[2]])
-    this.ping = this.t
-    this.next = this.t + .42 + (1 - k) * 1.9
-    const f = 760 + k * 520
-    g.audio.tone(null, .028 + k * .03, .09, f, f, 'sine', .12, .006)
-    if (!g.save.felt.tracked) {
-      g.save.felt.tracked = 1
-      g.ui.say('Something is moving. Something large.', 5)
+    const distance = Math.min(...list.map(walker => walker.distance))
+    const nearness = 1 - distance / RANGE
+    this.dots = list.map(walker => [walker.pos[0], walker.pos[2]])
+    this.ping = this.time
+    this.next = this.time + .42 + (1 - nearness) * 1.9
+    const pitch = 760 + nearness * 520
+    game.audio.tone(null, .028 + nearness * .03, .09, pitch, pitch, 'sine', .12, .006)
+    if (!game.save.felt.tracked) {
+      game.save.felt.tracked = 1
+      game.ui.say('Something is moving. Something large.', 5)
     }
   }
 
   // over the small map: soft red dots that fade until the next beep, at the rim when further off than the map shows
-  draw(x, W, k, rot, cx, cz) {
+  draw(pen, width, scale, angle, cx, cz) {
     if (!this.on) return
-    const age = this.t - this.ping
-    const u = W / 148
-    x.save()
-    x.translate(W / 2, W / 2)
-    x.strokeStyle = 'rgba(141,255,176,.22)'
-    x.lineWidth = u
-    x.beginPath()
-    x.arc(0, 0, W * .485, 0, 7)
-    x.stroke()
+    const age = this.time - this.ping
+    const lineWidth = width / 148
+    pen.save()
+    pen.translate(width / 2, width / 2)
+    pen.strokeStyle = 'rgba(141,255,176,.22)'
+    pen.lineWidth = lineWidth
+    pen.beginPath()
+    pen.arc(0, 0, width * .485, 0, 7)
+    pen.stroke()
     if (age < 2.4) {
-      const a = Math.max(0, 1 - age / 1.9)
-      const c = Math.cos(rot)
-      const s = Math.sin(rot)
-      for (const [wx, wz] of this.dots) {
-        let px = (wx - cx) * k
-        let pz = (wz - cz) * k
-        ;[px, pz] = [c * px - s * pz, s * px + c * pz]
-        const l = Math.hypot(px, pz)
-        const m = W * .455
-        if (l > m) {
-          px *= m / l
-          pz *= m / l
+      const fade = Math.max(0, 1 - age / 1.9)
+      const cosine = Math.cos(angle)
+      const sine = Math.sin(angle)
+      for (const [first, amount] of this.dots) {
+        let away = (first - cx) * scale
+        let screenZ = (amount - cz) * scale
+        ;[away, screenZ] = [cosine * away - sine * screenZ, sine * away + cosine * screenZ]
+        const distance = Math.hypot(away, screenZ)
+        const rim = width * .455
+        if (distance > rim) {
+          away *= rim / distance
+          screenZ *= rim / distance
         }
-        const g = x.createRadialGradient(px, pz, 0, px, pz, 13 * u)
-        g.addColorStop(0, `rgba(255,70,40,${.95 * a})`)
-        g.addColorStop(.3, `rgba(255,60,30,${.55 * a})`)
-        g.addColorStop(1, 'rgba(255,50,20,0)')
-        x.fillStyle = g
-        x.fillRect(px - 14 * u, pz - 14 * u, 28 * u, 28 * u)
-        x.strokeStyle = `rgba(255,90,60,${.5 * a})`
-        x.beginPath()
-        x.arc(px, pz, (4 + Math.min(age, 1) * 20) * u, 0, 7)
-        x.stroke()
+        const radialGradient = pen.createRadialGradient(away, screenZ, 0, away, screenZ, 13 * lineWidth)
+        radialGradient.addColorStop(0, `rgba(255,70,40,${.95 * fade})`)
+        radialGradient.addColorStop(.3, `rgba(255,60,30,${.55 * fade})`)
+        radialGradient.addColorStop(1, 'rgba(255,50,20,0)')
+        pen.fillStyle = radialGradient
+        pen.fillRect(away - 14 * lineWidth, screenZ - 14 * lineWidth, 28 * lineWidth, 28 * lineWidth)
+        pen.strokeStyle = `rgba(255,90,60,${.5 * fade})`
+        pen.beginPath()
+        pen.arc(away, screenZ, (4 + Math.min(age, 1) * 20) * lineWidth, 0, 7)
+        pen.stroke()
       }
     }
-    x.restore()
+    pen.restore()
   }
 }

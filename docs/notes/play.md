@@ -32,7 +32,7 @@ What the player can do, what happens to him, and the menu. All in `src/game/` un
 | something to look at | a `what` that nobody else uses, and a text in `LOOKS` (`lore.js`). If something can be done with it, a line in `SEARCH` (once) or `ACT` (as often as he likes) in `deeds.js` |
 | something to carry | a line in `ITEMS` (`ui.js`), a weight in `KG` (`pack.js`), a shape in `geo` and an effect in `consume` (`game.js`), a place in the loot table (`src/ship/rooms.js`) |
 | a gun | a line in `GUNS`, `LOOK`, `ARM` and a shape (`src/ship/guns.js`), a sound in `bang.js`, a reload in `reload.js` |
-| a way to be hurt | `game.hurt(n, from, who)`, and a text for `who` in `END` (`death.js`). Otherwise it counts as wounds |
+| a way to be hurt | `game.hurt(damage, from, who)`, and a text for `who` in `END` (`death.js`). Otherwise it counts as wounds |
 | a need | an aim in `GOALS` (`goals.js`) |
 | something to count | `game.tally(name)`, and a line in `ROWS` or `MARKS` (`record.js`) |
 | a menu page | a line in `TABS` or `OPTIONS` (`ui.js`), and a case in `game.menu` or `ui.options` |
@@ -71,7 +71,7 @@ The owner's decisions:
 Good to know:
 
 - How far shots spread is `Arms.spread`. Tired, cold, drunk or hurt hands add to it through `shaky`. A new condition gets a term there.
-- `Arms.cap(k)` says how many rounds go in. Do not read `GUNS[k].mag` for that.
+- `Arms.cap(kind)` says how many rounds go in. Do not read `GUNS[kind].magSize` for that.
 - Up to four shots fit in one picture, or a slow phone would make the fast guns slow.
 - The crowbar feels for what is in front of it, so that it does not go through walls.
 
@@ -90,12 +90,12 @@ The owner's decisions:
 
 Good to know:
 
-- What is kept inside a thing (water, gas, books, wiring) is given by `c.hold` where it is drawn.
+- What is kept inside a thing (water, gas, books, wiring) is given by `site.hold` where it is drawn.
 - What a smooth thing is really made of comes from `src/ship/made.js`.
 - Pipes and gas bottles empty only once. All holes in one drain the same pressure.
 - Loose bits fall again if what they lie on is broken (`Parts.wake`).
 - Windows between rooms have two panes, each whole, cracked, broken or gone. A window with the glass gone is a way in.
-- A lit thing that cannot be shot out was probably drawn with `g.tough` left on, or without `g.lit`. Some are left out on purpose: fire, holograms, fish tanks, the tram and the lift.
+- A lit thing that cannot be shot out was probably drawn with `geo.tough` left on, or without `geo.lit`. Some are left out on purpose: fire, holograms, fish tanks, the tram and the lift.
 - Materials for effects are drawn once behind the loading screen (`warm`), or the first shot shows nothing.
 
 ## Hints

@@ -9,13 +9,15 @@ export const layout = (sx, sy, sz) => sectionAt(sx, sy, sz) || NONE
 export const roomAt = (cx, cy, cz) => roomIn(cx, cy, cz)
 
 export function roomById(id) {
-  const [a, b, c, i] = id.split(',').map(Number)
-  return layout(a, b, c).rooms[i]
+  const [sx, sy, sz, i] = id.split(',').map(Number)
+  return layout(sx, sy, sz).rooms[i]
 }
 
-export const panesOf = q =>
-  q._panes ||= (layout(secX(q.cx), q.cy, secZ(q.cz)).panes || []).filter(d =>
-    [d.a, d.b].some(c => c[0] >= q.cx && c[0] < q.cx + q.w && c[2] >= q.cz && c[2] < q.cz + q.d)
+export const panesOf = room =>
+  room._panes ||= (layout(secX(room.cx), room.cy, secZ(room.cz)).panes || []).filter(pane =>
+    [pane.from, pane.to].some(end =>
+      end[0] >= room.cx && end[0] < room.cx + room.width && end[2] >= room.cz && end[2] < room.cz + room.depth
+    )
   )
 
 // All doors touching a room (including ones listed by neighbouring sections), deduplicated by key.
@@ -24,12 +26,13 @@ export function doorsOf(room) {
   const out = new Map()
   const sx = secX(room.cx)
   const sz = secZ(room.cz)
-  const inside = c =>
-    c[0] >= room.cx && c[0] < room.cx + room.w && c[2] >= room.cz && c[2] < room.cz + room.d && c[1] === room.cy
+  const inside = from =>
+    from[0] >= room.cx && from[0] < room.cx + room.width && from[2] >= room.cz && from[2] < room.cz + room.depth &&
+    from[1] === room.cy
   for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    for (const d of layout(sx + dx, room.cy, sz + dz).doors) {
-      if (inside(d.a) || inside(d.b)) {
-        if (!out.has(d.key)) out.set(d.key, d)
+    for (const door of layout(sx + dx, room.cy, sz + dz).doors) {
+      if (inside(door.from) || inside(door.to)) {
+        if (!out.has(door.key)) out.set(door.key, door)
       }
     }
   }
@@ -37,4 +40,4 @@ export function doorsOf(room) {
 }
 
 // the suspension bay of this life
-export const startRoom = (n = 0) => layout(...starts()[n] || starts()[0]).rooms.find(r => r.start)
+export const startRoom = (number = 0) => layout(...starts()[number] || starts()[0]).rooms.find(room => room.start)

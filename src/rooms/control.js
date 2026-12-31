@@ -23,11 +23,11 @@ export default {
   sorts: {
     bridge: { plan: { zone: 'command', vital: 1, size: [5, 3], once: 1, likes: 'bow' } },
     comms: { plan: { name: 'radio room', zone: 'command', size: [2, 2], once: 1, glass: .5, dry: 1, quiet: 1 },
-      wall: { rack: 4, console: 5, terminal: 1 }, mid: null, centre: { rack: 1 } },
+      wall: { rack: 4, console: 5, terminal: 1 }, middle: null, centre: { rack: 1 } },
     plotting: { plan: { name: 'chart room', zone: 'command', size: [3, 2], fill: 1, most: 400 },
       wall: { drawings: 5, console: 2, terminal: 1.4, filing: 1 } },
     gauges: { plan: { name: 'gauge room', zone: 'engineering', size: [2, 2], fill: 1, most: 250 },
-      wall: { console: 3, pipes: 5, terminal: 1.4, planner: 1 }, mid: null },
+      wall: { console: 3, pipes: 5, terminal: 1.4, planner: 1 }, middle: null },
     cryocontrol: { plan: { name: 'cryo control', zone: 'cargo', size: [2, 1], inside: 1, glass: .8, dry: 1 } },
     flight: { plan: { name: 'flight control', zone: 'cargo', size: [2, 1], glass: .8 } }
   }

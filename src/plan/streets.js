@@ -1,11 +1,11 @@
 // The look of the corridors. The planner cuts them into stretches, between the great crossings and the bulkheads, and
 // each stretch takes after the rooms along it:
-// wallpaper and shoes outside the cabins, tiles outside the sickbay, bolted plates by the engines. r.street: { id,
+// wallpaper and shoes outside the cabins, tiles outside the sickbay, bolted plates by the engines. room.street: { id,
 // group, lining }, the same for every cell of a stretch.
 import { ROOMS } from './aboard.js'
 
 const NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
-const AS = { storage: 'store', shop: 'social', lab: 'science', hydro: 'grow' }
+const SUITS = { storage: 'store', shop: 'social', lab: 'science', hydro: 'grow' }
 const ZONE = { command: 'command', living: 'social', medical: 'care', life: 'grow', engineering: 'plant',
   cargo: 'store' }
 
@@ -22,96 +22,101 @@ const LINING = {
   command: { moulded: 3, slats: 2 }
 }
 
-export const groupOf = r => {
-  const t = ROOMS[r?.type]
-  if (!t || !ZONE[r.zone] || r.shaft !== undefined) return null
-  return t.beds
+export const groupOf = room => {
+  const kind = ROOMS[room?.type]
+  if (!kind || !ZONE[room.zone] || room.shaft !== undefined) return null
+  return kind.beds
     ? 'homes'
-    : r.zone === 'medical' && r.type === 'lab' || r.type === 'study'
+    : room.zone === 'medical' && room.type === 'lab' || room.type === 'study'
     ? 'science'
-    : r.zone === 'living'
-    ? AS[r.type] || 'social'
-    : ZONE[r.zone]
+    : room.zone === 'living'
+    ? SUITS[room.type] || 'social'
+    : ZONE[room.zone]
 }
 
-const weigh = (list, f) => {
-  let v = f * Object.values(list).reduce((a, b) => a + b, 0)
-  for (const k in list) {
-    if ((v -= list[k]) <= 0) return k
+const weigh = (list, roll) => {
+  let v = roll * Object.values(list).reduce((sum, b) => sum + b, 0)
+  for (const key in list) {
+    if ((v -= list[key]) <= 0) return key
   }
   return Object.keys(list)[0]
 }
 
-export function streetsOf(P, dice) {
-  const { rooms, get, at } = P
-  const bulk = new Set(P.doors.filter(q => q.kind === 'bulkhead').map(q => at(q.x, q.z, q.deck) * 2 + q.axis))
-  const way = (x, z, y) => {
-    const r = rooms[get(x, z, y)]
-    return r?.type === 'corridor' ? r : null
+export function streetsOf(plan, dice) {
+  const { rooms, get, at } = plan
+  const bulk = new Set(
+    plan.doors.filter(door => door.kind === 'bulkhead').map(door => at(door.x, door.z, door.deck) * 2 + door.axis)
+  )
+  const way = (x, z, deck) => {
+    const room = rooms[get(x, z, deck)]
+    return room?.type === 'corridor' ? room : null
   }
-  const sort = r => P.cross.includes(r.x) ? 'cross' : r.lane ? 'lane' : 'main'
+  const sort = room => plan.cross.includes(room.x) ? 'cross' : room.lane ? 'lane' : 'main'
   const out = []
   for (const first of rooms) {
     if (first.type === 'corridor' && !first.street) {
-      const s = { id: out.length, group: null, lining: null }
+      const street = { id: out.length, group: null, lining: null }
       const votes = {}
       const mine = sort(first)
-      const Q = [first]
+      const queue = [first]
       let rank = 0
       let homes = 0
-      first.street = s
-      for (const r of Q) {
-        for (let k = 0; k < 4; k++) {
-          const [u, v] = NEXT[k]
-          const x = r.x + u
-          const z = r.z + v
-          const n = way(x, z, r.deck)
-          const wall = at(r.x - (k === 0), r.z - (k === 2), r.deck) * 2 + (k >> 1)
-          if (n) {
-            if (!n.street && sort(n) === mine && !bulk.has(wall)) {
-              n.street = s
-              Q.push(n)
+      first.street = street
+      for (const room of queue) {
+        for (let index = 0; index < 4; index++) {
+          const [u, v] = NEXT[index]
+          const x = room.x + u
+          const z = room.z + v
+          const next = way(x, z, room.deck)
+          const wall = at(room.x - (index === 0), room.z - (index === 2), room.deck) * 2 + (index >> 1)
+          if (next) {
+            if (!next.street && sort(next) === mine && !bulk.has(wall)) {
+              next.street = street
+              queue.push(next)
             }
             continue
           }
-          const q = rooms[get(x, z, r.deck)]
-          const g = groupOf(q)
-          if (!g) continue
-          votes[g] = (votes[g] || 0) + (P.doorAt?.has(wall) ? 3 : 1)
-          if (g === 'homes') {
+          const other = rooms[get(x, z, room.deck)]
+          const group = groupOf(other)
+          if (!group) continue
+          votes[group] = (votes[group] || 0) + (plan.doorAt?.has(wall) ? 3 : 1)
+          if (group === 'homes') {
             homes++
-            rank += ROOMS[q.type].comfort || 0
+            rank += ROOMS[other.type].comfort || 0
           }
         }
       }
-      s.group = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0] || ZONE[first.section] || 'store'
-      const c = homes ? rank / homes : 2
-      s.lining = weigh(LINING[s.group === 'homes' ? c > 2.4 ? 'officers' : c < .9 ? 'bunks' : 'homes' : s.group],
-        dice())
-      out.push(s)
+      street.group = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0] || ZONE[first.section] || 'store'
+      const comfort = homes ? rank / homes : 2
+      street.lining = weigh(
+        LINING[street.group === 'homes' ? comfort > 2.4 ? 'officers' : comfort < .9 ? 'bunks' : 'homes' : street.group],
+        dice()
+      )
+      out.push(street)
     }
   }
   return out
 }
 
-// Rooms take after one another too: r.beside is the group of the rooms on the other side of its walls, where they are
-// of another kind than itself and make up a good part of them.
-export function besides(P) {
-  for (const r of P.rooms) {
-    const own = groupOf(r)
-    if (!own || r.type === 'corridor') continue
+// Rooms take after one another too: room.beside is the group of the rooms on the other side of its walls, where they
+// are of another kind than itself and make up a good part of them.
+export function besides(plan) {
+  for (const room of plan.rooms) {
+    const own = groupOf(room)
+    if (!own || room.type === 'corridor') continue
     const votes = {}
     let all = 0
-    for (let x = r.x - 1; x <= r.x + r.w; x++) {
-      for (let z = r.z - 1; z <= r.z + r.h; z++) {
-        if ((x < r.x || x >= r.x + r.w) === (z < r.z || z >= r.z + r.h)) continue
+    for (let x = room.x - 1; x <= room.x + room.width; x++) {
+      for (let z = room.z - 1; z <= room.z + room.height; z++) {
+        if ((x < room.x || x >= room.x + room.width) ===
+          (z < room.z || z >= room.z + room.height)) continue
         all++
-        const q = P.rooms[P.get(x, z, r.deck)]
-        const g = q && q.type !== 'corridor' ? groupOf(q) : null
-        if (g && g !== own) votes[g] = (votes[g] || 0) + 1
+        const other = plan.rooms[plan.get(x, z, room.deck)]
+        const group = other && other.type !== 'corridor' ? groupOf(other) : null
+        if (group && group !== own) votes[group] = (votes[group] || 0) + 1
       }
     }
     const best = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0]
-    if (best && votes[best] / all >= .25) r.beside = best
+    if (best && votes[best] / all >= .25) room.beside = best
   }
 }

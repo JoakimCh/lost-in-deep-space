@@ -1,157 +1,170 @@
 // Freight containers: walls pressed in folds, a frame with a casting at every corner, and two doors held by four bars.
 // Used by the cargo bay and by its crane.
 import { made } from './made.js'
-import { M } from './geo.js'
+import { MATERIAL } from './geo.js'
 import { text } from './signs.js'
 import { Dice } from '../lib/chance.js'
 
-const { PANEL, STEEL, RUBBER, CERAMIC } = M
-const P = { rust: .34, grow: .14 }
-const O = { rust: .55, grow: .1 }
+const { PANEL, STEEL, RUBBER, CERAMIC } = MATERIAL
+const RUSTY = { rust: .34, grow: .14 }
+const WORN = { rust: .55, grow: .1 }
 const DEEP = .036
 
 // A folded wall from (x0, z0) to (x1, z1), its outer face there; it faces the right hand of somebody walking from the
 // first point to the second... seen from above with z towards you
-export function folds(g, x0, z0, x1, z1, y0, y1, pitch = .28) {
+export function folds(geo, x0, z0, x1, z1, y0, y1, pitch = .28) {
   const len = Math.hypot(x1 - x0, z1 - z0)
   const dx = (x1 - x0) / len
   const dz = (z1 - z0) / len
-  const nx = dz
-  const nz = -dx
-  const n = Math.max(1, Math.round(len / (g.low ? pitch * 1.5 : pitch)))
-  const w = len / n
-  const at = (u, q, y) => [x0 + dx * u - nx * q, y, z0 + dz * u - nz * q]
-  const face = (a, qa, b, qb) => {
-    const s = b - a
-    const t = qb - qa
-    const l = Math.hypot(s, t)
-    const N = [(nx * s + dx * t) / l, 0, (nz * s + dz * t) / l]
-    g.quad(at(b, qb, y0), at(a, qa, y0), at(a, qa, y1), at(b, qb, y1), N, [b, y0, a, y0, a, y1, b, y1])
+  const normalX = dz
+  const normalZ = -dx
+  const count = Math.max(1, Math.round(len / (geo.low ? pitch * 1.5 : pitch)))
+  const width = len / count
+  const wallPoint = (u, deep, y) => [x0 + dx * u - normalX * deep, y, z0 + dz * u - normalZ * deep]
+  const face = (from, startDeep, to, deep) => {
+    const wide = to - from
+    const slope = deep - startDeep
+    const distance = Math.hypot(wide, slope)
+    const normal = [(normalX * wide + dx * slope) / distance, 0, (normalZ * wide + dz * slope) / distance]
+    geo.quad(wallPoint(to, deep, y0), wallPoint(from, startDeep, y0), wallPoint(from, startDeep, y1),
+      wallPoint(to, deep, y1), normal, [to, y0, from, y0, from, y1, to, y1])
   }
-  for (let i = 0; i < n; i++) {
-    const u = i * w
-    face(u, 0, u + w * .36, 0)
-    face(u + w * .36, 0, u + w * .5, DEEP)
-    face(u + w * .5, DEEP, u + w * .86, DEEP)
-    face(u + w * .86, DEEP, u + w, 0)
+  for (let i = 0; i < count; i++) {
+    const u = i * width
+    face(u, 0, u + width * .36, 0)
+    face(u + width * .36, 0, u + width * .5, DEEP)
+    face(u + width * .5, DEEP, u + width * .86, DEEP)
+    face(u + width * .86, DEEP, u + width, 0)
   }
 }
 
-export function castings(g, x0, z0, x1, z1, y0, y1) { // the eight corners the crane takes hold of
+export function castings(geo, x0, z0, x1, z1, y0, y1) { // the eight corners the crane takes hold of
   for (const x of [x0, x1]) {
     for (const z of [z0, z1]) {
       for (const y of [y0, y1]) {
-        const a = x === x0 ? 1 : -1
-        const b = z === z0 ? 1 : -1
-        const c = y === y0 ? 1 : -1
-        const X = x - a * .006
-        const Z = z - b * .006
-        const Y = y - c * .004
-        g.set(STEEL, [.62, .6, .56], O).slab(Math.min(X, X + a * .17), Math.min(Y, Y + c * .12),
-          Math.min(Z, Z + b * .16), Math.max(X, X + a * .17), Math.max(Y, Y + c * .12), Math.max(Z, Z + b * .16), .008)
-        if (!g.low) {
-          g.set(RUBBER, [.03, .03, .03], { rust: 0, grow: 0 }).slab(X + a * .055, Y + c * .06 - .025, Z - .0015,
-            X + a * .055 + a * .07, Y + c * .06 + .025, Z + .0015, 0).slab(X - .0015, Y + c * .06 - .025, Z + b * .05,
-              X + .0015, Y + c * .06 + .025, Z + b * .115, 0)
+        const dirX = x === x0 ? 1 : -1
+        const dirZ = z === z0 ? 1 : -1
+        const dirY = y === y0 ? 1 : -1
+        const width = x - dirX * .006
+        const depth = z - dirZ * .006
+        const height = y - dirY * .004
+        geo.set(STEEL, [.62, .6, .56], WORN).slab(Math.min(width, width + dirX * .17),
+          Math.min(height, height + dirY * .12), Math.min(depth, depth + dirZ * .16),
+          Math.max(width, width + dirX * .17), Math.max(height, height + dirY * .12),
+          Math.max(depth, depth + dirZ * .16), .008)
+        if (!geo.low) {
+          geo.set(RUBBER, [.03, .03, .03], { rust: 0, grow: 0 }).slab(width + dirX * .055, height + dirY * .06 - .025,
+            depth - .0015, width + dirX * .055 + dirX * .07, height + dirY * .06 + .025, depth + .0015, 0).slab(
+              width - .0015,
+              height + dirY * .06 - .025,
+              depth + dirZ * .05,
+              width + .0015,
+              height + dirY * .06 + .025,
+              depth + dirZ * .115,
+              0
+            )
         }
       }
     }
   }
 }
 
-export function container(...a) {
-  return made('iron', container_, a)
+export function container(...args) {
+  return made('iron', container_, args)
 }
 
 // from the corner at the origin; the doors at the far end. swung: thrown open, back along its sides, and lined inside
-function container_(g, r, y, t, code, L = 6.1, swung = 0) {
-  const was = g.rng
-  g.rng = new Dice(r.i(0, 1e9))
-  const D = 2.5
-  const a = y + .05
-  const b = y + 2.55
-  const dim = t.map(v => v * .82)
-  const plate = t.map(v => v * .22)
-  g.solid = false
-  g.set(PANEL, dim, P)
-  for (const x of [0, L - .13]) {
-    for (const z of [0, D - .13]) g.slab(x, a, z, x + .13, b, z + .13, .006)
+function container_(geo, dice, y, tint, code, list = 6.1, swung = 0) {
+  const was = geo.dice
+  geo.dice = new Dice(dice.whole(0, 1e9))
+  const DEEP = 2.5
+  const bottom = y + .05
+  const top = y + 2.55
+  const dim = tint.map(v => v * .82)
+  const plate = tint.map(v => v * .22)
+  geo.solid = false
+  geo.set(PANEL, dim, RUSTY)
+  for (const x of [0, list - .13]) {
+    for (const z of [0, DEEP - .13]) geo.slab(x, bottom, z, x + .13, top, z + .13, .006)
   }
-  for (const z of [0, D - .1]) {
-    g.slab(.1, a, z, L - .1, a + .15, z + .1, 0).slab(.1, b - .09, z, L - .1, b, z + .1, 0)
+  for (const z of [0, DEEP - .1]) {
+    geo.slab(.1, bottom, z, list - .1, bottom + .15, z + .1, 0).slab(.1, top - .09, z, list - .1, top, z + .1, 0)
   }
-  for (const x of [0, L - .1]) {
-    g.slab(x, a, .1, x + .1, a + .15, D - .1, 0).slab(x, b - .1, .1, x + .1, b, D - .1, 0)
+  for (const x of [0, list - .1]) {
+    geo.slab(x, bottom, .1, x + .1, bottom + .15, DEEP - .1, 0).slab(x, top - .1, .1, x + .1, top, DEEP - .1, 0)
   }
-  g.set(PANEL, t, P)
-  folds(g, .13, .015, L - .13, .015, a + .15, b - .09)
-  folds(g, L - .13, D - .015, .13, D - .015, a + .15, b - .09)
-  folds(g, .015, D - .13, .015, .13, a + .15, b - .1)
-  g.slab(.05, b - .05, .05, L - .05, b - .02, D - .05, 0).slab(.05, a + .1, .05, L - .05, a + .13, D - .05, 0)
-  castings(g, 0, 0, L, D, a, b)
+  geo.set(PANEL, tint, RUSTY)
+  folds(geo, .13, .015, list - .13, .015, bottom + .15, top - .09)
+  folds(geo, list - .13, DEEP - .015, .13, DEEP - .015, bottom + .15, top - .09)
+  folds(geo, .015, DEEP - .13, .015, .13, bottom + .15, top - .1)
+  geo.slab(.05, top - .05, .05, list - .05, top - .02, DEEP - .05, 0).slab(.05, bottom + .1, .05, list - .05,
+    bottom + .13, DEEP - .05, 0)
+  castings(geo, 0, 0, list, DEEP, bottom, top)
   if (swung) {
-    const q = .06
-    const i = t.map(v => v * .75)
-    g.set(PANEL, i, P)
-    folds(g, L - .13, q, .13, q, a + .15, b - .09)
-    folds(g, .13, D - q, L - .13, D - q, a + .15, b - .09)
-    folds(g, q, .13, q, D - .13, a + .15, b - .1)
-    g.set(M.TIMBER, [.95, .74, .5], { rust: .2, grow: .1 })
+    const depth = .06
+    const darker = tint.map(v => v * .75)
+    geo.set(PANEL, darker, RUSTY)
+    folds(geo, list - .13, depth, .13, depth, bottom + .15, top - .09)
+    folds(geo, .13, DEEP - depth, list - .13, DEEP - depth, bottom + .15, top - .09)
+    folds(geo, depth, .13, depth, DEEP - .13, bottom + .15, top - .1)
+    geo.set(MATERIAL.TIMBER, [.95, .74, .5], { rust: .2, grow: .1 })
     for (let j = 0; j < 9; j++) {
-      g.slab(.1, a + .13, .1 + j * (D - .2) / 9, L - .06, a + .155, .1 + (j + 1) * (D - .2) / 9 - .008, .002)
+      geo.slab(.1, bottom + .13, .1 + j * (DEEP - .2) / 9, list - .06, bottom + .155,
+        .1 + (j + 1) * (DEEP - .2) / 9 - .008, .002)
     }
   }
-  g.push().move(L - .02, 0, D / 2).rotY(Math.PI / 2)
-  for (const s of [-1, 1]) {
-    g.push()
-    if (swung) g.move(s * 1.16, 0, .03).rotY(s * (4.2 - .07 * (s + 1))).move(-s * 1.16, 0, 0)
-    const x0 = s < 0 ? -1.11 : .006
-    const x1 = s < 0 ? -.006 : 1.11
-    g.set(PANEL, t, P).slab(x0, a + .16, -.05, x1, b - .11, -.012, .006)
+  geo.push().move(list - .02, 0, DEEP / 2).rotY(Math.PI / 2)
+  for (const side of [-1, 1]) {
+    geo.push()
+    if (swung) geo.move(side * 1.16, 0, .03).rotY(side * (4.2 - .07 * (side + 1))).move(-side * 1.16, 0, 0)
+    const x0 = side < 0 ? -1.11 : .006
+    const x1 = side < 0 ? -.006 : 1.11
+    geo.set(PANEL, tint, RUSTY).slab(x0, bottom + .16, -.05, x1, top - .11, -.012, .006)
     for (let i = 0; i < 4; i++) {
-      const h = (b - a - .4) / 4
-      const v = a + .23 + i * h
-      g.slab(x0 + .07, v, -.02, x1 - .07, v + h - .07, .006, .008)
+      const height = (top - bottom - .4) / 4
+      const v = bottom + .23 + i * height
+      geo.slab(x0 + .07, v, -.02, x1 - .07, v + height - .07, .006, .008)
     }
-    g.set(RUBBER, [.12, .12, .12], { rust: 0, grow: .1 }).slab(s < 0 ? -.012 : 0, a + .16, -.02, s < 0 ? 0 : .012,
-      b - .11, -.004, 0)
-    g.set(STEEL, [.75, .74, .7], O)
+    geo.set(RUBBER, [.12, .12, .12], { rust: 0, grow: .1 }).slab(side < 0 ? -.012 : 0, bottom + .16, -.02,
+      side < 0 ? 0 : .012, top - .11, -.004, 0)
+    geo.set(STEEL, [.75, .74, .7], WORN)
     for (const u of [.2, .78]) {
-      const x = s * u
-      g.cyl([x, a + .1, .035], [x, b - .05, .035], .017, .017, 6)
-      for (const v of g.low ? [a + .3, b - .3] : [a + .3, a + .95, a + 1.55, b - .3]) {
-        g.slab(x - .045, v, .004, x + .045, v + .05, .056, 0)
+      const x = side * u
+      geo.cyl([x, bottom + .1, .035], [x, top - .05, .035], .017, .017, 6)
+      for (const v of geo.low ? [bottom + .3, top - .3] : [bottom + .3, bottom + .95, bottom + 1.55, top - .3]) {
+        geo.slab(x - .045, v, .004, x + .045, v + .05, .056, 0)
       }
-      for (const v of [a + .08, b - .1]) g.slab(x - .04, v, .01, x + .04, v + .05, .06, 0)
+      for (const v of [bottom + .08, top - .1]) geo.slab(x - .04, v, .01, x + .04, v + .05, .06, 0)
       if (!swung) {
-        g.push().move(x, a + (u < .5 ? 1.12 : 1.02), .058)
-        g.slab(Math.min(0, s * .34), -.016, 0, Math.max(0, s * .34), .016, .014, 0).slab(s * .3 - .03, -.05, -.05,
-          s * .3 + .03, .04, .002, 0)
-        g.pop()
+        geo.push().move(x, bottom + (u < .5 ? 1.12 : 1.02), .058)
+        geo.slab(Math.min(0, side * .34), -.016, 0, Math.max(0, side * .34), .016, .014, 0).slab(side * .3 - .03, -.05,
+          -.05, side * .3 + .03, .04, .002, 0)
+        geo.pop()
       }
     }
-    if (!g.low) {
+    if (!geo.low) {
       for (let i = 0; i < 4; i++) {
-        g.slab(Math.min(s * 1.08, s * 1.17), a + .32 + i * .6, -.02, Math.max(s * 1.08, s * 1.17), a + .44 + i * .6,
-          .016, 0)
+        geo.slab(Math.min(side * 1.08, side * 1.17), bottom + .32 + i * .6, -.02, Math.max(side * 1.08, side * 1.17),
+          bottom + .44 + i * .6, .016, 0)
       }
     }
-    g.pop()
+    geo.pop()
   }
   if (!swung) {
-    text(g, code, .56, b - .36, .012, .09, plate, { width: .74 })
-    g.set(CERAMIC, [.8, .78, .66], { rust: .3, grow: .1, ex: 4 }).slab(.5, a + .5, .006, .7, a + .64, .012, .001)
+    text(geo, code, .56, top - .36, .012, .09, plate, { width: .74 })
+    geo.set(CERAMIC, [.8, .78, .66], { rust: .3, grow: .1, variant: 4 }).slab(.5, bottom + .5, .006, .7, bottom + .64,
+      .012, .001)
   }
-  g.pop()
-  const nr = String(r.i(1, 96)).padStart(2, '0')
-  for (const s of [0, 1]) {
-    g.push()
-    if (s) g.move(L, 0, D).rotY(Math.PI)
-    g.move(L / 2, y, .009).rotY(Math.PI)
-    text(g, code, -L / 2 + 1.15, 2.2, 0, .2, plate, { width: 1.3 })
-    text(g, nr, L / 2 - .62, 1.95, 0, .52, plate, { pad: .14 })
-    g.pop()
+  geo.pop()
+  const str = String(dice.whole(1, 96)).padStart(2, '0')
+  for (const end of [0, 1]) {
+    geo.push()
+    if (end) geo.move(list, 0, DEEP).rotY(Math.PI)
+    geo.move(list / 2, y, .009).rotY(Math.PI)
+    text(geo, code, -list / 2 + 1.15, 2.2, 0, .2, plate, { width: 1.3 })
+    text(geo, str, list / 2 - .62, 1.95, 0, .52, plate, { pad: .14 })
+    geo.pop()
   }
-  g.solid = true
-  g.rng = was
+  geo.solid = true
+  geo.dice = was
 }

@@ -1,6 +1,6 @@
 // The stacks in the cargo holds, and the one container that stands open: a family's things, tied down and kept for the
 // arrival.
-import { M, curve, plank } from './geo.js'
+import { MATERIAL, curve, plank } from './geo.js'
 import { PROPS } from './props.js'
 import { text } from './signs.js'
 import { container } from './box.js'
@@ -9,32 +9,34 @@ import { folded } from './bedding.js'
 import { LEFT } from './street.js'
 import { diceFor } from '../lib/chance.js'
 
-const { STEEL, TIMBER, CERAMIC, FABRIC, CARPET } = M
+const { STEEL, TIMBER, CERAMIC, FABRIC, CARPET } = MATERIAL
 const WOOD = [[1.25, .92, .6], [.78, .5, .32], [1.0, .68, .42]]
-const N = { rust: 0, grow: .05 }
-const S = { rust: .2, grow: .04 }
+const CLEAN = { rust: 0, grow: .05 }
+const WORN = { rust: .2, grow: .04 }
 const BRASS = [1.5, 1.12, .6]
 const TAU = Math.PI * 2
-const K = .84
+const SCALE = .84
 const PAINT = [[1.1, .45, .12], [.18, .4, .5], [.75, .68, .5], [.5, .12, .08], [.28, .36, .2]]
 const STRAP = [.62, .34, .1]
 
-function chest(g, r, t, w, h, d) { // four drawers, wrapped round the middle so they stay shut
-  g.set(TIMBER, t, N).slab(-w / 2, .06, 0, w / 2, h, d, .004).slab(-w / 2 - .015, h, -.005, w / 2 + .015, h + .022,
-    d + .02, .005)
-  for (const x of [-w / 2 + .03, w / 2 - .03]) {
-    for (const z of [.03, d - .03]) {
-      g.slab(x - .022, 0, z - .022, x + .022, .06, z + .022, .003)
+function chest(geo, dice, parts, width, tall, depth) { // four drawers, wrapped round the middle so they stay shut
+  geo.set(TIMBER, parts, CLEAN).slab(-width / 2, .06, 0, width / 2, tall, depth, .004).slab(-width / 2 - .015, tall,
+    -.005, width / 2 + .015, tall + .022, depth + .02, .005)
+  for (const x of [-width / 2 + .03, width / 2 - .03]) {
+    for (const z of [.03, depth - .03]) {
+      geo.slab(x - .022, 0, z - .022, x + .022, .06, z + .022, .003)
     }
   }
-  const n = 4
-  const q = (h - .1) / n
-  for (let i = 0; i < n; i++) {
-    const y = .08 + i * q
-    g.set(TIMBER, plank(r, t, .9, 1.12), N).slab(-w / 2 + .02, y + .008, d, w / 2 - .02, y + q - .008, d + .014, .004)
-    g.set(STEEL, BRASS, S)
-    for (const x of [-w * .28, w * .28]) {
-      g.push().move(x, y + q / 2, d + .014).rotX(Math.PI / 2).lathe(0, 0, 0, [[.007, 0], [.007, .012], [.017, .02], [
+  const count = 4
+  const height = (tall - .1) / count
+  for (let i = 0; i < count; i++) {
+    const y = .08 + i * height
+    geo.set(TIMBER, plank(dice, parts, .9, 1.12), CLEAN).slab(-width / 2 + .02, y + .008, depth, width / 2 - .02,
+      y + height - .008, depth + .014, .004)
+    geo.set(STEEL, BRASS, WORN)
+    for (const x of [-width * .28, width * .28]) {
+      geo.push().move(x, y + height / 2, depth + .014).rotX(Math.PI / 2).lathe(0, 0, 0, [[.007, 0], [.007, .012], [.017,
+        .02], [
         .014,
         .03
       ], [0, .032]], 12).pop()
@@ -42,133 +44,140 @@ function chest(g, r, t, w, h, d) { // four drawers, wrapped round the middle so 
   }
 }
 
-export function chair(g, r, t) { // plain and well made
-  g.set(TIMBER, t, N)
-  for (const s of [-1, 1]) {
-    g.cyl([s * .17, 0, .17], [s * .155, .43, .15], .014, .018, 8)
-    g.tube([[s * .17, 0, -.2], [s * .155, .43, -.16], [s * .15, .66, -.18], [s * .14, .88, -.225]], .016, 8)
-    g.cyl([s * .164, .2, .16], [s * .163, .2, -.18], .009, .009, 6)
+export function chair(geo, dice, wood) { // plain and well made
+  geo.set(TIMBER, wood, CLEAN)
+  for (const side of [-1, 1]) {
+    geo.cyl([side * .17, 0, .17], [side * .155, .43, .15], .014, .018, 8)
+    geo.tube([[side * .17, 0, -.2], [side * .155, .43, -.16], [side * .15, .66, -.18], [side * .14, .88, -.225]], .016,
+      8)
+    geo.cyl([side * .164, .2, .16], [side * .163, .2, -.18], .009, .009, 6)
   }
-  g.cyl([-.163, .25, -.01], [.163, .25, -.01], .009, .009, 6)
-  g.sheet(12, 10, (u, v) => {
+  geo.cyl([-.163, .25, -.01], [.163, .25, -.01], .009, .009, 6)
+  geo.sheet(12, 10, (u, v) => {
     const x = (u - .5) * 2
     const z = (v - .5) * 2
-    const e = 1 - .1 * z ** 2
-    return [x * .195 * e, .455 - .014 * Math.exp(-(x * x + z * z) * 2.2), z * .185]
+    const curve = 1 - .1 * z ** 2
+    return [x * .195 * curve, .455 - .014 * Math.exp(-(x * x + z * z) * 2.2), z * .185]
   }, .5)
-  g.slab(-.18, .428, -.175, .18, .443, .175, .003)
+  geo.slab(-.18, .428, -.175, .18, .443, .175, .003)
   for (const y of [.62, .72, .82]) {
-    g.sheet(8, 2, (u, v) => [(u - .5) * .29, y + v * .05, -.172 - (y - .6) * .2 - .022 * Math.sin(u * Math.PI)], .3)
+    geo.sheet(8, 2, (u, v) => [(u - .5) * .29, y + v * .05, -.172 - (y - .6) * .2 - .022 * Math.sin(u * Math.PI)], .3)
       .sheet(8, 2, (u, v) => [(.5 - u) * .29, y + v * .05, -.182 - (y - .6) * .2 - .022 * Math.sin(u * Math.PI)], .3)
   }
 }
 
-function cradle(g, r, t) { // along x, on two rockers
-  const w = .37
-  const d = .2
-  for (const s of [-1, 1]) {
-    g.set(TIMBER, t, N).tube(
-      curve([[s * .28, .075, -.28], [s * .28, .02, -.12], [s * .28, .008, 0], [s * .28, .02, .12], [s * .28, .075,
-        .28]], 11),
+function cradle(geo, dice, wood) { // along x, on two rockers
+  const width = .37
+  const depth = .2
+  for (const side of [-1, 1]) {
+    geo.set(TIMBER, wood, CLEAN).tube(
+      curve([[side * .28, .075, -.28], [side * .28, .02, -.12], [side * .28, .008, 0], [side * .28, .02, .12], [
+        side * .28,
+        .075,
+        .28
+      ]], 11),
       .013,
       7
     )
-    g.slab(s * .28 - .012, .02, -.03, s * .28 + .012, .16, .03, .002)
+    geo.slab(side * .28 - .012, .02, -.03, side * .28 + .012, .16, .03, .002)
   }
-  g.set(TIMBER, t, N).slab(-w, .15, -d + .02, w, .165, d - .02, .002)
-  for (const s of [-1, 1]) {
-    g.push().move(0, .155, s * d).rotX(s * .16)
-    g.slab(-w, 0, -.008, w, .24, .008, .004)
-    g.pop()
-    g.push().move(s * w, .155, 0)
-    g.slab(-.008, 0, -d - .03, .008, s < 0 ? .42 : .28, d + .03, .006)
-    g.pop()
+  geo.set(TIMBER, wood, CLEAN).slab(-width, .15, -depth + .02, width, .165, depth - .02, .002)
+  for (const side of [-1, 1]) {
+    geo.push().move(0, .155, side * depth).rotX(side * .16)
+    geo.slab(-width, 0, -.008, width, .24, .008, .004)
+    geo.pop()
+    geo.push().move(side * width, .155, 0)
+    geo.slab(-.008, 0, -depth - .03, .008, side < 0 ? .42 : .28, depth + .03, .006)
+    geo.pop()
   }
-  g.set(FABRIC, [1.5, 1.45, 1.3], N).slab(-w + .02, .17, -d + .01, w - .02, .22, d - .01, .02)
-  folded(g, r, .14, .22, 0, .3, .28, [.62, .5, .26])
+  geo.set(FABRIC, [1.5, 1.45, 1.3], CLEAN).slab(-width + .02, .17, -depth + .01, width - .02, .22, depth - .01, .02)
+  folded(geo, dice, .14, .22, 0, .3, .28, [.62, .5, .26])
 }
 
-function rolled(g, r, h, R) {
-  const t = r.pick([[.5, .14, .12], [.2, .3, .42], [.24, .34, .24]])
-  g.set(CARPET, t, N).cyl([0, 0, 0], [0, h, 0], R, R, 20)
-  g.set(FABRIC, [.85, .78, .6], N)
-  for (const y of [h * .25, h * .72]) {
-    g.tube(
+function rolled(geo, dice, high, radius0) {
+  const tint = dice.pick([[.5, .14, .12], [.2, .3, .42], [.24, .34, .24]])
+  geo.set(CARPET, tint, CLEAN).cyl([0, 0, 0], [0, high, 0], radius0, radius0, 20)
+  geo.set(FABRIC, [.85, .78, .6], CLEAN)
+  for (const y of [high * .25, high * .72]) {
+    geo.tube(
       Array.from({ length: 17 },
-        (_, q) => [Math.cos(q / 16 * TAU) * (R + .004), y, Math.sin(q / 16 * TAU) * (R + .004)]),
+        (_, i) => [Math.cos(i / 16 * TAU) * (radius0 + .004), y, Math.sin(i / 16 * TAU) * (radius0 + .004)]),
       .006,
       5
     )
   }
 }
 
-function lamp(g, r) { // for beside a chair that is packed further in
-  const t = r.pick([[.9, .72, .42], [.5, .62, .55], [.8, .42, .3]])
-  g.set(STEEL, BRASS, S).lathe(0, 0, 0, [[.13, 0], [.13, .014], [.03, .03], [.011, .05], [.011, 1.3], [0, 1.3]], 20)
-  g.set(FABRIC, t, N).lathe(0, 1.22, 0, [[.19, 0], [.11, .24]], 26).lathe(0, 1.22, 0, [[.108, .238], [.188, 0]], 26)
-  g.tube(curve([[.12, .02, 0], [.05, .3, .03], [-.02, .6, .018], [.02, .9, -.018], [0, 1.15, .014]], 14), .004, 5)
+function lamp(geo, dice) { // for beside a chair that is packed further in
+  const tint = dice.pick([[.9, .72, .42], [.5, .62, .55], [.8, .42, .3]])
+  geo.set(STEEL, BRASS, WORN).lathe(0, 0, 0, [[.13, 0], [.13, .014], [.03, .03], [.011, .05], [.011, 1.3], [0, 1.3]],
+    20)
+  geo.set(FABRIC, tint, CLEAN).lathe(0, 1.22, 0, [[.19, 0], [.11, .24]], 26).lathe(0, 1.22, 0, [[.108, .238], [.188,
+    0]], 26)
+  geo.tube(curve([[.12, .02, 0], [.05, .3, .03], [-.02, .6, .018], [.02, .9, -.018], [0, 1.15, .014]], 14), .004, 5)
 }
 
 // floor at y = 0, the back at -x, the doors at +x; 2.7 by 1.9 and 1.85 high. A way in is left down the middle
-function goods(c) {
+function goods(site) {
   // flat webbing: w is half its width
-  const { g } = c
-  const r = diceFor('household', c.seed)
-  const w = r.pick(WOOD)
-  g.own(r)
-  const at = (x, y, z, a, f) => {
-    g.push().move(x, y, z).rotY(a)
-    f()
-    g.pop()
+  const { geo } = site
+  const dice = diceFor('household', site.seed)
+  const parts = dice.pick(WOOD)
+  geo.own(dice)
+  const at = (x, y, z, angle, draw) => {
+    geo.push().move(x, y, z).rotY(angle)
+    draw()
+    geo.pop()
   }
-  const strap = (P, w) => {
-    g.set(FABRIC, STRAP, N)
-    const q = P.map(p => [p.map((v, k) => v - w[k]), p.map((v, k) => v + w[k])])
-    for (let k = 0; k < P.length - 1; k++) {
-      const [a, b] = q[k]
-      const [d, e] = q[k + 1]
-      const l = Math.hypot(...P[k + 1].map((v, m) => v - P[k][m])) * 3
-      g.quad(a, b, e, d, null, [0, 0, .1, 0, .1, l, 0, l])
-      g.quad(b, a, d, e, null, [.1, 0, 0, 0, 0, l, .1, l])
+  const strap = (place, half) => {
+    geo.set(FABRIC, STRAP, CLEAN)
+    const boxes = place.map(row => [row.map((v, index) => v - half[index]), row.map((v, index) => v + half[index])])
+    for (let step = 0; step < place.length - 1; step++) {
+      const [corner1, corner2] = boxes[step]
+      const [corner4, corner3] = boxes[step + 1]
+      const length = Math.hypot(...place[step + 1].map((v, index) => v - place[step][index])) * 3
+      geo.quad(corner1, corner2, corner3, corner4, null, [0, 0, .1, 0, .1, length, 0, length])
+      geo.quad(corner2, corner1, corner4, corner3, null, [.1, 0, 0, 0, 0, length, .1, length])
     }
   }
   at(-1.33, 0, -.42, Math.PI / 2, () => {
-    chest(g, r, w, .86, .84, .44)
-    g.push().move(-.16, .862, .2)
-    carton(g, r, .44, .3, .34, 'CURTAINS')
-    g.move(.02, .3, 0)
-    carton(g, r, .4, .24, .32, 'FRAGILE')
-    g.pop()
-    g.push().move(.28, .862, .2).rotY(.4)
-    g.set(CERAMIC, r.pick([[.62, .3, .2], [.3, .42, .5]]), { rust: 0, grow: .05, ex: 2 }).lathe(0, 0, 0, [[0, 0], [.05,
-      0], [.085, .06], [.09, .12], [.05, .2], [.036, .23], [.045, .26], [.036, .258], [.028, .23], [0, .2]], 22)
-    g.pop()
+    chest(geo, dice, parts, .86, .84, .44)
+    geo.push().move(-.16, .862, .2)
+    carton(geo, dice, .44, .3, .34, 'CURTAINS')
+    geo.move(.02, .3, 0)
+    carton(geo, dice, .4, .24, .32, 'FRAGILE')
+    geo.pop()
+    geo.push().move(.28, .862, .2).rotY(.4)
+    geo.set(CERAMIC, dice.pick([[.62, .3, .2], [.3, .42, .5]]), { rust: 0, grow: .05, variant: 2 }).lathe(0, 0, 0, [[0,
+      0], [.05, 0], [.085, .06], [.09, .12], [.05, .2], [.036, .23], [.045, .26], [.036, .258], [.028, .23], [0, .2]],
+      22)
+    geo.pop()
   })
   at(-1.2, 0, .32, .1, () => {
-    g.push().rotX(.05)
-    rolled(g, r, 1.72, .105)
-    g.pop()
+    geo.push().rotX(.05)
+    rolled(geo, dice, 1.72, .105)
+    geo.pop()
   })
-  at(-1.14, 0, .72, 0, () => lamp(g, r))
+  at(-1.14, 0, .72, 0, () => lamp(geo, dice))
   at(-.38, 0, -.67, 0, () => {
-    carton(g, r, .56, .4, .46, 'BOOKS')
-    g.move(.02, .4, 0).rotY(.05)
-    carton(g, r, .54, .38, .44, 'KITCHEN')
-    g.move(-.03, .38, .01).rotY(-.09)
-    carton(g, r, .46, .3, .4, r.pick(['WINTER', 'LETTERS', 'SUNDAYS']))
+    carton(geo, dice, .56, .4, .46, 'BOOKS')
+    geo.move(.02, .4, 0).rotY(.05)
+    carton(geo, dice, .54, .38, .44, 'KITCHEN')
+    geo.move(-.03, .38, .01).rotY(-.09)
+    carton(geo, dice, .46, .3, .4, dice.pick(['WINTER', 'LETTERS', 'SUNDAYS']))
   })
   at(.27, 0, -.68, .04, () => {
-    carton(g, r, .58, .42, .44, 'BOOKS')
-    g.move(-.01, .42, 0).rotY(-.06)
-    carton(g, r, .48, .3, .4, 'BALCONY')
+    carton(geo, dice, .58, .42, .44, 'BOOKS')
+    geo.move(-.01, .42, 0).rotY(-.06)
+    carton(geo, dice, .48, .3, .4, 'BALCONY')
   })
   at(-.5, 0, .7, Math.PI, () => {
-    chair(g, r, w)
-    g.push().move(0, .915, .02).rotZ(Math.PI)
-    chair(g, r, w)
-    g.pop()
+    chair(geo, dice, parts)
+    geo.push().move(0, .915, .02).rotZ(Math.PI)
+    chair(geo, dice, parts)
+    geo.pop()
   })
-  at(.22, 0, .69, Math.PI, () => cradle(g, r, w))
+  at(.22, 0, .69, Math.PI, () => cradle(geo, dice, parts))
   for (const x of [-.52, -.24]) {
     strap([[x, 1.1, -.94], [x, 1.1, -.46], [x, .79, -.44], [x, .02, -.425]], [.018, 0, 0])
   }
@@ -177,56 +186,57 @@ function goods(c) {
   }
   strap([[-1.36, .52, -.862], [-.868, .52, -.862], [-.868, .52, .022], [-1.36, .52, .022]], [0, .018, 0])
   strap([[-.78, .62, .95], [-.7, .62, .5], [-.3, .62, .5], [-.22, .62, .95]], [0, .018, 0])
-  g.push().move(1.02, 1.28, -.965)
-  g.set(CERAMIC, [.8, .77, .66], { rust: .1, grow: .08, ex: 4 }).slab(-.26, -.17, -.012, .26, .17, -.001, .002)
-  const bg = [.8, .77, .66]
+  geo.push().move(1.02, 1.28, -.965)
+  geo.set(CERAMIC, [.8, .77, .66], { rust: .1, grow: .08, variant: 4 }).slab(-.26, -.17, -.012, .26, .17, -.001, .002)
+  const back = [.8, .77, .66]
   for (let y = -.15; y < .13; y += .05) {
-    text(g, ' ', 0, y + .025, 0, .05, bg, { ink: 1, pad: 0, width: .5 })
+    text(geo, ' ', 0, y + .025, 0, .05, back, { ink: 1, pad: 0, width: .5 })
   }
-  text(g, 'HOUSEHOLD ' + r.i(12, 988), 0, .1, .001, .055, bg, { ink: 1, pad: 0 })
-  text(g, r.i(2, 6) + ' PERSONS', 0, .015, .001, .036, bg, { ink: 1, pad: 0 })
-  text(g, 'OPEN ON ARRIVAL', 0, -.085, .001, .044, bg, { ink: 1, pad: 0 })
-  g.pop()
-  if (r.chance(.7)) at(.72, 0, .62, Math.PI / 2, () => LEFT.trike(c, g, r))
-  g.back()
-  g.hit(-1.12, .7, -.42, .48, 1.4, .88)
-  g.hit(-1.18, .85, .5, .36, 1.7, .72)
-  g.hit(-.04, .55, -.68, 1.24, 1.1, .5)
-  g.hit(-.1, .45, .7, 1.2, .9, .46)
-  c.surf([-.1, .725, -.62])
-  c.surf([.62, .01, -.25])
-  c.use('look', [-.5, 1.05, 0], { what: 'household', label: "Somebody's things" })
+  text(geo, 'HOUSEHOLD ' + dice.whole(12, 988), 0, .1, .001, .055, back, { ink: 1, pad: 0 })
+  text(geo, dice.whole(2, 6) + ' PERSONS', 0, .015, .001, .036, back, { ink: 1, pad: 0 })
+  text(geo, 'OPEN ON ARRIVAL', 0, -.085, .001, .044, back, { ink: 1, pad: 0 })
+  geo.pop()
+  if (dice.chance(.7)) at(.72, 0, .62, Math.PI / 2, () => LEFT.trike(site, geo, dice))
+  geo.back()
+  geo.hit(-1.12, .7, -.42, .48, 1.4, .88)
+  geo.hit(-1.18, .85, .5, .36, 1.7, .72)
+  geo.hit(-.04, .55, -.68, 1.24, 1.1, .5)
+  geo.hit(-.1, .45, .7, 1.2, .9, .46)
+  site.surf([-.1, .725, -.62])
+  site.surf([.62, .01, -.25])
+  site.use('look', [-.5, 1.05, 0], { what: 'household', label: "Somebody's things" })
 }
 
-PROPS.containers = (c, home) => { // freight, up to three high
-  const { g, r } = c
-  const n = Math.max(r.i(1, 3), home ? r.i(1, 3) : 1)
+PROPS.containers = (site, home) => { // freight, up to three high
+  const { geo, dice } = site
+  const count = Math.max(dice.whole(1, 3), home ? dice.whole(1, 3) : 1)
   let y = 0
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < count; i++) {
     const open = home && !i
-    const t = r.pick(PAINT)
-    const code = (open ? 'HOME' : r.pick(['EREB', 'HAUL', 'FARM', 'COLD', 'SEED', 'HOME'])) + ' ' + r.i(1000, 9999)
-    g.push().move(r.r(-.08, .08), y, r.r(-.08, .08)).rotY(r.r(-.03, .03))
-    if (!open && r.chance(.5)) g.rotY(Math.PI)
-    g.push().move(-1.45, 0, -1.05).basis([K, 0, 0], [0, K, 0], [0, 0, K])
-    container(g, r, 0, t, code, 2.9 / K, open ? 1 : 0)
-    g.pop()
+    const tint = dice.pick(PAINT)
+    const painted = (open ? 'HOME' : dice.pick(['EREB', 'HAUL', 'FARM', 'COLD', 'SEED', 'HOME'])) + ' ' +
+      dice.whole(1000, 9999)
+    geo.push().move(dice.between(-.08, .08), y, dice.between(-.08, .08)).rotY(dice.between(-.03, .03))
+    if (!open && dice.chance(.5)) geo.rotY(Math.PI)
+    geo.push().move(-1.45, 0, -1.05).basis([SCALE, 0, 0], [0, SCALE, 0], [0, 0, SCALE])
+    container(geo, dice, 0, tint, painted, 2.9 / SCALE, open ? 1 : 0)
+    geo.pop()
     if (open) {
-      g.hit(0, .09, 0, 2.9, .18, 2.1)
-      g.hit(0, 2.12, 0, 2.9, .1, 2.1)
-      for (const s of [-1, 1]) {
-        g.hit(0, 1.1, s * 1.02, 2.9, 2.15, .07)
-        g.hit(1.02, 1.1, s * 1.28, .86, 2.1, .42)
+      geo.hit(0, .09, 0, 2.9, .18, 2.1)
+      geo.hit(0, 2.12, 0, 2.9, .1, 2.1)
+      for (const side of [-1, 1]) {
+        geo.hit(0, 1.1, side * 1.02, 2.9, 2.15, .07)
+        geo.hit(1.02, 1.1, side * 1.28, .86, 2.1, .42)
       }
-      g.hit(-1.41, 1.1, 0, .08, 2.15, 2.1)
-      g.push().move(0, .176, 0)
-      goods(c)
-      g.pop()
+      geo.hit(-1.41, 1.1, 0, .08, 2.15, 2.1)
+      geo.push().move(0, .176, 0)
+      goods(site)
+      geo.pop()
     } else {
-      g.hit(0, 1.1, 0, 2.9, 2.2, 2.1)
+      geo.hit(0, 1.1, 0, 2.9, 2.2, 2.1)
     }
-    g.pop()
-    y += 2.62 * K
+    geo.pop()
+    y += 2.62 * SCALE
   }
-  if (!home && r.chance(.4)) c.surf([1.8, .01, .3])
+  if (!home && dice.chance(.4)) site.surf([1.8, .01, .3])
 }

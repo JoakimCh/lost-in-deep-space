@@ -2,8 +2,12 @@
 
 ## Before every push
 
+`node tools/before-push.mjs` runs everything that has to be right, and must end with All good. With `quick` after it, it leaves out the browser. The checks one by one:
+
 | Command | Checks | Time |
 |---|---|---|
+| `dprint check` | the layout of the code. `dprint fmt` puts it right | 1 s |
+| `node tools/short.mjs` | no new names of one or two letters that say nothing | 5 s |
 | `node tools/names.mjs` | names used but never defined, or defined twice, and imports the other file does not have | 1 s |
 | `node tools/dice.mjs 0` | rooms are the same on phone and computer: every ninth room, 0 to 8 says which. Must say 0 differ | about a minute |
 | `node tools/rooms.mjs` | the files of the rooms are in order: spelling, furniture, sizes. With a name after it: where that room lies. Must say 0 wrong | a second |
@@ -12,9 +16,11 @@
 | `node tools/plan.mjs` | the plan of the new ship, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |
 | `node tools/reach.mjs 0 low` | everything can be reached, every ninth room in the same way. Must list nothing | about a minute |
 | `node tools/bench/start.mjs` | how long a start takes, and how long it waits for the ship to be planned | half a minute |
-| `node tools/bench/check.mjs` | the real page starts with sound, and every menu page opens | under a minute |
+| `node tools/ways.mjs`, `node tools/fit.mjs` | the ship is the one on the blueprint; nothing stands without the pipe, drain or air it needs | a minute |
+| `node tools/bench/check.mjs` | the real page starts with sound, every menu page opens, and his save is taken up again | under a minute |
+| `node tools/bench/explore.mjs` | goes to a sixth of the rooms, uses everything there, presses the buttons, fires and strikes. `all` for every room: after a change to names or to anything stored | 40 seconds, `all` 5 minutes |
 
-The two middle ones can run at the same time. `far` or `more` instead of `low` checks other sections.
+Those that need no browser can run at the same time. `far` or `more` instead of `low` checks other sections.
 
 ## Looking at the game
 
@@ -37,11 +43,11 @@ Tests run in Brave, Chrome or Chromium without a window. Add `--window` to see i
 - It has no sound. Anything with sound must be tried on the real page, after a real click.
 - It always starts in the first bay.
 - After loading, wait a second and a half before the first jump, and check that it arrived: the jump can fail silently.
-- After a jump, set `g.fade = g.fadeTo = 0` and let at least 8 pictures pass. The flashlight needs 45 to catch up.
-- `D.uses` and `D.parts` hold positions relative to the room. Add `D.org`.
+- After a jump, set `game.fade = game.fadeTo = 0` and let at least 8 pictures pass. The flashlight needs 45 to catch up.
+- The `uses` and `parts` of a loaded room hold positions relative to the room. Add its `origin`.
 - Switch off the walkers, or one ends up in the picture. The tools do.
 
-**A place sent by the owner** looks like `HERE x y z look yaw pitch ...`. It comes from the test panel. Stand there with `toSpot(g, line)` from `src/game/lightinfo.js` before guessing.
+**A place sent by the owner** looks like `HERE x y z look yaw pitch ...`. It comes from the test panel. Stand there with `toSpot(game, line)` from `src/game/lightinfo.js` before guessing.
 
 **The test panel** (Settings, and the start menu) jumps to any kind of room, changes how much there is of things, and shows frame times and lights. New room types appear in it by themselves.
 
@@ -96,7 +102,7 @@ Rules:
 - For `shimmer`: only broken black lines matter to the owner. Moss and dirt that shimmer do not.
 - Write the result in [SLOW-DEVICES.md](../SLOW-DEVICES.md), also when nothing was gained.
 
-Comparing with build 341 or older (`--ref`) does not work by itself: those versions had to be built with Vite first. The tool says what to do.
+Comparing with build 343 or older (`--ref`) does not work: nearly every name in the code changed after it, and the tools look things up by name. Check out the old version as a whole, with its own tools, and compare by hand.
 
 ## The same journey every time
 

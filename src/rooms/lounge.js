@@ -31,12 +31,12 @@ export default {
     watch: { plan: { name: 'watch room', zone: 'command', size: [2, 2], fill: 1, most: 350, wood: 1, glass: .6 },
       wall: { terminal: 2, sofa: 2, mugs: 1.4, pegs: 1.4, board: 1 } },
     playroom: { plan: { zone: 'living', size: [2, 2], wood: 1, glass: .7, hurts: 1, loud: 1 },
-      wall: { cubbies: 2, nature: 1.4, gallery: 2, nookbooks: 1.6, hobby: 1.4, shelf: 1 }, mid: null,
+      wall: { cubbies: 2, nature: 1.4, gallery: 2, nookbooks: 1.6, hobby: 1.4, shelf: 1 }, middle: null,
       centre: { table: 1 } },
     music: {
       plan: { name: 'music room', zone: 'living', size: [2, 2], fill: 1, most: 700, wood: 1, glass: .4, loud: 1 },
       wall: { piano: 3, organ: 1, sofa: 2, eggs: 1.4, bookshelf: 1 },
-      mid: null,
+      middle: null,
       centre: { table: 1 }
     },
     games: {
@@ -44,7 +44,8 @@ export default {
       wall: { telly: 1.4, eggs: 2, bar: 1.4, sofa: 1, kit: 1 }
     },
     waiting: { plan: { name: 'waiting room', zone: 'medical', size: [2, 2], fill: 1, most: 250, wood: 1, glass: .6 },
-      wall: { sofa: 3, eggs: 3, bookshelf: 1, water: 1, letters: 1, fishbowl: .6 }, mid: null, centre: { table: 1 } },
+      wall: { sofa: 3, eggs: 3, bookshelf: 1, water: 1, letters: 1, fishbowl: .6 }, middle: null,
+      centre: { table: 1 } },
     hands: { plan: { name: "gardeners' room", zone: 'life', size: [2, 2], fill: 1, most: 350, wood: 1 },
       wall: { pegs: 2.4, lockers: 2, mugs: 1.6, sofa: 1.4, crop: 1, eggs: .5 }, crop: 'herbs' },
     crewroom: { plan: { name: 'crew room', zone: 'engineering', size: [2, 2], fill: 1, most: 250, wood: 1 },

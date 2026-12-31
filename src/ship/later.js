@@ -5,163 +5,181 @@
 // all dice come from the seed. Rooms keep their place and their number, only what they are and how one gets in changes.
 import { drowned } from '../plan/basin.js'
 import { LEVELS } from '../plan/infest.js'
-import { OPT } from './core.js'
+import { OPT, secX } from './core.js'
 import { serviceSide } from './crawlway.js'
+import { webs } from './webs.js'
 import { DEPTH, ROOMY } from './odd.js'
 import { diceFor } from '../lib/chance.js'
 import { KINDS, those } from '../rooms/index.js'
 
 const PLAIN = those('common') // rooms the ship has many of
 const NONEST = ['corridor', 'ladder', 'stairs', 'station', 'tram', 'observation', 'lift', 'duct', 'fanroom', 'reactor',
-  'cryo', 'armory', 'freezer', 'botbay']
+  'cryo', 'armory', 'freezer']
 const STEP = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 // One person's five pages: cabin, work, meals, company, and a corner to be alone in. See game/lives.js.
-const PAGES = [0, 1, 2, 3, 4].map(i => Object.keys(KINDS).filter(t => KINDS[t].pages?.includes(i)))
+const PAGES = [0, 1, 2, 3, 4].map(i => Object.keys(KINDS).filter(tint => KINDS[tint].pages?.includes(i)))
 
-export function later(P, sections, starts, roomIn, link) {
+export function later(plan, sections, starts, roomIn, link) {
   const all = [...sections]
-  const taken = new Set(P.crawl.hatches.map(h => h.room))
-  const near = S => starts.some(([x, y, z]) => y === S.sy && Math.abs(x - S.sx) < 2)
-  const other = (d, q) => {
-    const a = roomIn(...d.a)
-    return a === q ? roomIn(...d.b) : a
+  const taken = new Set(plan.crawl.hatches.map(hatch => hatch.room))
+  const near = section => starts.some(([x, y, z]) => y === section.sy && Math.abs(x - section.sx) < 2)
+  const other = (door, room) => {
+    const first = roomIn(...door.from)
+    return first === room ? roomIn(...door.to) : first
   }
-  const cut = (S, d) => {
-    for (const c of [d.a, d.b]) {
-      const q = roomIn(...c)
-      q._doors.splice(q._doors.indexOf(d), 1)
+  const cut = (section, door) => {
+    for (const end of [door.from, door.to]) {
+      const room = roomIn(...end)
+      room._doors.splice(room._doors.indexOf(door), 1)
     }
-    for (const T of all) {
-      const i = T.doors.indexOf(d)
-      if (i >= 0) T.doors.splice(i, 1)
+    for (const section of all) {
+      const i = section.doors.indexOf(door)
+      if (i >= 0) section.doors.splice(i, 1)
     }
   }
-  const free = q =>
-    q && q.h === 1 && !q.odd && !q.den && !q.sealed && !q.nest && !q.start && !q.first && !q.pump &&
-    !drowned(P, P.rooms[q.plan]) && !q.lock && !taken.has(q.plan) && !P.rooms[q.plan].vital
-  const leaf = q => free(q) && q._doors.length === 1 && ['door', 'stuck', 'open1'].includes(q._doors[0].kind)
+  const free = room =>
+    room && room.height === 1 && !room.odd && !room.den && !room.sealed && !room.nest && !room.start && !room.first &&
+    !room.pump &&
+    !drowned(plan, plan.rooms[room.plan]) && !room.lock && !taken.has(room.plan) && !plan.rooms[room.plan].vital
+  const leaf = room =>
+    free(room) && room._doors.length === 1 && ['door', 'stuck', 'open1'].includes(room._doors[0].kind)
   // A crawl hatch does not fit in the thick wall the robots' passage runs in
-  const thick = q => {
-    const d = q._doors[0]
-    const n = other(d, q)
-    if (n?.type !== 'corridor') return true
-    const a = roomIn(...d.a) === n
-    const x = d.a[0] !== d.b[0]
-    return serviceSide(n) === (x ? 'x' : 'z') + (a ? 1 : 0)
+  const thick = nearRoom => {
+    const door = nearRoom._doors[0]
+    const room = other(door, nearRoom)
+    if (room?.type !== 'corridor') return true
+    const corridorFirst = roomIn(...door.from) === room
+    const x = door.from[0] !== door.to[0]
+    return serviceSide(room) === (x ? 'x' : 'z') + (corridorFirst ? 1 : 0)
   }
   // Nests: where the planner says something would settle (src/plan/infest.js), and how many the player asked for. It
-  // spreads through the doors: q.infest is how near a room lies, q.hive the section the nest is in
-  let left = Math.round(P.nests.usual * OPT.creatures)
-  for (const id of P.nests.rooms) {
+  // spreads through the doors: infest: how near a room lies, hive: the section the nest is in
+  let left = Math.round(plan.nests.usual * OPT.creatures)
+  for (const nearRoom of plan.nests.rooms) {
     if (left < 1) break
-    const S = all.find(S => S.rooms.some(q => q.plan === id && q.type !== 'corridor'))
-    const q = S?.rooms.find(q => q.plan === id)
-    if (!q || S.nest !== undefined || near(S) || !free(q)) continue
+    const section = all.find(section => section.rooms.some(room => room.plan === nearRoom && room.type !== 'corridor'))
+    const room = section?.rooms.find(room => room.plan === nearRoom)
+    if (!room || section.nest !== undefined || near(section) || !free(room)) continue
     left--
-    q.nest = 1
-    S.nest = q.i
-    const hive = [S.sx, S.sy, S.sz].join()
-    let ring = [q]
-    q.infest = 0
+    room.nest = 1
+    section.nest = room.index
+    const hive = [section.sx, section.sy, section.sz].join()
+    let ring = [room]
+    room.infest = 0
     for (const level of LEVELS) {
       const next = []
-      for (const a of ring) {
-        if (a.infest > level) continue
-        a.infest = level
-        a.hive = hive
-        if (level > .6 && !a.start) a.cond = 'foul'
-        for (const d of a._doors) {
-          const n = other(d, a)
-          if (n && !n.start && !n.kept && !drowned(P, P.rooms[n.plan]) && n.type !== 'tram' &&
-            !((n.infest || 0) >= level))
+      for (const here of ring) {
+        if (here.infest > level) continue
+        here.infest = level
+        here.hive = hive
+        if (level > .6 && !here.start) here.cond = 'foul'
+        for (const door of here._doors) {
+          const beyond = other(door, here)
+          if (beyond && !beyond.start && !beyond.kept && !drowned(plan, plan.rooms[beyond.plan]) &&
+            beyond.type !== 'tram' &&
+            !((beyond.infest || 0) >= level))
           {
-            next.push(n)
+            next.push(beyond)
           }
         }
       }
       ring = next
     }
   }
-  for (const S of all) {
-    const r = diceFor('later', S.sx, S.sy, S.sz)
-    const leaves = r.shuffle(S.rooms.filter(q => leaf(q) && PLAIN.has(q.type) && q.w * q.d > 1 && q.w * q.d < 13))
+  webs(plan, all, roomIn, room => starts.some(([x, y]) => y === room.cy && x === secX(room.cx)), other)
+  for (const section of all) {
+    const dice = diceFor('later', section.sx, section.sy, section.sz)
+    const leaves = dice.shuffle(
+      section.rooms.filter(room =>
+        leaf(room) && PLAIN.has(room.type) && room.width * room.depth > 1 && room.width * room.depth < 13
+      )
+    )
     const used = new Set()
-    const calm = S.nest === undefined && !near(S)
+    const calm = section.nest === undefined && !near(section)
     // A plant room with a hatch behind the pipes, and each hatch leads on to something stranger. Or an odd room behind
     // an ordinary door
-    const become = (q, n) => {
-      const T = DEPTH[n].filter(t => !used.has(t) && (!ROOMY.includes(t) || q.w > 1 && q.d > 1))
-      q.type = r.pick(T.length ? T : ['quiet'])
-      used.add(q.type)
-      q.odd = n + 1
-      delete q.sort
-      delete q.name
-      delete q.port
-      delete q.ports
-      delete q.out
+    const become = (room, depth) => {
+      const types = DEPTH[depth].filter(key =>
+        !used.has(key) && (!ROOMY.includes(key) || room.width > 1 && room.depth > 1)
+      )
+      room.type = dice.pick(types.length ? types : ['quiet'])
+      used.add(room.type)
+      room.odd = depth + 1
+      delete room.sort
+      delete room.name
+      delete room.port
+      delete room.ports
+      delete room.out
     }
-    const beside = q => {
+    const beside = thisLeaf => {
       const out = []
-      for (let z = q.cz; z < q.cz + q.d; z++) {
-        for (let x = q.cx; x < q.cx + q.w; x++) {
-          for (const [a, b] of STEP) {
-            const p = roomIn(x + a, q.cy, z + b)
-            if (p && p !== q && leaves.includes(p) && leaf(p)) out.push([x, z, x + a, z + b, p])
+      for (let z = thisLeaf.cz; z < thisLeaf.cz + thisLeaf.depth; z++) {
+        for (let x = thisLeaf.cx; x < thisLeaf.cx + thisLeaf.width; x++) {
+          for (const [first, amount] of STEP) {
+            const room = roomIn(x + first, thisLeaf.cy, z + amount)
+            if (room && room !== thisLeaf && leaves.includes(room) && leaf(room))
+              out.push([x, z, x + first, z + amount, room])
           }
         }
       }
       return out
     }
-    if (calm && r.chance(Math.min(1, .3 * OPT.odd))) {
-      for (const q of leaves) {
-        let near = beside(q)
-        let n = 1
-        if (!near.length) continue
-        q.type = 'valves'
-        q.odd = 1
-        delete q.sort
-        delete q.name
-        while (near.length && n < 3) {
-          const [x, z, a, b, m] = r.pick(near)
-          if (n > 1 && r.chance(.35)) break
-          cut(S, m._doors[0])
-          const back = a < x || b < z
+    if (calm && dice.chance(Math.min(1, .3 * OPT.odd))) {
+      for (const thisLeaf of leaves) {
+        let hatches = beside(thisLeaf)
+        let depth = 1
+        if (!hatches.length) continue
+        thisLeaf.type = 'valves'
+        thisLeaf.odd = 1
+        delete thisLeaf.sort
+        delete thisLeaf.name
+        while (hatches.length && depth < 3) {
+          const [x, z, nextX, nextZ, next] = dice.pick(hatches)
+          if (depth > 1 && dice.chance(.35)) break
+          cut(section, next._doors[0])
+          const back = nextX < x || nextZ < z
           back
-            ? link([a, b, q.cy], [x, z, q.cy], +(b !== z), 'vent')
-            : link([x, z, q.cy], [a, b, q.cy], +(b !== z), 'vent')
-          become(m, n++)
-          near = beside(m)
+            ? link([nextX, nextZ, thisLeaf.cy], [x, z, thisLeaf.cy], +(nextZ !== z), 'vent')
+            : link([x, z, thisLeaf.cy], [nextX, nextZ, thisLeaf.cy], +(nextZ !== z), 'vent')
+          become(next, depth++)
+          hatches = beside(next)
         }
         break
       }
     }
-    if (calm && r.chance(Math.min(1, .12 * OPT.odd))) {
-      const q = leaves.find(leaf)
-      if (q) become(q, 0)
+    if (calm && dice.chance(Math.min(1, .12 * OPT.odd))) {
+      const thisLeaf = leaves.find(leaf)
+      if (thisLeaf) become(thisLeaf, 0)
     }
-    let n = 0
-    for (const q of leaves) {
-      if (n < 2 && leaf(q) && q.type !== 'quarters' && other(q._doors[0], q)?.type === 'corridor' && r.chance(.1)) {
-        q._doors[0].kind = 'dead'
-        q.sealed = 1
-        n++
+    let deadDoors = 0
+    for (const thisLeaf of leaves) {
+      if (deadDoors < 2 && leaf(thisLeaf) && thisLeaf.type !== 'quarters' &&
+        other(thisLeaf._doors[0], thisLeaf)?.type === 'corridor' && dice.chance(.1))
+      {
+        thisLeaf._doors[0].kind = 'dead'
+        thisLeaf.sealed = 1
+        deadDoors++
       }
     }
-    const small = S.rooms.filter(q => q.type === 'closet' && q.w * q.d === 1 && leaf(q) && !thick(q))
-    if (small.length && S.nest === undefined && r.chance(.45 * OPT.dens)) {
-      const q = r.pick(small)
-      q._doors[0].kind = 'vent'
-      q.den = 1
-      delete q.sort
-      delete q.name
+    const small = section.rooms.filter(room =>
+      room.type === 'closet' && room.width * room.depth === 1 && leaf(room) && !thick(room)
+    )
+    if (small.length && section.nest === undefined && dice.chance(.45 * OPT.dens)) {
+      const chosen = dice.pick(small)
+      chosen._doors[0].kind = 'vent'
+      chosen.den = 1
+      delete chosen.sort
+      delete chosen.name
     }
-    if (S.nest === undefined && (S.rooms.some(q => q.start) || r.chance(.3))) {
-      const left = r.shuffle(S.rooms.filter(q => free(q) && !NONEST.includes(q.type) || q.type === 'station'))
-      if (left.length > 8) {
-        PAGES.forEach((T, i) => {
-          const q = left.find(q => T.includes(q.type)) || left[0]
-          q.page = i
-          left.splice(left.indexOf(q), 1)
+    if (section.nest === undefined && (section.rooms.some(room => room.start) || dice.chance(.3))) {
+      const places = dice.shuffle(
+        section.rooms.filter(room => free(room) && !NONEST.includes(room.type) || room.type === 'station')
+      )
+      if (places.length > 8) {
+        PAGES.forEach((page, i) => {
+          const chosen = places.find(chosen => page.includes(chosen.type)) || places[0]
+          chosen.page = i
+          places.splice(places.indexOf(chosen), 1)
         })
       }
     }

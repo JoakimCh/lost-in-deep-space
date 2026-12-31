@@ -2,151 +2,163 @@
 // says through which cells they run and
 // where a grating lies in the floor. Light falls up through the gratings. He gets in and out there: a ladder is folded
 // up underneath (game/loft.js).
-import { M } from './geo.js'
+import { MATERIAL } from './geo.js'
 import { CELL } from './core.js'
-import { P } from './sections.js'
+import { loftLair } from './lair.js'
+import { PLAN } from './sections.js'
 import { diceFor } from '../lib/chance.js'
 
-const { STEEL, CERAMIC, DIRT } = M
+const { STEEL, CERAMIC, DIRT } = MATERIAL
 const NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
-// half its width, the heights above the deck, half a grating
-export const LOFT = { wide: .4, floor: 3.4, roof: 4.46, hole: .34 }
-const cell = (r, i, j) => r.cx + i + P.L * (r.cz + j + P.W * r.cy)
+// half its width; above the deck its floor, its roof and the middle between them; half of what it is high; half a grating
+export const LOFT = { wide: .4, floor: 3.4, roof: 4.46, middle: 3.93, high: .53, hole: .34 }
+const cell = (room, i, j) => room.cx + i + PLAN.cellsLong * (room.cz + j + PLAN.cellsWide * room.cy)
 
 // The gratings over this piece of corridor: [{ x, z, name, dir }], dir: along the duct, away from the middle of the
 // cell. Between two beams, clear of lamps and signs
-export function gratings(room, W, D) {
-  if (!P?.air || room.type !== 'corridor') return []
-  const X = room.along === 'x'
-  const L = X ? W : D
-  const n = L >= 20 ? 2 : L >= 10 ? 1 : 0
+export function gratings(room, width, depth) {
+  if (!PLAN?.air || room.type !== 'corridor') return []
+  const alongX = room.along === 'x'
+  const long = alongX ? width : depth
+  const layers = long >= 20 ? 2 : long >= 10 ? 1 : 0
   const busy = []
-  for (let t = Math.min(L / 2, 2.5); t < L; t += 5) busy.push(t)
-  for (let k = 0; k < n; k++) busy.push(L * (n === 1 ? .5 : k ? .74 : .26))
+  for (let index = Math.min(long / 2, 2.5); index < long; index += 5) busy.push(index)
+  for (let index = 0; index < layers; index++) busy.push(long * (layers === 1 ? .5 : index ? .74 : .26))
   const out = []
-  for (const q of P.air.grilles) {
-    if (q.deck !== room.cy || q.x < room.cx || q.x >= room.cx + room.w || q.z < room.cz || q.z >= room.cz + room.d) {
+  for (const grille of PLAN.air.grilles) {
+    if (grille.deck !== room.cy || grille.x < room.cx || grille.x >= room.cx + room.width || grille.z < room.cz ||
+      grille.z >= room.cz + room.depth)
+    {
       continue
     }
-    const used = P.air.used[q.a]
-    const s = ((X ? q.x - room.cx : q.z - room.cz) + .5) * CELL
-    const m = ((X ? q.z - room.cz : q.x - room.cx) + .5) * CELL
-    for (const k of X ? [1, 0] : [3, 2]) {
-      const e = k & 1 ? 1 : -1
-      const t = s + e
-      if (!(used >> k & 1) || busy.some(b => Math.abs(b - t) < .62)) continue
-      out.push({ x: X ? t : m, z: X ? m : t, name: q.name, dir: [NEXT[k][0], NEXT[k][1]] })
+    const used = PLAN.air.used[grille.cell]
+    const hand = ((alongX ? grille.x - room.cx : grille.z - room.cz) + .5) * CELL
+    const away = ((alongX ? grille.z - room.cz : grille.x - room.cx) + .5) * CELL
+    for (const index of alongX ? [1, 0] : [3, 2]) {
+      const side = index & 1 ? 1 : -1
+      const end = hand + side
+      if (!(used >> index & 1) || busy.some(spot => Math.abs(spot - end) < .62)) continue
+      out.push({ x: alongX ? end : away, z: alongX ? away : end, name: grille.name,
+        dir: [NEXT[index][0], NEXT[index][1]] })
       break
     }
   }
   return out
 }
 
-export function loft({ g, room, cond, H, c }, holes) {
-  if (!P?.air || room.type !== 'corridor') return
-  const { wide: w, floor: y0, roof: y1, hole: h } = LOFT
-  const r = diceFor('loft', room.seed)
-  const was = [g.rng, g.solid]
+export function loft({ geo, room, cond, height: roomHeight, site }, holes) {
+  if (!PLAN?.air || room.type !== 'corridor') return
+  const { wide: half, floor, roof, hole: halfHole } = LOFT
+  const dice = diceFor('loft', room.seed)
+  const was = [geo.dice, geo.solid]
   const rust = { kept: .05, worn: .3, green: .35, foul: .7 }[cond]
   const ZINC = [1.02, 1.05, 1.07]
-  const O = { rust, grow: rust * .3 }
-  g.rng = r
-  for (let i = 0; i < room.w; i++) {
-    for (let j = 0; j < room.d; j++) {
-      const bits = P.air.used[cell(room, i, j)]
+  const finish = { rust, grow: rust * .3 }
+  geo.dice = dice
+  for (let i = 0; i < room.width; i++) {
+    for (let j = 0; j < room.depth; j++) {
+      const bits = PLAN.air.used[cell(room, i, j)]
       if (!bits) continue
       const x = (i + .5) * CELL
       const z = (j + .5) * CELL
-      // a length of duct along x (ax 0) or z, from a to b seen from the middle. side: which of its walls stand
-      const box = (ax, a, b, side) => {
-        const Q = (u0, y, v0, u1, yy, v1, e = .004) =>
-          ax ? g.slab(x + v0, y, z + u0, x + v1, yy, z + u1, e) : g.slab(x + u0, y, z + v0, x + u1, yy, z + v1, e)
+      // a length of duct along x (axis 0) or z, from from to to seen from the middle. side: which of its walls stand
+      const box = (axis, from, to, side) => {
+        const board = (u0, y, v0, u1, yy, v1, bevel = .004) =>
+          axis
+            ? geo.slab(x + v0, y, z + u0, x + v1, yy, z + u1, bevel)
+            : geo.slab(x + u0, y, z + v0, x + u1, yy, z + v1, bevel)
         const hit = (u0, y, v0, u1, yy, v1) =>
-          ax
-            ? g.hit(x + (v0 + v1) / 2, (y + yy) / 2, z + (u0 + u1) / 2, v1 - v0, yy - y, u1 - u0)
-            : g.hit(x + (u0 + u1) / 2, (y + yy) / 2, z + (v0 + v1) / 2, u1 - u0, yy - y, v1 - v0)
-        const q = holes.find(o =>
-          ax
-            ? Math.abs(o.x - x) < .1 && o.z - z > a && o.z - z < b
-            : Math.abs(o.z - z) < .1 && o.x - x > a && o.x - x < b
+          axis
+            ? geo.hit(x + (v0 + v1) / 2, (y + yy) / 2, z + (u0 + u1) / 2, v1 - v0, yy - y, u1 - u0)
+            : geo.hit(x + (u0 + u1) / 2, (y + yy) / 2, z + (v0 + v1) / 2, u1 - u0, yy - y, v1 - v0)
+        const hole = holes.find(hole =>
+          axis
+            ? Math.abs(hole.x - x) < .1 && hole.z - z > from && hole.z - z < to
+            : Math.abs(hole.z - z) < .1 && hole.x - x > from && hole.x - x < to
         )
-        const m = q && (ax ? q.z - z : q.x - x)
-        g.solid = false
-        const t = ZINC.map(v => v * r.r(.9, 1.04))
-        g.set(STEEL, t, O)
-        if (q) {
-          Q(a, y0 - .03, -w, m - h, y0, w)
-          Q(m + h, y0 - .03, -w, b, y0, w)
-          for (const s of [-1, 1]) {
-            Q(m - h, y0 - .03, Math.min(s * h, s * w), m + h, y0, Math.max(s * h, s * w))
+        const place = hole && (axis ? hole.z - z : hole.x - x)
+        geo.solid = false
+        const tint = ZINC.map(v => v * dice.between(.9, 1.04))
+        geo.set(STEEL, tint, finish)
+        if (hole) {
+          board(from, floor - .03, -half, place - halfHole, floor, half)
+          board(place + halfHole, floor - .03, -half, to, floor, half)
+          for (const side of [-1, 1]) {
+            board(place - halfHole, floor - .03, Math.min(side * halfHole, side * half), place + halfHole, floor,
+              Math.max(side * halfHole, side * half))
           }
         } else {
-          Q(a, y0 - .03, -w, b, y0, w)
+          board(from, floor - .03, -half, to, floor, half)
         }
-        Q(a - .02, y1, -w - .03, b + .02, y1 + .02, w + .03)
-        for (const s of [0, 1]) {
-          if (side[s]) Q(a, y0 - .03, s ? w : -w - .02, b, y1 + .015, s ? w + .02 : -w)
+        board(from - .02, roof, -half - .03, to + .02, roof + .02, half + .03)
+        for (const index of [0, 1]) {
+          if (side[index])
+            board(from, floor - .03, index ? half : -half - .02, to, roof + .015, index ? half + .02 : -half)
         }
-        hit(a, y0 - .04, -w, b, y0, w)
-        hit(a, y1, -w, b, y1 + .2, w)
-        for (const s of [0, 1]) {
-          if (side[s]) hit(a, y0, s ? w : -w - .06, b, y1, s ? w + .06 : -w)
+        hit(from, floor - .04, -half, to, floor, half)
+        hit(from, roof, -half, to, roof + .2, half)
+        for (const index of [0, 1]) {
+          if (side[index])
+            hit(from, floor, index ? half : -half - .06, to, roof, index ? half + .06 : -half)
         }
         // the flanges between its lengths
-        if (b - a > .9) {
-          g.set(STEEL, ZINC.map(v => v * .7), { rust: Math.min(1, rust * 1.5), grow: 0 })
-          for (let u = a + .5; u < b; u += 1) {
-            if (q && Math.abs(u - m) < h + .06) continue
-            Q(u - .02, y0, -w, u + .02, y0 + .012, w, .003)
-            Q(u - .02, y1 - .012, -w, u + .02, y1, w, .003)
-            for (const s of [-1, 1]) {
-              Q(u - .02, y0, Math.min(s * w, s * (w - .012)), u + .02, y1, Math.max(s * w, s * (w - .012)), .003)
+        if (to - from > .9) {
+          geo.set(STEEL, ZINC.map(v => v * .7), { rust: Math.min(1, rust * 1.5), grow: 0 })
+          for (let u = from + .5; u < to; u += 1) {
+            if (hole && Math.abs(u - place) < halfHole + .06) continue
+            board(u - .02, floor, -half, u + .02, floor + .012, half, .003)
+            board(u - .02, roof - .012, -half, u + .02, roof, half, .003)
+            for (const side of [-1, 1]) {
+              board(u - .02, floor, Math.min(side * half, side * (half - .012)), u + .02, roof,
+                Math.max(side * half, side * (half - .012)), .003)
             }
           }
         }
         // dust that has rolled itself up
-        if (b - a > .9) {
-          for (let n = r.i(0, 3); n--;) {
-            const u = r.r(a, b)
-            const v = r.r(-w + .06, w - .06)
-            const d = r.r(.05, .16)
-            if (q && Math.abs(u - m) < h + .2) continue
-            g.set(DIRT, [.7, .68, .64], { grow: 0, rust: 0 }).blob(ax ? x + v : x + u, y0, ax ? z + u : z + v, d, .012,
-              d * .7, 8, .3)
+        if (to - from > .9) {
+          for (let index = dice.whole(0, 3); index--;) {
+            const u = dice.between(from, to)
+            const v = dice.between(-half + .06, half - .06)
+            const radiusX = dice.between(.05, .16)
+            if (hole && Math.abs(u - place) < halfHole + .2) continue
+            geo.set(DIRT, [.7, .68, .64], { grow: 0, rust: 0 }).blob(axis ? x + v : x + u, floor, axis ? z + u : z + v,
+              radiusX, .012, radiusX * .7, 8, .3)
           }
         }
       }
-      const on = k => bits >> k & 1
-      box(0, -w, w, [0, 0])
-      for (let k = 0; k < 4; k++) {
-        const ax = k >> 1
-        const s = k & 1 ? 1 : -1
-        if (on(k)) {
-          box(ax, s > 0 ? w : -CELL / 2, s > 0 ? CELL / 2 : -w, [1, 1])
+      const isOpen = way => bits >> way & 1
+      box(0, -half, half, [0, 0])
+      for (let way = 0; way < 4; way++) {
+        const axis = way >> 1
+        const deep = way & 1 ? 1 : -1
+        if (isOpen(way)) {
+          box(axis, deep > 0 ? half : -CELL / 2, deep > 0 ? CELL / 2 : -half, [1, 1])
         } else {
-          g.solid = false
-          g.set(STEEL, ZINC, O)
-          const a = Math.min(s * w, s * (w + .02))
-          const b = Math.max(s * w, s * (w + .02))
-          ax
-            ? g.slab(x - w - .02, y0 - .03, z + a, x + w + .02, y1 + .015, z + b, .004)
-            : g.slab(x + a, y0 - .03, z - w - .02, x + b, y1 + .015, z + w + .02, .004)
-          ax
-            ? g.hit(x, (y0 + y1) / 2, z + s * (w + .03), 2 * w, y1 - y0, .06)
-            : g.hit(x + s * (w + .03), (y0 + y1) / 2, z, .06, y1 - y0, 2 * w)
+          geo.solid = false
+          geo.set(STEEL, ZINC, finish)
+          const inner = Math.min(deep * half, deep * (half + .02))
+          const depth = Math.max(deep * half, deep * (half + .02))
+          axis
+            ? geo.slab(x - half - .02, floor - .03, z + inner, x + half + .02, roof + .015, z + depth, .004)
+            : geo.slab(x + inner, floor - .03, z - half - .02, x + depth, roof + .015, z + half + .02, .004)
+          axis
+            ? geo.hit(x, (floor + roof) / 2, z + deep * (half + .03), 2 * half, roof - floor, .06)
+            : geo.hit(x + deep * (half + .03), (floor + roof) / 2, z, .06, roof - floor, 2 * half)
         }
       }
     }
   }
-  for (const o of holes) { // the frame, up through the ceiling
-    g.solid = false
-    g.set(CERAMIC, [.88, .88, .85], { rust: rust * .4, grow: rust * .3, ex: 2 })
-    for (const s of [-1, 1]) {
-      const a = Math.min(s * h, s * (h + .05))
-      const b = Math.max(s * h, s * (h + .05))
-      g.slab(o.x + a, H - .03, o.z - h - .05, o.x + b, y0, o.z + h + .05, .008).slab(o.x - h, H - .03, o.z + a, o.x + h,
-        y0, o.z + b, .008)
+  for (const hole of holes) { // the frame, up through the ceiling
+    geo.solid = false
+    geo.set(CERAMIC, [.88, .88, .85], { rust: rust * .4, grow: rust * .3, variant: 2 })
+    for (const side of [-1, 1]) {
+      const inner = Math.min(side * halfHole, side * (halfHole + .05))
+      const width = Math.max(side * halfHole, side * (halfHole + .05))
+      geo.slab(hole.x + inner, roomHeight - .03, hole.z - halfHole - .05, hole.x + width, floor,
+        hole.z + halfHole + .05, .008).slab(hole.x - halfHole, roomHeight - .03, hole.z + inner, hole.x + halfHole,
+          floor, hole.z + width, .008)
     }
   }
-  ;[g.rng, g.solid] = was
+  if (room.loftLair) loftLair(geo, diceFor('loft lair', room.seed), room, holes)
+  ;[geo.dice, geo.solid] = was
 }

@@ -6,113 +6,114 @@ import { CELL } from './core.js'
 import { doorsOf } from './layout.js'
 
 const SKIP = new Set(['ladder', 'lift', 'duct', 'drift', 'tram', 'arbor', 'station'])
-const S = .1
+const STEP = .1
 const RAD = .27
 const ARM = 1.68
 
-export function lost(r, d) { // what cannot be reached: [x, z] of each
-  if (SKIP.has(r.type)) return []
+export function lost(room, loaded) { // what cannot be reached: [x, z] of each
+  if (SKIP.has(room.type)) return []
   // 0 free, 1 shut, 2 been there
-  const C = d.colliders
-  const [W, , D] = d.size
-  const nx = Math.round(W / S)
-  const nz = Math.round(D / S)
-  const no = new Uint8Array(nx * nz)
-  const Q = new Int32Array(nx * nz)
+  const colliders = loaded.colliders
+  const [width, , depth] = loaded.size
+  const columns = Math.round(width / STEP)
+  const rows = Math.round(depth / STEP)
+  const blocked = new Uint8Array(columns * rows)
+  const queue = new Int32Array(columns * rows)
   const out = []
-  const cell = (x, z) => x < 0 || z < 0 || x >= nx || z >= nz ? 1 : no[z * nx + x]
-  for (let i = 0; i < C.length; i += 6) {
-    if (C[i + 4] < .42 || C[i + 1] > 1.2) continue
-    const x0 = Math.max(0, Math.floor((C[i] - RAD) / S))
-    const x1 = Math.min(nx, (C[i + 3] + RAD) / S)
-    const z0 = Math.max(0, Math.floor((C[i + 2] - RAD) / S))
-    const z1 = Math.min(nz, (C[i + 5] + RAD) / S)
+  const cell = (x, z) => x < 0 || z < 0 || x >= columns || z >= rows ? 1 : blocked[z * columns + x]
+  for (let i = 0; i < colliders.length; i += 6) {
+    if (colliders[i + 4] < .42 || colliders[i + 1] > 1.2) continue
+    const x0 = Math.max(0, Math.floor((colliders[i] - RAD) / STEP))
+    const x1 = Math.min(columns, (colliders[i + 3] + RAD) / STEP)
+    const z0 = Math.max(0, Math.floor((colliders[i + 2] - RAD) / STEP))
+    const z1 = Math.min(rows, (colliders[i + 5] + RAD) / STEP)
     for (let z = z0; z < z1; z++) {
       for (let x = x0; x < x1; x++) {
-        const px = (x + .5) * S
-        const pz = (z + .5) * S
-        const dx = Math.max(C[i] - px, 0, px - C[i + 3])
-        const dz = Math.max(C[i + 2] - pz, 0, pz - C[i + 5])
-        if (dx * dx + dz * dz < RAD * RAD) no[z * nx + x] = 1
+        const atX = (x + .5) * STEP
+        const atZ = (z + .5) * STEP
+        const dx = Math.max(colliders[i] - atX, 0, atX - colliders[i + 3])
+        const dz = Math.max(colliders[i + 2] - atZ, 0, atZ - colliders[i + 5])
+        if (dx * dx + dz * dz < RAD * RAD) blocked[z * columns + x] = 1
       }
     }
   }
   const at = []
-  for (const q of doorsOf(r)) {
-    const ina = q.a[0] >= r.cx && q.a[0] < r.cx + r.w && q.a[2] >= r.cz && q.a[2] < r.cz + r.d
-    const me = ina ? q.a : q.b
-    const ot = ina ? q.b : q.a
-    if (ot[1] === me[1]) {
-      at.push([(me[0] - r.cx + .5) * CELL + Math.sign(ot[0] - me[0]) * (CELL / 2 - .75),
-        (me[2] - r.cz + .5) * CELL + Math.sign(ot[2] - me[2]) * (CELL / 2 - .75)])
+  for (const door of doorsOf(room)) {
+    const ina = door.from[0] >= room.cx && door.from[0] < room.cx + room.width && door.from[2] >= room.cz &&
+      door.from[2] < room.cz + room.depth
+    const me = ina ? door.from : door.to
+    const there = ina ? door.to : door.from
+    if (there[1] === me[1]) {
+      at.push([(me[0] - room.cx + .5) * CELL + Math.sign(there[0] - me[0]) * (CELL / 2 - .75),
+        (me[2] - room.cz + .5) * CELL + Math.sign(there[2] - me[2]) * (CELL / 2 - .75)])
     }
   }
   if (!at.length) return out
-  const near = (p, f) => {
-    const x = Math.floor(p[0] / S)
-    const z = Math.floor(p[1] / S)
-    for (let a = -3; a <= 3; a++) {
-      for (let b = -3; b <= 3; b++) {
-        if (f(x + a, z + b)) return true
+  const near = (pos, test) => {
+    const x = Math.floor(pos[0] / STEP)
+    const z = Math.floor(pos[1] / STEP)
+    for (let step = -3; step <= 3; step++) {
+      for (let index = -3; index <= 3; index++) {
+        if (test(x + step, z + index)) return true
       }
     }
     return false
   }
-  const fill = p => {
-    let n = 0
-    near(p, (x, z) => {
+  const fill = pos => {
+    let waiting = 0
+    near(pos, (x, z) => {
       if (!cell(x, z)) {
-        no[z * nx + x] = 2
-        Q[n++] = z * nx + x
+        blocked[z * columns + x] = 2
+        queue[waiting++] = z * columns + x
       }
     })
-    while (n) {
-      const i = Q[--n]
-      const x = i % nx
-      const z = (i - x) / nx
+    while (waiting) {
+      const i = queue[--waiting]
+      const x = i % columns
+      const z = (i - x) / columns
       if (!cell(x - 1, z)) {
-        no[i - 1] = 2
-        Q[n++] = i - 1
+        blocked[i - 1] = 2
+        queue[waiting++] = i - 1
       }
       if (!cell(x + 1, z)) {
-        no[i + 1] = 2
-        Q[n++] = i + 1
+        blocked[i + 1] = 2
+        queue[waiting++] = i + 1
       }
       if (!cell(x, z - 1)) {
-        no[i - nx] = 2
-        Q[n++] = i - nx
+        blocked[i - columns] = 2
+        queue[waiting++] = i - columns
       }
       if (!cell(x, z + 1)) {
-        no[i + nx] = 2
-        Q[n++] = i + nx
+        blocked[i + columns] = 2
+        queue[waiting++] = i + columns
       }
     }
   }
   fill(at[0])
-  for (const p of at.slice(1)) {
-    if (!near(p, (x, z) => cell(x, z) === 2)) {
-      out.push(p)
-      fill(p)
+  for (const pos of at.slice(1)) {
+    if (!near(pos, (x, z) => cell(x, z) === 2)) {
+      out.push(pos)
+      fill(pos)
     }
   }
-  const arm = p => {
-    if (!p || p[1] > 2.4) return
-    const a = Math.ceil(ARM / S)
-    const x0 = Math.floor(p[0] / S)
-    const z0 = Math.floor(p[2] / S)
-    for (let k = 0; k <= a; k++) {
-      for (let z = z0 - k; z <= z0 + k; z++) {
-        for (let x = x0 - k; x <= x0 + k; x += z === z0 - k || z === z0 + k ? 1 : 2 * k || 1) {
-          if (cell(x, z) === 2 && Math.hypot((x + .5) * S - p[0], (z + .5) * S - p[2]) < ARM) {
+  const arm = pos => {
+    if (!pos || pos[1] > 2.4) return
+    const rings = Math.ceil(ARM / STEP)
+    const x0 = Math.floor(pos[0] / STEP)
+    const z0 = Math.floor(pos[2] / STEP)
+    for (let index = 0; index <= rings; index++) {
+      for (let z = z0 - index; z <= z0 + index; z++) {
+        for (let x = x0 - index; x <= x0 + index; x += z === z0 - index || z === z0 + index ? 1 : 2 * index || 1) {
+          if (cell(x, z) === 2 && Math.hypot((x + .5) * STEP - pos[0], (z + .5) * STEP - pos[2]) < ARM) {
             return
           }
         }
       }
     }
-    out.push([p[0], p[2]])
+    out.push([pos[0], pos[2]])
   }
-  for (const u of d.uses) arm(u.p)
-  for (const i of d.items || []) arm(i.p)
+  for (const use of loaded.uses) arm(use.pos)
+  for (const item of loaded.items || []) arm(item.pos)
   return out
 }
 
@@ -120,19 +121,19 @@ export function lost(r, d) { // what cannot be reached: [x, z] of each
 // have it]
 export function reachable(room, first, build) {
   if (room.show) return first // the model page
-  const n0 = lost(room, first)
-  if (!n0.length || !first.stood?.length) return first
-  const far = s => Math.min(...n0.map(p => Math.hypot(p[0] - s[0], p[1] - s[1])))
-  const L = first.stood.map((s, i) => [i, far(s) + (s[2] ? 50 : 0)]).sort((a, b) => a[1] - b[1])
+  const before = lost(room, first)
+  if (!before.length || !first.stood?.length) return first
+  const far = spot => Math.min(...before.map(point => Math.hypot(point[0] - spot[0], point[1] - spot[1])))
+  const order = first.stood.map((spot, i) => [i, far(spot) + (spot[2] ? 50 : 0)]).sort((a, b) => a[1] - b[1])
   let best = first
-  let n = n0.length
-  for (const [i] of L.slice(0, 12)) {
-    const d = build(i)
-    const k = lost(room, d).length
-    if (k < n) {
-      best = d
-      n = k
-      if (!k) break
+  let total = before.length
+  for (const [i] of order.slice(0, 12)) {
+    const built = build(i)
+    const count = lost(room, built).length
+    if (count < total) {
+      best = built
+      total = count
+      if (!count) break
     }
   }
   return best

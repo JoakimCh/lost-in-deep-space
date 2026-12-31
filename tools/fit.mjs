@@ -4,7 +4,7 @@
 // hangs in the corridors against fire and every window between a room and a corridor is there.
 //   node tools/fit.mjs [0 to 4: which fifth of the rooms] [low]     must say 0 wrong
 import { planShip } from '../src/plan/planner.js'
-import { usePlan, allRooms, linesAt, P } from '../src/ship/sections.js'
+import { usePlan, allRooms, linesAt, PLAN as P } from '../src/ship/sections.js'
 import { panesOf } from '../src/ship/layout.js'
 import { buildRoom } from '../src/ship/rooms.js'
 import { PROPS } from '../src/ship/props.js'
@@ -53,20 +53,21 @@ for (const r of P.rooms) {
   }
 }
 
-const live = new Set(P.lines.power.flatMap(e => [e.a, e.b]))
+const live = new Set(P.lines.power.flatMap(e => [e.cell, e.parent]))
 
 for (const r of P.rooms) {
   if (r.type !== 'corridor' && r.shaft === undefined) {
     let ok = false
-    for (let x = r.x; x < r.x + r.w; x++) {
-      for (let z = r.z; z < r.z + r.h; z++) ok ||= live.has(P.at(x, z, r.deck))
+    for (let x = r.x; x < r.x + r.width; x++) {
+      for (let z = r.z; z < r.z + r.height; z++) ok ||= live.has(P.at(x, z, r.deck))
     }
     if (!ok) say(`no power cable to ${r.type} ${r.id}`)
   }
 }
 
 for (const e of P.ends) {
-  const L = linesAt(e.cell % P.L, Math.floor(e.cell / P.L) % P.W, Math.floor(e.cell / P.L / P.W))
+  const L = linesAt(e.cell % P.cellsLong, Math.floor(e.cell / P.cellsLong) % P.cellsWide,
+    Math.floor(e.cell / P.cellsLong / P.cellsWide))
   if (!L?.[e.line]) say(`no ${e.line} at the end of its line in ${P.rooms[e.room].type}`)
 }
 
@@ -93,11 +94,11 @@ for (const r of allRooms()) {
     if (r.kiosks?.length > d.uses.filter(u => u.what === 'kiosk').length) {
       say(`${r.id}: a kiosk is missing`)
     }
-    if (r.pump && !d.uses.some(u => u.what === 'sump' || u.t === 'sump')) {
+    if (r.pump && !d.uses.some(u => u.what === 'sump' || u.type === 'sump')) {
       say(`${r.id}: no bilge pump`)
     }
     if (r.sort === 'replicator' && !r.den && !r.nest && !r.odd && !r.sealed &&
-      !d.uses.some(u => u.t === 'replicator'))
+      !d.uses.some(u => u.type === 'replicator'))
     {
       say(`${r.id}: no replicator`)
     }

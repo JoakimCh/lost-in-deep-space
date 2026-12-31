@@ -5,10 +5,10 @@ import { LIB, LAMP0, GL_COMPUTE, BEYOND } from './lib.js'
 import { computePass } from '../lib/gpu.js'
 import { WIN, VOX, WIDE, CELL } from '../ship/core.js'
 
-const NV = [WIN[0] / VOX, WIN[1] / VOX, WIN[2] / VOX]
-const NP = [96, 24, 96]
+const VOXELS = [WIN[0] / VOX, WIN[1] / VOX, WIN[2] / VOX]
+const PROBES = [96, 24, 96]
 
-const GI = steps =>
+const BOUNCE = steps =>
   GL_COMPUTE + LIB + /* wgsl */ `
     struct P { a: vec4u, b: vec4u } ; // 3x4 half floats, tag, count
     @group(0) @binding(1) var vox: texture_3d<f32>;
@@ -35,7 +35,8 @@ const GI = steps =>
       return ((bitcast<u32>(a.x) * 73856093u) ^ (bitcast<u32>(a.y) * 19349663u) ^ (bitcast<u32>(a.z) *
         83492791u)) | 1u;
     }
-    // a lamp's box reaches half a metre past its room, for the doorways: from out there, is it the wall or an opening that lies on the way to the lamp?
+    // a lamp's box reaches half a metre past its room, for the doorways: from out there, is it the wall or an opening
+    // that lies on the way to the lamp?
     fn walled(p: vec3f, d: vec3f, lo: vec2f, hi: vec2f) -> bool {
       let e = max(lo + .5 - p.xz, vec2f(0.)) - max(p.xz - hi + .5, vec2f(0.));
       if (all(abs(e) < vec2f(.01))) { return false; }
@@ -195,7 +196,7 @@ const GI = steps =>
 
 // The depth each cell looks at must stay the same from picture to picture: with a new one every time the whole fog
 // flickered
-const FOG = (w, h, d) =>
+const FOG = (wide, high, target) =>
   GL_COMPUTE + LIB + /* wgsl */ `
     @group(0) @binding(1) var vox: texture_3d<f32>;
     @group(0) @binding(2) var S: sampler;
@@ -205,7 +206,7 @@ const FOG = (w, h, d) =>
     @group(0) @binding(6) var N3: texture_3d<f32>;
     @group(0) @binding(7) var o: texture_storage_3d<rgba16float, write>;
     @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
-      let uv = (vec2f(id.xy) + .5) / vec2f(${w}., ${h}.);
+      let uv = (vec2f(id.xy) + .5) / vec2f(${wide}., ${high}.);
       let e = uv * 2. - 1.;
       let cam = gl(0).xyz;
       let time = gl(0).w;
@@ -224,8 +225,8 @@ const FOG = (w, h, d) =>
       var L = vec3f(0.);
       var z0 = 0.;
       let j = ign(vec2f(id.xy));
-      for (var k = 0; k < ${d}; k++) {
-        let z1 = .3 * pow(150., (f32(k) + .5) / ${d}.);
+      for (var k = 0; k < ${target}; k++) {
+        let z1 = .3 * pow(150., (f32(k) + .5) / ${target}.);
         let zm = mix(z0, z1, .5);
         let p = cam + dir * zm;
         let ds = (z1 - z0) * dl;
@@ -299,36 +300,34 @@ const FOG = (w, h, d) =>
   `
 
 export class LightField {
-  constructor(device, gBuf, noiseTex, q) {
+  constructor(device, gBuf, noiseTex, options) {
     this.device = device
-    this.q = q
-    const U = GPUTextureUsage
-    this.vox = device.createTexture({ size: NV, dimension: '3d', format: 'rgba8unorm',
-      usage: U.TEXTURE_BINDING | U.COPY_DST })
-    this.sh = [0, 1, 2].map(() =>
-      device.createTexture({ size: NP, dimension: '3d', format: 'rgba16float',
-        usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
+    this.options = options
+    const usage = GPUTextureUsage
+    this.vox = device.createTexture({ size: VOXELS, dimension: '3d', format: 'rgba8unorm',
+      usage: usage.TEXTURE_BINDING | usage.COPY_DST })
+    this.harmonics = [0, 1, 2].map(() =>
+      device.createTexture({ size: PROBES, dimension: '3d', format: 'rgba16float',
+        usage: usage.TEXTURE_BINDING | usage.STORAGE_BINDING })
     )
-    const fs = q.fog
-    this.fs = fs
-    this.fog = device.createTexture({ size: fs, dimension: '3d', format: 'rgba16float',
-      usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
-    this.state = device.createBuffer({ size: NP[0] * NP[1] * NP[2] * 32, usage: GPUBufferUsage.STORAGE })
-    this.ub = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+    const fog = options.fog
+    this.size = fog
+    this.fog = device.createTexture({ size: fog, dimension: '3d', format: 'rgba16float',
+      usage: usage.TEXTURE_BINDING | usage.STORAGE_BINDING })
+    this.state = device.createBuffer({ size: PROBES[0] * PROBES[1] * PROBES[2] * 32, usage: GPUBufferUsage.STORAGE })
     this.cuts = []
     this.ubs = Array.from({ length: 8 },
       () => device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
-    this.gi = computePass(device, GI({ rays: q.rays, march: 72 }), 'gi')
-    this.fogp = computePass(device, FOG(...fs), 'fog')
-    const S = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat',
+    this.bounce = computePass(device, BOUNCE({ rays: options.rays, march: 72 }), 'gi')
+    this.fogp = computePass(device, FOG(...fog), 'fog')
+    const sampler = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat',
       magFilter: 'linear', minFilter: 'linear' })
-    this.gb = this.ubs.map(b =>
-      this.gi.bind([{ buffer: gBuf }, this.vox.createView(), { buffer: this.state }, ...this.sh.map(t =>
-        t.createView()
-      ), { buffer: b }])
+    this.giBindings = this.ubs.map(buffer =>
+      this.bounce.bind([{ buffer: gBuf }, this.vox.createView(), { buffer: this.state },
+        ...this.harmonics.map(harmonic => harmonic.createView()), { buffer }])
     )
-    this.fb = this.fogp.bind([{ buffer: gBuf }, this.vox.createView(), S, ...this.sh.map(t => t.createView()),
-      noiseTex.createView(), this.fog.createView()])
+    this.fogBinding = this.fogp.bind([{ buffer: gBuf }, this.vox.createView(), sampler,
+      ...this.harmonics.map(harmonic => harmonic.createView()), noiseTex.createView(), this.fog.createView()])
     this.min = null
     this.frame = 0
     this.slice = 0
@@ -336,141 +335,141 @@ export class LightField {
   }
 
   // ---- voxel window, in absolute voxel units
-  recenter(px, py, pz, rooms) {
-    const s = 16
-    const m = [Math.floor((px - WIN[0] / 2) / 4 + .5) * s, Math.round((py - WIN[1] / 2 + 1.5) / 1.5) * 6,
-      Math.floor((pz - WIN[2] / 2) / 4 + .5) * s]
-    const o = this.min
-    if (o && o[0] === m[0] && o[1] === m[1] && o[2] === m[2]) return false
+  recenter(eyeX, eyeY, eyeZ, rooms) {
+    const step = 16
+    const least = [Math.floor((eyeX - WIN[0] / 2) / 4 + .5) * step, Math.round((eyeY - WIN[1] / 2 + 1.5) / 1.5) * 6,
+      Math.floor((eyeZ - WIN[2] / 2) / 4 + .5) * step]
+    const min = this.min
+    if (min && min[0] === least[0] && min[1] === least[1] && min[2] === least[2]) return false
     rooms = [...rooms] // walked once per strip below, so not a one-shot iterator
-    this.min = m
+    this.min = least
     const boxes = []
-    let cur = [...m, m[0] + NV[0], m[1] + NV[1], m[2] + NV[2]]
-    if (!o || [0, 1, 2].some(a => Math.abs(m[a] - o[a]) >= NV[a])) {
+    let cur = [...least, least[0] + VOXELS[0], least[1] + VOXELS[1], least[2] + VOXELS[2]]
+    if (!min || [0, 1, 2].some(a => Math.abs(least[a] - min[a]) >= VOXELS[a])) {
       boxes.push(cur)
     } else {
-      for (let a = 0; a < 3; a++) {
-        const d = m[a] - o[a]
-        if (!d) continue
-        const b = cur.slice()
-        if (d > 0) {
-          b[a] = cur[a + 3] - d
-          cur[a + 3] = b[a]
+      for (let index = 0; index < 3; index++) {
+        const shift = least[index] - min[index]
+        if (!shift) continue
+        const strip = cur.slice()
+        if (shift > 0) {
+          strip[index] = cur[index + 3] - shift
+          cur[index + 3] = strip[index]
         } else {
-          b[a + 3] = cur[a] - d
-          cur[a] = b[a + 3]
+          strip[index + 3] = cur[index] - shift
+          cur[index] = strip[index + 3]
         }
-        boxes.push(b)
+        boxes.push(strip)
       }
     }
     const all = boxes[0] === cur
-    for (const b of boxes) this.fill(b, rooms)
+    for (const box of boxes) this.fill(box, rooms)
     if (all) this.warm = 24 // everything is new
     return boxes
   }
 
   // on the tram there is only the car: the ship beside its dock must not darken what goes past outside. null:
   // everything back
-  solo(d, rooms) {
-    this.alone = d
+  solo(loaded, rooms) {
+    this.alone = loaded
     if (!this.min) return
-    const m = this.min
-    this.fill([...m, m[0] + NV[0], m[1] + NV[1], m[2] + NV[2]], rooms)
+    const min = this.min
+    this.fill([...min, min[0] + VOXELS[0], min[1] + VOXELS[1], min[2] + VOXELS[2]], rooms)
     this.warm = 24
   }
 
   // a new piece of the window is put together here and sent once: an upload for every room in it took far longer than
   // the copying
-  fill(b, rooms) {
-    const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]
-    const d = this.blank(b, n)
-    for (const r of rooms) {
-      const c = this.part(r, b)
-      if (c) this.copy(r, c, d, b, n)
+  fill(box, rooms) {
+    const size = [box[3] - box[0], box[4] - box[1], box[5] - box[2]]
+    const data = this.blank(box, size)
+    for (const room of rooms) {
+      const part = this.part(room, box)
+      if (part) this.copy(room, part, data, box, size)
     }
-    this.upload(b, d, n)
+    this.upload(box, data, size)
   }
 
-  blank(b, n) { // unloaded ship is solid black, outer space is empty
-    const d = new Uint32Array(n[0] * n[1] * n[2])
-    for (let z = 0; z < n[2]; z++) {
-      const w = z + b[2]
-      if (this.alone || w < 0 || w >= WIDE * CELL / VOX) continue
-      d.fill(0xff000000, z * n[1] * n[0], (z + 1) * n[1] * n[0])
+  blank(buffer, size) { // unloaded ship is solid black, outer space is empty
+    const uint32Array = new Uint32Array(size[0] * size[1] * size[2])
+    for (let z = 0; z < size[2]; z++) {
+      const cellZ = z + buffer[2]
+      if (this.alone || cellZ < 0 || cellZ >= WIDE * CELL / VOX) continue
+      uint32Array.fill(0xff000000, z * size[1] * size[0], (z + 1) * size[1] * size[0])
     }
-    return d
+    return uint32Array
   }
 
-  part(r, clip) { // the piece of a room that lies inside a box, or null
-    if (this.alone && this.alone !== r) return null
-    const o = r.cell ||= r.org.map(v => Math.round(v / VOX))
-    const D = r.dims
-    const b = [0, 0, 0, 0, 0, 0]
-    for (let a = 0; a < 3; a++) {
-      b[a] = Math.max(clip[a], o[a])
-      b[a + 3] = Math.min(clip[a + 3], o[a] + D[a])
-      if (b[a + 3] <= b[a]) return null
+  part(room, clip) { // the piece of a room that lies inside a box, or null
+    if (this.alone && this.alone !== room) return null
+    const cell = room.cell ||= room.origin.map(v => Math.round(v / VOX))
+    const dims = room.dims
+    const box = [0, 0, 0, 0, 0, 0]
+    for (let index = 0; index < 3; index++) {
+      box[index] = Math.max(clip[index], cell[index])
+      box[index + 3] = Math.min(clip[index + 3], cell[index] + dims[index])
+      if (box[index + 3] <= box[index]) return null
     }
-    return b
+    return box
   }
 
-  copy(r, b, d, B, n) { // that piece, row by row, into d, which covers the box B and is n in size
-    const o = r.cell
-    const D = r.dims
-    const v = r.vox4 ||= new Uint32Array(r.vox.buffer, r.vox.byteOffset, r.vox.length >> 2)
-    const w = b[3] - b[0]
-    for (let z = b[2]; z < b[5]; z++) {
-      for (let y = b[1]; y < b[4]; y++) {
-        let s = ((z - o[2]) * D[1] + y - o[1]) * D[0] + b[0] - o[0]
-        let t = ((z - B[2]) * n[1] + y - B[1]) * n[0] + b[0] - B[0]
-        for (const e = s + w; s < e;) d[t++] = v[s++]
+  copy(room, part, target, box, size) { // that piece, row by row, into `target`, which covers `box` and has `size` cells
+    const cell = room.cell
+    const dims = room.dims
+    const vox4 = room.vox4 ||= new Uint32Array(room.vox.buffer, room.vox.byteOffset, room.vox.length >> 2)
+    const wide = part[3] - part[0]
+    for (let z = part[2]; z < part[5]; z++) {
+      for (let y = part[1]; y < part[4]; y++) {
+        let source = ((z - cell[2]) * dims[1] + y - cell[1]) * dims[0] + part[0] - cell[0]
+        let to = ((z - box[2]) * size[1] + y - box[1]) * size[0] + part[0] - box[0]
+        for (const rowEnd = source + wide; source < rowEnd;) target[to++] = vox4[source++]
       }
     }
   }
 
-  writeRoom(r, near = true) { // near: seen right now, so its light may cost extra for a few frames
-    const W = this.min
-    if (!W) return
-    const b = this.part(r, [...W, W[0] + NV[0], W[1] + NV[1], W[2] + NV[2]])
-    if (!b) return
-    const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]
-    const d = new Uint32Array(n[0] * n[1] * n[2])
-    this.copy(r, b, d, b, n)
-    this.upload(b, d, n)
+  writeRoom(room, near = true) { // near: seen right now, so its light may cost extra for a few frames
+    const min = this.min
+    if (!min) return
+    const part = this.part(room, [...min, min[0] + VOXELS[0], min[1] + VOXELS[1], min[2] + VOXELS[2]])
+    if (!part) return
+    const size = [part[3] - part[0], part[4] - part[1], part[5] - part[2]]
+    const uint32Array = new Uint32Array(size[0] * size[1] * size[2])
+    this.copy(room, part, uint32Array, part, size)
+    this.upload(part, uint32Array, size)
     if (near) this.warm = Math.max(this.warm, 6)
   }
 
   door(box, solid) { // stamp a door leaf (absolute metres)
-    const b = box.map((v, i) => i < 3 ? Math.floor(v / VOX + .01) : Math.ceil(v / VOX - .01))
-    const W = this.min
-    if (!W) return
-    for (let a = 0; a < 3; a++) {
-      b[a] = Math.max(b[a], W[a])
-      b[a + 3] = Math.min(b[a + 3], W[a] + NV[a])
-      if (b[a + 3] <= b[a]) return
+    const cells = box.map((v, i) => i < 3 ? Math.floor(v / VOX + .01) : Math.ceil(v / VOX - .01))
+    const min = this.min
+    if (!min) return
+    for (let index = 0; index < 3; index++) {
+      cells[index] = Math.max(cells[index], min[index])
+      cells[index + 3] = Math.min(cells[index + 3], min[index] + VOXELS[index])
+      if (cells[index + 3] <= cells[index]) return
     }
-    const n = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]
-    const d = new Uint8Array(n[0] * n[1] * n[2] * 4)
+    const size = [cells[3] - cells[0], cells[4] - cells[1], cells[5] - cells[2]]
+    const data = new Uint8Array(size[0] * size[1] * size[2] * 4)
     if (solid) {
-      for (let i = 0; i < d.length; i += 4) {
-        d[i] = d[i + 1] = d[i + 2] = 60
-        d[i + 3] = 255
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = data[i + 1] = data[i + 2] = 60
+        data[i + 3] = 255
       }
     }
-    this.upload(b, d, n)
+    this.upload(cells, data, size)
   }
 
-  upload(b, data, n) { // split at the toroidal seams
-    this.changed?.(b)
-    const md = (v, m) => ((v % m) + m) % m
-    const seg = a => {
+  upload(box, data, size) { // split at the toroidal seams
+    this.changed?.(box)
+    const wrapped = (v, voxel) => ((v % voxel) + voxel) % voxel
+    const seg = axis => {
       const out = []
-      let p = b[a]
-      while (p < b[a + 3]) {
-        const t = md(p, NV[a])
-        const l = Math.min(b[a + 3] - p, NV[a] - t)
-        out.push([p - b[a], t, l])
-        p += l
+      let from = box[axis]
+      while (from < box[axis + 3]) {
+        const to = wrapped(from, VOXELS[axis])
+        const length = Math.min(box[axis + 3] - from, VOXELS[axis] - to)
+        out.push([from - box[axis], to, length])
+        from += length
       }
       return out
     }
@@ -478,9 +477,9 @@ export class LightField {
       for (const y of seg(1)) {
         for (const z of seg(2)) {
           this.device.queue.writeTexture({ texture: this.vox, origin: [x[1], y[1], z[1]] }, data, {
-            offset: ((z[0] * n[1] + y[0]) * n[0] + x[0]) * 4,
-            bytesPerRow: n[0] * 4,
-            rowsPerImage: n[1]
+            offset: ((z[0] * size[1] + y[0]) * size[0] + x[0]) * 4,
+            bytesPerRow: size[0] * 4,
+            rowsPerImage: size[1]
           }, [x[2], y[2], z[2]])
         }
       }
@@ -489,13 +488,13 @@ export class LightField {
 
   // Lamps in a room went out or came on: left = how much light there is now against before. The average there is thrown
   // away and the room worked out afresh in a few pictures, or it would go dark over seconds
-  cut(id, lo, hi, left) {
-    const c = this.cuts.find(c => c.id === id && c.n === undefined)
+  cut(id, min, max, left) {
+    const cut = this.cuts.find(cut => cut.id === id && cut.n === undefined)
     left = Math.min(1, left)
-    if (c) {
-      c.left *= left
+    if (cut) {
+      cut.left *= left
     } else {
-      this.cuts.push({ id, lo, hi, left })
+      this.cuts.push({ id, min, max, left })
     }
   }
 
@@ -503,32 +502,33 @@ export class LightField {
   // `brief`: how many lights at the front of the list last only a moment (a shot, a blast). What bounces is averaged
   // over many pictures, so they would pile up in there and leave the room glowing for seconds
   update(enc) {
-    const S = this.q.slices
-    const quick = Math.max(this.q.warm, Math.ceil(S / 8))
-    const k = Math.min(8, this.cuts.length ? quick : this.warm > 0 ? this.q.warm : 1)
+    const innerSlices = this.options.slices
+    const quick = Math.max(this.options.warm, Math.ceil(innerSlices / 8))
+    const count = Math.min(8, this.cuts.length ? quick : this.warm > 0 ? this.options.warm : 1)
     if (this.warm > 0) this.warm--
-    for (let i = 0; i < k; i++) { // interleaved z-slices
-      const c = this.cuts[0]
-      const N = c ? c.slices ??= S : S
-      const /* a reset that has begun keeps its number of slices, or changing the setting meanwhile leaves layers out */ s =
-        (this.slice * 7) % N
-      const b = new ArrayBuffer(48)
-      new Uint32Array(b).set([s, N, Math.floor(this.slice / N), (this.brief || 0) + (this.nobeam ? 256 : 0)])
-      const f = new Float32Array(b)
-      f[7] = -1
-      if (c) {
-        c.n = (c.n ?? N) - 1
-        f.set([...c.lo, c.left, ...c.hi], 4)
-        if (!c.n) {
+    for (let i = 0; i < count; i++) { // interleaved z-slices
+      const cut = this.cuts[0]
+      const slices = cut ? cut.slices ??= innerSlices : innerSlices
+      // a reset that has begun keeps its number of slices, or changing the setting meanwhile leaves layers out
+      const step = (this.slice * 7) % slices
+      const arrayBuffer = new ArrayBuffer(48)
+      new Uint32Array(arrayBuffer).set([step, slices, Math.floor(this.slice / slices),
+        (this.brief || 0) + (this.nobeam ? 256 : 0)])
+      const frame = new Float32Array(arrayBuffer)
+      frame[7] = -1
+      if (cut) {
+        cut.n = (cut.n ?? slices) - 1
+        frame.set([...cut.min, cut.left, ...cut.max], 4)
+        if (!cut.n) {
           this.cuts.shift()
-          this.warm = Math.max(this.warm, Math.ceil(S * 3 / this.q.warm))
+          this.warm = Math.max(this.warm, Math.ceil(innerSlices * 3 / this.options.warm))
         }
       } /* every layer once */
-      this.device.queue.writeBuffer(this.ubs[i], 0, b)
+      this.device.queue.writeBuffer(this.ubs[i], 0, arrayBuffer)
       this.slice++
-      this.gi.go(enc, this.gb[i], NP[0] / 4, NP[1] / 4, Math.ceil(NP[2] / N / 2))
+      this.bounce.go(enc, this.giBindings[i], PROBES[0] / 4, PROBES[1] / 4, Math.ceil(PROBES[2] / slices / 2))
     }
-    this.fogp.go(enc, this.fb, Math.ceil(this.fs[0] / 8), Math.ceil(this.fs[1] / 8))
+    this.fogp.go(enc, this.fogBinding, Math.ceil(this.size[0] / 8), Math.ceil(this.size[1] / 8))
     this.frame++
   }
 }

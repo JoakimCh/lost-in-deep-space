@@ -17,29 +17,35 @@ import { seedPlay } from './lib/chance.js'
 import { restart } from './lib/clock.js'
 
 const cfg = loadConfig()
-const Q = new URLSearchParams(location.search)
+const query = new URLSearchParams(location.search)
 
-const store = { get: k => {
+const store = { get: key => {
   try {
-    return localStorage.getItem(k)
+    return localStorage.getItem(key)
   } catch {
     return null
   }
-}, set: (k, v) => {
+}, set: (key, v) => {
   try {
-    localStorage.setItem(k, v)
+    localStorage.setItem(key, v)
   } catch {}
 } }
 
+// a setting that is a number. Whatever cannot be read counts as never set
+const numberKept = (key, usual) => {
+  const kept = Number.parseFloat(store.get(key))
+  return Number.isFinite(kept) ? kept : usual
+}
+
 let picture = null // the renderer, once there is one
 const mobile = matchMedia('(pointer:coarse)').matches
-const gfx = Gfx.read(Q.get('gfx') || Q.get('q') || store.get('erebos.gfx'), mobile ? 'low' : 'medium')
+const gfx = Gfx.read(query.get('gfx') || query.get('q') || store.get('erebos.gfx'), mobile ? 'low' : 'medium')
 // models.html: the same game with nobody in it, and the page for looking at single models on top
 const canvas = document.getElementById('c')
-const ui = new UI()
+const screen = new UI()
 const audio = new Audio()
 const models = document.documentElement.dataset.page === 'models'
-const test = Q.has('test') || models
+const test = query.has('test') || models
 let game
 let input
 let running = false
@@ -49,115 +55,117 @@ let slow = 0
 let fast = 0
 let drawn = 0
 let since = 0
-let lid = 9
-let lidT = 0
+let ceiling = 9
+let ceilingUntil = 0
 let perf = store.get('erebos.perf') === '1'
 const times = []
 
 function applyGraphics() {
   store.set('erebos.gfx', String(gfx))
   if (!picture) return
-  const { scale, auto } = picture.t
+  const { scale, auto } = picture.tier
   picture.tune()
-  if (scale === picture.t.scale && auto === picture.t.auto) return
+  if (scale === picture.tier.scale && auto === picture.tier.auto) return
   // A new resolution choice starts fresh. The old ceiling could even lower sharpness during fast frames.
   times.length =
     slow =
     fast =
-    lidT =
+    ceilingUntil =
       0
-  lid = 9
+  ceiling = 9
 }
 
-function frame(t) {
+function frame(now) {
   if (!running) return
   requestAnimationFrame(frame)
   if (held) return
-  const raw = (t - last) / 1000
-  last = t
+  const raw = (now - last) / 1000
+  last = now
   if (document.hidden) return
   const dt = Math.min(.05, Math.max(.001, raw))
-  if (game.still && ui.shut()) {
-    if (t - drawn < 1000 || t - since < 250 && t - drawn < 100) return
-    drawn = t
+  if (game.still && screen.shut()) {
+    if (now - drawn < 1000 || now - since < 250 && now - drawn < 100) return
+    drawn = now
     times.length = 0
     return game.update(.001)
   }
-  since = drawn = t
+  since = drawn = now
   game.update(dt)
   // dynamic resolution. Every change rebuilds the picture buffers, a hitch of its own: so it follows the typical frame,
   // never single hitches, and does not climb back to a size that proved too much
   if (raw < .25) {
     times.push(raw * 1000)
-    if (perf) ui.perf(raw * 1000, performance.now() - t, game)
+    if (perf) screen.perf(raw * 1000, performance.now() - now, game)
   }
   if (times.length >= 60) {
-    const ms = times.sort((a, b) => a - b)[30]
-    const R = game.R
+    const time = times.sort((a, b) => a - b)[30]
+    const renderer = game.renderer
     times.length = 0
-    slow = ms > 24 ? slow + 1 : 0
-    fast = ms < 17.6 ? fast + 1 : 0
-    if (last > lidT) lid = 9
-    const s = !R.t.auto
-      ? R.t.scale
+    slow = time > 24 ? slow + 1 : 0
+    fast = time < 17.6 ? fast + 1 : 0
+    if (last > ceilingUntil) ceiling = 9
+    const scale = !renderer.tier.auto
+      ? renderer.tier.scale
       : slow >= 2
-      ? Math.max(R.t.scale * .55, Math.min(R.t.scale, .3), /* below that nothing can be made out any more */
-        R.scale * .86)
+      ? Math.max(renderer.tier.scale * .55, Math.min(renderer.tier.scale, .3),
+        /* below that nothing can be made out any more */ renderer.scale * .86)
       : fast >= 6
-      ? Math.min(R.t.scale, R.scale * 1.12, lid)
-      : R.scale
-    if (Math.abs(s - R.scale) > .02) {
-      if (s < R.scale) {
-        lid = R.scale * .97
-        lidT = last + 9e4
+      ? Math.min(renderer.tier.scale, renderer.scale * 1.12, ceiling)
+      : renderer.scale
+    if (Math.abs(scale - renderer.scale) > .02) {
+      if (scale < renderer.scale) {
+        ceiling = renderer.scale * .97
+        ceilingUntil = last + 9e4
       }
-      R.scale = s
-      R.resize()
+      renderer.scale = scale
+      renderer.resize()
       slow = fast = 0
     }
   }
 }
 
 // behind the start menu, or the bag, map and settings, once everything else is made ready
-async function tryBoth(R) {
-  const P = R.pick
-  const ready = () => !R.wait.size && !game.later.length
-  const free = () => !document.hidden && (game.paused && !ui.tt.classList.contains('hide') || !!game.still)
-  while (P?.need) {
-    await new Promise(r => setTimeout(r, 700))
+async function tryBoth(renderer) {
+  const pick = renderer.pick
+  const ready = () => !renderer.wait.size && !game.later.length
+  const free = () => !document.hidden && (game.paused && !screen.titleScreen.classList.contains('hide') || !!game.still)
+  while (pick?.need) {
+    await new Promise(done => setTimeout(done, 700))
     if (!free() || !ready()) continue
     try {
-      const q = await P.run(free, v => {
+      const found = await pick.run(free, v => {
         held = v
         if (!v) last = performance.now()
         times.length = 0
       })
-      if (q) {
+      if (found) {
         console.log(
-          `shaders: ${q.was ? 16 : 32}-bit ${q.ms} ms, ${q.was ? 32 : 16}-bit ${q.other} ms, ${
-            q.half ? 16 : 32
+          `shaders: ${found.was ? 16 : 32}-bit ${found.ms} ms, ${found.was ? 32 : 16}-bit ${found.other} ms, ${
+            found.half ? 16 : 32
           }-bit from the next start`
         )
       }
-    } catch (e) {
-      console.warn('shader test', e)
+    } catch (error) {
+      console.warn('shader test', error)
     }
   }
 }
 
 async function boot() {
-  audio.vol = +(store.get('erebos.vol') ?? 1)
+  audio.vol = numberKept('erebos.vol', 1)
   audio.phone = mobile
   audio.simple = (store.get('erebos.sound') ?? (mobile ? 'simple' : 'full')) === 'simple'
-  ui.opts = {
+  screen.opts = {
     gfx,
     started: String(gfx),
     onGfx: applyGraphics,
-    restart: () => Q.has('q') || Q.has('gfx') ? location.search = '' : location.reload(),
-    shaders: R => {
-      const q = picked(store)
-      return `${R.half ? 16 : 32}-bit shaders` +
-        (q?.ms ? `, tested: 16 took ${q.was ? q.ms : q.other} ms, 32 took ${q.was ? q.other : q.ms}` : '')
+    restart: () => query.has('q') || query.has('gfx') ? location.search = '' : location.reload(),
+    shaders: renderer => {
+      const found = picked(store)
+      return `${renderer.half ? 16 : 32}-bit shaders` +
+        (found?.ms
+          ? `, tested: 16 took ${found.was ? found.ms : found.other} ms, 32 took ${found.was ? found.other : found.ms}`
+          : '')
     },
     sound: audio.simple ? 'simple' : 'full',
     onSound: v => {
@@ -165,14 +173,14 @@ async function boot() {
       location.reload()
     },
     get sens() {
-      return +(store.get('erebos.sens') ?? 1)
+      return numberKept('erebos.sens', 1)
     },
-    set sens(v) {
-      store.set('erebos.sens', v)
-      if (input) input.sens = v
+    set sens(sens) {
+      store.set('erebos.sens', sens)
+      if (input) input.sens = sens
     },
     get dusk() {
-      return +(store.get('erebos.dusk') ?? .4)
+      return numberKept('erebos.dusk', .4)
     },
     set dusk(v) {
       store.set('erebos.dusk', v)
@@ -190,17 +198,17 @@ async function boot() {
     set perf(v) {
       perf = v
       store.set('erebos.perf', v ? '1' : '0')
-      if (!v) ui.perf()
+      if (!v) screen.perf()
     },
-    dev: () => game && ui.tt.classList.contains('hide') ? game.dev() : devPanel(ui, null)
+    dev: () => game && screen.titleScreen.classList.contains('hide') ? game.dev() : devPanel(screen, null)
   }
-  ui.title({
+  screen.title({
     ship: cfg.seed === HOME ? '' : cfg.seed,
     has: !!loadSave(),
     onStart: isNew => {
       audio.start()
       if (isNew) {
-        game.pl.p = [0, 0, 0]
+        game.player.pos = [0, 0, 0]
         leaveLife(game.save)
         try {
           localStorage.removeItem(saveKey())
@@ -209,29 +217,29 @@ async function boot() {
         location.reload()
         return
       }
-      ui.play()
+      screen.play()
       game.begin().then(() => {
         input.enabled = true
       })
-      if (!ui.touch) input.lock(canvas)
+      if (!screen.touch) input.lock(canvas)
     }
   })
   if (!navigator.gpu) {
-    return ui.fail('This game needs WebGPU. Use a recent Chrome, Edge or Safari (iOS 26 or Android 12 and later).')
+    return screen.fail('This game needs WebGPU. Use a recent Chrome, Edge or Safari (iOS 26 or Android 12 and later).')
   }
   try {
-    const wake = new Waking(ui, store, mobile)
+    const wake = new Waking(screen, store, mobile)
     wake.step('surfaces')
-    wake.draw([cfg.seed, ...['length', 'width', 'decks'].map(k => Q.get(k)), BUILD.n].join(), planning)
-    const R = picture = new Renderer(canvas, gfx)
-    const byHand = Q.get('half') ?? store.get('erebos.half')
-    R.halves = (byHand ?? picked(store)?.half ?? (mobile ? 1 : 0)) == 1
-    if (byHand === null && !test) R.picks = store /* pick.js finds out which is faster here */
-    await R.init((s, p) => wake.part(p))
-    R.onLost = m => {
+    wake.draw([cfg.seed, ...['length', 'width', 'decks'].map(value => query.get(value)), BUILD.n].join(), planning)
+    const thisPicture = picture = new Renderer(canvas, gfx)
+    const byHand = query.get('half') ?? store.get('erebos.half')
+    thisPicture.halves = (byHand ?? picked(store)?.half ?? (mobile ? 1 : 0)) == 1
+    if (byHand === null && !test) thisPicture.picks = store /* pick.js finds out which is faster here */
+    await thisPicture.init((state, part) => wake.part(part))
+    thisPicture.onLost = message => {
       running = false
-      ui.tt.classList.remove('hide')
-      ui.fail('The graphics device was lost. Reload to continue from your last save. ' + m)
+      screen.titleScreen.classList.remove('hide')
+      screen.fail('The graphics device was lost. Reload to continue from your last save. ' + message)
     }
     wake.step('plan')
     const waited = performance.now()
@@ -242,86 +250,91 @@ async function boot() {
       )
     }
     wake.step('ship')
-    await new Promise(r => setTimeout(r, 20)) /* let it be seen: what follows keeps this thread busy */
-    game = window.erebos = new Game(R, ui, audio,
+    await new Promise(done => setTimeout(done, 20)) /* let it be seen: what follows keeps this thread busy */
+    game = window.erebos = new Game(thisPicture, screen, audio,
       test) /* a test page neither reads nor writes a save: every run starts from the same */
-    input = new Input(ui, canvas, game.pl)
+    input = new Input(screen, canvas, game.player)
     game.input = input
     input.armed = () => game.save.gun
     game.arms.hud()
-    input.ev = {
+    input.events = {
       use: () => game.use(),
       jump: () => {
-        if (!game.paused && !game.sit) game.pl.jump()
+        if (!game.paused && !game.sit) game.player.jump()
       },
       gun: () => game.arms.cycle(),
       reload: () => game.arms.reload(),
       aim: () => game.arms.aim(),
       raise: v => game.arms.raise(v),
       track: () => game.tracker.toggle(),
-      fire: v => {
-        game.arms.held = v
+      fire: held => {
+        game.arms.held = held
       },
       lamp: () => game.toggleLamp(),
       bag: () => game.bag(),
       map: () => game.openMap(),
       full: () => fullscreen.ok && fullscreen.toggle(),
       esc: () => {
-        ui.crtClose?.()
-        ui.close()
+        screen.crtClose?.()
+        screen.close()
       }
     }
-    input.sens = +(store.get('erebos.sens') ?? 1)
-    addEventListener('resize', () => R.resize())
+    input.sens = numberKept('erebos.sens', 1)
+    addEventListener('resize', () => thisPicture.resize())
     addEventListener('visibilitychange', () => {
       if (document.hidden && input.enabled) game.store()
       audio.away(document.hidden)
       last = performance.now()
     })
-    R.env.fade = 1
-    const frameTest = dt => game.update(dt)
+    thisPicture.env.fade = 1
+    const oneFrame = dt => game.update(dt)
     if (test) {
-      await Promise.all([...R.wait])
+      await Promise.all([...thisPicture.wait])
       game.later.length = 0 /* or it gets into the measurements */
-      window.G = { R, Tour, get w() {
-        return game.w
-      }, get pl() {
-        return game.pl
-      }, game, input, ui, frame: frameTest, again: n => {
+      window.G = { renderer: thisPicture, Tour, get world() {
+        return game.world
+      }, get player() {
+        return game.player
+      }, game, input, ui: screen, frame: oneFrame, again: seed => {
         restart()
-        seedPlay(n)
+        seedPlay(seed)
       }, find: findRoom, all: allRooms }
       if (models) (await import('./models.js')).start(window.G, gfx)
       return
     }
     wake.step('rooms')
     for (let i = 0; i < 400; i++) {
-      game.w.update(game.pl.p, .016, R.camera)
+      game.world.update(game.player.pos, .016, thisPicture.camera)
       game.later.shift()?.()
-      await new Promise(r => setTimeout(r, 12))
-      if (game.w.rooms.has(game.w.cur?.id) && game.w.rooms.size >= 3) break
-      wake.part(Math.min(.9, (game.w.rooms.size + (game.w.rooms.has(game.w.cur?.id) ? 1 : 0)) / 4))
+      await new Promise(done => setTimeout(done, 12))
+      if (game.world.rooms.has(game.world.current?.id) && game.world.rooms.size >= 3) break
+      wake.part(Math.min(.9, (game.world.rooms.size + (game.world.rooms.has(game.world.current?.id) ? 1 : 0)) / 4))
     }
-    // Everything the first picture needs is made behind the loading screen, side by side (R.together). One after the
-    // other took the old tablet ten seconds, at every start: the browser has too little
+    // Everything the first picture needs is made behind the loading screen, side by side (renderer.together). One after
+    // the other took the old tablet ten seconds, at every start: the browser has too little
     // room to keep our shaders there (docs/SLOW-DEVICES.md, build 334)
     wake.step('shaders')
-    await new Promise(r => setTimeout(r, 40))
-    await R.together(() => game.update(.001))
+    await new Promise(done => setTimeout(done, 40))
+    await thisPicture.together(() => game.update(.001))
     wake.step('picture')
-    await R.dev.queue.onSubmittedWorkDone()
+    await thisPicture.device.queue.onSubmittedWorkDone()
     wake.done()
     // straight on after a death. Sound and mouse need a touch first: that is the browser's rule
     game.fadeTo = .35
     running = true
     last = performance.now()
     requestAnimationFrame(frame)
-    ui.ready()
-    if (!sessionStorage.getItem('erebos.again')) (game.tour = new Tour(game)).start()
-    tryBoth(R)
-    if (sessionStorage.getItem('erebos.again')) {
+    screen.ready()
+    // game/death.js leaves a note when the next life should begin at once. A browser may refuse us that store
+    let again = null
+    try {
+      again = sessionStorage.getItem('erebos.again')
       sessionStorage.removeItem('erebos.again')
-      ui.play()
+    } catch {}
+    if (!again) (game.tour = new Tour(game)).start()
+    tryBoth(thisPicture)
+    if (again) {
+      screen.play()
       game.paused = false
       game.fadeTo = 0
       input.enabled = true
@@ -333,9 +346,9 @@ async function boot() {
       addEventListener('pointerdown', first)
       addEventListener('keydown', first)
     }
-  } catch (e) {
-    console.error(e)
-    ui.fail('Could not start: ' + e.message)
+  } catch (error) {
+    console.error(error)
+    screen.fail('Could not start: ' + error.message)
   }
 }
 

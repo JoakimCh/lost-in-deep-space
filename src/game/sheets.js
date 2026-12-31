@@ -2,53 +2,54 @@
 // when its room loads (ship/sheets.js).
 import { Mesh } from '../lib/things.js'
 import { toGeometry } from '../render/shape.js'
-import { Geo, M } from '../ship/geo.js'
 
 const where = name => new URL(`posters/${name}.webp`, document.baseURI).href // beside the page
 
 export class Sheets {
-  constructor(R, w) {
-    Object.assign(this, { R, w, n: 0, wait: new Map() })
-    w.onSheet = s => this.hang(s)
-    w.listeners.push((e, d) => {
-      if (e === 'load') {
-        this.load(d)
-      } else if (e === 'unload') {
-        for (const m of d.papers || []) {
-          m.geometry.dispose()
-          m.own.texture.destroy()
+  constructor(renderer, world) {
+    Object.assign(this, { renderer, world, count: 0, wait: new Map() })
+    world.onSheet = sheet => this.hang(sheet)
+    world.listeners.push((event, loaded) => {
+      if (event === 'load') {
+        this.load(loaded)
+      } else if (event === 'unload') {
+        for (const paper of loaded.papers || []) {
+          paper.geometry.dispose()
+          paper.own.texture.destroy()
         }
       }
     })
   }
 
-  mesh(s) {
-    const m = new Mesh(toGeometry(s.geo), this.R.mat)
-    m.own = this.R.sheet(this.R.picture2d(s.pix, s.W, s.H))
-    m.fixed = true
-    return m
+  mesh(sheet) {
+    const mesh = new Mesh(toGeometry(sheet.geo), this.renderer.surface)
+    mesh.own = this.renderer.sheet(this.renderer.picture2d(sheet.pix, sheet.width, sheet.height))
+    mesh.fixed = true
+    return mesh
   }
 
-  load(d) {
-    d.papers = []
-    const low = this.R.t.low
-    for (const p of d.prints || []) {
-      const tag = ++this.n
-      this.wait.set(tag, [d, p])
-      this.w.sheet({ tag, url: where(p.name), level: p.level, seed: p.seed, W: low ? 256 : 384, low })
+  load(loaded) {
+    loaded.papers = []
+    const low = this.renderer.tier.low
+    for (const print of loaded.prints || []) {
+      const tag = ++this.count
+      this.wait.set(tag, [loaded, print])
+      this.world.sheet({ tag, url: where(print.name), level: print.level, seed: print.seed, width: low ? 256 : 384,
+        low })
     }
   }
 
-  hang(s) {
-    const q = this.wait.get(s.sheet)
-    this.wait.delete(s.sheet)
-    if (!q || s.failed) return
-    const [d, p] = q
-    if (this.w.rooms.get(d.id) !== d) return
-    const m = this.mesh(s)
-    const a = p.m
-    m.fix([a[0], a[1], a[2], 0, a[3], a[4], a[5], 0, a[6], a[7], a[8], 0, a[9], a[10], a[11], 1])
-    d.mesh.add(m)
-    d.papers.push(m)
+  hang(sheet) {
+    const waiting = this.wait.get(sheet.sheet)
+    this.wait.delete(sheet.sheet)
+    if (!waiting || sheet.failed) return
+    const [loaded, print] = waiting
+    if (this.world.rooms.get(loaded.id) !== loaded) return
+    const mesh = this.mesh(sheet)
+    const matrix = print.matrix
+    mesh.fix([matrix[0], matrix[1], matrix[2], 0, matrix[3], matrix[4], matrix[5], 0, matrix[6], matrix[7], matrix[8],
+      0, matrix[9], matrix[10], matrix[11], 1])
+    loaded.mesh.add(mesh)
+    loaded.papers.push(mesh)
   }
 }

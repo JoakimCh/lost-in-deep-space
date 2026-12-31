@@ -10,57 +10,59 @@ const KEEP = new Set(['suspension', 'switchgear', 'station', 'bridge'])
 const DEPTHS = [.55, .95, .95, 2.3, 2.3]
 
 // does this room of the plan lie under water
-export const drowned = (P, r) => !!P.basin && r.deck === P.basin.deck && r.x >= P.basin.x
+export const drowned = (plan, room) => !!plan.basin && room.deck === plan.basin.deck && room.x >= plan.basin.x
 
 // Changes the doors, and gives { x, deck, level, pump: the room of the pump }, or nothing where the ship has no fitting
 // place. walk(shut): the rooms one can reach, with some doors shut
 export function basinOf({ rooms, doors, linked, key, near, join, get, walk, relinked, dice }) {
-  const bulk = doors.filter(q => q.deck === 0 && q.kind === 'bulkhead' && !q.axis)
+  const bulk = doors.filter(door => door.deck === 0 && door.kind === 'bulkhead' && !door.axis)
   if (!bulk.length) return null
-  const x = Math.max(...bulk.map(q => q.x)) + 1
-  const wet = r => r.deck === 0 && r.x >= x
+  const x = Math.max(...bulk.map(item => item.x)) + 1
+  const wet = room => room.deck === 0 && room.x >= x
   const inside = rooms.filter(wet)
-  if (inside.length < 6 || inside.some(r => KEEP.has(r.type) || ROOMS[r.type].feeds)) {
+  if (inside.length < 6 || inside.some(room => KEEP.has(room.type) || ROOMS[room.type].feeds)) {
     return null
   }
-  const top = inside.filter(r => r.type === 'ladder')
-  const over = rooms.filter(r =>
-    r.deck === 1 && r.x >= x - 6 && r.tall === 1 && Math.min(r.w, r.h) > 1 && ROOMS[r.type].fill &&
-    !ROOMS[r.type].beds && !ROOMS[r.type].inside && r.parent === undefined && r.shaft === undefined &&
-    [...near[r.id].keys()].some(c => rooms[c].type === 'corridor')
+  const top = inside.filter(room => room.type === 'ladder')
+  const over = rooms.filter(room =>
+    room.deck === 1 && room.x >= x - 6 && room.tall === 1 && Math.min(room.width, room.height) > 1 &&
+    ROOMS[room.type].fill &&
+    !ROOMS[room.type].beds && !ROOMS[room.type].inside && room.parent === undefined && room.shaft === undefined &&
+    [...near[room.id].keys()].some(cell => rooms[cell].type === 'corridor')
   )
   if (!top.length || !over.length) return null
   const was = [doors.slice(), [...linked]]
-  const tight = (a, b) => a.deck === 0 && b.deck === 0 && wet(a) !== wet(b)
+  const tight = (one, other) => one.deck === 0 && other.deck === 0 && wet(one) !== wet(other)
   for (let i = doors.length - 1; i >= 0; i--) {
-    const q = doors[i]
-    if (q.deck || q.kind === 'bulkhead') continue
-    const a = rooms[get(q.x, q.z, 0)]
-    const b = rooms[q.axis ? get(q.x, q.z + 1, 0) : get(q.x + 1, q.z, 0)]
-    if (a && b && tight(a, b)) {
+    const door = doors[i]
+    if (door.deck || door.kind === 'bulkhead') continue
+    const roomA = rooms[get(door.x, door.z, 0)]
+    const roomB = rooms[door.axis ? get(door.x, door.z + 1, 0) : get(door.x + 1, door.z, 0)]
+    if (roomA && roomB && tight(roomA, roomB)) {
       doors.splice(i, 1)
-      linked.delete(key(a.id, b.id))
+      linked.delete(key(roomA.id, roomB.id))
     }
   }
-  for (let k = 0; k < 12; k++) { // who lost the only door gets one on the own side
+  for (let index = 0; index < 12; index++) { // who lost the only door gets one on the own side
     const seen = walk(tight)
     if (seen.size === rooms.length) {
-      const far = r => Math.min(...top.map(l => Math.hypot(l.x - r.x - r.w / 2, l.z - r.z - r.h / 2)))
+      const far = room =>
+        Math.min(...top.map(item => Math.hypot(item.x - room.x - room.width / 2, item.z - room.z - room.height / 2)))
       const pump = over.sort((a, b) => far(a) - far(b))[0]
       pump.type = 'bilge'
       delete pump.kind
       return { x, deck: 0, level: DEPTHS[Math.floor(dice() * DEPTHS.length)], pump: pump.id }
     }
     let done = false
-    for (const r of rooms) {
-      if (!seen.has(r.id)) {
-        const can = [...near[r.id]].filter(([c]) =>
-          seen.has(c) && !tight(r, rooms[c]) &&
-          !['stairs', 'ladder', 'tram', 'station', 'airlock', 'pods', 'duct', 'airwell'].includes(rooms[c].type)
+    for (const room of rooms) {
+      if (!seen.has(room.id)) {
+        const can = [...near[room.id]].filter(([roomId]) =>
+          seen.has(roomId) && !tight(room, rooms[roomId]) &&
+          !['stairs', 'ladder', 'tram', 'station', 'airlock', 'pods', 'duct', 'airwell'].includes(rooms[roomId].type)
         ).sort(([a], [b]) => (rooms[b].type === 'corridor') - (rooms[a].type === 'corridor'))[0]
         if (can) {
-          join(r.id, can[0], r.deck, can[1][Math.floor(can[1].length / 2)], 'door')
-          seen.add(r.id)
+          join(room.id, can[0], room.deck, can[1][Math.floor(can[1].length / 2)], 'door')
+          seen.add(room.id)
           done = true
         }
       }
@@ -69,7 +71,7 @@ export function basinOf({ rooms, doors, linked, key, near, join, get, walk, reli
   }
   doors.splice(0, doors.length, ...was[0])
   linked.clear()
-  for (const [k, v] of was[1]) linked.set(k, v)
+  for (const [pair, door] of was[1]) linked.set(pair, door)
   relinked()
   return null
 }

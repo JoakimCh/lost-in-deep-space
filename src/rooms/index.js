@@ -145,12 +145,14 @@ export const KINDS = {
 for (const [name, kind] of Object.entries(KINDS)) {
   if (kind.pieces) {
     const own = kind.pieces
-    const full = L => L && Object.fromEntries(Object.entries(L).map(([n, v]) => [own[n] ? name + '.' + n : n, v]))
-    const all = v => {
-      for (const k of ['wall', 'centre']) {
-        if (v[k]) v[k] = full(v[k])
+    const full = pieces =>
+      pieces &&
+      Object.fromEntries(Object.entries(pieces).map(([piece, v]) => [own[piece] ? name + '.' + piece : piece, v]))
+    const all = kind => {
+      for (const key of ['wall', 'centre']) {
+        if (kind[key]) kind[key] = full(kind[key])
       }
-      for (const k of ['kinds', 'sorts']) Object.values(v[k] || {}).forEach(all)
+      for (const key of ['kinds', 'sorts']) Object.values(kind[key] || {}).forEach(all)
     }
     all(kind)
     kind.pieces = full(own)
@@ -159,7 +161,9 @@ for (const [name, kind] of Object.entries(KINDS)) {
 
 // What each kind says about one thing: each('posters') is { kitchen: [...], school: [...] }
 export const each = what =>
-  Object.fromEntries(Object.entries(KINDS).filter(([, k]) => k[what] !== undefined).map(([name, k]) => [name, k[what]]))
+  Object.fromEntries(
+    Object.entries(KINDS).filter(([, kind]) => kind[what] !== undefined).map(([name, kind]) => [name, kind[what]])
+  )
 // The kinds that say so: those('rail'), those('door', 'wood')
 export const those = (what, value) =>
   new Set(Object.keys(KINDS).filter(name => value === undefined ? KINDS[name][what] : KINDS[name][what] === value))
@@ -172,16 +176,16 @@ export const VARIANTS = {}
 
 const vary = (name, { plan, kinds, ...look }) => {
   if (Object.keys(look).length) VARIANTS[name] = look
-  for (const k in kinds) vary(k, kinds[k])
+  for (const name in kinds) vary(name, kinds[name])
 }
 
-const place = (id, as, { plan, kinds }) => {
-  PLANNED[id] = { ...plan, id, as, name: plan.name || id, ...(kinds ? { kinds: Object.keys(kinds) } : {}) }
+const place = (id, name, { plan, kinds }) => {
+  PLANNED[id] = { ...plan, id: id, as: name, name: plan.name || id, ...(kinds ? { kinds: Object.keys(kinds) } : {}) }
 }
 
 for (const [name, kind] of Object.entries(KINDS)) {
   if (kind.plan) place(name, name, kind)
-  for (const k in kind.kinds) vary(k, kind.kinds[k])
+  for (const name in kind.kinds) vary(name, kind.kinds[name])
   for (const id in kind.sorts) {
     place(id, name, kind.sorts[id])
     vary(id, kind.sorts[id])

@@ -29,7 +29,7 @@ const PARTS = touch => [
   ['Finding your way', ['The map fills in as you explore.',
     'Section plans hang on the walls. Copy one and the outlines of the section are on your map. The names of the rooms only stand on the wall.',
     'Every room is on a deck and in a section, and the signs say which.',
-    'Lifts and ladders go up and down. There are seven decks. A lift that is stuck stays stuck: look for the stairs.',
+    'Lifts and ladders go up and down. A lift that is stuck stays stuck: look for the stairs.',
     'Chalk, picked in the Bag, leaves a mark on a wall.']],
   ['Light and power', ['Your flashlight runs on batteries. Turn it off where there is light.',
     'Where it is dark, look for the junction box on the corridor wall. It says what failed and where. A fuse there brings the lights back for good.',
@@ -47,10 +47,10 @@ const PARTS = touch => [
 
 export const helpPage = ($, fold, touch) =>
   $('div', { className: 'help' },
-    fold('Controls', true, '', $('div', { className: 'ctl' }, ...keysOf(touch).map(([n, k]) =>
-      $('div', {}, $('span', {}, n), $('span', {}, k))
-    ))), ...PARTS(touch).map(([name, L], i) =>
-      fold(name, !i, '', $('div', { style: 'max-width:66ch' }, ...L.map(t =>
-        $('p', {}, t)
+    fold('Controls', true, '', $('div', { className: 'ctl' }, ...keysOf(touch).map(([name, key]) =>
+      $('div', {}, $('span', {}, name), $('span', {}, key))
+    ))), ...PARTS(touch).map(([name, lines], i) =>
+      fold(name, !i, '', $('div', { style: 'max-width:66ch' }, ...lines.map(line =>
+        $('p', {}, line)
       )))
     ))

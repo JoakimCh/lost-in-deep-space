@@ -95,389 +95,396 @@ const SEARCH = {
     'You lift a corner, look, and put it down again. Whoever covered it was right.']]
 }
 
-const count = (s, k) => s.felt['do_' + k] = (s.felt['do_' + k] || 0) + 1
-const turn = (L, n) => L[(n - 1) % L.length]
+const count = (state, key) => state.felt['do_' + key] = (state.felt['do_' + key] || 0) + 1
+const turn = (lines, times) => lines[(times - 1) % lines.length]
 const clamp = v => Math.max(0, Math.min(100, v))
-const click = (A, p, f = 1800) => A.noise(p, .16, .04, f, 2, 'bandpass', .3, .002)
+const click = (audio, pos, pitch = 1800) => audio.noise(pos, .16, .04, pitch, 2, 'bandpass', .3, .002)
 
 const ACT = { // what: [label, (game, use, save) => text]. Small, and a little true
-  winder: ['Use the machine', (g, u) => {
-    g.loader.open(u)
+  winder: ['Use the machine', (game, u) => {
+    game.loader.open(u)
     return ''
   }], // loader.js
-  extinguisher: ['Empty it', (g, u) => {
-    const i = u.room.holds.findIndex(o =>
-      o.k === 'foam' && Math.hypot(...o.a.map((v, k) => (v + o.b[k]) / 2 + u.room.org[k] - u.w[k])) < .6
+  extinguisher: ['Empty it', (game, u) => {
+    const i = u.room.holds.findIndex(hold =>
+      hold.kind === 'foam' &&
+      Math.hypot(...hold.from.map((v, index) => (v + hold.to[index]) / 2 + u.room.origin[index] - u.worldPos[index])) <
+        .6
     )
-    if (i < 0 || g.react.low(u.room, i) === 0) return 'Only the handle clicks.'
-    const P = g.pl.p
-    const d = g.pl.dir()
-    g.react.foam(u.room, i, [P[0] + d[0] * .5, P[1] + g.pl.h - .25, P[2] + d[2] * .5], d, 1)
+    if (i < 0 || game.react.low(u.room, i) === 0) return 'Only the handle clicks.'
+    const pos = game.player.pos
+    const dir = game.player.dir()
+    game.react.foam(u.room, i, [pos[0] + dir[0] * .5, pos[1] + game.player.height - .25, pos[2] + dir[2] * .5], dir, 1)
     return ''
   }],
-  scales: ['Weigh yourself', (g, u, s) => {
-    g.audio.creak(u.w)
-    const kg = 71 + s.food * .07 + s.water * .05 + ((s.poo || 0) + (s.pee || 0)) * .012 + g.pack.kg -
-      (s.dist || 0) / 9000
-    const was = s.felt.kg
-    s.felt.kg = kg
-    return `${kg.toFixed(1)} kilos${
+  scales: ['Weigh yourself', (game, u, state) => {
+    game.audio.creak(u.worldPos)
+    const weight = 71 + state.food * .07 + state.water * .05 + ((state.poo || 0) + (state.pee || 0)) * .012 +
+      game.pack.kg -
+      (state.dist || 0) / 9000
+    const was = state.felt.kg
+    state.felt.kg = weight
+    return `${weight.toFixed(1)} kilos${
       was === undefined
         ? ', with your pockets full.'
-        : kg > was + .4
-        ? `. ${(kg - was).toFixed(1)} up. It must be the boots.`
-        : kg < was - .4
-        ? `. ${(was - kg).toFixed(1)} less than last time. There is less of you to look after.`
+        : weight > was + .4
+        ? `. ${(weight - was).toFixed(1)} up. It must be the boots.`
+        : weight < was - .4
+        ? `. ${(was - weight).toFixed(1)} less than last time. There is less of you to look after.`
         : '. The same. You step off, pleased with nobody in particular.'
     }`
   }],
-  coffee: ['Brew a cup', (g, u, s) => {
-    const A = g.audio
-    if (s.ship.power < 4 || !u.room.live && !u.room.lit && s.ship.power < 20) {
-      click(A, u.w, 900)
+  coffee: ['Brew a cup', (game, u, state) => {
+    const audio = game.audio
+    if (state.ship.power < 4 || !u.room.live && !u.room.lit && state.ship.power < 20) {
+      click(audio, u.worldPos, 900)
       return 'It clicks, thinks, and does nothing. You know the feeling.'
     }
-    if (g.t < (u.busy || 0)) {
+    if (game.elapsed < (u.busy || 0)) {
       return 'It is still dripping. You stand there like everybody always stood there.'
     }
-    u.busy = g.t + 45
-    A.noise(u.w, .16, 3.5, 700, .7, 'bandpass', .5, .4, 1500)
-    s.rest = clamp(s.rest + 9)
-    s.warmth = clamp(s.warmth + 9)
-    s.water = clamp(s.water + 7)
-    g.tally('coffee')
+    u.busy = game.elapsed + 45
+    audio.noise(u.worldPos, .16, 3.5, 700, .7, 'bandpass', .5, .4, 1500)
+    state.rest = clamp(state.rest + 9)
+    state.warmth = clamp(state.warmth + 9)
+    state.water = clamp(state.water + 7)
+    game.tally('coffee')
     return turn(['It is black, bitter, and a hundred years old. It is the best thing that has happened to you today.',
       'You drink it standing up. Your hands stop shaking, or start.',
-      'You read the cup. It says WORLD’S BEST UNCLE. You feel seen.'], count(s, 'coffee'))
+      'You read the cup. It says WORLD’S BEST UNCLE. You feel seen.'], count(state, 'coffee'))
   }],
-  cooler: ['Drink a cup', (g, u, s) => {
-    if (g.t < (u.busy || 0)) return 'You wait for it to fill. It will not be hurried.'
-    const n = u.left = (u.left ?? 3) - 1
-    if (n < 0) return 'A sigh, and no water.'
-    u.busy = g.t + 4
-    g.audio.noise(u.w, .12, .6, 500, 1.5, 'bandpass', .3, .05, 900)
-    s.water = clamp(s.water + 14)
-    g.tally('drunk')
+  cooler: ['Drink a cup', (game, u, state) => {
+    if (game.elapsed < (u.busy || 0)) return 'You wait for it to fill. It will not be hurried.'
+    const left = u.left = (u.left ?? 3) - 1
+    if (left < 0) return 'A sigh, and no water.'
+    u.busy = game.elapsed + 4
+    game.audio.noise(u.worldPos, .12, .6, 500, 1.5, 'bandpass', .3, .05, 900)
+    state.water = clamp(state.water + 14)
+    game.tally('drunk')
     return turn(['Cold. You look round for somebody to say something about the weather to.',
       'A bubble goes up, as if it approved.', 'You crush the paper cup. It is a very good feeling.'],
-      count(s, 'cooler'))
+      count(state, 'cooler'))
   }],
   // a wheel at a time, over as many visits as he likes. After the sixth it goes, for good
-  clocktable: ['Work on the clock', (g, u, s) => {
-    if (g.t < (u.busy || 0)) return 'Slowly. The small ones roll.'
-    u.busy = g.t + 3
-    const n = s.felt.wheels = (s.felt.wheels || 0) + 1
-    const A = g.audio
-    for (let i = 0; i < 3; i++) after(() => click(A, u.w, 3600 + i * 300), i * 420)
-    if (n >= 6) {
-      for (let i = 0; i < 24; i++) after(() => A.tick(u.w, .14), 1500 + i * 500)
+  clocktable: ['Work on the clock', (game, u, state) => {
+    if (game.elapsed < (u.busy || 0)) return 'Slowly. The small ones roll.'
+    u.busy = game.elapsed + 3
+    const wheels = state.felt.wheels = (state.felt.wheels || 0) + 1
+    const audio = game.audio
+    for (let i = 0; i < 3; i++) after(() => click(audio, u.worldPos, 3600 + i * 300), i * 420)
+    if (wheels >= 6) {
+      for (let i = 0; i < 24; i++) after(() => audio.tick(u.worldPos, .14), 1500 + i * 500)
     }
-    return n < 7
+    return wheels < 7
       ? ['The big wheel goes in first. You know that much, and now you know it is true.',
         'The second one sits. It turns when you breathe on it.',
         'You drop a screw. You find it with your cheek against the floor.',
         'You take the third one out again, turn it over, and put it back. Better.',
         'The top plate goes on. Four pins, four holes, and for once all at the same time.',
-        'You wind it, two turns, and let go. It ticks. You had forgotten that you could make something start.'][n - 1]
+        'You wind it, two turns, and let go. It ticks. You had forgotten that you could make something start.'][
+          wheels - 1
+        ]
       : turn(['Going. You put it to your ear all the same.',
-        'It has gained a minute on all the others. You leave it. It has some catching up to do.'], n)
+        'It has gained a minute on all the others. You leave it. It has some catching up to do.'], wheels)
   }],
-  clock: ['Wind it', (g, u, s) => {
-    for (let i = 0; i < 7; i++) after(() => click(g.audio, u.w, 1400 + i * 90), i * 190)
+  clock: ['Wind it', (game, u, state) => {
+    for (let i = 0; i < 7; i++) after(() => click(game.audio, u.worldPos, 1400 + i * 90), i * 190)
     return turn(['Seven turns. It ticks a little louder, out of gratitude or spite.',
-      'You set it right. By the time you let go it is wrong again.'], count(s, 'clock'))
+      'You set it right. By the time you let go it is wrong again.'], count(state, 'clock'))
   }],
-  eyechart: ['Read it with one eye', (g, u, s) => {
-    const bad = Math.max(0, 40 - s.rest) / 10 + (s.drunk || 0) / 15 + (s.ill ? 1 : 0)
+  eyechart: ['Read it with one eye', (game, u, state) => {
+    const bad = Math.max(0, 40 - state.rest) / 10 + (state.drunk || 0) / 15 + (state.ill ? 1 : 0)
     return bad > 3
       ? 'E. Two Es. They are dancing.'
       : bad > 1
       ? 'You get to the fourth line, and then you begin to invent.'
       : 'Down to the bottom line, with the left. The right one waits its turn, and does as well.'
   }],
-  bicycle: ['Ride for a while', (g, u, s) => {
-    if (g.t < (u.busy || 0)) return 'You are still getting your breath back.'
-    if (s.food < 12) return 'You get one foot on the pedal, and your stomach says no.'
-    u.busy = g.t + 12
+  bicycle: ['Ride for a while', (game, u, state) => {
+    if (game.elapsed < (u.busy || 0)) return 'You are still getting your breath back.'
+    if (state.food < 12) return 'You get one foot on the pedal, and your stomach says no.'
+    u.busy = game.elapsed + 12
     for (let i = 0; i < 16; i++) {
-      after(() => g.audio.noise(u.w, .09, .16, 700 + (i % 2) * 160, 2, 'bandpass', .3, .04), i * 260 * (1 - i * .018))
+      after(() => game.audio.noise(u.worldPos, .09, .16, 700 + (i % 2) * 160, 2, 'bandpass', .3, .04),
+        i * 260 * (1 - i * .018))
     }
-    s.warmth = clamp(s.warmth + 14)
-    s.food = clamp(s.food - 3)
-    s.water = clamp(s.water - 3)
-    s.rest = clamp(s.rest - 2)
-    s.felt.km = (s.felt.km || 0) + 2
-    return `Two kilometres, and the wall is as near as it was. ${s.felt.km} in all. ${
+    state.warmth = clamp(state.warmth + 14)
+    state.food = clamp(state.food - 3)
+    state.water = clamp(state.water - 3)
+    state.rest = clamp(state.rest - 2)
+    state.felt.km = (state.felt.km || 0) + 2
+    return `Two kilometres, and the wall is as near as it was. ${state.felt.km} in all. ${
       turn(['You are warm.', 'You ring a bell that is not there.', 'You lean into a corner nobody else can see.'],
-        count(s, 'bike'))
+        count(state, 'bike'))
     }`
   }],
-  wallbars: ['Do pull-ups', (g, u, s) => {
-    const n = Math.max(0, Math.round((s.food + s.rest) / 16 - 2 - (s.drunk || 0) / 12))
-    const best = s.felt.pull || 0
-    s.felt.pull = Math.max(best, n)
-    s.rest = clamp(s.rest - 2)
-    s.warmth = clamp(s.warmth + 5)
-    g.audio.creak(u.w)
-    return n < 1
+  wallbars: ['Do pull-ups', (game, u, state) => {
+    const done = Math.max(0, Math.round((state.food + state.rest) / 16 - 2 - (state.drunk || 0) / 12))
+    const best = state.felt.pull || 0
+    state.felt.pull = Math.max(best, done)
+    state.rest = clamp(state.rest - 2)
+    state.warmth = clamp(state.warmth + 5)
+    game.audio.creak(u.worldPos)
+    return done < 1
       ? 'You hang there like washing.'
-      : `${n}. ${
-        n > best && best
+      : `${done}. ${
+        done > best && best
           ? 'One for the book.'
-          : n > 8
+          : done > 8
           ? 'The last one with a sound you have not made before.'
           : 'You say the last number twice.'
       }`
   }],
-  typist: ['Type something', (g, u, s) => {
+  typist: ['Type something', (game, u, state) => {
     for (let i = 0; i < 14; i++) {
-      after(() => click(g.audio, u.w, 2100 + luck.f() * 700), i * 110 + luck.f() * 60)
+      after(() => click(game.audio, u.worldPos, 2100 + luck.random() * 700), i * 110 + luck.random() * 60)
     }
     return turn(['THE QUICK BROWN RAT JUMPS OVER THE LAZY MAN', 'DEAR ALL. I AM STILL HERE. PLEASE ADVISE.',
       'ALL WORK AND NO PLAY. No. You pull the paper out before it becomes a habit.',
       'TO WHOM IT MAY CONCERN: IT DOES NOT SEEM TO CONCERN ANYBODY.',
-      'You type your name. You look at it. It is spelt right, you think.'], count(s, 'type'))
+      'You type your name. You look at it. It is spelt right, you think.'], count(state, 'type'))
   }],
   knit: null,
-  horse: ['Climb on', (g, u, s) => {
-    g.audio.creak(u.w)
+  horse: ['Climb on', (game, u, state) => {
+    game.audio.creak(u.worldPos)
     return turn(['Your feet reach the floor on both sides. You go nowhere, at a gallop.',
       'Yes, you say, quietly. Yes, we are nearly there.', 'It is the only one aboard who has never let you down.'],
-      count(s, 'horse'))
+      count(state, 'horse'))
   }],
-  cake: ['Try the cake', (g, u, s) => {
-    click(g.audio, u.w, 3000)
-    s.health = clamp(s.health - 1)
+  cake: ['Try the cake', (game, u, state) => {
+    click(game.audio, u.worldPos, 3000)
+    state.health = clamp(state.health - 1)
     return turn(['Your tooth finds a cherry. The cherry wins.',
       'You lick it. Somewhere, very far in, there is still sugar.',
-      'You put it back. It makes the sound of a brick being put back.'], count(s, 'cake'))
+      'You put it back. It makes the sound of a brick being put back.'], count(state, 'cake'))
   }],
-  jigsaw: ['Try a piece', (g, u, s) => {
-    const k = s.felt.jig = (s.felt.jig || 0) + (luck.chance(.55) ? 1 : 0)
+  jigsaw: ['Try a piece', (game, u, state) => {
+    const jig = state.felt.jig = (state.felt.jig || 0) + (luck.chance(.55) ? 1 : 0)
     const was = u.k
-    u.k = k
-    click(g.audio, u.w, 1200)
-    return k === was
+    u.k = jig
+    click(game.audio, u.worldPos, 1200)
+    return jig === was
       ? pick(['It does not fit. You turn it round. It does not fit the other way either.',
         'It nearly fits. You press. You take it out again, ashamed.'])
-      : k < 7
-      ? `It fits. ${7 - k} to go.`
-      : k === 7
+      : jig < 7
+      ? `It fits. ${7 - jig} to go.`
+      : jig === 7
       ? 'The last piece. A house on a hill, with weather. There is a light in one window, and you had not seen that before.'
       : 'It is finished. You stroke it flat with your hand, once.'
   }],
-  patience: ['Move a card', (g, u, s) => {
-    g.audio.noise(u.w, .1, .12, 2600, .8, 'bandpass', .3, .02)
-    const n = count(s, 'pat')
-    return n === 4
+  patience: ['Move a card', (game, u, state) => {
+    game.audio.noise(u.worldPos, .1, .12, 2600, .8, 'bandpass', .3, .02)
+    const done = count(state, 'pat')
+    return done === 4
       ? 'It comes out. Four moves, exactly. You look up to tell somebody.'
       : pick(['The black six on the red seven.', 'You turn one over. It is the card you needed, one move ago.',
         'You cheat, a little. Nobody at this table minds.'])
   }],
-  cards: ['Play the hand by the door', (g, u, s) => {
-    g.audio.noise(u.w, .1, .2, 2400, .8, 'bandpass', .3, .02)
+  cards: ['Play the hand by the door', (game, u, state) => {
+    game.audio.noise(u.worldPos, .1, .2, 2400, .8, 'bandpass', .3, .02)
     return luck.chance(.5)
       ? 'You win. You look round the table at their faces. They take it well.'
       : 'You lose, against three chairs. The empty one to the left was bluffing.'
   }],
   globe: null,
-  stopclock: ['Give it a knock', (g, u, s) => {
-    g.audio.clunk(u.w)
+  stopclock: ['Give it a knock', (game, u, state) => {
+    game.audio.clunk(u.worldPos)
     return turn(['The minute hand jumps one minute, and stops. That was all it had.',
-      'Nothing. It has made up its mind.'], count(s, 'stop'))
+      'Nothing. It has made up its mind.'], count(state, 'stop'))
   }],
-  telly: ['Hit it on the side', (g, u, s) => {
-    g.audio.clunk(u.w)
-    g.audio.noise(u.w, .1, .5, 3000, .5, 'highpass', .3, .02)
+  telly: ['Hit it on the side', (game, u, state) => {
+    game.audio.clunk(u.worldPos)
+    game.audio.noise(u.worldPos, .1, .5, 3000, .5, 'highpass', .3, .02)
     return turn(['A white dot, in the middle. It looks at you, and goes out.',
       'Everybody knows this is how it is done. It does not know.',
-      'For a second there is a voice, saying “... and warmer towards the evening”.'], count(s, 'telly'))
+      'For a second there is a voice, saying “... and warmer towards the evening”.'], count(state, 'telly'))
   }],
-  tellyon: ['Change the channel', (g, u, s) => {
-    click(g.audio, u.w, 900)
+  tellyon: ['Change the channel', (game, u, state) => {
+    click(game.audio, u.worldPos, 900)
     return turn(['The same line, only more to the left.', 'A test picture. You watch it to the end.',
-      'Snow. You find it surprisingly gripping.'], count(s, 'tellyon'))
+      'Snow. You find it surprisingly gripping.'], count(state, 'tellyon'))
   }],
-  tickets: ['Press the button', (g, u, s) => {
-    click(g.audio, u.w, 1100)
-    const n = count(s, 'ticket')
-    after(() => g.audio.noise(u.w, .1, .5, 1500, 1.2, 'bandpass', .3, .05), 400)
-    return n % 4 === 0
+  tickets: ['Press the button', (game, u, state) => {
+    click(game.audio, u.worldPos, 1100)
+    const done = count(state, 'ticket')
+    after(() => game.audio.noise(u.worldPos, .1, .5, 1500, 1.2, 'bandpass', .3, .05), 400)
+    return done % 4 === 0
       ? 'A ticket. You did not expect that, and neither did the machine. ADULT, SINGLE, it says. You feel that this is a private matter.'
       : pick(['It hums, and keeps your place in the queue. You are number one.',
         'EXACT CHANGE ONLY. You pat your pockets, out of habit.'])
   }],
-  bust: ['Rub its nose for luck', (g, u, s) => {
-    s.felt.luck = s.hours
+  bust: ['Rub its nose for luck', (game, u, state) => {
+    state.felt.luck = state.hours
     return turn(['It is smooth and cold. You feel luckier. That is probably how it works.',
       'For luck. You need it more than the nose does.', 'You give it your best side. It has only the one.'],
-      count(s, 'bust'))
+      count(state, 'bust'))
   }],
-  rabbit: ['Hold it for a while', (g, u, s) => {
-    s.rest = clamp(s.rest + (g.t > (u.busy || 0) ? 4 : 0))
-    u.busy = g.t + 90
+  rabbit: ['Hold it for a while', (game, u, state) => {
+    state.rest = clamp(state.rest + (game.elapsed > (u.busy || 0) ? 4 : 0))
+    u.busy = game.elapsed + 90
     return turn(['It smells of dust and of somebody asleep. You stand there longer than you planned.',
       'You tell it a few things. It does not pass them on.', 'You put it back where it can see the door.'],
-      count(s, 'rabbit'))
+      count(state, 'rabbit'))
   }],
-  bowl: ['Tap on the glass', (g, u, s) => {
-    click(g.audio, u.w, 2600)
+  bowl: ['Tap on the glass', (game, u, state) => {
+    click(game.audio, u.worldPos, 2600)
     return turn(['They all turn at once. You feel you should have prepared something.',
-      'One of them comes up, opens its mouth, and closes it. You nod.'], count(s, 'bowl'))
+      'One of them comes up, opens its mouth, and closes it. You nod.'], count(state, 'bowl'))
   }],
-  fishfood: ['Taste it', (g, u, s) => {
-    s.food = clamp(s.food + 1)
+  fishfood: ['Taste it', (game, u, state) => {
+    state.food = clamp(state.food + 1)
     return turn(['Salty. Not bad. You check that the fish did not see it.',
-      'You take another pinch. This is how it starts.'], count(s, 'flakes'))
+      'You take another pinch. This is how it starts.'], count(state, 'flakes'))
   }],
-  records: ['Run against the clock', (g, u, s) => {
-    const v = 52 + luck.f() * 30 + (s.rest < 40 ? 14 : 0)
-    const b = s.felt.lap
-    s.rest = clamp(s.rest - 4)
-    s.warmth = clamp(s.warmth + 10)
-    if (!b || v < b) s.felt.lap = v
-    return `You run on the spot and count out loud. ${v.toFixed(1)} seconds. ${
-      !b
+  records: ['Run against the clock', (game, u, state) => {
+    const otherLap = 52 + luck.random() * 30 + (state.rest < 40 ? 14 : 0)
+    const lap = state.felt.lap
+    state.rest = clamp(state.rest - 4)
+    state.warmth = clamp(state.warmth + 10)
+    if (!lap || otherLap < lap) state.felt.lap = otherLap
+    return `You run on the spot and count out loud. ${otherLap.toFixed(1)} seconds. ${
+      !lap
         ? 'It is a start.'
-        : v < b
+        : otherLap < lap
         ? 'Your best yet. You would like it written up there.'
-        : `Your best is still ${b.toFixed(1)}.`
+        : `Your best is still ${lap.toFixed(1)}.`
     }`
   }],
-  telegraph: ['Move the lever', (g, u, s) => {
-    g.audio.clunk(u.w)
-    after(() => g.audio.boom(u.w), 900)
+  telegraph: ['Move the lever', (game, u, state) => {
+    game.audio.clunk(u.worldPos)
+    after(() => game.audio.boom(u.worldPos), 900)
     return turn(['HALF AHEAD. Nothing changes. You wait, and put it back.',
-      'STOP. You look at the floor. The floor goes on humming. You put it back, quickly.'], count(s, 'tele'))
+      'STOP. You look at the floor. The floor goes on humming. You put it back, quickly.'], count(state, 'tele'))
   }],
-  switchboard: ['Plug in a cord', (g, u, s) => {
-    g.audio.clunk(u.w)
+  switchboard: ['Plug in a cord', (game, u, state) => {
+    game.audio.clunk(u.worldPos)
     return pick(['It rings, far away, eleven times. You had begun to hope.',
       'A kitchen. You can hear a tap drip. You say hello to it.',
       'A hum, and under the hum somebody else’s hum. You pull the cord.', 'Engaged.'])
   }],
-  trike: ['Give it a push', (g, u, s) => {
+  trike: ['Give it a push', (game, u, state) => {
     for (let i = 0; i < 5; i++) {
-      after(() => g.audio.tone(u.w, .04, .16, 1250 - i * 40, 1500 - i * 40, 'triangle', .5, .05), i * 380)
+      after(() => game.audio.tone(u.worldPos, .04, .16, 1250 - i * 40, 1500 - i * 40, 'triangle', .5, .05), i * 380)
     }
     return turn(['Squeak, squeak, squeak. It stops of its own accord.',
-      'You think about sitting on it. You are a grown man. You think about it again.'], count(s, 'trike'))
+      'You think about sitting on it. You are a grown man. You think about it again.'], count(state, 'trike'))
   }],
-  kites: ['Run with one', (g, u, s) => {
-    s.rest = clamp(s.rest - 2)
+  kites: ['Run with one', (game, u, state) => {
+    state.rest = clamp(state.rest - 2)
     return turn(['Six steps, and it is up. Then the wall.',
-      'It follows you like a dog. It would have been a good kite.'], count(s, 'kite'))
+      'It follows you like a dog. It would have been a good kite.'], count(state, 'kite'))
   }],
-  mugs: ['Take one down and polish it', (g, u, s) => {
-    click(g.audio, u.w, 3200)
+  mugs: ['Take one down and polish it', (game, u, state) => {
+    click(game.audio, u.worldPos, 3200)
     return turn(['You can see yourself in it now. You hang it back facing the wall.',
-      'The name on it is Bo. Good morning, Bo.'], count(s, 'mug'))
+      'The name on it is Bo. Good morning, Bo.'], count(state, 'mug'))
   }],
-  linemap: ['Press “You are here”', (g, u) => {
-    click(g.audio, u.w, 1500)
+  linemap: ['Press “You are here”', (game, u) => {
+    click(game.audio, u.worldPos, 1500)
     return 'A small lamp lights beside your stop, and one beside the last. The rest have gone.'
   }],
-  plates: ['Straighten one', (g, u, s) => {
-    click(g.audio, u.w, 2800)
+  plates: ['Straighten one', (game, u, state) => {
+    click(game.audio, u.worldPos, 2800)
     return 'There. Now all the others are crooked.'
   }],
-  gallery: ['Hang one straight', (g, u, s) => {
-    click(g.audio, u.w, 1600)
+  gallery: ['Hang one straight', (game, u, state) => {
+    click(game.audio, u.worldPos, 1600)
     return turn(['A blue animal with five legs, or four and a tail. You step back. Yes.',
-      'You find the one you would have been proud of.'], count(s, 'gal'))
+      'You find the one you would have been proud of.'], count(state, 'gal'))
   }],
-  fountain: ['Throw in a button', (g, u, s) => {
-    click(g.audio, u.w, 3400)
+  fountain: ['Throw in a button', (game, u, state) => {
+    click(game.audio, u.worldPos, 3400)
     return turn(['One from your cuff. It clicks among the others. You do not say what you wished.',
-      'You have fewer buttons now, and the same wish.'], count(s, 'wish'))
+      'You have fewer buttons now, and the same wish.'], count(state, 'wish'))
   }],
-  tub: ['Lie down in it', (g, u, s) => {
-    const k = g.t > (u.busy || 0)
-    u.busy = g.t + 200
-    if (k) s.rest = clamp(s.rest + 5)
+  tub: ['Lie down in it', (game, u, state) => {
+    const keep = game.elapsed > (u.busy || 0)
+    u.busy = game.elapsed + 200
+    if (keep) state.rest = clamp(state.rest + 5)
     return turn(['It is cold for a minute, and then it is only you and a tap. You nearly fall asleep.',
-      'You cross your boots on the rim. The ship hums in the iron, right through your back.'], count(s, 'tub'))
+      'You cross your boots on the rim. The ship hums in the iron, right through your back.'], count(state, 'tub'))
   }]
 }
 
 ACT.bathscale = ACT.scales
-for (const k in ACT) {
-  if (!ACT[k]) delete ACT[k]
+for (const key in ACT) {
+  if (!ACT[key]) delete ACT[key]
 }
-function pick(L) {
-  return luck.pick(L)
+function pick(choices) {
+  return luck.pick(choices)
 }
 
 export class Deeds {
   constructor(game) {
-    this.g = game
+    this.game = game
   }
   key(u) {
-    return `${u.room.id}|${u.what}|${u.n}`
+    return `${u.room.id}|${u.what}|${u.number}`
   }
-  get L() {
-    return this.g.save.looked ||= {}
+  get done() {
+    return this.game.save.looked ||= {}
   }
   seen(u) {
-    if (SEARCH[u.what] || ACT[u.what]) this.L[this.key(u)] ||= 1
+    if (SEARCH[u.what] || ACT[u.what]) this.done[this.key(u)] ||= 1
   } // he has read it
 
   offer(u) { // what he can do with it now, or nothing
-    const st = this.L[this.key(u)] || (u.t === 'search' ? 1 : 0)
-    if (!st) return null
-    const S = SEARCH[u.what]
-    const A = ACT[u.what]
-    if (S && st < 2) return { label: S[0], f: () => this.search(u, S) }
-    return A
-      ? { label: A[0], f: () => {
-        if (this.g.t < (this.next || 0)) return
-        this.next = this.g.t + .7
-        const t = A[1](this.g, u, this.g.save)
-        if (t) this.g.ui.say(t, 5 + t.length / 40)
+    const done = this.done[this.key(u)] || (u.type === 'search' ? 1 : 0)
+    if (!done) return null
+    const search = SEARCH[u.what]
+    const start = ACT[u.what]
+    if (search && done < 2) return { label: search[0], act: () => this.search(u, search) }
+    return start
+      ? { label: start[0], act: () => {
+        if (this.game.elapsed < (this.next || 0)) return
+        this.next = this.game.elapsed + .7
+        const result = start[1](this.game, u, this.game.save)
+        if (result) this.game.ui.say(result, 5 + result.length / 40)
       } }
       : null
   }
 
   spent(u) {
-    return u.t === 'search' && this.L[this.key(u)] > 1
+    return u.type === 'search' && this.done[this.key(u)] > 1
   }
 
   search(u, [, table, often, none]) {
-    const g = this.g
-    const s = g.save
-    const A = g.audio
-    const seed = numberOf('drawer', u.room.room.seed, u.n)
-    if (g.t < (this.next || 0)) return
-    this.next = g.t + 1.4
-    this.L[this.key(u)] = 2
-    g.tally('searched')
+    const game = this.game
+    const state = game.save
+    const audio = game.audio
+    const seed = numberOf('drawer', u.room.room.seed, u.number)
+    if (game.elapsed < (this.next || 0)) return
+    this.next = game.elapsed + 1.4
+    this.done[this.key(u)] = 2
+    game.tally('searched')
     for (let i = 0; i < 4; i++) {
-      after(() => A.noise(u.w, .13, .2, 700 + luck.f() * 900, .7, 'bandpass', .4, .05), i * 240)
+      after(() => audio.noise(u.worldPos, .13, .2, 700 + luck.random() * 900, .7, 'bandpass', .4, .05), i * 240)
     }
     after(() => {
-      if (g.dead) return
+      if (game.dead) return
       if (chanceOf('found any', seed) < often) {
-        const K = Object.keys(table)
-        let q = chanceOf('found what', seed) * K.reduce((a, k) => a + table[k], 0)
-        let t = K[0]
-        for (const k of K) {
-          if ((q -= table[k]) < 0) {
-            t = k
+        const keys = Object.keys(table)
+        let roll = chanceOf('found what', seed) * keys.reduce((sum, kind) => sum + table[kind], 0)
+        let found = keys[0]
+        for (const kind of keys) {
+          if ((roll -= table[kind]) < 0) {
+            found = kind
             break
           }
         }
-        return g.take({ t, s: numberOf('found which', seed) % 1e6, room: u.room, key: 'in:' + this.key(u) })
+        return game.take({ kind: found, seed: numberOf('found which', seed) % 1e6, room: u.room,
+          key: 'in:' + this.key(u) })
       }
       if (chanceOf('comes down', seed) < .12) {
-        g.shake = Math.max(g.shake, .4)
-        A.squeak(u.w)
-        return g.ui.say(
+        game.shake = Math.max(game.shake, .4)
+        audio.squeak(u.worldPos)
+        return game.ui.say(
           pick(['Something runs over your hand and is gone. So are you, nearly.',
             'Something in there bites you, not hard, and not twice.']),
           5
         )
       }
-      g.ui.say(none.length ? none[numberOf('nothing there', seed) % none.length] : 'Nothing.', 5)
+      game.ui.say(none.length ? none[numberOf('nothing there', seed) % none.length] : 'Nothing.', 5)
     }, 950)
   }
 }

@@ -35,240 +35,246 @@ export class Audio {
     // How much is worked out ahead. The least there is crackles on a phone that also has a picture to draw: whatever is
     // late is a hole in the sound
     if (this.on) return
-    const C = window.AudioContext || window.webkitAudioContext
-    if (!C) return
-    const c = this.c = new C({ latencyHint: this.simple ? .12 : this.phone ? .06 : 'interactive' })
+    const audioContext = window.AudioContext || window.webkitAudioContext
+    if (!audioContext) return
+    const context = this.context = new audioContext({
+      latencyHint: this.simple ? .12 : this.phone ? .06 : 'interactive'
+    })
     this.on = true
     this.lead = this.simple ? .02 : this.phone ? .012 : .005
-    const g = (v, to) => {
-      const n = c.createGain()
-      n.gain.value = v
-      n.connect(to)
-      return n
+    const gainOf = (v, master) => {
+      const gain = context.createGain()
+      gain.gain.value = v
+      gain.connect(master)
+      return gain
     }
     // three rooms to stand in; room() mixes them
-    const comp = c.createDynamicsCompressor()
-    comp.connect(c.destination)
-    this.muff = c.createBiquadFilter()
+    const comp = context.createDynamicsCompressor()
+    comp.connect(context.destination)
+    this.muff = context.createBiquadFilter()
     this.muff.type = 'lowpass'
     this.muff.frequency.value = 2e4
     this.muff.Q.value = .3
     this.muff.connect(comp)
-    this.master = g(.9 * (this.vol ?? 1), this.muff)
-    this.rev = c.createGain()
+    this.master = gainOf(.9 * (this.vol ?? 1), this.muff)
+    this.rev = context.createGain()
     const rooms = this.simple ? [1.1] : LIFE
     if (this.simple) {
       this.rev.channelCount = 1
       this.rev.channelCountMode = 'explicit'
     }
-    this.wets = rooms.map((L, j) => {
-      const len = c.sampleRate * L * 1.12 | 0
-      const ir = c.createBuffer(this.simple ? 1 : 2, len, c.sampleRate)
-      for (let k = 0; k < ir.numberOfChannels; k++) {
-        const d = ir.getChannelData(k)
-        let l = 0
+    this.wets = rooms.map((seconds, which) => {
+      const len = context.sampleRate * seconds * 1.12 | 0
+      const buffer = context.createBuffer(this.simple ? 1 : 2, len, context.sampleRate)
+      for (let index = 0; index < buffer.numberOfChannels; index++) {
+        const channelData = buffer.getChannelData(index)
+        let long = 0
         for (let i = 0; i < len; i++) {
-          const t = i / len
-          l += ((luck.f() * 2 - 1) - l) * (.55 + (2 - j) * .1 - .45 * t)
-          d[i] = l * Math.pow(1 - t, 3.2)
+          const time = i / len
+          long += ((luck.random() * 2 - 1) - long) * (.55 + (2 - which) * .1 - .45 * time)
+          channelData[i] = long * Math.pow(1 - time, 3.2)
         }
       }
-      const cv = c.createConvolver()
-      const last = j === rooms.length - 1
-      const out = g(last ? .55 : 0, this.master)
-      cv.buffer = ir
-      cv.connect(out)
-      const send = g(last ? 1 : 0, cv)
+      const convolver = context.createConvolver()
+      const last = which === rooms.length - 1
+      const out = gainOf(last ? .55 : 0, this.master)
+      convolver.buffer = buffer
+      convolver.connect(out)
+      const send = gainOf(last ? 1 : 0, convolver)
       this.rev.connect(send)
-      if (last) this.far = cv
+      if (last) this.far = convolver
       return { out, send }
     })
-    this.dry = g(1, this.master)
-    const nb = this.nb = c.createBuffer(1, c.sampleRate * 3, c.sampleRate)
-    const nd = nb.getChannelData(0)
-    let b = 0
-    this.pink = c.createBuffer(1, nb.length, c.sampleRate)
-    const pd = this.pink.getChannelData(0)
-    for (let i = 0; i < nd.length; i++) {
-      nd[i] = luck.f() * 2 - 1
-      b = b * .985 + nd[i] * .11
-      pd[i] = b
+    this.dry = gainOf(1, this.master)
+    const noiseBuffer = this.noiseBuffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate)
+    const samples = noiseBuffer.getChannelData(0)
+    let last = 0
+    this.pink = context.createBuffer(1, noiseBuffer.length, context.sampleRate)
+    const channelData = this.pink.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = luck.random() * 2 - 1
+      last = last * .985 + samples[i] * .11
+      channelData[i] = last
     }
-    const loop = (buf, f, q, type, v) => {
-      const s = c.createBufferSource()
-      s.buffer = buf
-      s.loop = true
-      const fl = c.createBiquadFilter()
-      fl.type = type
-      fl.frequency.value = f
-      fl.Q.value = q
-      const a = g(v, this.master)
-      s.connect(fl)
-      fl.connect(a)
-      s.start(0, luck.f() * 2)
-      return { a, fl }
+    const loop = (buf, freq, sharp, type, v) => {
+      const source = context.createBufferSource()
+      source.buffer = buf
+      source.loop = true
+      const filter = context.createBiquadFilter()
+      filter.type = type
+      filter.frequency.value = freq
+      filter.Q.value = sharp
+      const gain = gainOf(v, this.master)
+      source.connect(filter)
+      filter.connect(gain)
+      source.start(0, luck.random() * 2)
+      return { gain, filter }
     }
     this.air = loop(this.pink, 260, .4, 'lowpass', .09)
-    this.hum = g(0, this.master)
-    this.eng = g(.05, this.master)
-    for (const [f, v] of [[100, .5], [200, .22], [300.4, .1], [601, .05]]) {
-      const o = c.createOscillator()
-      o.type = 'sawtooth'
-      o.frequency.value = f
-      o.connect(g(v * .12, this.hum))
-      o.start()
+    this.hum = gainOf(0, this.master)
+    this.engine = gainOf(.05, this.master)
+    for (const [freq, v] of [[100, .5], [200, .22], [300.4, .1], [601, .05]]) {
+      const oscillator = context.createOscillator()
+      oscillator.type = 'sawtooth'
+      oscillator.frequency.value = freq
+      oscillator.connect(gainOf(v * .12, this.hum))
+      oscillator.start()
     }
-    for (const f of [31, 31.35, 46.6, 62.2]) {
-      const o = c.createOscillator()
-      o.type = 'triangle'
-      o.frequency.value = f
-      o.connect(g(.6, this.eng))
-      o.start()
+    for (const freq of [31, 31.35, 46.6, 62.2]) {
+      const oscillator = context.createOscillator()
+      oscillator.type = 'triangle'
+      oscillator.frequency.value = freq
+      oscillator.connect(gainOf(.6, this.engine))
+      oscillator.start()
     }
   }
 
   // a menu is open: silence, and everything half played goes on where it was
-  hold(on) {
-    this.held = on
+  hold(held) {
+    this.held = held
     this.lost = 0
-    if (this.c) on ? this.c.suspend() : this.c.resume()
+    if (this.context) held ? this.context.suspend() : this.context.resume()
   }
 
   // the page is out of sight
   away(v) {
-    if (this.c && !this.held) v ? this.c.suspend() : this.c.resume()
+    if (this.context && !this.held) v ? this.context.suspend() : this.context.resume()
   }
 
   // his ears full of water
   under(on) {
     if (this.on) {
-      this.muff.frequency.setTargetAtTime(on ? 380 : 2e4, this.c.currentTime, on ? .04 : .12)
+      this.muff.frequency.setTargetAtTime(on ? 380 : 2e4, this.context.currentTime, on ? .04 : .12)
     }
   }
 
-  volume(v) {
-    this.vol = v
-    if (this.on) this.master.gain.value = .9 * v
+  volume(level) {
+    this.vol = level
+    if (this.on) this.master.gain.value = .9 * level
   }
 
-  out(p, v, wet = .5) {
-    const c = this.c
-    const g = c.createGain()
-    const pan = c.createStereoPanner()
-    let a = 1
-    if (p) {
-      const dx = p[0] - this.pos[0]
-      const dz = p[2] - this.pos[2]
-      const d = Math.hypot(dx, dz, p[1] - this.pos[1])
-      a = 1 / (1 + d * d * .06)
-      pan.pan.value = Math.max(-1, Math.min(1, (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / (d + .5))) * .8
+  out(pos, innerVolume, wet = .5) {
+    const context = this.context
+    const gainOf = context.createGain()
+    const pan = context.createStereoPanner()
+    let volume = 1
+    if (pos) {
+      const dx = pos[0] - this.pos[0]
+      const dz = pos[2] - this.pos[2]
+      const distance = Math.hypot(dx, dz, pos[1] - this.pos[1])
+      volume = 1 / (1 + distance * distance * .06)
+      pan.pan.value = Math.max(-1, Math.min(1, (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / (distance + .5))) *
+        .8
     }
-    g.gain.value = v * a
-    const cut = p && !p[3] && this.cut?.(p)
+    gainOf.gain.value = innerVolume * volume
+    const cut = pos && !pos[3] && this.cut?.(pos)
     if (cut) {
-      const f = c.createBiquadFilter()
-      f.type = 'lowpass'
-      f.frequency.value = cut
-      f.Q.value = .4
-      g.connect(f)
-      f.connect(pan)
+      const filter = context.createBiquadFilter()
+      filter.type = 'lowpass'
+      filter.frequency.value = cut
+      filter.Q.value = .4
+      gainOf.connect(filter)
+      filter.connect(pan)
     } else {
-      g.connect(pan)
+      gainOf.connect(pan)
     }
     pan.connect(this.dry)
-    const w = c.createGain()
-    w.gain.value = wet * (p ? Math.min(3, .5 / Math.max(a, .1)) : 1)
-    pan.connect(w)
-    w.connect(p && a < .11 ? this.far : this.rev)
-    return g
+    const gain = context.createGain()
+    gain.gain.value = wet * (pos ? Math.min(3, .5 / Math.max(volume, .1)) : 1)
+    pan.connect(gain)
+    gain.connect(pos && volume < .11 ? this.far : this.rev)
+    return gainOf
   }
 
   // how long a clap lives here: small dry rooms answer at once and hardly, halls late and long
-  room(s) {
+  room(size) {
     if (!this.on) return
-    const t = this.c.currentTime
-    const x = Math.max(0, Math.min(2, s < LIFE[1]
-      ? Math.log(s / LIFE[0]) / Math.log(LIFE[1] / LIFE[0])
-      : 1 + Math.log(s / LIFE[1]) / Math.log(LIFE[2] / LIFE[1])))
+    const currentTime = this.context.currentTime
+    const x = Math.max(0, Math.min(2, size < LIFE[1]
+      ? Math.log(size / LIFE[0]) / Math.log(LIFE[1] / LIFE[0])
+      : 1 + Math.log(size / LIFE[1]) / Math.log(LIFE[2] / LIFE[1])))
     if (this.simple) {
-      return void this.wets[0].out.gain.setTargetAtTime(.16 + .2 * x, t, .15) /* one echo, only louder or softer */
+      return void this.wets[0].out.gain.setTargetAtTime(.16 + .2 * x, currentTime,
+        .15) /* one echo, only louder or softer */
     }
-    this.wets.forEach((w, j) => w.send.gain.setTargetAtTime(Math.sqrt(Math.max(0, 1 - Math.abs(x - j))), t, .15))
-    this.wets[0].out.gain.setTargetAtTime(.34, t, .15)
-    this.wets[1].out.gain.setTargetAtTime(.42, t, .15)
+    this.wets.forEach((wet, index) =>
+      wet.send.gain.setTargetAtTime(Math.sqrt(Math.max(0, 1 - Math.abs(x - index))), currentTime, .15)
+    )
+    this.wets[0].out.gain.setTargetAtTime(.34, currentTime, .15)
+    this.wets[1].out.gain.setTargetAtTime(.42, currentTime, .15)
   }
 
-  noise(p, v, dur, f, q = 1, type = 'bandpass', wet = .5, atk = .003, f2 = f) {
-    if (!this.on || this.held || this.lost > .5 || this.full(p, v)) return
-    const c = this.c
-    const t = c.currentTime + this.lead
-    const s = c.createBufferSource()
-    s.buffer = this.nb
-    s.loop = dur > .9
-    this.count(s)
-    const fl = c.createBiquadFilter()
-    fl.type = type
-    fl.frequency.setValueAtTime(f, t)
-    fl.frequency.exponentialRampToValueAtTime(f2, t + dur)
-    fl.Q.value = q
-    const e = c.createGain()
-    e.gain.setValueAtTime(0, t)
-    e.gain.linearRampToValueAtTime(1, t + atk)
-    e.gain.exponentialRampToValueAtTime(.001, t + dur)
-    s.connect(fl)
-    fl.connect(e)
-    e.connect(this.out(p, v, wet))
-    s.start(t, luck.f() * 2, dur + .05)
+  noise(pos, volume, seconds, pitch, sharp = 1, type = 'bandpass', wet = .5, atk = .003, freqTo = pitch) {
+    if (!this.on || this.held || this.lost > .5 || this.full(pos, volume)) return
+    const context = this.context
+    const time = context.currentTime + this.lead
+    const source = context.createBufferSource()
+    source.buffer = this.noiseBuffer
+    source.loop = seconds > .9
+    this.count(source)
+    const filter = context.createBiquadFilter()
+    filter.type = type
+    filter.frequency.setValueAtTime(pitch, time)
+    filter.frequency.exponentialRampToValueAtTime(freqTo, time + seconds)
+    filter.Q.value = sharp
+    const gain = context.createGain()
+    gain.gain.setValueAtTime(0, time)
+    gain.gain.linearRampToValueAtTime(1, time + atk)
+    gain.gain.exponentialRampToValueAtTime(.001, time + seconds)
+    source.connect(filter)
+    filter.connect(gain)
+    gain.connect(this.out(pos, volume, wet))
+    source.start(time, luck.random() * 2, seconds + .05)
   }
 
-  tone(p, v, dur, f, f2 = f, type = 'sine', wet = .5, atk = .005, delay = 0) {
-    if (!this.on || this.held || this.lost > .5 || !delay && this.full(p, v)) return
-    const c = this.c
-    const t = c.currentTime + this.lead + delay
-    const o = c.createOscillator()
-    if (!delay) this.count(o)
-    o.type = type
-    o.frequency.setValueAtTime(f, t)
-    o.frequency.exponentialRampToValueAtTime(f2, t + dur)
-    const e = c.createGain()
-    e.gain.setValueAtTime(0, t)
-    e.gain.linearRampToValueAtTime(1, t + atk)
-    e.gain.exponentialRampToValueAtTime(.001, t + dur)
-    o.connect(e)
-    e.connect(this.out(p, v, wet))
-    o.start(t)
-    o.stop(t + dur + .05)
+  tone(pos, volume, seconds, pitch, freqTo = pitch, type = 'sine', wet = .5, atk = .005, delay = 0) {
+    if (!this.on || this.held || this.lost > .5 || !delay && this.full(pos, volume)) return
+    const context = this.context
+    const time = context.currentTime + this.lead + delay
+    const oscillator = context.createOscillator()
+    if (!delay) this.count(oscillator)
+    oscillator.type = type
+    oscillator.frequency.setValueAtTime(pitch, time)
+    oscillator.frequency.exponentialRampToValueAtTime(freqTo, time + seconds)
+    const gain = context.createGain()
+    gain.gain.setValueAtTime(0, time)
+    gain.gain.linearRampToValueAtTime(1, time + atk)
+    gain.gain.exponentialRampToValueAtTime(.001, time + seconds)
+    oscillator.connect(gain)
+    gain.connect(this.out(pos, volume, wet))
+    oscillator.start(time)
+    oscillator.stop(time + seconds + .05)
   }
 
   // Many at once is what a phone cannot keep up with. With a lot going on, what is hardly heard anyway is left out
-  count(s) {
+  count(source) {
     this.busy++
-    s.onended = () => {
+    source.onended = () => {
       this.busy--
     }
   }
 
-  full(p, v) {
+  full(pos, volume) {
     if (this.busy < (this.simple ? 10 : 40)) return false
-    const d = p ? Math.hypot(p[0] - this.pos[0], p[1] - this.pos[1], p[2] - this.pos[2]) : 0
-    return v / (1 + d * d * .06) < (this.busy < (this.simple ? 24 : 80) ? .03 : .12)
+    const distance = pos ? Math.hypot(pos[0] - this.pos[0], pos[1] - this.pos[1], pos[2] - this.pos[2]) : 0
+    return volume / (1 + distance * distance * .06) < (this.busy < (this.simple ? 24 : 80) ? .03 : .12)
   }
 
   slosh(v = 1) {
-    const r = .85 + luck.f() * .3
-    this.noise(null, .13 * v, .34, 620 * r, .8, 'lowpass', .35, .05, 260)
-    this.noise(null, .05 * v, .22, 2100 * r, 1.2, 'bandpass', .4, .09, 900)
-    if (luck.chance(.5)) this.tone(null, .03 * v, .12, 240 * r, 520 * r, 'sine', .5, .01, .12)
+    const pitch = .85 + luck.random() * .3
+    this.noise(null, .13 * v, .34, 620 * pitch, .8, 'lowpass', .35, .05, 260)
+    this.noise(null, .05 * v, .22, 2100 * pitch, 1.2, 'bandpass', .4, .09, 900)
+    if (luck.chance(.5)) this.tone(null, .03 * v, .12, 240 * pitch, 520 * pitch, 'sine', .5, .01, .12)
   }
 
-  pump(p) {
-    this.clunk(p)
-    this.tone(p, .16, 26, 34, 52, 'sawtooth', .5, 2.5)
-    this.tone(p, .1, 25, 98, 104, 'triangle', .6, 3)
+  pump(pos) {
+    this.clunk(pos)
+    this.tone(pos, .16, 26, 34, 52, 'sawtooth', .5, 2.5)
+    this.tone(pos, .1, 25, 98, 104, 'triangle', .6, 3)
     for (let i = 0; i < 22; i++) {
       after(() => {
-        this.noise(p, .1, .7, 300 + i * 14 + luck.f() * 200, 2, 'bandpass', .6, .1, 180)
-        if (i > 15) this.tone(p, .07, .3, 180, 90 + luck.f() * 200, 'sine', .7)
+        this.noise(pos, .1, .7, 300 + i * 14 + luck.random() * 200, 2, 'bandpass', .6, .1, 180)
+        if (i > 15) this.tone(pos, .07, .3, 180, 90 + luck.random() * 200, 'sine', .7)
       }, 1200 + i * 1080)
     }
   }
@@ -277,198 +283,202 @@ export class Audio {
     if (kind === 'water') return this.slosh(soft ? .4 : 1)
     if (!this.on || this.held) return
     const v = soft ? .05 : .16
-    const r = .9 + luck.f() * .2
-    const sd = (this.foot = -(this.foot || 1)) * .16
-    const p = [this.pos[0] + Math.cos(this.yaw) * sd, this.pos[1], this.pos[2] - Math.sin(this.yaw) * sd, 1]
+    const pitch = .9 + luck.random() * .2
+    const side = (this.foot = -(this.foot || 1)) * .16
+    const pos = [this.pos[0] + Math.cos(this.yaw) * side, this.pos[1], this.pos[2] - Math.sin(this.yaw) * side, 1]
     if (kind === 'moss') {
-      this.noise(p, v * 1.2, .16, 420 * r, .7, 'lowpass', .2)
-      this.noise(p, v * .22, .1, 1700 * r, .8, 'bandpass', .1, .03)
+      this.noise(pos, v * 1.2, .16, 420 * pitch, .7, 'lowpass', .2)
+      this.noise(pos, v * .22, .1, 1700 * pitch, .8, 'bandpass', .1, .03)
     } else if (kind === 'ladder') {
-      this.tone(p, .07, .3, 520 * r, 500 * r, 'triangle', 1.6)
-      this.noise(p, .06, .08, 1800, 1)
+      this.tone(pos, .07, .3, 520 * pitch, 500 * pitch, 'triangle', 1.6)
+      this.noise(pos, .06, .08, 1800, 1)
     } else {
-      const [h, w, b, e] = FEET[kind] || FEET.x
-      this.noise(p, v * h[3], h[4], h[0] * r, h[1], h[2], .7 * e)
-      this.tone(p, v * w[1], .13, w[0] * r, w[0] * .63, 'sine', e)
-      after(() => this.noise(p, v * b[2] * (.8 + luck.f() * .4), b[3], b[0] * r, b[1], 'bandpass', .5 * e, .004),
-        soft ? 120 : 62 + luck.f() * 14)
+      const [innerHeel, weight, last, heel] = FEET[kind] || FEET.x
+      this.noise(pos, v * innerHeel[3], innerHeel[4], innerHeel[0] * pitch, innerHeel[1], innerHeel[2], .7 * heel)
+      this.tone(pos, v * weight[1], .13, weight[0] * pitch, weight[0] * .63, 'sine', heel)
+      after(
+        () =>
+          this.noise(pos, v * last[2] * (.8 + luck.random() * .4), last[3], last[0] * pitch, last[1], 'bandpass',
+            .5 * heel, .004),
+        soft ? 120 : 62 + luck.random() * 14
+      )
       if (kind === 'grate') {
-        for (const [m, a, l] of [[1, .2, .35], [2.31, .08, .2]]) {
-          this.tone(p, v * a, l, 760 * r * m, 745 * r * m, 'triangle', 1.6)
+        for (const [number, step, amount] of [[1, .2, .35], [2.31, .08, .2]]) {
+          this.tone(pos, v * step, amount, 760 * pitch * number, 745 * pitch * number, 'triangle', 1.6)
         }
       }
       if (kind === 'wood' && luck.chance(.07)) {
-        this.tone(p, v * .2, .35, 210 + luck.f() * 160, 260 + luck.f() * 200, 'sawtooth', .5, .12, .05)
+        this.tone(pos, v * .2, .35, 210 + luck.random() * 160, 260 + luck.random() * 200, 'sawtooth', .5, .12, .05)
       }
       if (this.shards) {
-        this.noise(p, v * .8, .06, 5200 * r, 1, 'highpass', .4, .002)
-        this.tone(p, v * .14, .09, 2600 + luck.f() * 2400, 2500, 'sine', .4, .001, .03)
+        this.noise(pos, v * .8, .06, 5200 * pitch, 1, 'highpass', .4, .002)
+        this.tone(pos, v * .14, .09, 2600 + luck.random() * 2400, 2500, 'sine', .4, .001, .03)
       }
-      if (this.grit > luck.f() && kind !== 'carpet') {
-        this.noise(p, v * .35, .07, 3300 * r, 1.4, 'bandpass', .3, .01)
+      if (this.grit > luck.random() && kind !== 'carpet') {
+        this.noise(pos, v * .35, .07, 3300 * pitch, 1.4, 'bandpass', .3, .01)
       }
     }
-    if (this.wetf) this.noise(p, v * this.wetf, .13, 1500 * r, .8, 'bandpass', .6, .02, 700)
+    if (this.wetf) this.noise(pos, v * this.wetf, .13, 1500 * pitch, .8, 'bandpass', .6, .02, 700)
   }
 
-  squeak(p) {
-    for (let i = 0; i < 2 + luck.f() * 3; i++) {
-      this.tone(p, .05, .06, 3200 + luck.f() * 1500, 4800, 'sine', .4, .01, i * .09)
+  squeak(pos) {
+    for (let i = 0; i < 2 + luck.random() * 3; i++) {
+      this.tone(pos, .05, .06, 3200 + luck.random() * 1500, 4800, 'sine', .4, .01, i * .09)
     }
   }
 
   // a reed organ: bellows, then four slow chords, each reed a little out with its neighbour
-  organ(p) {
-    this.noise(p, .05, 2.2, 240, .8, 'lowpass', .3, .6, 420)
-    const C = [[174.6, 220, 261.6, 349.2], [146.8, 220, 293.7, 349.2], [116.5, 233.1, 293.7, 349.2], [130.8, 196, 261.6,
-      329.6], [87.3, 174.6, 220, 261.6]]
-    C.forEach((c, i) => {
-      const l = i === 4 ? 4.6 : 2.7
-      c.forEach((f, k) => {
-        const d = .9 + i * 2.6 + k * .02
-        this.tone(p, .05, l, f * 1.002, f * 1.002, 'sawtooth', .9, .35, d)
-        this.tone(p, .05, l, f * .996, f * .994, 'triangle', .9, .3, d)
+  organ(pos) {
+    this.noise(pos, .05, 2.2, 240, .8, 'lowpass', .3, .6, 420)
+    const CHORDS = [[174.6, 220, 261.6, 349.2], [146.8, 220, 293.7, 349.2], [116.5, 233.1, 293.7, 349.2], [130.8, 196,
+      261.6, 329.6], [87.3, 174.6, 220, 261.6]]
+    CHORDS.forEach((chord, i) => {
+      const long = i === 4 ? 4.6 : 2.7
+      chord.forEach((pitch, index) => {
+        const wait = .9 + i * 2.6 + index * .02
+        this.tone(pos, .05, long, pitch * 1.002, pitch * 1.002, 'sawtooth', .9, .35, wait)
+        this.tone(pos, .05, long, pitch * .996, pitch * .994, 'triangle', .9, .3, wait)
       })
     })
     for (let i = 0; i < 9; i++) {
-      after(() => this.noise(p, .05, .28, 170 + (i & 1) * 40, 1, 'lowpass', .2, .08), 300 + i * 1500)
+      after(() => this.noise(pos, .05, .28, 170 + (i & 1) * 40, 1, 'lowpass', .2, .08), 300 + i * 1500)
     }
   }
 
-  purr(p, s = 4) { // breath in, breath out: a low rumble chopped 25 times a second
+  purr(pos, seconds = 4) { // breath in, breath out: a low rumble chopped 25 times a second
     if (!this.on || this.held || this.lost > .5) return
-    const c = this.c
-    const t = c.currentTime
-    const n = c.createBufferSource()
-    const f = c.createBiquadFilter()
-    const chop = c.createGain()
-    const lfo = c.createOscillator()
-    const depth = c.createGain()
-    const e = c.createGain()
-    n.buffer = this.nb
-    n.loop = true
-    f.type = 'lowpass'
-    f.frequency.value = 230
+    const context = this.context
+    const currentTime = context.currentTime
+    const source = context.createBufferSource()
+    const filter = context.createBiquadFilter()
+    const chop = context.createGain()
+    const lfo = context.createOscillator()
+    const depth = context.createGain()
+    const gain = context.createGain()
+    source.buffer = this.noiseBuffer
+    source.loop = true
+    filter.type = 'lowpass'
+    filter.frequency.value = 230
     lfo.type = 'triangle'
     chop.gain.value = .5
     depth.gain.value = .5
-    e.gain.setValueAtTime(0, t)
-    for (let i = 0; i * .75 < s; i++) {
-      const a = t + i * .75
+    gain.gain.setValueAtTime(0, currentTime)
+    for (let i = 0; i * .75 < seconds; i++) {
+      const at = currentTime + i * .75
       const out = i % 2
-      lfo.frequency.setValueAtTime(out ? 23 : 27, a)
-      e.gain.setValueAtTime(.001, a)
-      e.gain.linearRampToValueAtTime(out ? 1 : .7, a + .2)
-      e.gain.linearRampToValueAtTime(.001, a + .73)
+      lfo.frequency.setValueAtTime(out ? 23 : 27, at)
+      gain.gain.setValueAtTime(.001, at)
+      gain.gain.linearRampToValueAtTime(out ? 1 : .7, at + .2)
+      gain.gain.linearRampToValueAtTime(.001, at + .73)
     }
     lfo.connect(depth)
     depth.connect(chop.gain)
-    n.connect(f)
-    f.connect(chop)
-    chop.connect(e)
-    e.connect(this.out(p, .32, .12))
-    n.start(t)
-    lfo.start(t)
-    n.stop(t + s + .3)
-    lfo.stop(t + s + .3)
+    source.connect(filter)
+    filter.connect(chop)
+    chop.connect(gain)
+    gain.connect(this.out(pos, .32, .12))
+    source.start(currentTime)
+    lfo.start(currentTime)
+    source.stop(currentTime + seconds + .3)
+    lfo.stop(currentTime + seconds + .3)
   }
 
-  meow(p) {
-    this.tone(p, .09, .55, 520, 380, 'sawtooth', .7, .12)
-    this.tone(p, .05, .5, 1040, 780, 'sine', .7, .12)
+  meow(pos) {
+    this.tone(pos, .09, .55, 520, 380, 'sawtooth', .7, .12)
+    this.tone(pos, .05, .5, 1040, 780, 'sine', .7, .12)
   }
 
-  door(p) {
-    this.noise(p, .25, .8, 700, .6, 'bandpass', .8, .08, 300)
-    this.tone(p, .2, 1.1, 58, 44, 'sawtooth', .6, .05)
+  door(pos) {
+    this.noise(pos, .25, .8, 700, .6, 'bandpass', .8, .08, 300)
+    this.tone(pos, .2, 1.1, 58, 44, 'sawtooth', .6, .05)
     after(() => {
-      this.noise(p, .3, .16, 240, .8, 'lowpass', 1)
-      this.tone(p, .3, .4, 82, 50, 'sine', 1)
+      this.noise(pos, .3, .16, 240, .8, 'lowpass', 1)
+      this.tone(pos, .3, .4, 82, 50, 'sine', 1)
     }, 900)
   }
 
-  clunk(p) {
-    this.tone(p, .2, .25, 180, 90, 'triangle', .7)
-    this.noise(p, .14, .06, 1600, 1)
+  clunk(pos) {
+    this.tone(pos, .2, .25, 180, 90, 'triangle', .7)
+    this.noise(pos, .14, .06, 1600, 1)
   }
 
   pick() {
     this.noise(null, .07, .12, 2400, .8, 'bandpass', .2, .02)
   }
-  beep(f = 880) {
-    this.tone(null, .03, .07, f, f, 'square', .2)
+  beep(pitch = 880) {
+    this.tone(null, .03, .07, pitch, pitch, 'square', .2)
   }
 
-  knock(p, n = 3) {
-    for (let i = 0; i < n; i++) {
+  knock(pos, count = 3) {
+    for (let i = 0; i < count; i++) {
       after(() => {
-        this.tone(p, .8, .3, 130, 85, 'triangle', 1.6)
-        this.noise(p, .3, .05, 700, 1)
-      }, i * 520 + (i === n - 1 ? 260 : 0))
+        this.tone(pos, .8, .3, 130, 85, 'triangle', 1.6)
+        this.noise(pos, .3, .05, 700, 1)
+      }, i * 520 + (i === count - 1 ? 260 : 0))
     }
   }
 
-  walk(p, n) {
-    for (let i = 0; i < n; i++) {
+  walk(spot, count) {
+    for (let i = 0; i < count; i++) {
       after(() => {
-        const q = [p[0] + i * .7, p[1], p[2]]
-        this.tone(q, .7, .14, 90, 55, 'sine', 1.4)
-        this.noise(q, .35, .08, 600, .8, 'bandpass', 1.4)
-      }, i * 640 + luck.f() * 40)
+        const pos = [spot[0] + i * .7, spot[1], spot[2]]
+        this.tone(pos, .7, .14, 90, 55, 'sine', 1.4)
+        this.noise(pos, .35, .08, 600, .8, 'bandpass', 1.4)
+      }, i * 640 + luck.random() * 40)
     }
   }
 
-  patter(p) {
+  patter(pos) {
     for (let i = 0; i < 9; i++) {
-      after(() => this.noise(p, .05, .012, 3000 + luck.f() * 2500, 4, 'bandpass', .1), i * 35)
+      after(() => this.noise(pos, .05, .012, 3000 + luck.random() * 2500, 4, 'bandpass', .1), i * 35)
     }
   }
 
-  cricket(p, id) {
-    const f = 3900 + id % 7 * 130
+  cricket(pos, id) {
+    const pitch = 3900 + id % 7 * 130
     for (let i = 0; i < 3 + id % 2; i++) {
-      this.tone(p, .035, .045, f, f * 1.03, 'sine', .3, .008, i * .062)
+      this.tone(pos, .035, .045, pitch, pitch * 1.03, 'sine', .3, .008, i * .062)
     }
   }
 
-  chirp(p) {
-    ;[880, 1175, 990].forEach((f, i) => this.tone(p, .06, .11, f, f * 1.01, 'square', .5, .004, i * .13))
+  chirp(pos) {
+    ;[880, 1175, 990].forEach((pitch, i) => this.tone(pos, .06, .11, pitch, pitch * 1.01, 'square', .5, .004, i * .13))
   }
 
-  rush(p, s = 20) {
-    this.noise(p, .5, s, 900, .5, 'lowpass', .9, .6, 240)
-    this.noise(p, .22, s * .8, 2600, .8, 'bandpass', .7, .4, 1100)
-    this.tone(p, .3, 1.6, 64, 38, 'sine', 1.4, .02)
+  rush(pos, seconds = 20) {
+    this.noise(pos, .5, seconds, 900, .5, 'lowpass', .9, .6, 240)
+    this.noise(pos, .22, seconds * .8, 2600, .8, 'bandpass', .7, .4, 1100)
+    this.tone(pos, .3, 1.6, 64, 38, 'sine', 1.4, .02)
   }
 
-  lift(s) {
+  lift(seconds) {
     this.clunk(null)
-    this.tone(null, .16, s, 38, 41, 'sawtooth', .5, 1.2)
-    this.tone(null, .06, s, 152, 166, 'triangle', .6, 1.4)
-    this.noise(null, .13, s, 240, .7, 'lowpass', .4, 1.2, 320)
-    for (let t = .9; t < s - .6; t += .62) {
-      after(() => this.noise(null, .06, .06, 900 + luck.f() * 500, 2, 'bandpass', .7), t * 1000)
+    this.tone(null, .16, seconds, 38, 41, 'sawtooth', .5, 1.2)
+    this.tone(null, .06, seconds, 152, 166, 'triangle', .6, 1.4)
+    this.noise(null, .13, seconds, 240, .7, 'lowpass', .4, 1.2, 320)
+    for (let index = .9; index < seconds - .6; index += .62) {
+      after(() => this.noise(null, .06, .06, 900 + luck.random() * 500, 2, 'bandpass', .7), index * 1000)
     }
     after(() => {
       this.boom(null)
       this.clunk(null)
-    }, s * 1000)
+    }, seconds * 1000)
   }
 
-  ring(p, n = 3) {
-    for (let k = 0; k < n; k++) {
+  ring(pos, layers = 3) {
+    for (let index = 0; index < layers; index++) {
       for (let j = 0; j < 2; j++) {
         for (let i = 0; i < 14; i++) {
-          for (const [f, v] of [[1420, .1], [1790, .07]]) {
-            this.tone(p, v, .07, f, f, 'triangle', .9, .002, k * 3 + j * .62 + i * .034)
+          for (const [pitch, v] of [[1420, .1], [1790, .07]]) {
+            this.tone(pos, v, .07, pitch, pitch, 'triangle', .9, .002, index * 3 + j * .62 + i * .034)
           }
         }
       }
     }
   }
 
-  tick(p, v = .05) {
-    this.noise(p, v, .018, 3400 + luck.f() * 600, 6, 'bandpass', .25, .001)
+  tick(pos, v = .05) {
+    this.noise(pos, v, .018, 3400 + luck.random() * 600, 6, 'bandpass', .25, .001)
   }
 
   heart() {
@@ -476,24 +486,24 @@ export class Audio {
     this.tone(null, .2, .15, 46, 34, 'sine', 0, .02, .27)
   }
 
-  radio(p) {
-    this.noise(p, .05, 21, 2600, .6, 'bandpass', .1, .5)
-    const T = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 7, 4, 2, 0, 2, -3, -5, 0]
-    T.forEach((n, i) => {
-      const f = 392 * 2 ** (n / 12)
-      const t = .8 + i * .92 + (i & 1) * .07
-      this.tone(p, .13, 1.1, f, f * .996, 'triangle', .25, .02, t)
-      this.tone(p, .05, .9, f * 2.003, f * 1.996, 'sine', .25, .02, t)
+  radio(pos) {
+    this.noise(pos, .05, 21, 2600, .6, 'bandpass', .1, .5)
+    const MELODY = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 7, 4, 2, 0, 2, -3, -5, 0]
+    MELODY.forEach((note, i) => {
+      const pitch = 392 * 2 ** (note / 12)
+      const time = .8 + i * .92 + (i & 1) * .07
+      this.tone(pos, .13, 1.1, pitch, pitch * .996, 'triangle', .25, .02, time)
+      this.tone(pos, .05, .9, pitch * 2.003, pitch * 1.996, 'sine', .25, .02, time)
       if (i % 3 === 0) {
-        this.tone(p, .1, 2.4, f / 2 * (i % 2 ? .75 : 1), f / 2 * (i % 2 ? .75 : 1), 'sine', .2, .04, t)
+        this.tone(pos, .1, 2.4, pitch / 2 * (i % 2 ? .75 : 1), pitch / 2 * (i % 2 ? .75 : 1), 'sine', .2, .04, time)
       }
     })
   }
 
-  charge(p) {
-    this.tone(p, .2, 3.4, 42, 168, 'sawtooth', .8, 1.2)
-    this.tone(p, .07, 3.4, 336, 1344, 'sine', 1.2, 1.6)
-    this.noise(p, .12, 3.4, 700, 2, 'bandpass', .8, 2, 4200)
+  charge(pos) {
+    this.tone(pos, .2, 3.4, 42, 168, 'sawtooth', .8, 1.2)
+    this.tone(pos, .07, 3.4, 336, 1344, 'sine', 1.2, 1.6)
+    this.noise(pos, .12, 3.4, 700, 2, 'bandpass', .8, 2, 4200)
   }
 
   leap() {
@@ -503,12 +513,12 @@ export class Audio {
     this.tone(null, .08, 3.2, 98, 49, 'triangle', 1.6, .02)
   }
 
-  relight(p) {
-    this.boom(p)
+  relight(pos) {
+    this.boom(pos)
     for (let i = 0; i < 9; i++) {
       after(() => {
-        this.clunk([p[0] + (i + 1) * 2.4, p[1] + 2, p[2]])
-        this.tone(p, .05, 1.4, 100, 100, 'sawtooth', 1, .3)
+        this.clunk([pos[0] + (i + 1) * 2.4, pos[1] + 2, pos[2]])
+        this.tone(pos, .05, 1.4, 100, 100, 'sawtooth', 1, .3)
       }, 300 + i * 260)
     }
   }
@@ -528,294 +538,306 @@ export class Audio {
   }
 
   // three takes of its shot, made when he gets it out
-  arm(k) {
-    if (!this.on || this.shots?.[k]) return
-    const c = this.c
-    const S = (this.shots ||= {})[k] = []
-    for (let n = 0; n < 3; n++) {
-      const d = shotOf(k, n, c.sampleRate)
-      const b = c.createBuffer(1, d.length, c.sampleRate)
-      b.getChannelData(0).set(d)
-      S.push(b)
+  arm(kind) {
+    if (!this.on || this.shots?.[kind]) return
+    const context = this.context
+    const innerShot = (this.shots ||= {})[kind] = []
+    for (let index = 0; index < 3; index++) {
+      const shot = shotOf(kind, index, context.sampleRate)
+      const buffer = context.createBuffer(1, shot.length, context.sampleRate)
+      buffer.getChannelData(0).set(shot)
+      innerShot.push(buffer)
     }
   }
 
-  shot(k, late = 0) {
+  shot(kind, late = 0) {
     if (!this.on || this.held || this.lost > .5) return
-    this.arm(k)
-    const c = this.c
-    const s = c.createBufferSource()
-    let n = luck.f() * 3 | 0
-    if (n === this.take) n = (n + 1) % 3
-    this.take = n
-    s.buffer = this.shots[k][n]
-    s.playbackRate.value = .97 + luck.f() * .06
-    this.count(s)
-    s.connect(this.out(null, 1.15, k === 'mac' || k === 'mp7' ? .8 : 1.5))
-    s.start(c.currentTime + this.lead + late)
+    this.arm(kind)
+    const context = this.context
+    const source = context.createBufferSource()
+    let take = luck.random() * 3 | 0
+    if (take === this.take) take = (take + 1) % 3
+    this.take = take
+    source.buffer = this.shots[kind][take]
+    source.playbackRate.value = .97 + luck.random() * .06
+    this.count(source)
+    source.connect(this.out(null, 1.15, kind === 'mac' || kind === 'mp7' ? .8 : 1.5))
+    source.start(context.currentTime + this.lead + late)
   }
 
   // The parts of a gun: what each does while he loads. Small guns sound higher
-  gun(e, k) {
-    const f = { colt: .82, beretta: 1, mac: .7, mp7: 1.2 }[k] * (.96 + luck.f() * .08)
-    const tick = (v, F, d = .035, q = 2) => this.noise(null, v, d, F * f, q, 'bandpass', .3, .001)
-    const ring = (v, F, d = .06) => this.tone(null, v, d, F * f, F * f * .97, 'triangle', .3, .001)
-    if (e === 'release') {
+  gun(what, kind) {
+    const pitch = { colt: .82, beretta: 1, mac: .7, mp7: 1.2 }[kind] * (.96 + luck.random() * .08)
+    const tick = (v, factor, seconds = .035, sharp = 2) =>
+      this.noise(null, v, seconds, factor * pitch, sharp, 'bandpass', .3, .001)
+    const ring = (v, factor, seconds = .06) =>
+      this.tone(null, v, seconds, factor * pitch, factor * pitch * .97, 'triangle', .3, .001)
+    if (what === 'release') {
       tick(.2, 2600)
       ring(.05, 1900)
-    } else if (e === 'fall') {
-      this.noise(null, .12, .12, 1500 * f, .9, 'bandpass', .2, .02, 700)
-    } else if (e === 'scrape') {
-      this.noise(null, .24, .1, 1900 * f, 1.6, 'bandpass', .3, .004, 2900 * f)
+    } else if (what === 'fall') {
+      this.noise(null, .12, .12, 1500 * pitch, .9, 'bandpass', .2, .02, 700)
+    } else if (what === 'scrape') {
+      this.noise(null, .24, .1, 1900 * pitch, 1.6, 'bandpass', .3, .004, 2900 * pitch)
       ring(.05, 900)
-    } else if (e === 'loose') {
+    } else if (what === 'loose') {
       tick(.16, 1500, .05)
       ring(.05, 700)
-    } else if (e === 'in') {
+    } else if (what === 'in') {
       tick(.32, 1300, .05, 1.2)
       ring(.12, 620, .08)
-    } else if (e === 'slap') {
-      this.noise(null, .42, .07, 480 * f, .8, 'lowpass', .4, .001)
+    } else if (what === 'slap') {
+      this.noise(null, .42, .07, 480 * pitch, .8, 'lowpass', .4, .001)
       tick(.22, 1900, .03)
       ring(.1, 420, .07)
-    } else if (e === 'slip') {
+    } else if (what === 'slip') {
       this.noise(null, .16, .06, 900, .8, 'bandpass', .2, .003)
       tick(.14, 2100)
-    } else if (e === 'load') {
+    } else if (what === 'load') {
       for (let i = 0; i < 6; i++) {
         after(() => {
-          tick(.12 + luck.f() * .1, 2000 + luck.f() * 900, .03)
+          tick(.12 + luck.random() * .1, 2000 + luck.random() * 900, .03)
           ring(.03, 1500)
         }, i * 52)
       }
-    } else if (e === 'back') {
-      this.noise(null, .26, .09, 1500 * f, 1.5, 'bandpass', .35, .012, 2600 * f)
+    } else if (what === 'back') {
+      this.noise(null, .26, .09, 1500 * pitch, 1.5, 'bandpass', .35, .012, 2600 * pitch)
       tick(.3, 2300, .03)
       ring(.08, 1250)
-    } else if (e === 'forward') {
+    } else if (what === 'forward') {
       tick(.55, 1700, .045, 1)
       tick(.3, 3600, .025, 2.5)
       ring(.2, 880, .09)
-      this.tone(null, .22, .06, 210 * f, 110 * f, 'sine', .3, .001)
+      this.tone(null, .22, .06, 210 * pitch, 110 * pitch, 'sine', .3, .001)
     }
   }
 
-  // Iron on iron: partials of a struck bar, none of them in tune with the next. f: how small the thing is, dull: 0
+  // Iron on iron: partials of a struck bar, none of them in tune with the next. pitch: how small the thing is, dull: 0
   // rings for ever, 1 is boxed in
-  clang(p, f = 1, dull = 0) {
-    const b = 415 * f * (.94 + luck.f() * .12)
-    const L = 1.7 - dull * 1.25
-    for (const [m, v, l] of [[1, .34, 1], [1.51, .16, .7], [2.76, .26, .62], [4.07, .1, .4], [5.4, .15, .3], [8.93, .07,
-      .16]])
-    {
-      this.tone(p, v * (m > 3 ? 1 - dull * .6 : 1), L * l, b * m, b * m * .997, m < 2 ? 'triangle' : 'sine', 1, .001)
+  clang(pos, pitch = 1, dull = 0) {
+    const freq = 415 * pitch * (.94 + luck.random() * .12)
+    const seconds = 1.7 - dull * 1.25
+    for (const [first, v, amount] of [[1, .34, 1], [1.51, .16, .7], [2.76, .26, .62], [4.07, .1, .4], [5.4, .15, .3], [
+      8.93,
+      .07,
+      .16
+    ]]) {
+      this.tone(pos, v * (first > 3 ? 1 - dull * .6 : 1), seconds * amount, freq * first, freq * first * .997,
+        first < 2 ? 'triangle' : 'sine', 1, .001)
     }
-    this.tone(p, .3, .12, 170, 70, 'sine', .4, .001)
-    this.noise(p, .4, .035, 4200, .8, 'bandpass', .5, .001)
+    this.tone(pos, .3, .12, 170, 70, 'sine', .4, .001)
+    this.noise(pos, .4, .035, 4200, .8, 'bandpass', .5, .001)
   }
 
-  whoosh(f = 1) {
-    this.noise(null, .1, .2 / f, 500 * f, .9, 'bandpass', .1, .06 / f, 1500 * f)
+  whoosh(pitch = 1) {
+    this.noise(null, .1, .2 / pitch, 500 * pitch, .9, 'bandpass', .1, .06 / pitch, 1500 * pitch)
   }
 
-  smash(p, big) {
-    this.noise(p, .5, .12, 5200, .6, 'highpass', .5, .001)
+  smash(pos, big) {
+    this.noise(pos, .5, .12, 5200, .6, 'highpass', .5, .001)
     for (let i = 0; i < (big ? 11 : 6); i++) {
-      const f = 2300 + luck.f() * 4200
-      this.tone(p, .07, .1 + luck.f() * .22, f, f * .99, 'sine', .6, .001, luck.f() * luck.f() * (big ? .55 : .3))
+      const pitch = 2300 + luck.random() * 4200
+      this.tone(pos, .07, .1 + luck.random() * .22, pitch, pitch * .99, 'sine', .6, .001,
+        luck.random() * luck.random() * (big ? .55 : .3))
     }
   }
 
-  shatter(p) {
-    this.noise(p, .75, .1, 3600, .5, 'highpass', .8, .001)
-    this.tone(p, .3, .12, 190, 90, 'triangle', .5, .001)
+  shatter(pos) {
+    this.noise(pos, .75, .1, 3600, .5, 'highpass', .8, .001)
+    this.tone(pos, .3, .12, 190, 90, 'triangle', .5, .001)
     for (let i = 0; i < 20; i++) {
-      const f = 1900 + luck.f() * 4600
-      this.tone(p, .075, .08 + luck.f() * .3, f, f * .99, 'sine', .8, .001, .05 + luck.f() ** 1.6 * .95)
+      const pitch = 1900 + luck.random() * 4600
+      this.tone(pos, .075, .08 + luck.random() * .3, pitch, pitch * .99, 'sine', .8, .001,
+        .05 + luck.random() ** 1.6 * .95)
     }
-    this.noise(p, .45, .5, 5200, .6, 'highpass', .8, .02)
-    after(() => this.noise(p, .4, .35, 4200, .6, 'highpass', .7, .004), 330)
+    this.noise(pos, .45, .5, 5200, .6, 'highpass', .8, .02)
+    after(() => this.noise(pos, .4, .35, 4200, .6, 'highpass', .7, .004), 330)
   }
 
-  pop(p) {
-    this.noise(p, .55, .05, 1500, .6, 'bandpass', .7, .001)
-    this.smash(p, true)
-    this.tone(p, .12, .3, 120, 60, 'sawtooth', .4, .001)
+  pop(pos) {
+    this.noise(pos, .55, .05, 1500, .6, 'bandpass', .7, .001)
+    this.smash(pos, true)
+    this.tone(pos, .12, .3, 120, 60, 'sawtooth', .4, .001)
   }
 
   // a cardboard box: a hollow thump and a rustle
-  card(p, v = 1) {
-    const r = .9 + luck.f() * .2
-    this.noise(p, .75 * v, .1, 300 * r, .9, 'lowpass', .3, .002, 130)
-    this.tone(p, .3 * v, .07, 135 * r, 80, 'sine', .3, .001)
-    this.noise(p, .16 * v, .09, 1500 * r, .7, 'bandpass', .3, .004, 700)
+  card(pos, v = 1) {
+    const pitch = .9 + luck.random() * .2
+    this.noise(pos, .75 * v, .1, 300 * pitch, .9, 'lowpass', .3, .002, 130)
+    this.tone(pos, .3 * v, .07, 135 * pitch, 80, 'sine', .3, .001)
+    this.noise(pos, .16 * v, .09, 1500 * pitch, .7, 'bandpass', .3, .004, 700)
   }
 
   // a moulded panel: a short hollow knock, nothing rings
-  plastic(p, v = 1) {
-    const r = .88 + luck.f() * .24
-    this.tone(p, .42 * v, .07, 330 * r, 215 * r, 'triangle', .35, .001)
-    this.tone(p, .12 * v, .045, 790 * r, 620 * r, 'sine', .3, .001)
-    this.noise(p, .4 * v, .045, 1250 * r, .9, 'bandpass', .4, .001, 600)
+  plastic(pos, v = 1) {
+    const pitch = .88 + luck.random() * .24
+    this.tone(pos, .42 * v, .07, 330 * pitch, 215 * pitch, 'triangle', .35, .001)
+    this.tone(pos, .12 * v, .045, 790 * pitch, 620 * pitch, 'sine', .3, .001)
+    this.noise(pos, .4 * v, .045, 1250 * pitch, .9, 'bandpass', .4, .001, 600)
   }
 
-  crack(p) {
-    this.noise(p, .6, .07, 900, .8, 'bandpass', .5, .001, 400)
-    this.tone(p, .35, .1, 210, 90, 'triangle', .4, .001)
+  crack(pos) {
+    this.noise(pos, .6, .07, 900, .8, 'bandpass', .5, .001, 400)
+    this.tone(pos, .35, .1, 210, 90, 'triangle', .4, .001)
     for (let i = 0; i < 4; i++) {
-      after(() => this.noise(p, .22, .03, 1100 + luck.f() * 900, 2, 'bandpass', .4, .001), 40 + i * 45 + luck.f() * 30)
+      after(() => this.noise(pos, .22, .03, 1100 + luck.random() * 900, 2, 'bandpass', .4, .001),
+        40 + i * 45 + luck.random() * 30)
     }
   }
 
   // the hammer falls on nothing
   hammer() {
-    const r = .93 + luck.f() * .14
-    this.noise(null, .5, .028, 3000 * r, 2.2, 'bandpass', .35, .001)
-    this.noise(null, .3, .05, 1050 * r, 3, 'bandpass', .3, .001)
-    this.tone(null, .13, .04, 1150 * r, 1000 * r, 'triangle', .3, .001)
+    const pitch = .93 + luck.random() * .14
+    this.noise(null, .5, .028, 3000 * pitch, 2.2, 'bandpass', .35, .001)
+    this.noise(null, .3, .05, 1050 * pitch, 3, 'bandpass', .3, .001)
+    this.tone(null, .13, .04, 1150 * pitch, 1000 * pitch, 'triangle', .3, .001)
   }
 
-  ping(p) {
-    this.tone(p, .3, .4, 1900 + luck.f() * 1600, 1300, 'triangle', 1, .001)
-    this.noise(p, .35, .07, 3200, 1)
+  ping(pos) {
+    this.tone(pos, .3, .4, 1900 + luck.random() * 1600, 1300, 'triangle', 1, .001)
+    this.noise(pos, .35, .07, 3200, 1)
   }
 
-  thud(p) {
-    this.noise(p, .6, .13, 320, .8, 'lowpass', .4)
+  thud(pos) {
+    this.noise(pos, .6, .13, 320, .8, 'lowpass', .4)
   }
 
-  screech(p, big, die) {
-    const f = big ? 210 : 640
-    const L = die ? 1.1 : .55
-    for (const [m, v] of [[1, .4], [1.52, .25], [2.71, .16]]) {
-      this.tone(p, v, L, f * m * (1 + luck.f() * .1), f * m * (die ? .35 : 1.5), 'sawtooth', 1.1, .03)
+  screech(pos, big, die) {
+    const pitch = big ? 210 : 640
+    const seconds = die ? 1.1 : .55
+    for (const [amount, v] of [[1, .4], [1.52, .25], [2.71, .16]]) {
+      this.tone(pos, v, seconds, pitch * amount * (1 + luck.random() * .1), pitch * amount * (die ? .35 : 1.5),
+        'sawtooth', 1.1, .03)
     }
-    this.noise(p, .3, L, f * 4, 1.4, 'bandpass', 1, .04, f * (die ? 1.2 : 6))
+    this.noise(pos, .3, seconds, pitch * 4, 1.4, 'bandpass', 1, .04, pitch * (die ? 1.2 : 6))
   }
 
   // the walkers: a heavy bare foot, breath, a rattle in the throat, and the sound it makes when it is sure
-  tread(p, k, way) {
-    const v = (.34 + k * .5) * way
-    this.noise(p, v, .13, 170, .8, 'lowpass', .9, .002)
-    this.tone(p, v * .8, .2, 58, 34, 'sine', .8, .002)
-    this.noise(p, v * .16, .22, 1300 + luck.f() * 500, 1.2, 'bandpass', .6, .05, 700)
+  tread(pos, kind, way) {
+    const v = (.34 + kind * .5) * way
+    this.noise(pos, v, .13, 170, .8, 'lowpass', .9, .002)
+    this.tone(pos, v * .8, .2, 58, 34, 'sine', .8, .002)
+    this.noise(pos, v * .16, .22, 1300 + luck.random() * 500, 1.2, 'bandpass', .6, .05, 700)
   }
 
-  breath(p, k) {
-    this.noise(p, .3 * k, 1.1, 380, 1.6, 'bandpass', .5, .45, 640)
-    after(() => this.noise(p, .36 * k, 1.4, 560, 1.3, 'bandpass', .5, .3, 240), 1250)
+  breath(pos, loudness) {
+    this.noise(pos, .3 * loudness, 1.1, 380, 1.6, 'bandpass', .5, .45, 640)
+    after(() => this.noise(pos, .36 * loudness, 1.4, 560, 1.3, 'bandpass', .5, .3, 240), 1250)
   }
 
-  croak(p, short) {
-    const n = short ? 6 : 13
-    for (let i = 0; i < n; i++) {
-      this.tone(p, .34 * (1 - i / n * .6), .06, 88 - i * 2 + luck.f() * 9, 60, 'sawtooth', .8, .002,
+  croak(pos, short) {
+    const count = short ? 6 : 13
+    for (let i = 0; i < count; i++) {
+      this.tone(pos, .34 * (1 - i / count * .6), .06, 88 - i * 2 + luck.random() * 9, 60, 'sawtooth', .8, .002,
         i * (.05 + i * .004))
     }
-    this.noise(p, .16, n * .06, 700, 1.6, 'bandpass', .7, .05, 420)
+    this.noise(pos, .16, count * .06, 700, 1.6, 'bandpass', .7, .05, 420)
   }
 
-  roar(p, hurt) {
-    const f = hurt ? 190 : 118
-    const L = hurt ? 1 : 1.7
-    for (const [m, v] of [[1, .55], [1.06, .4], [1.98, .25], [3.1, .13]]) {
-      this.tone(p, v, L, f * m, f * m * (hurt ? 1.6 : .52), 'sawtooth', 1.6, .09)
+  roar(pos, hurt) {
+    const freq = hurt ? 190 : 118
+    const seconds = hurt ? 1 : 1.7
+    for (const [amount, v] of [[1, .55], [1.06, .4], [1.98, .25], [3.1, .13]]) {
+      this.tone(pos, v, seconds, freq * amount, freq * amount * (hurt ? 1.6 : .52), 'sawtooth', 1.6, .09)
     }
-    this.noise(p, .55, L, 900, .7, 'bandpass', 1.5, .1, hurt ? 1700 : 260)
+    this.noise(pos, .55, seconds, 900, .7, 'bandpass', 1.5, .1, hurt ? 1700 : 260)
   }
 
-  swipe(p) {
-    this.noise(p, .5, .2, 700, .7, 'bandpass', .4, .04, 2300)
+  swipe(pos) {
+    this.noise(pos, .5, .2, 700, .7, 'bandpass', .4, .04, 2300)
   }
 
-  fall(p) {
-    this.tone(p, .5, 2.4, 120, 31, 'sawtooth', 1.6, .05)
-    this.noise(p, .4, 2.2, 620, .8, 'bandpass', 1.4, .1, 160)
+  fall(pos) {
+    this.tone(pos, .5, 2.4, 120, 31, 'sawtooth', 1.6, .05)
+    this.noise(pos, .4, 2.2, 620, .8, 'bandpass', 1.4, .1, 160)
   }
 
-  hiss(p) {
-    this.noise(p, .35, .4, 3600, .9, 'bandpass', .4, .08, 5200)
+  hiss(pos) {
+    this.noise(pos, .35, .4, 3600, .9, 'bandpass', .4, .08, 5200)
   }
 
-  bite(p, big) {
+  bite(pos, big) {
     this.noise(null, .5, .1, big ? 240 : 700, .8, 'lowpass', .4)
     this.tone(null, .4, .2, big ? 85 : 140, 50, 'sawtooth', .5)
   }
 
-  click(p, big) {
+  click(pos, big) {
     for (let i = 0; i < 5; i++) {
-      after(() => this.noise(p, .4, .025, big ? 700 : 1900, 5, 'bandpass', 1.4), i * (big ? 130 : 65))
+      after(() => this.noise(pos, .4, .025, big ? 700 : 1900, 5, 'bandpass', 1.4), i * (big ? 130 : 65))
     }
   }
 
-  scratch(p) {
+  scratch(pos) {
     for (let i = 0; i < 3; i++) {
-      after(() => this.noise(p, .7, .22, 2600, 2.5, 'bandpass', .8, .03, 1300), i * 210)
+      after(() => this.noise(pos, .7, .22, 2600, 2.5, 'bandpass', .8, .03, 1300), i * 210)
     }
   }
 
-  squelch(p, v = 1) {
-    this.noise(p, .6 * v, .35, 500, 1.2, 'lowpass', .5, .01, 150)
-    this.tone(p, .25 * v, .2, 190, 70, 'sine', .4)
+  squelch(pos, v = 1) {
+    this.noise(pos, .6 * v, .35, 500, 1.2, 'lowpass', .5, .01, 150)
+    this.tone(pos, .25 * v, .2, 190, 70, 'sine', .4)
   }
 
-  creak(p) {
-    const f = 60 + luck.f() * 120
+  creak(pos) {
+    const freq = 60 + luck.random() * 120
     for (let i = 0; i < 3; i++) {
-      this.tone(p, .22, 1.2 + luck.f() * 2, f * (1 + i * 1.51), f * (.8 + i * 1.4), i ? 'sine' : 'sawtooth', 1.6, .4,
-        i * .13)
+      this.tone(pos, .22, 1.2 + luck.random() * 2, freq * (1 + i * 1.51), freq * (.8 + i * 1.4),
+        i ? 'sine' : 'sawtooth', 1.6, .4, i * .13)
     }
   }
 
-  blast(p) {
-    this.noise(p, 1.6, .5, 900, .4, 'lowpass', 2.2, .001, 90)
-    this.noise(p, .9, .09, 2600, .4, 'bandpass', 1.4, .001)
-    this.tone(p, 1.3, 1.3, 92, 24, 'sine', 2, .002)
-    this.noise(p, .5, 3.2, 240, .5, 'lowpass', 2, .06, 60)
+  blast(pos) {
+    this.noise(pos, 1.6, .5, 900, .4, 'lowpass', 2.2, .001, 90)
+    this.noise(pos, .9, .09, 2600, .4, 'bandpass', 1.4, .001)
+    this.tone(pos, 1.3, 1.3, 92, 24, 'sine', 2, .002)
+    this.noise(pos, .5, 3.2, 240, .5, 'lowpass', 2, .06, 60)
     for (let i = 0; i < 6; i++) {
-      after(() => this.noise(p, .12, .1, 2400 + luck.f() * 3000, 2, 'bandpass', .8, .001, 900), 450 + luck.f() * 1300)
+      after(() => this.noise(pos, .12, .1, 2400 + luck.random() * 3000, 2, 'bandpass', .8, .001, 900),
+        450 + luck.random() * 1300)
     }
   }
 
-  boom(p) {
-    this.tone(p, 1, 3.5, 48, 26, 'sine', 2, .02)
-    this.noise(p, .4, 1.8, 180, .6, 'lowpass', 2, .01)
+  boom(pos) {
+    this.tone(pos, 1, 3.5, 48, 26, 'sine', 2, .02)
+    this.noise(pos, .4, 1.8, 180, .6, 'lowpass', 2, .01)
   }
 
-  update(dt, s) { // s: {p, yaw, hum, wet, power}
+  update(dt, scene) { // scene: {pos, yaw, hum, wet, power}
     if (!this.on) return
-    this.pos = s.p
-    this.yaw = s.yaw
+    this.pos = scene.pos
+    this.yaw = scene.yaw
     // Cut off from outside, by a phone call for one: its clock stands still, and all that is asked for meanwhile would
     // go off at once afterwards. So nothing is, and once a second it is asked to go on
-    if (this.c.state === 'running') {
+    if (this.context.state === 'running') {
       this.lost = 0
     } else {
-      const l = this.lost || 0
-      this.lost = l + dt
-      if (Math.floor(this.lost) > Math.floor(l)) this.c.resume().catch(() => {})
+      const lost = this.lost || 0
+      this.lost = lost + dt
+      if (Math.floor(this.lost) > Math.floor(lost)) this.context.resume().catch(() => {})
       if (this.lost > .5) return
     }
-    const t = this.c.currentTime
-    const k = (n, v) => n.setTargetAtTime(v, t, .4)
-    const on = s.hush ? 0 : 1
-    k(this.air.a.gain, .09 * on)
-    k(this.hum.gain, s.hum * on)
-    k(this.eng.gain, (.02 + .05 * s.power) * (.6 + 1.5 * (s.aft || 0)) * on)
-    if (s.hush) return
-    this.wetf = s.wet > .5 ? .9 : 0
-    const near = r => [s.p[0] + (luck.f() - .5) * r, s.p[1] + (luck.f() - .3) * 5, s.p[2] + (luck.f() - .5) * r]
+    const currentTime = this.context.currentTime
+    const glide = (gain, v) => gain.setTargetAtTime(v, currentTime, .4)
+    const on = scene.hush ? 0 : 1
+    glide(this.air.gain.gain, .09 * on)
+    glide(this.hum.gain, scene.hum * on)
+    glide(this.engine.gain, (.02 + .05 * scene.power) * (.6 + 1.5 * (scene.aft || 0)) * on)
+    if (scene.hush) return
+    this.wetf = scene.wet > .5 ? .9 : 0
+    const near =
+      radius => [scene.pos[0] + (luck.random() - .5) * radius, scene.pos[1] + (luck.random() - .3) * 5,
+        scene.pos[2] + (luck.random() - .5) * radius]
     if ((this.dripT -= dt) < 0) {
-      this.dripT = .4 + luck.f() * (s.wet > .4 ? 1.6 : 26)
-      const f = 900 + luck.f() * 900
-      this.tone(near(12), .09, .09, f, f * 1.9, 'sine', 1.3, .002)
+      this.dripT = .4 + luck.random() * (scene.wet > .4 ? 1.6 : 26)
+      const pitch = 900 + luck.random() * 900
+      this.tone(near(12), .09, .09, pitch, pitch * 1.9, 'sine', 1.3, .002)
     }
     if ((this.next -= dt) < 0) {
-      this.next = 9 + luck.f() * 26
-      const q = luck.f()
-      q < .55
+      this.next = 9 + luck.random() * 26
+      const pick = luck.random()
+      pick < .55
         ? this.creak(near(40))
-        : q < .8
+        : pick < .8
         ? this.boom(near(80))
         : this.noise(near(20), .2, 2.6, 900, .8, 'bandpass', 1.4, .5, 500)
     }

@@ -7,41 +7,44 @@
 import { BLOCK, FINE } from '../ship/geo.js'
 
 // a gap this small is drawn along: cheaper than another call
-const N = BLOCK * 3
-const F = FINE * 3
-const K = BLOCK / FINE
+const BLOCK_LONG = BLOCK * 3
+const FINE_LONG = FINE * 3
+const FINE_IN_BLOCK = BLOCK / FINE
 const NEAR = 64 * 3
-export const MOST = 24 // runs in a room, at the most: then the narrowest gaps are drawn along
+const MOST = 24 // runs in a room, at the most: then the narrowest gaps are drawn along
 // five planes; and which corner of a box lies furthest to their inner side, and which furthest out
-const Q = new Float64Array(20)
-const HI = new Int32Array(15)
-const LO = new Int32Array(15)
+const PLANES = new Float64Array(20)
+const INNER = new Int32Array(15)
+const OUTER = new Int32Array(15)
 let from = new Int32Array(4096)
-let to = new Int32Array(4096)
+let ends = new Int32Array(4096)
 let gaps = new Int32Array(4096)
 
 // Which of these planes (a bit for each) run through this box. 0: it is inside all of them. -1: outside one, so out of
 // view.
 // What lies in the box need not be asked about the others: mostly one plane is left of five
-function crossed(B, b, planes) {
+function crossed(bounds, box, planes) {
   let through = 0
-  for (let k = 0, c = 0, bit = 1; bit <= planes; k += 4, c += 3, bit <<= 1) {
+  for (let step = 0, index = 0, bit = 1; bit <= planes; step += 4, index += 3, bit <<= 1) {
     if (!(planes & bit)) continue
-    const x = Q[k]
-    const y = Q[k + 1]
-    const z = Q[k + 2]
-    const w = Q[k + 3]
-    if (x * B[b + HI[c]] + y * B[b + HI[c + 1]] + z * B[b + HI[c + 2]] + w < 0) return -1
-    if (x * B[b + LO[c]] + y * B[b + LO[c + 1]] + z * B[b + LO[c + 2]] + w < 0) through |= bit
+    const planeA = PLANES[step]
+    const planeB = PLANES[step + 1]
+    const planeC = PLANES[step + 2]
+    const planeD = PLANES[step + 3]
+    if (planeA * bounds[box + INNER[index]] + planeB * bounds[box + INNER[index + 1]] +
+        planeC * bounds[box + INNER[index + 2]] + planeD < 0) return -1
+    if (planeA * bounds[box + OUTER[index]] + planeB * bounds[box + OUTER[index + 1]] +
+        planeC * bounds[box + OUTER[index + 2]] + planeD < 0) through |= bit
   }
   return through
 }
 
 // the same for the smallest pieces, where only out of view or not matters
-function out(B, b, planes) {
-  for (let k = 0, c = 0, bit = 1; bit <= planes; k += 4, c += 3, bit <<= 1) {
+function out(bounds, box, planes) {
+  for (let step = 0, index = 0, bit = 1; bit <= planes; step += 4, index += 3, bit <<= 1) {
     if (planes & bit &&
-      Q[k] * B[b + HI[c]] + Q[k + 1] * B[b + HI[c + 1]] + Q[k + 2] * B[b + HI[c + 2]] + Q[k + 3] < 0)
+      PLANES[step] * bounds[box + INNER[index]] + PLANES[step + 1] * bounds[box + INNER[index + 1]] +
+            PLANES[step + 2] * bounds[box + INNER[index + 2]] + PLANES[step + 3] < 0)
     {
       return true
     }
@@ -53,109 +56,110 @@ function out(B, b, planes) {
 // room, and most of it is settled with one look
 const GROUP = 8
 
-function around(B) {
-  const W = new Float32Array(Math.ceil(B.length / 6 / GROUP) * 6)
-  for (let i = 0; i < W.length; i++) W[i] = i % 6 < 3 ? Infinity : -Infinity
-  for (let b = 0; b < B.length; b += 6) {
-    const o = Math.floor(b / 6 / GROUP) * 6
-    for (let k = 0; k < 3; k++) {
-      if (B[b + k] < W[o + k]) W[o + k] = B[b + k]
-      if (B[b + k + 3] > W[o + k + 3]) W[o + k + 3] = B[b + k + 3]
+function around(boxes) {
+  const window = new Float32Array(Math.ceil(boxes.length / 6 / GROUP) * 6)
+  for (let i = 0; i < window.length; i++) window[i] = i % 6 < 3 ? Infinity : -Infinity
+  for (let step = 0; step < boxes.length; step += 6) {
+    const offset = Math.floor(step / 6 / GROUP) * 6
+    for (let index = 0; index < 3; index++) {
+      if (boxes[step + index] < window[offset + index]) window[offset + index] = boxes[step + index]
+      if (boxes[step + index + 3] > window[offset + index + 3]) window[offset + index + 3] = boxes[step + index + 3]
     }
   }
-  return W
+  return window
 }
 
-// boxes, fine: six numbers a box. at: where the room stands. rect: the part of the picture, [left, bottom, right, top]
-// from -1 to 1. view: the camera's matrix. end: the length of the index. list: the one to fill, [{ start, count }]
-export function inView(boxes, fine, at, rect, view, end, list) {
+// boxes, fine: six numbers a box. position: where the room stands. rect: the part of the picture, [left, bottom, right,
+// top] from -1 to 1. view: the camera's matrix. end: the length of the index. list: the one to fill, [{ start, count }]
+export function inView(boxes, fine, position, rect, view, end, list) {
   const spare = .02
-  for (let k = 0; k < 5; k++) { // left, bottom, right, top, and what is behind him
-    const a = k & 1
-    const s = k < 2 ? 1 : -1
-    const e = k < 4 ? rect[k] + (k < 2 ? -spare : spare) : 0
-    const o = k * 4
+  for (let index = 0; index < 5; index++) { // left, bottom, right, top, and what is behind him
+    const axis = index & 1
+    const from = index < 2 ? 1 : -1
+    const edge = index < 4 ? rect[index] + (index < 2 ? -spare : spare) : 0
+    const offset = index * 4
     for (let i = 0; i < 4; i++) {
-      Q[o + i] = k === 4 ? view[i * 4 + 3] : s * (view[i * 4 + a] - e * view[i * 4 + 3])
+      PLANES[offset + i] = index === 4 ? view[i * 4 + 3] : from * (view[i * 4 + axis] - edge * view[i * 4 + 3])
     }
-    Q[o + 3] += Q[o] * at.x + Q[o + 1] * at.y + Q[o + 2] * at.z
+    PLANES[offset + 3] += PLANES[offset] * position.x + PLANES[offset + 1] * position.y +
+      PLANES[offset + 2] * position.z
     for (let i = 0; i < 3; i++) {
-      const up = Q[o + i] > 0
-      HI[k * 3 + i] = up ? i + 3 : i
-      LO[k * 3 + i] = up ? i : i + 3
+      const up = PLANES[offset + i] > 0
+      INNER[index * 3 + i] = up ? i + 3 : i
+      OUTER[index * 3 + i] = up ? i : i + 3
     }
   }
-  let c = 0
+  let total = 0
   if (from.length < fine.length / 6 + 1) {
     from = new Int32Array(fine.length)
-    to = new Int32Array(fine.length)
+    ends = new Int32Array(fine.length)
     gaps = new Int32Array(fine.length)
   }
-  const M = fine.length / 6
+  const middle = fine.length / 6
   const wide = boxes.wide ||= around(boxes)
   let some = 31
-  for (let b = 0, i = 0; b < boxes.length; b += 6, i++) {
+  for (let box = 0, i = 0; box < boxes.length; box += 6, i++) {
     if (i % GROUP === 0) {
       some = crossed(wide, i / GROUP * 6, 31)
       if (some < 0) {
-        b += (GROUP - 1) * 6
+        box += (GROUP - 1) * 6
         i += GROUP - 1
         continue
       }
     }
-    const q = some && crossed(boxes, b, some)
-    if (q < 0) continue
-    if (!q) {
-      const s = i * N
-      if (c && s - to[c - 1] <= NEAR) {
-        to[c - 1] = s + N
+    const planes = some && crossed(boxes, box, some)
+    if (planes < 0) continue
+    if (!planes) {
+      const source = i * BLOCK_LONG
+      if (total && source - ends[total - 1] <= NEAR) {
+        ends[total - 1] = source + BLOCK_LONG
       } else {
-        from[c] = s
-        to[c++] = s + N
+        from[total] = source
+        ends[total++] = source + BLOCK_LONG
       }
       continue
     }
-    for (let j = i * K, l = Math.min(j + K, M); j < l; j++) {
-      if (!out(fine, j * 6, q)) {
-        const s = j * F
-        if (c && s - to[c - 1] <= NEAR) {
-          to[c - 1] = s + F
+    for (let j = i * FINE_IN_BLOCK, rows = Math.min(j + FINE_IN_BLOCK, middle); j < rows; j++) {
+      if (!out(fine, j * 6, planes)) {
+        const source = j * FINE_LONG
+        if (total && source - ends[total - 1] <= NEAR) {
+          ends[total - 1] = source + FINE_LONG
         } else {
-          from[c] = s
-          to[c++] = s + F
+          from[total] = source
+          ends[total++] = source + FINE_LONG
         }
       }
     }
   }
-  if (c > MOST) { // the widest gaps stay. Of equal ones the later
-    for (let i = 1; i < c; i++) gaps[i - 1] = from[i] - to[i - 1]
+  if (total > MOST) { // the widest gaps stay. Of equal ones the later
+    for (let i = 1; i < total; i++) gaps[i - 1] = from[i] - ends[i - 1]
     // w: the narrowest that stays; drop: how many as wide as that go
-    const least = gaps.subarray(c - 1, 2 * c - 2)
-    least.set(gaps.subarray(0, c - 1))
+    const least = gaps.subarray(total - 1, 2 * total - 2)
+    least.set(gaps.subarray(0, total - 1))
     least.sort()
-    const w = least[c - MOST]
+    const width = least[total - MOST]
     let drop = 0
-    for (let i = 0; i < c - MOST; i++) {
-      if (least[i] === w) drop++
+    for (let i = 0; i < total - MOST; i++) {
+      if (least[i] === width) drop++
     }
-    let n = 0
-    for (let i = 1; i < c; i++) {
-      const g = gaps[i - 1]
-      if (g > w || g === w && drop-- <= 0) {
-        to[n++] = to[i - 1]
-        from[n] = from[i]
+    let count = 0
+    for (let i = 1; i < total; i++) {
+      const gap = gaps[i - 1]
+      if (gap > width || gap === width && drop-- <= 0) {
+        ends[count++] = ends[i - 1]
+        from[count] = from[i]
       }
     }
-    to[n] = to[c - 1]
-    c = n + 1
+    ends[count] = ends[total - 1]
+    total = count + 1
   }
   const kept = list.kept ||= []
-  list.length = c
-  for (let i = 0; i < c; i++) {
-    const r = kept[i] ||= { start: 0, count: 0 }
-    r.start = from[i]
-    r.count = Math.min(to[i], end) - from[i]
-    list[i] = r
+  list.length = total
+  for (let i = 0; i < total; i++) {
+    const room = kept[i] ||= { start: 0, count: 0 }
+    room.start = from[i]
+    room.count = Math.min(ends[i], end) - from[i]
+    list[i] = room
   }
   return list
 }

@@ -5,198 +5,198 @@
 import { keep } from './sketch.js'
 import { diceFor } from '../lib/chance.js'
 
-const W = 150
-const H = 190
-const G = 10
-const g255 = (v, a = 1) => `rgba(${v * 1.02 | 0},${v | 0},${v * .93 | 0},${a})`
+const WIDE = 150
+const HIGH = 190
+const GRAIN = 10
+const grayish = (v, alpha = 1) => `rgba(${v * 1.02 | 0},${v | 0},${v * .93 | 0},${alpha})`
 
-const soft = (x, cx, cy, rx, ry, v, a = 1, hard = 0) => {
-  x.save()
-  x.translate(cx, cy)
-  x.scale(rx, ry)
-  const q = x.createRadialGradient(0, 0, hard, 0, 0, 1)
-  q.addColorStop(0, g255(v, a))
-  q.addColorStop(1, g255(v, 0))
-  x.fillStyle = q
-  x.beginPath()
-  x.arc(0, 0, 1, 0, 7)
-  x.fill()
-  x.restore()
+const soft = (pen, cx, cy, radiusX, radiusY, v, alpha = 1, hard = 0) => {
+  pen.save()
+  pen.translate(cx, cy)
+  pen.scale(radiusX, radiusY)
+  const radialGradient = pen.createRadialGradient(0, 0, hard, 0, 0, 1)
+  radialGradient.addColorStop(0, grayish(v, alpha))
+  radialGradient.addColorStop(1, grayish(v, 0))
+  pen.fillStyle = radialGradient
+  pen.beginPath()
+  pen.arc(0, 0, 1, 0, 7)
+  pen.fill()
+  pen.restore()
 }
 
-const shape = (x, v, f) => {
-  x.fillStyle = typeof v === 'number' ? g255(v) : v
-  x.beginPath()
-  f(x)
-  x.fill()
+const shape = (pen, v, trace) => {
+  pen.fillStyle = typeof v === 'number' ? grayish(v) : v
+  pen.beginPath()
+  trace(pen)
+  pen.fill()
 }
 
 // the curtain behind, in folds. gap: how far somebody has drawn it aside
-function cloth(x, r, gap = 0) {
-  for (let i = 0; i < W; i++) {
-    const v = 92 + 26 * Math.sin(i * .37 + r.s % 7) + 10 * Math.sin(i * .91)
-    x.fillStyle = g255(v)
-    x.fillRect(i, 0, 1, H)
+function cloth(pen, dice, gap = 0) {
+  for (let i = 0; i < WIDE; i++) {
+    const v = 92 + 26 * Math.sin(i * .37 + dice.seed % 7) + 10 * Math.sin(i * .91)
+    pen.fillStyle = grayish(v)
+    pen.fillRect(i, 0, 1, HIGH)
   }
   if (gap) {
-    const a = W - 30 - gap
-    x.fillStyle = g255(9)
-    x.beginPath()
-    x.moveTo(a + 5, 0)
-    x.lineTo(a + 5 + gap, 0)
-    x.lineTo(a + gap - 1, H)
-    x.lineTo(a - 3, H)
-    x.fill()
-    x.fillStyle = g255(150, .5)
-    x.fillRect(a + 2, 0, 1.6, H)
+    const wide = WIDE - 30 - gap
+    pen.fillStyle = grayish(9)
+    pen.beginPath()
+    pen.moveTo(wide + 5, 0)
+    pen.lineTo(wide + 5 + gap, 0)
+    pen.lineTo(wide + gap - 1, HIGH)
+    pen.lineTo(wide - 3, HIGH)
+    pen.fill()
+    pen.fillStyle = grayish(150, .5)
+    pen.fillRect(wide + 2, 0, 1.6, HIGH)
   }
 }
 
-// o: at, y, k size, look -1..1, eyes 1 open 0 shut, smile 0..1, hair, beard, coat, long, tilt
-function person(x, r, o) {
-  const { at = 75, y = 82, k = 1, look = 0, eyes = 1, smile = 0, hair = 40, beard = 0, coat = 45, long = 0, tilt = 0,
-    skin = 205 } = o
-  x.save()
-  x.translate(at, y)
-  x.rotate(tilt)
-  x.scale(k, k)
+// who: at, y, size, look -1..1, eyes 1 open 0 shut, smile 0..1, hair, beard, coat, long, tilt
+function person(pen, dice, who) {
+  const { at = 75, y = 82, tint: size = 1, look = 0, eyes = 1, smile = 0, hair = 40, beard = 0, coat = 45, long = 0,
+    tilt = 0, skin = 205 } = who
+  pen.save()
+  pen.translate(at, y)
+  pen.rotate(tilt)
+  pen.scale(size, size)
   if (long) {
-    shape(x, hair, q => {
-      q.moveTo(-33, -14)
-      q.quadraticCurveTo(-46, 40, -36, 62)
-      q.lineTo(36, 62)
-      q.quadraticCurveTo(46, 40, 33, -14)
+    shape(pen, hair, pen => {
+      pen.moveTo(-33, -14)
+      pen.quadraticCurveTo(-46, 40, -36, 62)
+      pen.lineTo(36, 62)
+      pen.quadraticCurveTo(46, 40, 33, -14)
     })
   }
-  shape(x, coat, q => {
-    q.moveTo(-70, 220)
-    q.lineTo(-66, 118)
-    q.quadraticCurveTo(-62, 70, -25, 58)
-    q.lineTo(25, 58)
-    q.quadraticCurveTo(62, 70, 66, 118)
-    q.lineTo(70, 220)
+  shape(pen, coat, pen => {
+    pen.moveTo(-70, 220)
+    pen.lineTo(-66, 118)
+    pen.quadraticCurveTo(-62, 70, -25, 58)
+    pen.lineTo(25, 58)
+    pen.quadraticCurveTo(62, 70, 66, 118)
+    pen.lineTo(70, 220)
   })
-  soft(x, -34, 80, 26, 34, coat + 40, .5)
-  soft(x, 34, 80, 26, 34, coat + 28, .4)
-  shape(x, skin * .7, q => {
-    q.moveTo(-14, 28)
-    q.lineTo(-17, 58)
-    q.lineTo(0, 72)
-    q.lineTo(17, 58)
-    q.lineTo(14, 28)
+  soft(pen, -34, 80, 26, 34, coat + 40, .5)
+  soft(pen, 34, 80, 26, 34, coat + 28, .4)
+  shape(pen, skin * .7, pen => {
+    pen.moveTo(-14, 28)
+    pen.lineTo(-17, 58)
+    pen.lineTo(0, 72)
+    pen.lineTo(17, 58)
+    pen.lineTo(14, 28)
   })
-  soft(x, 0, 40, 18, 11, 60, .6)
-  x.strokeStyle = g255(coat * .5)
-  x.lineWidth = 2
-  x.beginPath()
-  x.moveTo(-19, 55)
-  x.lineTo(0, 78)
-  x.lineTo(19, 55)
-  x.stroke()
-  for (const s of [-1, 1]) soft(x, s * 29.5, 2, 5.5, 9, skin * .8, 1, .6)
-  const face = q => {
-    q.moveTo(-28, -10)
-    q.bezierCurveTo(-30, 14, -23, 34, -9, 42)
-    q.quadraticCurveTo(0, 45, 9, 42)
-    q.bezierCurveTo(23, 34, 30, 14, 28, -10)
-    q.bezierCurveTo(27, -42, -27, -42, -28, -10)
+  soft(pen, 0, 40, 18, 11, 60, .6)
+  pen.strokeStyle = grayish(coat * .5)
+  pen.lineWidth = 2
+  pen.beginPath()
+  pen.moveTo(-19, 55)
+  pen.lineTo(0, 78)
+  pen.lineTo(19, 55)
+  pen.stroke()
+  for (const side of [-1, 1]) soft(pen, side * 29.5, 2, 5.5, 9, skin * .8, 1, .6)
+  const face = pen => {
+    pen.moveTo(-28, -10)
+    pen.bezierCurveTo(-30, 14, -23, 34, -9, 42)
+    pen.quadraticCurveTo(0, 45, 9, 42)
+    pen.bezierCurveTo(23, 34, 30, 14, 28, -10)
+    pen.bezierCurveTo(27, -42, -27, -42, -28, -10)
   }
-  shape(x, skin, face)
-  x.save()
-  x.beginPath()
-  face(x)
-  x.clip()
-  soft(x, 0, -6, 26, 34, 250, .5)
-  soft(x, -31, 12, 15, 38, 60, .75)
-  soft(x, 31, 12, 17, 38, 48, .85)
-  soft(x, -16, 20, 9, 13, 95, .5)
-  soft(x, 16, 20, 9, 13, 90, .55)
-  soft(x, 0, 45, 24, 8, 70, .6)
-  soft(x, 0, -30, 30, 9, 60, .5)
+  shape(pen, skin, face)
+  pen.save()
+  pen.beginPath()
+  face(pen)
+  pen.clip()
+  soft(pen, 0, -6, 26, 34, 250, .5)
+  soft(pen, -31, 12, 15, 38, 60, .75)
+  soft(pen, 31, 12, 17, 38, 48, .85)
+  soft(pen, -16, 20, 9, 13, 95, .5)
+  soft(pen, 16, 20, 9, 13, 90, .55)
+  soft(pen, 0, 45, 24, 8, 70, .6)
+  soft(pen, 0, -30, 30, 9, 60, .5)
   if (beard) {
-    soft(x, 0, 38, 27, 17, 62, beard)
-    soft(x, 0, 21, 13, 5, 80, beard * .75)
+    soft(pen, 0, 38, 27, 17, 62, beard)
+    soft(pen, 0, 21, 13, 5, 80, beard * .75)
   }
-  const L = look * 5
-  for (const s of [-1, 1]) {
-    const ex = s * 11.5 + L
-    soft(x, ex, -4, 9, 6.5, 92, .75)
-    x.strokeStyle = g255(hair * .8 + 12, .8)
-    x.lineWidth = 2.4
-    x.beginPath()
-    x.moveTo(ex - 7, -11 + s * .8)
-    x.quadraticCurveTo(ex, -14.5, ex + 7, -11 - s * .8)
-    x.stroke()
+  const turned = look * 5
+  for (const side of [-1, 1]) {
+    const edgeX = side * 11.5 + turned
+    soft(pen, edgeX, -4, 9, 6.5, 92, .75)
+    pen.strokeStyle = grayish(hair * .8 + 12, .8)
+    pen.lineWidth = 2.4
+    pen.beginPath()
+    pen.moveTo(edgeX - 7, -11 + side * .8)
+    pen.quadraticCurveTo(edgeX, -14.5, edgeX + 7, -11 - side * .8)
+    pen.stroke()
     if (eyes) {
-      x.fillStyle = g255(232)
-      x.beginPath()
-      x.ellipse(ex, -3.4, 5, 2.5 * eyes, 0, 0, 7)
-      x.fill()
-      x.fillStyle = g255(24)
-      x.beginPath()
-      x.arc(ex + look * 2.4, -3.5, 2.3, 0, 7)
-      x.fill()
-      x.fillStyle = g255(255)
-      x.fillRect(ex + look * 2.4 - .4, -4.8, 1.2, 1.2)
+      pen.fillStyle = grayish(232)
+      pen.beginPath()
+      pen.ellipse(edgeX, -3.4, 5, 2.5 * eyes, 0, 0, 7)
+      pen.fill()
+      pen.fillStyle = grayish(24)
+      pen.beginPath()
+      pen.arc(edgeX + look * 2.4, -3.5, 2.3, 0, 7)
+      pen.fill()
+      pen.fillStyle = grayish(255)
+      pen.fillRect(edgeX + look * 2.4 - .4, -4.8, 1.2, 1.2)
     }
-    x.strokeStyle = g255(40, .85)
-    x.lineWidth = 1.3
-    x.beginPath()
-    x.moveTo(ex - 5.4, -3)
-    x.quadraticCurveTo(ex, eyes ? -7 : -.6, ex + 5.4, -3)
-    x.stroke()
+    pen.strokeStyle = grayish(40, .85)
+    pen.lineWidth = 1.3
+    pen.beginPath()
+    pen.moveTo(edgeX - 5.4, -3)
+    pen.quadraticCurveTo(edgeX, eyes ? -7 : -.6, edgeX + 5.4, -3)
+    pen.stroke()
   }
-  soft(x, L * 1.3 + 3.5, 9, 4.5, 11, 110, .45)
-  soft(x, L * 1.3, 14, 7, 3.2, 72, .65)
-  soft(x, L * 1.3 - 1, 6, 2.6, 9, 255, .6)
-  x.strokeStyle = g255(70, .9)
-  x.lineWidth = 1.9
-  x.beginPath()
-  x.moveTo(L - 9 - smile * 3, 25 - smile * 2.6)
-  x.quadraticCurveTo(L, 26 + smile * 5, L + 9 + smile * 3, 25 - smile * 2.6)
-  x.stroke()
-  soft(x, L, 30, 8, 2.6, 100, .45)
-  x.restore()
-  shape(x, hair, q => {
-    q.moveTo(-30, -2)
-    q.bezierCurveTo(-37, -52, 37, -52, 30, -2)
-    q.quadraticCurveTo(28, -18, 19, -25)
-    q.quadraticCurveTo(0, long ? -33 : -28, -19, -25)
-    q.quadraticCurveTo(-28, -18, -30, -2)
+  soft(pen, turned * 1.3 + 3.5, 9, 4.5, 11, 110, .45)
+  soft(pen, turned * 1.3, 14, 7, 3.2, 72, .65)
+  soft(pen, turned * 1.3 - 1, 6, 2.6, 9, 255, .6)
+  pen.strokeStyle = grayish(70, .9)
+  pen.lineWidth = 1.9
+  pen.beginPath()
+  pen.moveTo(turned - 9 - smile * 3, 25 - smile * 2.6)
+  pen.quadraticCurveTo(turned, 26 + smile * 5, turned + 9 + smile * 3, 25 - smile * 2.6)
+  pen.stroke()
+  soft(pen, turned, 30, 8, 2.6, 100, .45)
+  pen.restore()
+  shape(pen, hair, pen => {
+    pen.moveTo(-30, -2)
+    pen.bezierCurveTo(-37, -52, 37, -52, 30, -2)
+    pen.quadraticCurveTo(28, -18, 19, -25)
+    pen.quadraticCurveTo(0, long ? -33 : -28, -19, -25)
+    pen.quadraticCurveTo(-28, -18, -30, -2)
   })
-  soft(x, -8, -36, 17, 7, hair + 70, .5)
+  soft(pen, -8, -36, 17, 7, hair + 70, .5)
   for (let i = 0; i < 110; i++) {
-    const a = r.r(-1, 1)
-    const e = -27 + a * a * 21 + r.r(-3, 5.5) + (long ? -3 : 0)
-    const v = hair * r.r(.55, 1.15) + (r.chance(.22) ? 34 : 0)
-    x.strokeStyle = g255(Math.min(235, v), .8)
-    x.lineWidth = r.r(.7, 1.7)
-    x.beginPath()
-    x.moveTo(a * 17 + r.r(-3, 3), -45 + a * a * 9 + r.r(-2.5, 2))
-    x.quadraticCurveTo(a * 32, -41 + a * a * 12, a * 29.5 + r.r(-3, 3) + 2, e)
-    x.stroke()
+    const tilt = dice.between(-1, 1)
+    const lean = -27 + tilt * tilt * 21 + dice.between(-3, 5.5) + (long ? -3 : 0)
+    const v = hair * dice.between(.55, 1.15) + (dice.chance(.22) ? 34 : 0)
+    pen.strokeStyle = grayish(Math.min(235, v), .8)
+    pen.lineWidth = dice.between(.7, 1.7)
+    pen.beginPath()
+    pen.moveTo(tilt * 17 + dice.between(-3, 3), -45 + tilt * tilt * 9 + dice.between(-2.5, 2))
+    pen.quadraticCurveTo(tilt * 32, -41 + tilt * tilt * 12, tilt * 29.5 + dice.between(-3, 3) + 2, lean)
+    pen.stroke()
   }
   if (beard) {
     for (let i = 0; i < 260; i++) {
-      const a = r.r(-1.5, 1.5)
-      const d = r.r(.5, 1)
-      if (d < .72 && Math.abs(a) > .5) continue
-      x.fillStyle = g255(hair, .5 * beard + .1)
-      x.fillRect(Math.sin(a) * 25 * d, 10 + Math.cos(a) * 31 * d, .9, 1.3)
+      const turn = dice.between(-1.5, 1.5)
+      const distance = dice.between(.5, 1)
+      if (distance < .72 && Math.abs(turn) > .5) continue
+      pen.fillStyle = grayish(hair, .5 * beard + .1)
+      pen.fillRect(Math.sin(turn) * 25 * distance, 10 + Math.cos(turn) * 31 * distance, .9, 1.3)
     }
   }
   if (long) {
     for (let i = 0; i < 40; i++) {
-      const q = r.pick([-1, 1])
-      x.strokeStyle = g255(Math.min(235, hair * r.r(.6, 1.3) + 12), .7)
-      x.lineWidth = r.r(.8, 1.8)
-      x.beginPath()
-      x.moveTo(q * r.r(25, 33), -22)
-      x.quadraticCurveTo(q * r.r(29, 41), 18, q * r.r(26, 39), r.r(48, 66))
-      x.stroke()
+      const side = dice.pick([-1, 1])
+      pen.strokeStyle = grayish(Math.min(235, hair * dice.between(.6, 1.3) + 12), .7)
+      pen.lineWidth = dice.between(.8, 1.8)
+      pen.beginPath()
+      pen.moveTo(side * dice.between(25, 33), -22)
+      pen.quadraticCurveTo(side * dice.between(29, 41), 18, side * dice.between(26, 39), dice.between(48, 66))
+      pen.stroke()
     }
   }
-  x.restore()
+  pen.restore()
 }
 
 const HIM = { hair: 46, beard: .5, coat: 58 }
@@ -207,44 +207,45 @@ const POSE = [{ look: 0, eyes: 1.25 }, { look: -.8, tilt: -.06 }, { eyes: 0, til
   eyes: .8
 }, { smile: .2, y: 88 }]
 
-export function strip(r, frames) { // frames: four functions that draw into W x H
-  const c = document.createElement('canvas')
-  const x = c.getContext('2d')
-  c.width = 4 * W + 5 * G
-  c.height = H + 2 * G
-  x.fillStyle = '#e9e4d6'
-  x.fillRect(0, 0, c.width, c.height)
-  frames.forEach((f, i) => {
-    x.save()
-    x.translate(G + i * (W + G), G)
-    x.beginPath()
-    x.rect(0, 0, W, H)
-    x.clip()
-    f(x)
-    x.globalAlpha = .3
-    for (const [a, b] of [[1.1, .3], [-1, .6], [.2, -1.1]]) {
-      x.drawImage(c, G + i * (W + G), G, W, H, a, b, W, H)
+function strip(dice, frames) { // frames: four functions that draw into W x H
+  const canvas = document.createElement('canvas')
+  const pen = canvas.getContext('2d')
+  canvas.width = 4 * WIDE + 5 * GRAIN
+  canvas.height = HIGH + 2 * GRAIN
+  pen.fillStyle = '#e9e4d6'
+  pen.fillRect(0, 0, canvas.width, canvas.height)
+  frames.forEach((frame, i) => {
+    pen.save()
+    pen.translate(GRAIN + i * (WIDE + GRAIN), GRAIN)
+    pen.beginPath()
+    pen.rect(0, 0, WIDE, HIGH)
+    pen.clip()
+    frame(pen)
+    pen.globalAlpha = .3
+    for (const [armX, armY] of [[1.1, .3], [-1, .6], [.2, -1.1]]) {
+      pen.drawImage(canvas, GRAIN + i * (WIDE + GRAIN), GRAIN, WIDE, HIGH, armX, armY, WIDE, HIGH)
     }
-    x.globalAlpha = 1
-    soft(x, W / 2, H * .42, 80, 95, 255, .14)
-    const v = x.createRadialGradient(W / 2, H * .45, 60, W / 2, H * .5, 135)
-    v.addColorStop(0, 'rgba(0,0,0,0)')
-    v.addColorStop(1, 'rgba(0,0,0,.6)')
-    x.fillStyle = v
-    x.fillRect(0, 0, W, H)
-    x.restore()
+    pen.globalAlpha = 1
+    soft(pen, WIDE / 2, HIGH * .42, 80, 95, 255, .14)
+    const radialGradient = pen.createRadialGradient(WIDE / 2, HIGH * .45, 60, WIDE / 2, HIGH * .5, 135)
+    radialGradient.addColorStop(0, 'rgba(0,0,0,0)')
+    radialGradient.addColorStop(1, 'rgba(0,0,0,.6)')
+    pen.fillStyle = radialGradient
+    pen.fillRect(0, 0, WIDE, HIGH)
+    pen.restore()
   })
-  const D = x.getImageData(0, 0, c.width, c.height)
-  const d = D.data
-  for (let i = 0; i < d.length; i += 4) {
-    const n = (r.f() - .5) * 20
-    for (let q = 0; q < 3; q++) d[i + q] += n
+  const imageData = pen.getImageData(0, 0, canvas.width, canvas.height)
+  const dots = imageData.data
+  for (let i = 0; i < dots.length; i += 4) {
+    const grain = (dice.random() - .5) * 20
+    for (let index = 0; index < 3; index++) dots[i + index] += grain
   }
-  x.putImageData(D, 0, 0)
+  pen.putImageData(imageData, 0, 0)
   for (let i = 0; i < 5; i++) {
-    soft(x, r.r(0, c.width), r.r(0, c.height), r.r(12, 50), r.r(5, 22), 150, .16)
+    soft(pen, dice.between(0, canvas.width), dice.between(0, canvas.height), dice.between(12, 50), dice.between(5, 22),
+      150, .16)
   }
-  return c.toDataURL('image/jpeg', .75)
+  return canvas.toDataURL('image/jpeg', .75)
 }
 
 const OWN = [ // what is wrong with a strip, and what he thinks. Taken in turn
@@ -258,62 +259,65 @@ const OWN = [ // what is wrong with a strip, and what he thinks. Taken in turn
 ]
 
 const LEFT = [ // strips people left in the tray
-  ['Two of them, squeezed on to one stool. By the fourth picture they have forgotten the camera.', r => {
-    const a = { hair: r.r(20, 120), long: 1, coat: r.r(40, 150), k: .82 }
-    const b = { hair: r.r(20, 90), coat: r.r(30, 110), k: .86, beard: r.chance(.4) ? .5 : 0 }
-    return [0, 1, 2, 3].map(i => x => {
-      cloth(x, r)
-      person(x, r, { ...b, at: 104 - i * 3, y: 78, look: i > 1 ? -1 : 0, smile: .3 + i * .2, tilt: -.02 - i * .06 })
-      person(x, r, { ...a, at: 44 + i * 4, y: 90, look: i === 3 ? 1 : 0, smile: .4 + i * .2, tilt: .03 + i * .05,
+  ['Two of them, squeezed on to one stool. By the fourth picture they have forgotten the camera.', dice => {
+    const her = { hair: dice.between(20, 120), long: 1, coat: dice.between(40, 150), tint: .82 }
+    const other = { hair: dice.between(20, 90), coat: dice.between(30, 110), tint: .86,
+      beard: dice.chance(.4) ? .5 : 0 }
+    return [0, 1, 2, 3].map(i => pen => {
+      cloth(pen, dice)
+      person(pen, dice, { ...other, at: 104 - i * 3, y: 78, look: i > 1 ? -1 : 0, smile: .3 + i * .2,
+        tilt: -.02 - i * .06 })
+      person(pen, dice, { ...her, at: 44 + i * 4, y: 90, look: i === 3 ? 1 : 0, smile: .4 + i * .2, tilt: .03 + i * .05,
         eyes: i === 2 ? 0 : 1 })
     })
   }],
-  ['A child, too short for the camera. Somebody has lifted them up for the last one.', r => {
-    const a = { hair: r.r(20, 130), coat: r.r(90, 180), k: .66, smile: .9, long: r.i(0, 1), skin: 215 }
-    return [178, 160, 168, 98].map((y, i) => x => {
-      cloth(x, r)
-      person(x, r, { ...a, at: 75 + (i % 2) * 6 - 3, y, tilt: [.1, -.1, .16, 0][i], look: [0, .5, -.5, 0][i],
+  ['A child, too short for the camera. Somebody has lifted them up for the last one.', dice => {
+    const who = { hair: dice.between(20, 130), coat: dice.between(90, 180), tint: .66, smile: .9,
+      long: dice.whole(0, 1), skin: 215 }
+    return [178, 160, 168, 98].map((y, i) => pen => {
+      cloth(pen, dice)
+      person(pen, dice, { ...who, at: 75 + (i % 2) * 6 - 3, y, tilt: [.1, -.1, .16, 0][i], look: [0, .5, -.5, 0][i],
         eyes: 1.2 })
       if (i === 3) {
-        for (const q of [-1, 1]) { soft(x, 75 + q * 26, 160, 13, 9, 190, 1, .5) }
+        for (const side of [-1, 1]) { soft(pen, 75 + side * 26, 160, 13, 9, 190, 1, .5) }
       }
     })
   }],
-  ['The same face four times, very serious. For a pass, perhaps. On the back: NOT GOOD ENOUGH. AGAIN.', r => {
-    const a = { hair: r.r(20, 140), coat: 30, beard: r.chance(.3) ? .6 : 0, long: r.i(0, 1) }
-    return [0, 1, 2, 3].map(i => x => {
-      cloth(x, r)
-      person(x, r, { ...a, tilt: [.02, 0, -.015, .005][i], at: 75 + i })
+  ['The same face four times, very serious. For a pass, perhaps. On the back: NOT GOOD ENOUGH. AGAIN.', dice => {
+    const who = { hair: dice.between(20, 140), coat: 30, beard: dice.chance(.3) ? .6 : 0, long: dice.whole(0, 1) }
+    return [0, 1, 2, 3].map(i => pen => {
+      cloth(pen, dice)
+      person(pen, dice, { ...who, tilt: [.02, 0, -.015, .005][i], at: 75 + i })
     })
   }],
-  ['Four pictures of an empty stool. The paper is still damp.', r =>
-    [0, 1, 2, 3].map(() => x => {
-      cloth(x, r)
+  ['Four pictures of an empty stool. The paper is still damp.', dice =>
+    [0, 1, 2, 3].map(() => pen => {
+      cloth(pen, dice)
     }), 1],
-  ['An old face, hair combed for the occasion. The last picture is only a hand, waving.', r => {
-    const a = { hair: 205, coat: 70, skin: 190, long: r.i(0, 1) }
-    return [0, 1, 2, 3].map(i => x => {
-      cloth(x, r)
+  ['An old face, hair combed for the occasion. The last picture is only a hand, waving.', dice => {
+    const who = { hair: 205, coat: 70, skin: 190, long: dice.whole(0, 1) }
+    return [0, 1, 2, 3].map(i => pen => {
+      cloth(pen, dice)
       if (i < 3) {
-        person(x, r, { ...a, smile: .3 + i * .3, tilt: i * .03, eyes: .8 })
+        person(pen, dice, { ...who, smile: .3 + i * .3, tilt: i * .03, eyes: .8 })
       } else {
-        shape(x, 68, q => q.rect(52, 142, 46, 60))
-        shape(x, 200, q => {
-          q.ellipse(75, 112, 24, 28, 0, 0, 7)
+        shape(pen, 68, side => side.rect(52, 142, 46, 60))
+        shape(pen, 200, path => {
+          path.ellipse(75, 112, 24, 28, 0, 0, 7)
         })
-        x.lineCap = 'round'
-        x.strokeStyle = g255(200)
-        x.lineWidth = 11
-        for (const [a, b, e, f] of [[58, 98, 47, 56], [69, 90, 65, 42], [81, 90, 84, 42], [92, 98, 102, 56], [54, 122,
-          32, 100]])
+        pen.lineCap = 'round'
+        pen.strokeStyle = grayish(200)
+        pen.lineWidth = 11
+        for (const [x0, y0, x1, y1] of [[58, 98, 47, 56], [69, 90, 65, 42], [81, 90, 84, 42], [92, 98, 102, 56], [54,
+          122, 32, 100]])
         {
-          x.beginPath()
-          x.moveTo(a, b)
-          x.lineTo(e, f)
-          x.stroke()
+          pen.beginPath()
+          pen.moveTo(x0, y0)
+          pen.lineTo(x1, y1)
+          pen.stroke()
         }
-        soft(x, 72, 112, 22, 24, 250, .5)
-        soft(x, 88, 126, 14, 18, 110, .4)
+        soft(pen, 72, 112, 22, 24, 250, .5)
+        soft(pen, 88, 126, 14, 18, 110, .4)
       }
     })
   }]
@@ -321,104 +325,104 @@ const LEFT = [ // strips people left in the tray
 
 export class Booth {
   constructor(game) {
-    this.g = game
+    this.game = game
   }
   id(u) {
-    return u.room.id + ':' + u.n
+    return u.room.id + ':' + u.number
   }
 
   target(u) {
-    const g = this.g
-    const s = g.save
-    const B = s.booths ||= {}
-    const k = this.id(u)
-    if (u.t === 'tray') {
-      return B[k]
-        ? { label: 'The tray', sub: 'Empty', f: () => g.ui.say('Nothing more. A smell of vinegar.', 4) }
-        : { label: 'Take the strip', sub: 'Somebody left it in the tray', f: () => {
-          B[k] = 1
-          const r = diceFor('left behind', u.room.room.seed)
-          const L = LEFT[
-            (s.felt.left = (s.felt.left || 0) + 1) > LEFT.length
-              ? r.i(0, LEFT.length - 1)
-              : (s.felt.left * 3 + 1) % LEFT.length
+    const game = this.game
+    const save = game.save
+    const booths = save.booths ||= {}
+    const kind = this.id(u)
+    if (u.type === 'tray') {
+      return booths[kind]
+        ? { label: 'The tray', sub: 'Empty', act: () => game.ui.say('Nothing more. A smell of vinegar.', 4) }
+        : { label: 'Take the strip', sub: 'Somebody left it in the tray', act: () => {
+          booths[kind] = 1
+          const dice = diceFor('left behind', u.room.room.seed)
+          const chosen = LEFT[
+            (save.felt.left = (save.felt.left || 0) + 1) > LEFT.length
+              ? dice.whole(0, LEFT.length - 1)
+              : (save.felt.left * 3 + 1) % LEFT.length
           ]
-          if (L[2]) s.hints++
-          g.audio.pick()
-          this.show(strip(r, L[1](r)), L[0], 'left:' + k)
+          if (chosen[2]) save.hints++
+          game.audio.pick()
+          this.show(strip(dice, chosen[1](dice)), chosen[0], 'left:' + kind)
         } }
     }
     return u.on
-      ? { label: 'Sit for a picture', f: () => this.sit(u) }
+      ? { label: 'Sit for a picture', act: () => this.sit(u) }
       : { label: 'The photo booth',
-        f: () => g.ui.say('No light behind the glass. The curtain still runs well on its rings.', 5) }
+        act: () => game.ui.say('No light behind the glass. The curtain still runs well on its rings.', 5) }
   }
 
-  sit(u) {
-    const g = this.g
-    const P = g.pl
-    g.sit = { u, back: [...P.p], t: 0, hp: g.save.health, n: 0, booth: 1, shot: 0 }
-    P.p = [u.w[0], u.w[1] - .6, u.w[2]]
-    P.v = [0, 0, 0]
-    P.moving = 0
-    P.stepped = null
-    P.yaw = u.face
-    P.pitch = .02
-    g.audio.noise(null, .12, .5, 3200, .9, 'bandpass', .3, .12, 2200)
-    g.ui.say('You pull the curtain. Behind the glass, something starts to hum.', 4)
+  sit(use) {
+    const game = this.game
+    const player = game.player
+    game.sit = { use, back: [...player.pos], time: 0, health: game.save.health, count: 0, booth: 1, shot: 0 }
+    player.pos = [use.worldPos[0], use.worldPos[1] - .6, use.worldPos[2]]
+    player.velocity = [0, 0, 0]
+    player.moving = 0
+    player.stepped = null
+    player.yaw = use.face
+    player.pitch = .02
+    game.audio.noise(null, .12, .5, 3200, .9, 'bandpass', .3, .12, 2200)
+    game.ui.say('You pull the curtain. Behind the glass, something starts to hum.', 4)
   }
 
-  tick(q) { // four flashes, a wait, and the strip
-    const g = this.g
-    const A = g.audio
-    if (q.shot < 4 && q.t > 2.6 + q.shot * 1.5) {
-      q.shot++
-      A.clunk(null)
-      A.noise(null, .16, .12, 5200, .7, 'highpass')
-      g.ui.flash()
-    } else if (q.shot === 4 && q.t > 8.6) {
-      q.shot = 5
-      A.noise(null, .1, 1.7, 240, 2, 'bandpass', .4, .2)
-      g.ui.say('It thinks it over.', 3)
-    } else if (q.shot === 5 && q.t > 11.4) {
-      q.shot = 6
-      A.pick()
+  tick(session) { // four flashes, a wait, and the strip
+    const game = this.game
+    const audio = game.audio
+    if (session.shot < 4 && session.time > 2.6 + session.shot * 1.5) {
+      session.shot++
+      audio.clunk(null)
+      audio.noise(null, .16, .12, 5200, .7, 'highpass')
+      game.ui.flash()
+    } else if (session.shot === 4 && session.time > 8.6) {
+      session.shot = 5
+      audio.noise(null, .1, 1.7, 240, 2, 'bandpass', .4, .2)
+      game.ui.say('It thinks it over.', 3)
+    } else if (session.shot === 5 && session.time > 11.4) {
+      session.shot = 6
+      audio.pick()
       this.give()
     }
   }
 
   give() {
-    const g = this.g
-    const s = g.save
-    const n = s.felt.booth = (s.felt.booth || 0) + 1
-    const [odd, t] = OWN[(n - 1) % OWN.length]
-    const r = diceFor('poses', n)
-    const P = r.shuffle([...POSE])
-    P[0] = n === 1 ? POSE[0] : P[0]
-    this.show(strip(r, [0, 1, 2, 3].map(i => x => {
-      cloth(x, r, odd === 'gap' && i === 3 ? 22 : 0)
+    const game = this.game
+    const save = game.save
+    const booth = save.felt.booth = (save.felt.booth || 0) + 1
+    const [odd, text] = OWN[(booth - 1) % OWN.length]
+    const dice = diceFor('poses', booth)
+    const pos = dice.shuffle([...POSE])
+    pos[0] = booth === 1 ? POSE[0] : pos[0]
+    this.show(strip(dice, [0, 1, 2, 3].map(i => x => {
+      cloth(x, dice, odd === 'gap' && i === 3 ? 22 : 0)
       if (odd === 'beside' && i === 3) {
-        shape(x, 30, q => {
-          q.moveTo(W, 84)
-          q.quadraticCurveTo(W - 30, 96, W - 34, H)
-          q.lineTo(W, H)
+        shape(x, 30, pen => {
+          pen.moveTo(WIDE, 84)
+          pen.quadraticCurveTo(WIDE - 30, 96, WIDE - 34, HIGH)
+          pen.lineTo(WIDE, HIGH)
         })
-        soft(x, W - 12, 118, 20, 30, 74, .5)
+        soft(x, WIDE - 12, 118, 20, 30, 74, .5)
       }
       if (odd === 'empty' && i === 2 || odd === 'late' && i === 3) return
-      person(x, r, { ...HIM, ...P[i], at: 75 + r.r(-5, 5) })
-    })), t, 'booth' + n)
-    if (odd) s.hints++
-    s.rest = Math.min(100, s.rest + 1)
+      person(x, dice, { ...HIM, ...pos[i], at: 75 + dice.between(-5, 5) })
+    })), text, 'booth' + booth)
+    if (odd) save.hints++
+    save.rest = Math.min(100, save.rest + 1)
   }
 
-  show(img, t, id) {
-    const g = this.g
-    const s = g.save
+  show(img, text, id) {
+    const game = this.game
+    const save = game.save
     keep({ id, img, at: id[0] === 'l' ? 'Left in a photo booth' : 'You, in a photo booth',
-      day: 1 + Math.floor(s.hours / 24) })
-    g.ui.page(img, 'Four small photographs. ' + t)
-    g.ui.say(t, 9)
-    g.store()
+      day: 1 + Math.floor(save.hours / 24) })
+    game.ui.page(img, 'Four small photographs. ' + text)
+    game.ui.say(text, 9)
+    game.store()
   }
 }

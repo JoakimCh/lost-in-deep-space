@@ -2,17 +2,17 @@
 // thickest at the rim, and dried runs), and what it mirrors:
 // more the flatter one looks at it, and a small bright spot for every lamp. Lit by the same lamps as everything else,
 // so it goes dark with the room.
-// Pieces come from `c.turning(p, f, 'y', 'glass')`; uv.y runs from 0 at the rim to 1 in the middle, uv.x round it. On
-// layer 1, so it casts no shadow.
+// Pieces come from `site.turning(pos, draw, 'y', 'glass')`; uv.y runs from 0 at the rim to 1 in the middle, uv.x round
+// it. On layer 1, so it casts no shadow.
 import { LAMP0, OPENING } from './lib.js'
 
-const VN = (n, p) => `
-  let ${n}q = ${p};
-  let ${n}i = floor(${n}q);
-  let ${n}f = smoothstep(vec2f(0.), vec2f(1.), fract(${n}q));
-  let ${n}h = fract(sin(vec4f(dot(${n}i, vec2f(12.99, 78.23)), dot(${n}i + vec2f(1., 0.), vec2f(12.99, 78.23)),
-    dot(${n}i + vec2f(0., 1.), vec2f(12.99, 78.23)), dot(${n}i + 1., vec2f(12.99, 78.23)))) * 43758.5);
-  let ${n} = mix(mix(${n}h.x, ${n}h.y, ${n}f.x), mix(${n}h.z, ${n}h.w, ${n}f.x), ${n}f.y);
+const valueNoise = (name, place) => `
+  let ${name}q = ${place};
+  let ${name}i = floor(${name}q);
+  let ${name}f = smoothstep(vec2f(0.), vec2f(1.), fract(${name}q));
+  let ${name}h = fract(sin(vec4f(dot(${name}i, vec2f(12.99, 78.23)), dot(${name}i + vec2f(1., 0.), vec2f(12.99, 78.23)),
+    dot(${name}i + vec2f(0., 1.), vec2f(12.99, 78.23)), dot(${name}i + 1., vec2f(12.99, 78.23)))) * 43758.5);
+  let ${name} = mix(mix(${name}h.x, ${name}h.y, ${name}f.x), mix(${name}h.z, ${name}h.w, ${name}f.x), ${name}f.y);
 `
 
 const CLEAR = bare => `
@@ -31,8 +31,9 @@ const CLEAR = bare => `
     let s = (at.x + at.z) * 42.;
     let k = fract(sin(floor(s) * 12.99) * 43758.5);
     let run = step(.86, k) * smoothstep(.5, .2, abs(fract(s) - .5)) * smoothstep(.0, .25, u.y) * (.5 + .5 * cloud);
-    // windows (game/panes.js): uv.x from 2 is dirt, from 4 dirt with green in it; uv.y from 2 is a crack or a broken edge, white all through
-    ${VN('rag', 'vec2f((at.x + at.z) * 13. + at.y * 3., at.y * 11. - (at.x + at.z) * 2.)')}
+    // windows (game/panes.js): uv.x from 2 is dirt, from 4 dirt with green in it; uv.y from 2 is a crack or a broken
+    // edge, white all through
+    ${valueNoise('rag', 'vec2f((at.x + at.z) * 13. + at.y * 3., at.y * 11. - (at.x + at.z) * 2.)')}
     let rim = clamp(1. - clamp(u.y, 0., 1.) * (.75 + rag * .9), 0., 1.);
     var dirt = select(0., fract(u.x), u.x >= 2.);
     dirt = min(.98, dirt * (.62 + 1.1 * rim * rim) + .3 * smoothstep(.72, 1., rim + .3 * (cloud - .5)) *
@@ -51,7 +52,7 @@ const CLEAR = bare => `
       let f3 = fract(q3) - .5;
       let h3 = fract(sin(dot(i3, vec2f(12.99, 78.23))) * 43758.5);
       let speck = smoothstep(.5, .1, length(f3) / (.4 + h3)) * step(.45, h3);
-      ${VN('fine', 'vec2f(at.x + at.z + at.y * .3, at.y - (at.x + at.z) * .3) * 58.')}
+      ${valueNoise('fine', 'vec2f(at.x + at.z + at.y * .3, at.y - (at.x + at.z) * .3) * 58.')}
     `
 }
     let thin = clamp(edge + dirt * (.24 + .36 * g2 + .16 * cloud + .16 * fine + .22 * speck + .26 * run) + .05 +
@@ -122,13 +123,13 @@ const EVEN = `
   }
 `
 
-export const glassMat = R =>
-  R.glass ||= R.material({
+export const glassMat = renderer =>
+  renderer.glass ||= renderer.material({
     name: 'glass',
     attributes: { position: 'float32x3', normal: 'snorm8x4', uv: 'float32x2' },
     sees: 'back first',
     blend: 'over',
-    code: [EVEN, CLEAR(R.t.bare)],
+    code: [EVEN, CLEAR(renderer.tier.bare)],
     gives: { wp: 'vec3f', nrm: 'vec3f', uv: 'vec2f', even: 'vec3f' },
     corner: 'o.wp = wp; o.nrm = turned(v.normal.xyz); o.uv = v.uv; o.even = even(wp, o.nrm);',
     dot: 'return clear(o.wp, o.nrm, eye.at.xyz, o.uv, o.wp + gl(19).xyz, o.even);'

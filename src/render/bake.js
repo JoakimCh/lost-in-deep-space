@@ -327,7 +327,8 @@ const MIP = /* wgsl */ `
 const CLOSE1 = NOISE + /* wgsl */ `
   @group(0) @binding(0) var<uniform> U: vec4f;
   @group(0) @binding(1) var oH: texture_storage_2d<rgba16float, write>;
-  // Thin lines at any angle, deepest in the middle. n: how many across, w: half their width, share: how many of the places have one
+  // Thin lines at any angle, deepest in the middle. n: how many across, w: half their width, share: how many of the
+  // places have one
   fn scr(uv: vec2f, n: f32, seed: f32, w: f32, share: f32) -> f32 {
     let p = uv * n;
     let c = floor(p);
@@ -453,76 +454,78 @@ const CLOSE = [[1, .57, -.5, .8], [.7, .47, .45, .7], [1.4, .48, .7, 0], [.35, .
 // close: how large the close-up pictures are. Where they are never read, 8
 export async function bakeMaterials(device, size, onProgress, close = 512) {
   const mips = Math.log2(size) - 1
-  const U = GPUTextureUsage
-  const mk = () =>
+  const usage = GPUTextureUsage
+  const makeTexture = () =>
     device.createTexture({ size: [size, size, LAYERS], format: 'rgba8unorm', mipLevelCount: mips,
-      usage: U.TEXTURE_BINDING | U.STORAGE_BINDING | U.COPY_SRC })
-  const A = mk()
-  const B = mk()
-  const H = device.createTexture({ size: [size, size], format: 'rgba16float',
-    usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
-  const p1 = computePass(device, PASS1)
-  const p2 = computePass(device, PASS2)
-  const mp = computePass(device, MIP)
-  const view = (t, l, m) =>
-    t.createView({ dimension: '2d', baseArrayLayer: l, arrayLayerCount: 1, baseMipLevel: m, mipLevelCount: 1 })
+      usage: usage.TEXTURE_BINDING | usage.STORAGE_BINDING | usage.COPY_SRC })
+  const textureA = makeTexture()
+  const textureB = makeTexture()
+  const heightMap = device.createTexture({ size: [size, size], format: 'rgba16float',
+    usage: usage.TEXTURE_BINDING | usage.STORAGE_BINDING })
+  const pass1 = computePass(device, PASS1)
+  const pass2 = computePass(device, PASS2)
+  const mipPass = computePass(device, MIP)
+  const view = (texture, layer, level) =>
+    texture.createView({ dimension: '2d', baseArrayLayer: layer, arrayLayerCount: 1, baseMipLevel: level,
+      mipLevelCount: 1 })
   const bump = [2.2, 1.6, 4.5, 5, 7, 1.2, 9, 6, 5, 2.2, 5, 5, 1.6, .5, 4]
-  for (let l = 0; l < LAYERS; l++) {
-    const ub = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
-    device.queue.writeBuffer(ub, 0, new Float32Array([l, size, bump[l], 0]))
+  for (let index = 0; index < LAYERS; index++) {
+    const buffer = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+    device.queue.writeBuffer(buffer, 0, new Float32Array([index, size, bump[index], 0]))
     const enc = device.createCommandEncoder()
-    const n = size / 8
-    p1.run(enc, [{ buffer: ub }, view(A, l, 0), H.createView()], n, n)
-    p2.run(enc, [{ buffer: ub }, H.createView(), view(B, l, 0)], n, n)
-    for (const t of [A, B]) {
-      for (let m = 1; m < mips; m++) {
-        const s = Math.ceil((size >> m) / 8)
-        mp.run(enc, [view(t, l, m - 1), view(t, l, m)], s, s)
+    const count = size / 8
+    pass1.run(enc, [{ buffer }, view(textureA, index, 0), heightMap.createView()], count, count)
+    pass2.run(enc, [{ buffer }, heightMap.createView(), view(textureB, index, 0)], count, count)
+    for (const texture of [textureA, textureB]) {
+      for (let level = 1; level < mips; level++) {
+        const groups = Math.ceil((size >> level) / 8)
+        mipPass.run(enc, [view(texture, index, level - 1), view(texture, index, level)], groups, groups)
       }
     }
     device.queue.submit([enc.finish()])
     await device.queue.onSubmittedWorkDone()
-    onProgress?.((l + 1) / LAYERS)
+    onProgress?.((index + 1) / LAYERS)
   }
-  const cm = Math.log2(close) - 1
-  const C = device.createTexture({ size: [close, close, LAYERS], format: 'rgba8unorm', mipLevelCount: cm,
-    usage: U.TEXTURE_BINDING | U.STORAGE_BINDING | U.COPY_SRC | U.COPY_DST })
+  const mipLevelCount = Math.log2(close) - 1
+  const closeUps = device.createTexture({ size: [close, close, LAYERS], format: 'rgba8unorm', mipLevelCount,
+    usage: usage.TEXTURE_BINDING | usage.STORAGE_BINDING | usage.COPY_SRC | usage.COPY_DST })
   if (close < 64) {
-    for (let l = 0; l < LAYERS; l++) {
-      for (let m = 0; m < cm; m++) {
-        const s = close >> m
-        device.queue.writeTexture({ texture: C, mipLevel: m, origin: [0, 0, l] }, new Uint8Array(s * s * 4).fill(128), {
-          bytesPerRow: s * 4
-        }, [s, s])
+    for (let index = 0; index < LAYERS; index++) {
+      for (let mipLevel = 0; mipLevel < mipLevelCount; mipLevel++) {
+        const pixels = close >> mipLevel
+        device.queue.writeTexture({ texture: closeUps, mipLevel, origin: [0, 0, index] },
+          new Uint8Array(pixels * pixels * 4).fill(128), {
+          bytesPerRow: pixels * 4
+        }, [pixels, pixels])
       }
     }
   } else {
-    const c1 = computePass(device, CLOSE1)
-    const c2 = computePass(device, CLOSE2)
-    const H2 = device.createTexture({ size: [close, close], format: 'rgba16float',
-      usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
+    const close1 = computePass(device, CLOSE1)
+    const close2 = computePass(device, CLOSE2)
+    const texture = device.createTexture({ size: [close, close], format: 'rgba16float',
+      usage: usage.TEXTURE_BINDING | usage.STORAGE_BINDING })
     const put = v => {
-      const b = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
-      device.queue.writeBuffer(b, 0, new Float32Array(v))
-      return { buffer: b }
+      const buffer = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+      device.queue.writeBuffer(buffer, 0, new Float32Array(v))
+      return { buffer }
     }
-    for (let l = 0; l < LAYERS; l++) {
-      const [k, ...q] = CLOSE[l]
-      const ub = put([l, close, k * 2.4, 0])
-      const kb = put([...q, 0])
+    for (let index = 0; index < LAYERS; index++) {
+      const [steepness, ...numbers] = CLOSE[index]
+      const numbers1 = put([index, close, steepness * 2.4, 0])
+      const numbers2 = put([...numbers, 0])
       const enc = device.createCommandEncoder()
-      const n = close / 8
-      c1.run(enc, [ub, H2.createView()], n, n)
-      c2.run(enc, [ub, H2.createView(), view(C, l, 0), kb], n, n)
-      for (let m = 1; m < cm; m++) {
-        const s = Math.ceil((close >> m) / 8)
-        mp.run(enc, [view(C, l, m - 1), view(C, l, m)], s, s)
+      const count = close / 8
+      close1.run(enc, [numbers1, texture.createView()], count, count)
+      close2.run(enc, [numbers1, texture.createView(), view(closeUps, index, 0), numbers2], count, count)
+      for (let level = 1; level < mipLevelCount; level++) {
+        const groups = Math.ceil((close >> level) / 8)
+        mipPass.run(enc, [view(closeUps, index, level - 1), view(closeUps, index, level)], groups, groups)
       }
       device.queue.submit([enc.finish()])
       await device.queue.onSubmittedWorkDone()
     }
-    H2.destroy()
+    texture.destroy()
   }
-  H.destroy()
-  return { A, B, C }
+  heightMap.destroy()
+  return { A: textureA, B: textureB, C: closeUps }
 }

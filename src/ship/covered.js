@@ -1,12 +1,12 @@
 // Furniture under sheets, each with its own shape under the cloth.
-import { M } from './geo.js'
+import { MATERIAL } from './geo.js'
 
-const { FABRIC } = M
+const { FABRIC } = MATERIAL
 const TAU = Math.PI * 2
 
-const ss = (a, b, v) => {
-  const t = Math.max(0, Math.min(1, (v - a) / (b - a)))
-  return t * t * (3 - 2 * t)
+const smooth = (from, to, distance) => {
+  const share = Math.max(0, Math.min(1, (distance - from) / (to - from)))
+  return share * share * (3 - 2 * share)
 }
 
 // Each thing is a few boxes [x, z, half width, half depth, height]; the cloth hangs from the highest it can reach
@@ -24,75 +24,77 @@ const UNDER = [
   [[0, 0, .46, .22, .84], [.2, 0, .1, .1, 1.3]] // a chest of drawers with a lamp on it
 ]
 
-export function covered(c, r, kind) {
-  const { g } = c
-  const B = UNDER[kind]
-  const ph = [r.r(0, 6), r.r(0, 6), r.r(0, 6)]
-  const NU = 84
-  const NV = 30
-  const hem = r.r(.015, .05)
-  const tint = r.r(1.15, 1.45)
-  const H = (x, z) => {
-    let h = 0
-    for (const [bx, bz, w, d, y] of B) {
-      const q = Math.hypot(Math.max(0, Math.abs(x - bx) - w), Math.max(0, Math.abs(z - bz) - d))
-      const s = .07 + .13 * y
-      h = Math.max(h, y * (1 - ss(-.02, s + .03, q) * .55 - .45 * Math.min(1, q / (s + .05))))
+export function covered(site, dice, kind) {
+  const { geo } = site
+  const boxes = UNDER[kind]
+  const phase = [dice.between(0, 6), dice.between(0, 6), dice.between(0, 6)]
+  const stepsU = 84
+  const rows = 30
+  const hem = dice.between(.015, .05)
+  const tint = dice.between(1.15, 1.45)
+  const heightAt = (x, z) => {
+    let height = 0
+    for (const [middleX, middleZ, halfWide, halfDeep, y] of boxes) {
+      const distance = Math.hypot(Math.max(0, Math.abs(x - middleX) - halfWide),
+        Math.max(0, Math.abs(z - middleZ) - halfDeep))
+      const swell = .07 + .13 * y
+      height = Math.max(height,
+        y * (1 - smooth(-.02, swell + .03, distance) * .55 - .45 * Math.min(1, distance / (swell + .05))))
     }
-    return h
+    return height
   }
-  const T = Array.from({ length: NU }, (_, i) => {
-    const a = i / NU * TAU
-    const ca = Math.cos(a)
-    const sa = Math.sin(a)
-    const fold = .5 + .5 * Math.sin(a * 11 + ph[0] + Math.sin(a * 3 + ph[1]) * 1.3)
-    const P = []
-    let R = 1.9
-    while (R > .1 && H(ca * R, sa * R) < hem) R -= .01
+  const tops = Array.from({ length: stepsU }, (_, i) => {
+    const from = i / stepsU * TAU
+    const cosine = Math.cos(from)
+    const sine = Math.sin(from)
+    const fold = .5 + .5 * Math.sin(from * 11 + phase[0] + Math.sin(from * 3 + phase[1]) * 1.3)
+    const place = []
+    let wide = 1.9
+    while (wide > .1 && heightAt(cosine * wide, sine * wide) < hem) wide -= .01
     for (let j = 0; j <= 60; j++) {
-      const q = R * j / 60
-      P.push([q, H(ca * q, sa * q)])
+      const width = wide * j / 60
+      place.push([width, heightAt(cosine * width, sine * width)])
     }
-    const L = [0]
+    const walked = [0]
     for (let j = 1; j <= 60; j++) {
-      L.push(L[j - 1] + Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]))
+      walked.push(walked[j - 1] + Math.hypot(place[j][0] - place[j - 1][0], place[j][1] - place[j - 1][1]))
     }
     const row = []
-    let k = 0
-    for (let j = 0; j <= NV; j++) {
-      const want = L[60] * j / NV
-      while (k < 59 && L[k + 1] < want) k++
-      const f = (want - L[k]) / (L[k + 1] - L[k] || 1)
-      const q = P[k][0] + (P[k + 1][0] - P[k][0]) * f
-      const y = P[k][1] + (P[k + 1][1] - P[k][1]) * f
+    let piece = 0
+    for (let j = 0; j <= rows; j++) {
+      const want = walked[60] * j / rows
+      while (piece < 59 && walked[piece + 1] < want) piece++
+      const share = (want - walked[piece]) / (walked[piece + 1] - walked[piece] || 1)
+      const x = place[piece][0] + (place[piece + 1][0] - place[piece][0]) * share
+      const y = place[piece][1] + (place[piece + 1][1] - place[piece][1]) * share
       const low = 1 - Math.min(1, y / .8)
-      row.push([q + (.015 + .09 * low) * fold * (j / NV) + .012 * Math.sin(a * 23 + ph[2]) * low,
-        Math.max(.008, y + .012 * Math.sin(q * 17 + a * 5 + ph[1]) * (1 - low) * (j / NV))])
+      row.push([x + (.015 + .09 * low) * fold * (j / rows) + .012 * Math.sin(from * 23 + phase[2]) * low,
+        Math.max(.008, y + .012 * Math.sin(x * 17 + from * 5 + phase[1]) * (1 - low) * (j / rows))])
     }
     return row
   })
   const at = (i, j) => {
-    const p = T[((i % NU) + NU) % NU][j]
-    const a = i / NU * TAU
-    return [Math.cos(a) * p[0], p[1], Math.sin(a) * p[0]]
+    const pos = tops[((i % stepsU) + stepsU) % stepsU][j]
+    const from = i / stepsU * TAU
+    return [Math.cos(from) * pos[0], pos[1], Math.sin(from) * pos[0]]
   }
-  const mix = (a, b, f) => a.map((v, q) => v + (b[q] - v) * f)
-  const n0 = g.n
-  g.set(FABRIC, [tint, tint * .97, tint * .87], { rust: .1, grow: .12 }).sheet(NU, NV, (u, v) => {
-    const x = u * NU
-    const y = v * NV
+  const mix = (from, to, share) => from.map((v, index) => v + (to[index] - v) * share)
+  const firstVertex = geo.vertexCount
+  geo.set(FABRIC, [tint, tint * .97, tint * .87], { rust: .1, grow: .12 }).sheet(stepsU, rows, (u, v) => {
+    const x = u * stepsU
+    const y = v * rows
     const i = Math.floor(x)
-    const j = Math.min(NV - 1, Math.floor(y))
-    const fx = x - i
-    const fy = y - j
-    return mix(mix(at(i, j), at(i + 1, j), fx), mix(at(i, j + 1), at(i + 1, j + 1), fx), fy)
+    const j = Math.min(rows - 1, Math.floor(y))
+    const partX = x - i
+    const factor = y - j
+    return mix(mix(at(i, j), at(i + 1, j), partX), mix(at(i, j + 1), at(i + 1, j + 1), partX), factor)
   })
-  g.weave(n0, 14, 5)
-  const was = g.solid
-  g.solid = true
-  for (const [x, z, w, d, y] of B) {
-    if (w > .1) g.hit(x, y / 2, z, w * 2 + .06, y, d * 2 + .06)
+  geo.weave(firstVertex, 14, 5)
+  const was = geo.solid
+  geo.solid = true
+  for (const [x, z, width, depth, y] of boxes) {
+    if (width > .1) geo.hit(x, y / 2, z, width * 2 + .06, y, depth * 2 + .06)
   }
-  g.solid = was
-  return Math.max(...B.map(b => b[4]))
+  geo.solid = was
+  return Math.max(...boxes.map(box => box[4]))
 }

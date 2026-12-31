@@ -1,22 +1,24 @@
 // A stub of chalk that was in his pocket when he woke. Pick a sign in the bag, and the next stretch of bare wall can
 // take it. The marks stay.
-// save.chalk = [{ r: room, w: where, n: which way the wall faces, s: sign, h: hour }]. After half a day or more, one in
+// save.chalk = [{ room, worldPos, normal: which way the wall faces, sign, hour }]. After half a day or more, one in
 // four has been answered (a: sign), once, unseen.
 import { Vec3 } from '../lib/maths.js'
 import { Mesh, Ray } from '../lib/things.js'
-import { Geo, M } from '../ship/geo.js'
+import { Geo, MATERIAL } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { Dice, diceFor, numberOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 
-const ring = (x, y, r, n = 14, a0 = 0, a1 = 6.4) =>
-  Array.from({ length: n + 1 }, (_, i) => {
-    const a = a0 + (a1 - a0) * i / n
-    return [x + Math.cos(a) * r * (1 + .05 * Math.sin(a * 2 + 1)), y + Math.sin(a) * r]
+const ring = (x, y, radius, count = 14, from = 0, to = 6.4) =>
+  Array.from({ length: count + 1 }, (_, i) => {
+    const here = from + (to - from) * i / count
+    return [x + Math.cos(here) * radius * (1 + .05 * Math.sin(here * 2 + 1)), y + Math.sin(here) * radius]
   })
 
-const turn = (L, a) =>
-  L.map(P => P.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]))
+const turn = (strokes, angle) =>
+  strokes.map(stroke =>
+    stroke.map(([x, y]) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)])
+  )
 const ARROW = [[[-.15, 0], [-.03, .008], [.15, -.004]], [[.06, .085], [.155, 0], [.065, -.08]]]
 
 export const SIGNS = { // strokes, about thirty centimetres across. Name as the bag shows it
@@ -53,189 +55,201 @@ const SAID = {
 }
 
 // chalk skips: every stroke is a few thin ribbons with gaps in them
-function draw(strokes, seed, k = 1) {
-  const r = new Dice(seed)
-  const g = new Geo(r)
-  g.solid = false
-  g.dirt = 0
-  for (const P of strokes) {
-    for (let q = 0; q < 4; q++) {
-      const o = (q - 1.5) * .0036 * k
-      for (let i = 0; i + 1 < P.length; i++) {
-        const [a, b] = [P[i], P[i + 1]]
-        const dx = b[0] - a[0]
-        const dy = b[1] - a[1]
-        const l = Math.hypot(dx, dy) || 1
-        const nx = -dy / l
-        const ny = dx / l
-        const n = Math.max(1, Math.round(l * k / .011))
-        for (let j = 0; j < n; j++) {
-          if (r.chance(q === 0 || q === 3 ? .34 : .1)) continue
-          const t0 = j / n
-          const t1 = Math.min(1, (j + 1.06) / n)
-          const w = .0021 * r.r(.7, 1.3) * k
-          const c = r.r(.72, 1.1)
-          const W = o + Math.sin(j * .7 + q) * .0006
-          const at = (t, e) => [(a[0] + dx * t) * k + nx * (W + e), (a[1] + dy * t) * k + ny * (W + e), 0]
-          g.set(M.CERAMIC, [c, c, c * .96], { rust: 0, grow: 0, ex: 2 })
-          g.quad(at(t0, -w), at(t1, -w), at(t1, w), at(t0, w), [0, 0, 1])
+function draw(strokes, seed, scale = 1) {
+  const dice = new Dice(seed)
+  const geo = new Geo(dice)
+  geo.solid = false
+  geo.dirt = 0
+  for (const stroke of strokes) {
+    for (let index = 0; index < 4; index++) {
+      const offset = (index - 1.5) * .0036 * scale
+      for (let i = 0; i + 1 < stroke.length; i++) {
+        const [here, there] = [stroke[i], stroke[i + 1]]
+        const dx = there[0] - here[0]
+        const dy = there[1] - here[1]
+        const distance = Math.hypot(dx, dy) || 1
+        const acrossX = -dy / distance
+        const acrossY = dx / distance
+        const rows = Math.max(1, Math.round(distance * scale / .011))
+        for (let j = 0; j < rows; j++) {
+          if (dice.chance(index === 0 || index === 3 ? .34 : .1)) continue
+          const from = j / rows
+          const to = Math.min(1, (j + 1.06) / rows)
+          const aside = .0021 * dice.between(.7, 1.3) * scale
+          const strength = dice.between(.72, 1.1)
+          const width = offset + Math.sin(j * .7 + index) * .0006
+          const strokeAt = (time,
+            aside) => [(here[0] + dx * time) * scale + acrossX * (width + aside),
+            (here[1] + dy * time) * scale + acrossY * (width + aside), 0]
+          geo.set(MATERIAL.CERAMIC, [strength, strength, strength * .96], { rust: 0, grow: 0, variant: 2 })
+          geo.quad(strokeAt(from, -aside), strokeAt(to, -aside), strokeAt(to, aside), strokeAt(from, aside), [0, 0, 1])
         }
       }
     }
   }
-  return toGeometry(g.finish())
+  return toGeometry(geo.finish())
 }
 
 export class Chalk {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.list = []
     game.save.chalk ||= []
     this.sign = null
-    this.t = 0
+    this.time = 0
   }
 
-  hold(k) {
-    this.sign = this.sign === k ? null : k
-    this.t = 90
+  hold(kind) {
+    this.sign = this.sign === kind ? null : kind
+    this.time = 90
   }
 
-  mesh(d, m, strokes, seed, k, dx, dy) {
-    const n = m.n
-    const X = [n[2], 0, -n[0]]
-    const o = new Mesh(draw(strokes, seed, k), this.g.R.mat)
-    const w = [m.w[0] + X[0] * dx + n[0] * .004, m.w[1] + dy, m.w[2] + X[2] * dx + n[2] * .004]
-    o.rotation.y = Math.atan2(n[0], n[2])
-    this.g.R.scene.add(o)
-    return { o, w }
+  mesh(loaded, mark, strokes, seed, scale, dx, dy) {
+    const normal = mark.normal
+    const right = [normal[2], 0, -normal[0]]
+    const mesh = new Mesh(draw(strokes, seed, scale), this.game.renderer.surface)
+    const worldPos = [mark.worldPos[0] + right[0] * dx + normal[0] * .004, mark.worldPos[1] + dy,
+      mark.worldPos[2] + right[2] * dx + normal[2] * .004]
+    mesh.rotation.y = Math.atan2(normal[0], normal[2])
+    this.game.renderer.scene.add(mesh)
+    return { object: mesh, worldPos }
   }
 
-  show(d, m) {
-    const p = [this.mesh(d, m, SIGNS[m.s][2], numberOf('chalk', Math.round(m.h * 1e3)), 1, 0, 0)]
-    if (m.a) {
-      const same = m.a === 'same'
-      p.push(
-        this.mesh(d, m, same ? SIGNS[m.s][2] : ANSWER[m.a], numberOf('chalk answer', Math.round(m.h * 1e3)),
-          same ? .55 : .9, same ? .03 : .2, same ? -.24 : -.16)
+  show(loaded, mark) {
+    const pieces = [
+      this.mesh(loaded, mark, SIGNS[mark.sign][2], numberOf('chalk', Math.round(mark.hour * 1e3)), 1, 0, 0)
+    ]
+    if (mark.said) {
+      const same = mark.said === 'same'
+      pieces.push(
+        this.mesh(loaded, mark, same ? SIGNS[mark.sign][2] : ANSWER[mark.said],
+          numberOf('chalk answer', Math.round(mark.hour * 1e3)), same ? .55 : .9, same ? .03 : .2, same ? -.24 : -.16)
       )
     }
-    this.list.push({ m, d, p })
+    this.list.push({ mark, loaded, pos: pieces })
     this.place()
   }
 
-  load(d) {
-    for (const m of this.g.save.chalk) {
-      if (m.r === d.id) {
-        const s = this.g.save
-        if (m.a === undefined && s.hours - m.h > 12) {
-          const r = diceFor('chalk reply', Math.round(m.h * 1e3))
-          m.a = r.chance(.25) ? r.pick(['same', 'same', 'flower', 'tick', 'smile', 'cat']) : null
+  load(loaded) {
+    for (const drawn of this.game.save.chalk) {
+      if (drawn.room === loaded.id) {
+        const save = this.game.save
+        if (drawn.said === undefined && save.hours - drawn.hour > 12) {
+          const dice = diceFor('chalk reply', Math.round(drawn.hour * 1e3))
+          drawn.said = dice.chance(.25) ? dice.pick(['same', 'same', 'flower', 'tick', 'smile', 'cat']) : null
         }
-        this.show(d, m)
+        this.show(loaded, drawn)
       }
     }
   }
 
-  drop(e) {
-    for (const q of e.p) {
-      this.g.R.scene.remove(q.o)
-      q.o.geometry.dispose()
+  drop(mark) {
+    for (const piece of mark.pos) {
+      this.game.renderer.scene.remove(piece.object)
+      piece.object.geometry.dispose()
     }
   }
 
-  unload(d) {
-    this.list = this.list.filter(e => e.d !== d || this.drop(e))
+  unload(loaded) {
+    this.list = this.list.filter(mark => mark.loaded !== loaded || this.drop(mark))
   }
 
   place() {
-    const O = this.g.R.O
-    for (const e of this.list) {
-      for (const q of e.p) { q.o.position.set(q.w[0] - O[0], q.w[1] - O[1], q.w[2] - O[2]) }
+    const origin = this.game.renderer.origin
+    for (const mark of this.list) {
+      for (const piece of mark.pos) {
+        piece.object.position.set(piece.worldPos[0] - origin[0], piece.worldPos[1] - origin[1],
+          piece.worldPos[2] - origin[2])
+      }
     }
   }
 
   update(dt) {
     this.place()
-    if (this.sign && (this.t -= dt) < 0) this.sign = null
+    if (this.sign && (this.time -= dt) < 0) this.sign = null
   }
 
   see(see) {
-    for (const e of this.list) {
-      const [a, b] = e.p
-      see(a.w, 1.9, .2, () => ({ label: 'Your chalk mark', sub: 'Wipe it off', f: () => this.wipe(e) }))
-      if (b) {
-        see(b.w, 1.9, .16, () => ({ label: 'A chalk mark', sub: 'Not yours', f: () => {
-          const L = SAID[e.m.a]
-          const s = this.g.save
-          if (!e.m.b) {
-            e.m.b = 1
-            s.hints++
+    for (const mark of this.list) {
+      const [here, there] = mark.pos
+      see(here.worldPos, 1.9, .2, () => ({ label: 'Your chalk mark', sub: 'Wipe it off', act: () => this.wipe(mark) }))
+      if (there) {
+        see(there.worldPos, 1.9, .16, () => ({ label: 'A chalk mark', sub: 'Not yours', act: () => {
+          const words = SAID[mark.mark.said]
+          const save = this.game.save
+          if (!mark.mark.seen) {
+            mark.mark.seen = 1
+            save.hints++
           }
-          const n = s.felt.chalk = (s.felt.chalk || 0) + 1
-          this.g.ui.say(L[(n - 1) % L.length], 8)
+          const chalk = save.felt.chalk = (save.felt.chalk || 0) + 1
+          this.game.ui.say(words[(chalk - 1) % words.length], 8)
         } }))
       }
     }
   }
 
-  target(wall, d) {
-    return this.sign && wall < 1.9 && Math.abs(d[1]) < .75
-      ? { label: 'Draw on the wall', sub: SIGNS[this.sign][1], f: () => this.put() }
+  target(wall, dir) {
+    return this.sign && wall < 1.9 && Math.abs(dir[1]) < .75
+      ? { label: 'Draw on the wall', sub: SIGNS[this.sign][1], act: () => this.put() }
       : null
   }
 
   put() {
-    const g = this.g
-    const P = g.pl.p
-    const d = g.pl.dir()
-    const O = g.R.O
-    const e = [P[0], P[1] + g.pl.h, P[2]]
-    const [near] = g.w.ray(e, d, 3)
-    const ray = new Ray(new Vec3(e[0] - O[0], e[1] - O[1], e[2] - O[2]), new Vec3(...d), 2.4)
+    const game = this.game
+    const pos = game.player.pos
+    const dir = game.player.dir()
+    const origin = game.renderer.origin
+    const from = [pos[0], pos[1] + game.player.height, pos[2]]
+    const [near] = game.world.ray(from, dir, 3)
+    const ray = new Ray(new Vec3(from[0] - origin[0], from[1] - origin[1], from[2] - origin[2]), new Vec3(...dir), 2.4)
     let hit = null
     let at = null
-    for (const r of g.w.rooms.values()) {
-      if (g.w.visible.has(r.id) || r.id === g.w.cur?.id) {
-        r.mesh.updateMatrixWorld()
-        const h = ray.hit(r.mesh)
-        if (h && (!hit || h.distance < hit.distance)) {
-          hit = h
-          at = r
+    for (const room of game.world.rooms.values()) {
+      if (game.world.visible.has(room.id) || room.id === game.world.current?.id) {
+        room.mesh.updateMatrixWorld()
+        const struck = ray.hit(room.mesh)
+        if (struck && (!hit || struck.distance < hit.distance)) {
+          hit = struck
+          at = room
         }
       }
     }
-    const n = hit?.normal
-    if (!hit || Math.abs(n.y) > .35 || hit.distance > near + .45) {
-      return g.ui.say('It needs a bare piece of wall.', 4)
+    const normal = hit?.normal
+    if (!hit || Math.abs(normal.y) > .35 || hit.distance > near + .45) {
+      return game.ui.say('It needs a bare piece of wall.', 4)
     }
-    const l = Math.hypot(n.x, n.z)
-    const s = Math.sign(-(n.x * d[0] + n.z * d[2])) || 1
-    const m = { r: at.id, w: [hit.point.x + O[0], hit.point.y + O[1], hit.point.z + O[2]].map(v => +v.toFixed(3)),
-      n: [+(n.x / l * s).toFixed(3), 0, +(n.z / l * s).toFixed(3)], s: this.sign, h: g.save.hours }
-    g.save.chalk.push(m)
-    if (g.save.chalk.length > 400) g.save.chalk.shift()
-    this.show(at, m)
-    this.t = 90
-    for (let i = 0; i < SIGNS[m.s][2].length; i++) {
-      after(() => g.audio.noise(m.w, .12, .22, 2600, 1.4, 'bandpass', .3, .03, 1900), i * 260)
+    const distance = Math.hypot(normal.x, normal.z)
+    const side = Math.sign(-(normal.x * dir[0] + normal.z * dir[2])) || 1
+    const drawn = { room: at.id,
+      worldPos: [hit.point.x + origin[0], hit.point.y + origin[1], hit.point.z + origin[2]].map(v => +v.toFixed(3)),
+      normal: [+(normal.x / distance * side).toFixed(3), 0, +(normal.z / distance * side).toFixed(3)], sign: this.sign,
+      hour: game.save.hours }
+    game.save.chalk.push(drawn)
+    if (game.save.chalk.length > 400) game.save.chalk.shift()
+    this.show(at, drawn)
+    this.time = 90
+    for (let i = 0; i < SIGNS[drawn.sign][2].length; i++) {
+      after(() => game.audio.noise(drawn.worldPos, .12, .22, 2600, 1.4, 'bandpass', .3, .03, 1900), i * 260)
     }
-    g.map.save.map[at.id]?.push(['chalk', +m.w[0].toFixed(1), +m.w[2].toFixed(1)])
-    if (!g.save.felt.chalked) {
-      g.save.felt.chalked = 1
-      g.ui.say('The stub fits your fingers as if it had been worn down there.', 7)
+    game.map.save.map[at.id]?.push(['chalk', +drawn.worldPos[0].toFixed(1), +drawn.worldPos[2].toFixed(1)])
+    if (!game.save.felt.chalked) {
+      game.save.felt.chalked = 1
+      game.ui.say('The stub fits your fingers as if it had been worn down there.', 7)
     }
   }
 
-  wipe(e) {
-    const g = this.g
-    this.drop(e)
-    this.list = this.list.filter(q => q !== e)
-    g.save.chalk = g.save.chalk.filter(q => q !== e.m)
-    const L = g.map.save.map[e.d.id]
-    const x = +e.m.w[0].toFixed(1)
-    const z = +e.m.w[2].toFixed(1)
-    const i = L ? L.findIndex(q => q[0] === 'chalk' && q[1] === x && q[2] === z) : -1
-    if (i >= 0) L.splice(i, 1)
-    g.audio.noise(e.m.w, .1, .3, 700, .8, 'bandpass', .3, .06)
+  wipe(mark) {
+    const game = this.game
+    this.drop(mark)
+    this.list = this.list.filter(piece => piece !== mark)
+    game.save.chalk = game.save.chalk.filter(piece => piece !== mark.mark)
+    const words = game.map.save.map[mark.loaded.id]
+    const x = +mark.mark.worldPos[0].toFixed(1)
+    const z = +mark.mark.worldPos[2].toFixed(1)
+    const i = words
+      ? words.findIndex(piece => piece[0] === 'chalk' && piece[1] === x && piece[2] === z)
+      : -1
+    if (i >= 0) words.splice(i, 1)
+    game.audio.noise(mark.mark.worldPos, .1, .3, 700, .8, 'bandpass', .3, .06)
   }
 }

@@ -18,20 +18,20 @@ import { Numbers } from './numbers.js'
 import { Picture } from './picture.js'
 import { Finish } from './finish.js'
 import { poseAny } from './poses.js'
-import { noiseData, NOISE_N as N } from '../ship/core.js'
+import { noiseData, NOISE_N } from '../ship/core.js'
 import { drawAtlas } from './atlas.js'
 
 // of the graphics settings, those that take effect at once
-const liveNumbers = g => {
-  const n = g.numbers()
-  const o = {}
-  for (const i of DIALS) {
-    if (i.live) {
-      for (const k in i.of[g.get(i.k)][1]) o[k] = n[k]
+const liveNumbers = gfx => {
+  const numbers = gfx.numbers()
+  const used = {}
+  for (const dial of DIALS) {
+    if (dial.live) {
+      for (const key in dial.of[gfx.get(dial.key)][1]) used[key] = numbers[key]
     }
   }
-  o.lamps = n.lamps
-  return o
+  used.lamps = numbers.lamps
+  return used
 }
 
 // What the builder (ship/geo.js) gives every corner
@@ -53,27 +53,27 @@ export class Renderer {
   constructor(canvas, gfx) {
     this.canvas = canvas
     this.gfx = gfx
-    this.t = gfx.numbers() /* gfx.js: what the player has chosen */
-    this.scale = this.t.scale
+    this.tier = gfx.numbers() /* gfx.js: what the player has chosen */
+    this.scale = this.tier.scale
     this.lamps = []
-    this.O = [0, 0, 0]
+    this.origin = [0, 0, 0]
   }
 
   tune() { // a setting that takes effect at once
-    const t = liveNumbers(this.gfx)
-    const scale = t.scale !== this.t.scale
-    const over = t.over !== this.t.over
-    Object.assign(this.t, t)
-    if (this.far) this.far.tpf = t.tpf
-    if (scale || !t.auto && this.scale !== t.scale) {
-      this.scale = t.scale
+    const tier = liveNumbers(this.gfx)
+    const scale = tier.scale !== this.tier.scale
+    const over = tier.over !== this.tier.over
+    Object.assign(this.tier, tier)
+    if (this.far) this.far.tpf = tier.tpf
+    if (scale || !tier.auto && this.scale !== tier.scale) {
+      this.scale = tier.scale
       this.resize()
     } else if (over) this.resize()
   }
 
   async init(progress) {
-    const dev = this.dev = await openDevice()
-    const t = this.t
+    const dev = this.device = await openDevice()
+    const tier = this.tier
     dev.lost.then(i => {
       if (i.reason !== 'destroyed') this.onLost?.(i.message)
     })
@@ -91,34 +91,37 @@ export class Renderer {
     this.surfaces()
     if (this.picks) this.pick = new Pick(this, this.picks)
 
-    this.noise = dev.createTexture({ size: [N, N, N], dimension: '3d', format: 'rgba8unorm',
+    this.noise = dev.createTexture({ size: [NOISE_N, NOISE_N, NOISE_N], dimension: '3d', format: 'rgba8unorm',
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
-    dev.queue.writeTexture({ texture: this.noise }, noiseData, { bytesPerRow: N * 4, rowsPerImage: N }, [N, N, N])
+    dev.queue.writeTexture({ texture: this.noise }, noiseData, { bytesPerRow: NOISE_N * 4, rowsPerImage: NOISE_N }, [
+      NOISE_N,
+      NOISE_N,
+      NOISE_N
+    ])
     progress('baking surfaces', 0)
-    const { A, B, C } = await bakeMaterials(dev, t.tex, p => progress('baking surfaces', p), t.close || 8)
-    this.A = A
-    this.B = B
-    this.light = new LightField(dev, this.numbers.buffer, this.noise, t)
-    this.shade = new Shade(dev, this.light, t.cells)
-    this.far = new FarMemory(dev, this.noise, A, t.far, t.tpf)
-    this.finish = new Finish(dev, t)
-    const [sh0, sh1, sh2] = this.light.sh
+    const { A: colorsAndHeights, B: slopes, C: closeUps } = await bakeMaterials(dev, tier.tex,
+      part => progress('baking surfaces', part), tier.close || 8)
+    this.light = new LightField(dev, this.numbers.buffer, this.noise, tier)
+    this.shade = new Shade(dev, this.light, tier.cells)
+    this.far = new FarMemory(dev, this.noise, colorsAndHeights, tier.far, tier.tpf)
+    this.finish = new Finish(dev, tier)
+    const [sh0, sh1, sh2] = this.light.harmonics
     const clamped = sampler(dev)
-    const GB = this.numbers.buffer
-    this.stage.scene.group = this.stage.scene.given[0].with({ GB, eye: this.eyes.scene, A, B, C,
-      As: sampler(dev, { repeat: true, mips: true, sharp: t.aniso[0] }), N3: this.noise,
+    const buffer = this.numbers.buffer
+    this.stage.scene.group = this.stage.scene.given[0].with({ GB: buffer, eye: this.eyes.scene, A: colorsAndHeights,
+      B: slopes, C: closeUps, As: sampler(dev, { repeat: true, mips: true, sharp: tier.aniso[0] }), N3: this.noise,
       Vs: sampler(dev, { repeat: true }), vox: this.light.vox, shade: this.shade.tex, sh0, sh1, sh2,
       fog: this.light.fog, Fs: clamped, shad: this.shadowRT.view })
-    this.stage.lamp.group = this.stage.lamp.given[0].with({ GB, eye: this.eyes.lamp })
-    this.mat.own = this.sheet(pictureOf(dev, drawAtlas(), 1024, 2560))
-    this.many.own = this.mat.own
+    this.stage.lamp.group = this.stage.lamp.given[0].with({ GB: buffer, eye: this.eyes.lamp })
+    this.surface.own = this.sheet(pictureOf(dev, drawAtlas(), 1024, 2560))
+    this.many.own = this.surface.own
 
     this.scene = new Group()
     this.camera = new Camera(72, 1, .04, 260)
     this.shadowCam = new Camera(74, 1, .12, 30)
     this.picture = new Picture(this)
     this.flash = { on: false, pos: new Vec3(), dir: new Vec3(0, 0, -1), power: 0 }
-    this.bounce = { p: new Vec3(), n: new Vec3(0, 1, 0), i: 0 }
+    this.bounce = { pos: new Vec3(), normal: new Vec3(0, 1, 0), brightness: 0 }
     this.env = { fog: .028, amb: .0015, exposure: 1.5, sky: [0, 0, 0], power: 1, desat: 0, fade: 0 }
     this.time = 0
     this.frame = 0
@@ -129,36 +132,38 @@ export class Renderer {
   // flashlight's light gets
   stages() {
     // the opening a robot is climbing through (game/walkers.js, poses.js)
-    const dev = this.dev
-    const t = this.t
+    const dev = this.device
+    const tier = this.tier
     const eye = () => dev.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
     this.eyes = { scene: eye(), lamp: eye() }
     this.hatch = [0, 0, 0, -99]
-    this.rt = new Target(dev, { depth: 'depth24plus', samples: t.msaa || 1 })
+    this.target = new Target(dev, { depth: 'depth24plus', samples: tier.msaa || 1 })
     this.shadowRT = new Target(dev, { format: 'r16float', depth: 'depth24plus', clear: [1, 1, 1, 1] })
-    this.shadowRT.resize(t.shadow || 8, t.shadow || 8)
-    const me = new Given(dev, 1, { me: 'moving Me' })
+    this.shadowRT.resize(tier.shadow || 8, tier.shadow || 8)
+    const moverGiven = new Given(dev, 1, { me: 'moving Me' })
     const all = new Given(dev, 0, GIVEN)
-    const into = (rt, given) => ({ device: dev, format: rt.format, depth: rt.depth, samples: rt.samples,
-      given: [given, me] })
-    this.stage = { me, scene: into(this.rt, all),
+    const into = (target, given) => ({ device: dev, format: target.format, depth: target.depth, samples: target.samples,
+      given: [given, moverGiven] })
+    this.stage = { me: moverGiven, scene: into(this.target, all),
       lamp: into(this.shadowRT, new Given(dev, 0, { GB: NUMBERS, eye: 'uniform Eye' })) }
   }
 
-  // Nearly everything in the ship is one material, told apart by a number in each corner (M in ship/geo.js)
+  // Nearly everything in the ship is one material, told apart by a number in each corner (MATERIAL in ship/geo.js)
   surfaces() {
-    const { t, stage } = this
+    const { tier, stage } = this
     const small = this.half
     const code = (more, half = small) => [GL_DRAW, LIB, SMALL(half, half), BRDF, FIELD, ...more]
-    const [plain, full] = t.bare ? BARE : [PLAIN, FULL]
-    const own = this.sheets = new Given(this.dev, 2, SHEET)
+    const [plain, full] = tier.bare ? BARE : [PLAIN, FULL]
+    const own = this.sheets = new Given(this.device, 2, SHEET)
     const base = { ...SURFACE, own, small }
-    const m = this.mat = new Material(stage, { ...base, name: 'surface', code: code([plain]) })
-    m.depth = m.depthWay()
-    m.full = m.way('back', { name: 'surface, full', code: code([SIGHTS, full]) })
-    m.hole = m.way('back', { name: 'hole', code: [GL_DRAW, LIB, FIELD, HOLES, HOLE], dot: IN_HOLE, small: false })
+    const surface = this.surface = new Material(stage, { ...base, name: 'surface', code: code([plain]) })
+    surface.depth = surface.depthWay()
+    surface.full = surface.way('back', { name: 'surface, full', code: code([SIGHTS, full]) })
+    surface.hole = surface.way('back', { name: 'hole', code: [GL_DRAW, LIB, FIELD, HOLES, HOLE], dot: IN_HOLE,
+      small: false })
     // pick.js tries it
-    this.otherHalf = () => m.way('back', { name: 'surface, other numbers', code: code([plain], !small), small: !small })
+    this.otherHalf = () =>
+      surface.way('back', { name: 'surface, other numbers', code: code([plain], !small), small: !small })
     // What moves by a shader of its own is small: all of it takes the big one, or each kind of animal would need two to
     // be made ready
     const moving = [poseAny()]
@@ -178,91 +183,91 @@ export class Renderer {
 
   // A material of its own kind (glass, scars, a film): see lib/material.js. It can use gl(), everything in lib.js, and
   // what the scene is given
-  material(q) {
-    return new Material(this.stage, { ...q, code: [GL_DRAW, LIB, ...(q.code || [])] })
+  material(options) {
+    return new Material(this.stage, { ...options, code: [GL_DRAW, LIB, ...(options.code || [])] })
   }
 
   // A picture on a surface instead of the atlas (a poster)
   sheet(texture) {
-    const g = this.sheets.with({ atlas: texture,
-      Ats: this.sheetSampler ||= sampler(this.dev, { mips: true, sharp: 4 }) })
-    g.texture = texture
-    return g
+    const geo = this.sheets.with({ atlas: texture,
+      Ats: this.sheetSampler ||= sampler(this.device, { mips: true, sharp: 4 }) })
+    geo.texture = texture
+    return geo
   }
 
   given(kinds) {
-    return new Given(this.dev, 2, kinds)
+    return new Given(this.device, 2, kinds)
   } // what only one material is given
-  uniform(n) {
-    return new Uniform(this.dev, n)
+  uniform(numbers) {
+    return new Uniform(this.device, numbers)
   }
-  picture2d(source, w, h, options) {
-    return pictureOf(this.dev, source, w, h, options)
+  picture2d(source, width, height, options) {
+    return pictureOf(this.device, source, width, height, options)
   }
   repaint(texture, source) {
-    repaint(this.dev, texture, source)
+    repaint(this.device, texture, source)
   }
 
   resize() {
-    const w = innerWidth
-    const h = innerHeight
-    const d = Math.min(devicePixelRatio || 1, 2)
-    const size = k => [w, h].map(v => Math.max(64, Math.round(v * d * k)))
-    const [W, H] = size(Math.min(1, this.scale * this.t.over))
-    this.canvas.width = W
-    this.canvas.height = H
+    const wide = innerWidth
+    const high = innerHeight
+    const dotRatio = Math.min(devicePixelRatio || 1, 2)
+    const size = scale => [wide, high].map(v => Math.max(64, Math.round(v * dotRatio * scale)))
+    const [width, height] = size(Math.min(1, this.scale * this.tier.over))
+    this.canvas.width = width
+    this.canvas.height = height
     this.size = size(this.scale)
-    if (this.rt.resize(...this.size)) {
-      this.finish.resize(this.rt, { GB: this.numbers.buffer, f0: this.far.tex[0], f1: this.far.tex[1],
+    if (this.target.resize(...this.size)) {
+      this.finish.resize(this.target, { GB: this.numbers.buffer, f0: this.far.tex[0], f1: this.far.tex[1],
         fog: this.light.fog })
     }
-    const c = this.camera
-    c.aspect = w / h
-    c.fov = c.aspect > 1 ? 70 : 84
-    c.updateProjectionMatrix()
+    const camera = this.camera
+    camera.aspect = wide / high
+    camera.fov = camera.aspect > 1 ? 70 : 84
+    camera.updateProjectionMatrix()
   }
 
   // lights that live for a moment (a shot, a fire) come on top of the places given out: with no lamp in view there were
   // none, and a shot lit nothing
-  extra(...l) {
-    l.sort((a, b) => (b.brief || 0) - (a.brief || 0))
-    const n = this.lamps.near ?? this.t.lamps
-    this.lamps.unshift(...l)
-    this.lamps.near = Math.min(SLOTS, n + l.length)
+  extra(...lamp) {
+    lamp.sort((a, b) => (b.brief || 0) - (a.brief || 0))
+    const near = this.lamps.near ?? this.tier.lamps
+    this.lamps.unshift(...lamp)
+    this.lamps.near = Math.min(SLOTS, near + lamp.length)
   }
 
   // a small glow whose whole reach is outside the picture lights nothing he can see, so it is not drawn. It keeps its
   // place, or the others would change as he turns his head
   inView() {
-    const L = this.lamps
-    const n = L.near
-    const O = this.O
-    if (n === undefined) return
+    const thisLamps = this.lamps
+    const near = thisLamps.near
+    const origin = this.origin
+    if (near === undefined) return
     this.camera.updateMatrixWorld()
-    const S = (this.sight ||= new Sight()).from(this.camera)
+    const sight = (this.sight ||= new Sight()).from(this.camera)
     const on = []
     const off = []
-    for (let i = 0; i < n; i++) {
-      const l = L[i]
-      const ok = l.show !== false /* set by collectLamps, which also knows doorways */ &&
-        (l.r > 5 || S.meets(l.p[0] - O[0], l.p[1], l.p[2] - O[2], l.r + .1))
-      ;(ok ? on : off).push(l)
+    for (let i = 0; i < near; i++) {
+      const lamp = thisLamps[i]
+      const ok = lamp.show !== false /* set by collectLamps, which also knows doorways */ &&
+        (lamp.reach > 5 || sight.meets(lamp.pos[0] - origin[0], lamp.pos[1], lamp.pos[2] - origin[2], lamp.reach + .1))
+      ;(ok ? on : off).push(lamp)
     }
-    const M = [...on, ...off, ...L.slice(n)]
-    M.near = on.length
-    this.lamps = M
+    const lamps = [...on, ...off, ...thisLamps.slice(near)]
+    lamps.near = on.length
+    this.lamps = lamps
   }
 
   look(buffer, camera) {
-    const d = this.looking ||= new Float32Array(24)
-    d.set(VIEW.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements)
-    d.set([...camera.position], 16)
-    d.set(this.hatch, 20)
-    this.dev.queue.writeBuffer(buffer, 0, d)
+    const looking = this.looking ||= new Float32Array(24)
+    looking.set(VIEW.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements)
+    looking.set([...camera.position], 16)
+    looking.set(this.hatch, 20)
+    this.device.queue.writeBuffer(buffer, 0, looking)
   }
 
-  photo(W, H) {
-    return this.finish.photo(this.canvas, W, H)
+  photo(width, height) {
+    return this.finish.photo(this.canvas, width, height)
   }
 
   // The first picture: everything it asks for is made side by side, and the picture drawn again until nothing is
@@ -280,20 +285,21 @@ export class Renderer {
     this.inView()
     this.time += dt
     this.frame++
-    const c = this.camera.position
-    const { dev, O } = this
+    const position = this.camera.position
+    const { device: dev, origin } = this
     let enc = dev.createCommandEncoder()
-    this.far.update(enc, [c.x + O[0], c.y + O[1], c.z + O[2]], dt)
-    this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.lamps.near ?? this.t.lamps), O, this.frame)
+    this.far.update(enc, [position.x + origin[0], position.y + origin[1], position.z + origin[2]], dt)
+    this.shade.update(enc, this.lamps, Math.min(this.lamps.length, this.lamps.near ?? this.tier.lamps), origin,
+      this.frame)
     this.numbers.write(this)
-    const steady = this.lamps.findIndex(l => !l.brief)
+    const steady = this.lamps.findIndex(lamp => !lamp.brief)
     this.light.brief = steady < 0 ? this.lamps.length : steady
     this.light.update(enc)
     dev.queue.submit([enc.finish()])
 
     this.scene.updateMatrixWorld()
     enc = dev.createCommandEncoder()
-    if (this.flash.power > 0 && this.t.shadow > 0) {
+    if (this.flash.power > 0 && this.tier.shadow > 0) {
       this.look(this.eyes.lamp, this.shadowCam)
       this.preShadow?.()
       this.preLamp?.(this.shadowCam)
@@ -302,7 +308,7 @@ export class Renderer {
     }
     this.look(this.eyes.scene, this.camera)
     this.picture.paint(enc)
-    this.finish.glow(enc, this.t.glow)
+    this.finish.glow(enc, this.tier.glow)
     const measure = this.frame % 20 === 0 && !this.metering
     if (measure) this.finish.measure(enc)
     this.finish.show(enc, this.context.getCurrentTexture().createView())
@@ -310,8 +316,8 @@ export class Renderer {
     dev.queue.submit([enc.finish()])
     if (measure) {
       this.metering = true
-      this.finish.measured().then(l => {
-        if (l) this.lum = l
+      this.finish.measured().then(lamp => {
+        if (lamp) this.brightness = lamp
       }).catch(() => {}).finally(() => {
         this.metering = false
       })

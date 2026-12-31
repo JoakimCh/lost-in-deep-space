@@ -15,8 +15,8 @@ export class Vec3 {
     return this
   }
 
-  setScalar(s) {
-    return this.set(s, s, s)
+  setScalar(scale) {
+    return this.set(scale, scale, scale)
   }
 
   setY(y) {
@@ -46,23 +46,25 @@ export class Vec3 {
   sub(v) {
     return this.set(this.x - v.x, this.y - v.y, this.z - v.z)
   }
-  addScaledVector(v, s) {
-    return this.set(this.x + v.x * s, this.y + v.y * s, this.z + v.z * s)
+  addScaledVector(v, scale) {
+    return this.set(this.x + v.x * scale, this.y + v.y * scale, this.z + v.z * scale)
   }
-  multiplyScalar(s) {
-    return this.set(this.x * s, this.y * s, this.z * s)
+  multiplyScalar(scale) {
+    return this.set(this.x * scale, this.y * scale, this.z * scale)
   }
-  divideScalar(s) {
-    return this.multiplyScalar(1 / s)
+  divideScalar(scale) {
+    return this.multiplyScalar(1 / scale)
   }
-  crossVectors(a, b) {
-    return this.set(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+  crossVectors(first, second) {
+    return this.set(first.y * second.z - first.z * second.y, first.z * second.x - first.x * second.z,
+      first.x * second.y - first.y * second.x)
   }
-  lerp(v, k) {
-    return this.lerpVectors(this, v, k)
+  lerp(v, share) {
+    return this.lerpVectors(this, v, share)
   }
-  lerpVectors(a, b, k) {
-    return this.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k)
+  lerpVectors(from, to, share) {
+    return this.set(from.x + (to.x - from.x) * share, from.y + (to.y - from.y) * share,
+      from.z + (to.z - from.z) * share)
   }
   normalize() {
     return this.divideScalar(this.length() || 1)
@@ -81,32 +83,34 @@ export class Vec3 {
     return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z)
   }
 
-  applyQuaternion(q) {
+  applyQuaternion(quat) {
     const { x, y, z } = this
-    const tx = 2 * (q.y * z - q.z * y)
-    const ty = 2 * (q.z * x - q.x * z)
-    const tz = 2 * (q.x * y - q.y * x)
-    return this.set(x + q.w * tx + q.y * tz - q.z * ty, y + q.w * ty + q.z * tx - q.x * tz,
-      z + q.w * tz + q.x * ty - q.y * tx)
+    const twiceX = 2 * (quat.y * z - quat.z * y)
+    const twiceY = 2 * (quat.z * x - quat.x * z)
+    const twiceZ = 2 * (quat.x * y - quat.y * x)
+    return this.set(x + quat.w * twiceX + quat.y * twiceZ - quat.z * twiceY,
+      y + quat.w * twiceY + quat.z * twiceX - quat.x * twiceZ, z + quat.w * twiceZ + quat.x * twiceY - quat.y * twiceX)
   }
 
-  applyAxisAngle(axis, a) {
-    return this.applyQuaternion(TURN.setFromAxisAngle(axis, a))
+  applyAxisAngle(axis, angle) {
+    return this.applyQuaternion(TURN.setFromAxisAngle(axis, angle))
   }
 
   // a point: moved as well, and divided by w, so it works for a camera's projection too
-  applyMatrix4(m) {
+  applyMatrix4(matrix) {
     const { x, y, z } = this
-    const e = m.elements
-    const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15])
-    return this.set((e[0] * x + e[4] * y + e[8] * z + e[12]) * w, (e[1] * x + e[5] * y + e[9] * z + e[13]) * w,
-      (e[2] * x + e[6] * y + e[10] * z + e[14]) * w)
+    const elements = matrix.elements
+    const w = 1 / (elements[3] * x + elements[7] * y + elements[11] * z + elements[15])
+    return this.set((elements[0] * x + elements[4] * y + elements[8] * z + elements[12]) * w,
+      (elements[1] * x + elements[5] * y + elements[9] * z + elements[13]) * w,
+      (elements[2] * x + elements[6] * y + elements[10] * z + elements[14]) * w)
   }
 
-  transformDirection(m) { // a direction: only turned
+  transformDirection(matrix) { // a direction: only turned
     const { x, y, z } = this
-    const e = m.elements
-    return this.set(e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z)
+    const elements = matrix.elements
+    return this.set(elements[0] * x + elements[4] * y + elements[8] * z,
+      elements[1] * x + elements[5] * y + elements[9] * z, elements[2] * x + elements[6] * y + elements[10] * z)
       .normalize()
   }
 }
@@ -125,19 +129,23 @@ export class Euler {
     return this
   }
 
-  setFromQuaternion(q) {
-    return this.setFromRotationMatrix(FRAME.setFromQuaternion(q))
+  setFromQuaternion(quat) {
+    return this.setFromRotationMatrix(FRAME.setFromQuaternion(quat))
   }
 
-  setFromRotationMatrix(m) {
-    const [a, d, g, , b, e, h, , c, f, i] = m.elements
+  setFromRotationMatrix(matrix) {
+    const [m00, m01, m02, , m10, m11, m12, , m20, m21, m22] = matrix.elements
     const asin = v => Math.asin(Math.max(-1, Math.min(1, v)))
     const flat = v => Math.abs(v) >= .9999999
     if (this.order === 'YXZ') {
-      return flat(f) ? this.set(asin(-f), Math.atan2(-g, a), 0) : this.set(asin(-f), Math.atan2(c, i), Math.atan2(d, e))
+      return flat(m21)
+        ? this.set(asin(-m21), Math.atan2(-m02, m00), 0)
+        : this.set(asin(-m21), Math.atan2(m20, m22), Math.atan2(m01, m11))
     }
     if (this.order === 'XYZ') {
-      return flat(c) ? this.set(Math.atan2(h, e), asin(c), 0) : this.set(Math.atan2(-f, i), asin(c), Math.atan2(-b, a))
+      return flat(m20)
+        ? this.set(Math.atan2(m12, m11), asin(m20), 0)
+        : this.set(Math.atan2(-m21, m22), asin(m20), Math.atan2(-m10, m00))
     }
     throw new Error('angles in the order ' + this.order + ' are not worked out here')
   }
@@ -160,8 +168,8 @@ export class Quat {
     return this
   }
 
-  copy(q) {
-    return this.set(q.x, q.y, q.z, q.w)
+  copy(other) {
+    return this.set(other.x, other.y, other.z, other.w)
   }
   clone() {
     return new Quat(this.x, this.y, this.z, this.w)
@@ -171,85 +179,92 @@ export class Quat {
   }
 
   normalize() {
-    const l = Math.hypot(this.x, this.y, this.z, this.w)
-    return l ? this.set(this.x / l, this.y / l, this.z / l, this.w / l) : this.identity()
+    const distance = Math.hypot(this.x, this.y, this.z, this.w)
+    return distance
+      ? this.set(this.x / distance, this.y / distance, this.z / distance, this.w / distance)
+      : this.identity()
   }
 
-  multiply(q) {
-    return this.product(this, q)
-  } // first q, then what this was
-  premultiply(q) {
-    return this.product(q, this)
+  multiply(other) {
+    return this.product(this, other)
+  } // first the other one, then what this was
+  premultiply(other) {
+    return this.product(other, this)
   }
 
-  product(a, b) {
-    return this.set(a.x * b.w + a.w * b.x + a.y * b.z - a.z * b.y, a.y * b.w + a.w * b.y + a.z * b.x - a.x * b.z,
-      a.z * b.w + a.w * b.z + a.x * b.y - a.y * b.x, a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z)
+  product(first, second) {
+    return this.set(first.x * second.w + first.w * second.x + first.y * second.z - first.z * second.y,
+      first.y * second.w + first.w * second.y + first.z * second.x - first.x * second.z,
+      first.z * second.w + first.w * second.z + first.x * second.y - first.y * second.x,
+      first.w * second.w - first.x * second.x - first.y * second.y - first.z * second.z)
   }
 
-  slerp(q, k) { // k of the way over to q, the short way round
-    let c = this.x * q.x + this.y * q.y + this.z * q.z + this.w * q.w
-    let s = 1
-    if (c < 0) {
-      c = -c
-      s = -1
+  slerp(other, share) { // `share` of the way over to the other, the short way round
+    let cosine = this.x * other.x + this.y * other.y + this.z * other.z + this.w * other.w
+    let sign = 1
+    if (cosine < 0) {
+      cosine = -cosine
+      sign = -1
     }
-    let a = 1 - k
-    let b = k
-    if (c < .9995) {
-      const t = Math.acos(c)
-      const n = Math.sin(t)
-      a = Math.sin(a * t) / n
-      b = Math.sin(b * t) / n
+    let from = 1 - share
+    let rest = share
+    if (cosine < .9995) {
+      const angle = Math.acos(cosine)
+      const sine = Math.sin(angle)
+      from = Math.sin(from * angle) / sine
+      rest = Math.sin(rest * angle) / sine
     }
-    b *= s
-    this.set(this.x * a + q.x * b, this.y * a + q.y * b, this.z * a + q.z * b, this.w * a + q.w * b)
-    return c < .9995 ? this : this.normalize()
+    rest *= sign
+    this.set(this.x * from + other.x * rest, this.y * from + other.y * rest, this.z * from + other.z * rest,
+      this.w * from + other.w * rest)
+    return cosine < .9995 ? this : this.normalize()
   }
 
-  setFromAxisAngle(axis, a) {
-    const s = Math.sin(a / 2)
-    return this.set(axis.x * s, axis.y * s, axis.z * s, Math.cos(a / 2))
+  setFromAxisAngle(axis, angle) {
+    const sine = Math.sin(angle / 2)
+    return this.set(axis.x * sine, axis.y * sine, axis.z * sine, Math.cos(angle / 2))
   }
 
   setFromEuler({ x, y, z, order }) {
     this.identity()
-    for (const o of order) {
-      const a = (o === 'X' ? x : o === 'Y' ? y : z) / 2
-      const s = Math.sin(a)
-      const c = Math.cos(a)
-      STEP.set(o === 'X' ? s : 0, o === 'Y' ? s : 0, o === 'Z' ? s : 0, c)
+    for (const letter of order) {
+      const half = (letter === 'X' ? x : letter === 'Y' ? y : z) / 2
+      const sine = Math.sin(half)
+      const cosine = Math.cos(half)
+      STEP.set(letter === 'X' ? sine : 0, letter === 'Y' ? sine : 0, letter === 'Z' ? sine : 0, cosine)
       this.multiply(STEP)
     }
     return this
   }
 
-  setFromUnitVectors(a, b) { // the shortest turn that takes a to b
+  setFromUnitVectors(from, to) { // the shortest turn that takes one direction to the other
     // straight back: any way round will do
-    const w = a.dot(b) + 1
+    const w = from.dot(to) + 1
     if (w < 1e-7) {
-      return (Math.abs(a.x) > Math.abs(a.z) ? this.set(-a.y, a.x, 0, 0) : this.set(0, -a.z, a.y, 0)).normalize()
+      return (Math.abs(from.x) > Math.abs(from.z) ? this.set(-from.y, from.x, 0, 0) : this.set(0, -from.z, from.y, 0))
+        .normalize()
     }
-    return this.set(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, w).normalize()
+    return this.set(from.y * to.z - from.z * to.y, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x, w)
+      .normalize()
   }
 
-  setFromRotationMatrix(m) {
-    const [a, d, g, , b, e, h, , c, f, i] = m.elements
-    const t = a + e + i
-    if (t > 0) {
-      const s = .5 / Math.sqrt(t + 1)
-      return this.set((h - f) * s, (c - g) * s, (d - b) * s, .25 / s)
+  setFromRotationMatrix(matrix) {
+    const [m00, m01, m02, , m10, m11, m12, , m20, m21, m22] = matrix.elements
+    const trace = m00 + m11 + m22
+    if (trace > 0) {
+      const scale = .5 / Math.sqrt(trace + 1)
+      return this.set((m12 - m21) * scale, (m20 - m02) * scale, (m01 - m10) * scale, .25 / scale)
     }
-    if (a > e && a > i) {
-      const s = 2 * Math.sqrt(1 + a - e - i)
-      return this.set(.25 * s, (b + d) / s, (c + g) / s, (h - f) / s)
+    if (m00 > m11 && m00 > m22) {
+      const scale = 2 * Math.sqrt(1 + m00 - m11 - m22)
+      return this.set(.25 * scale, (m10 + m01) / scale, (m20 + m02) / scale, (m12 - m21) / scale)
     }
-    if (e > i) {
-      const s = 2 * Math.sqrt(1 + e - a - i)
-      return this.set((b + d) / s, .25 * s, (f + h) / s, (c - g) / s)
+    if (m11 > m22) {
+      const scale = 2 * Math.sqrt(1 + m11 - m00 - m22)
+      return this.set((m10 + m01) / scale, .25 * scale, (m21 + m12) / scale, (m20 - m02) / scale)
     }
-    const s = 2 * Math.sqrt(1 + i - a - e)
-    return this.set((c + g) / s, (f + h) / s, .25 * s, (d - b) / s)
+    const scale = 2 * Math.sqrt(1 + m22 - m00 - m11)
+    return this.set((m20 + m02) / scale, (m21 + m12) / scale, .25 * scale, (m01 - m10) / scale)
   }
 }
 
@@ -259,10 +274,10 @@ export class Mat4 {
     this.elements = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
   }
 
-  copy(m) {
-    const a = this.elements
-    const b = m.elements
-    for (let i = 0; i < 16; i++) a[i] = b[i]
+  copy(matrix) {
+    const parts = this.elements
+    const elements = matrix.elements
+    for (let i = 0; i < 16; i++) parts[i] = elements[i]
     return this
   }
 
@@ -275,12 +290,12 @@ export class Mat4 {
     return this
   }
 
-  setFromQuaternion(q) {
-    return this.compose(ZERO, q, ONE)
+  setFromQuaternion(quat) {
+    return this.compose(ZERO, quat, ONE)
   }
 
-  compose(p, { x, y, z, w }, s) {
-    const e = this.elements
+  compose(pos, { x, y, z, w }, scale) {
+    const elements = this.elements
     const xx = 2 * x * x
     const yy = 2 * y * y
     const zz = 2 * z * z
@@ -290,35 +305,35 @@ export class Mat4 {
     const wx = 2 * w * x
     const wy = 2 * w * y
     const wz = 2 * w * z
-    e[0] = (1 - yy - zz) * s.x
-    e[1] = (xy + wz) * s.x
-    e[2] = (xz - wy) * s.x
-    e[3] = 0
-    e[4] = (xy - wz) * s.y
-    e[5] = (1 - xx - zz) * s.y
-    e[6] = (yz + wx) * s.y
-    e[7] = 0
-    e[8] = (xz + wy) * s.z
-    e[9] = (yz - wx) * s.z
-    e[10] = (1 - xx - yy) * s.z
-    e[11] = 0
-    e[12] = p.x
-    e[13] = p.y
-    e[14] = p.z
-    e[15] = 1
+    elements[0] = (1 - yy - zz) * scale.x
+    elements[1] = (xy + wz) * scale.x
+    elements[2] = (xz - wy) * scale.x
+    elements[3] = 0
+    elements[4] = (xy - wz) * scale.y
+    elements[5] = (1 - xx - zz) * scale.y
+    elements[6] = (yz + wx) * scale.y
+    elements[7] = 0
+    elements[8] = (xz + wy) * scale.z
+    elements[9] = (yz - wx) * scale.z
+    elements[10] = (1 - xx - yy) * scale.z
+    elements[11] = 0
+    elements[12] = pos.x
+    elements[13] = pos.y
+    elements[14] = pos.z
+    elements[15] = 1
     return this
   }
 
-  extractRotation(m) { // without its size and place
-    const a = m.elements
-    const e = this.elements
-    for (let c = 0; c < 12; c += 4) {
-      const l = 1 / Math.hypot(a[c], a[c + 1], a[c + 2])
-      for (let i = 0; i < 3; i++) e[c + i] = a[c + i] * l
-      e[c + 3] = 0
+  extractRotation(matrix) { // without its size and place
+    const source = matrix.elements
+    const elements = this.elements
+    for (let index = 0; index < 12; index += 4) {
+      const length = 1 / Math.hypot(source[index], source[index + 1], source[index + 2])
+      for (let i = 0; i < 3; i++) elements[index + i] = source[index + i] * length
+      elements[index + 3] = 0
     }
-    e[12] = e[13] = e[14] = 0
-    e[15] = 1
+    elements[12] = elements[13] = elements[14] = 0
+    elements[15] = 1
     return this
   }
 
@@ -342,49 +357,51 @@ export class Mat4 {
   // fov: from top to bottom, in degrees. Depth runs from 0 to 1
   perspective(fov, aspect, near, far) {
     const y = 1 / Math.tan(fov * Math.PI / 360)
-    const k = far / (near - far)
-    this.elements = [y / aspect, 0, 0, 0, 0, y, 0, 0, 0, 0, k, -1, 0, 0, k * near, 0]
+    const depth = far / (near - far)
+    this.elements = [y / aspect, 0, 0, 0, 0, y, 0, 0, 0, 0, depth, -1, 0, 0, depth * near, 0]
     return this
   }
 
-  multiplyMatrices(A, B) { // first B, then A
-    const a = A.elements
-    const b = B.elements
-    const e = this === A || this === B ? this.elements = [] : this.elements
-    for (let c = 0; c < 16; c += 4) {
-      const x = b[c]
-      const y = b[c + 1]
-      const z = b[c + 2]
-      const w = b[c + 3]
-      for (let r = 0; r < 4; r++) {
-        e[c + r] = a[r] * x + a[r + 4] * y + a[r + 8] * z + a[r + 12] * w
+  multiplyMatrices(first, second) { // the second is done first, then the first
+    const firstCells = first.elements
+    const secondCells = second.elements
+    const elements = this === first || this === second ? this.elements = [] : this.elements
+    for (let column = 0; column < 16; column += 4) {
+      const x = secondCells[column]
+      const y = secondCells[column + 1]
+      const z = secondCells[column + 2]
+      const w = secondCells[column + 3]
+      for (let index = 0; index < 4; index++) {
+        elements[column + index] = firstCells[index] * x + firstCells[index + 4] * y + firstCells[index + 8] * z +
+          firstCells[index + 12] * w
       }
     }
     return this
   }
 
   invert() {
-    const m = this.elements
-    const [a, b, c, d, e, f, g, h, i, j, k, l, n, o, p, q] = m
-    const s0 = a * f - b * e
-    const s1 = a * g - c * e
-    const s2 = a * h - d * e
-    const s3 = b * g - c * f
-    const s4 = b * h - d * f
-    const s5 = c * h - d * g
-    const t0 = i * o - j * n
-    const t1 = i * p - k * n
-    const t2 = i * q - l * n
-    const t3 = j * p - k * o
-    const t4 = j * q - l * o
-    const t5 = k * q - l * p
-    const D = s0 * t5 - s1 * t4 + s2 * t3 + s3 * t2 - s4 * t1 + s5 * t0
-    const v = D ? 1 / D : 0
-    this.elements = [f * t5 - g * t4 + h * t3, c * t4 - b * t5 - d * t3, o * s5 - p * s4 + q * s3,
-      k * s4 - j * s5 - l * s3, g * t2 - e * t5 - h * t1, a * t5 - c * t2 + d * t1, p * s2 - n * s5 - q * s1,
-      i * s5 - k * s2 + l * s1, e * t4 - f * t2 + h * t0, b * t2 - a * t4 - d * t0, n * s4 - o * s2 + q * s0,
-      j * s2 - i * s4 - l * s0, f * t1 - e * t3 - g * t0, a * t3 - b * t1 + c * t0, o * s1 - n * s3 - p * s0,
-      i * s3 - j * s1 + k * s0].map(x => x * v)
+    const elements = this.elements
+    const [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15] = elements
+    const low0 = m0 * m5 - m1 * m4
+    const low1 = m0 * m6 - m2 * m4
+    const low2 = m0 * m7 - m3 * m4
+    const low3 = m1 * m6 - m2 * m5
+    const low4 = m1 * m7 - m3 * m5
+    const low5 = m2 * m7 - m3 * m6
+    const high0 = m8 * m13 - m9 * m12
+    const high1 = m8 * m14 - m10 * m12
+    const high2 = m8 * m15 - m11 * m12
+    const high3 = m9 * m14 - m10 * m13
+    const high4 = m9 * m15 - m11 * m13
+    const high5 = m10 * m15 - m11 * m14
+    const determinant = low0 * high5 - low1 * high4 + low2 * high3 + low3 * high2 - low4 * high1 + low5 * high0
+    const v = determinant ? 1 / determinant : 0
+    this.elements = [m5 * high5 - m6 * high4 + m7 * high3, m2 * high4 - m1 * high5 - m3 * high3,
+      m13 * low5 - m14 * low4 + m15 * low3, m10 * low4 - m9 * low5 - m11 * low3, m6 * high2 - m4 * high5 - m7 * high1,
+      m0 * high5 - m2 * high2 + m3 * high1, m14 * low2 - m12 * low5 - m15 * low1, m8 * low5 - m10 * low2 + m11 * low1,
+      m4 * high4 - m5 * high2 + m7 * high0, m1 * high2 - m0 * high4 - m3 * high0, m12 * low4 - m13 * low2 + m15 * low0,
+      m9 * low2 - m8 * low4 - m11 * low0, m5 * high1 - m4 * high3 - m6 * high0, m0 * high3 - m1 * high1 + m2 * high0,
+      m13 * low1 - m12 * low3 - m14 * low0, m8 * low3 - m9 * low1 + m10 * low0].map(x => x * v)
     return this
   }
 }
@@ -409,40 +426,40 @@ export class Sight {
   }
 
   from(camera) {
-    const e = VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements
-    const S = this.sides
-    // k = 4: depth begins at 0, not at -1
-    for (let k = 0; k < 6; k++) {
-      const a = k >> 1
-      const s = k & 1 ? -1 : 1
-      const o = k * 4
-      const w = k === 4 ? 0 : 1
-      for (let i = 0; i < 4; i++) S[o + i] = w * e[i * 4 + 3] + s * e[i * 4 + a]
-      const l = Math.hypot(S[o], S[o + 1], S[o + 2])
-      for (let i = 0; i < 4; i++) S[o + i] /= l
+    const elements = viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements
+    const sides = this.sides
+    // index 4: depth begins at 0, not at -1
+    for (let index = 0; index < 6; index++) {
+      const half = index >> 1
+      const sign = index & 1 ? -1 : 1
+      const side = index * 4
+      const last = index === 4 ? 0 : 1
+      for (let i = 0; i < 4; i++) sides[side + i] = last * elements[i * 4 + 3] + sign * elements[i * 4 + half]
+      const distance = Math.hypot(sides[side], sides[side + 1], sides[side + 2])
+      for (let i = 0; i < 4; i++) sides[side + i] /= distance
     }
     return this
   }
 
   meets(x, y, z, radius) {
-    const S = this.sides
-    for (let o = 0; o < 24; o += 4) {
-      if (S[o] * x + S[o + 1] * y + S[o + 2] * z + S[o + 3] < -radius) return false
+    const sides = this.sides
+    for (let index = 0; index < 24; index += 4) {
+      if (sides[index] * x + sides[index + 1] * y + sides[index + 2] * z + sides[index + 3] < -radius) return false
     }
     return true
   }
 }
 
-const VP = new Mat4()
+const viewProjection = new Mat4()
 
 const HALF = new DataView(new ArrayBuffer(4))
 
-export const fromHalf = h => { // a 16-bit number, as pictures are stored
-  const s = h & 0x8000 ? -1 : 1
-  const e = h >> 10 & 31
-  const f = h & 1023
-  if (e === 31) return f ? NaN : s * Infinity
-  if (!e) return s * f * 2 ** -24
-  HALF.setUint32(0, (e + 112) << 23 | f << 13)
-  return s * HALF.getFloat32(0)
+export const fromHalf = bits => { // a 16-bit number, as pictures are stored
+  const scale = bits & 0x8000 ? -1 : 1
+  const exponent = bits >> 10 & 31
+  const fraction = bits & 1023
+  if (exponent === 31) return fraction ? NaN : scale * Infinity
+  if (!exponent) return scale * fraction * 2 ** -24
+  HALF.setUint32(0, (exponent + 112) << 23 | fraction << 13)
+  return scale * HALF.getFloat32(0)
 }

@@ -20,7 +20,8 @@ const FAR = LIB + /* wgsl */ `
   }
   fn md(x: f32, m: f32) -> f32 { return x - m * floor(x / m); }
   fn small(p: vec3f) -> vec2f {
-    // the planned ship from outside: one plain wall with plates and trunks on it, now and then a housing, a mast or a rail of handholds. Nothing larger than a deck or two
+    // the planned ship from outside: one plain wall with plates and trunks on it, now and then a housing, a mast or a
+    // rail of handholds. Nothing larger than a deck or two
     let az = abs(p.z);
     let s = select(0., 100., p.z > 0.);
     let c1 = hash2(floor(p.xy / vec2f(12., 9.)) + s);
@@ -101,7 +102,8 @@ const FAR = LIB + /* wgsl */ `
       alb = mix(alb, ru, smoothstep(.38, .62, big.x * .5 + strk.y * .5 + (med.x - .5) * .3));
       alb *= mix(1., .35, smoothstep(.45, .7, strk.x) * (1. - an.y));
       if (id == 2) {
-        // what sticks out of the hull is close enough to be looked at: plates in staggered rows, a rib now and then, rust running down from the seams, a few panes
+        // what sticks out of the hull is close enough to be looked at: plates in staggered rows, a rib now and then,
+        // rust running down from the seams, a few panes
         let sz = vec2f(4.8, 2.4);
         let row = floor(tv.y / sz.y);
         let u = vec2f(tv.x / sz.x + .37 * row, tv.y / sz.y);
@@ -185,10 +187,10 @@ const FAR = LIB + /* wgsl */ `
 
 const LOOKS = 9
 
-const octE = (d, h) => {
-  const z = Math.max(d[2] * h, 0)
-  const s = Math.abs(d[0]) + Math.abs(d[1]) + z + 1e-5
-  return [(d[0] + d[1]) / s / 2 + .5, (d[0] - d[1]) / s / 2 + .5]
+const octE = (dir, hemi) => {
+  const z = Math.max(dir[2] * hemi, 0)
+  const sum = Math.abs(dir[0]) + Math.abs(dir[1]) + z + 1e-5
+  return [(dir[0] + dir[1]) / sum / 2 + .5, (dir[0] - dir[1]) / sum / 2 + .5]
 }
 
 export class FarMemory {
@@ -196,48 +198,51 @@ export class FarMemory {
     this.device = device
     this.size = size
     this.tpf = tilesPerFrame
-    const U = GPUTextureUsage
-    this.T = tilesPerFrame < 1 ? 64 : 128 /* smaller pieces where one of them is already felt */
-    this.nt = size / this.T
+    const usage = GPUTextureUsage
+    this.tileSize = tilesPerFrame < 1 ? 64 : 128 /* smaller pieces where one of them is already felt */
+    this.tilesAcross = size / this.tileSize
     this.due = 0
     this.tex = [0, 1].map(() =>
-      device.createTexture({ size: [size, size], format: 'rgba16float', usage: U.TEXTURE_BINDING | U.STORAGE_BINDING })
+      device.createTexture({ size: [size, size], format: 'rgba16float',
+        usage: usage.TEXTURE_BINDING | usage.STORAGE_BINDING })
     )
     this.pass = computePass(device, FAR, 'far')
-    const s = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat',
+    const sampler = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat',
       magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' })
-    this.ub = Array.from({ length: 16 },
+    this.uniforms = Array.from({ length: 16 },
       () => device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
-    this.bg = this.tex.map((t, i) =>
-      this.ub.map(b =>
-        this.pass.bind([{ buffer: b }, noiseTex.createView(), s, arrA.createView(), t.createView(),
+    this.binding = this.tex.map((texture, i) =>
+      this.uniforms.map(uniform =>
+        this.pass.bind([{ buffer: uniform }, noiseTex.createView(), sampler, arrA.createView(), texture.createView(),
           this.tex[1 - i].createView()])
       )
     )
     this.looks = 0
-    this.k = 0
+    this.tile = 0
     this.front = 0
-    this.org = [null, null]
+    this.origin = [null, null]
     this.next = 0
     this.blend = 1
     this.active = false
     this.hemi = 0
     this.off = 0
-    this.order = [...Array(this.nt * this.nt).keys()].sort((a, b) => this.dc(a) - this.dc(b))
+    this.order = [...Array(this.tilesAcross * this.tilesAcross).keys()].sort((one, other) =>
+      this.distance(one) - this.distance(other)
+    )
     this.busy = false
   }
 
   // centre tiles first
-  dc(i) {
-    const n = this.nt
-    const c = (n - 1) / 2
-    return Math.hypot(i % n - c, (i / n | 0) - c)
+  distance(i) {
+    const tilesAcross = this.tilesAcross
+    const middle = (tilesAcross - 1) / 2
+    return Math.hypot(i % tilesAcross - middle, (i / tilesAcross | 0) - middle)
   }
 
   // off: added to z, so that the wall he looks out through lies where the painted hull has its wall (336)
   set(active, hemi, off = 0) {
     if (active && (!this.active || hemi !== this.hemi || off !== this.off)) {
-      this.org = [null, null]
+      this.origin = [null, null]
       this.next = 0
       this.busy = false
     }
@@ -248,80 +253,83 @@ export class FarMemory {
 
   // in one picture. tpf counts pieces of 128 dots, whatever size they have here
   get pieces() {
-    const n = this.tpf * (128 / this.T) ** 2
-    return n < 1 ? n : Math.min(16, n)
+    const count = this.tpf * (128 / this.tileSize) ** 2
+    return count < 1 ? count : Math.min(16, count)
   }
 
   // Through a telescope: the spare picture is spent on the small piece he looks at, so it starts soft and comes into
-  // focus. aim = { d: direction, half: half the opening, as a tangent }
-  peek(enc, p, dt) {
-    const e = octE(this.aim.d, this.hemi)
+  // focus. aim = { dir: direction, half: half the opening, as a tangent }
+  peek(enc, pos, dt) {
+    const packed = octE(this.aim.dir, this.hemi)
     const half = this.aim.half * .5
-    const k = Math.max(1.01, .5 / (half * 1.9))
-    const W = this.win ||= { c: null, k, n: 1e9, w: 0, last: e, org: [...p] }
-    const off = c => Math.max(Math.abs(e[0] - c[0]), Math.abs(e[1] - c[1]))
-    const fast = off(W.last) / Math.max(dt, .001)
-    W.last = e
-    if (!W.c || off(W.c) > half * (W.n < this.order.length ? 1 : .55) && fast < half * 1.2) { W.next = e }
-    if (W.next) {
-      W.w = Math.max(0, W.w - dt * 6)
-      if (W.w > 0) return
-      W.c = W.next
-      W.next = null
-      W.k = k
-      W.n = 0
-      W.org = [...p]
+    const tile = Math.max(1.01, .5 / (half * 1.9))
+    const win = this.win ||= { center: null, tile, done: 1e9, weight: 0, last: packed, origin: [...pos] }
+    const off = place => Math.max(Math.abs(packed[0] - place[0]), Math.abs(packed[1] - place[1]))
+    const fast = off(win.last) / Math.max(dt, .001)
+    win.last = packed
+    if (!win.center || off(win.center) > half * (win.done < this.order.length ? 1 : .55) && fast < half * 1.2) {
+      win.next = packed
     }
-    if (W.n >= this.order.length) {
-      W.w = Math.min(1, W.w + dt * 2)
+    if (win.next) {
+      win.weight = Math.max(0, win.weight - dt * 6)
+      if (win.weight > 0) return
+      win.center = win.next
+      win.next = null
+      win.tile = tile
+      win.done = 0
+      win.origin = [...pos]
+    }
+    if (win.done >= this.order.length) {
+      win.weight = Math.min(1, win.weight + dt * 2)
       return
     }
     const back = 1 - this.front
-    for (let i = 0; i < Math.min(16, Math.max(1, this.pieces * 2)) && W.n < this.order.length; i++) {
-      const q = this.order[W.n++]
-      this.device.queue.writeBuffer(this.ub[i], 0,
-        new Float32Array([W.org[0], W.org[1], W.org[2] + this.off, this.hemi, (q % this.nt) * this.T,
-          (q / this.nt | 0) * this.T, this.size, W.k, 0, 0, ...W.c]))
-      this.pass.go(enc, this.bg[back][i], this.T / 8, this.T / 8)
+    for (let i = 0; i < Math.min(16, Math.max(1, this.pieces * 2)) && win.done < this.order.length; i++) {
+      const piece = this.order[win.done++]
+      this.device.queue.writeBuffer(this.uniforms[i], 0,
+        new Float32Array([win.origin[0], win.origin[1], win.origin[2] + this.off, this.hemi,
+          (piece % this.tilesAcross) * this.tileSize, (piece / this.tilesAcross | 0) * this.tileSize, this.size,
+          win.tile, 0, 0, ...win.center]))
+      this.pass.go(enc, this.binding[back][i], this.tileSize / 8, this.tileSize / 8)
     }
   }
 
   // While he walks, the picture is painted from the spot he will have reached by the time it is halfway through being
   // shown. Along the ship only
-  ahead(p) {
-    const w = this.vel
-    const T = 1.5 * (this.order.length / this.pieces * this.beat + .4)
-    const fast = Math.hypot(w[0], w[2]) > 7
-    const m = fast ? 40 : 4
-    const d = [w[0] * T, 0, 0]
-    const l = Math.hypot(...d)
-    if (l < .3) return [...p]
-    const k = Math.min(1, m / l)
-    return [p[0] + d[0] * k, p[1], p[2]]
+  ahead(pos) {
+    const velocity = this.velocity
+    const lasts = 1.5 * (this.order.length / this.pieces * this.beat + .4)
+    const fast = Math.hypot(velocity[0], velocity[2]) > 7
+    const stride = fast ? 40 : 4
+    const dir = [velocity[0] * lasts, 0, 0]
+    const distance = Math.hypot(...dir)
+    if (distance < .3) return [...pos]
+    const share = Math.min(1, stride / distance)
+    return [pos[0] + dir[0] * share, pos[1], pos[2]]
   }
 
-  update(enc, p, dt) {
+  update(enc, pos, dt) {
     if (!this.active) {
       this.at = null
       return
     }
     {
-      const a = this.at
-      const w = this.vel ||= [0, 0, 0]
-      const k = Math.min(1, dt * 5)
+      const before = this.at
+      const velocity = this.velocity ||= [0, 0, 0]
+      const share = Math.min(1, dt * 5)
       if (dt > 0) {
         for (let i = 0; i < 3; i++) {
-          const s = a ? (p[i] - a[i]) / dt : 0
-          w[i] += ((Math.abs(s) > 40 ? 0 : s) - w[i]) * k
+          const place = before ? (pos[i] - before[i]) / dt : 0
+          velocity[i] += ((Math.abs(place) > 40 ? 0 : place) - velocity[i]) * share
         }
-        this.at = [...p]
+        this.at = [...pos]
         this.beat = (this.beat || dt) + (dt - (this.beat || dt)) * .1
       }
     }
-    if (this.aim && this.hemi && this.org[this.front]) {
+    if (this.aim && this.hemi && this.origin[this.front]) {
       this.busy = false
       this.blend = 1
-      return this.peek(enc, p, dt)
+      return this.peek(enc, pos, dt)
     }
     if (this.win) {
       this.win = null
@@ -332,13 +340,15 @@ export class FarMemory {
       if (this.blend < 1) return
     }
     const back = 1 - this.front
-    const cur = this.org[this.front]
+    const cur = this.origin[this.front]
     // standing still, the picture is painted again and again from the same spot, a hair to the side each time: the
     // longer he looks, the clearer it gets
-    const still = cur && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < .6
-    if (this.busy && this.k && !still) this.busy = false
+    const still = cur && Math.hypot(pos[0] - cur[0], pos[1] - cur[1], pos[2] - cur[2]) < .6
+    if (this.busy && this.tile && !still) this.busy = false
     // nobody sees it: old, but near enough
-    if (this.rest && cur && !(this.busy && !this.k) && Math.hypot(p[0] - cur[0], p[1] - cur[1], p[2] - cur[2]) < 6) {
+    if (this.rest && cur && !(this.busy && !this.tile) &&
+      Math.hypot(pos[0] - cur[0], pos[1] - cur[1], pos[2] - cur[2]) < 6)
+    {
       this.busy = false
       return
     }
@@ -346,29 +356,30 @@ export class FarMemory {
       if (still && this.looks >= LOOKS) return
       this.busy = true
       this.next = 0
-      this.k = still ? this.looks : 0
-      this.org[back] = still ? [...cur] : this.ahead(p)
-      const q = this.k
-      this.j = q ? [(q * .754878) % 1 - .5, (q * .56984) % 1 - .5] : [0, 0]
+      this.tile = still ? this.looks : 0
+      this.origin[back] = still ? [...cur] : this.ahead(pos)
+      const tile = this.tile
+      this.j = tile ? [(tile * .754878) % 1 - .5, (tile * .56984) % 1 - .5] : [0, 0]
     }
-    const o = this.org[back]
+    const offset = this.origin[back]
     this.due = Math.min(16, this.due % 1 + this.pieces)
     for (let i = 0; i < Math.floor(this.due) && this.next < this.order.length; i++) {
-      const k = this.order[this.next++]
-      this.device.queue.writeBuffer(this.ub[i], 0,
-        new Float32Array([o[0], o[1], o[2] + this.off, this.hemi, (k % this.nt) * this.T, (k / this.nt | 0) * this.T,
-          this.size, 0, 0, this.k, ...this.j]))
-      this.pass.go(enc, this.bg[back][i], this.T / 8, this.T / 8)
+      const share = this.order[this.next++]
+      this.device.queue.writeBuffer(this.uniforms[i], 0,
+        new Float32Array([offset[0], offset[1], offset[2] + this.off, this.hemi,
+          (share % this.tilesAcross) * this.tileSize, (share / this.tilesAcross | 0) * this.tileSize, this.size, 0, 0,
+          this.tile, ...this.j]))
+      this.pass.go(enc, this.binding[back][i], this.tileSize / 8, this.tileSize / 8)
     }
     if (this.next >= this.order.length) {
       this.busy = false
-      this.looks = this.k + 1
+      this.looks = this.tile + 1
       this.front = back
       this.blend = cur ? 0 : 1
     }
   }
 
   get ready() {
-    return !!this.org[this.front]
+    return !!this.origin[this.front]
   }
 }

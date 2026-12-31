@@ -1,7 +1,7 @@
 // The stand of candles in a chapel. He lights one at a time, each for somebody; they burn for some hours of ship time.
 // save.wicks[room] = [how many, the hour the last one was lit]
 import { Mesh } from '../lib/things.js'
-import { Geo, M } from '../ship/geo.js'
+import { Geo, MATERIAL } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { Dice, luckOf } from '../lib/chance.js'
 
@@ -18,117 +18,118 @@ const FOR = ['For whoever folded the blankets.', 'For the one who painted fish o
 
 export class Wicks {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.on = new Map()
   }
 
-  load(d) {
-    const luck = luckOf('candles', d.room.seed)
-    const u = d.uses.find(u => u.t === 'wick')
-    const s = this.g.save
-    if (!u) return
+  load(loaded) {
+    const luck = luckOf('candles', loaded.room.seed)
+    const use = loaded.uses.find(use => use.type === 'wick')
+    const save = this.game.save
+    if (!use) return
     this.geo ||= (() => {
-      const g = new Geo(new Dice(3))
-      g.solid = false
-      g.dirt = 0
-      g.set(M.LAMP, [1, .52, .17], { rust: 0, grow: 0, ex: 1 }).blob(0, .02, 0, .0105, .03, .0105, 7, 0)
-      return toGeometry(g.finish())
+      const geo = new Geo(new Dice(3))
+      geo.solid = false
+      geo.dirt = 0
+      geo.set(MATERIAL.LAMP, [1, .52, .17], { rust: 0, grow: 0, variant: 1 }).blob(0, .02, 0, .0105, .03, .0105, 7, 0)
+      return toGeometry(geo.finish())
     })()
-    const q = s.wicks?.[d.id]
-    const t = { d, u, n: 0, other: 0 }
-    if (q) {
-      t.n = s.hours - q[1] < LASTS ? q[0] : 0
-      if (!t.n && q[0]) {
-        if (!q[2] && luck.chance(.35)) {
-          t.other = q[0]
-          t.n = 1
-          q[2] = 1
-        } else { q[0] = 0 }
+    const wick = save.wicks?.[loaded.id]
+    const stand = { loaded, use, burning: 0, other: 0 }
+    if (wick) {
+      stand.burning = save.hours - wick[1] < LASTS ? wick[0] : 0
+      if (!stand.burning && wick[0]) {
+        if (!wick[2] && luck.chance(.35)) {
+          stand.other = wick[0]
+          stand.burning = 1
+          wick[2] = 1
+        } else { wick[0] = 0 }
       }
     }
-    t.at = u.cups.map(c => c.map((v, i) => v + d.org[i]))
-    t.m = t.at.map(() => {
-      const m = new Mesh(this.geo, this.g.R.mat)
-      m.visible = false
-      this.g.R.scene.add(m)
-      return m
+    stand.at = use.cups.map(cup => cup.map((v, i) => v + loaded.origin[i]))
+    stand.meshes = stand.at.map(() => {
+      const mesh = new Mesh(this.geo, this.game.renderer.surface)
+      mesh.visible = false
+      this.game.renderer.scene.add(mesh)
+      return mesh
     })
-    const n = d.lampsW[0]
-    t.L = { p: [u.w[0], u.w[1] + .3, u.w[2]], c: [0, 0, 0], s: 1, r: 5, lo: n?.lo || d.lo, hi: n?.hi || d.hi, i: 0 }
-    d.lampsW.push(t.L)
-    this.on.set(d.id, t)
+    const lamp = loaded.lampsW[0]
+    stand.lamp = { pos: [use.worldPos[0], use.worldPos[1] + .3, use.worldPos[2]], color: [0, 0, 0], burns: 1, reach: 5,
+      min: lamp?.min || loaded.min, max: lamp?.max || loaded.max, brightness: 0 }
+    loaded.lampsW.push(stand.lamp)
+    this.on.set(loaded.id, stand)
   }
 
-  unload(d) {
-    const t = this.on.get(d.id)
-    if (!t) return
-    for (const m of t.m) this.g.R.scene.remove(m)
-    this.on.delete(d.id)
+  unload(loaded) {
+    const stand = this.on.get(loaded.id)
+    if (!stand) return
+    for (const mesh of stand.meshes) this.game.renderer.scene.remove(mesh)
+    this.on.delete(loaded.id)
   }
 
   target(u) {
-    const t = this.on.get(u.room.id)
-    const g = this.g
-    const s = g.save
-    if (!t) return null
-    if (t.other) {
-      return { label: 'One is burning', f: () => {
-        g.ui.say(
+    const stand = this.on.get(u.room.id)
+    const game = this.game
+    const save = game.save
+    if (!stand) return null
+    if (stand.other) {
+      return { label: 'One is burning', act: () => {
+        game.ui.say(
           `You lit ${
-            t.other === 1 ? 'one, and it was on the other side of the stand' : t.other
+            stand.other === 1 ? 'one, and it was on the other side of the stand' : stand.other
           }, long enough ago that they are all burned out. This one is new.`,
           10
         )
-        t.other = 0
-        s.hints++
-        this.keep(t)
+        stand.other = 0
+        save.hints++
+        this.keep(stand)
       } }
     }
-    if (t.n >= t.at.length) {
-      return { label: 'All of them are lit', f: () =>
-        g.ui.say('Twelve small lights. You stay until your feet are cold.', 7) }
+    if (stand.burning >= stand.at.length) {
+      return { label: 'All of them are lit', act: () =>
+        game.ui.say('Twelve small lights. You stay until your feet are cold.', 7) }
     }
-    return { label: 'Light a candle', f: () => {
-      const k = s.lit4 = (s.lit4 || 0) + 1
-      t.n++
-      this.keep(t)
-      s.rest = Math.min(100, s.rest + 1.5)
-      g.audio.noise(u.w, .14, .35, 3400, .8, 'bandpass', .2, .01, 1200)
-      g.ui.say(FOR[(k - 1) % FOR.length], 7)
+    return { label: 'Light a candle', act: () => {
+      const lit = save.lit = (save.lit || 0) + 1
+      stand.burning++
+      this.keep(stand)
+      save.rest = Math.min(100, save.rest + 1.5)
+      game.audio.noise(u.worldPos, .14, .35, 3400, .8, 'bandpass', .2, .01, 1200)
+      game.ui.say(FOR[(lit - 1) % FOR.length], 7)
     } }
   }
 
   // the wind of a bullet takes one, a blast all of them
-  snuff(p, r, n = 1) {
-    for (const t of this.on.values()) {
-      if (t.n && t.at.some(a => Math.hypot(...a.map((v, i) => v - p[i])) < r)) {
-        t.n = Math.max(0, t.n - n)
-        this.keep(t)
-        this.g.audio.noise(t.at[0], .06, .3, 2600, .8, 'bandpass', .2, .02, 900)
+  snuff(at, radius, count = 1) {
+    for (const stand of this.on.values()) {
+      if (stand.burning && stand.at.some(a => Math.hypot(...a.map((v, i) => v - at[i])) < radius)) {
+        stand.burning = Math.max(0, stand.burning - count)
+        this.keep(stand)
+        this.game.audio.noise(stand.at[0], .06, .3, 2600, .8, 'bandpass', .2, .02, 900)
       }
     }
   }
 
-  keep(t) {
-    ;(this.g.save.wicks ||= {})[t.d.id] = [t.n, this.g.save.hours]
+  keep(stand) {
+    ;(this.game.save.wicks ||= {})[stand.loaded.id] = [stand.burning, this.game.save.hours]
   }
 
   update() {
-    const O = this.g.R.O
-    const T = this.g.R.time
-    for (const t of this.on.values()) {
-      const v = t.d.mesh.visible
-      t.m.forEach((m, i) => {
+    const origin = this.game.renderer.origin
+    const time = this.game.renderer.time
+    for (const stand of this.on.values()) {
+      const visible = stand.loaded.mesh.visible
+      stand.meshes.forEach((mesh, i) => {
         const j = (i * 5 + 2) % 12
-        const a = t.at[j]
-        if (!(m.visible = v && i < t.n)) return
-        const f = Math.sin(T * 9 + i * 2.3) * Math.sin(T * 5.3 + i)
-        m.position.set(a[0] - O[0], a[1] - O[1], a[2] - O[2])
-        m.scale.set(1, 1 + f * .22, 1)
-        m.rotation.z = f * .12
+        const a = stand.at[j]
+        if (!(mesh.visible = visible && i < stand.burning)) return
+        const flicker = Math.sin(time * 9 + i * 2.3) * Math.sin(time * 5.3 + i)
+        mesh.position.set(a[0] - origin[0], a[1] - origin[1], a[2] - origin[2])
+        mesh.scale.set(1, 1 + flicker * .22, 1)
+        mesh.rotation.z = flicker * .12
       })
-      const k = Math.sqrt(t.n) * .55 * (1 + .07 * Math.sin(T * 7.1) * Math.sin(T * 3.7))
-      t.L.c = [k, k * .5, k * .17]
+      const glow = Math.sqrt(stand.burning) * .55 * (1 + .07 * Math.sin(time * 7.1) * Math.sin(time * 3.7))
+      stand.lamp.color = [glow, glow * .5, glow * .17]
     }
   }
 }

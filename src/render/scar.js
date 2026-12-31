@@ -6,7 +6,7 @@
 // FLY: what is in the air for a moment: 0 a spark, 1 dust or smoke, 2 the flash at the muzzle
 import { LAMP0 } from './lib.js'
 
-const N2 = `
+const NOISE = `
   fn vn2(q: vec2f) -> f32 {
     let i = floor(q);
     let f = smoothstep(vec2f(0.), vec2f(1.), fract(q));
@@ -15,7 +15,7 @@ const N2 = `
     return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
   }
 `
-const ROOMS = f => `
+const ROOMS = each => `
   let nd = i32(gl(20).y);
   for (var j = 0; j < nd; j++) {
     let m = ${LAMP0} + j * 4;
@@ -31,20 +31,20 @@ const ROOMS = f => `
     let w = 1. - d2 * d2 / (r2 * r2);
     let e = l1.rgb * l0.w * hi.w * w * w / (d2 + .12);
     let L = d * inverseSqrt(d2);
-    ${f}
+    ${each}
   }
 `
-const TORCH = f => `
+const TORCH = each => `
   let fp = gl(1);
   if (fp.w > 0.) {
     let d = fp.xyz - wp;
     let d2 = dot(d, d);
     let L = d * inverseSqrt(d2);
     let e = vec3f(1., .93, .8) * fp.w * smoothstep(.8, .97, dot(-L, gl(2).xyz)) / (d2 + 2.6);
-    ${f}
+    ${each}
   }
 `
-const LAMPS = f => ROOMS(f) + '\n  ' + TORCH(f)
+const LAMPS = each => ROOMS(each) + '\n  ' + TORCH(each)
 
 const SCAR = `
   fn scar(wp: vec3f, n0: vec3f, cam: vec3f, u0: vec2f, a: vec4f, c: vec3f) -> vec4f {
@@ -123,7 +123,8 @@ const SCAR = `
       m = smoothstep(1., .6, r);
       slope = 1.1 * smoothstep(.85, .62, e) * smoothstep(.4, .6, e) - .8 * smoothstep(.6, .4, e);
     } else if (k > 9.5) {
-      // the bar on wood, tile, plaster: a short shallow dent with a bruise round it, nothing goes through. Only what is there gets lighter and darker
+      // the bar on wood, tile, plaster: a short shallow dent with a bruise round it, nothing goes through. Only what is
+      // there gets lighter and darker
       let w = .3 * sqrt(max(0., 1. - u.x * u.x * 1.9)) * (.75 + .5 * vn2(vec2f(u.x * 5., s)));
       let y = u.y / max(w, .001);
       let dent = smoothstep(1., .35, abs(y)) * step(abs(u.x), .72);
@@ -206,7 +207,8 @@ const FLY = bare => `
       return vec4f(q, max(q.r, max(q.g, q.b)));
     }
     if (a.x > 4.5) {
-      // a ring on water, seen from above: a bright crest, a dark slope inside it, a second one following. Lit by the lamps like dust
+      // a ring on water, seen from above: a bright crest, a dark slope inside it, a second one following. Lit by the
+      // lamps like dust
       let q = r + (vn2(u * 2. + s) - .5) * .05;
       let b = smoothstep(.12, .0, abs(q - .82)) + .22 * smoothstep(.1, .0, abs(q - .52));
       let w = b * (.55 + .6 * vn2(u * 1.3 - s)) * smoothstep(1., .93, r) * a.z;
@@ -254,25 +256,25 @@ const LISTS = { position: 'float32x3', normal: 'float32x3', uv: 'float32x2', aux
 const GIVES = { wp: 'vec3f', uv: 'vec2f', aux: 'vec4f', tone: 'vec3f' }
 const CORNER = 'o.wp = wp; o.uv = v.uv; o.aux = v.aux; o.tone = v.tone;'
 
-export const scarMat = R =>
-  R.scar ||= R.material({
+export const scarMat = renderer =>
+  renderer.scar ||= renderer.material({
     name: 'scars',
     attributes: LISTS,
     sees: 'both',
     blend: 'tint',
-    code: [N2, SCAR],
+    code: [NOISE, SCAR],
     gives: { ...GIVES, nrm: 'vec3f' },
     corner: CORNER + ' o.nrm = turned(v.normal);',
     dot: 'return scar(o.wp, select(-o.nrm, o.nrm, front), eye.at.xyz, o.uv, o.aux, o.tone);'
   })
 
-export const flyMat = R =>
-  R.fly ||= R.material({
+export const flyMat = renderer =>
+  renderer.fly ||= renderer.material({
     name: 'in the air',
     attributes: { position: LISTS.position, uv: LISTS.uv, aux: LISTS.aux, tone: LISTS.tone },
     sees: 'both',
     blend: 'air',
-    code: [N2, EVEN, FLY(R.t.bare)],
+    code: [NOISE, EVEN, FLY(renderer.tier.bare)],
     gives: { ...GIVES, even: 'vec3f' },
     corner: CORNER + ' o.even = evenly(wp);',
     dot: 'return fly(o.wp, o.uv, o.aux, o.tone, o.even);'

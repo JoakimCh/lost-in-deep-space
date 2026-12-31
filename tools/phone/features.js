@@ -4,9 +4,9 @@
 // Each is looked at from close by and drawn with and without, by turns, eight times each: the number that counts is
 // `costs`, the middle one of the eight differences.
 const g = G.game
-const R = G.R
-const w = G.w
-const P = G.pl
+const R = G.renderer
+const w = G.world
+const P = G.player
 const out = []
 let D // the room he is in
 const mid = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(1)
@@ -14,7 +14,7 @@ const max = a => Math.max(...a).toFixed(1)
 
 const enter = async k => {
   const r = await goto(k, true)
-  D = w.rooms.get(w.cur.id)
+  D = w.rooms.get(w.current.id)
   return r !== 'none'
 }
 
@@ -47,16 +47,16 @@ const hide = meshes => {
 }
 
 const face = (at, c) => { // stand there and look at c
-  P.p = [at[0], D.org[1] + .01, at[2]]
-  P.v = [0, 0, 0]
+  P.pos = [at[0], D.origin[1] + .01, at[2]]
+  P.velocity = [0, 0, 0]
   const x = c[0] - at[0]
-  const y = c[1] - D.org[1] - 1.65
+  const y = c[1] - D.origin[1] - 1.65
   const z = c[2] - at[2]
   P.yaw = Math.atan2(-x, -z)
   P.pitch = Math.atan2(y, Math.hypot(x, z))
 }
 
-const eye = () => [P.p[0], P.p[1] + P.h, P.p[2]]
+const eye = () => [P.pos[0], P.pos[1] + P.height, P.pos[2]]
 
 const TESTS = {
   async glass() { // a window, 1.1 m away
@@ -66,7 +66,7 @@ const TESTS = {
       const o = all.find(o => [o.ra?.id, o.rb?.id].includes(D.id))
       if (!o) continue
       const x = o.ax === 'x'
-      const s = x ? Math.sign(D.org[0] + D.size[0] / 2 - o.p[0]) : Math.sign(D.org[2] + D.size[2] / 2 - o.p[2])
+      const s = x ? Math.sign(D.origin[0] + D.size[0] / 2 - o.p[0]) : Math.sign(D.origin[2] + D.size[2] / 2 - o.p[2])
       face([o.p[0] + (x ? s * 1.1 : 0), 0, o.p[2] + (x ? 0 : s * 1.1)], [o.p[0], o.p[1] + 1.6, o.p[2]])
       await run(12)
       return compare(`window glass, ${k}`, hide(all.map(o => o.mesh)))
@@ -136,14 +136,14 @@ const TESTS = {
         did.add(name)
         const v = kinds[q]
         const n = [A.normal.array[v * 4] / 127, 0, A.normal.array[v * 4 + 2] / 127]
-        const p = [0, 1, 2].map(i => A.position.array[v * 3 + i] + D.org[i])
+        const p = [0, 1, 2].map(i => A.position.array[v * 3 + i] + D.origin[i])
         const spots = []
         for (let i = 0; i < M.length; i += 4) {
           if (M[i] === CERAMIC && M[i + 3] > 7) spots.push([i + 3, M[i + 3]])
         }
         P.crouch = true
         for (const far of [1.2, .6]) {
-          face([p[0] + n[0] * far, 0, p[2] + n[2] * far], [p[0], D.org[1] + .25, p[2]])
+          face([p[0] + n[0] * far, 0, p[2] + n[2] * far], [p[0], D.origin[1] + .25, p[2]])
           await run(12)
           await compare(`${name}, ${far} m off, ${k}`, off => {
             for (const [i, was] of spots) M[i] = off ? 2 : was
@@ -188,7 +188,7 @@ const TESTS = {
     await run(60)
     const L = []
     const still = []
-    const p0 = [...P.p]
+    const p0 = [...P.pos]
     const d = P.dir()
     for (let i = 0; i < 16; i++) still.push(await flat())
     for (let k = 0; k < 24; k++) {
@@ -196,8 +196,8 @@ const TESTS = {
       const t = performance.now()
       for (let i = 0; i < 8; i++) {
         const x = Math.sin((k * 8 + i) * .03) * 2.5
-        P.p = [p0[0] - d[2] * x, p0[1], p0[2] + d[0] * x]
-        P.v = [0, 0, 0]
+        P.pos = [p0[0] - d[2] * x, p0[1], p0[2] + d[0] * x]
+        P.velocity = [0, 0, 0]
         g.fade = g.fadeTo = 0
         G.frame(1 / 30)
       }

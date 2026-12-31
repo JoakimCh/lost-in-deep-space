@@ -2,7 +2,7 @@
 // of them are heard by everything around.
 import { Vec3, Quat, Euler, Mat4 } from '../lib/maths.js'
 import { Mesh, Group } from '../lib/things.js'
-import { Geo, M } from '../ship/geo.js'
+import { Geo, MATERIAL } from '../ship/geo.js'
 import { GUNS, LOOK, WRIST, ELBOW, MAG, PORT, SIGHT, LEFT, gunGeo, magGeo, held, left } from '../ship/guns.js'
 import { toGeometry } from '../render/shape.js'
 import { Brass } from './brass.js'
@@ -15,149 +15,154 @@ const luck = luckOf('arms')
 // places along the crowbar, seen from the grip: the bend, the claw, the bar, the hand, the foot
 const BAR = [[0, .475, -.05], [0, .43, -.125], [0, .3, 0], [0, .08, -.01], [0, -.19, -.01]]
 
-// Three blows. b: drawn back, h: landed, each as three metres and three turns; t: when it starts down, when it lands,
-// when it is back; hard: how much it does
+// Three blows. back: drawn back, hit: landed, each as three metres and three turns; time: when it starts down, when it
+// lands, when it is back; hard: how much it does
 const BLOWS = [
   // down across, from the right
-  { b: [0, .0135, .027, .34, 0, 0], h: [-.055, .05, -.1, -.9, .3, .38], t: [.08, .15, .48], hard: 1, f: 1 },
+  { back: [0, .0135, .027, .34, 0, 0], hit: [-.055, .05, -.1, -.9, .3, .38], time: [.08, .15, .48], hard: 1, hard2: 1 },
   // back again, from the left
-  { b: [-.26, .03, .02, .2, .25, 1.15], h: [.05, .05, -.13, -1.05, -.3, -.7], t: [.13, .21, .56], hard: 1.05, f: 1.15 },
+  { back: [-.26, .03, .02, .2, .25, 1.15], hit: [.05, .05, -.13, -1.05, -.3, -.7], time: [.13, .21, .56], hard: 1.05,
+    hard2: 1.15 },
   // over the head, with his weight behind it
-  { b: [-.13, .3, .1, 1.05, 0, .12], h: [-.17, -.02, -.17, -1.3, .2, .2], t: [.19, .28, .72], hard: 1.45, f: .8 }
+  { back: [-.13, .3, .1, 1.05, 0, .12], hit: [-.17, -.02, -.17, -1.3, .2, .2], time: [.19, .28, .72], hard: 1.45,
+    hard2: .8 }
 ]
 
 const RANK = ['mp7', 'mac', 'beretta', 'colt'] // best first
 
 // a hand whose thumb side points along y and whose arm goes off along z
 const basis = (y, z) => {
-  const Y = new Vec3(...y).normalize()
-  const Z = new Vec3(...z)
-  const X = new Vec3().crossVectors(Y, Z).normalize()
-  Z.crossVectors(X, Y)
-  return new Quat().setFromRotationMatrix(new Mat4().makeBasis(X, Y, Z))
+  const axisY = new Vec3(...y).normalize()
+  const axisZ = new Vec3(...z)
+  const across = new Vec3().crossVectors(axisY, axisZ).normalize()
+  axisZ.crossVectors(across, axisY)
+  return new Quat().setFromRotationMatrix(new Mat4().makeBasis(across, axisY, axisZ))
 }
 
 export { GUNS, gunGeo }
 
-const geoOf = f => {
-  const g = new Geo(new Dice(6))
-  g.solid = false
-  g.dirt = 22
-  f(g)
-  return toGeometry(g.finish())
+const geoOf = draw => {
+  const geo = new Geo(new Dice(6))
+  geo.solid = false
+  geo.dirt = 22
+  draw(geo)
+  return toGeometry(geo.finish())
 }
 
 export class Arms {
-  constructor(R, w, pl, audio, game) {
+  constructor(renderer, ship, player, audio, game) {
     // ads: how far the sights are up, 0 to 1
-    Object.assign(this, { R, w, pl, audio, game })
+    Object.assign(this, { renderer, ship, player, audio, game })
     this.view = new Group()
     this.view.rotation.order = 'YXZ'
-    R.scene.add(this.view)
-    this.m = {}
-    this.sl = {}
-    this.mg = {}
+    renderer.scene.add(this.view)
+    this.meshes = {}
+    this.slides = {}
+    this.magazines = {}
     this.clips = {}
-    this.lh = {}
+    this.leftHands = {}
     this.brass = new Brass(game)
     this.ads = 0
-    const puff = c => {
-      const g = new Geo(new Dice(4))
-      g.solid = false
-      g.set(c ? M.FLESH : M.LAMP, c ? [1, .35, .25] : [1, .6, .25], { ex: 1, rust: 0, grow: 0 })
+    const puff = center => {
+      const geo = new Geo(new Dice(4))
+      geo.solid = false
+      geo.set(center ? MATERIAL.FLESH : MATERIAL.LAMP, center ? [1, .35, .25] : [1, .6, .25], { variant: 1, rust: 0,
+        grow: 0 })
       for (let i = 0; i < 9; i++) {
-        g.blob(...[0, 0, 0].map(() => g.rng.r(-1, 1)), .16, .16, .16, 5, .2)
+        geo.blob(...[0, 0, 0].map(() => geo.dice.between(-1, 1)), .16, .16, .16, 5, .2)
       }
-      return toGeometry(g.finish())
+      return toGeometry(geo.finish())
     }
-    const gs = [puff(0), puff(1)]
+    const puffs = [puff(0), puff(1)]
     this.puffs = Array.from({ length: 8 }, (_, i) => {
-      const m = new Mesh(gs[i & 1], R.mat)
-      m.visible = false
-      m.t = 0
-      R.scene.add(m)
-      return m
+      const mesh = new Mesh(puffs[i & 1], renderer.surface)
+      mesh.visible = false
+      mesh.time = 0
+      renderer.scene.add(mesh)
+      return mesh
     })
-    this.pi = 0
+    this.nextPuff = 0
     this.cool = 0
     this.kick = 0
     this.flash = 0
-    this.re = 0
+    this.reloading = 0
     this.up = 0
     this.held = false
-    this.sw = [0, 0]
-    R.preShadow = () => {
+    this.sway = [0, 0]
+    renderer.preShadow = () => {
       this.vis = this.view.visible
       this.view.visible = false
     }
-    R.postShadow = () => {
+    renderer.postShadow = () => {
       this.view.visible = this.vis
     }
   }
 
-  shape(k) { // made the first time it is held: which finish it has came with the one he found
-    if (!GUNS[k].melee) after(() => this.audio.arm(k), 40)
-    const n = (this.game.save.finish ||= {})[k] || 0
-    const mesh = f => {
-      const m = new Mesh(geoOf(g => {
-        g.low = this.R.t.low
-        f(g)
-      }), this.R.mat)
-      m.rest = [3, 1, 5]
-      m.frustumCulled = false
-      m.visible = false
-      this.view.add(m)
-      return m
+  shape(kind) { // made the first time it is held: which finish it has came with the one he found
+    if (!GUNS[kind].melee) after(() => this.audio.arm(kind), 40)
+    const inGun = (this.game.save.finish ||= {})[kind] || 0
+    const mesh = factor => {
+      const mesh = new Mesh(geoOf(game => {
+        game.low = this.renderer.tier.low
+        factor(game)
+      }), this.renderer.surface)
+      mesh.rest = [3, 1, 5]
+      mesh.frustumCulled = false
+      mesh.visible = false
+      this.view.add(mesh)
+      return mesh
     }
-    this.m[k] = mesh(g => {
-      gunGeo(k, g, n, 'body')
-      held(k, g, GUNS[k].melee && 'hand')
+    this.meshes[kind] = mesh(geo => {
+      gunGeo(kind, geo, inGun, 'body')
+      held(kind, geo, GUNS[kind].melee && 'hand')
     })
-    if (GUNS[k].melee) this.fore = mesh(g => held(k, g, 'arm'))
-    if (!GUNS[k].melee) {
-      this.clips[k] = [mesh(g => magGeo(k, g, n)), k === 'mp7' && mesh(g => magGeo(k, g, n, 1))]
-      this.fit(k, this.drum(k))
+    if (GUNS[kind].melee) this.fore = mesh(geo => held(kind, geo, 'arm'))
+    if (!GUNS[kind].melee) {
+      this.clips[kind] = [mesh(geo => magGeo(kind, geo, inGun)), kind === 'mp7' && mesh(geo =>
+        magGeo(kind, geo, inGun, 1)
+      )]
+      this.fit(kind, this.drum(kind))
     }
-    if (LEFT[k]) this.lh[k] = mesh(g => left(k, g))
-    if (GUNS[k].slide || GUNS[k].pull) this.sl[k] = mesh(g => gunGeo(k, g, n, 'slide'))
+    if (LEFT[kind]) this.leftHands[kind] = mesh(geo => left(kind, geo))
+    if (GUNS[kind].slide || GUNS[kind].pull) this.slides[kind] = mesh(geo => gunGeo(kind, geo, inGun, 'slide'))
   }
 
-  get cur() {
+  get inHand() {
     return this.game.save.gun
   }
   owned() {
-    return Object.keys(GUNS).filter(k => this.game.save.mag[k] !== undefined)
+    return Object.keys(GUNS).filter(value => this.game.save.rounds[value] !== undefined)
   }
-  // Every gun has magazines of its own: what is in his pockets for it is save.inv.r_<gun>
-  spare(k) {
-    return this.loose(k) + this.drums(k) * 50
+  // Every gun has magazines of its own: what is in his pockets for it is save.inventory.r_<gun>
+  spare(kind) {
+    return this.loose(kind) + this.drums(kind) * 50
   }
-  loose(k) {
-    return this.game.save.inv['r_' + k] || 0
+  loose(kind) {
+    return this.game.save.inventory['r_' + kind] || 0
   }
   // drums in his pockets, wound and full. Each is used once: it cannot be filled by hand
-  drums(k) {
-    return k === 'mp7' ? this.game.save.inv.drum || 0 : 0
+  drums(kind) {
+    return kind === 'mp7' ? this.game.save.inventory.drum || 0 : 0
   }
-  drum(k) {
-    return k === 'mp7' && !!this.game.save.drumin
+  drum(kind) {
+    return kind === 'mp7' && !!this.game.save.drumin
   } // one is in the gun
 
   // which of the two is seen in the gun or in his hand
-  fit(k, big) {
-    const C = this.clips[k]
-    if (!C) return
-    const M = C[big && C[1] ? 1 : 0]
-    if (this.mg[k] && this.mg[k] !== M) this.mg[k].visible = false
-    this.mg[k] = M
-    if (k === 'mp7') this.big = !!big
+  fit(kind, big) {
+    const clip = this.clips[kind]
+    if (!clip) return
+    const part = clip[big && clip[1] ? 1 : 0]
+    if (this.magazines[kind] && this.magazines[kind] !== part) this.magazines[kind].visible = false
+    this.magazines[kind] = part
+    if (kind === 'mp7') this.big = !!big
   }
 
-  cap(k) {
-    return this.drum(k) ? 50 : GUNS[k].mag
+  cap(kind) {
+    return this.drum(kind) ? 50 : GUNS[kind].magSize
   }
-  left(k) {
-    return GUNS[k].melee ? 1 : this.game.save.mag[k] + this.spare(k)
+  left(kind) {
+    return GUNS[kind].melee ? 1 : this.game.save.rounds[kind] + this.spare(kind)
   }
 
   // Which gun a magazine lying about belongs to, some seldom. It does not ask what he carries: a loading machine
@@ -168,33 +173,33 @@ export class Arms {
   }
 
   // how full it is
-  some(k, seed) {
-    const m = GUNS[k].mag
-    return Math.ceil(m * (.45 + (seed % 12) / 20))
+  some(gun, seed) {
+    const magSize = GUNS[gun].magSize
+    return Math.ceil(magSize * (.45 + (seed % 12) / 20))
   }
 
   // Which one he would reach for: the best that has something to shoot, loaded or in his pocket, and the bar when
-  // nothing has. n: how many rounds it takes to be worth it
-  best(n = 10) {
-    const s = this.game.save
-    const L = RANK.filter(k => s.mag[k] !== undefined && this.left(k) > 0)
-    return L.find(k => this.left(k) >= n) || L.sort((a, b) => this.left(b) - this.left(a))[0] ||
-      (s.mag.crowbar !== undefined ? 'crowbar' : undefined)
+  // nothing has. inGun: how many rounds it takes to be worth it
+  best(inGun = 10) {
+    const save = this.game.save
+    const rank = RANK.filter(kind => save.rounds[kind] !== undefined && this.left(kind) > 0)
+    return rank.find(kind => this.left(kind) >= inGun) || rank.sort((a, b) => this.left(b) - this.left(a))[0] ||
+      (save.rounds.crowbar !== undefined ? 'crowbar' : undefined)
   }
 
   // away with this one, out with that one: `next` is on its way while the old one goes down
-  put(k) {
-    if (k === this.cur) {
+  put(gun) {
+    if (gun === this.inHand) {
       this.next = undefined
       return
     }
-    this.next = k
+    this.next = gun
     this.act = null
-    this.re = 0
+    this.reloading = 0
     this.wait = 0
     this.aiming = false
     this.audio.noise(null, .1, .16, 700, .8, 'bandpass', .15, .04, 420)
-    if (!this.cur) this.swap()
+    if (!this.inHand) this.swap()
   }
 
   swap() {
@@ -205,92 +210,94 @@ export class Arms {
     this.clicks = this.enough = 0
     this.was = this.held
     this.swing = undefined
-    if (this.cur) this.audio.clunk(this.pl.p)
+    if (this.inHand) this.audio.clunk(this.player.pos)
     this.hud()
   }
 
   // It has gone dead in his hand: load it, or take the next one that has something in it, and in the end the bar
   empty() {
-    const s = this.game.save
-    if (!this.cur || GUNS[this.cur].melee || s.mag[this.cur] > 0) return
-    if (this.spare(this.cur) > 0) return this.reload()
-    const k = this.best(1)
-    if (k) this.put(k)
+    const save = this.game.save
+    if (!this.inHand || GUNS[this.inHand].melee || save.rounds[this.inHand] > 0) return
+    if (this.spare(this.inHand) > 0) return this.reload()
+    const kind = this.best(1)
+    if (kind) this.put(kind)
   }
 
   // The next of those that are of any use, the best one first. He knows which ones are empty and leaves them where they
   // are
   cycle() {
-    const o = this.owned()
-    const b = this.best()
-    if (!o.length) {
+    const innerOwned = this.owned()
+    const best = this.best()
+    if (!innerOwned.length) {
       return this.game.ui.say(
         'Your hands are empty. Security posts kept an armoury, and any workshop may have left a crowbar.'
       )
     }
-    const now = this.next === undefined ? this.cur : this.next
-    const L = [b,
-      ...[...RANK, 'crowbar'].filter(k => k !== b && this.game.save.mag[k] !== undefined && this.left(k) > 0), null]
-      .filter(k => k !== undefined)
-    if (!b && !now) return this.game.ui.say('Every gun you carry is empty.')
-    this.put(L[(L.indexOf(now || null) + 1) % L.length])
+    const now = this.next === undefined ? this.inHand : this.next
+    const owned = [best,
+      ...[...RANK, 'crowbar'].filter(kind =>
+        kind !== best && this.game.save.rounds[kind] !== undefined && this.left(kind) > 0
+      ), null]
+      .filter(value => value !== undefined)
+    if (!best && !now) return this.game.ui.say('Every gun you carry is empty.')
+    this.put(owned[(owned.indexOf(now || null) + 1) % owned.length])
   }
 
-  gain(k, seed = 0) {
-    const s = this.game.save
-    if (s.mag[k] === undefined) {
-      ;(s.finish ||= {})[k] = seed % LOOK[k].length
-      for (const m of this.clips[k] || []) {
-        if (m) {
-          this.view.remove(m)
-          m.geometry.dispose()
+  gain(gun, seed = 0) {
+    const save = this.game.save
+    if (save.rounds[gun] === undefined) {
+      ;(save.finish ||= {})[gun] = seed % LOOK[gun].length
+      for (const mesh of this.clips[gun] || []) {
+        if (mesh) {
+          this.view.remove(mesh)
+          mesh.geometry.dispose()
         }
       }
-      delete this.clips[k]
-      delete this.mg[k]
-      for (const M of [this.m, this.sl, this.lh]) {
-        if (M[k]) {
-          this.view.remove(M[k])
-          M[k].geometry.dispose()
-          delete M[k]
+      delete this.clips[gun]
+      delete this.magazines[gun]
+      for (const part of [this.meshes, this.slides, this.leftHands]) {
+        if (part[gun]) {
+          this.view.remove(part[gun])
+          part[gun].geometry.dispose()
+          delete part[gun]
         }
       }
     }
-    if (GUNS[k].melee) {
-      const had = s.mag[k] !== undefined
+    if (GUNS[gun].melee) {
+      const had = save.rounds[gun] !== undefined
       if (!had) {
-        s.mag[k] = 1
-        s.gun = k
+        save.rounds[gun] = 1
+        save.gun = gun
         this.up = 0
         this.hud()
       }
       return !had
     }
-    if (s.mag[k] !== undefined) {
-      this.game.give('r_' + k, this.some(k, seed))
+    if (save.rounds[gun] !== undefined) {
+      this.game.give('r_' + gun, this.some(gun, seed))
       return false
     }
-    s.mag[k] = GUNS[k].mag
-    ;(s.cocked ||= {})[k] = 0
+    save.rounds[gun] = GUNS[gun].magSize
+    ;(save.cocked ||= {})[gun] = 0
     this.fresh = 1
     this.act = null
-    this.re = 0
-    s.gun = k
+    this.reloading = 0
+    save.gun = gun
     this.up = 0
     this.hud()
     return true
   }
 
-  lose(k) { // out of his hands: it lies somewhere now (pack.js)
-    const s = this.game.save
-    delete s.mag[k]
-    if (s.cocked) delete s.cocked[k]
-    if (k === 'mp7') s.drumin = 0
-    if (this.next === k) this.next = undefined
-    if (s.gun === k) {
-      s.gun = null
+  lose(kind) { // out of his hands: it lies somewhere now (pack.js)
+    const save = this.game.save
+    delete save.rounds[kind]
+    if (save.cocked) delete save.cocked[kind]
+    if (kind === 'mp7') save.drumin = 0
+    if (this.next === kind) this.next = undefined
+    if (save.gun === kind) {
+      save.gun = null
       this.act = null
-      this.re = this.wait = 0
+      this.reloading = this.wait = 0
       this.aiming = false
       this.swing = undefined
     }
@@ -298,41 +305,41 @@ export class Arms {
   }
 
   reload() {
-    const s = this.game.save
-    const k = this.cur
-    const G = GUNS[k]
-    if (!G || G.melee || this.re > 0 || this.next !== undefined ||
-      s.mag[k] >= this.cap(k) && !(this.drums(k) && !this.drum(k)))
+    const save = this.game.save
+    const inHand = this.inHand
+    const gun = GUNS[inHand]
+    if (!gun || gun.melee || this.reloading > 0 || this.next !== undefined ||
+      save.rounds[inHand] >= this.cap(inHand) && !(this.drums(inHand) && !this.drum(inHand)))
     {
       return
     }
-    if (this.drum(k) && s.mag[k] > 0) {
+    if (this.drum(inHand) && save.rounds[inHand] > 0) {
       return this.game.ui.say('There is still something in the drum. When it is out, it is out.', 3)
     }
-    if (!this.spare(k)) {
+    if (!this.spare(inHand)) {
       this.audio.hammer()
       return this.game.ui.say('Nothing left for this one.', 2)
     }
     // cold, hurt or drunk hands do it badly; steady ones now and then, but never twice running
-    const bad = (s.drunk > 40 ? .35 : 0) + (s.warmth < 30 ? .25 : 0) + (s.health < 35 ? .2 : 0)
-    const out = !s.cocked?.[k]
-    const L = ['twice', 'scrape', 'drop', ...(out ? ['slip'] : [])]
-    const how = luck.chance(this.botch ? bad : bad + .2) ? luck.pick(L) : 'clean'
+    const bad = (save.drunk > 40 ? .35 : 0) + (save.warmth < 30 ? .25 : 0) + (save.health < 35 ? .2 : 0)
+    const out = !save.cocked?.[inHand]
+    const mishaps = ['twice', 'scrape', 'drop', ...(out ? ['slip'] : [])]
+    const how = luck.chance(this.botch ? bad : bad + .2) ? luck.pick(mishaps) : 'clean'
     this.botch = how !== 'clean'
     this.how = how
-    const big = this.drums(k) > 0
-    this.act = loading(k, G.reload + (out ? .3 : 0) + (big ? .25 : 0), out, big && how === 'drop' ? 'twice' : how,
-      luck.chance(.4), out && s.mag[k] < 1)
+    const big = this.drums(inHand) > 0
+    this.act = loading(inHand, gun.reload + (out ? .3 : 0) + (big ? .25 : 0), out,
+      big && how === 'drop' ? 'twice' : how, luck.chance(.4), out && save.rounds[inHand] < 1)
     this.act.big = big
     this.act.on = 0
-    this.re = this.act.t
+    this.reloading = this.act.time
     this.clicks = 0
   }
 
   // one press raises the sights, the next lowers them
   aim() {
-    const G = GUNS[this.cur]
-    if (this.game.paused || this.game.sit || !G || G.melee) return this.aiming = false
+    const gun = GUNS[this.inHand]
+    if (this.game.paused || this.game.sit || !gun || gun.melee) return this.aiming = false
     this.aiming = !this.aiming
     this.audio.noise(null, .05, .12, 900, .8, 'bandpass', .1, .03)
   }
@@ -342,200 +349,210 @@ export class Arms {
   }
 
   thrown(v, spread = 0) {
-    const q = new Vec3(...v.map(a => a + (luck.f() - .5) * spread)).applyQuaternion(this.view.quaternion)
-    return [q.x + this.pl.v[0], q.y, q.z + this.pl.v[2]]
+    const dir = new Vec3(...v.map(a => a + (luck.random() - .5) * spread)).applyQuaternion(this.view.quaternion)
+    return [dir.x + this.player.velocity[0], dir.y, dir.z + this.player.velocity[2]]
   }
 
-  abs(q) {
-    const O = this.R.O
-    return [q.x + O[0], q.y, q.z + O[2]]
+  abs(place) {
+    const origin = this.renderer.origin
+    return [place.x + origin[0], place.y, place.z + origin[2]]
   }
 
   drop() { // the empty magazine falls out of the gun and stays on the floor
-    const k = this.cur
-    const M = this.mg[k]
-    if (!M) return
-    if (!M.free) {
-      const c = M.geometry.centred()
-      M.free = c.geometry
-      M.mid = c.mid
+    const inHand = this.inHand
+    const magazine = this.magazines[inHand]
+    if (!magazine) return
+    if (!magazine.free) {
+      const center = magazine.geometry.centred()
+      magazine.free = center.geometry
+      magazine.middle = center.middle
     }
-    const m = new Mesh(M.free, this.R.mat)
-    m.rest = [3, 1, 5]
-    const at = this.world([M.mid.x + M.position.x, M.mid.y + M.position.y, M.mid.z + M.position.z])
-    this.brass.magazine(this.abs(at), this.thrown(MAG[k].down.map(v => v * .6), .3), m, this.view.quaternion)
+    const mesh = new Mesh(magazine.free, this.renderer.surface)
+    mesh.rest = [3, 1, 5]
+    const alongRay = this.world([magazine.middle.x + magazine.position.x, magazine.middle.y + magazine.position.y,
+      magazine.middle.z + magazine.position.z])
+    this.brass.magazine(this.abs(alongRay), this.thrown(MAG[inHand].down.map(v => v * .6), .3), mesh,
+      this.view.quaternion)
   }
 
   // the weapon button held down: sights up until it is let go. With empty hands he takes the best he has first. false:
   // nothing to aim with
-  raise(on) {
-    this.want = on
-    if (!on) {
+  raise(up) {
+    this.want = up
+    if (!up) {
       this.aiming = false
       return
     }
-    if (!this.cur && this.next === undefined) {
-      const k = this.best()
-      if (!k) return this.cycle()
-      this.put(k)
+    if (!this.inHand && this.next === undefined) {
+      const kind = this.best()
+      if (!kind) return this.cycle()
+      this.put(kind)
       return
     }
-    const G = GUNS[this.next ?? this.cur]
-    if (G && !G.melee && this.next === undefined && !this.aiming) this.aim()
-    return !!G && !G.melee
+    const gun = GUNS[this.next ?? this.inHand]
+    if (gun && !gun.melee && this.next === undefined && !this.aiming) this.aim()
+    return !!gun && !gun.melee
   }
 
   // The left hand in the gun's own frame. Each place is a point and which way hand and arm point
-  place(h, k, m) {
-    const L = LEFT[k]
-    const P = new Vec3()
-    const low = k === 'mp7' && this.big ? .088 : 0
-    const up = () => basis([0, 1, 0], [0, 0, 1])
-    const G = GUNS[k]
-    if (h === 'fore') return [P.set(...L.fore), up()]
-    if (h === 'off') return [P.set(-.17, -.36, .06), basis([.25, 1, 0], [-.2, 0, 1])]
-    if (h === 'gone') return [P.set(-.06, -.24, .03), basis([.5, 1, 0], [-.3, 0, 1])]
-    if (h === 'over' || h === 'back' || h === 'off2') {
-      const back = h === 'over' ? 0 : (G.slide || G.pull) * (h === 'back' ? 1 : 1.6)
-      return [P.set(L.bolt[0] - (h === 'off2' ? .012 : 0), L.bolt[1] + (h === 'off2' ? .02 : 0), L.bolt[2] + back),
-        basis([.3, .1, .75], [-.72, -.35, .45])]
+  place(spot, kind, magPlace) {
+    const pose = LEFT[kind]
+    const point = new Vec3()
+    const low = kind === 'mp7' && this.big ? .088 : 0
+    const grip = () => basis([0, 1, 0], [0, 0, 1])
+    const gun = GUNS[kind]
+    if (spot === 'fore') return [point.set(...pose.fore), grip()]
+    if (spot === 'off') return [point.set(-.17, -.36, .06), basis([.25, 1, 0], [-.2, 0, 1])]
+    if (spot === 'gone') return [point.set(-.06, -.24, .03), basis([.5, 1, 0], [-.3, 0, 1])]
+    if (spot === 'over' || spot === 'back' || spot === 'off2') {
+      const back = spot === 'over' ? 0 : (gun.slide || gun.pull) * (spot === 'back' ? 1 : 1.6)
+      return [
+        point.set(pose.bolt[0] - (spot === 'off2' ? .012 : 0), pose.bolt[1] + (spot === 'off2' ? .02 : 0),
+          pose.bolt[2] + back),
+        basis([.3, .1, .75], [-.72, -.35, .45])
+      ]
     }
-    if (h === 'under' || h === 'slap') {
-      return [P.set(L.foot[0], L.foot[1] - low - (h === 'slap' ? .008 : .05), L.foot[2] + .004),
+    if (spot === 'under' || spot === 'slap') {
+      return [point.set(pose.foot[0], pose.foot[1] - low - (spot === 'slap' ? .008 : .05), pose.foot[2] + .004),
         basis([.15, 1, -.1], [-.25, 0, 1])]
     }
-    const D = MAG[k].down
-    const q = m || [.1, 0, 0, 0]
-    const lift = Math.min(.062, q[0] + L.well - L.foot[1] - .008)
+    const down = MAG[kind].down
+    const tilt = magPlace || [.1, 0, 0, 0]
+    const lift = Math.min(.062, tilt[0] + pose.well - pose.foot[1] - .008)
     return [
-      P.set(L.foot[0] + D[0] * q[0] + q[1], L.foot[1] - low + D[1] * q[0] + q[2] + lift,
-        L.foot[2] + D[2] * q[0] + q[3]),
+      point.set(pose.foot[0] + down[0] * tilt[0] + tilt[1], pose.foot[1] - low + down[1] * tilt[0] + tilt[2] + lift,
+        pose.foot[2] + down[2] * tilt[0] + tilt[3]),
       basis([.08, 1, -.1], [-.25, 0, 1])
     ]
   }
 
-  play(dt, G, k) { // one picture of loading or cocking
-    const A = this.act
-    const s = this.game.save
-    A.on += dt
-    if (A.free) {
-      this.re = 0
+  play(dt, gun, kind) { // one picture of loading or cocking
+    const act = this.act
+    const save = this.game.save
+    act.on += dt
+    if (act.free) {
+      this.reloading = 0
     } else {
-      this.re = Math.max(0, A.t - A.on)
+      this.reloading = Math.max(0, act.time - act.on)
     }
-    while (A.ev.length && A.ev[0][0] <= A.on) {
-      const e = A.ev.shift()[1]
-      if (e === 'fall' || e === 'lose') {
-        const q = this.last || [0, 0, 0, 0]
-        this.stow(k, q)
+    while (act.events.length && act.events[0][0] <= act.on) {
+      const event = act.events.shift()[1]
+      if (event === 'fall' || event === 'lose') {
+        const last = this.last || [0, 0, 0, 0]
+        this.stow(kind, last)
         this.drop()
-        if (e === 'fall') {
-          if (this.drum(k)) s.drumin = 0
-          this.fit(k, A.big)
+        if (event === 'fall') {
+          if (this.drum(kind)) save.drumin = 0
+          this.fit(kind, act.big)
         }
       }
-      if (e === 'in') {
-        if (A.big) {
-          s.inv.drum--
-          s.inv['r_' + k] = this.loose(k) + s.mag[k]
-          s.mag[k] = 50
-          s.drumin = 1
+      if (event === 'in') {
+        if (act.big) {
+          save.inventory.drum--
+          save.inventory['r_' + kind] = this.loose(kind) + save.rounds[kind]
+          save.rounds[kind] = 50
+          save.drumin = 1
         } else {
-          const n = Math.min(this.cap(k) - s.mag[k], this.loose(k))
-          s.mag[k] += n
-          s.inv['r_' + k] -= n
+          const inGun = Math.min(this.cap(kind) - save.rounds[kind], this.loose(kind))
+          save.rounds[kind] += inGun
+          save.inventory['r_' + kind] -= inGun
         }
         this.hud()
       }
-      if (e === 'forward') (s.cocked ||= {})[k] = 1
-      this.audio.gun(e === 'lose' ? 'slip' : e, k)
+      if (event === 'forward') (save.cocked ||= {})[kind] = 1
+      this.audio.gun(event === 'lose' ? 'slip' : event, kind)
     }
-    const m = A.get('m', A.on)
-    const q = m && m[0] && (m[1] ? m[0].map((v, i) => v + (m[1][i] - v) * m[2]) : m[0])
-    this.mg[k].visible = !!q
-    if (q) {
-      this.last = q
-      this.stow(k, q)
+    const middle = act.get('magazine', act.on)
+    const last = middle && middle[0] &&
+      (middle[1] ? middle[0].map((v, i) => v + (middle[1][i] - v) * middle[2]) : middle[0])
+    this.magazines[kind].visible = !!last
+    if (last) {
+      this.last = last
+      this.stow(kind, last)
     }
-    const [a, b, x] = A.get('h', A.on)
-    const pa = this.place(a, k, q)
-    const pb = this.place(b, k, q)
-    this.lh[k].position.copy(pa[0].lerp(pb[0], x))
-    this.lh[k].quaternion.copy(pa[1].slerp(pb[1], x))
-    const g = A.get('g', A.on)
-    const l = A.get('s', A.on)
-    this.pose = g[0].map((v, i) => v + (g[1][i] - v) * g[2])
-    this.back = l[0] + (l[1] - l[0]) * l[2]
-    if (A.on >= A.t) {
+    const [a, second, x] = act.get('hand', act.on)
+    const handFrom = this.place(a, kind, last)
+    const handTo = this.place(second, kind, last)
+    this.leftHands[kind].position.copy(handFrom[0].lerp(handTo[0], x))
+    this.leftHands[kind].quaternion.copy(handFrom[1].slerp(handTo[1], x))
+    const point = act.get('gun', act.on)
+    const slide = act.get('slide', act.on)
+    this.pose = point[0].map((v, i) => v + (point[1][i] - v) * point[2])
+    this.back = slide[0] + (slide[1] - slide[0]) * slide[2]
+    if (act.on >= act.time) {
       this.act = null
-      this.re = 0
+      this.reloading = 0
     }
   }
 
-  stow(k, q) {
-    const D = MAG[k].down
-    this.mg[k].position.set(D[0] * q[0] + q[1], D[1] * q[0] + q[2], D[2] * q[0] + q[3])
+  stow(kind, slide) {
+    const down = MAG[kind].down
+    this.magazines[kind].position.set(down[0] * slide[0] + slide[1], down[1] * slide[0] + slide[2],
+      down[2] * slide[0] + slide[3])
   }
 
   hud() {
-    const s = this.game.save
-    this.game.ui.ammo(GUNS[this.cur]?.melee ? [] : this.cur ? [s.mag[this.cur], this.spare(this.cur)] : null,
-      this.owned().length > 0)
+    const save = this.game.save
+    this.game.ui.ammo(
+      GUNS[this.inHand]?.melee ? [] : this.inHand ? [save.rounds[this.inHand], this.spare(this.inHand)] : null,
+      this.owned().length > 0
+    )
   }
 
-  puff(p, flesh) {
-    let m = this.puffs[(this.pi = (this.pi + 2) % 8) + (flesh ? 1 : 0)]
-    m.at = p
-    m.t = flesh ? .28 : .12
-    m.t0 = m.t
-    m.visible = true
-    m.rotation.set(luck.f() * 6, luck.f() * 6, 0)
+  puff(pos, flesh) {
+    let puff = this.puffs[(this.nextPuff = (this.nextPuff + 2) % 8) + (flesh ? 1 : 0)]
+    puff.at = pos
+    puff.time = flesh ? .28 : .12
+    puff.lasts = puff.time
+    puff.visible = true
+    puff.rotation.set(luck.random() * 6, luck.random() * 6, 0)
   }
 
   // How unsteady he is, 0 and up, everything added together: drink, withdrawal, no sleep, illness, wounds, cold, and
   // his own feet
   get shaky() {
-    const s = this.game.save
-    const P = this.pl
-    const r = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)))
-    const I = s.ill
-    return 1.5 * r(s.drunk || 0, 15, 100) + 1.2 * (this.game.booze.shake || 0) + .8 * r(s.rest, 40, 0) +
-      (I ? .8 * r(I.v, 5, 80) : 0) + .5 * r(s.health, 40, 5) + .5 * r(s.warmth, 30, 0) +
-      .5 * r(P.moving || 0, .3, 3.7) + (P.gnd ? 0 : .8)
+    const save = this.game.save
+    const player = this.player
+    const ramp = (v, a, full) => Math.max(0, Math.min(1, (v - a) / (full - a)))
+    const ill = save.ill
+    return 1.5 * ramp(save.drunk || 0, 15, 100) + 1.2 * (this.game.booze.shake || 0) + .8 * ramp(save.rest, 40, 0) +
+      (ill ? .8 * ramp(ill.sickness, 5, 80) : 0) + .5 * ramp(save.health, 40, 5) + .5 * ramp(save.warmth, 30, 0) +
+      .5 * ramp(player.moving || 0, .3, 3.7) + (player.onGround ? 0 : .8)
   }
 
   // How far from the middle a shot can go, in radians: the gun's own part, wider the faster he fires, and that of his
   // hands. Crouching and aiming take both down, together to a seventh
-  spread(k) {
-    return (GUNS[k].spread * (1 + this.kick * 6) + .022 * this.shaky) * (this.pl.crouch ? .6 : 1) * (1 - .75 * this.ads)
+  spread(kind) {
+    return (GUNS[kind].spread * (1 + this.kick * 6) + .022 * this.shaky) * (this.player.crouch ? .6 : 1) *
+      (1 - .75 * this.ads)
   }
 
   shoot() {
-    const s = this.game.save
-    const k = this.cur
-    const G = GUNS[k]
-    if (!G || this.cool > 0 || this.re > 0 || this.game.paused || this.up < .7 || this.next !== undefined) {
+    const save = this.game.save
+    const inHand = this.inHand
+    const gun = GUNS[inHand]
+    if (!gun || this.cool > 0 || this.reloading > 0 || this.game.paused || this.up < .7 || this.next !== undefined) {
       return
     }
-    if (G.melee) {
-      this.blow = this.since < 1.3 ? (this.blow + 1) % 3 : luck.f() * 2 | 0
-      const B = BLOWS[this.blow]
+    if (gun.melee) {
+      this.blow = this.since < 1.3 ? (this.blow + 1) % 3 : luck.random() * 2 | 0
+      const blow = BLOWS[this.blow]
       this.since = 0
-      this.cool = Math.max(G.gap, B.t[2] - .02)
+      this.cool = Math.max(gun.gap, blow.time[2] - .02)
       this.swing = 0
       this.struck = false
-      return this.audio.whoosh(B.f)
+      return this.audio.whoosh(blow.hard2)
     }
-    if (s.mag[k] < 1 && this.spare(k)) {
+    if (save.rounds[inHand] < 1 && this.spare(inHand)) {
       if (!(this.wait > 0)) this.wait = .05
       return
     }
-    if (s.mag[k] < 1) {
-      this.cool = .24 + luck.f() * .1
+    if (save.rounds[inHand] < 1) {
+      this.cool = .24 + luck.random() * .1
       this.kick = Math.max(this.kick, .12)
       this.audio.hammer()
       this.clicks = (this.clicks || 0) + 1
-      if (this.clicks >= (this.enough ||= 2 + luck.f() * 2 | 0)) {
+      if (this.clicks >= (this.enough ||= 2 + luck.random() * 2 | 0)) {
         this.wait = .3
         this.cool = .8
         this.enough = 0
@@ -548,71 +565,71 @@ export class Arms {
       this.act = null
       this.back = 0
     }
-    const P = this.pl.p
-    const e = [P[0], P[1] + this.pl.h, P[2]]
-    const sp = this.spread(k)
-    const d0 = this.pl.dir()
-    const j = () => (luck.f() + luck.f() - 1) * sp
-    const d = [d0[0] + j(), d0[1] + j(), d0[2] + j()]
-    const L = Math.hypot(...d)
-    for (let i = 0; i < 3; i++) d[i] /= L
-    if (this.glass(e, d0)) return
-    const back = this.game.panes.shot(e, d)
-    const [wall, n] = this.w.ray(e, d, 40)
+    const pos = this.player.pos
+    const from = [pos[0], pos[1] + this.player.height, pos[2]]
+    const pace = this.spread(inHand)
+    const ahead = this.player.dir()
+    const scatter = () => (luck.random() + luck.random() - 1) * pace
+    const dir = [ahead[0] + scatter(), ahead[1] + scatter(), ahead[2] + scatter()]
+    const distance = Math.hypot(...dir)
+    for (let i = 0; i < 3; i++) dir[i] /= distance
+    if (this.glass(from, ahead)) return
+    const back = this.game.panes.shot(from, dir)
+    const [wall, normal] = this.ship.ray(from, dir, 40)
     back()
-    s.mag[k]--
-    this.cool = (G.auto ? Math.max(this.cool, -this.dt) : 0) + G.gap /* the rest of the wait carries over */
-    this.game.shards.shot(e, d, wall + .7)
-    const B = this.game.brood
-    const W = this.game.weavers
+    save.rounds[inHand]--
+    this.cool = (gun.auto ? Math.max(this.cool, -this.dt) : 0) + gun.gap /* the rest of the wait carries over */
+    this.game.shards.shot(from, dir, wall + .7)
+    const brood = this.game.brood
+    const weavers = this.game.weavers
     const help = this.game.ui.touch ? .035 : .004
-    const h = this.creature(e, d, wall, help)
-    const bug = this.game.insects.aim(e, d, h ? h.t - .5 : wall + .06, help * .6)
-    const wild = this.game.gore.aim(e, d, bug ? bug.t : h ? h.t : wall + .06, help)
+    const foe = this.creature(from, dir, wall, help)
+    const bug = this.game.insects.aim(from, dir, foe ? foe.distance - .5 : wall + .06, help * .6)
+    const wild = this.game.gore.aim(from, dir, bug ? bug.distance : foe ? foe.distance : wall + .06, help)
     if (wild) {
-      this.beyond(this.lands(e, d, wall, n), d, k)
-      this.game.gore.hit(wild, d, k)
+      this.beyond(this.lands(from, dir, wall, normal), dir, inHand)
+      this.game.gore.hit(wild, dir, inHand)
     } else if (bug) {
-      this.beyond(this.lands(e, d, wall, n), d, k)
-      this.squash(bug, d, true)
-    } else if (h) {
-      this.wound(h, e, d, k)
-    } else if (this.toys(e, d, wall, k)) {
-    } else if (this.game.railarms.struck(e, d, wall)) {
-      this.audio.clang(P, 1.6, .5)
+      this.beyond(this.lands(from, dir, wall, normal), dir, inHand)
+      this.squash(bug, dir, true)
+    } else if (foe) {
+      this.wound(foe, from, dir, inHand)
+    } else if (this.toys(from, dir, wall, inHand)) {
+    } else if (this.game.railarms.struck(from, dir, wall)) {
+      this.audio.clang(pos, 1.6, .5)
     } else if (wall < 40) {
-      const g = this.game
-      const p = e.map((v, i) => v + d[i] * (wall - .05))
-      g.parts.hit(e, d, wall + .15, .02) || this.beyond(this.lands(e, d, wall, n), d, k)
+      const game = this.game
+      const pos = from.map((v, i) => v + dir[i] * (wall - .05))
+      game.parts.hit(from, dir, wall + .15, .02) || this.beyond(this.lands(from, dir, wall, normal), dir, inHand)
     }
-    this.audio.shot(k, this.late)
-    this.game.insects.scare(P, 7)
+    this.audio.shot(inHand, this.late)
+    this.game.insects.scare(pos, 7)
     this.game.uproar = Math.max(this.game.uproar || 0, 1)
-    B.hear(P, G.noise)
-    W.hear(P, G.noise)
-    for (const r of this.game.fauna.rats.list) {
-      if (r.st !== 'flee') {
-        r.st = 'flee'
-        r.tg = r.home
+    brood.hear(pos, gun.noise)
+    weavers.hear(pos, gun.noise)
+    for (const rat of this.game.fauna.rats.list) {
+      if (rat.state !== 'flee') {
+        rat.state = 'flee'
+        rat.target = rat.home
       }
     }
-    this.kick = Math.min(1.6, this.kick + (G.auto ? .45 : 1))
-    this.pl.pitch = Math.min(1.5, this.pl.pitch + G.kick * (1 - .35 * this.ads) * (.6 + luck.f() * .6))
-    this.pl.yaw += (luck.f() - .5) * G.kick * .6
+    this.kick = Math.min(1.6, this.kick + (gun.auto ? .45 : 1))
+    this.player.pitch = Math.min(1.5, this.player.pitch + gun.kick * (1 - .35 * this.ads) * (.6 + luck.random() * .6))
+    this.player.yaw += (luck.random() - .5) * gun.kick * .6
     this.flash = .045
-    this.glow = 4.5 + luck.f() * 6.5 /* no two alike, so rapid fire flickers */
-    if (G.muzzle) {
-      this.game.impacts.muzzle(this.abs(this.world([0, G.muzzle[0], G.muzzle[1]])), this.pl.dir(),
-        k === 'colt' ? 1.25 : k === 'mp7' ? .8 : 1)
+    this.glow = 4.5 + luck.random() * 6.5 /* no two alike, so rapid fire flickers */
+    if (gun.muzzle) {
+      this.game.impacts.muzzle(this.abs(this.world([0, gun.muzzle[0], gun.muzzle[1]])), this.player.dir(),
+        inHand === 'colt' ? 1.25 : inHand === 'mp7' ? .8 : 1)
     }
-    this.brass.shell(this.abs(this.world(PORT[k])), this.thrown([1.9, 1.5, .5], .9),
-      k === 'colt' ? 1.2 : k === 'mp7' ? .92 : 1)
+    this.brass.shell(this.abs(this.world(PORT[inHand])), this.thrown([1.9, 1.5, .5], .9),
+      inHand === 'colt' ? 1.2 : inHand === 'mp7' ? .92 : 1)
     this.hud()
-    if (s.mag[k] < 1) {
-      if (this.spare(k)) {
+    if (save.rounds[inHand] < 1) {
+      if (this.spare(inHand)) {
         this.wait = .18 /* he has counted, and changes it with one still up the spout: no click, and nothing to cock */
       } else {
-        ;(s.cocked ||= {})[k] = 0
+        ;(save.cocked ||= {})[inHand] = 0
         this.clicks = this.enough = 0
         this.cool = Math.max(this.cool, .16)
       }
@@ -620,208 +637,214 @@ export class Arms {
   }
 
   // what moves by itself or rolls: robots, balls, billiards. true: it stopped the bullet
-  toys(e, d, wall, k) {
-    const g = this.game
-    const b = g.robots.struck(e, d, wall)
-    if (b) {
-      g.robots.hit(b.b, d, e.map((q, i) => q + d[i] * b.t), k === 'mac' || k === 'mp7' ? 1 : 1.25)
+  toys(eye, dir, wall, kind) {
+    const game = this.game
+    const robot = game.robots.struck(eye, dir, wall)
+    if (robot) {
+      game.robots.hit(robot.bot, dir, eye.map((v, i) => v + dir[i] * robot.distance),
+        kind === 'mac' || kind === 'mp7' ? 1 : 1.25)
       return true
     }
-    return !!g.balls.struck(e, d, wall) || !!g.parlour.shot(e, d, wall)
+    return !!game.balls.struck(eye, dir, wall) || !!game.parlour.shot(eye, dir, wall)
   }
 
   // no creature in the way: the wall, or what stands in front of it
-  lands(e, d, wall, n, k = this.cur) {
-    const g = this.game
-    const h = g.impacts.find(e, d, Math.min(40, wall + 1.6))
-    const v = h && h.g.attributes.mat.array[h.i * 4 + 3]
-    if (!h) {
-      const r = g.w.rooms.get(g.w.cur?.id)
-      if (n && r?.room.port) {
-        g.shards.hull(e.map((q, i) => q + d[i] * wall), typeof n[0] === 'number' ? n : [0, 0, 1], r)
+  lands(eye, dir, wall, normal, gun = this.inHand) {
+    const game = this.game
+    const impact = game.impacts.find(eye, dir, Math.min(40, wall + 1.6))
+    const v = impact && impact.geometry.attributes.mat.array[impact.corner * 4 + 3]
+    if (!impact) {
+      const room = game.world.rooms.get(game.world.current?.id)
+      if (normal && room?.room.port) {
+        game.shards.hull(eye.map((v, i) => v + dir[i] * wall), typeof normal[0] === 'number' ? normal : [0, 0, 1], room)
       }
       return null
     }
-    if (h.k === 6 || h.l === M.WATER && v >= 132 || h.l === M.CERAMIC && v === 6) {
-      g.shards.other(h, d)
+    if (impact.kind === 6 || impact.layer === MATERIAL.WATER && v >= 132 ||
+      impact.layer === MATERIAL.CERAMIC && v === 6)
+    {
+      game.shards.other(impact, dir)
       return null
     }
-    h.tank = g.react.bottled(h, d, k)
-    g.impacts.arrive(e, d, h)
-    g.react.hit(h, d)
-    g.parts.wires(h, d)
-    g.wicks.snuff(h.p, .3)
-    return h
+    impact.tank = game.react.bottled(impact, dir, gun)
+    game.impacts.arrive(eye, dir, impact)
+    game.react.hit(impact, dir)
+    game.parts.wires(impact, dir)
+    game.wicks.snuff(impact.pos, .3)
+    return impact
   }
 
   // On through whatever it came out of (game/react.js): a door, a crate, a cupboard, and whoever stands behind it
-  beyond(h, d, k, power, depth = 0) {
-    const g = this.game
-    const q = g.react.through(h, d, k, power)
-    if (!q || depth > 4) return
-    const back = g.panes.shot(q.e, q.d)
-    const [wall, n] = this.w.ray(q.e, q.d, 30)
+  beyond(at, dir, kind, power, depth = 0) {
+    const game = this.game
+    const beyond = game.react.through(at, dir, kind, power)
+    if (!beyond || depth > 4) return
+    const back = game.panes.shot(beyond.eye, beyond.toward)
+    const [wall, normal] = this.ship.ray(beyond.eye, beyond.toward, 30)
     back()
-    const c = this.creature(q.e, q.d, wall, .01)
-    if (c) {
-      this.wound(c, q.e, q.d, k, q.k)
+    const creature = this.creature(beyond.eye, beyond.toward, wall, .01)
+    if (creature) {
+      this.wound(creature, beyond.eye, beyond.toward, kind, beyond.strength)
       return
     }
     if (wall >= 30) return
-    const met = g.parts.hit(q.e, q.d, wall + .15, .02)
+    const met = game.parts.hit(beyond.eye, beyond.toward, wall + .15, .02)
     if (met && !met.soft) return /* the bulb of a plant stops nothing */
-    this.beyond(this.lands(q.e, q.d, wall, n), q.d, k, q.power, depth + 1)
+    this.beyond(this.lands(beyond.eye, beyond.toward, wall, normal), beyond.toward, kind, beyond.power, depth + 1)
   }
 
-  creature(e, d, wall, help) {
-    const g = this.game
-    const h0 = g.brood.aim(e, d, wall + .1, help)
-    const h1 = g.weavers.aim(e, d, h0 ? h0.t - 1.1 : wall, help) || h0
-    return g.walkers.aim(e, d, h1 ? h1.t : wall, help) || h1
+  creature(eye, dir, wall, help) {
+    const game = this.game
+    const bug = game.brood.aim(eye, dir, wall + .1, help)
+    const hit = game.weavers.aim(eye, dir, bug ? bug.distance - 1.1 : wall, help) || bug
+    return game.walkers.aim(eye, dir, hit ? hit.distance : wall, help) || hit
   }
 
-  wound(h, e, d, k, f = 1) {
-    const g = this.game
-    const p = e.map((v, i) => v + d[i] * (h.t - .15))
-    this.puff(p, 1)
-    this.audio.thud(p)
-    if (h.kind === 'weaver') g.gore.spider(p, d, .3)
-    h.kind === 'egg'
-      ? g.brood.pop(h.a)
-      : (h.kind === 'walker' ? g.walkers : h.kind === 'weaver' ? g.weavers : g.brood).hurt(h.a,
-        GUNS[k].dmg * f * (h.t > 18 ? .6 : 1) * (h.head ? 1.9 : 1), this.pl.p, h.head)
+  wound(foe, eye, dir, kind, factor = 1) {
+    const game = this.game
+    const pos = eye.map((v, i) => v + dir[i] * (foe.distance - .15))
+    this.puff(pos, 1)
+    this.audio.thud(pos)
+    if (foe.kind === 'weaver') game.gore.spider(pos, dir, .3)
+    foe.kind === 'egg'
+      ? game.brood.pop(foe.animal)
+      : (foe.kind === 'walker' ? game.walkers : foe.kind === 'weaver' ? game.weavers : game.brood).hurt(foe.animal,
+        GUNS[kind].damage * factor * (foe.distance > 18 ? .6 : 1) * (foe.head ? 1.9 : 1), this.player.pos, foe.head)
   }
 
   // The muzzle is right at a pane: he knocks it out with the gun first, and the next shot goes through the hole. true:
   // he is at it
-  glass(e, d) {
-    const g = this.game
+  glass(from, toward) {
+    const game = this.game
     if (this.jab) {
-      if (!this.was && this.jab.t > 0) this.jab.again = 1
+      if (!this.was && this.jab.time > 0) this.jab.again = 1
       return true
     }
-    const [wall] = this.w.ray(e, d, 1.1)
-    const k = wall < .95 && g.panes.meets(e, d, 1, wall)
-    const l = !k && g.shards.aim(e, d, .95)
-    if (!(k && g.panes.of(k.o, k.h)[0] < 2) && !l) return false
-    this.jab = { t: 0, k, l, d }
+    const [wall] = this.ship.ray(from, toward, 1.1)
+    const pane = wall < .95 && game.panes.meets(from, toward, 1, wall)
+    const lid = !pane && game.shards.aim(from, toward, .95)
+    if (!(pane && game.panes.of(pane.door, pane.half)[0] < 2) && !lid) return false
+    this.jab = { time: 0, pane, lid, toward }
     this.act = null
     this.audio.whoosh(1.2)
     return true
   }
 
   butt(dt) { // back, the muzzle through it, and out again
-    const j = this.jab
-    const g = this.game
-    const T = .13
-    const E = .42
-    j.t += dt
-    if (j.t > T && !j.done) {
-      j.done = 1
-      if (j.k) {
-        g.panes.shatter(j.k.o, j.k.h, j.d)
+    const jab = this.jab
+    const game = this.game
+    const BEAT = .13
+    const REACH = .42
+    jab.time += dt
+    if (jab.time > BEAT && !jab.done) {
+      jab.done = 1
+      if (jab.pane) {
+        game.panes.shatter(jab.pane.door, jab.pane.half, jab.toward)
       } else {
-        g.shards.lid(j.l, j.d, true)
+        game.shards.lid(jab.lid, jab.toward, true)
       }
       this.kick = .7
-      g.brood.hear(this.pl.p, 20)
-      g.weavers.hear(this.pl.p, 20)
+      game.brood.hear(this.player.pos, 20)
+      game.weavers.hear(this.player.pos, 20)
     }
-    const f = j.t < .05
-      ? -j.t / .05 * .3
-      : j.t < T
-      ? -.3 + 1.3 * (j.t - .05) / (T - .05)
-      : Math.max(0, 1 - (j.t - T) / (E - T)) ** 1.5
-    if (j.t > E) {
+    const flash = jab.time < .05
+      ? -jab.time / .05 * .3
+      : jab.time < BEAT
+      ? -.3 + 1.3 * (jab.time - .05) / (BEAT - .05)
+      : Math.max(0, 1 - (jab.time - BEAT) / (REACH - BEAT)) ** 1.5
+    if (jab.time > REACH) {
       this.jab = null
       this.cool = 0
-      if (this.held || j.again) {
+      if (this.held || jab.again) {
         this
           .shoot() /* one click only knocks the pane out (owner). He shoots right after it if the trigger is still held, or was pulled again meanwhile */
       }
       return [0, 0, 0, 0, 0, 0]
     }
-    return [-.07 * f, .02 * f, -.24 * f, -.14 * f, .1 * f, -.18 * f]
+    return [-.07 * flash, .02 * flash, -.24 * flash, -.14 * flash, .1 * flash, -.18 * flash]
   }
 
-  squash(bug, d, shot) {
-    const s = this.game.save
-    const I = this.game.insects
-    if (shot && (bug.h === I.spiders || bug.h === I.hang)) {
-      this.game.gore.spider([...bug.a.p], d, .16 + .07 * bug.a.s * (bug.h === I.hang ? .4 : 1))
+  squash(bug, dir, shot) {
+    const save = this.game.save
+    const insects = this.game.insects
+    if (shot && (bug.herd === insects.spiders || bug.herd === insects.hang)) {
+      this.game.gore.spider([...bug.animal.pos], dir,
+        .16 + .07 * bug.animal.size * (bug.herd === insects.hang ? .4 : 1))
     }
-    I.kill(bug, d)
-    if ((bug.h === this.game.insects.spiders || bug.h === this.game.insects.hang) && !s.felt.spider) {
-      s.felt.spider = 1
+    insects.kill(bug, dir)
+    if ((bug.herd === this.game.insects.spiders || bug.herd === this.game.insects.hang) && !save.felt.spider) {
+      save.felt.spider = 1
       this.game.ui.say('It drops, and folds up. It had not done you any harm.', 6)
     }
   }
 
   // The bar arrives. What it meets decides the sound, and whether it survives
   strike() {
-    const G = GUNS.crowbar
-    const g = this.game
-    const P = this.pl.p
-    const e = [P[0], P[1] + this.pl.h, P[2]]
-    const d = this.pl.dir()
-    const A = this.audio
-    const [wall] = this.w.ray(e, d, G.melee)
-    const at = t => e.map((v, i) => v + d[i] * t)
-    const h0 = g.brood.aim(e, d, wall + .15, .16)
-    const h1 = g.weavers.aim(e, d, h0 ? h0.t - 1.1 : wall - .3, .14) || h0
-    const h = g.walkers.aim(e, d, Math.min(G.melee + .15, h1 ? h1.t : wall), .1) || h1
-    const wild = !h && g.gore.aim(e, d, Math.min(G.melee, wall + .1), .1)
+    const crowbar = GUNS.crowbar
+    const game = this.game
+    const pos = this.player.pos
+    const from = [pos[0], pos[1] + this.player.height, pos[2]]
+    const dir = this.player.dir()
+    const audio = this.audio
+    const [wall] = this.ship.ray(from, dir, crowbar.melee)
+    const alongRay = distance => from.map((v, i) => v + dir[i] * distance)
+    const innerBug = game.brood.aim(from, dir, wall + .15, .16)
+    const nearest = game.weavers.aim(from, dir, innerBug ? innerBug.distance - 1.1 : wall - .3, .14) || innerBug
+    const foe = game.walkers.aim(from, dir, Math.min(crowbar.melee + .15, nearest ? nearest.distance : wall), .1) ||
+      nearest
+    const wild = !foe && game.gore.aim(from, dir, Math.min(crowbar.melee, wall + .1), .1)
     if (wild) {
       this.kick = 1
-      A.thud(at(wild.t))
-      return g.gore.hit(wild, d, 'crowbar')
+      audio.thud(alongRay(wild.distance))
+      return game.gore.hit(wild, dir, 'crowbar')
     }
-    const bug = g.insects.aim(e, d, h ? h.t - .5 : wall + .08, .075)
+    const bug = game.insects.aim(from, dir, foe ? foe.distance - .5 : wall + .08, .075)
     if (bug) {
       this.kick = 1
-      A.thud(at(bug.t))
-      return this.squash(bug, d)
+      audio.thud(alongRay(bug.distance))
+      return this.squash(bug, dir)
     }
-    if (h) {
-      this.puff(at(h.t - .15), 1)
-      A.thud(at(h.t))
-      g.shake = Math.max(g.shake, .15)
+    if (foe) {
+      this.puff(alongRay(foe.distance - .15), 1)
+      audio.thud(alongRay(foe.distance))
+      game.shake = Math.max(game.shake, .15)
       this.kick = 1
-      return h.kind === 'egg'
-        ? g.brood.pop(h.a)
-        : (h.kind === 'walker' ? g.walkers : h.kind === 'weaver' ? g.weavers : g.brood).hurt(h.a,
-          G.dmg * BLOWS[this.blow || 0].hard, P)
+      return foe.kind === 'egg'
+        ? game.brood.pop(foe.animal)
+        : (foe.kind === 'walker' ? game.walkers : foe.kind === 'weaver' ? game.weavers : game.brood).hurt(foe.animal,
+          crowbar.damage * BLOWS[this.blow || 0].hard, pos)
     }
     {
-      const b = g.robots.struck(e, d, Math.min(1.9, wall + .2), .06)
-      if (b) {
+      const robot = game.robots.struck(from, dir, Math.min(1.9, wall + .2), .06)
+      if (robot) {
         this.kick = 1
-        g.shake = Math.max(g.shake, .1)
-        return g.robots.hit(b.b, d, at(b.t), .7)
+        game.shake = Math.max(game.shake, .1)
+        return game.robots.hit(robot.bot, dir, alongRay(robot.distance), .7)
       }
     }
-    if (g.railarms.struck(e, d, 1.9)) {
+    if (game.railarms.struck(from, dir, 1.9)) {
       this.kick = 1
-      A.clang(at(1), 1.6, .5)
-      return g.ui.say('It snatches itself up under the ceiling and goes to the far end of its rail.', 5)
+      audio.clang(alongRay(1), 1.6, .5)
+      return game.ui.say('It snatches itself up under the ceiling and goes to the far end of its rail.', 5)
     }
-    if (g.balls.struck(e, d, Math.min(G.melee, wall + .2), true)) {
+    if (game.balls.struck(from, dir, Math.min(crowbar.melee, wall + .2), true)) {
       this.kick = 1
       return
     }
-    const l = g.shards.aim(e, d, G.melee)
-    const hit = g.panes.strike(e, d, G.melee, wall) || l && g.shards.lid(Object.assign(l, { bar: 1 }), d) ||
-      g.parts.hit(e, d, Math.min(G.melee, wall + .15), .07) || g.parts.touch(e, d, G.melee)
+    const slide = game.shards.aim(from, dir, crowbar.melee)
+    const hit = game.panes.strike(from, dir, crowbar.melee, wall) ||
+      slide && game.shards.lid(Object.assign(slide, { bar: 1 }), dir) ||
+      game.parts.hit(from, dir, Math.min(crowbar.melee, wall + .15), .07) || game.parts.touch(from, dir, crowbar.melee)
     if (!hit) return
     this.kick = 1
-    g.shake = Math.max(g.shake, .08)
-    g.brood.hear(P, hit.loud)
-    g.weavers.hear(P, hit.loud)
-    g.insects.scare(at(1), 2.5)
-    for (const r of g.fauna.rats.list) {
-      if (r.st !== 'flee') {
-        r.st = 'flee'
-        r.tg = r.home
+    game.shake = Math.max(game.shake, .08)
+    game.brood.hear(pos, hit.loud)
+    game.weavers.hear(pos, hit.loud)
+    game.insects.scare(alongRay(1), 2.5)
+    for (const rat of game.fauna.rats.list) {
+      if (rat.state !== 'flee') {
+        rat.state = 'flee'
+        rat.target = rat.home
       }
     }
   }
@@ -830,235 +853,256 @@ export class Arms {
   // where it was and the forearm only follows
   // how far the deepest of these places (seen from the eye) is inside what stands there: colliders for doors and such,
   // and what is really drawn
-  sunk(pts, c) {
-    const R = this.R
-    const w = this.w
-    const o = [c.position.x + R.O[0], c.position.y, c.position.z + R.O[2]]
-    const D = w.rooms.get(w.cur?.id)
-    const q = D?.mesh && [o[0] - D.org[0], o[1] - D.org[1], o[2] - D.org[2]]
+  sunk(pts, camera) {
+    const renderer = this.renderer
+    const ship = this.ship
+    const from = [camera.position.x + renderer.origin[0], camera.position.y, camera.position.z + renderer.origin[2]]
+    const room = ship.rooms.get(ship.current?.id)
+    const local = room?.mesh && [from[0] - room.origin[0], from[1] - room.origin[1], from[2] - room.origin[2]]
     let deep = 0
-    for (const p of pts) {
-      const L = p.length()
-      const v = p.clone().applyQuaternion(c.quaternion).divideScalar(L)
-      const d = [v.x, v.y, v.z]
-      const m = L + .025
-      let [t, n] = w.ray(o, d, m)
-      if (!n) t = m
-      const h = q && touch(D, q, d, t)
-      if (h) t = Math.min(t, h[0])
-      deep = Math.max(deep, m - t)
+    for (const pos of pts) {
+      const reach = pos.length()
+      const v = pos.clone().applyQuaternion(camera.quaternion).divideScalar(reach)
+      const dir = [v.x, v.y, v.z]
+      const far = reach + .025
+      let [max, normal] = ship.ray(from, dir, far)
+      if (!normal) max = far
+      const foe = local && touch(room, local, dir, max)
+      if (foe) max = Math.min(max, foe[0])
+      deep = Math.max(deep, far - max)
     }
     return deep
   }
 
-  wield(dt, c) {
-    const t = this.swing
+  wield(dt, camera) {
+    const swing = this.swing
     const ease = x => x * x * (3 - 2 * x)
-    const B = BLOWS[this.blow || 0]
-    const [T0, T1, T2] = B.t
-    const back = t === undefined ? 0 : t < T0 ? ease(t / T0) : t < T1 ? 1 - (t - T0) / (T1 - T0) : 0
-    const hit = t === undefined || t < T0
+    const blow = BLOWS[this.blow || 0]
+    const [start, middle, end] = blow.time
+    const back = swing === undefined
       ? 0
-      : t < T1
-      ? ((t - T0) / (T1 - T0)) ** 1.4
-      : 1 - ease(Math.min(1, (t - T1) / (T2 - T1)))
-    const way = i => B.b[i] * back + B.h[i] * hit
-    const tall = c.aspect < 1
+      : swing < start
+      ? ease(swing / start)
+      : swing < middle
+      ? 1 - (swing - start) / (middle - start)
+      : 0
+    const hit = swing === undefined || swing < start
+      ? 0
+      : swing < middle
+      ? ((swing - start) / (middle - start)) ** 1.4
+      : 1 - ease(Math.min(1, (swing - middle) / (end - middle)))
+    const way = i => blow.back[i] * back + blow.hit[i] * hit
+    const tall = camera.aspect < 1
     const low = 1 - this.up
-    const b = this.pl.bob
-    const mv = Math.min(1, this.pl.moving / 3)
-    const V = (...a) => new Vec3(...a)
-    const Q = (x, y, z) => new Quat().setFromEuler(new Euler(x, y, z))
-    const p0 = V(tall ? .12 : .22, -.27, -.5)
-    const q0 = Q(-.22, .25, .1)
-    const base = V(Math.cos(b) * .008 * mv, -low * .4 + Math.abs(Math.sin(b)) * .008 * mv, 0)
-    const m = this.m.crowbar
-    this.view.position.copy(c.position).add(base.applyQuaternion(c.quaternion))
-    this.view.quaternion.copy(c.quaternion)
+    const bob = this.player.bob
+    const moving = Math.min(1, this.player.moving / 3)
+    const vec = (...a) => new Vec3(...a)
+    const quat = (x, y, z) => new Quat().setFromEuler(new Euler(x, y, z))
+    const innerBase = vec(tall ? .12 : .22, -.27, -.5)
+    const baseTurn = quat(-.22, .25, .1)
+    const base = vec(Math.cos(bob) * .008 * moving, -low * .4 + Math.abs(Math.sin(bob)) * .008 * moving, 0)
+    const crowbar = this.meshes.crowbar
+    this.view.position.copy(camera.position).add(base.applyQuaternion(camera.quaternion))
+    this.view.quaternion.copy(camera.quaternion)
     // Close to something he takes it in: nearer, lower and upright. What is still too far out after that, a blow too,
     // stops against it
-    const put = (p, q, L = BAR) => L.map(a => V(...a).applyQuaternion(q).add(p))
-    const want = Math.min(1, this.sunk(put(p0, q0), c) / .26)
-    const k = this.tuck = (this.tuck || 0) +
+    const put = (pos, dir, owned = BAR) => owned.map(a => vec(...a).applyQuaternion(dir).add(pos))
+    const want = Math.min(1, this.sunk(put(innerBase, baseTurn), camera) / .26)
+    const tuck = this.tuck = (this.tuck || 0) +
       (want - (this.tuck || 0)) * Math.min(1, dt * (want > (this.tuck || 0) ? 14 : 5))
-    const p = p0.clone().add(V(way(0) + k * .03, way(1) - k * .15, way(2) + this.kick * .025 + k * .26))
-    const q = Q(-.22 + way(3) + this.kick * .12 + k * .32, .25 + way(4), .1 + way(5))
-    const over = k > .02 || hit > .05 ? Math.min(.34, this.sunk(put(p, q), c)) : 0
-    this.off = Math.max(over, (this.off || 0) * Math.exp(-dt * 9))
-    p.z += this.off
-    m.position.copy(p)
-    m.quaternion.copy(q)
-    const wrist = V(...WRIST).applyQuaternion(q).add(p)
-    const elbow = V(...ELBOW).applyQuaternion(q0).add(p0).add(p.clone().sub(p0).multiplyScalar(.45)).add(
-      V(hit * .015, hit * .1, 0)
+    const pos = innerBase.clone().add(
+      vec(way(0) + tuck * .03, way(1) - tuck * .15, way(2) + this.kick * .025 + tuck * .26)
     )
-    const rest = V(...ELBOW).sub(V(...WRIST)).applyQuaternion(q0).normalize()
+    const bend = quat(-.22 + way(3) + this.kick * .12 + tuck * .32, .25 + way(4), .1 + way(5))
+    const over = tuck > .02 || hit > .05 ? Math.min(.34, this.sunk(put(pos, bend), camera)) : 0
+    this.off = Math.max(over, (this.off || 0) * Math.exp(-dt * 9))
+    pos.z += this.off
+    crowbar.position.copy(pos)
+    crowbar.quaternion.copy(bend)
+    const wrist = vec(...WRIST).applyQuaternion(bend).add(pos)
+    const elbow = vec(...ELBOW).applyQuaternion(baseTurn).add(innerBase).add(
+      pos.clone().sub(innerBase).multiplyScalar(.45)
+    ).add(
+      vec(hit * .015, hit * .1, 0)
+    )
+    const rest = vec(...ELBOW).sub(vec(...WRIST)).applyQuaternion(baseTurn).normalize()
     const turn = new Quat().setFromUnitVectors(rest, elbow.sub(wrist).normalize())
-    this.fore.quaternion.copy(turn.multiply(q0))
-    this.fore.position.copy(wrist).sub(V(...WRIST).applyQuaternion(this.fore.quaternion))
+    this.fore.quaternion.copy(turn.multiply(baseTurn))
+    this.fore.position.copy(wrist).sub(vec(...WRIST).applyQuaternion(this.fore.quaternion))
   }
 
   update(dt) {
     // as many as fit into one picture, or a slow phone would make all guns equally fast
-    const s = this.game.save
-    const k = this.cur
-    const G = GUNS[k]
-    const R = this.R
-    const c = R.camera
+    const save = this.game.save
+    const inHand = this.inHand
+    const gun = GUNS[inHand]
+    const renderer = this.renderer
+    const camera = renderer.camera
     this.dt = Math.min(.1, dt)
     this.cool -= dt
     this.flash -= dt
     this.kick *= Math.exp(-dt * 9)
-    if (this.held && G && (G.auto || !this.was || this.held === 2 && this.cool < (G.melee ? 0 : -.08))) {
+    if (this.held && gun && (gun.auto || !this.was || this.held === 2 && this.cool < (gun.melee ? 0 : -.08))) {
       this.shoot()
-      if (G.auto) {
-        for (let i = 1; i < 4 && this.cool <= 0 && s.mag[k] > 0 && this.cur === k && this.up >= .7; i++) {
-          this.late = i * G.gap
-          const n = s.mag[k]
+      if (gun.auto) {
+        for (let i = 1; i < 4 && this.cool <= 0 && save.rounds[inHand] > 0 && this.inHand === inHand && this.up >= .7;
+          i++)
+        {
+          this.late = i * gun.gap
+          const round = save.rounds[inHand]
           this.shoot()
           this.late = 0
-          if (s.mag[k] === n) break
+          if (save.rounds[inHand] === round) break
         }
       }
     }
     /* 2: a finger on the glass, which goes on by itself with every weapon */ this.was = this.held
     this.since = (this.since ?? 9) + dt
     if (this.game.dead) this.next = undefined
-    if (this.jab && (!G || G.melee || this.next !== undefined || this.game.dead)) {
+    if (this.jab && (!gun || gun.melee || this.next !== undefined || this.game.dead)) {
       this.jab = null
     }
-    if (this.next !== undefined && (this.up < .1 || this.pl.swim)) return this.swap()
+    if (this.next !== undefined && (this.up < .1 || this.player.swim)) return this.swap()
     if (this.wait > 0 && (this.wait -= dt) <= 0) this.empty()
     this.pose = null
     this.back = 0
-    if (this.act && !(this.act && G && !G.melee)) this.act = null
-    if (this.fresh && this.up > .75 && G) {
+    if (this.act && !(this.act && gun && !gun.melee)) this.act = null
+    if (this.fresh && this.up > .75 && gun) {
       this.fresh = 0
-      if (!G.melee) {
-        if (s.mag[k] < 1) {
+      if (!gun.melee) {
+        if (save.rounds[inHand] < 1) {
           this.empty()
-        } else if (!s.cocked?.[k]) {
-          this.act = check(k)
+        } else if (!save.cocked?.[inHand]) {
+          this.act = check(inHand)
           this.act.on = 0
-          this.re = this.act.t
+          this.reloading = this.act.time
         } /* the first time he takes it out. After that it stays cocked, until it has gone dead */
       }
     }
-    if (this.want && G && !G.melee && !this.aiming && this.next === undefined && this.up > .3 && !(this.re > 0)) {
+    if (this.want && gun && !gun.melee && !this.aiming && this.next === undefined && this.up > .3 &&
+      !(this.reloading > 0))
+    {
       this.aim()
     }
     // otherwise the lamp has already measured it
-    if (G && !this.game.lampOn) {
-      const P = this.pl.p
-      const [t, n] = this.w.ray([P[0], P[1] + this.pl.h, P[2]], this.pl.dir(), 3)
-      this.game.wallT = n ? t : 9
+    if (gun && !this.game.lampOn) {
+      const pos = this.player.pos
+      const [distance, normal] = this.ship.ray([pos[0], pos[1] + this.player.height, pos[2]], this.player.dir(), 3)
+      this.game.wallT = normal ? distance : 9
     }
     // the sights come up to the eye: steadier, narrower, slower. Not while he loads, sits or stands with his nose to a
     // wall
     {
-      if (this.aiming && (!G || G.melee || this.game.sit)) this.aiming = false
-      const on = this.aiming && !(this.re > 0) && this.up > .8 && (this.game.wallT ?? 9) > .5 ? 1 : 0
+      if (this.aiming && (!gun || gun.melee || this.game.sit)) this.aiming = false
+      const on = this.aiming && !(this.reloading > 0) && this.up > .8 && (this.game.wallT ?? 9) > .5 ? 1 : 0
       const was = this.ads
       this.ads += (on - this.ads) * Math.min(1, dt * 11)
       if (this.ads < .003) this.ads = 0
       if (this.ads || was) {
-        const wide = c.aspect > 1 ? 70 : 84
-        c.fov = wide * (1 - (k === 'mp7' ? .36 : .26) * this.ads)
-        c.updateProjectionMatrix()
-        if (!this.game.sit) this.pl.fine = this.ads > .5 ? .62 : 0
-        this.game.ui.sights(this.ads > .6 ? k : '')
+        const wide = camera.aspect > 1 ? 70 : 84
+        camera.fov = wide * (1 - (inHand === 'mp7' ? .36 : .26) * this.ads)
+        camera.updateProjectionMatrix()
+        if (!this.game.sit) this.player.fine = this.ads > .5 ? .62 : 0
+        this.game.ui.sights(this.ads > .6 ? inHand : '')
       }
     }
-    this.up += ((G && !this.pl.swim && !this.pl.climb && this.next === undefined ? 1 : 0) - this.up) *
+    this.up += ((gun && !this.player.swim && !this.player.climb && this.next === undefined ? 1 : 0) - this.up) *
       Math.min(1, dt * (this.next === undefined ? 7 : 13))
-    if (G && !this.m[k]) this.shape(k)
-    for (const M of [this.m, this.sl, this.mg, this.lh]) {
-      for (const q in M) M[q].visible = q === k
+    if (gun && !this.meshes[inHand]) this.shape(inHand)
+    for (const part of [this.meshes, this.slides, this.magazines, this.leftHands]) {
+      for (const key in part) part[key].visible = key === inHand
     }
-    if (G && !G.melee) {
+    if (gun && !gun.melee) {
       if (this.act) {
-        this.play(dt, G, k)
+        this.play(dt, gun, inHand)
       } else {
-        if (k === 'mp7' && this.big !== this.drum(k)) this.fit(k, this.drum(k))
-        this.stow(k, [0, 0, 0, 0])
-        const L = this.lh[k]
-        const h = LEFT[k].fore
-        L.visible = !!h
-        if (h) {
-          L.position.set(...h)
-          L.quaternion.identity()
+        if (inHand === 'mp7' && this.big !== this.drum(inHand)) this.fit(inHand, this.drum(inHand))
+        this.stow(inHand, [0, 0, 0, 0])
+        const leftHand = this.leftHands[inHand]
+        const fore = LEFT[inHand].fore
+        leftHand.visible = !!fore
+        if (fore) {
+          leftHand.position.set(...fore)
+          leftHand.quaternion.identity()
         }
       }
     }
-    if (this.fore) this.fore.visible = !!G?.melee
-    if (this.sl[k]) {
-      this.sl[k].position.z = this.act
-        ? (G.slide || G.pull) * this.back
-        : !G.slide
+    if (this.fore) this.fore.visible = !!gun?.melee
+    if (this.slides[inHand]) {
+      this.slides[inHand].position.z = this.act
+        ? (gun.slide || gun.pull) * this.back
+        : !gun.slide
         ? 0
-        : G.slide * (s.mag[k] < 1 && !s.cocked?.[k] ? 1 : Math.max(0, 1 - Math.abs((G.gap - this.cool) / .035 - 1)))
+        : gun.slide *
+          (save.rounds[inHand] < 1 && !save.cocked?.[inHand]
+            ? 1
+            : Math.max(0, 1 - Math.abs((gun.gap - this.cool) / .035 - 1)))
     }
-    this.view.visible = !!G
-    if (G) { // hangs off the camera; tips up when a wall is close
+    this.view.visible = !!gun
+    if (gun) { // hangs off the camera; tips up when a wall is close
       const near = this.jab ? 0 : Math.max(0, 1 - ((this.game.wallT ?? 9) - .35) / .5)
-      const b = this.pl.bob
-      const mv = Math.min(1, this.pl.moving / 3)
+      const bob = this.player.bob
+      const moving = Math.min(1, this.player.moving / 3)
       const low = 1 - this.up
-      const g = this.jab ? this.butt(dt) : this.pose || [0, 0, 0, 0, 0, 0]
-      const tall = c.aspect < 1
-      const off = new Vec3(G.at?.[0] * (tall ? .55 : 1) + Math.cos(b) * .008 * mv,
-        (G.at?.[1] || 0) - low * .3 - near * .03 + Math.abs(Math.sin(b)) * .008 * mv - Math.sin(R.time * 1.3) * .002,
-        (G.at?.[2] || 0) + this.kick * .05 + near * .12)
-      const A = this.ads * this.ads * (3 - 2 * this.ads)
-      off.x += g[0]
-      off.y += g[1]
-      off.z += g[2]
-      if (A) {
+      const gunPose = this.jab ? this.butt(dt) : this.pose || [0, 0, 0, 0, 0, 0]
+      const tall = camera.aspect < 1
+      const off = new Vec3(gun.at?.[0] * (tall ? .55 : 1) + Math.cos(bob) * .008 * moving,
+        (gun.at?.[1] || 0) - low * .3 - near * .03 + Math.abs(Math.sin(bob)) * .008 * moving -
+          Math.sin(renderer.time * 1.3) * .002, (gun.at?.[2] || 0) + this.kick * .05 + near * .12)
+      const aim = this.ads * this.ads * (3 - 2 * this.ads)
+      off.x += gunPose[0]
+      off.y += gunPose[1]
+      off.z += gunPose[2]
+      if (aim) {
         off.lerp(
-          new Vec3(Math.cos(b) * .0012 * mv,
-            -SIGHT[k][0] + Math.sin(R.time * 1.3) * .0004 + Math.abs(Math.sin(b)) * .0015 * mv,
-            SIGHT[k][1] + this.kick * .035),
-          A
+          new Vec3(Math.cos(bob) * .0012 * moving,
+            -SIGHT[inHand][0] + Math.sin(renderer.time * 1.3) * .0004 + Math.abs(Math.sin(bob)) * .0015 * moving,
+            SIGHT[inHand][1] + this.kick * .035),
+          aim
         )
       }
-      off.applyQuaternion(c.quaternion)
-      this.view.position.copy(c.position).add(off)
-      this.view.quaternion.copy(c.quaternion).multiply(
+      off.applyQuaternion(camera.quaternion)
+      this.view.position.copy(camera.position).add(off)
+      this.view.quaternion.copy(camera.quaternion).multiply(
         new Quat().setFromEuler(
-          new Euler(this.kick * .16 * (1 - A * .7) + near * .9 - low * .5 + g[3], .035 * (1 - A) + g[4], g[5])
+          new Euler(this.kick * .16 * (1 - aim * .7) + near * .9 - low * .5 + gunPose[3], .035 * (1 - aim) + gunPose[4],
+            gunPose[5])
         )
       )
     }
-    if (G?.melee && this.swing !== undefined) {
-      const t = this.swing += dt
-      const B = BLOWS[this.blow].t
-      if (t > B[1] - .01 && !this.struck) {
+    if (gun?.melee && this.swing !== undefined) {
+      const swing = this.swing += dt
+      const when = BLOWS[this.blow].time
+      if (swing > when[1] - .01 && !this.struck) {
         this.struck = true
         this.strike()
       }
-      if (t > B[2]) this.swing = undefined
+      if (swing > when[2]) this.swing = undefined
     }
-    if (G?.melee) this.wield(dt, c)
+    if (gun?.melee) this.wield(dt, camera)
     this.game.react.light()
-    if (this.flash > 0 && G?.muzzle) {
-      const p = c.position
-      const d = this.pl.dir()
-      const B = 1e5
-      const e = [p.x + R.O[0], p.y, p.z + R.O[2]]
-      const f = Math.max(.05, Math.min(.7, this.w.ray(e, d, 1.1)[0] - .3)) /* never inside the wall he stands at */
-      R.extra({ p: [e[0] + d[0] * f, e[1] + d[1] * f - .05, e[2] + d[2] * f], c: [1, .68, .34], i: this.glow, r: 16,
-        k: 99, brief: 1, lo: [-B, -B, -B], hi: [B, B, B] })
+    if (this.flash > 0 && gun?.muzzle) {
+      const position = camera.position
+      const dir = this.player.dir()
+      const FAR = 1e5
+      const from = [position.x + renderer.origin[0], position.y, position.z + renderer.origin[2]]
+      const factor = Math.max(.05,
+        Math.min(.7, this.ship.ray(from, dir, 1.1)[0] - .3)) /* never inside the wall he stands at */
+      renderer.extra({ pos: [from[0] + dir[0] * factor, from[1] + dir[1] * factor - .05, from[2] + dir[2] * factor],
+        color: [1, .68, .34], brightness: this.glow, reach: 16, distance: 99, brief: 1, min: [-FAR, -FAR, -FAR],
+        max: [FAR, FAR, FAR] })
     }
     this.brass.update(dt)
-    for (const m of this.puffs) {
-      if (m.visible) {
-        m.t -= dt
-        if (m.t <= 0) {
-          m.visible = false
+    for (const puff of this.puffs) {
+      if (puff.visible) {
+        puff.time -= dt
+        if (puff.time <= 0) {
+          puff.visible = false
         } else {
-          const q = 1 - m.t / m.t0
-          m.position.set(m.at[0] - R.O[0], m.at[1] - q * q * .1, m.at[2] - R.O[2])
-          m.scale.setScalar((m.t0 > .2 ? .05 : .02) + q * (m.t0 > .2 ? .13 : .06))
+          const left = 1 - puff.time / puff.lasts
+          puff.position.set(puff.at[0] - renderer.origin[0], puff.at[1] - left * left * .1,
+            puff.at[2] - renderer.origin[2])
+          puff.scale.setScalar((puff.lasts > .2 ? .05 : .02) + left * (puff.lasts > .2 ? .13 : .06))
         }
       }
     }

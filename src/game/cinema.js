@@ -264,7 +264,8 @@ const FILM = `
     let a = now.a;
     let b = now.b;
     let tone = now.tone;
-    // a: scene, version, how far into the shot, seconds; b: 0 dark 1 picture 2 card 3 countdown 4 white, which card, brightness, frame number
+    // a: scene, version, how far into the shot, seconds; b: 0 dark 1 picture 2 card 3 countdown 4 white, which card,
+    // brightness, frame number
     var p = vec2f(uv.x * 2. - 1., uv.y);
     let fr = b.w;
     p += (vec2f(fh(vec2f(fr, 1.)), fh(vec2f(fr, 2.))) - .5) * .0035;
@@ -364,128 +365,137 @@ const FILMS = [
 
 // the running order, in seconds: countdown, title, shot, card, shot, card, shot, the end, white
 const PLAN = [[3, 3], [2, 5, 0], [1, 17, 0], [2, 5, 1], [1, 17, 1], [2, 5, 2], [1, 19, 2], [2, 5, 3], [4, 2.5]]
-const LONG = PLAN.reduce((a, q) => a + q[1], 0)
+const LONG = PLAN.reduce((sum, other) => sum + other[1], 0)
 const GLOW = [[.45, .38, .5, .28], [.12, .16, .4], [.13, .13, .12], [.55, .6, .55], [.3]]
 
 export class Cinema {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.on = new Map()
   }
 
   kit() { // made once, the first time he comes near a cinema
-    const R = this.g.R
-    const cv = document.createElement('canvas')
-    cv.width = 512
-    cv.height = 1024
-    cv.getContext('2d')
-    const own = R.given({ now: 'uniform Now', cards: 'texture_2d<f32>', Cs: 'sampler' })
-    const now = R.uniform(16)
-    const cards = R.picture2d(cv, 512, 1024, { mips: false })
+    const renderer = this.game.renderer
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 1024
+    canvas.getContext('2d')
+    const own = renderer.given({ now: 'uniform Now', cards: 'texture_2d<f32>', Cs: 'sampler' })
+    const now = renderer.uniform(16)
+    const cards = renderer.picture2d(canvas, 512, 1024, { mips: false })
     const all = { attributes: { position: 'float32x3', uv: 'float32x2' }, own, gives: { wp: 'vec3f', uv: 'vec2f' },
       corner: 'o.wp = wp; o.uv = v.uv;' }
     const STRUCT = 'struct Now { a: vec4f, b: vec4f, tone: vec4f, k: vec4f }'
-    const picture = R.material({ ...all, name: 'film', code: [STRUCT, LIB, FILM],
+    const picture = renderer.material({ ...all, name: 'film', code: [STRUCT, LIB, FILM],
       dot: 'return film(o.uv, o.wp, eye.at.xyz);' })
-    const beam = R.material({ ...all, name: 'beam', sees: 'both', blend: 'light', code: [STRUCT, LIB, BEAM],
+    const beam = renderer.material({ ...all, name: 'beam', sees: 'both', blend: 'light', code: [STRUCT, LIB, BEAM],
       dot: 'return beam(o.uv, o.wp);' })
-    picture.own = beam.own = own.with({ now: now.buffer, cards, Cs: sampler(R.dev) })
-    return { cv, cards, now, picture, beam }
+    picture.own = beam.own = own.with({ now: now.buffer, cards, Cs: sampler(renderer.device) })
+    return { canvas, cards, now, picture, beam }
   }
 
-  cards(i) {
-    const { cv } = this.k
-    const x = cv.getContext('2d')
-    const [title, , cards] = FILMS[i]
-    x.fillStyle = '#000'
-    x.fillRect(0, 0, 512, 1024)
-    x.fillStyle = '#fff'
-    x.textAlign = 'center'
-    x.textBaseline = 'middle'
-    ;[title, ...cards, 'THE END'].forEach((s, j) => {
-      const L = s.split('\n')
-      const big = j === 0 || j === 3
-      x.font = `${big ? '' : 'italic '}${big ? 50 : 36}px Georgia, 'Times New Roman', serif`
-      L.forEach((l, n) => x.fillText(l, 256, j * 256 + 128 + (n - (L.length - 1) / 2) * 50, 450))
-      if (j === 0) { x.fillRect(216, 128 + 44, 80, 2) }
+  cards(shown) {
+    const { canvas } = this.kind
+    const pen = canvas.getContext('2d')
+    const [title, , cards] = FILMS[shown]
+    pen.fillStyle = '#000'
+    pen.fillRect(0, 0, 512, 1024)
+    pen.fillStyle = '#fff'
+    pen.textAlign = 'center'
+    pen.textBaseline = 'middle'
+    ;[title, ...cards, 'THE END'].forEach((card, step) => {
+      const lines = card.split('\n')
+      const big = step === 0 || step === 3
+      pen.font = `${big ? '' : 'italic '}${big ? 50 : 36}px Georgia, 'Times New Roman', serif`
+      lines.forEach((value, index) =>
+        pen.fillText(value, 256, step * 256 + 128 + (index - (lines.length - 1) / 2) * 50, 450)
+      )
+      if (step === 0) { pen.fillRect(216, 128 + 44, 80, 2) }
     })
-    this.g.R.repaint(this.k.cards, cv)
-    this.shown = i
+    this.game.renderer.repaint(this.kind.cards, canvas)
+    this.shown = shown
   }
 
-  load(d) {
-    const u = d.uses.find(u => u.t === 'reel')
-    if (!u) return
-    this.k ||= this.kit()
-    const [a, b, c, e] = [...u.scr, u.eye]
-    const q = b.map((v, i) => v + c[i] - a[i])
-    const geo = (P, U, I) =>
-      new Geometry({ position: new Attribute(new Float32Array(P.flat()), 3),
-        uv: new Attribute(new Float32Array(U.flat()), 2) }, I)
-    const pic = new Mesh(geo([a, b, q, c], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 1, 2, 0, 2, 3]), this.k.picture)
-    const mid = (s, t) => a.map((v, i) => v + (b[i] - v) * s + (c[i] - v) * t)
-    const P = []
-    const U = []
-    const I = []
-    for (const [s0, t0, s1, t1] of [[0, .5, 1, .5], [0, .22, 1, .22], [0, .78, 1, .78], [.5, 0, .5, 1], [.2, 0, .2, 1],
-      [.8, 0, .8, 1]])
+  load(loaded) {
+    const use = loaded.uses.find(use => use.type === 'reel')
+    if (!use) return
+    this.kind ||= this.kit()
+    const [corner, right, cast, eye] = [...use.scr, use.eye]
+    const other = right.map((v, i) => v + cast[i] - corner[i])
+    const geo = (points, uvs, corners) =>
+      new Geometry({ position: new Attribute(new Float32Array(points.flat()), 3),
+        uv: new Attribute(new Float32Array(uvs.flat()), 2) }, corners)
+    const pic = new Mesh(geo([corner, right, other, cast], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 1, 2, 0, 2, 3]),
+      this.kind.picture)
+    const mid = (across, down) => corner.map((v, i) => v + (right[i] - v) * across + (cast[i] - v) * down)
+    const points = []
+    const uvs = []
+    const corners = []
+    for (const [innerAcross, innerDown, across, down] of [[0, .5, 1, .5], [0, .22, 1, .22], [0, .78, 1, .78], [.5, 0,
+      .5, 1], [.2, 0, .2, 1], [.8, 0, .8, 1]])
     {
-      const n = P.length
-      P.push(e, e, mid(s1, t1), mid(s0, t0))
-      U.push([0, 0], [0, 1], [1, 1], [1, 0])
-      I.push(n, n + 1, n + 2, n, n + 2, n + 3)
+      const count = points.length
+      points.push(eye, eye, mid(across, down), mid(innerAcross, innerDown))
+      uvs.push([0, 0], [0, 1], [1, 1], [1, 0])
+      corners.push(count, count + 1, count + 2, count, count + 2, count + 3)
     }
-    const ray = new Mesh(geo(P, U, I), this.k.beam)
+    const ray = new Mesh(geo(points, uvs, corners), this.kind.beam)
     ray.shadowless = true
     ray.renderOrder = 5
     pic.frustumCulled = ray.frustumCulled = false
-    this.g.R.scene.add(pic, ray)
-    const w = v => v.map((x, i) => x + d.org[i])
-    const n = d.lampsW[0]
-    const L = [.2, .8].map(s => ({ p: w(mid(s, .45)).map((v, i) => v + (e[i] - a[i]) * (i === 1 ? 0 : .09)),
-      c: [0, 0, 0], s: 1, r: 24, lo: n?.lo || d.lo, hi: n?.hi || d.hi, i: 0 })
-    )
-    d.lampsW.push(...L)
-    const t = { d, u, pic, ray, L, t: -1,
-      i: (numberOf('film shown', d.room.seed) + (this.g.save.reels?.[d.id] || 0)) % 5, w: w(mid(.5, .5)), eye: w(e),
-      n: 0 }
-    this.on.set(d.id, t)
+    this.game.renderer.scene.add(pic, ray)
+    const inShip = v => v.map((x, i) => x + loaded.origin[i])
+    const lamp = loaded.lampsW[0]
+    const lamps = [.2, .8].map(across => ({
+      pos: inShip(mid(across, .45)).map((v, i) => v + (eye[i] - corner[i]) * (i === 1 ? 0 : .09)),
+      color: [0, 0, 0],
+      burns: 1,
+      reach: 24,
+      min: lamp?.min || loaded.min,
+      max: lamp?.max || loaded.max,
+      brightness: 0
+    }))
+    loaded.lampsW.push(...lamps)
+    const show = { loaded, use, pic, ray, lamps, time: -1,
+      showing: (numberOf('film shown', loaded.room.seed) + (this.game.save.reels?.[loaded.id] || 0)) % 5,
+      worldPos: inShip(mid(.5, .5)), eye: inShip(eye), frames: 0 }
+    this.on.set(loaded.id, show)
   }
 
-  unload(d) {
-    const t = this.on.get(d.id)
-    if (!t) return
-    for (const m of [t.pic, t.ray]) {
-      this.g.R.scene.remove(m)
-      m.geometry.dispose()
+  unload(loaded) {
+    const show = this.on.get(loaded.id)
+    if (!show) return
+    for (const mesh of [show.pic, show.ray]) {
+      this.game.renderer.scene.remove(mesh)
+      mesh.geometry.dispose()
     }
-    this.on.delete(d.id)
+    this.on.delete(loaded.id)
   }
 
   target(u) {
-    const t = this.on.get(u.room.id)
-    const g = this.g
-    const s = g.save
-    if (!t) return null
-    if (t.t >= 0) {
-      return { label: 'Stop the film', f: () => {
-        t.t = -1
-        t.gone = true
-        g.audio.clunk(u.w)
-        g.ui.say('The picture shrinks to a point, and the hall is bigger than before.', 5)
+    const show = this.on.get(u.room.id)
+    const game = this.game
+    const save = game.save
+    if (!show) return null
+    if (show.time >= 0) {
+      return { label: 'Stop the film', act: () => {
+        show.time = -1
+        show.gone = true
+        game.audio.clunk(u.worldPos)
+        game.ui.say('The picture shrinks to a point, and the hall is bigger than before.', 5)
       } }
     }
-    return { label: 'Start the film', sub: FILMS[t.i][0], f: () => {
-      g.audio.clunk(u.w)
-      if (!u.on && !g.w.powered(u.room.id)) {
-        return g.ui.say('The lever goes down and comes back up by itself. No power in this section.', 6)
+    return { label: 'Start the film', sub: FILMS[show.showing][0], act: () => {
+      game.audio.clunk(u.worldPos)
+      if (!u.on && !game.world.powered(u.room.id)) {
+        return game.ui.say('The lever goes down and comes back up by itself. No power in this section.', 6)
       }
-      t.t = 0
-      t.n = 0
-      t.gone = false
-      this.cards(t.i)
-      g.ui.say(
-        s.reels
+      show.time = 0
+      show.frames = 0
+      show.gone = false
+      this.cards(show.showing)
+      game.ui.say(
+        save.reels
           ? 'High up behind you, a reel begins to turn.'
           : 'High up behind you, a reel begins to turn. Any seat will do.',
         6
@@ -493,134 +503,136 @@ export class Cinema {
     } }
   }
 
-  end(t) {
-    const g = this.g
-    const s = g.save
-    const F = FILMS[t.i]
-    const here = g.w.cur?.id === t.d.id
-    ;(s.reels ||= {})[t.d.id] = (s.reels[t.d.id] || 0) + 1
-    t.t = -1
-    t.gone = true
+  end(show) {
+    const game = this.game
+    const save = game.save
+    const film = FILMS[show.showing]
+    const here = game.world.current?.id === show.loaded.id
+    ;(save.reels ||= {})[show.loaded.id] = (save.reels[show.loaded.id] || 0) + 1
+    show.time = -1
+    show.gone = true
     if (here) {
-      ;(s.films ||= {})[t.i] = (s.films[t.i] || 0) + 1
-      s.rest = Math.min(100, s.rest + 8)
-      g.ui.say(F[6], 9)
+      ;(save.films ||= {})[show.showing] = (save.films[show.showing] || 0) + 1
+      save.rest = Math.min(100, save.rest + 8)
+      game.ui.say(film[6], 9)
       if (luck.chance(.4)) {
         after(() => {
-          const p = g.pl.p
-          const b = [p[0] + (t.eye[0] - t.w[0]) * .25, p[1] + 1, p[2] + (t.eye[2] - t.w[2]) * .25]
-          g.audio.noise(b, .5, .09, 340, 1.2, 'lowpass', .9)
-          g.audio.tone(b, .35, .12, 150, 90, 'triangle', .8)
-          after(() => g.audio.noise(b, .3, .06, 420, 1.2, 'lowpass', .9), 190)
-          s.hints++
-          after(() => g.ui.say('Behind you, a few rows up, a seat folds shut.', 7), 900)
+          const spot = game.player.pos
+          const pos = [spot[0] + (show.eye[0] - show.worldPos[0]) * .25, spot[1] + 1,
+            spot[2] + (show.eye[2] - show.worldPos[2]) * .25]
+          game.audio.noise(pos, .5, .09, 340, 1.2, 'lowpass', .9)
+          game.audio.tone(pos, .35, .12, 150, 90, 'triangle', .8)
+          after(() => game.audio.noise(pos, .3, .06, 420, 1.2, 'lowpass', .9), 190)
+          save.hints++
+          after(() => game.ui.say('Behind you, a few rows up, a seat folds shut.', 7), 900)
         }, 10500)
       }
     }
-    t.i = (t.i + 1) % 5
+    show.showing = (show.showing + 1) % 5
   }
 
   update(dt) {
     let main = null
-    for (const t of this.on.values()) {
-      const v = t.d.mesh.visible
-      for (const m of [t.pic, t.ray]) {
-        m.visible = v
-        m.position.copy(t.d.mesh.position)
+    for (const show of this.on.values()) {
+      const visible = show.loaded.mesh.visible
+      for (const mesh of [show.pic, show.ray]) {
+        mesh.visible = visible
+        mesh.position.copy(show.loaded.mesh.position)
       }
-      if (t.t >= 0) {
-        t.t += dt
-        if (t.t >= LONG) this.end(t)
+      if (show.time >= 0) {
+        show.time += dt
+        if (show.time >= LONG) this.end(show)
       }
-      if (v && (!main || t.d.id === this.g.w.cur?.id)) main = t
-      for (const l of t.L) l.c = [0, 0, 0]
+      if (visible && (!main || show.loaded.id === this.game.world.current?.id)) main = show
+      for (const lamp of show.lamps) lamp.color = [0, 0, 0]
     }
     if (!main) return
-    const t = main
-    const R = this.g.R
-    const F = FILMS[t.i]
-    const fr = Math.floor(R.time * 18) % 4096
-    t.ray.visible = false
-    if (this.shown === undefined) this.cards(t.i)
+    const nearest = main
+    const renderer = this.game.renderer
+    const film = FILMS[nearest.showing]
+    const grain = Math.floor(renderer.time * 18) % 4096
+    nearest.ray.visible = false
+    if (this.shown === undefined) this.cards(nearest.showing)
     let mode = 0
     let scene = [0, 0]
-    let k = 0
+    let intoShot = 0
     let card = 0
-    let lum = 0
-    let T = 0
-    if (t.t >= 0) {
-      let a = t.t
+    let bright = 0
+    let seconds = 0
+    if (nearest.time >= 0) {
+      let time = nearest.time
       let j = 0
-      while (a >= PLAN[j][1]) a -= PLAN[j++][1]
-      const q = PLAN[j]
-      mode = q[0]
-      T = a + j * 40
+      while (time >= PLAN[j][1]) time -= PLAN[j++][1]
+      const other = PLAN[j]
+      mode = other[0]
+      seconds = time + j * 40
       if (mode === 1) {
-        scene = F[1][q[2]]
-        k = a / q[1]
-        const G = GLOW[scene[0]]
-        lum = (G[scene[1]] ?? G[0]) * Math.min(1, k * 20, (1 - k) * 20)
+        scene = film[1][other[2]]
+        intoShot = time / other[1]
+        const glow = GLOW[scene[0]]
+        bright = (glow[scene[1]] ?? glow[0]) * Math.min(1, intoShot * 20, (1 - intoShot) * 20)
       } else if (mode === 2) {
-        card = q[2]
-        lum = .08
+        card = other[2]
+        bright = .08
       } else if (mode === 3) {
-        scene = [0, Math.floor(a)]
-        k = a % 1
-        lum = .3
+        scene = [0, Math.floor(time)]
+        intoShot = time % 1
+        bright = .3
       } else {
-        lum = .8
+        bright = .8
       }
-      this.sound(t, a, j, dt)
+      this.sound(nearest, time, j, dt)
     } // stopped on its last picture, a very long time ago
-    else if (t.u.on && !t.gone) {
+    else if (nearest.use.on && !nearest.gone) {
       mode = 1
-      scene = F[1][2]
-      k = .93
-      T = 12.4
-      const G = GLOW[scene[0]]
-      lum = (G[scene[1]] ?? G[0]) * .8
+      scene = film[1][2]
+      intoShot = .93
+      seconds = 12.4
+      const glow = GLOW[scene[0]]
+      bright = (glow[scene[1]] ?? glow[0]) * .8
     }
-    const n = .93 + .07 * Math.sin(fr * 7.7)
-    const c = F[3]
-    T = Math.floor(T * 18) / 18
-    this.k.now.set(...scene, k, T, mode, card, 1.15, fr, ...c, 1, ...c.map(v => v * lum * n * .1), R.time)
-    t.ray.visible = lum > 0
-    for (const q of this.on.values()) q.pic.visible = q === t && mode > 0
-    for (const l of t.L) l.c = c.map(v => v * lum * n * 6)
+    const flicker = .93 + .07 * Math.sin(grain * 7.7)
+    const filmColor = film[3]
+    seconds = Math.floor(seconds * 18) / 18
+    this.kind.now.set(...scene, intoShot, seconds, mode, card, 1.15, grain, ...filmColor, 1,
+      ...filmColor.map(v => v * bright * flicker * .1), renderer.time)
+    nearest.ray.visible = bright > 0
+    for (const other of this.on.values()) other.pic.visible = other === nearest && mode > 0
+    for (const lamp of nearest.lamps) lamp.color = filmColor.map(v => v * bright * flicker * 6)
   }
 
   // the projector at the back, and somebody long ago at a piano below the screen
-  sound(t, a, j, dt) {
-    const A = this.g.audio
-    const F = FILMS[t.i]
-    t.tk = (t.tk || 0) - dt
-    if (t.tk < 0) {
-      t.tk = .11
-      A.noise(t.eye, .16, .02, 2300 + luck.f() * 400, 3, 'bandpass', .3, .001)
+  sound(show, time, j, dt) {
+    const audio = this.game.audio
+    const film = FILMS[show.showing]
+    show.tickIn = (show.tickIn || 0) - dt
+    if (show.tickIn < 0) {
+      show.tickIn = .11
+      audio.noise(show.eye, .16, .02, 2300 + luck.random() * 400, 3, 'bandpass', .3, .001)
     }
     if (j < 1 || j > 7) return
-    t.nt = (t.nt || 0) - dt
-    if (t.nt > 0) return
-    const n = t.n++
-    const S = F[5]
-    const slow = t.i === 3 ? .62 : t.i === 4 ? .54 : .74
-    t.nt = slow * (n % 8 === 7 ? 1.7 : 1)
-    const bar = Math.floor(n / 8)
-    const root = F[4] + [0, -4, 3, -2, 0, 5, -4, -5][bar % 8]
-    const hz = m => 440 * 2 ** ((m - 69) / 12)
-    const hit = (m, v, len) => {
-      const f = hz(m) * (1 + ((m * 7) % 5 - 2) * .0009)
-      A.tone(t.w, v, len, f, f * .999, 'triangle', .9, .004)
-      A.tone(t.w, v * .3, len * .5, f * 2, f * 1.998, 'sine', .9, .004)
+    show.nextNote = (show.nextNote || 0) - dt
+    if (show.nextNote > 0) return
+    const count = show.frames++
+    const notes = film[5]
+    const slow = show.showing === 3 ? .62 : show.showing === 4 ? .54 : .74
+    show.nextNote = slow * (count % 8 === 7 ? 1.7 : 1)
+    const bar = Math.floor(count / 8)
+    const root = film[4] + [0, -4, 3, -2, 0, 5, -4, -5][bar % 8]
+    const pitchOf = measure => 440 * 2 ** ((measure - 69) / 12)
+    const hit = (note, v, len) => {
+      const pitch = pitchOf(note) * (1 + ((note * 7) % 5 - 2) * .0009)
+      audio.tone(show.worldPos, v, len, pitch, pitch * .999, 'triangle', .9, .004)
+      audio.tone(show.worldPos, v * .3, len * .5, pitch * 2, pitch * 1.998, 'sine', .9, .004)
     }
-    if (n % 8 === 0) {
+    if (count % 8 === 0) {
       hit(root - 12, .34, 4.2)
       hit(root - 5, .16, 3.4)
     }
     const pat = [0, 2, 3, 2, 4, 3, 1, 2]
-    const q = numberOf('tune', t.i * 31 + bar % 4, n % 8) % 7
-    if (q !== 6) {
-      hit(root + S[(pat[n % 8] + (q === 5 ? 1 : 0)) % 5] + (q === 4 ? 12 : 0), .2, 2.6)
+    const note = numberOf('tune', show.showing * 31 + bar % 4, count % 8) % 7
+    if (note !== 6) {
+      hit(root + notes[(pat[count % 8] + (note === 5 ? 1 : 0)) % 5] + (note === 4 ? 12 : 0), .2, 2.6)
     }
   }
 }

@@ -6,8 +6,9 @@ import { numberOf } from '../lib/chance.js'
 // stars are real where the sky is the old one.
 // y: the north pole
 const rad = Math.PI / 180
-const V = (ra,
-  de) => [Math.cos(de * rad) * Math.cos(ra * rad), Math.sin(de * rad), -Math.cos(de * rad) * Math.sin(ra * rad)]
+const skyDir = (ascension,
+  declination) => [Math.cos(declination * rad) * Math.cos(ascension * rad), Math.sin(declination * rad),
+  -Math.cos(declination * rad) * Math.sin(ascension * rad)]
 
 const OLD = [[165.9, 61.8, .9], [165.5, 56.4, .8], [178.5, 53.7, .8], [183.9, 57, .6], [193.5, 56, 1], [201, 54.9, .9],
   [206.9, 49.3, .95], [37.9, 89.3, .8], [2.3, 59.1, .8], [10.1, 56.5, .8], [14.2, 60.7, .8], [21.5, 60.2, .7], [28.6,
@@ -30,26 +31,27 @@ const KIDS = [[[150, 38], [[-.16, -.1], [.16, -.1], [.21, .06], [.1, .17], [-.1,
   .07], [.34, .1], [-.17, -.04], [-.17, .075], [0, -.03], [0, .085], [.17, -.02], [.17, .09]], [[0, 1], [2, 3], [4, 5],
   [6, 7], [8, 9]]]]
 
-const place = ([az, al], x, y) => {
-  const a = az * rad
-  const h = al * rad
-  const d = [Math.cos(h) * Math.cos(a), Math.sin(h), Math.cos(h) * Math.sin(a)]
-  const e = [-Math.sin(a), 0, Math.cos(a)]
-  const u = [-Math.sin(h) * Math.cos(a), Math.cos(h), -Math.sin(h) * Math.sin(a)]
-  const q = d.map((v, i) => v + e[i] * x + u[i] * y)
-  const l = Math.hypot(...q)
-  return q.map(v => v / l)
+const place = ([azimuth, altitude], x, y) => {
+  const compass = azimuth * rad
+  const height = altitude * rad
+  const dir = [Math.cos(height) * Math.cos(compass), Math.sin(height), Math.cos(height) * Math.sin(compass)]
+  const right = [-Math.sin(compass), 0, Math.cos(compass)]
+  const u = [-Math.sin(height) * Math.cos(compass), Math.cos(height), -Math.sin(height) * Math.sin(compass)]
+  const point = dir.map((v, i) => v + right[i] * x + u[i] * y)
+  const distance = Math.hypot(...point)
+  return point.map(v => v / distance)
 }
 
 const WAY = Array.from({ length: 13 }, (_, i) => {
-  const t = i / 12
-  return place([200, 47], -.95 + 1.9 * t, -.3 + .5 * t + .13 * Math.sin(t * 6.3 + .5) * (1 - t * .6))
+  const height = i / 12
+  return place([200, 47], -.95 + 1.9 * height,
+    -.3 + .5 * height + .13 * Math.sin(height * 6.3 + .5) * (1 - height * .6))
 })
 
 const SKIES = [
   {
     name: 'The sky we left',
-    T: 82,
+    thick: 82,
     spin: .0075,
     say: [[.5, 'The lights go down. A click, a hum, and then all of it at once.'], [9,
       '“This is the sky over the harbour, on the last clear night before we went,” says a voice on a tape. “I stayed up to draw it.”'],
@@ -61,7 +63,7 @@ const SKIES = [
   },
   {
     name: 'The way',
-    T: 76,
+    thick: 76,
     spin: .002,
     say: [[.5, 'The stars come on again, and they are in the wrong places.'], [8,
       '“The yellow one, low down. That is home. It is not very bright, is it? That is all right.”'], [22,
@@ -71,7 +73,7 @@ const SKIES = [
   },
   {
     name: 'The sky we are going to',
-    T: 80,
+    thick: 80,
     spin: .005,
     say: [[.5, 'Two moons come up, one after the other.'], [9,
       '“Nobody has stood here yet. This was worked out with a pencil.”'], [22,
@@ -87,154 +89,163 @@ const END = ['The light comes back a little at a time, so that nobody has to be 
 
 export class Sky {
   constructor(game) {
-    this.g = game
+    this.game = game
     this.on = new Map()
-    game.w.listeners.push((e, d) => {
-      const u = d.uses?.find(u => u.t === 'dome')
-      if (!u) return
-      if (e === 'load') {
-        const h = numberOf('sky', d.room.seed)
-        const was = game.save.skies?.[d.id] || 0
-        this.on.set(d.id, { d, u, i: (h + was) % 3, t: -1, house: 1, a: 0, loop: u.on && !was && h % 100 < 45, n: 0,
-          L: d.lampsW.map(l => [l, l.c]) })
-      } else if (e === 'unload') this.on.delete(d.id)
+    game.world.listeners.push((event, loaded) => {
+      const use = loaded.uses?.find(use => use.type === 'dome')
+      if (!use) return
+      if (event === 'load') {
+        const number = numberOf('sky', loaded.room.seed)
+        const was = game.save.skies?.[loaded.id] || 0
+        this.on.set(loaded.id, { loaded, use, showing: (number + was) % 3, time: -1, house: 1, running: 0,
+          loop: use.on && !was && number % 100 < 45, said: 0, lamps: loaded.lampsW.map(lamp => [lamp, lamp.color]) })
+      } else if (event === 'unload') this.on.delete(loaded.id)
     })
   }
 
   target(u) {
-    const t = this.on.get(u.room.id)
-    const g = this.g
-    const s = g.save
-    if (!t) return null
+    const show = this.on.get(u.room.id)
+    const game = this.game
+    const save = game.save
+    if (!show) return null
     const stop = () => {
-      t.t = -1
-      t.loop = false
-      g.audio.clunk(u.w)
+      show.time = -1
+      show.loop = false
+      game.audio.clunk(u.worldPos)
     }
-    if (t.t >= 0) {
-      return { label: 'Bring up the lights', sub: SKIES[t.i].name, f: () => {
+    if (show.time >= 0) {
+      return { label: 'Bring up the lights', sub: SKIES[show.showing].name, act: () => {
         stop()
-        t.i = (t.i + 1) % 3
-        g.ui.say('The stars go out from the edges in.', 5)
+        show.showing = (show.showing + 1) % 3
+        game.ui.say('The stars go out from the edges in.', 5)
       } }
     }
-    return { label: 'Start the star machine', sub: SKIES[t.i].name, f: () => {
-      g.audio.clunk(u.w)
-      if (!u.on && !g.w.powered(u.room.id) || s.ship.power < 5) {
-        return g.ui.say('The buttons stay dark. There is no power for the stars.', 6)
+    return { label: 'Start the star machine', sub: SKIES[show.showing].name, act: () => {
+      game.audio.clunk(u.worldPos)
+      if (!u.on && !game.world.powered(u.room.id) || save.ship.power < 5) {
+        return game.ui.say('The buttons stay dark. There is no power for the stars.', 6)
       }
-      t.t = 0
-      t.n = 0
-      t.loop = false
+      show.time = 0
+      show.said = 0
+      show.loop = false
     } }
   }
 
   update(dt) {
-    let m = null
-    for (const t of this.on.values()) {
-      const near = this.g.w.cur?.id === t.d.id
-      const S = SKIES[t.i]
-      if (t.loop && t.t < 0 && t.d.mesh.visible) {
-        t.t = S.T * .3
-        t.n = 99
+    let thisShow = null
+    for (const show of this.on.values()) {
+      const near = this.game.world.current?.id === show.loaded.id
+      const sky = SKIES[show.showing]
+      if (show.loop && show.time < 0 && show.loaded.mesh.visible) {
+        show.time = sky.thick * .3
+        show.said = 99
       }
-      if (t.t >= 0) {
-        t.t += dt
-        if (near) this.sound(t, dt)
-        if (near && t.n < S.say.length && t.t > S.say[t.n][0]) this.g.ui.say(S.say[t.n++][1], 9)
-        if (t.t > S.T) {
-          const s = this.g.save
-          if (t.loop) {
-            t.t = 0
-            t.i = (t.i + 1) % 3
+      if (show.time >= 0) {
+        show.time += dt
+        if (near) this.sound(show, dt)
+        if (near && show.said < sky.say.length && show.time > sky.say[show.said][0])
+          this.game.ui.say(sky.say[show.said++][1], 9)
+        if (show.time > sky.thick) {
+          const save = this.game.save
+          if (show.loop) {
+            show.time = 0
+            show.showing = (show.showing + 1) % 3
           } else {
-            t.t = -1
+            show.time = -1
             if (near) {
-              ;(s.skies ||= {})[t.d.id] = (s.skies[t.d.id] || 0) + 1
-              s.felt.dome = (s.felt.dome || 0) | 1 << t.i
-              s.rest = Math.min(100, s.rest + 10)
-              this.g.ui.say(END[(s.skies[t.d.id] - 1) % 3], 8)
+              ;(save.skies ||= {})[show.loaded.id] = (save.skies[show.loaded.id] || 0) + 1
+              save.felt.dome = (save.felt.dome || 0) | 1 << show.showing
+              save.rest = Math.min(100, save.rest + 10)
+              this.game.ui.say(END[(save.skies[show.loaded.id] - 1) % 3], 8)
             }
-            t.i = (t.i + 1) % 3
+            show.showing = (show.showing + 1) % 3
           }
         }
       }
-      const run = t.t >= 0 ? 1 : 0
-      const k = Math.min(1, dt * (run ? .45 : .6))
-      t.a += (run - t.a) * k
-      t.house += ((run ? .02 : 1) - t.house) * k
-      for (const [l, c] of t.L) {
-        l.c = c.map((v, i) => v * t.house + [.05, .07, .13][i] * t.a * 1.6)
+      const run = show.time >= 0 ? 1 : 0
+      const ease = Math.min(1, dt * (run ? .45 : .6))
+      show.running += (run - show.running) * ease
+      show.house += ((run ? .02 : 1) - show.house) * ease
+      for (const [lamp, color] of show.lamps) {
+        lamp.color = color.map((v, i) => v * show.house + [.05, .07, .13][i] * show.running * 1.6)
       }
-      if (t.d.mesh.visible && (!m || near)) m = t
+      if (show.loaded.mesh.visible && (!thisShow || near)) thisShow = show
     }
-    const g = this.g.R.env
-    if (!m) {
-      g.dome = null
+    const env = this.game.renderer.env
+    if (!thisShow) {
+      env.dome = null
       return
     }
-    if (this.show !== m || this.key !== m.i) {
-      this.show = m
-      this.key = m.i
-      this.data = this.stars(m.i)
+    if (this.show !== thisShow || this.key !== thisShow.showing) {
+      this.show = thisShow
+      this.key = thisShow.showing
+      this.data = this.stars(thisShow.showing)
     }
-    const O = this.g.R.O
-    const d = m.d
-    const c = d.room
-    const S = SKIES[m.i]
-    const q = d.dome
-    const t = Math.max(0, m.t)
-    const L = this.data
-    const first = [20, 20, 34][m.i]
-    g.dome = { a: [d.org[0] + q.c[0] - O[0], d.org[1] + q.c[1], d.org[2] + q.c[2] - O[2], m.a],
-      b: [m.i, t / S.T, Math.max(0, (t - first) / (m.i === 1 ? 2.2 : .9)), t * S.spin],
-      c: [L.n, L.m, m.house * (m.u.on ? 1 : .25), this.g.R.env.power], d: [q.R, q.V, t, 0], data: L.f }
+    const origin = this.game.renderer.origin
+    const loaded = thisShow.loaded
+    const room = loaded.room
+    const sky = SKIES[thisShow.showing]
+    const dome = loaded.dome
+    const time = Math.max(0, thisShow.time)
+    const tables = this.data
+    const linesFrom = [20, 20, 34][thisShow.showing]
+    env.dome = {
+      a: [loaded.origin[0] + dome.center[0] - origin[0], loaded.origin[1] + dome.center[1],
+        loaded.origin[2] + dome.center[2] - origin[2], thisShow.running],
+      b: [thisShow.showing, time / sky.thick, Math.max(0, (time - linesFrom) / (thisShow.showing === 1 ? 2.2 : .9)),
+        time * sky.spin],
+      c: [tables.n, tables.m, thisShow.house * (thisShow.use.on ? 1 : .25), this.game.renderer.env.power],
+      size: [dome.radius, dome.height, time, 0],
+      data: tables.facing
+    }
   }
 
   stars(i) { // points, then lines, four numbers each, ready for the graphics chip
-    const P = []
-    const L = []
+    const points = []
+    const innerLines = []
     if (i === 0) {
-      for (const [ra, de, b, w] of OLD) P.push([...V(ra + 150, de), b * (w ? -1 : 1)])
-      for (const [a, b] of OLDL) L.push([P[a], P[b]])
+      for (const [first, declination, amount, warm] of OLD)
+        points.push([...skyDir(first + 150, declination), amount * (warm ? -1 : 1)])
+      for (const [from, to] of OLDL) innerLines.push([points[from], points[to]])
     } else if (i === 1) {
-      P.push([...WAY[0], 1.5], [...WAY[12], -1.2])
-      for (let k = 0; k < 12; k++) L.push([WAY[k], WAY[k + 1]])
+      points.push([...WAY[0], 1.5], [...WAY[12], -1.2])
+      for (let index = 0; index < 12; index++) innerLines.push([WAY[index], WAY[index + 1]])
     } else {
-      for (const [c, pts, ls] of KIDS) {
-        const o = P.length
-        for (const [x, y] of pts) P.push([...place(c, x, y), .75])
-        for (const [a, b] of ls) L.push([P[o + a], P[o + b]])
+      for (const [color, pts, lines] of KIDS) {
+        const count = points.length
+        for (const [x, y] of pts) points.push([...place(color, x, y), .75])
+        for (const [first, amount] of lines) innerLines.push([points[count + first], points[count + amount]])
       }
     }
-    const f = new Float32Array(120 * 4)
-    P.slice(0, 40).forEach((p, k) => f.set(p, k * 4))
-    L.slice(0, 38).forEach(([a, b], k) => {
-      f.set([...a.slice(0, 3), 0], (40 + k * 2) * 4)
-      f.set([...b.slice(0, 3), 0], (41 + k * 2) * 4)
+    const facing = new Float32Array(120 * 4)
+    points.slice(0, 40).forEach((value, index) => facing.set(value, index * 4))
+    innerLines.slice(0, 38).forEach(([from, to], index) => {
+      facing.set([...from.slice(0, 3), 0], (40 + index * 2) * 4)
+      facing.set([...to.slice(0, 3), 0], (41 + index * 2) * 4)
     })
-    return { n: Math.min(40, P.length), m: Math.min(38, L.length), f }
+    return { n: Math.min(40, points.length), m: Math.min(38, innerLines.length), facing }
   }
 
-  sound(t, dt) { // a motor in the plinth, and one long chord changing under the voice
-    const A = this.g.audio
-    const w = t.u.w
-    if ((t.hm = (t.hm || 0) - dt) < 0) {
-      t.hm = 3.6
-      A.tone(w, .05, 4, 50, 50, 'triangle', .3, .8)
-      A.noise(w, .012, 4, 900, 1, 'bandpass', .3, .8)
+  sound(show, dt) { // a motor in the plinth, and one long chord changing under the voice
+    const audio = this.game.audio
+    const worldPos = show.use.worldPos
+    if ((show.humIn = (show.humIn || 0) - dt) < 0) {
+      show.humIn = 3.6
+      audio.tone(worldPos, .05, 4, 50, 50, 'triangle', .3, .8)
+      audio.noise(worldPos, .012, 4, 900, 1, 'bandpass', .3, .8)
     }
-    if ((t.pd = (t.pd || 1) - dt) < 0) {
-      t.pd = 7.5
-      const n = t.ch = (t.ch || 0) + 1
-      const r = [41, 46, 38, 43, 36, 41, 39, 34][n % 8] + [0, 2, 5][t.i]
-      for (const [k, v] of [[0, .07], [7, .05], [16, .032], [19, .026], [26, .016]]) {
-        const f = 440 * 2 ** ((r + k - 69) / 12)
-        A.tone(null, v, 10, f, f * 1.002, 'sine', 1.2, 3.2)
-        A.tone(null, v * .35, 9, f * 2.003, f * 2, 'triangle', 1.2, 3.8, .3)
+    if ((show.padIn = (show.padIn || 1) - dt) < 0) {
+      show.padIn = 7.5
+      const chirps = show.chirps = (show.chirps || 0) + 1
+      const radius = [41, 46, 38, 43, 36, 41, 39, 34][chirps % 8] + [0, 2, 5][show.showing]
+      for (const [amount, v] of [[0, .07], [7, .05], [16, .032], [19, .026], [26, .016]]) {
+        const pitch = 440 * 2 ** ((radius + amount - 69) / 12)
+        audio.tone(null, v, 10, pitch, pitch * 1.002, 'sine', 1.2, 3.2)
+        audio.tone(null, v * .35, 9, pitch * 2.003, pitch * 2, 'triangle', 1.2, 3.8, .3)
       }
-      if (n % 2) {
-        A.tone(null, .02, 5, 440 * 2 ** ((r + 38 - 69) / 12), 440 * 2 ** ((r + 38 - 69) / 12), 'sine', 1.6, .02, 2.4)
+      if (chirps % 2) {
+        audio.tone(null, .02, 5, 440 * 2 ** ((radius + 38 - 69) / 12), 440 * 2 ** ((radius + 38 - 69) / 12), 'sine',
+          1.6, .02, 2.4)
       }
     }
   }

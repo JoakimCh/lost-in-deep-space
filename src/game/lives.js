@@ -6,7 +6,7 @@ const luck = luckOf('lives')
 // be alone.
 // Which person a section gets is decided when its first page is found, so nobody turns up twice (save.lives).
 // Only ordinary lives in here. Nothing about why he was left asleep.
-export const LIVES = [
+const LIVES = [
   { who: 'Maren Achterberg', job: 'lamp technician', pages: [
     [9,
       'Forty thousand lamps on this ship and I am one of six people who change them. Nobody looks at a lamp until it goes out. I have decided to take that as a compliment.'],
@@ -133,18 +133,18 @@ const FULL = ['That was the last of the five. You read them again from the begin
 
 export function page(save, room, part) { // null: everybody has been met already
   const sec = room.id.split(',').slice(0, 3).join()
-  const L = save.lives ||= {}
-  if (!(sec in L)) {
-    const n = Object.keys(L).length
-    if (n >= LIVES.length) return null
-    L[sec] = (n + (save.lifeAt ??= luck.f() * LIVES.length | 0)) % LIVES.length
+  const lives = save.lives ||= {}
+  if (!(sec in lives)) {
+    const count = Object.keys(lives).length
+    if (count >= LIVES.length) return null
+    lives[sec] = (count + (save.lifeAt ??= luck.random() * LIVES.length | 0)) % LIVES.length
   }
-  const i = L[sec]
-  const a = LIVES[i]
-  const [year, text] = a.pages[part]
-  const have = save.notes.filter(n => n.life === i).length + 1
-  return { who: a.who, job: a.job, year, text, life: i, part, end: have === 5
-    ? FULL[i % FULL.length]
+  const number = lives[sec]
+  const life = LIVES[number]
+  const [year, text] = life.pages[part]
+  const have = save.notes.filter(note => note.life === number).length + 1
+  return { who: life.who, job: life.job, year, text, life: number, part, end: have === 5
+    ? FULL[number % FULL.length]
     : have === 1
     ? `Torn from a diary. There should be more pages in this section.`
     : `${have} of 5 pages.` }

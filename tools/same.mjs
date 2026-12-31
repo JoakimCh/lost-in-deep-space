@@ -56,10 +56,10 @@ const run = (step, from, part = 0, parts = 1) => {
     if (i % step === from && (i / step | 0) % parts === part) {
       for (const [n, d, l] of [['', 1, 0], [' low', .4, 2]]) {
         out[r.id + n] = [r.type, print(print(7, no(buildRoom(r, d, false, l))), doorsOf(r).filter(k =>
-          k.a[0] === r.cx || i % 5 === 0
+          k.from[0] === r.cx || i % 5 === 0
         ).map(k => {
           const [w, h] = holeSize(k.kind, k.big)
-          return doorGeo({ ...k, w, h, sig: '10', seed: r.seed + 9 }, l)
+          return doorGeo({ ...k, width: w, height: h, sig: '10', seed: r.seed + 9 }, l)
         }))]
       }
     }

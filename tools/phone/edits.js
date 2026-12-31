@@ -144,7 +144,7 @@ const corners = { ...control, 'dirt pattern not read in the corners': Object.ass
 
 if (SET === 'corners') {
   window.SWITCH = { 'drawn once (no depth first)': on => {
-    G.R.picture.once = on
+    G.renderer.picture.once = on
   } }
 }
 

@@ -34,9 +34,9 @@ export default {
       wall: { medbed: 4, airbox: 1.4, cabinet: 1.4, sink: 1 } },
     ward: { plan: { zone: 'medical', size: [3, 2], fill: 2, most: 150, glass: .5, quiet: 1 } },
     dentist: { plan: { zone: 'medical', size: [2, 2], fill: 1, most: 500, uses: ['water'] },
-      wall: { medbed: 1.2, cabinet: 3, sink: 2, xray: 1.4 }, mid: null },
+      wall: { medbed: 1.2, cabinet: 3, sink: 2, xray: 1.4 }, middle: null },
     exam: { plan: { name: 'examination room', zone: 'medical', size: [2, 2], fill: 1, most: 120, quiet: 1 },
-      wall: { medbed: 2, scanner: 2, cabinet: 2, xray: 2, bones: 1.4, sink: 1.4 }, mid: null },
+      wall: { medbed: 2, scanner: 2, cabinet: 2, xray: 2, bones: 1.4, sink: 1.4 }, middle: null },
     revival: { plan: { name: 'revival room', zone: 'cargo', size: [3, 2], damp: .3, uses: ['water'] },
       wall: { medbed: 4, stall: 1.4, lockers: 2, hamper: 1.4, linen: 1.4 } }
   }
