@@ -1,6 +1,6 @@
 # Surfaces
 
-How materials, moss, rust and dirt work. Nearly every surface is coloured by one shader, `uber()` in `src/render/lib.js`. How to set a material is in [building.md](building.md).
+How materials, moss, rust and dirt work. Nearly every surface is coloured by one shader, `uber()` in `src/render/lib.js`; what paint, rust, moss and dirt look like is the piece in `src/render/look.js`. How to set a material is in [building.md](building.md).
 
 Every surface carries three numbers besides its colour: `rust`, `grow` (moss) and `ex` (the variant).
 
@@ -32,7 +32,7 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
 
 ## The texture lab
 
-`texture-lab.html` (on the published page also `/texture-lab`) shows every material with all its variations in a furnished demo room, or in a real room of the ship. Space switches between two ways of painting surfaces, in the same picture. It times both by turns, for the view one looks at or for every material.
+`texture-lab.html` (on the published page also `/texture-lab`) shows every material with all its variations in a furnished demo room, or in a real room of the ship. Space switches between two ways of painting surfaces, in the same picture. It times both by turns, for the view one looks at or for every material. "Measure the standard views" times seven fixed views of the way that is switched on, to compare one build with another; `node tools/phone/phone.mjs lab A B` does that on a phone or tablet. The second way is only made when somebody asks for it: it takes as much memory again.
 
 - A way of painting is an entry in `src/lab/systems.js`. A proposal is a list of changes to the present shader and to the bake (`src/lab/laid.js`), so the game does not hold it. If the shader changes so that a piece is no longer found, the page says which one.
 - A new material or variation needs a line in `src/lab/catalogue.js`.

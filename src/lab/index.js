@@ -4,9 +4,9 @@
 import { doorsOf, layout, panesOf } from '../ship/layout.js'
 import { moodOf, starts } from '../ship/plan.js'
 import { CATALOGUE } from './catalogue.js'
-import { SYSTEMS, prepare, memory } from './systems.js'
+import { SYSTEMS, dressers, memory } from './systems.js'
 import { put } from './room.js'
-import { compare } from './measure.js'
+import { alone, compare } from './measure.js'
 
 const CONDITIONS = { kept: 'Kept clean', worn: 'Worn', green: 'Overgrown', foul: 'Foul' }
 const LININGS = { '': 'As built', metal: 'Painted plates', plated: 'Steel sheets', moulded: 'White shells',
@@ -16,6 +16,9 @@ const ROOMS = { '': 'Demo room', corridor: 'Corridor', quarters: 'Cabin', kitche
   washroom: 'Washroom', workshop: 'Workshop', engine: 'Engine room', storage: 'Store', lab: 'Laboratory',
   garden: 'Garden' }
 const VIEWS = { samples: 'Samples', wall: 'Wall', floor: 'Floor', room: 'Whole room' }
+// what is always timed in the same way, to compare one build of the game with another: [room, view]
+const STANDARD = [['', 'samples'], ['', 'wall'], ['', 'floor'], ['', 'room'], ['corridor', 'room'], ['kitchen', 'room'],
+  ['workshop', 'room']]
 const PLACES = { walls: 'Walls', floor: 'Floor', ceiling: 'Ceiling' }
 
 const CSS = `
@@ -103,12 +106,17 @@ export async function start(page) {
   let spots = []
   let busy = false
   let room = null
-  let systems
-  try {
-    systems = await prepare(renderer, part => box.textContent = `Baking the other system, ${Math.round(part * 100)}%`)
-  } catch (error) {
-    box.textContent = `The other system could not be made: ${error.message}`
-    throw error
+  const systems = dressers(renderer)
+  // false: it could not be made, and the page says why
+  const have = async key => {
+    try {
+      await systems.need(key, part => box.textContent = `Baking the other system, ${Math.round(part * 100)}%`)
+      return true
+    } catch (error) {
+      box.textContent = `The other system could not be made: ${error.message}`
+      state.system = 'now'
+      return false
+    }
   }
 
   // ---- standing somewhere and looking round
@@ -182,8 +190,7 @@ export async function start(page) {
     spots = put(world, room, state, sheet)
     labels.replaceChildren(...spots.map(({ name }) => make('span', { textContent: name })))
   }
-  const go = async kind => {
-    busy = true
+  const enter = async kind => {
     const found = kind ? await page.find(kind, [0, 0, 0]) : demoRoom()
     if (found) {
       room = found
@@ -200,6 +207,10 @@ export async function start(page) {
       build()
       look(kind ? 'room' : 'samples')
     }
+  }
+  const go = async kind => {
+    busy = true
+    await enter(kind)
     busy = false
     draw()
   }
@@ -208,7 +219,12 @@ export async function start(page) {
     build()
     draw()
   }
-  const flick = key => {
+  const flick = async key => {
+    if (busy) return
+    busy = true
+    const made = await have(key)
+    busy = false
+    if (!made) return
     state.system = key
     systems.use(key)
     draw()
@@ -239,6 +255,7 @@ export async function start(page) {
   const thisView = () =>
     measuring(async () => {
       result.textContent = 'Measuring this view ...'
+      await systems.need('laid')
       const control = await compare(renderer, systems.use, 'now', 'now')
       const both = await compare(renderer, systems.use, 'now', 'laid')
       state.result = { control, both }
@@ -267,6 +284,7 @@ export async function start(page) {
       const kept = { material: state.material, look: state.look }
       const was = { pos: player.pos, yaw: player.yaw, pitch: player.pitch }
       const rows = state.rows = []
+      await systems.need('laid')
       try {
         for (const material of Object.keys(CATALOGUE).filter(key => key !== 'POSTER')) {
           Object.assign(state, { material,
@@ -297,6 +315,30 @@ export async function start(page) {
         Object.assign(player, was)
         systems.use(state.system)
         build()
+      }
+    })
+
+  // Every time the same views, with the clock standing still, painted the way that is switched on
+  const standard = () =>
+    measuring(async () => {
+      const rows = state.standard = []
+      Object.assign(state, { material: 'PANEL', look: 0, cond: 'worn', lining: 'metal', on: new Set() })
+      game.lampOn = false
+      for (const [kind, view] of STANDARD) {
+        if (state.place !== kind || !rows.length) await enter(kind)
+        look(view)
+        await settle()
+        renderer.time = 500
+        game.elapsed = 300
+        step(.0001)
+        rows.push({ name: `${ROOMS[kind]}, ${VIEWS[view].toLowerCase()}`, ...await alone(renderer) })
+        const sum = rows.reduce((total, { ms }) => total + ms, 0)
+        result.replaceChildren(
+          table(['', 'ms a picture', '±'], [
+            ...rows.map(({ name, ms, noise }) => [name, ms.toFixed(2), noise.toFixed(2)]),
+            ['All together', sum.toFixed(2), '']
+          ])
+        )
       }
     })
 
@@ -376,7 +418,8 @@ export async function start(page) {
         draw()
       }, game.lampOn)),
       title('What it costs'),
-      row(button('Measure this view', thisView), button('Measure every material', everything)),
+      row(button('Measure this view', thisView), button('Measure every material', everything),
+        button('Measure the standard views', standard)),
       note(
         `Baked pictures: ${
           Object.entries(systems.made).map(([key, made]) =>
@@ -446,10 +489,11 @@ export async function start(page) {
   addEventListener('keyup', event => keys.delete(event.code))
   addEventListener('blur', () => keys.clear())
 
-  systems.use(state.system)
+  if (await have(state.system)) systems.use(state.system)
   await go('')
   requestAnimationFrame(loop)
-  window.textureLab = { state, change, flick, look, go, step, thisView, everything, catalogue: CATALOGUE, get busy() {
-    return busy
-  } }
+  window.textureLab = { state, change, flick, look, go, step, thisView, everything, standard, catalogue: CATALOGUE,
+    get busy() {
+      return busy
+    } }
 }

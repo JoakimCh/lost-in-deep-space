@@ -17,6 +17,18 @@ async function time(renderer, count) {
   return (performance.now() - began) / count
 }
 
+// How long one picture of this view takes, and how far the rounds lie apart, in ms
+export async function alone(renderer, rounds = 9) {
+  const count = Math.max(1, Math.min(24, Math.round(60 / await time(renderer, 3))))
+  const times = []
+  for (let round = 0; round < rounds; round++) {
+    times.push(await time(renderer, count))
+    await new Promise(done => setTimeout(done, 30))
+  }
+  const ms = median(times)
+  return { ms, noise: median(times.map(each => Math.abs(each - ms))) }
+}
+
 // use(key): switches. Gives { first, second, more: how much longer the second takes, sure, noise }, all in ms.
 // noise: how far the rounds lie apart. sure: nearly every round says the same, and it is more than the noise
 export async function compare(renderer, use, first, second, rounds = 12) {

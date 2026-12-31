@@ -94,7 +94,9 @@ try {
   // the texture lab: its proposal is a list of changes to the shader, and must still fit
   site.page = 'texture-lab.html'
   await b.go('&system=laid', '!!window.textureLab || /could not/.test(document.getElementById("lab")?.textContent)')
-  const lab = await b.ev(`return window.textureLab ? FAULTS[0] || '' : document.getElementById('lab').textContent`)
+  const lab = await b.ev(
+    `return window.textureLab?.state.system === 'laid' ? FAULTS[0] || '' : document.getElementById('lab').textContent`
+  )
   if (lab) {
     bad = 1
     console.log('texture-lab.html:', lab)

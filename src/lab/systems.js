@@ -6,28 +6,30 @@ import { LAID } from './laid.js'
 export const SYSTEMS = { now: { name: 'Current', says: 'As the game is: large damage is baked into the pictures.' },
   laid: LAID }
 
-// Makes everything a system needs, once, and puts it by. Then a switch is only another set of pictures and shaders
-export async function prepare(renderer, progress) {
+// Keeps what each system needs, so that a switch is only another set of pictures and shaders
+export function dressers(renderer) {
   const { surface, many, stage, tier, device, codes } = renderer
   const made = {
     now: { plain: surface.ways[0], full: surface.full, many: many.ways[0], group: stage.scene.group,
       baked: renderer.baked }
   }
-  for (const [key, system] of Object.entries(SYSTEMS)) {
-    if (!system.draw) continue
-    const way = (material, code) => material.way('back', { name: `${material.name}, ${key}`, code: code.map(changed) })
-    // a piece of the code without the surface shader stays as it is
-    const changed = code => code.includes('fn uber(') ? system.draw(code) : code
-    const baked = await bakeMaterials(device, tier.tex, part => progress(part), tier.close || 8, system.bake)
-    made[key] = { plain: way(surface, codes.plain), full: way(surface, codes.full), many: way(many, many.options.code),
-      group: renderer.dress(baked), baked }
-  }
-  await Promise.all([...renderer.wait])
-  for (const [key, { plain, full, many }] of Object.entries(made)) {
-    if (![plain, full, many].every(way => way.ready)) throw new Error(`the shaders of "${key}" could not be made`)
-  }
   return {
     made,
+    // Only when it is asked for: a second set takes as much memory again, and an old tablet long to make
+    async need(key, progress) {
+      if (made[key]) return
+      const system = SYSTEMS[key]
+      // a piece of the code without the surface shader stays as it is
+      const changed = code => code.includes('fn uber(') ? system.draw(code) : code
+      const way = (material, code) =>
+        material.way('back', { name: `${material.name}, ${key}`, code: code.map(changed) })
+      const baked = await bakeMaterials(device, tier.tex, progress, tier.close || 8, system.bake)
+      const ways = { plain: way(surface, codes.plain), full: way(surface, codes.full),
+        many: way(many, many.options.code) }
+      await Promise.all([...renderer.wait])
+      if (!Object.values(ways).every(way => way.ready)) throw new Error(`the shaders of "${key}" could not be made`)
+      made[key] = { ...ways, group: renderer.dress(baked), baked }
+    },
     use(key) {
       const { plain, full, many: herd, group } = made[key]
       surface.ways[0] = plain

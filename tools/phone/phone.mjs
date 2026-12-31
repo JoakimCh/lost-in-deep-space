@@ -34,6 +34,9 @@
 //     hatch, blast, bridge, shot (features.js). Without names: all, about three minutes
 //   node tools/phone/phone.mjs rally "a;b;c"             more than two builds or settings on the same walk by turns,
 //     --rounds 5. Finds which of several changes costs what
+//   node tools/phone/phone.mjs lab http://localhost:5181/ http://localhost:5182/   the standard views of the texture
+//     lab in one build or two, each --rounds 3 times in the order A B B A, after one that is thrown away. For changes to
+//     how surfaces are painted
 //   node tools/phone/phone.mjs profile                   the same walk: which functions the processor spends its time
 //     in
 //   node tools/phone/phone.mjs hitches [free]            the same walk (free: 30 s from where he stands, press start
@@ -562,6 +565,33 @@ try {
         c < .05 ? 'a real difference' : 'no difference one can be sure of',
         `(by luck alone in ${(c * 100).toFixed(0)}% of cases)`)
     }
+  } else if (cmd === 'lab') {
+    const builds = [what || U, args[2]].filter(Boolean)
+    const times = builds.map(() => [])
+    await connect(true)
+    const run = async build => {
+      await send('Page.navigate', { url: `${build}texture-lab.html?gfx=${tier}&fresh=${Date.now()}` })
+      for (let i = 0; i < 200; i++) {
+        await wait(500)
+        const ready = `return location.href.startsWith('${build}') && !!window.textureLab && !textureLab.busy`
+        if (await ev(ready).catch(() => false)) break
+      }
+      return ev('await textureLab.standard(); return textureLab.state.standard')
+    }
+    await run(builds[0])
+    console.log('first round thrown away')
+    for (let i = 0; i < rounds * builds.length; i++) {
+      const which = builds.length > 1 ? [0, 1, 1, 0][i % 4] : 0
+      const views = await run(builds[which])
+      times[which].push(views)
+      console.log('AB'[which], views.map(({ ms }) => ms.toFixed(1).padStart(6)).join(''), '|', state())
+    }
+    const middle = numbers => [...numbers].sort((a, b) => a - b)[numbers.length >> 1]
+    times[0][0].forEach(({ name }, i) =>
+      console.log(name.padEnd(26), times.map(all =>
+        middle(all.map(views => views[i].ms)).toFixed(1).padStart(7)
+      ).join(''))
+    )
   } else if (cmd === 'features') {
     for (const k of (what || 'glass,pods,cloud,holes,hatch,blast,bridge,shot').split(',')) {
       await test()

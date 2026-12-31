@@ -37,7 +37,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - **Gaps in walls and doors, black streaks:** one change at a time, a picture with BEFORE or AFTER written on it, and the owner decides before anything more is changed or published. An obvious fix, such as two surfaces that flicker, is published without asking. If a fix changes something elsewhere, say so and show it.
 - Do not go through everything and change models. For jagged edges only broken black lines matter.
 - Performance: smarter code, not a worse picture. Test an assumption before making a shader slower.
-- Never more than one test at a time on a device, and never on a phone or tablet with another tab open. Do not close the owner's tabs: say how many are open and ask. Do not unlock the phone.
+- Never more than one test at a time on a device, and never on a phone or tablet with another tab open. Do not close the owner's tabs: say how many are open and ask. The tablet may be woken and unlocked whenever it is needed; the phone may not.
 - "Do an improvement run" means the way of working in `docs/IMPROVE.md`.
 - Code is laid out by a formatter, and every name is one a human can read and understand. No scripts that rename things. The code stays lean: nothing unused, nothing written twice, files and documents short. The rules stand under Habits below.
 

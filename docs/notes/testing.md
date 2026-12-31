@@ -89,6 +89,7 @@ How far to trust it:
 | `duel "edge:on" ""` | is there really a difference? Five walks each, and it works out whether it could be luck |
 | `rally "a;b;c"` | several builds (addresses) or settings on the same walk by turns: which of several changes costs what |
 | `features glass,cloud` | what single things cost close up: `glass`, `pods`, `cloud`, `holes`, `hatch`, `shot`; `blast` and `bridge` only give a time, for comparing builds. A new effect gets a test of its own in `tools/phone/features.js` |
+| `lab A B` | two builds (addresses) by turns in the standard views of the texture lab. For changes to how surfaces are painted: no walk, so little luck |
 | `try file.js` | runs a piece of code of your own in a fresh test page |
 | `shader`, `look`, `compile` | versions of the surface shader from `tools/phone/edits.js` |
 | `hitches` | the slowest pictures of a walk, and why |
@@ -99,7 +100,7 @@ How far to trust it:
 Rules:
 
 - **No other tab may be open.** The tool refuses. Do not close the owner's tabs: ask.
-- Never unlock the phone. The tool stops with a message when it is locked.
+- Never unlock the phone. The tablet may be: `adb shell input keyevent KEYCODE_WAKEUP`, then `adb shell wm dismiss-keyguard`. Its screen goes dark after five minutes, so send the first one now and then during a long test. The tool stops with a message when a device is dark or locked.
 - With more than one device connected, add `--serial`.
 - It uses the published page, so publish first. The browser may keep the old one for ten minutes.
 - To compare two versions of the surface shader, compare two builds. Swapping shaders within one page gave 4.6 ms once and 1.5 the next time for the same change.

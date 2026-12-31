@@ -9,6 +9,7 @@ How a picture is made, and how rooms arrive without the game stopping. What was 
 | `finish.js` | what is done to it afterwards: glow, outer space behind it, film grain, measuring how bright it is |
 | `numbers.js` | the list of numbers every shader can ask for with `gl(i)` |
 | `lib.js` | the text of the shaders |
+| `look.js`, `special.js` | two pieces of the surface shader: baked materials with their wear, and screens, water, signs, mirrors and the like |
 | `shape.js` | from what a builder made to a shape that can be drawn |
 | `bake.js`, `atlas.js`, `prints.js` | make the materials, screens, papers and prints at the start |
 | `lightfield.js`, `shade.js` | bounced light, haze, lamp shadows |
@@ -46,7 +47,7 @@ What it gave, build 335 against 336, on the computer: the pictures are the same 
 
 ## The surface shader
 
-Nearly all the graphics time is spent in `uber()` in `src/render/lib.js`.
+Nearly all the graphics time is spent in `uber()` in `src/render/lib.js`. It is one function put together from three texts: `look.js` (what a surface looks like), `special.js` (things that are more than a surface), and the light, which stands in `uber()` itself and knows no materials. What a look gets and must give stands at the top of `look.js`. Being text, the seams cost nothing.
 
 - **The size of the shader costs every dot on the screen, also the parts a dot never runs.** So there are several versions of it: the ordinary one, a `full` one for rare surfaces such as mirrors and screens, and a `bare` one for the `old` preset.
 - **Avoid a lookup whose place depends on another lookup.** Every dot then waits for the first one. In build 303 the bounced light was looked up that way, for the backs of things by a wall. Look up at the ordinary place at once, and a second time only where it is needed.
