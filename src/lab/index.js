@@ -202,6 +202,7 @@ export async function start(page) {
     busy = true
     draw()
     try {
+      await loading
       await work()
     } catch (error) {
       result.textContent = `It stopped: ${error.message}`
@@ -433,6 +434,7 @@ export async function start(page) {
   addEventListener('blur', () => keys.clear())
 
   if (await have(state.system)) systems.use(state.system)
+  const loading = systems.all().catch(error => console.error(error))
   await go('')
   requestAnimationFrame(loop)
   window.textureLab = { state, change, flick, look, go, step, thisView, everything, standard, catalogue: CATALOGUE,

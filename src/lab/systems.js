@@ -3,40 +3,67 @@
 import { bakeMaterials } from '../render/bake.js'
 import { LOOKS } from '../looks/index.js'
 
-// Keeps what each look needs, so that a switch is only another set of pictures and shaders
+// Keeps what each look needs, so that a switch is only another set of pictures and shaders. bits: how exact the numbers in
+// the shader are, 16 or 32 (SMALL in render/lib.js)
 export function dressers(renderer) {
   const { surface, many, stage, tier, device } = renderer
+  const usual = renderer.half ? 16 : 32
   const made = {
-    now: { paints: LOOKS.now.paints, plain: surface.ways[0], full: surface.full, many: many.ways[0],
-      group: stage.scene.group, baked: renderer.baked }
+    now: { paints: LOOKS.now.paints, group: stage.scene.group, baked: renderer.baked,
+      ways: { [usual]: { plain: surface.ways[0], full: surface.full, many: many.ways[0] } } }
   }
+  const coming = new Map() // what is being made, so that nothing is made twice
+  const ready = (key, bits = usual) => !!made[key]?.ways[bits]
+
+  async function make(key, progress, bits) {
+    const { paints, change, ...look } = LOOKS[key]
+    const small = bits === 16
+    const codes = renderer.codesOf(look, small)
+    // a piece of the code without the surface shader stays as it is
+    const changed = code => change && code.includes('fn uber(') ? change(code) : code
+    const way = (material, code) =>
+      material.way('back', { name: `${material.name}, ${key}, ${bits} bits`, code: code.map(changed), small })
+    const ways = { plain: way(surface, codes.plain), full: way(surface, codes.full), many: way(many, codes.many) }
+    // the same paints: the same pictures do
+    let pictures = made[key] || Object.values(made).find(other => other.paints === paints)
+    if (!pictures) {
+      const baked = await bakeMaterials(device, tier.tex, progress, tier.close || 8, paints)
+      pictures = { baked, group: renderer.dress(baked) }
+    }
+    await Promise.all([...renderer.wait])
+    if (!Object.values(ways).every(way => way.ready)) throw new Error(`the shaders of "${key}" could not be made`)
+    made[key] ||= { paints, group: pictures.group, baked: pictures.baked, ways: {} }
+    made[key].ways[bits] = ways
+  }
+
+  // One after the other, or two would bake the same pictures
+  let last = Promise.resolve()
+  function need(key, progress, bits = usual) {
+    if (ready(key, bits)) return Promise.resolve()
+    const name = `${key} ${bits}`
+    if (!coming.has(name)) {
+      const making = last.then(() => make(key, progress, bits)).finally(() => coming.delete(name))
+      last = making.catch(() => {})
+      coming.set(name, making)
+    }
+    return coming.get(name)
+  }
+
   return {
     made,
-    // Only when it is asked for: a second set takes as much memory again, and an old tablet long to make
-    async need(key, progress) {
-      if (made[key]) return
-      const { paints, change, ...look } = LOOKS[key]
-      const codes = renderer.codesOf(look)
-      // a piece of the code without the surface shader stays as it is
-      const changed = code => change && code.includes('fn uber(') ? change(code) : code
-      const way = (material, code) =>
-        material.way('back', { name: `${material.name}, ${key}`, code: code.map(changed) })
-      const ways = { plain: way(surface, codes.plain), full: way(surface, codes.full), many: way(many, codes.many) }
-      // the same paints: the same pictures do
-      let pictures = Object.values(made).find(other => other.paints === paints)
-      if (!pictures) {
-        const baked = await bakeMaterials(device, tier.tex, progress, tier.close || 8, paints)
-        pictures = { baked, group: renderer.dress(baked) }
-      }
-      await Promise.all([...renderer.wait])
-      if (!Object.values(ways).every(way => way.ready)) throw new Error(`the shaders of "${key}" could not be made`)
-      made[key] = { ...ways, paints, group: pictures.group, baked: pictures.baked }
+    ready,
+    need,
+    // Makes everything ready while one is already looking, so that no switch has to wait. Not on a phone or tablet: every
+    // look takes as much memory again, and an old one long to make. There each is made when somebody asks for it
+    async all(sizes = [usual]) {
+      if (matchMedia('(pointer:coarse)').matches) return
+      for (const bits of sizes) for (const key of Object.keys(LOOKS)) await need(key, undefined, bits)
     },
-    use(key) {
-      const { plain, full, many: herd, group } = made[key]
-      surface.ways[0] = plain
-      surface.full = full
-      many.ways[0] = herd
+    use(key, bits = usual) {
+      const { ways, group } = made[key]
+      surface.ways[0] = ways[bits].plain
+      surface.full = ways[bits].full
+      many.ways[0] = ways[bits].many
       stage.scene.group = group
     }
   }

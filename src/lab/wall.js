@@ -4,6 +4,7 @@
 // Everything on the panel can be done from outside through window.wallLab, without loading the page again:
 //   set({ material: 'TILE', wear: 1, distance: 1.5 })     any of `state`
 //   await use('laid')                                     another look (src/looks)
+//   await go({ bits: 16 })                                another size of numbers in the shader, 16 or 32
 //   await shader('mine', code => code.replace(...))       a changed surface shader, made on the spot, to be used by name.
 //                                                         A third word: the look it starts from
 //   await measure([{}, { wear: 1 }, { system: 'mine' }])  what each costs, by turns with the first
@@ -45,7 +46,7 @@ document.body.append(over, switches, box)
 
 const state = { system: 'now', material: 'PANEL', look: 0, tint: null, wear: .5, moisture: .25, moss: .15, flesh: false,
   wetness: 0, spot: 0, flat: false, distance: 5, slant: 0, tilt: 0, lamps: 'on', torch: false, swing: 0, sway: false,
-  detail: 1, grid: false, twins: false, tool: '' }
+  detail: 1, bits: 32, grid: false, twins: false, tool: '' }
 const marks = [] // { at: where on the wall, bar: by the crowbar }
 let wall = null
 let busy = true
@@ -76,6 +77,8 @@ async function start() {
   const renderer = await open()
   const { camera, flash } = renderer
   const systems = dressers(renderer)
+  const both = renderer.device.features.has('shader-f16') // else the graphics chip only knows 32-bit numbers
+  state.bits = renderer.half ? 16 : 32
   const scars = new Quads(renderer, scarMat(renderer), 110, 4)
   state.detail = renderer.tier.fine
 
@@ -202,7 +205,7 @@ async function start() {
     // all the way round a floor, but never behind a wall
     state.slant = state.flat ? (state.slant % 360 + 540) % 360 - 180 : Math.max(-80, Math.min(80, state.slant))
     state.tilt = Math.max(-40, Math.min(40, state.tilt))
-    systems.use(state.system)
+    systems.use(state.system, state.bits)
     if (SHAPED.some(key => key in more)) build()
   }
   const set = more => {
@@ -220,12 +223,18 @@ async function start() {
       draw()
     }
   }
-  const use = async key => {
-    await working(() =>
-      systems.need(key, part => box.textContent = `Baking the other system, ${Math.round(part * 100)}%`)
-    )
-    set({ system: key })
+  // to another look or size of numbers, at once if it is ready
+  const go = async more => {
+    const { system, bits } = { ...state, ...more }
+    if (!systems.ready(system, bits)) {
+      box.textContent = 'Making it ready ...'
+      await working(() =>
+        systems.need(system, part => box.textContent = `Baking the surfaces, ${Math.round(part * 100)}%`, bits)
+      )
+    }
+    set(more)
   }
+  const use = system => go({ system })
   const shader = (key, change, from = 'now') =>
     working(async () => {
       if (key in LOOKS && !LOOKS[key].change) throw new Error(`"${key}" is taken`)
@@ -233,7 +242,7 @@ async function start() {
       delete systems.made[key]
       LOOKS[key] = { ...LOOKS[from], name: key, change }
       try {
-        await systems.need(key)
+        await systems.need(key, undefined, state.bits)
       } catch (error) {
         delete LOOKS[key]
         throw error
@@ -250,7 +259,10 @@ async function start() {
   const measure = (settings, rounds = 12) =>
     working(async () => {
       const kept = { ...state }
-      for (const { system } of settings) if (system) await systems.need(system)
+      for (const { system, bits } of settings.map(more => ({ ...kept, ...more }))) {
+        await systems.need(system, undefined, bits)
+      }
+      await loading
       const to = more => {
         put({ ...kept, ...more })
         step(.0001)
@@ -358,9 +370,13 @@ async function start() {
         ))
     ]
   }
-  // what is only decided at the start
-  const again = more =>
-    location.search = new URLSearchParams({ gfx: renderer.gfx.base, half: renderer.half ? 1 : 0, ...more })
+  // Quality is only decided at the start. Everything else is as it was when the page comes back
+  const again = gfx => {
+    const { detail, ...kept } = state
+    if (LOOKS[kept.system].change) kept.system = 'now'
+    sessionStorage.setItem('wall-lab', JSON.stringify({ kept, marks }))
+    location.search = new URLSearchParams({ gfx })
+  }
   const next = distance =>
     set({ material: NAMES[(NAMES.indexOf(state.material) + distance + NAMES.length) % NAMES.length] })
   // the same scale as the small squares on the buttons
@@ -440,15 +456,15 @@ async function start() {
       title('Detail'),
       renderer.tier.bare ? note('This quality has only the simplest surfaces.') : choose(DETAIL, 'detail'),
       select('Quality', Object.fromEntries(Object.keys(PRESETS).map(key => [key, QUALITY[key]])), renderer.gfx.base,
-        gfx => again({ gfx })),
-      ...renderer.device.features.has('shader-f16')
+        again),
+      ...both
         ? [
-          row(button('32-bit numbers', () => again({ half: 0 }), !renderer.half),
-            button('16-bit numbers', () => again({ half: 1 }), renderer.half)),
+          row(button('32-bit numbers', () => go({ bits: 32 }), state.bits === 32),
+            button('16-bit numbers', () => go({ bits: 16 }), state.bits === 16)),
           note('How exactly the shader counts colours and patterns. Phones use 16 bits, which is faster there.')
         ]
         : [note('This graphics chip only knows 32-bit numbers.')],
-      note('Quality and numbers load the page again.'),
+      note('Another quality loads the page again, but keeps what you have set.'),
       title('Light'),
       choose({ on: 'Ceiling light on', dim: 'Dim', off: 'Off' }, 'lamps'),
       row(toggle('Flashlight', 'torch'), toggle('Swings by itself', 'sway')),
@@ -482,6 +498,7 @@ async function start() {
       row(
         button(`Current against ${LOOKS[rival(state.system)].name}`,
           () => measure([{ system: 'now' }, { system: rival(state.system) }])),
+        ...both ? [button('32 against 16 bits', () => measure([{ bits: 32 }, { bits: 16 }]))] : [],
         button('Clean against this state', () => measure([{ wear: 0, moisture: 0, moss: 0, wetness: 0 }, {}]))
       ),
       ...costs.length
@@ -574,10 +591,15 @@ async function start() {
     if (stale) draw()
     repeats()
   }
+  const { kept, marks: before } = JSON.parse(sessionStorage.getItem('wall-lab') || '{}')
+  sessionStorage.removeItem('wall-lab')
+  marks.push(...before || [])
   build()
   busy = false
+  if (kept) await go(kept)
   draw()
-  window.wallLab = { state, set, use, shader, measure, hit, renderer, get busy() {
+  const loading = systems.all(both ? [state.bits, 48 - state.bits] : undefined).catch(error => console.error(error))
+  window.wallLab = { state, set, use, go, shader, measure, hit, renderer, get busy() {
     return busy
   } }
   requestAnimationFrame(loop)

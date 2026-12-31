@@ -1,3 +1,2 @@
-LOOKS.paints
-codes.many
-other.paints
+systems.all
+systems.ready
