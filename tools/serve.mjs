@@ -14,6 +14,7 @@ const PARTS = /^\/((src|posters)\/[\w./-]+|[\w-]+\.html)$/
 export function answer(request, reply, from, extra = {}) {
   let path = new URL(request.url, 'http://localhost').pathname
   if (path === '/') path = '/index.html'
+  if (/^\/[\w-]+$/.test(path)) path += '.html' // as GitHub Pages does: /texture-lab
   try {
     if (!(path in extra) && (!from.any && !PARTS.test(path) || path.includes('..'))) {
       throw new Error('not part of the game')

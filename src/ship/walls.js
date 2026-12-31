@@ -24,7 +24,9 @@ const RANK = [{ metal: 5, moulded: 1 }, { metal: 2, moulded: 3, boards: 2 }, { p
 
 export function liningOf(room, sx, sz, district, col) { // null: bare metal
   const corr = room.type === 'corridor'
-  const chances = corr
+  const chances = room.lining // the texture lab asks for one
+    ? { [room.lining]: 1 }
+    : corr
     ? { [room.street.lining]: 1 }
     : room.type === 'quarters' && room.comfort !== undefined
     ? RANK[Math.min(3, room.comfort)]

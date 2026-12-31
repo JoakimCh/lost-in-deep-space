@@ -99,19 +99,22 @@ export class Renderer {
       NOISE_N
     ])
     progress('baking surfaces', 0)
-    const { A: colorsAndHeights, B: slopes, C: closeUps } = await bakeMaterials(dev, tier.tex,
-      part => progress('baking surfaces', part), tier.close || 8)
+    const baked = this.baked = await bakeMaterials(dev, tier.tex, part => progress('baking surfaces', part),
+      tier.close || 8)
     this.light = new LightField(dev, this.numbers.buffer, this.noise, tier)
     this.shade = new Shade(dev, this.light, tier.cells)
-    this.far = new FarMemory(dev, this.noise, colorsAndHeights, tier.far, tier.tpf)
+    this.far = new FarMemory(dev, this.noise, baked.A, tier.far, tier.tpf)
     this.finish = new Finish(dev, tier)
     const [sh0, sh1, sh2] = this.light.harmonics
     const clamped = sampler(dev)
     const buffer = this.numbers.buffer
-    this.stage.scene.group = this.stage.scene.given[0].with({ GB: buffer, eye: this.eyes.scene, A: colorsAndHeights,
-      B: slopes, C: closeUps, As: sampler(dev, { repeat: true, mips: true, sharp: tier.aniso[0] }), N3: this.noise,
-      Vs: sampler(dev, { repeat: true }), vox: this.light.vox, shade: this.shade.tex, sh0, sh1, sh2,
-      fog: this.light.fog, Fs: clamped, shad: this.shadowRT.view })
+    // baked: { A: colours and heights, B: slopes, C: close-ups }
+    this.dress = baked =>
+      this.stage.scene.given[0].with({ GB: buffer, eye: this.eyes.scene, ...baked,
+        As: sampler(dev, { repeat: true, mips: true, sharp: tier.aniso[0] }), N3: this.noise,
+        Vs: sampler(dev, { repeat: true }), vox: this.light.vox, shade: this.shade.tex, sh0, sh1, sh2,
+        fog: this.light.fog, Fs: clamped, shad: this.shadowRT.view })
+    this.stage.scene.group = this.dress(baked)
     this.stage.lamp.group = this.stage.lamp.given[0].with({ GB: buffer, eye: this.eyes.lamp })
     this.surface.own = this.sheet(pictureOf(dev, drawAtlas(), 1024, 2560))
     this.many.own = this.surface.own
@@ -156,9 +159,11 @@ export class Renderer {
     const [plain, full] = tier.bare ? BARE : [PLAIN, FULL]
     const own = this.sheets = new Given(this.device, 2, SHEET)
     const base = { ...SURFACE, own, small }
-    const surface = this.surface = new Material(stage, { ...base, name: 'surface', code: code([plain]) })
+    // kept for the texture lab (src/lab), which draws the same surfaces with changed shaders
+    const codes = this.codes = { plain: code([plain]), full: code([SIGHTS, full]) }
+    const surface = this.surface = new Material(stage, { ...base, name: 'surface', code: codes.plain })
     surface.depth = surface.depthWay()
-    surface.full = surface.way('back', { name: 'surface, full', code: code([SIGHTS, full]) })
+    surface.full = surface.way('back', { name: 'surface, full', code: codes.full })
     surface.hole = surface.way('back', { name: 'hole', code: [GL_DRAW, LIB, FIELD, HOLES, HOLE], dot: IN_HOLE,
       small: false })
     // pick.js tries it

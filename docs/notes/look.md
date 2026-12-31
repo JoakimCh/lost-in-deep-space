@@ -30,6 +30,15 @@ Variants that are drawn entirely by the shader:
 
 In the shader the variant is called `ex`. Round it before using it as a whole number: `i32(ex + .5)`. It arrives as 7.9999.
 
+## The texture lab
+
+`texture-lab.html` (on the published page also `/texture-lab`) shows every material with all its variations in a furnished demo room, or in a real room of the ship. Space switches between two ways of painting surfaces, in the same picture. It times both by turns, for the view one looks at or for every material.
+
+- A way of painting is an entry in `src/lab/systems.js`. A proposal is a list of changes to the present shader and to the bake (`src/lab/laid.js`), so the game does not hold it. If the shader changes so that a piece is no longer found, the page says which one.
+- A new material or variation needs a line in `src/lab/catalogue.js`.
+- **The proposal now (`laid.js`):** paint, steel, tread plate and tiles are baked without damage, and the shader decides with slow noise where they are worn. Not decided yet. First timing on the owner's computer (Iris Plus 655, 'medium', while it was in use, so only a hint): about half a millisecond to one more on a picture of 6 to 13, on nearly every material, also those it leaves alone. The same memory. Not timed on a phone.
+- If it is taken over, `src/render/farmemory.js` must change too: it reads the colours of the same pictures for the hull outside, and in the proposal two of the three colour channels hold something else.
+
 ## Close up
 
 Every layer has a second picture, 20 to 35 cm wide, that fades in within 5 m: scratches, threads, pores (`CLOSE1` in `src/render/bake.js`). The idea is from the voxel engine. Before it the ordinary picture was simply read again 5.3 times smaller, and one saw tiny tiles inside the tiles. It costs nothing extra on walls and floors, because it replaces that read. The white housings read it only within 2.5 m, or a room full of machines gets 1 ms slower.

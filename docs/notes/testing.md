@@ -37,6 +37,7 @@ Those that need no browser can run at the same time. `far` or `more` instead of 
 | `node tools/bare.mjs` | walls with nothing on them. It also counts walls with windows |
 | `node tools/dice.mjs find quarters pegs` | rooms of a kind that hold a certain thing |
 | `models.html` | one model in two versions, and its cost |
+| `texture-lab.html` | every material and its variations in a furnished room, a switch between the present way of painting and a proposal, and what each costs. See [look.md](look.md#the-texture-lab) |
 
 Tests run in Brave, Chrome or Chromium without a window. Add `--window` to see it. The tool stops if the browser draws without the real graphics chip. **Never run two at once.**
 

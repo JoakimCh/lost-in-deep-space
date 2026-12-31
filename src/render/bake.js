@@ -452,7 +452,8 @@ const CLOSE = [[1, .57, -.5, .8], [.7, .47, .45, .7], [1.4, .48, .7, 0], [.35, .
   [.9, .5, .75, .35], [.7, .5, .45, 0], [1.5, .5, .7, 0]]
 
 // close: how large the close-up pictures are. Where they are never read, 8
-export async function bakeMaterials(device, size, onProgress, close = 512) {
+// edit: changes the shader that paints them (the texture lab, src/lab)
+export async function bakeMaterials(device, size, onProgress, close = 512, edit = code => code) {
   const mips = Math.log2(size) - 1
   const usage = GPUTextureUsage
   const makeTexture = () =>
@@ -462,7 +463,7 @@ export async function bakeMaterials(device, size, onProgress, close = 512) {
   const textureB = makeTexture()
   const heightMap = device.createTexture({ size: [size, size], format: 'rgba16float',
     usage: usage.TEXTURE_BINDING | usage.STORAGE_BINDING })
-  const pass1 = computePass(device, PASS1)
+  const pass1 = computePass(device, edit(PASS1))
   const pass2 = computePass(device, PASS2)
   const mipPass = computePass(device, MIP)
   const view = (texture, layer, level) =>

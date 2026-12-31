@@ -41,12 +41,12 @@ const numberKept = (key, usual) => {
 let picture = null // the renderer, once there is one
 const mobile = matchMedia('(pointer:coarse)').matches
 const gfx = Gfx.read(query.get('gfx') || query.get('q') || store.get('erebos.gfx'), mobile ? 'low' : 'medium')
-// models.html: the same game with nobody in it, and the page for looking at single models on top
+// models.html and texture-lab.html: the same game with nobody in it, and a page for looking at things on top
 const canvas = document.getElementById('c')
 const screen = new UI()
 const audio = new Audio()
-const models = document.documentElement.dataset.page === 'models'
-const test = query.has('test') || models
+const page = { models: './models.js', textures: './lab/index.js' }[document.documentElement.dataset.page]
+const test = query.has('test') || !!page
 let game
 let input
 let running = false
@@ -300,7 +300,7 @@ async function boot() {
         restart()
         seedPlay(seed)
       }, find: findRoom, all: allRooms }
-      if (models) (await import('./models.js')).start(window.G, gfx)
+      if (page) (await import(page)).start(window.G, gfx)
       return
     }
     wake.step('rooms')
