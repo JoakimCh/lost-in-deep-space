@@ -126,11 +126,12 @@ export function buildLadder(build) {
       }
     }
   }
-  // one sign opposite each way in; a rescue line on a wall that has none
+  // The sign hangs on a wall beside the way in: opposite it, the ladder stands in front and hides a line. Only where
+  // there is no such wall it hangs there. A rescue line on a wall that has none
   const FACE = { z0: 'z1', z1: 'z0', x0: 'x1', x1: 'x0' }
   const bareW = ['z0', 'z1', 'x0', 'x1'].filter(side => !sides[side].length)
-  const told = bareW.filter(side => sides[FACE[side]].length)
-  if (!told.length && bareW.length) told.push(bareW[0])
+  const beside = bareW.filter(side => !sides[FACE[side]].length)
+  const told = beside.length ? beside.slice(0, 1) : bareW
   {
     const side = bareW.find(side => !told.includes(side))
     if (side) {

@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [358, 'Signs by the ladders can be read',
+    'The board that says which deck this is and what lies above and below hung behind the ladder, where a rung always hid a line. Now it hangs on the wall beside it'],
   [356, 'Boxes stacked by somebody with sense',
     'Of crates and cases on top of each other the smaller ones stand above, and in the cold store they no longer reach the fans. Wooden ceilings in the cabins show their boards. Posters no longer hang behind framed pictures'],
   [355, 'Real tool boards, and the cinema loads faster',
