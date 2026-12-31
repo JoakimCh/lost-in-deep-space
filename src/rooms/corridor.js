@@ -13,7 +13,7 @@ export default {
   steam: 1,
   steamLeft: .3,
   posters: [.045, [9, 10, 11, 12, 13, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 25]],
-  screens: { ship: 6, chart: 2, trend: 2, grow: 1 },
+  screens: { ship: 5, chart: 4, trend: 2, grow: 1 },
   loot: { can: 1, battery: 1 },
   robots: .55,
   camera: 1

@@ -22,7 +22,7 @@ import { surgery, billiards, cards } from './parlour.js'
 import { PROPS } from './props.js'
 import { clutter } from './loose.js'
 import { screen, keys, lights } from './controls.js'
-import { sysOf, picture } from './screens.js'
+import { sysOf, picture, caseOf } from './screens.js'
 import { diceFor, numberOf } from '../lib/chance.js'
 
 const { PANEL, STEEL, RUBBER, TILE, FABRIC, LAMP, GLOW, CERAMIC, PAPER, TIMBER, LEAF } = MATERIAL
@@ -600,13 +600,13 @@ export const MIDDLE = {
     for (let i = 0; i < 4; i++) {
       geo.push().rotY(i * 1.5708)
       const on = site.lampState(.7) && !(site.start && i === 2)
-      screen(site, 0, 1.45, .3, .34, .26, on, -.08)
+      const sys = sysOf('cryo', site.seed, 60 + i)
+      screen(site, 0, 1.45, .3, .34, .26, on, -.08, picture(sys), 1, caseOf(sys.system, 0, 'wall'))
       geo.push().move(0, .955, .6).rotX(.25)
       keys(site, 0, 0, 0, .36, .13, 3)
       geo.pop()
-      const sys = sysOf('cryo', site.seed, 60 + i)
       site.use('terminal', [0, 1.42, .36], { sid: numberOf('moss', site.seed, i) % 1e6, system: sys.system,
-        hue: sys.hue, dark: on ? 0 : 1, pic: picture(sys), out: geo.point([0, 0, 1]).map((v, index) =>
+        hue: sys.hue, dark: on ? 0 : 1, pic: picture(sys), place: 'wall', out: geo.point([0, 0, 1]).map((v, index) =>
           v - geo.point([0, 0, 0])[index]
         ) })
       geo.pop()

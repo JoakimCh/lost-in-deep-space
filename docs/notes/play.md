@@ -19,7 +19,7 @@ What the player can do, what happens to him, and the menu. All in `src/game/` un
 | Hiding, motion tracker | `hide.js`, `tracker.js` |
 | Showers, laundry, fountains, water recycler | `showers.js`, `laundry.js`, `fountain.js`, `still.js` |
 | Plants, fishing | `grow.js`, `fishing.js` |
-| Computers, terminals | `screens.js`, `boot.js`, `term.js` |
+| Computers | `src/computer/`, see [computers.md](computers.md); switching a dark one on: `boot.js` |
 | Music, books, toys, balls, chalk, drawing | `tapes.js`, `parlour.js`, `books.js`, `windup.js`, `balls.js`, `chalk.js`, `sketch.js` |
 | Crane, photo booth, microphone | `crane.js`, `booth.js`, `speak.js` |
 | Diaries, notes, dreams, footprints | `lives.js`, `notes.js`, `dreams.js`, `prints.js`, `tracks.js` |

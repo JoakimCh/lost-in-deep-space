@@ -1245,7 +1245,10 @@ export const uber = (full, water = full, bare = false) => /* wgsl */ `
         // CRT
         let hue = floor(ex / 32.);
         let mode = ex - hue * 32.;
-        let ph = select(select(vec3f(.10, 1., .30), vec3f(1., .52, .1), hue > .5), vec3f(.6, .85, 1.), hue > 1.5);
+        // the last kind has colours of its own, that go by lines
+        let bands = .55 + .45 * cos(6.2832 * (floor(uv.y * 11.) * .37 + vec3f(0., .33, .67)));
+        let ph = select(select(select(vec3f(.10, 1., .30), vec3f(1., .52, .1), hue > .5), vec3f(.6, .85, 1.),
+          hue > 1.5), bands, hue > 2.5);
         if (mode > 15.5) {
           let li = .72 + .28 * sin(uv.y * 520.);
           let ed = 1. - pow(max(abs(uv.x - .5), abs(uv.y - .5)) * 2., 9.);

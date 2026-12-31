@@ -2,17 +2,20 @@
 import { MATERIAL } from './geo.js'
 import { alive } from './screens.js'
 import * as V from '../lib/vectors.js'
+import { TAU } from '../lib/numbers.js'
 
-const { PANEL, SCREEN, LAMP, CERAMIC } = MATERIAL
+const { PANEL, SCREEN, LAMP, CERAMIC, TIMBER } = MATERIAL
 
 // mode: picture() of its system, 0 a still, or left to chance
-export function screen(site, x, y, z, width, height, on, tilt = 0, mode, glow = 1) {
+// body: the case it stands in (caseOf in screens.js)
+export function screen(site, x, y, z, width, height, on, tilt = 0, mode, glow = 1, body) {
   const { geo, dice } = site
   const nth = site.nth = (site.nth || 0) + 1
   let variant = on ? dice.whole(1, 15) : 0
   if (on) variant = mode ?? (alive(site.seed, nth) || variant)
   geo.push().move(x, y, z).rotX(tilt)
-  geo.set(PANEL, [1.15, 1.08, .88], { rust: .15, grow: .4 })
+  if (body?.wood) geo.set(TIMBER, [1.1, .75, .5], { rust: 0, grow: .3 })
+  else geo.set(PANEL, body ? body.tint.map(v => v * 1.8) : [1.15, 1.08, .88], { rust: .15, grow: .4 })
   geo.slab(-width / 2 - .05, -height / 2 - .06, -.3, width / 2 + .05, height / 2 + .05, -.02, .03) // CRT shell
   for (const side of [-1, 1]) {
     geo.slab(side * (width / 2 + .025) - .025, -height / 2 - .06, -.03, side * (width / 2 + .025) + .025,
@@ -39,6 +42,17 @@ export function screen(site, x, y, z, width, height, on, tilt = 0, mode, glow = 
     }
   }
   geo.pane(rows * rows)
+  if (body?.round) { // a plate with a round hole before it
+    geo.set(PANEL, body.tint.map(v => v * 1.8), { rust: .15, grow: .4 })
+    const around = Array.from({ length: 25 }, (_, i) => {
+      const turn = i / 24 * TAU
+      const across = Math.cos(turn)
+      const up = Math.sin(turn)
+      const edge = Math.min(width / 2 / Math.max(1e-4, Math.abs(across)), height / 2 / Math.max(1e-4, Math.abs(up)))
+      return [[across * height * .47, up * height * .47, .016], [across * edge, up * edge, .016]]
+    })
+    for (let i = 0; i < 24; i++) geo.quad(around[i][0], around[i][1], around[i + 1][1], around[i + 1][0], [0, 0, 1])
+  }
   geo.pop()
   // in the colour of the picture. glow 0: a set that brings its own light
   if (on && glow) {

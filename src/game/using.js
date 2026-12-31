@@ -7,7 +7,6 @@ import { cook } from './cooking.js'
 import { after } from '../lib/clock.js'
 import { plot } from './planting.js'
 import { read, sitDown, peer } from './pastimes.js'
-import { terminal } from './terminals.js'
 import { sleep } from './dens.js'
 import { sectionName } from '../ship/plan.js'
 import { DRAWINGS, LOOKS, CALLS, person, BOTSAY } from './lore.js'
@@ -108,7 +107,7 @@ const USES = {
         use.off
           ? say('You lie there with your hands folded. Nothing looks at you.')
           : (audio.charge(use.worldPos),
-            terminal(game, { ...use, sid: use.number * 7 + 3, system: 'med', hue: 'white' })) }
+            game.terminal({ ...use, sid: use.number * 7 + 3, system: 'med', hue: 'white' })) }
   },
   printer({ use, save, audio, say }) {
     const left = Math.ceil((save.printer || -99) + 9 - save.hours)
@@ -340,7 +339,7 @@ const USES = {
             'You press a key out of politeness.'][use.sid % 3],
           5
         ) }
-      : { label: save.ship.power < 5 ? 'Dead terminal' : 'Use terminal', act: () => terminal(game, use) }
+      : { label: save.ship.power < 5 ? 'Dead terminal' : 'Use terminal', act: () => game.terminal(use) }
   }
 }
 

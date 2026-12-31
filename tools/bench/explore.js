@@ -38,7 +38,17 @@ window.__explore = async (route, part, parts, seconds) => {
     await closePanels()
   }
   const LEAVE = /erase|delete|reload|begin|new ship|restart|roll|go aboard|load|sound|copy/i
+  const KEYS = ['enter', 'right', 'down', 'enter', '1', 'y', '2', 'w', 'back', 'c', 'l', 'enter', '3', 'space']
   const closePanels = async () => {
+    // a computer: some keys, and whatever stands on its glass to be tapped
+    for (let i = 0; game.computer && i < 30; i++) {
+      const buttons = game.computer.screen.buttons
+      attempt(() => {
+        game.computer.step(.1)
+        game.computer?.press(i % 3 === 2 && buttons.length ? buttons[i % buttons.length].key : KEYS[i % KEYS.length])
+      })
+    }
+    game.computer?.leave()
     for (let i = 0; i < 3; i++) {
       const panel = document.querySelector('.panel')
       if (!panel) break

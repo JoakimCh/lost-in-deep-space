@@ -19,7 +19,7 @@ export default {
   moss: 'hall',
   steam: .7,
   posters: [.15, [9, 10, 11, 16, 17, 22, 25, 25]],
-  screens: { ship: 3, own: 3, grow: 2 },
+  screens: { chart: 4, own: 3, grow: 2, ship: 1 },
   loot: { can: 3, bottle: 2, crisp: 2 },
   robots: .5,
   sight: 4,

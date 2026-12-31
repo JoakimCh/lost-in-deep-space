@@ -17,7 +17,7 @@ export default {
   moss: 'store',
   steam: 2,
   steamLeft: .6,
-  screens: { trend: 5, ship: 5 },
+  screens: { trend: 5, ship: 3, ring: 2 },
   loot: { fuse: 2, filter: 2, coil: 2, gasket: 2 },
   crowbar: 1,
   robots: .4,

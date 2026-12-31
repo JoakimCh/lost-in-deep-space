@@ -14,7 +14,7 @@ export default {
     sofa: .6, eggs: .8 },
   centre: { table: 1, holo: 1 },
   posters: [.1, [8, 12, 13, 15, 23, 25]],
-  screens: { own: 3, ship: 3, dump: 2, trend: 2 },
+  screens: { desk: 6, ship: 2, own: 2 },
   loot: { note: 3, battery: 1, choc: 1.4, crisp: 1, booze: .8 },
   tapes: 1,
   seeds: 1,

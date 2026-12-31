@@ -332,19 +332,6 @@ const CSS = `
   .decks .btn { padding: 8px 0; color: #8d8c80 }
   .decks .been { color: var(--ink); border-color: #a3a295 }
   .decks .here { background: #d9d6c8!important; color: #111; opacity: 1!important }
-  #crt .cam {
-    display: block;
-    width: min(100%,780px,96vh);
-    aspect-ratio: 8/5;
-    margin: 0 0 14px;
-    border: 1px solid #1c5a35;
-    border-radius: 14px
-  }
-  #crt .cam+pre { display: none }
-  #crt .pad { margin: 0 0 14px }
-  #crt .pad button { flex: 1; min-height: clamp(48px,9vh,76px); font-size: 20px; touch-action: none }
-  #crt[data-hue=amber] { color: #ffc163; text-shadow: 0 0 7px rgba(255,170,60,.6) }
-  #crt[data-hue=white] { color: #d5e9ff; text-shadow: 0 0 7px rgba(150,200,255,.6) }
   #mapbox { display: grid; grid-template-columns: minmax(0,1fr) 270px; gap: 24px; height: 100% }
   #mapview { position: relative; min-height: 0; background: #0b0d0a; border: 1px solid #2b2d28 }
   #bigmap { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab }
@@ -628,29 +615,33 @@ const CSS = `
   .sys { display: grid; grid-template-columns: 70px 1fr 40px; gap: 12px; align-items: center; padding: 4px 0 }
   .sys i { height: 4px; background: #2b2d28 }
   .sys u { display: block; height: 100%; background: var(--ink) }
-  #crt {
-    z-index: 7;
-    background: #010402;
-    color: var(--grn);
-    font: clamp(13px,1.75vw,18px)/1.42 "VT323","IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
-    padding: max(20px,4vh) max(16px,5vw);
-    text-shadow: 0 0 7px rgba(90,255,150,.65);
-    overflow: auto;
-    touch-action: pan-y
+  #crt { z-index: 7; background: none; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none }
+  #crt canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+  #crt input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px }
+  #crt .keys {
+    position: absolute;
+    inset: auto 0 max(8px,env(safe-area-inset-bottom)) 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 10px
   }
-  #crt:after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(rgba(0,0,0,0) 0 2px,rgba(0,0,0,.32) 2px 4px),radial-gradient(transparent 55%,rgba(0,0,0,.75))
+  #crt .keys button {
+    min-width: 46px;
+    min-height: 44px;
+    padding: 6px 13px 9px;
+    border: 0;
+    border-radius: 7px;
+    background: linear-gradient(#5d5a4e,#46443b);
+    box-shadow: inset 0 1px 0 #8a8674,inset 0 -4px 0 #302e28,0 3px 5px #000a;
+    color: #e9e4d2;
+    font: 600 14px/1 ui-monospace,Menlo,Consolas,monospace;
+    letter-spacing: .04em;
+    touch-action: none
   }
-  #crt pre { font: inherit; white-space: pre-wrap; margin: 0 0 18px; max-width: 78ch; min-height: 46vh }
-  #crt .row { display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 1 }
-  #crt button { border: 1px solid currentColor; padding: 8px 14px; min-height: 44px; text-shadow: inherit }
-  @media (hover:hover) {
-    #crt button:hover { box-shadow: inset 0 0 0 1px,inset 0 0 14px -2px }
-  }
+  #crt .keys button:active { box-shadow: inset 0 1px 0 #77735f,inset 0 -1px 0 #302e28; transform: translateY(3px) }
+  #crt .keys .leave { background: linear-gradient(#7a3b2c,#5d2a1f); box-shadow: inset 0 1px 0 #a86150,inset 0 -4px 0 #401b13,0 3px 5px #000a }
   /* the menu */ .btn {
     border-radius: 9px;
     border-color: rgba(217,214,200,.26);
@@ -1662,72 +1653,6 @@ export class UI {
     }
     show()
     this.panel('Graphics', box, done)
-  }
-
-  // lines that come by themselves, each with a pause in 60ths of a second. A tap hurries it on
-  boot(lines, hue, tick, done, onClose) {
-    this.terminal([], [], onClose, hue)
-    clearInterval(this.typing)
-    const crt = this.crt
-    const pre = crt.querySelector('pre')
-    let i = 0
-    let wait = 30
-    let fast = 0
-    pre.textContent = '_'
-    crt.addEventListener('pointerdown', event => {
-      if (event.target.tagName !== 'BUTTON') fast = 1
-    })
-    this.typing = setInterval(() => {
-      if ((wait -= fast ? 12 : 1) > 0) return
-      if (i >= lines.length) {
-        clearInterval(this.typing)
-        return done()
-      }
-      wait = lines[i][1] * 2
-      i++
-      pre.textContent = lines.slice(0, i).map(point => point[0]).join('\n') + '\n_'
-      pre.scrollTop = 1e5
-      crt.scrollTop = 1e5
-      tick()
-    }, 16)
-  }
-
-  // the colour of its phosphor: green, amber or white
-  terminal(lines, buttons, onClose, hue = 'green') {
-    this.crt?.remove()
-    const pre = $('pre')
-    const row = $('div', { className: 'row' })
-    const crt = this.crt = $('div', { id: 'crt', className: 'full' }, pre, row)
-    crt.dataset.hue = hue
-    document.body.append(crt)
-    this.crtClose = () => {
-      crt.remove()
-      clearInterval(this.typing)
-      this.crt = null
-      this.crtClose = null
-      onClose?.()
-    }
-    const show = lines => {
-      clearInterval(this.typing)
-      const target = lines.join('\n')
-      let i = 0
-      pre.textContent = ''
-      this.typing = setInterval(() => {
-        i += 9
-        pre.textContent = target.slice(0, i) + (i < target.length ? '█' : '\n_')
-        if (i >= target.length) clearInterval(this.typing)
-      }, 16)
-    }
-    for (const [name, act] of buttons) {
-      row.append($('button', { onclick: () => {
-        this.onKey?.()
-        crt.querySelectorAll('.cam,.pad').forEach(element => element.remove())
-        const lines = act()
-        lines && show(lines)
-      } }, name))
-    }
-    row.append($('button', { onclick: () => this.crtClose() }, 'LEAVE'))
-    show(lines)
   }
 }
 

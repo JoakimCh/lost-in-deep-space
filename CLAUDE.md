@@ -16,13 +16,14 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 | shaders, speed, loading, memory | [renderer.md](docs/notes/renderer.md), [SLOW-DEVICES.md](docs/SLOW-DEVICES.md) |
 | animals, creatures, robots | [creatures.md](docs/notes/creatures.md) |
 | survival, weapons, using things, menus, touch | [play.md](docs/notes/play.md) |
+| the computers he can use (`src/computer/`) | [computers.md](docs/notes/computers.md) |
 | sound | [sound.md](docs/notes/sound.md) |
 | large parts of the code at once | [state-of-the-code.md](docs/notes/state-of-the-code.md) |
 | how to test and measure | [testing.md](docs/notes/testing.md) |
 
 How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run goes: [IMPROVE.md](docs/IMPROVE.md). Loose ideas: [IDEAS.md](docs/IDEAS.md).
 
-`src/rooms/` says what every kind of room is like, `src/ship/` builds the ship (in workers), `src/plan/` plans it, `src/game/` is play, `src/render/` is the picture, `src/lib/` is our library (sums, chance, maths, shapes, materials, passes), `tools/` is for testing.
+`src/rooms/` says what every kind of room is like, `src/ship/` builds the ship (in workers), `src/plan/` plans it, `src/game/` is play, `src/computer/` the ship's computers close up, `src/render/` is the picture, `src/lib/` is our library (sums, chance, maths, shapes, materials, passes), `tools/` is for testing.
 
 **No build tools, no packages.** The game is plain modern JavaScript that any web server can hand out as it lies there: no `package.json`, no `node_modules`, nothing to install. The tools and tests use Node by itself.
 

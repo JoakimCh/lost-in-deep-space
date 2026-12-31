@@ -14,6 +14,7 @@ These notes are for whoever changes the game. Read this page once, then only the
 | [renderer.md](renderer.md) | shaders, what is drawn, loading, memory |
 | [creatures.md](creatures.md) | animals, monsters, robots |
 | [play.md](play.md) | body, items, weapons, damage, controls, menu |
+| [computers.md](computers.md) | the ship's computers: glass, letters, programs |
 | [sound.md](sound.md) | sound |
 | [best-of-both.md](best-of-both.md) | what may still come from the owner's other project, and what was skipped |
 | [state-of-the-code.md](state-of-the-code.md) | what is good, what could be better, and what goes wrong easily |

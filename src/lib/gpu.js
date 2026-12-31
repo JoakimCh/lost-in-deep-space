@@ -54,7 +54,7 @@ export function repaint(device, texture, source) {
 
 const shrinkers = new WeakMap()
 
-function shrink(device, texture) { // the smaller copies a picture is read from when it is far away
+export function shrink(device, texture) { // the smaller copies a picture is read from when it is far away
   if (!shrinkers.has(device)) {
     shrinkers.set(device,
       new Pass(device, { name: 'smaller copy', given: { T: 'texture_2d<f32>', S: 'sampler' }, format: texture.format,

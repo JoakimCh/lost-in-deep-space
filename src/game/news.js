@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [348, 'Real computers',
+    'Using a computer now shows its monitor close up: curved glass, glowing letters, a case with dirt and notes stuck on it. There are ten kinds, and each works in its own way. Type commands on the ship’s consoles, write a small program on a home computer, let the medic examine you, bring a pump back into step on a round scope, crack a lock in a machine’s memory. No two have quite the same on them. Try those in offices, libraries, cabins, control rooms and corridors'],
   [347, 'The pods agree with the story',
     'Everybody else was let out long ago, so no plate on an open pod says any more that somebody sleeps in it. A few rooms are furnished a little differently'],
   [346, 'Texts that fit the ship',

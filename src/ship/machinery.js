@@ -9,7 +9,7 @@ import { clutter } from './loose.js'
 import { DARK, BONE, RED, YEL, TEAL, OLIVE, COPPER } from './palette.js'
 import { pile } from './pile.js'
 import { PROPS } from './props.js'
-import { sysOf, picture } from './screens.js'
+import { sysOf, picture, caseOf } from './screens.js'
 import { text } from './signs.js'
 import { tank } from './tanks.js'
 import { turbine } from './turbine.js'
@@ -148,14 +148,14 @@ Object.assign(PROPS, {
     }
     geo.hit(0, .4, .4, 1.6, .8, .7)
     const sys = sysOf(site.type, site.seed, (site.nth || 0) + 1)
-    screen(site, .1, 1.02, .5, .42, .32, on, -.08, picture(sys))
+    const sid = dice.whole(0, 1e6)
+    screen(site, .1, 1.02, .5, .42, .32, on, -.08, picture(sys), 1, caseOf(sys.system, sid))
     keys(site, .1, .75, .66, .46, .15)
     clutter(site, -.5, .75, .4, .4, .4, 3)
     clutter(site, .6, .75, .4, .25, .4, 2)
     cable(site, [.1, .8, .2], [.5, .05, .08], .1)
     cable(site, [.0, .8, .2], [-.3, .02, .06], .1)
-    site.use('terminal', [.1, 1, .55], { sid: dice.whole(0, 1e6), system: sys.system, hue: sys.hue, dark: on ? 0 : 1,
-      pic: picture(sys) })
+    site.use('terminal', [.1, 1, .55], { sid, system: sys.system, hue: sys.hue, dark: on ? 0 : 1, pic: picture(sys) })
     site.surf([-.55, .76, .45])
     PROPS.chair(site, dice.between(-.2, .4), dice.between(.95, 1.3))
   },
@@ -163,7 +163,7 @@ Object.assign(PROPS, {
     const { dice } = site
     desk(site, { screen, lights, keys, gaugeFlat, dangling })
     if (dice.chance(.7)) {
-      site.use('terminal', [0, 1.3, .5], { sid: dice.whole(0, 1e6), ctl: 1, system: 'ship', hue: 'green' })
+      site.use('terminal', [0, 1.3, .5], { sid: dice.whole(0, 1e6), system: 'ring', hue: 'green', place: 'bank' })
     }
     PROPS.chair(site, dice.between(-.6, .6), 1.35)
   },

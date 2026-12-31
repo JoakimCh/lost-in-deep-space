@@ -11,7 +11,7 @@ const SHELL = [.93, .93, .9]
 const STATE = { ...WORN, variant: 4 }
 const chancesOf = each('screens')
 
-// { sys, hue }: ship, own, med, grow, dump, trend or chart, and the colour of its phosphor
+// { system, hue }: one of those in src/computer/index.js, and the colour of its phosphor
 export function sysOf(type, seed, number) {
   const dice = diceFor('screen', seed, number)
   const sys = dice.weighted(chancesOf[type] || { ship: 6, dump: 2, trend: 2 })
@@ -20,13 +20,19 @@ export function sysOf(type, seed, number) {
     ? 'white'
     : sys === 'dump' && roll < .3 || sys === 'own' && roll < .35
     ? 'amber'
+    : sys === 'desk' && roll < .5 || sys === 'books' && roll < .6
+    ? 'amber'
+    : (sys === 'own' && roll > .55 || sys === 'chart' && roll > .75)
+    ? 'colour'
     : 'green', speed: dice.whole(0, 99) }
 }
 
-// the picture for the CRT material: 1-15 stills from the atlas, 16-23 alive (render/lib.js), +32 amber, +64 white
+// the picture for the CRT material: 1-15 stills from the atlas, 16-23 alive (render/lib.js), +32 amber, +64 white,
+// +96 in colours
 export const picture = ({ system: sys, hue, speed }) =>
   ({ ship: 1 + speed % 15, own: [18, 22, 18, 22, 1 + speed % 15][speed % 5], med: 23, grow: 20, dump: 16, trend: 17,
-    chart: speed & 1 ? 21 : 19 })[sys] + { green: 0, amber: 32, white: 64 }[hue]
+    chart: speed & 1 ? 21 : 19, ring: 17, desk: 1 + speed % 15, books: 1 + speed % 15 })[sys] +
+  { green: 0, amber: 32, white: 64, colour: 96 }[hue]
 
 export const alive = (seed, nth) => {
   const dice = diceFor('screen picture', seed, nth)
@@ -35,7 +41,30 @@ export const alive = (seed, nth) => {
     : 0
 }
 
-const TINT = { green: [.12, .55, .2], amber: [.55, .3, .08], white: [.3, .38, .48] }
+// The cases they stand in, in the room and close up (src/computer/tube.js). tint: the plastic. grain: how rough. dirt: how
+// much has gathered. round: a round tube. sides: how wide the case is beside, over and under the glass, seen against
+// half the height of the glass
+const CASES = {
+  ship: { tint: [.86, .89, .88], grain: .15, dirt: .35, sides: [.13, .11, .22], make: 'EREBOS' },
+  ivory: { tint: [.66, .58, .42], grain: .5, dirt: .7, sides: [.24, .2, .4], make: 'HALLDEN 40' },
+  steel: { tint: [.23, .27, .26], grain: .9, dirt: .8, sides: [.2, .2, .34], make: 'NODE WORKS', screws: 1 },
+  red: { tint: [.6, .17, .1], grain: .3, dirt: .5, sides: [.26, .2, .42], make: 'PIPPIN' },
+  wood: { tint: [.3, .16, .08], grain: 1.4, dirt: .5, sides: [.2, .18, .4], make: 'FAMILY SET', wood: 1 },
+  scope: { tint: [.4, .44, .42], grain: .6, dirt: .7, sides: [.32, .22, .5], make: 'OSCILLA 5', round: 1, screws: 1 }
+}
+
+const FOR = { ship: ['ivory', 'steel'], ring: ['steel'], own: ['red', 'wood', 'ivory'], med: ['ivory'],
+  grow: ['ivory', 'steel'], dump: ['steel'], trend: ['scope'], chart: ['wood', 'ivory'], desk: ['ivory'],
+  books: ['ivory', 'wood'] }
+
+// place: 'wall' are the ship's own flat white ones, 'bank' those in a control desk. On a desk stands what people brought
+export const caseOf = (system, sid, place) => {
+  const dice = diceFor('computer case', sid)
+  const name = place === 'wall' ? 'ship' : place === 'bank' ? 'ivory' : dice.pick(FOR[system] || FOR.ship)
+  return { ...CASES[name], number: dice.whole(100, 999), seed: dice.random() * 99 }
+}
+
+const TINT = { green: [.12, .55, .2], amber: [.55, .3, .08], white: [.3, .38, .48], colour: [.3, .34, .4] }
 
 // kit: as for homes() in bots.js, plus hung (posters) and slots. Flat, white and still working, at the height of a hand
 export function wallscreens(kit) {
@@ -145,7 +174,7 @@ export function wallscreens(kit) {
       geo.solid = true
       if (on) site.lamp([u, y, wallThick + .4], TINT[sys.hue], 1, 2.6)
       site.use('terminal', [u, y, wallThick + .1], { sid: dice.whole(0, 1e6), system: sys.system, hue: sys.hue,
-        dark: on ? 0 : 1, pic: picture(sys) })
+        dark: on ? 0 : 1, pic: picture(sys), place: 'wall' })
     })
   }
   ;[geo.dice, geo.solid, site.dice] = was

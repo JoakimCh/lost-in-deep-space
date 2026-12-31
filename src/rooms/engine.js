@@ -17,7 +17,7 @@ export default {
   behind: [.2, .35, .35, 0, 0, .1],
   steam: 2,
   steamLeft: .6,
-  screens: { trend: 7, ship: 3 },
+  screens: { ring: 4, trend: 5, ship: 2 },
   loot: { fuse: 2, coil: 2, gasket: 2 },
   robots: .3,
   camera: 1,

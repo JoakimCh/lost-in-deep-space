@@ -12,7 +12,7 @@ export default {
   wall: { console: 6, rack: 3, terminal: 1 },
   centre: { holo: 1 },
   behind: 'tech',
-  screens: { ship: 5, trend: 3, dump: 2 },
+  screens: { ring: 5, trend: 3, dump: 2, ship: 2 },
   loot: { fuse: 1, note: 2, battery: 1, choc: 1, crisp: .7 },
   tapes: 1,
   bobble: 1,

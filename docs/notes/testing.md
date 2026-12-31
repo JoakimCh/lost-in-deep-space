@@ -29,6 +29,7 @@ Those that need no browser can run at the same time. `far` or `more` instead of 
 |---|---|
 | `node tools/bench/scene.mjs scene.js --ref HEAD` | one scene, photographed before and after. What the script may use stands at the top of `tools/bench/scene.mjs` |
 | `node tools/bench/survey.mjs` | many rooms, small. Look close up before deciding that something is wrong |
+| `node tools/bench/computers.mjs` | the computers close up: random keys on a hundred of them, and a picture of every kind. `--size 412x800` as on a phone |
 | `node tools/bench/shots.mjs` | the pictures in the README |
 | `node tools/floor.mjs <room>` | a floor plan |
 | `node tools/bare.mjs` | walls with nothing on them. It also counts walls with windows |

@@ -17,7 +17,7 @@ export default {
   centre: { table: 2, sofa: 1 },
   moss: 'hall',
   posters: [.08, [8, 19, 19, 22]],
-  screens: { chart: 4, own: 3, ship: 3 },
+  screens: { books: 7, chart: 2, own: 1 },
   loot: { note: 4, choc: .6 },
   toy: .06,
   tapes: 1,

@@ -79,7 +79,7 @@ import { hurt, water, live, watch, complain } from './living.js'
 import { unscope, sitting, scoping, drawn } from './pastimes.js'
 import { useOf } from './using.js'
 import { standIn, cap, devPanel } from './dev.js'
-import { terminal } from './terminals.js'
+import { useComputer } from '../computer/index.js'
 import { TABS, $ } from './ui.js'
 import { tremble, shine, vista, view } from './looking.js'
 import { arrive, roomSounds, hint, discover } from './arriving.js'
@@ -431,7 +431,7 @@ export class Game {
     }
   }
   terminal(u) {
-    return terminal(this, u)
+    return useComputer(this, u)
   }
 
   // still: a menu is open. main.js then stops the world and all but stops drawing it

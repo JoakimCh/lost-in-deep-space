@@ -2,6 +2,8 @@
 // centre of the floor, x along the
 // longer side, A and B half the usable length and width. Everything stands on a painted plinth inside a yellow line,
 // the way yards do it.
+import { numberOf } from '../lib/chance.js'
+import { sysOf, picture, caseOf } from './screens.js'
 import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { text } from './signs.js'
@@ -301,7 +303,10 @@ function server_(kit, halfWide) {
     geo.set(STEEL, [1.4, 1.4, 1.4], { rust: .3 }).slab(.44, y + .13, .288, .58, y + .142, .305, .003)
   }
   PROPS.chair(site, -.24 + dice.between(-.08, .08), .78)
-  screen(site, -.3, 1.02, .02, .42, .32, site.lampState(.7), -.08)
+  const on = site.lampState(.7)
+  const sys = sysOf(site.type, site.seed, 80)
+  const sid = numberOf('works computer', site.seed) % 1e6
+  screen(site, -.3, 1.02, .02, .42, .32, on, -.08, picture(sys), 1, caseOf(sys.system, sid))
   keys(site, -.3, .745, .17, .42, .15, 4)
   geo.set(PAPER, [.9, 1, .88], { rust: 0, grow: 0, variant: 99 })
   for (let i = 0; i < 5; i++) {
@@ -310,7 +315,7 @@ function server_(kit, halfWide) {
   }
   geo.hit(0, .5, 0, 1.5, 1, .62)
   site.surf([.55, .76, -.1])
-  site.use('terminal', [-.3, 1.0, .2])
+  site.use('terminal', [-.3, 1.0, .2], { sid, system: sys.system, hue: sys.hue, dark: on ? 0 : 1, pic: picture(sys) })
   geo.pop()
 }
 
