@@ -302,6 +302,19 @@ Old tablet, preset Low, 31 December 2026. Milliseconds of the processor for one 
 - Gained nothing: skipping the lamps of rooms far away; merging the runs of triangles in one go instead of one by one (faster on the computer only).
 - Not tried: one list with everything for each corner instead of five. Setting the lists takes about .4 ms a picture on the tablet, so there is little to win, and the depth pass wants the places by themselves.
 
+## Would shut doors help? (build 339, not built)
+
+The owner's idea: doors that shut by themselves, more of them in the corridors. Old tablet, Low, 31 December 2026. The same view by turns with every door open and every door shut, four times each, milliseconds for a whole picture flat out:
+
+| | all open | all shut | in view |
+|---|---|---|---|
+| long corridor | 98 | 89 | 14 -> 5 rooms, 461 000 -> 162 000 triangles |
+| atrium | 97 | 92 | 11 -> 7 rooms |
+| lounge, facing its door | 66 | 63 | 2 -> 1 rooms |
+
+- **5 to 10 % at the very most.** In the game about four doors in five start shut already, so it is less. The time goes into colouring dots, and a shut door has as many dots as the room behind it.
+- What it could really save is loading (a room takes about a quarter of a second, at worst .6) and memory. Not measured.
+
 ## Taken over from ChatGPT's copy (build 306)
 ChatGPT worked on a copy of build 305. These numbers are its own, from the same tablet on the preset Old; they have not been measured again:
 
