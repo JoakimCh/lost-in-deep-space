@@ -1,8 +1,7 @@
 // What makes a galley belong to several cabins: a mug for everybody, tins on the shelf, and whose turn it is.
 import { MATERIAL, BLANK, curve } from './geo.js'
-import { PROPS } from './props.js'
+import { PROPS, alone } from './props.js'
 import { towel } from './cloth.js'
-import { alone } from './modern.js'
 import { text } from './signs.js'
 import { TAU } from '../lib/numbers.js'
 import { HOUSEHOLD } from './names.js'

@@ -2,8 +2,7 @@
 // submachine gun (deeds.js, `winder`).
 import { MATERIAL } from './geo.js'
 import { text } from './signs.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 
 const { STEEL, CERAMIC } = MATERIAL
 const CLEAN = { rust: 0, grow: 0 }

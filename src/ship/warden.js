@@ -1,8 +1,7 @@
 // The guard's side of the brig: the board of keys, the book everybody was written into, and the shelf with what they
 // had in their pockets.
 import { MATERIAL, BLANK, curve } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { text } from './signs.js'
 import { folded } from './bedding.js'
 import { shoe } from './home.js'

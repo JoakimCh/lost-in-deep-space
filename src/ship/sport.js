@@ -1,8 +1,7 @@
 // What else a gym has: wall bars, a rack of kit, and two bicycles that go nowhere.
 // Wall pieces: the wall is z = 0, the room +z.
 import { MATERIAL, curve, plank } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { TAU } from '../lib/numbers.js'
 
 const { STEEL, RUBBER, FABRIC, CERAMIC, TIMBER } = MATERIAL

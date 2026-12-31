@@ -3,8 +3,7 @@
 // Stands free in the middle of its room (centre in src/plan/manifest.js), so it has a back as well: that is where the
 // water and the coolant go in.
 import { MATERIAL } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { text } from './signs.js'
 
 const { STEEL, RUBBER, LAMP, CERAMIC, SCREEN } = MATERIAL

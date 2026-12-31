@@ -1,8 +1,7 @@
 // The cold wall of a morgue: twelve thick doors with a latch and a card, and behind each a dark chamber with a tray on
 // rollers. Some of the trays are not empty.
 import { MATERIAL, BLANK } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
 import { smooth } from '../lib/numbers.js'

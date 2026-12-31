@@ -2,8 +2,8 @@
 // changes with their reasons.
 // It only reads what World.collectLamps, Renderer.inView and Shade decided for the picture just drawn. Nothing here
 // changes a light.
+import { SHIP_NAME } from '../ship/core.js'
 import { Vec3 } from '../lib/maths.js'
-import { shipName } from './dev.js'
 
 const COL = { on: '#7dff8a', in: '#ffe14d', out: '#ff9d3c', wait: '#ff5a5a', far: '#6cb6ff', off: '#9a9a9a',
   hid: '#c88cff' }
@@ -24,7 +24,7 @@ export const spotOf = game => {
     `HERE ${twoDigits(pos[0])} ${twoDigits(pos[1])} ${twoDigits(pos[2])} look ${twoDigits(game.player.yaw % 6.28319)} ${
       twoDigits(game.player.pitch)
     } room ${game.world.current?.id}`,
-    `ship ${shipName()} ${game.renderer.gfx}${doors.length ? ` doors ${doors.join(' ')}` : ''}`
+    `ship ${SHIP_NAME} ${game.renderer.gfx}${doors.length ? ` doors ${doors.join(' ')}` : ''}`
   ]
 }
 

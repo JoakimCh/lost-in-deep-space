@@ -1,10 +1,9 @@
 // The small washroom: a toilet and a basin side by side, and the corner with towels, a robe on its hook and the scales.
 import { MATERIAL, curve, BLANK } from './geo.js'
-import { PROPS } from './props.js'
+import { PROPS, alone } from './props.js'
 import { lavatory } from './lavatory.js'
 import { pipe, rose } from './fittings.js'
 import { towel as hung } from './cloth.js'
-import { alone } from './modern.js'
 import { basin, shoe } from './home.js'
 import { towel } from './lock.js'
 import { coat } from './berth.js'

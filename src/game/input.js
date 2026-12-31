@@ -1,4 +1,4 @@
-import { ICON } from './ui.js'
+import { ICON } from './icons.js'
 
 // Where a thumb takes hold of the walking stick: only low on the left, about as far up as a thumb rests. Everywhere
 // else a swipe turns the camera. It counts where the touch began, so either may leave its area

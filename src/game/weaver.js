@@ -11,7 +11,7 @@ import { Herd } from './fauna.js'
 import { inst, start } from './insects.js'
 import { TUBE } from '../ship/tunnels.js'
 import { HOME, HOLE } from '../ship/lair.js'
-import { LOFT } from '../ship/loft.js'
+import { LOFT } from '../ship/core.js'
 import { chanceOf, luckOf } from '../lib/chance.js'
 import { wrap } from '../lib/numbers.js'
 

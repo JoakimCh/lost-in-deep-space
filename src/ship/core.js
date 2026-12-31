@@ -29,9 +29,12 @@ export const setBay = start => {
   BAY = start || 0
 }
 
+export let SHIP_NAME = HOME
+
 // once, before anything is generated: layouts are cached
-export function configure({ seed, opt, bay }) {
+export function configure({ seed, opt, bay, name }) {
   SEED = seed
+  SHIP_NAME = name || HOME
   seedChance(seed)
   BAY = bay || 0
   for (const key in OPT) OPT[key] = opt?.[key] ?? 1
@@ -109,3 +112,6 @@ export function flick(burns, share) {
       sstep(-.2, .1, Math.sin(share * 7.3 + burns) * Math.sin(share * 3.1 + burns * 1.7) +
         .55 * Math.sin(share * .47 + burns * 2.3) + .3)
 }
+
+// The air ducts above the corridors: half its width; above the deck its floor, its roof and the middle between them; half of what it is high; half a grating
+export const LOFT = { wide: .4, floor: 3.4, roof: 4.46, middle: 3.93, high: .53, hole: .34 }

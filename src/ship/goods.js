@@ -1,8 +1,7 @@
 // Things that are only kept: sacks on a pallet, carpets rolled up, tins of paint, and something under a tarpaulin that
 // nobody has lifted for a long time.
 import { MATERIAL } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { cushion } from './cushion.js'
 import { text } from './signs.js'
 import { TAU, smooth } from '../lib/numbers.js'

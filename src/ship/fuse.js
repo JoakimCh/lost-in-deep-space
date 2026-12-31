@@ -1,9 +1,8 @@
 // The section board: a steel cabinet with two leaves, meters, a main switch, four porcelain fuses (one missing while
 // the section is dark) and two rows of breakers.
 import { MATERIAL, curve, BLANK } from './geo.js'
-import { PROPS } from './props.js'
+import { PROPS, alone } from './props.js'
 import { cable, dangling, dialOf } from './fittings.js'
-import { alone } from './modern.js'
 import { text } from './signs.js'
 
 const { STEEL, CERAMIC, PAPER, RUBBER, GLOW } = MATERIAL

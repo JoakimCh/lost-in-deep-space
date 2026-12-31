@@ -1,7 +1,6 @@
 // For the smallest at school: a corner to read in, and the alphabet with the board where everybody was measured.
 import { MATERIAL, curve } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { cushion } from './cushion.js'
 import { text } from './signs.js'
 import { TAU } from '../lib/numbers.js'

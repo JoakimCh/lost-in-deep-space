@@ -11,6 +11,7 @@ import { CELL } from './core.js'
 import { PLAN } from './sections.js'
 import { roomAt, doorsOf } from './layout.js'
 import { HOLE } from './bots.js'
+import { sideOf } from '../plan/crawl.js'
 import { diceFor } from '../lib/chance.js'
 
 const { PANEL, STEEL, RUBBER, LAMP, GLOW, CERAMIC, GRATE } = MATERIAL
@@ -21,19 +22,8 @@ export const HALF_WIDE = .48
 export const INWARD = .29
 export const HIGH = 1.06
 const SIDE = ['x0', 'x1', 'z0', 'z1']
-const cellsOf = room =>
-  Array.from({ length: Math.max(room.width, room.depth) }, (_, i) =>
-    room.cx + (room.along === 'x' ? i : 0) +
-    PLAN.cellsLong * (room.cz + (room.along === 'x' ? 0 : i) + PLAN.cellsWide * room.cy))
 
-export function serviceSide(room) { // 'x0', 'x1', 'z0' or 'z1', or null
-  if (!PLAN?.crawl || !room?.main) return null
-  for (const cell of cellsOf(room)) {
-    const side = PLAN.service[cell]
-    if (PLAN.crawl.used[cell] && side >= 0 && side >> 1 === (room.along === 'x' ? 1 : 0)) return SIDE[side]
-  }
-  return null
-}
+export const serviceSide = room => sideOf(PLAN, room)
 
 // Does the passage go on into the next piece of the corridor at this end (end: 0 at the low end, 1 at the high one)?
 export function goesOn(room, end) {

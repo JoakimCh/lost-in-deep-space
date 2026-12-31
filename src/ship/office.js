@@ -1,8 +1,7 @@
 // Paperwork: filing cabinets full of folders, the board where the watches were planned, and a typewriter with a sheet
 // still in it.
 import { MATERIAL, BLANK, curve } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { text } from './signs.js'
 import { MIDDLE } from './middle.js'
 import { screen, keys } from './controls.js'

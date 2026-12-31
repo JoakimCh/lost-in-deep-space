@@ -3,8 +3,7 @@
 // Everything here belongs to the ship: sheet metal and white housings, that age with the room they are in (CERAMIC with
 // ex 4). game/air.js moves the ribbons and makes the sound.
 import { MATERIAL, curve } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { planned, airInto, outlet } from './pipes.js'
 import { diceFor } from '../lib/chance.js'
 import { TAU } from '../lib/numbers.js'

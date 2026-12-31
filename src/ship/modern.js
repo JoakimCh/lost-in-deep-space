@@ -2,7 +2,7 @@
 // among the wood and the wallpaper.
 // Wall pieces: origin at the wall, z out into the room. holo stands free.
 import { MATERIAL } from './geo.js'
-import { PROPS } from './props.js'
+import { PROPS, alone } from './props.js'
 import { bedding } from './bedding.js'
 import { MIDDLE } from './middle.js'
 import { text } from './signs.js'
@@ -134,20 +134,6 @@ const seat = (site, x, z, yaw, tint) => { // an egg on a foot
   geo.hit(0, .35, 0, .7, .7, .7)
   geo.solid = false
   geo.pop()
-}
-
-// its own dice: with the power on there is more to draw
-const own = draw => (site, ...corner) => {
-  const solid = site.geo.solid
-  site.geo.own(diceFor('modern piece', site.seed, site.nth = (site.nth || 0) + 1), site)
-  site.geo.solid = solid
-  draw(site, ...corner)
-  site.geo.back()
-}
-
-export const alone = kinds => {
-  for (const key in kinds) kinds[key] = own(kinds[key])
-  return kinds
 }
 
 Object.assign(PROPS, alone({

@@ -37,7 +37,7 @@ export function loadConfig() {
   const saved = get(DEV)
   const seed = new URLSearchParams(location.search).get('seed')
   cfg = { seed: seed || saved?.seed || HOME, opt: saved?.opt || {} }
-  configure({ seed: seedOf(cfg.seed), opt: cfg.opt })
+  configure({ seed: seedOf(cfg.seed), name: cfg.seed, opt: cfg.opt })
   planning = plan({ seed: cfg.seed === HOME ? undefined : seedOf(cfg.seed) >>> 8,
     ...['length', 'width', 'decks'].reduce((sum, kind) => query.get(kind) ? { ...sum, [kind]: +query.get(kind) } : sum,
       {}) })
@@ -79,7 +79,6 @@ const plan = options =>
     }
   })
 
-export const shipName = () => cfg.seed
 export const cap = text =>
   text.charAt(0).toUpperCase() + text.slice(1).toLowerCase().replace(/\d+[a-z]\b/g, entry => entry.toUpperCase())
 const DIAL = { water: 'Flooded decks', creatures: 'Nests and vermin', decay: 'Rust and overgrowth',

@@ -4,7 +4,7 @@
 import { Mesh, Group } from '../lib/things.js'
 import { Geo, MATERIAL } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
-import { LOFT } from '../ship/loft.js'
+import { LOFT } from '../ship/core.js'
 import { grab } from './climb.js'
 import { Dice } from '../lib/chance.js'
 

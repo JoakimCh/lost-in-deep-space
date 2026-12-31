@@ -1,8 +1,7 @@
 // Lockers: thin steel doors with louvres and a number, and behind them what somebody hung up at the end of a watch.
 import { MATERIAL, BLANK, curve } from './geo.js'
-import { PROPS } from './props.js'
+import { PROPS, alone } from './props.js'
 import { bones } from './lair.js'
-import { alone } from './modern.js'
 import { garment, shoe } from './home.js'
 import { boot } from './left.js'
 import { spin } from './shared.js'

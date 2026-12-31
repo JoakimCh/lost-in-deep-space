@@ -3,15 +3,13 @@
 // where a grating lies in the floor. Light falls up through the gratings. He gets in and out there: a ladder is folded
 // up underneath (game/loft.js).
 import { MATERIAL } from './geo.js'
-import { CELL } from './core.js'
+import { CELL, LOFT } from './core.js'
 import { loftLair } from './lair.js'
 import { PLAN } from './sections.js'
 import { diceFor } from '../lib/chance.js'
 
 const { STEEL, CERAMIC, DIRT } = MATERIAL
 const NEXT = [[-1, 0], [1, 0], [0, -1], [0, 1]]
-// half its width; above the deck its floor, its roof and the middle between them; half of what it is high; half a grating
-export const LOFT = { wide: .4, floor: 3.4, roof: 4.46, middle: 3.93, high: .53, hole: .34 }
 const cell = (room, i, j) => room.cx + i + PLAN.cellsLong * (room.cz + j + PLAN.cellsWide * room.cy)
 
 // The gratings over this piece of corridor: [{ x, z, name, dir }], dir: along the duct, away from the middle of the

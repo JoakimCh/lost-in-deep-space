@@ -1,8 +1,7 @@
 // For the chapels: a small pedal organ with a board for the hymn numbers, and a branch hung with what people wished
 // for. For the sickbay: a dressing trolley under an eye chart.
 import { MATERIAL, curve, BLANK } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { turned } from './shared.js'
 import { towel } from './lock.js'
 import { text } from './signs.js'

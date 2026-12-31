@@ -2,7 +2,7 @@
 // so that somebody who looks at the floor knows in time.
 // room.web: 0-1, how near. room.lair: its own length of tunnel. The animal itself is game/weaver.js.
 import { MATERIAL, curve } from './geo.js'
-import { LOFT } from './loft.js'
+import { LOFT } from './core.js'
 import { TAU } from '../lib/numbers.js'
 
 const { RUBBER, FUR, FLESH, CERAMIC, FABRIC, PAPER } = MATERIAL

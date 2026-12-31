@@ -693,14 +693,3 @@ export const ODD = {
     })
   }
 }
-
-// How strange a room may be at each step further in, and which need an open floor.
-export const DEPTH = [['hearth', 'modelroom', 'clockroom'], ['specimens', 'phones', 'quiet', 'tank', 'clockroom'], [
-  'upside',
-  'quiet',
-  'hearth',
-  'tank',
-  'upside'
-]]
-
-export const ROOMY = ['modelroom', 'tank', 'hearth']

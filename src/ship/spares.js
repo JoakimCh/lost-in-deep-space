@@ -1,7 +1,6 @@
 // More of what is only kept: drums on a pallet, window panes on edge, light tubes in pigeonholes, ropes on pegs.
 import { MATERIAL, curve } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { spin, turned } from './shared.js'
 import { text } from './signs.js'
 import { TAU } from '../lib/numbers.js'

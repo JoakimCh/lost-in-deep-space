@@ -222,3 +222,16 @@ export function crawlways(plan, dice) {
   // over(cell): its crawlway is cut by a doorway or a crossing
   return { runs, hatches: kept, used, over }
 }
+
+// In which wall of a main corridor the passage runs: 'x0', 'x1', 'z0' or 'z1', or null. room: as in the game
+export function sideOf(plan, room) {
+  if (!plan?.crawl || !room?.main) return null
+  const alongX = room.along === 'x'
+  const from = room.cx + plan.cellsLong * (room.cz + plan.cellsWide * room.cy)
+  for (let i = 0; i < Math.max(room.width, room.depth); i++) {
+    const cell = from + (alongX ? i : i * plan.cellsLong)
+    const side = plan.service[cell]
+    if (plan.crawl.used[cell] && side >= 0 && side >> 1 === (alongX ? 1 : 0)) return ['x0', 'x1', 'z0', 'z1'][side]
+  }
+  return null
+}

@@ -7,7 +7,7 @@ import { toGeometry } from '../render/shape.js'
 import { start } from './insects.js'
 import { folds } from './ui.js'
 import { lives, keepLives, hours } from './save.js'
-import { END } from './death.js'
+import { END } from './endings.js'
 import { bobbleBody, bobbleHead, bobbleName, bobbleKinds, portrait, MOODS, NECK } from '../ship/bobble.js'
 import { luckOf } from '../lib/chance.js'
 

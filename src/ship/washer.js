@@ -2,8 +2,7 @@
 // up to two taps. One of them was left open.
 import { made } from './made.js'
 import { MATERIAL } from './geo.js'
-import { PROPS } from './props.js'
-import { alone } from './modern.js'
+import { PROPS, alone } from './props.js'
 import { folded } from './bedding.js'
 import { text } from './signs.js'
 import { TAU } from '../lib/numbers.js'

@@ -6,11 +6,21 @@
 import { drowned } from '../plan/basin.js'
 import { LEVELS, NEVER } from '../plan/infest.js'
 import { OPT, secX } from './core.js'
-import { serviceSide } from './crawlway.js'
+import { sideOf } from '../plan/crawl.js'
 import { webs } from './webs.js'
-import { DEPTH, ROOMY } from './odd.js'
 import { diceFor } from '../lib/chance.js'
 import { KINDS, those } from '../rooms/index.js'
+
+// How strange a room may be at each step further in, and which need an open floor.
+const DEPTH = [['hearth', 'modelroom', 'clockroom'], ['specimens', 'phones', 'quiet', 'tank', 'clockroom'], [
+  'upside',
+  'quiet',
+  'hearth',
+  'tank',
+  'upside'
+]]
+
+const ROOMY = ['modelroom', 'tank', 'hearth']
 
 const PLAIN = those('common') // rooms the ship has many of
 const STEP = [[1, 0], [-1, 0], [0, 1], [0, -1]]
@@ -48,7 +58,7 @@ export function later(plan, sections, starts, roomIn, link) {
     if (room?.type !== 'corridor') return true
     const corridorFirst = roomIn(...door.from) === room
     const x = door.from[0] !== door.to[0]
-    return serviceSide(room) === (x ? 'x' : 'z') + (corridorFirst ? 1 : 0)
+    return sideOf(plan, room) === (x ? 'x' : 'z') + (corridorFirst ? 1 : 0)
   }
   // Nests: where the planner says something would settle (src/plan/infest.js), and how many the player asked for. It
   // spreads through the doors: infest: how near a room lies, hive: the section the nest is in

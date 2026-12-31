@@ -6,8 +6,8 @@ Every file in `src/` was read on 30 and 31 December 2026, and what was found was
 
 ## What could be better
 
-- **Long functions.** The surface shader (`uber` in `src/render/lib.js`, 760 lines), the page with the map (`src/blueprint/viewer.js`, 520), `shellAndThings` in `src/ship/raise/shell.js` (400, because floor, ceiling and stairs hang together in tall rooms), and the largest pieces of furniture (`bath`, `tunnels`, `guns`: 350 to 390, simply long lists of shapes).
-- **Files that need each other in a circle:** some forty in `src/ship/`, over `shared.js`, `screens.js` and `plan.js`. It works as long as nothing at the top of such a file uses another one of them. If a file says "Cannot access ... before initialization", that is why: move what both need into a file of its own, as `src/game/save.js` was.
+- **Long functions.** The surface shader (`uber` in `src/render/lib.js`, 760 lines), the page with the map (`src/blueprint/viewer.js`, 520), and the largest pieces of furniture (`bath`, `tunnels`, `guns`: 350 to 390, simply long lists of shapes). They read from top to bottom, and cutting them would not make them clearer.
+- **No file needs another one in a circle,** since build 350. Before, 42 files in `src/ship/` did, over three imports. If a file ever says "Cannot access ... before initialization", that is why: move what both need into a file of its own, as `save.js`, `endings.js` and `icons.js` in `src/game/` were.
 - **Footprints are made in two files on purpose:** `prints.js` lays the trail of somebody else in rooms he has not seen yet, `tracks.js` follows his own wet boots.
 
 ## What went wrong, and what now catches it
