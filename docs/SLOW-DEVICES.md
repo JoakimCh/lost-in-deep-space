@@ -16,7 +16,7 @@ The old tablet went from 13.5 pictures a second to about 34. A good part of that
 8. **Every setting is a dial of its own, and each is measured.** Presets are only a choice of dials. Half of what we had turned down by guess gained nothing.
 
 ## Rules for measuring on a tablet or phone
-`npm run phone -- duel A B` follows these by itself.
+`node tools/phone/phone.mjs duel A B` follows these by itself.
 
 1. **One tab**, nothing else open. The tool refuses otherwise.
 2. **The same walk, dice and rooms** every time. Nothing is read from a save.
@@ -120,7 +120,7 @@ On the real walk (`duel`, four or five walks each): 28.0 -> 24.9 ms a picture, 3
 **A trap in measuring:** when the tool waits for the chip after every picture, the chip lowers its clock in between and a cheaper shader can come out dearer. `shader` now sends eight pictures off at once and takes the time until the last is done.
 
 ## The processor's side, and whether WASM would help
-Tablet, old preset, a picture of 36 ms with the profiler on: 15 ms waiting for the graphics chip, about 8 Three, 3.5 `world.js`, 2 all animals and robots, the rest in small bits. `npm run phone -- profile --map <main-….js.map>` sorts the time by source file (build with `--sourcemap hidden`).
+Tablet, old preset, a picture of 36 ms with the profiler on: 15 ms waiting for the graphics chip, about 8 Three, 3.5 `world.js`, 2 all animals and robots, the rest in small bits. `node tools/phone/phone.mjs profile --map <main-….js.map>` sorts the time by source file (build with `--sourcemap hidden`).
 
 **Animals in a worker: not worth it.** Upper limits, five walks each:
 
@@ -171,7 +171,7 @@ Triangles went down a little (4.13 to 4.11 million in five sections). Tablet, te
 
 ## Thin dark lines (2026-12-27)
 - A gap or an unlit edge thinner than a dot does not get fainter with distance, as a line in a texture does: it breaks up into black dashes. Give joints a soft, sloping edge (3 cm at 320 dots across) whose colour is darkened in the corners of the mesh. No cost that could be measured on the old tablet (five walks each, .9 ms apart, luck alone does that in 40% of cases).
-- Finding them: turn by a third of a dot at a time and look for dots that go dark, light and dark again (`npm run phone -- shimmer`).
+- Finding them: turn by a third of a dot at a time and look for dots that go dark, light and dark again (`node tools/phone/phone.mjs shimmer`).
 - Two builds with the same shader and .05% more triangles came out 1.6 ms apart, with "1% by luck": small differences between builds are furniture on the way, not speed. Repeat with another pair before believing them.
 
 ## Moss, rust and rot by place (build 259)
@@ -182,7 +182,7 @@ How damp each spot is, is worked out once per room in the worker and painted int
 - About 30 rooms arrive during such a walk, half of them within .12 to .16 s of being asked for, the slowest after .4 to .5 s, in both builds. The nearest one was still 2.8 m away when it stood there.
 
 ## What builds 260 to 303 cost, and getting it back (build 304)
-Old tablet, preset Old, the same walk by turns, five walks each (`npm run phone -- rally`):
+Old tablet, preset Old, the same walk by turns, five walks each (`node tools/phone/phone.mjs rally`):
 
 | | ms a picture | pictures over 50 ms a walk | processor, ms |
 |---|---|---|---|
@@ -197,7 +197,7 @@ What it was:
 - **Bounced light** looked for walls in the way also for lamps behind the surface, which give nothing. About 1 ms at most is left in that search.
 - **Welding robots** feel for the wall 10 times a second instead of 20 on the presets for old devices.
 
-Things measured by themselves, switched on and off in one spot (`npm run phone -- features`):
+Things measured by themselves, switched on and off in one spot (`node tools/phone/phone.mjs features`):
 
 | | before | now |
 |---|---|---|
@@ -213,7 +213,7 @@ Glass and clouds take the even light of lamps from the corners of their mesh now
 **A shot** takes the processor 5 to 15 ms, the first two or three up to 40. Running the search for what was hit 150 times beforehand made shots two and three shorter (30 to 39 -> 17 to 24 ms) and nothing after that, so it is not done. The search itself is .2 to .4 ms, which is also why WASM would not help. Skipping rooms the bullet cannot reach gained nothing.
 
 ## The new ship on the old tablet (build 334)
-Preset Old (320x444), one tab, on the charger, 15 to 20 degrees. The walk with rooms loading as in the real game (`npm run phone -- route --live --gfx old`), five walks after one that was thrown away:
+Preset Old (320x444), one tab, on the charger, 15 to 20 degrees. The walk with rooms loading as in the real game (`node tools/phone/phone.mjs route --live --gfx old`), five walks after one that was thrown away:
 
 | | pictures a second | ms a picture | over 50 ms a walk | processor, ms (middle one) |
 |---|---|---|---|---|

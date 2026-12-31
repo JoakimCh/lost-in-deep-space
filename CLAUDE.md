@@ -23,6 +23,8 @@ How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run go
 
 `src/rooms/` says what every kind of room is like, `src/ship/` builds the ship (in workers), `src/plan/` plans the new one, `src/game/` is play, `src/render/` is the picture, `src/lib/` is our library (maths, shapes, materials, passes), `tools/` is for testing.
 
+**No build tools, no packages.** The game is plain modern JavaScript that any web server can hand out as it lies there: no `package.json`, no `node_modules`, nothing to install. The tools and tests use Node by itself.
+
 # Decided by the owner
 
 The owner is the person whose game this is. Only they change these. "He" is the player's character.
@@ -90,8 +92,8 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 
 Habits that have paid off. Change them when something better turns up.
 
-- **Before every push:** `node tools/names.mjs`, `node tools/rooms.mjs` (0 wrong), `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `node tools/fit.mjs` (nothing stands without the pipe, drain or air it needs; 0 wrong; a number from 0 to 4 picks which fifth), `npm run check` (the real page starts, no errors). Look at what was changed in the running game, menus too.
-- **Before and after a change to the picture:** `npm run bench -- --ref HEAD`. Under half a millisecond is noise.
+- **Before every push:** `node tools/names.mjs`, `node tools/rooms.mjs` (0 wrong), `node tools/dice.mjs` (must say 0 differ), `node tools/reach.mjs` (must list nothing; both take every ninth room, a number from 0 to 8 picks which: vary it, and add `low` to reach for a phone), `node tools/ways.mjs` (the ship is the one on the blueprint; must say 0 wrong), `node tools/fit.mjs` (nothing stands without the pipe, drain or air it needs; 0 wrong; a number from 0 to 4 picks which fifth), `node tools/bench/check.mjs` (the real page starts, no errors). Look at what was changed in the running game, menus too.
+- **Before and after a change to the picture:** `node tools/bench/bench.mjs --ref HEAD`. Under half a millisecond is noise.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.
 - Commit without touching the git configuration.

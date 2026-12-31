@@ -122,7 +122,7 @@ The rule: **the main thread builds nothing large.** Workers make rooms, doors an
 
 ## Memory
 
-When a shape goes for good, call `geometry.dispose()`: that takes it off the graphics chip. Meshes need nothing. Check with `npm run leak`: on Low the numbers must stay the same from the second round on.
+When a shape goes for good, call `geometry.dispose()`: that takes it off the graphics chip. Meshes need nothing. Check with `node tools/bench/leak.mjs`: on Low the numbers must stay the same from the second round on.
 
 ## Outer space
 

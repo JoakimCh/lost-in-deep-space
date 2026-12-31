@@ -1,7 +1,7 @@
-// Does the real page start and run without an error? Builds the game, presses start with a real click (or there is no sound), and opens every page of the menu.
-//   npm run check
-import { B, site, open, sh, wait } from './browser.mjs'
-sh(`npx vite build --logLevel error --outDir ${B}now --emptyOutDir`); Object.assign(site, { dir: B + 'now', tier: 'low', page: '' }); const b = await open(); let bad = 0
+// Does the real page start and run without an error? Presses start with a real click (or there is no sound), and opens every page of the menu.
+//   node tools/bench/check.mjs
+import { ROOT, B, site, open, sh, wait } from './browser.mjs'
+Object.assign(site, { dir: ROOT, tier: 'low', page: '' }); const b = await open(); let bad = 0
 const till = async (what, test) => { for (let i = 0; i < 80; i++) { if (await b.ev(`return !!(${test})`).catch(() => 0)) return; await wait(250) } throw new Error('waited in vain for ' + what) }
 try {
   await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.FAULTS=[];addEventListener('error',e=>FAULTS.push(e.message));addEventListener('unhandledrejection',e=>FAULTS.push(String(e.reason)))` })

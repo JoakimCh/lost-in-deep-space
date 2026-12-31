@@ -2,9 +2,9 @@
 //   node tools/repeat.mjs [steps]      two runs, and a third that is held up at random, as on a slow machine. Must say the same three times
 // What differs first is named: look there for a clock or a Math.random (src/lib/chance.js, src/lib/clock.js).
 import { readFileSync } from 'node:fs'
-import { B, sh, site, open, arg } from './bench/browser.mjs'
+import { ROOT, B, sh, site, open, arg } from './bench/browser.mjs'
 import { route } from './bench/route.mjs'
-const steps = +process.argv[2] || 400; if (!process.argv.includes('--built')) sh(`npx vite build --logLevel error --outDir ${B}repeat --emptyOutDir`); Object.assign(site, { dir: B + 'repeat', page: '', tier: arg('tier', 'low') }); const b = await open(), runs = []
+const steps = +process.argv[2] || 400; Object.assign(site, { dir: ROOT, page: '', tier: arg('tier', 'low') }); const b = await open(), runs = []
 const STATE = `(() => { const g = G.game, out = {}, num = (o, deep = 0) => { let h = 7; const add = v => { h = Math.imul(h ^ (Math.round(v * 1e4) | 0), 16777619) >>> 0 }; const go = (v, d) => { if (typeof v === 'number') add(v); else if (typeof v === 'string') for (let i = 0; i < v.length; i++) add(v.charCodeAt(i)); else if (typeof v === 'boolean') add(v ? 1 : 2); else if (v && typeof v === 'object' && d < 4) { if (Array.isArray(v) || ArrayBuffer.isView(v)) for (let i = 0; i < Math.min(v.length, 64); i++) go(v[i], d + 1); else if (v.constructor === Object || v.constructor.name === 'Dice' || d === 0) for (const k of Object.keys(v)) if (!/^(room|d|mesh|m|g|w|R|K|by|at|next)$/.test(k)) go(v[k], d + 1) } }; go(o, deep); return h.toString(36) }
   ;(G.R.herds || []).forEach((h, i) => { if (Array.isArray(h.list) && h.list.length) out['herd ' + i + ' of ' + h.list.length] = num(h.list) }); out.robots = num(g.robots.crew); out.homes = num(g.robots.homes); out.welders = num(g.robots.weld.list); out.walkers = num(g.walkers.list); out.save = num(g.save); out.arms = num(g.robots.arms?.list?.map(a => [a.u, a.t, a.st]) || []); out.rooms = num([...g.w.rooms.keys()].join()); out.seen = num([...g.w.visible].join()); out.lamps = num(G.R.lamps.slice(0, 8).map(l => [l.p, l.i])); return out })()`
 try { for (let n = 0; n < 3; n++) { await b.go('&test&ship=new', '!!window.G'); await b.ev("G.ui.tt.classList.add('hide');" + readFileSync(new URL('bench/walk.js', import.meta.url), 'utf8') + ';return 1')

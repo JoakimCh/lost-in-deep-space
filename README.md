@@ -103,21 +103,21 @@ If it runs slowly, pick a lower preset under Graphics in the menu, or turn singl
 
 ## Run it yourself
 
+The game is plain JavaScript files: nothing to install and nothing to build. Any web server will do, and this one needs only Node (22 or newer):
+
 ```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # static site in dist/
+node tools/serve.mjs      # http://localhost:5173
 ```
 
 WebGPU only works over `https://` or on `localhost`. To try it on a phone, use the published page or an https tunnel; a plain network address will not work.
 
 | Command | What it does |
 |---|---|
-| `npm run bench` | measures the graphics on your own computer, and against an earlier version with `-- --ref HEAD~1` |
-| `npm run survey` | photographs rooms, to look for things that could be better |
-| `npm run shots` | takes the pictures on this page again |
-| `npm run check` | starts the real page and opens every page of the menu, to see that nothing is broken |
-| `npm run scene -- scene.js` | sets up one scene from a small script and photographs it, before and after with `--ref HEAD` |
+| `node tools/bench/bench.mjs` | measures the graphics on your own computer, and against an earlier version with `--ref HEAD~1` |
+| `node tools/bench/survey.mjs` | photographs rooms, to look for things that could be better |
+| `node tools/bench/shots.mjs` | takes the pictures on this page again |
+| `node tools/bench/check.mjs` | starts the real page and opens every page of the menu, to see that nothing is broken |
+| `node tools/bench/scene.mjs scene.js` | sets up one scene from a small script and photographs it, before and after with `--ref HEAD` |
 
 These open a Brave, Chrome or Chromium window by themselves, and close it when they are done.
 
@@ -131,4 +131,4 @@ Built with WebGPU and nothing else: no engine, no libraries.
 - [docs/IDEAS.md](docs/IDEAS.md): loose ideas
 - [Ship map](https://joakimch.github.io/lost-in-deep-space/blueprint.html): the plan of the ship, deck by deck (it gives everything away), with settings for its size and what is aboard
 
-Every push to `main` is built and published by `.github/workflows/pages.yml`. The start menu shows the build number, says what is new, and offers to load a newer build when there is one. In a copy of your own, first choose *Settings → Pages → Source: GitHub Actions*.
+Every push to `main` is published by `.github/workflows/pages.yml`. The start menu shows the build number, says what is new, and offers to load a newer build when there is one. In a copy of your own, first choose *Settings → Pages → Source: GitHub Actions*.

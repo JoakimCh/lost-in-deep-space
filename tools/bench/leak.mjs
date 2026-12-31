@@ -1,8 +1,8 @@
-// npm run leak -- [rounds] [tier]: does anything pile up while he wanders about? The same eight rooms, round after round, memory counted after each.
+// node tools/bench/leak.mjs [rounds] [tier]: does anything pile up while he wanders about? The same eight rooms, round after round, memory counted after each.
 // Every number should stay where it is from the second round on. `slots`: places for meshes on the graphics chip (render/picture.js), `free`: those nobody is using
-import { B, site, open, sh, wait } from './browser.mjs'
-const rounds=+(process.argv[2]||6), tier=process.argv[3]||'low'; sh(`npx vite build --logLevel error --minify false --outDir ${B}prof --emptyOutDir`)
-Object.assign(site,{dir:B+'prof',page:'',tier}); const b=await open()
+import { ROOT, B, site, open, sh, wait } from './browser.mjs'
+const rounds=+(process.argv[2]||6), tier=process.argv[3]||'low'
+Object.assign(site,{dir:ROOT,page:'',tier}); const b=await open()
 try{ await b.send('Page.addScriptToEvaluateOnNewDocument',{source:`window.GPUB={n:0,bytes:0,t:0}; { const P=GPUDevice.prototype, c=P.createBuffer; P.createBuffer=function(d){const x=c.call(this,d); GPUB.n++; GPUB.bytes+=d.size; x.__s=d.size; return x}; const D=GPUBuffer.prototype.destroy; GPUBuffer.prototype.destroy=function(){ if(this.__s!==undefined){GPUB.n--; GPUB.bytes-=this.__s; this.__s=undefined} return D.call(this)}; const ct=P.createTexture; P.createTexture=function(d){GPUB.t++; return ct.call(this,d)}; const Dt=GPUTexture.prototype.destroy; GPUTexture.prototype.destroy=function(){GPUB.t--; return Dt.call(this)} }`})
  await b.go('',`!!window.erebos&&[...document.querySelectorAll('#title button')].some(x=>x.offsetParent)`); await wait(1500)
  await b.ev(`const g=window.erebos; [...document.querySelectorAll('#title button')].find(x=>x.offsetParent).click(); await new Promise(r=>setTimeout(r,2000)); g.save.safe=1; g.walkers.look=()=>{}; g.paused=false; g.fadeTo=0; const P=g.pl.p, C=g.w.cur; window.START=[...P]; window.SPOTS=[]; const met=new Set(); for(let x=-88;x<=88;x+=8) for(let z=-40;z<=40;z+=8){ const q=[P[0]+x,P[1],P[2]+z], r=g.w.roomAtPos(...q); if(r&&!met.has(r.id)&&r.w*r.d>3){ met.add(r.id); SPOTS.push(q) } } const step=SPOTS.length/8; SPOTS=Array.from({length:8},(_,i)=>SPOTS[Math.floor(i*step)]);`)

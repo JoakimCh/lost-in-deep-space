@@ -2,7 +2,7 @@
 import { Mesh } from '../lib/things.js'
 import { toGeometry } from '../render/shape.js'
 import { Geo, M } from '../ship/geo.js'
-const files = import.meta.glob('../../posters/*.webp', { eager: true, query: '?url', import: 'default' }), where = name => new URL(files[`../../posters/${name}.webp`], location.href).href
+const where = name => new URL(`posters/${name}.webp`, document.baseURI).href // beside the page
 export class Sheets {
   constructor(R, w) {
     Object.assign(this, { R, w, n: 0, wait: new Map() })

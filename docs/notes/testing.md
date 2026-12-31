@@ -4,7 +4,7 @@
 
 | Command | Checks | Time |
 |---|---|---|
-| `node tools/names.mjs` | names used but never defined, or defined twice. The build does not notice a forgotten import | 1 s |
+| `node tools/names.mjs` | names used but never defined, or defined twice, and imports the other file does not have | 1 s |
 | `node tools/dice.mjs 0` | rooms are the same on phone and computer: every ninth room, 0 to 8 says which. Must say 0 differ | about a minute |
 | `node tools/rooms.mjs` | the files of the rooms are in order: spelling, furniture, sizes. With a name after it: where that room lies. Must say 0 wrong | a second |
 | `node tools/same.mjs keep`, then `node tools/same.mjs` | a rewrite that should change nothing: remembers every ninth room as it is, and compares afterwards. A number from 0 to 8 says which. Must say 0 differ | 25 seconds |
@@ -12,7 +12,7 @@
 | `node tools/plan.mjs` | the plan of the new ship, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |
 | `node tools/reach.mjs 0 low` | everything can be reached, every ninth room in the same way. Must list nothing | about a minute |
 | `node tools/bench/start.mjs` | how long a start takes, and how long it waits for the ship to be planned | half a minute |
-| `npm run check` | the real page starts with sound, and every menu page opens | under a minute |
+| `node tools/bench/check.mjs` | the real page starts with sound, and every menu page opens | under a minute |
 
 The two middle ones can run at the same time. `far` or `more` instead of `low` checks other sections.
 
@@ -20,9 +20,9 @@ The two middle ones can run at the same time. `far` or `more` instead of `low` c
 
 | Command | For |
 |---|---|
-| `npm run scene -- scene.js --ref HEAD` | one scene, photographed before and after. What the script may use stands at the top of `tools/bench/scene.mjs` |
-| `npm run survey` | many rooms, small. Look close up before deciding that something is wrong |
-| `npm run shots` | the pictures in the README |
+| `node tools/bench/scene.mjs scene.js --ref HEAD` | one scene, photographed before and after. What the script may use stands at the top of `tools/bench/scene.mjs` |
+| `node tools/bench/survey.mjs` | many rooms, small. Look close up before deciding that something is wrong |
+| `node tools/bench/shots.mjs` | the pictures in the README |
 | `node tools/floor.mjs <room>` | a floor plan |
 | `node tools/bare.mjs` | walls with nothing on them. It also counts walls with windows |
 | `node tools/dice.mjs find quarters pegs` | rooms of a kind that hold a certain thing |
@@ -47,11 +47,11 @@ Tests run in Brave, Chrome or Chromium without a window. Add `--window` to see i
 
 ## Measuring on the computer
 
-`npm run bench -- --ref HEAD` compares with an earlier version: graphics time in some rooms, a walk, and how much the pictures differ. It takes about a minute. Use it before and after every change to the picture.
+`node tools/bench/bench.mjs --ref HEAD` compares with an earlier version: graphics time in some rooms, a walk, and how much the pictures differ. It takes about a minute. Use it before and after every change to the picture.
 
-`npm run duel -- --ref HEAD` answers a harder question: is one version really faster, or was it luck? It runs both four times by turns (A B B A) and works out how often chance alone would give the difference. `--a medium --b medium,surf:0` compares two sets of settings instead. Use it when `bench` shows less than a millisecond. The same room varied by 2 ms from run to run on the PC, so a single run says little. First answer, 30 December 2026: the fine detail close up (`surf`) costs nothing that can be measured on the PC in a corridor and a kitchen.
+`node tools/bench/duel.mjs --ref HEAD` answers a harder question: is one version really faster, or was it luck? It runs both four times by turns (A B B A) and works out how often chance alone would give the difference. `--a medium --b medium,surf:0` compares two sets of settings instead. Use it when `bench` shows less than a millisecond. The same room varied by 2 ms from run to run on the PC, so a single run says little. First answer, 30 December 2026: the fine detail close up (`surf`) costs nothing that can be measured on the PC in a corridor and a kitchen.
 
-`npm run versus -- --dir <the voxel engine>` times our renderer against that of the owner's other project: see [best-of-both.md](best-of-both.md#the-duel).
+`node tools/bench/versus.mjs --dir <the voxel engine>` times our renderer against that of the owner's other project: see [best-of-both.md](best-of-both.md#the-duel).
 
 How far to trust it:
 
@@ -64,11 +64,11 @@ How far to trust it:
 - Wrapping a function in a timer, with pauses in between, gives far too high numbers.
 - **To find stops,** slow the processor four times and look at the longest pictures. Averages hide them.
 
-`npm run leak` checks memory over a long journey.
+`node tools/bench/leak.mjs` checks memory over a long journey.
 
 ## Measuring on a phone or tablet
 
-`npm run phone -- <what>` drives the game over adb on a device connected to the computer. The commands are described at the top of `tools/phone/phone.mjs`.
+`node tools/phone/phone.mjs <what>` drives the game over adb on a device connected to the computer. The commands are described at the top of `tools/phone/phone.mjs`.
 
 | What | For |
 |---|---|
@@ -96,7 +96,7 @@ Rules:
 - For `shimmer`: only broken black lines matter to the owner. Moss and dirt that shimmer do not.
 - Write the result in [SLOW-DEVICES.md](../SLOW-DEVICES.md), also when nothing was gained.
 
-Comparing with build 335 or older (`npm run bench -- --ref ...`) needs Three.js, which is no longer installed with the rest: `npm install --no-save three@0.188.0` first.
+Comparing with build 341 or older (`--ref`) does not work by itself: those versions had to be built with Vite first. The tool says what to do.
 
 ## The same journey every time
 

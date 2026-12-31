@@ -1,4 +1,5 @@
 import { helpPage, keysOf } from './help.js'
+import { BUILD } from '../build.js'
 import { Gfx, DIALS, PRESETS } from '../render/gfx.js'
 import { SEEDS } from './grow.js'
 import { book } from './sketch.js'
@@ -127,7 +128,7 @@ export class UI {
   vitals(v) { // out of sight until one of them matters, or something you did just changed it
     const now = performance.now(); for (const k in this.bars) { const B = this.bars[k], [d, u] = B, x = Math.round(v[k] ?? 100); if (B.x === undefined) B.x = x; if (Math.abs(x - B.x) > 2) B.t = now + 5000; if (B.x !== x) { B.x = x; u.style.width = x + '%'; d.classList.toggle('low', x < 25) } else if (!u.style.width) u.style.width = x + '%'; const on = x < 45 || now < (B.t || 0) && x < 99; if (B.on !== on) { B.on = on; d.classList.toggle('off', !on) } } }
   build() { // what is running, and whether something newer is out
-    const n = typeof __BUILD__ === 'undefined' ? null : __BUILD__, el = $('div', { id: 'build' }, n?.n ? `Build ${n.n}, ${n.date}` : 'Development build'); if (n?.n) (this.newest && Date.now() - this.asked < 6e4 ? this.newest : (this.asked = Date.now(), this.newest = fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()))).then(v => { if (v.n > n.n) el.append(' ', $('button', { className: 'btn', onclick: () => { this.keep?.(); const q = new URLSearchParams(location.search); q.set('b', v.n); location.search = q } }, `Load build ${v.n}`)) }).catch(() => {}); return el
+    const n = BUILD, el = $('div', { id: 'build' }, n.n ? `Build ${n.n}, ${n.date}` : 'Development build'); if (n.n) (this.newest && Date.now() - this.asked < 6e4 ? this.newest : (this.asked = Date.now(), this.newest = fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()))).then(v => { if (v.n > n.n) el.append(' ', $('button', { className: 'btn', onclick: () => { this.keep?.(); const q = new URLSearchParams(location.search); q.set('b', v.n); location.search = q } }, `Load build ${v.n}`)) }).catch(() => {}); return el
   }
   title({ onStart, has, ship }) {
     const st = this.st = $('div', { id: 'status' }, 'Starting'), bar = this.bar = $('div', { id: 'bar' }, $('div', { className: 'line' }, $('i'))), row = this.trow = $('div', { className: 'go hide' });

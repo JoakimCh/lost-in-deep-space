@@ -1,4 +1,4 @@
-// Takes the pictures in the README again, into docs/pictures: npm run shots   (-- --only tram,garden for some of them, --built to skip the build)
+// Takes the pictures in the README again, into docs/pictures: node tools/bench/shots.mjs   (--only tram,garden for some of them)
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { ROOT, B, arg, sh, site, open } from './browser.mjs'
 // name: kind of room, section to search from, how far towards the middle of the room (0 to 1), turn from the way he arrives, tilt, flashlight, gun
@@ -7,8 +7,7 @@ const SHOTS = {
   atrium: ['atrium', H, .1, 0, .1, 1], garden: ['garden', H, .35, .5, .02], street: ['corridor', [5, 5, 0], .1, 0, 0, 1], pods: ['cryo', H, .5, .8, -.12],
   diner: ['diner', H, .55, 3.14, -.1, 1], armoury: ['armory', H, 0, 0, -.05, 1, 'mp7'], viewport: ['observation', H, .5, .55, -.1]
 }, only = arg('only')?.split(','), out = ROOT + 'docs/pictures/'; mkdirSync(out, { recursive: true })
-if (!process.argv.includes('--built')) sh(`npx vite build --logLevel error --outDir ${B}now --emptyOutDir`)
-Object.assign(site, { dir: B + 'now', tier: 'high' }); const b = await open()
+Object.assign(site, { dir: ROOT, tier: 'high' }); const b = await open()
 try {
   await b.go('&test', '!!window.G')
   await b.ev(`const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; if(g.walkers) g.walkers.look=()=>{}; window.idle=()=>__T.dev.queue.onSubmittedWorkDone(); window.step=async(n,f,dt=.016)=>{for(let i=0;i<n;i++){f?.(i);g.fade=g.fadeTo=0;G.frame(dt);if(i%2)await idle();await new Promise(r=>setTimeout(r))}}; window.small=on=>{window.full??=G.R.scale;G.R.scale=on?.15:full;G.R.resize()}

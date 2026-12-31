@@ -1,28 +1,28 @@
 // Measures the published game on a real phone, connected with adb (cable or wifi) and unlocked. Only the game's own tab is ever touched, and there is only ever one.
-//   npm run phone -- open                      opens the game in Brave on the phone, or finds the tab it is in
-//   npm run phone -- info                      model, battery, heat, power saving, what its WebGPU can do
-//   npm run phone -- shot [file.png]           picture of the screen
-//   npm run phone -- eval file.js              runs a snippet in the tab as it is (window.erebos is the game)
-//   npm run phone -- try file.js               runs a snippet in a fresh test page, with goto, meas and turns from page.js at hand
-//   npm run phone -- passes corridor,kitchen   graphics time per pass at full size, and the scene at half size
-//   npm run phone -- shapes corridor,kitchen   what the 3D models cost: the same view drawn smaller and smaller
-//   npm run phone -- pics pool,kitchen        a picture of each room, .bench/pic_<room>_<build>.png
-//   npm run phone -- shimmer cryo,kitchen    what blinks when he turns by a third of a dot: .bench/shimmer/<room>_<n>.png with the view, the blinking dots in red, dark cracks in blue, and the three worst spots before and after one step (--views 3)
-//   npm run phone -- dark cryo               the same room with all lamps out, slider for dark rooms at 1, .5 and 0
-//   npm run phone -- tour cryo,kitchen       three views of each room for judging the looks, .bench/tour/<room>_<n>.png (--views 5)
-//   npm run phone -- walk                      walks the length of a corridor: pictures a second
-//   npm run phone -- shader corridor           versions of the surface shader (edits.js) by turns with today's, in the same view
-//   npm run phone -- route                     the fixed walk (tools/bench/route.mjs): the same rooms, animals and pictures every time. Compare settings with --gfx old,sharp:50. --live: without waiting for the workers, as in the real game
-//   npm run phone -- versus "sharp:50;edge:on" --gfx old   settings one by one on that walk, each between two runs of --gfx itself, since a warm device gets slower. --steps 420: how much of the walk
-//   npm run phone -- duel "edge:on" "edge:soft" --gfx old   is there a difference at all? Two settings, or two builds (two addresses), five walks each in the order A B B A, after one that is thrown away. --live: workers not waited for. About 9 minutes
-//   npm run phone -- features glass,cloud      what single things cost close up: glass, pods, cloud, holes, hatch, blast, bridge, shot (features.js). Without names: all, about three minutes
-//   npm run phone -- rally "a;b;c"             more than two builds or settings on the same walk by turns, --rounds 5. Finds which of several changes costs what
-//   npm run phone -- profile                   the same walk: which functions the processor spends its time in
-//   npm run phone -- hitches [free]            the same walk (free: 30 s from where he stands, press start first): the late pictures and what took the time
-//   npm run phone -- compile --set special   only tries whether those versions compile
-//   npm run phone -- look corridor --set special the same view with each version, twice with today's (a and b differ by film grain alone)
-//   npm run phone -- loads 3,22,2 [http://a/ http://b/]   how long the worker takes for each room of a section, one at a time, nothing else going on. With two addresses A B B A
-//   npm run phone -- back                      back to the ordinary game
+//   node tools/phone/phone.mjs open                      opens the game in Brave on the phone, or finds the tab it is in
+//   node tools/phone/phone.mjs info                      model, battery, heat, power saving, what its WebGPU can do
+//   node tools/phone/phone.mjs shot [file.png]           picture of the screen
+//   node tools/phone/phone.mjs eval file.js              runs a snippet in the tab as it is (window.erebos is the game)
+//   node tools/phone/phone.mjs try file.js               runs a snippet in a fresh test page, with goto, meas and turns from page.js at hand
+//   node tools/phone/phone.mjs passes corridor,kitchen   graphics time per pass at full size, and the scene at half size
+//   node tools/phone/phone.mjs shapes corridor,kitchen   what the 3D models cost: the same view drawn smaller and smaller
+//   node tools/phone/phone.mjs pics pool,kitchen        a picture of each room, .bench/pic_<room>_<build>.png
+//   node tools/phone/phone.mjs shimmer cryo,kitchen    what blinks when he turns by a third of a dot: .bench/shimmer/<room>_<n>.png with the view, the blinking dots in red, dark cracks in blue, and the three worst spots before and after one step (--views 3)
+//   node tools/phone/phone.mjs dark cryo               the same room with all lamps out, slider for dark rooms at 1, .5 and 0
+//   node tools/phone/phone.mjs tour cryo,kitchen       three views of each room for judging the looks, .bench/tour/<room>_<n>.png (--views 5)
+//   node tools/phone/phone.mjs walk                      walks the length of a corridor: pictures a second
+//   node tools/phone/phone.mjs shader corridor           versions of the surface shader (edits.js) by turns with today's, in the same view
+//   node tools/phone/phone.mjs route                     the fixed walk (tools/bench/route.mjs): the same rooms, animals and pictures every time. Compare settings with --gfx old,sharp:50. --live: without waiting for the workers, as in the real game
+//   node tools/phone/phone.mjs versus "sharp:50;edge:on" --gfx old   settings one by one on that walk, each between two runs of --gfx itself, since a warm device gets slower. --steps 420: how much of the walk
+//   node tools/phone/phone.mjs duel "edge:on" "edge:soft" --gfx old   is there a difference at all? Two settings, or two builds (two addresses), five walks each in the order A B B A, after one that is thrown away. --live: workers not waited for. About 9 minutes
+//   node tools/phone/phone.mjs features glass,cloud      what single things cost close up: glass, pods, cloud, holes, hatch, blast, bridge, shot (features.js). Without names: all, about three minutes
+//   node tools/phone/phone.mjs rally "a;b;c"             more than two builds or settings on the same walk by turns, --rounds 5. Finds which of several changes costs what
+//   node tools/phone/phone.mjs profile                   the same walk: which functions the processor spends its time in
+//   node tools/phone/phone.mjs hitches [free]            the same walk (free: 30 s from where he stands, press start first): the late pictures and what took the time
+//   node tools/phone/phone.mjs compile --set special   only tries whether those versions compile
+//   node tools/phone/phone.mjs look corridor --set special the same view with each version, twice with today's (a and b differ by film grain alone)
+//   node tools/phone/phone.mjs loads 3,22,2 [http://a/ http://b/]   how long the worker takes for each room of a section, one at a time, nothing else going on. With two addresses A B B A
+//   node tools/phone/phone.mjs back                      back to the ordinary game
 // Options: --sec 3,22,2 (the walk in another section), --dark (flashlight off), --set parts|noise|special|dirt|small|relief|mine (which versions, edits.js), --only "no fog;no moss", --rounds 5, --tier medium, --url http://localhost:5173/ (with adb reverse), --serial <device>
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -46,7 +46,7 @@ async function connect(open) {
   const alone = () => { if (L?.length > 1) throw new Error(L.length + ' tabs with the game: close all but one'); if (others && !['info', 'back', 'eval'].includes(cmd)) throw new Error(`${others} other tab${others > 1 ? 's' : ''} open in the browser: close all but the game's, or the numbers cannot be trusted`) } // owner, 2026-12-27
   alone(); if (!L && sh('pidof com.brave.browser || true')) throw new Error('the browser runs but does not answer: try again') // opening a tab blindly could make a second one
   if (!L?.length && open) { sh(`am start -a android.intent.action.VIEW -d '${U}' com.brave.browser`); for (let i = 0; i < 20 && !L?.length; i++) { await wait(1000); L = await tabs() } alone() }
-  if (!L?.length) throw new Error('the game is not open on the phone (npm run phone -- open)')
+  if (!L?.length) throw new Error('the game is not open on the phone (node tools/phone/phone.mjs open)')
   ws = new WebSocket(L[0].webSocketDebuggerUrl); await new Promise((a, b) => { ws.onopen = a; ws.onerror = b }); ws.onclose = () => { console.log('FAIL the link to the tab broke off (page closed, or the wifi)'); process.exit(1) }; ws.onmessage = m => { const d = JSON.parse(m.data); W.get(d.id)?.(d) }
 }
 // the test page, with a stopwatch round every pass and the surface shader's pipelines remembered
@@ -86,11 +86,9 @@ try {
     const self = {}, N = new Map(P.nodes.map(n => [n.id, n])), up = new Map(); for (const n of P.nodes) for (const c of n.children || []) up.set(c, n.id); const name = n => n.callFrame.functionName || `(${n.callFrame.lineNumber}:${n.callFrame.columnNumber})`, total = {}, dt = P.timeDeltas
     P.samples.forEach((id, i) => { const ms = dt[i] / 1000, seen = new Set(); self[name(N.get(id))] = (self[name(N.get(id))] || 0) + ms; for (let k = id; k; k = up.get(k)) { const q = name(N.get(k)); if (!seen.has(q)) { seen.add(q); total[q] = (total[q] || 0) + ms } } })
     const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${(v / r.steps).toFixed(2)} ${k}`).join(', '); console.log(JSON.stringify(r)); console.log('ms a picture, by itself:', top(self, 40)); console.log('with what it calls:', top(total, 60))
-    const map = opt('map', ''); if (map) { /* by source file: npx vite build --sourcemap hidden --outDir X, serve X, and give --map X/assets/main-....js.map */
-      const { SourceMap } = await import('node:module'), M = new SourceMap(JSON.parse(readFileSync(map, 'utf8'))), of = new Map(), own = {}, all = {}
-      const file = n => { const f = n.callFrame; if (!/main-/.test(f.url)) return f.url ? '(tool)' : '(browser)'; const e = M.findEntry(f.lineNumber, f.columnNumber).originalSource; return e ? e.replace(/^.*(src|node_modules)\//, '') : '(?)' }; for (const n of P.nodes) of.set(n.id, file(n))
+    { const of = new Map(), own = {}, all = {}, file = n => { const f = n.callFrame.url; return !f ? '(browser)' : f.includes('/src/') ? f.split('/src/')[1] : '(tool)' }; for (const n of P.nodes) of.set(n.id, file(n)) // by source file
       P.samples.forEach((id, i) => { const ms = dt[i] / 1000, nm = name(N.get(id)); if (/idle|program/.test(nm)) return; const seen = new Set(); let first = 1; for (let k = id; k; k = up.get(k)) { const f = of.get(k); if (first && f !== '(browser)') { own[f] = (own[f] || 0) + ms; first = 0 } if (!seen.has(f)) { seen.add(f); all[f] = (all[f] || 0) + ms } } })
-      const place = {}, whole = {}, spot = new Map(); for (const n of P.nodes) { const f = of.get(n.id); if (f[0] === '(') continue; const e = M.findEntry(n.callFrame.lineNumber, n.callFrame.columnNumber); spot.set(n.id, `${f}:${e.originalLine + 1}:${e.originalColumn + 1}`) } P.samples.forEach((id, i) => { const ms = dt[i] / 1000, k0 = spot.get(id), seen = new Set(); if (k0) place[k0] = (place[k0] || 0) + ms; for (let k = id; k; k = up.get(k)) { const q = spot.get(k); if (q && !seen.has(q)) { seen.add(q); whole[q] = (whole[q] || 0) + ms } } }); console.log('by place, itself only:', top(place, 30)); console.log('by place, with what it calls:', top(whole, 110)); console.log('by file, itself and the browser calls it makes:', top(own, 45)); console.log('by file, with what it calls:', top(all, 45)) } }
+      const place = {}, whole = {}, spot = new Map(); for (const n of P.nodes) { const f = of.get(n.id); if (f[0] === '(') continue; spot.set(n.id, `${f}:${n.callFrame.lineNumber + 1}:${n.callFrame.columnNumber + 1}`) } P.samples.forEach((id, i) => { const ms = dt[i] / 1000, k0 = spot.get(id), seen = new Set(); if (k0) place[k0] = (place[k0] || 0) + ms; for (let k = id; k; k = up.get(k)) { const q = spot.get(k); if (q && !seen.has(q)) { seen.add(q); whole[q] = (whole[q] || 0) + ms } } }); console.log('by place, itself only:', top(place, 30)); console.log('by place, with what it calls:', top(whole, 110)); console.log('by file, itself and the browser calls it makes:', top(own, 45)); console.log('by file, with what it calls:', top(all, 45)) } }
   else if (cmd === 'versus') { // settings against --gfx, on a device that gets slower as it warms up: base, one, base, the next, base ... Each is held against the two base runs around it
     const steps = +opt('steps', 420), run = async g => { tier = g; await test(); await ev(here('../bench/walk.js')); const r = await ev(`return await __walk(${JSON.stringify(way())}, ${lamp}, ${steps})`); ws.onclose = null; ws.close(); if (r.err) throw new Error(String(r.err)); return r }, base = tier, mean = r => 1000 / r.fps
     let a = await run(base); console.log('base', a.fps, a.cpu[0]); for (const x of what.split(';')) { const r = await run(base + ',' + x), b = await run(base), m = (mean(a) + mean(b)) / 2; console.log(x.padEnd(14), 'pictures a second', String(r.fps).padStart(5), `(base ${a.fps}, ${b.fps})`, 'ms a picture', (mean(r) - m).toFixed(1).padStart(5), 'processor', (r.cpu[0] - (a.cpu[0] + b.cpu[0]) / 2).toFixed(1).padStart(5)); a = b } }

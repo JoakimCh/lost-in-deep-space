@@ -24,8 +24,8 @@ Ticked when it is in the game and on `main`. Keep it current: it is the one plac
 - [x] Aquariums that leak
 - [x] Fine detail close up
 - [x] A camera that explores by itself, behind the start menu
-- [x] The two renderers measured against each other: `npm run versus`, [results](#the-duel)
-- [x] `npm run duel`: is one version really faster, or was it luck?
+- [x] The two renderers measured against each other: `node tools/bench/versus.mjs`, [results](#the-duel)
+- [x] `node tools/bench/duel.mjs`: is one version really faster, or was it luck?
 
 ### To take over
 Best first within each group. Their design document was read from start to end for this on 30 December 2026.
@@ -154,7 +154,7 @@ See [the duel](#the-duel). How they are organised:
 
 ## The duel
 
-`npm run versus -- --dir ../procedural-webgpu-voxel-engine` runs both in the same test browser and times them the same way: eight kinds of room, two rooms of each kind, turning round once, by turns (ours, theirs, theirs, ours). It puts the pictures side by side in `.bench/versus.jpg`.
+`node tools/bench/versus.mjs --dir ../procedural-webgpu-voxel-engine` runs both in the same test browser and times them the same way: eight kinds of room, two rooms of each kind, turning round once, by turns (ours, theirs, theirs, ours). It puts the pictures side by side in `.bench/versus.jpg`.
 
 PC with Intel Iris Plus 655, medium, window 1920 x 900, 30 December 2026. Our side is the new ship. Milliseconds a picture:
 

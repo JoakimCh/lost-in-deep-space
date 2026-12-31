@@ -1,15 +1,13 @@
 // Takes pictures to judge with your own eyes: what does this place look like, and would you believe it? See docs/IMPROVE.md.
-//   npm run survey -- --rooms kitchen,mess      four views of each kind of room: from the door, from the middle, and two with the flashlight
+//   node tools/bench/survey.mjs --rooms kitchen,mess      four views of each kind of room: from the door, from the middle, and two with the flashlight
 //     --walls     along the walls instead, to see furniture and what hangs there (at most eight pictures)
 //     --move      standing still, setting off, walking, and after: for anything that smears, tears, flickers or lags
 //     --gun mp7   with that gun in his hand (keys of GUNS in src/ship/guns.js)     --from 2,24,2   search outwards from that section     --tier low|medium|high
-//     --built     skip the build and use the last one
 // One sheet per room in .bench/survey/. About ten seconds a room, so four or five rooms at a time. The flashlight follows him with a delay: let 45 frames run before a picture.
 import { writeFileSync, mkdirSync } from 'node:fs'
-import { B, arg, sh, site, open } from './browser.mjs'
+import { ROOT, B, arg, sh, site, open } from './browser.mjs'
 const has = k => process.argv.includes('--' + k), out = B + 'survey/', rooms = arg('rooms', 'kitchen,mess,corridor,garden').split(','), from = arg('from'), gun = arg('gun'); mkdirSync(out, { recursive: true })
-if (!has('built')) sh(`npx vite build --logLevel error --outDir ${B}now --emptyOutDir`)
-Object.assign(site, { dir: B + 'now', tier: arg('tier', 'medium') }); const b = await open()
+Object.assign(site, { dir: ROOT, tier: arg('tier', 'medium') }); const b = await open()
 try {
   await b.go('&test', '!!window.G')
   await b.ev(`const g=G.game; G.ui.tt.classList.add('hide'); g.paused=false; g.save.safe=1; if(g.walkers) g.walkers.look=()=>{}; window.errs=[]; const ce=console.error; console.error=(...a)=>{errs.push(a.join(' ').slice(0,300));ce(...a)}

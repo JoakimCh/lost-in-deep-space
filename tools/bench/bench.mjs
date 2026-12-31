@@ -1,15 +1,15 @@
 // Measures the renderer in a real Brave or Chrome, on the real graphics chip. One window, one tab, never two at once.
-//   npm run bench                              the code as it is now: graphics time per room, then a walk
-//   npm run bench -- --ref HEAD~1              the same for an earlier commit, side by side, and how much the pictures differ (.bench/*.png)
-//   npm run bench -- --rooms kitchen,arbor*    which rooms (a star: with the flashlight)   --tier low|medium|high|old, or old,sharp:50   --walk 0
+//   node tools/bench/bench.mjs                              the code as it is now: graphics time per room, then a walk
+//   node tools/bench/bench.mjs --ref HEAD~1              the same for an earlier commit, side by side, and how much the pictures differ (.bench/*.png)
+//   node tools/bench/bench.mjs --rooms kitchen,arbor*    which rooms (a star: with the flashlight)   --tier low|medium|high|old, or old,sharp:50   --walk 0
 // Everything lands in .bench, which git ignores. The browser profile there is kept; only its old tabs are thrown away. A ref must know G.find (build 88 or later).
 import { route } from './route.mjs'
-import { readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
-import { ROOT, B, arg, sh, site, open } from './browser.mjs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { ROOT, B, older, arg, sh, site, open } from './browser.mjs'
 const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), secs = +arg('walk', 10)
 
-const runs = [{ name: 'now', dir: B + 'now' }]; sh(`npx vite build --logLevel error --outDir ${B}now --emptyOutDir`)
-if (ref) { const src = B + 'src'; rmSync(src, { recursive: true, force: true }); mkdirSync(src); sh(`git archive ${JSON.stringify(ref)} | tar -x -C ${src}`); symlinkSync(ROOT + 'node_modules', src + '/node_modules'); sh(`npx vite build --logLevel error --outDir ${B}ref --emptyOutDir`, src); runs.unshift({ name: 'ref', dir: B + 'ref' }) }
+const runs = [{ name: 'now', dir: ROOT }]
+if (ref) runs.unshift({ name: 'ref', dir: process.argv.includes('--built') ? B + 'ref' : older(ref) })
 
 const b = await open(), out = {}
 try {

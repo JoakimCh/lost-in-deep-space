@@ -9,7 +9,7 @@ The standing decisions in `CLAUDE.md` always apply. This file is only about the 
 Take pictures of the real game before reading any code. Code tells you what was meant; the picture tells you what is there.
 
 ```bash
-npm run survey -- --rooms kitchen,mess,school,garden
+node tools/bench/survey.mjs --rooms kitchen,mess,school,garden
 ```
 
 - One sheet per kind of room lands in `.bench/survey/`: from the door, from the middle, and two views with the flashlight. Four or five rooms take about a minute.
@@ -48,7 +48,7 @@ Ask of everything in the picture:
 2. **Places that were not meant to change**, two or three of them.
 3. **Speed**, before and after:
    ```bash
-   npm run bench -- --ref HEAD --rooms kitchen,corridor*
+   node tools/bench/bench.mjs --ref HEAD --rooms kitchen,corridor*
    ```
    Differences under about half a millisecond are noise. 16.7 ms is the budget for 60 pictures a second. A change that costs more has to be worth it, or be made cheaper.
 4. **Errors**: `survey` prints them at the end.

@@ -1,4 +1,5 @@
 import { Renderer } from './render/renderer.js'
+import { BUILD } from './build.js'
 import { Gfx } from './render/gfx.js'
 import { picked } from './render/pick.js'
 import { UI, fullscreen } from './game/ui.js'
@@ -52,7 +53,7 @@ async function boot() {
   ui.title({ ship: cfg.seed === HOME ? '' : cfg.seed, has: !!loadSave(), onStart: isNew => { audio.start(); if (isNew) { game.pl.p = [0, 0, 0]; leaveLife(game.save); try { localStorage.removeItem(saveKey()); burn() } catch {} location.reload(); return } ui.play(); game.begin().then(() => { input.enabled = true }); if (!ui.touch) input.lock(canvas) } })
   if (!navigator.gpu) return ui.fail('This game needs WebGPU. Use a recent Chrome, Edge or Safari (iOS 26 or Android 12 and later).')
   try {
-    const wake = new Waking(ui, store, mobile); wake.step('surfaces'); wake.draw([cfg.seed, ...['length', 'width', 'decks'].map(k => Q.get(k)), typeof __BUILD__ === 'undefined' ? 0 : __BUILD__?.n].join(), planning)
+    const wake = new Waking(ui, store, mobile); wake.step('surfaces'); wake.draw([cfg.seed, ...['length', 'width', 'decks'].map(k => Q.get(k)), BUILD.n].join(), planning)
     const R = picture = new Renderer(canvas, gfx); const byHand = Q.get('half') ?? store.get('erebos.half'); R.halves = (byHand ?? picked(store)?.half ?? (mobile ? 1 : 0)) == 1; if (byHand === null && !test) R.picks = store; /* pick.js finds out which is faster here */
     ; await R.init((s, p) => wake.part(p)); R.onLost = m => { running = false; ui.tt.classList.remove('hide'); ui.fail('The graphics device was lost. Reload to continue from your last save. ' + m) }
     wake.step('plan'); const waited = performance.now(); await planning; if (planning) console.log(`ship planned in ${Math.round(planTime.ms)} ms, waited ${Math.round(performance.now() - waited)} ms for it`)

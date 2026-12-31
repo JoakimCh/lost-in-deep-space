@@ -1,4 +1,4 @@
-// What single things cost, on the phone or tablet: `npm run phone -- features glass,pods,cloud,holes,hatch,blast,bridge,shot`. phone.mjs puts WHAT (one name) in front and runs it in a fresh test page.
+// What single things cost, on the phone or tablet: `node tools/phone/phone.mjs features glass,pods,cloud,holes,hatch,blast,bridge,shot`. phone.mjs puts WHAT (one name) in front and runs it in a fresh test page.
 // Each is looked at from close by and drawn with and without, by turns, eight times each: the number that counts is `costs`, the middle one of the eight differences.
 const g = G.game, R = G.R, w = G.w, P = G.pl, out = []; let D // the room he is in
 const mid = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(1), max = a => Math.max(...a).toFixed(1)

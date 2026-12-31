@@ -1,13 +1,19 @@
 // The test browser, shared by bench.mjs and survey.mjs: a small server for a built game, and one Brave or Chrome window with one tab. Never two at once.
 import { spawn, execSync } from 'node:child_process'
 import http from 'node:http'
+import { answer } from '../serve.mjs'
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs'
 export const ROOT = new URL('../..', import.meta.url).pathname, B = ROOT + '.bench/', arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1] }
-export const wait = ms => new Promise(r => setTimeout(r, ms)), sh = (c, cwd = ROOT) => execSync(c, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim(), site = { dir: '', page: '', tier: 'medium' } // which build is served, and which page of it
+export const wait = ms => new Promise(r => setTimeout(r, ms)), sh = (c, cwd = ROOT) => execSync(c, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim(), site = { dir: ROOT, page: '', tier: 'medium', extra: {} } // which copy of the game is served, which page of it, and files to answer differently (serve.mjs)
+export function older(ref) { // the game as it was at an earlier commit, in .bench/ref
+  const to = B + 'ref'; rmSync(to, { recursive: true, force: true }); mkdirSync(to); sh(`git archive ${JSON.stringify(ref)} | tar -x -C ${to}`)
+  if (existsSync(to + '/vite.config.js')) throw new Error('Up to build 341 the game had to be built with Vite first. Do that in .bench/ref by hand, and compare with --built')
+  return to
+}
 mkdirSync(B, { recursive: true }); if (process.env.BRAVE === undefined) process.env.BRAVE = ['brave-browser', 'google-chrome', 'chromium'].find(b => { try { return sh('command -v ' + b) } catch { return 0 } })
 const SHOW = process.argv.includes('--window') || !!process.env.WINDOW // without a window unless asked for, so whoever sits at the computer can go on working
 const PORT = 8123, CDP = 9333, O = `http://127.0.0.1:${PORT}`
-const server = http.createServer((q, a) => { let p = new URL(q.url, O).pathname; if (p.endsWith('/')) p += 'index.html'; try { const b = readFileSync(site.dir + p); a.setHeader('cache-control', 'no-store'); a.setHeader('content-type', p.endsWith('.js') ? 'text/javascript' : p.endsWith('.json') ? 'application/json' : 'text/html'); a.end(b) } catch { a.statusCode = 404; a.end() } }).listen(PORT, '127.0.0.1')
+const server = http.createServer((q, a) => answer(q, a, existsSync(site.dir + '/assets') ? { any: site.dir } : site.dir, site.extra)).listen(PORT, '127.0.0.1') // assets: built with Vite, up to build 341
 export async function open() {
   let said = 0; const prof = B + 'profile', ls = prof + '/Local State'; if (existsSync(prof + '/SingletonLock') && sh(`pgrep -f 'user-data-dir=${prof.slice(0, -1)}[e]' || true`)) throw new Error('A test window is already open')
   mkdirSync(prof, { recursive: true }); rmSync(prof + '/Default/Sessions', { recursive: true, force: true }); let j = {}; try { j = JSON.parse(readFileSync(ls, 'utf8')) } catch {} j.brave = { ...j.brave, p3a: { enabled: false, notice_acknowledged: true } }; writeFileSync(ls, JSON.stringify(j))

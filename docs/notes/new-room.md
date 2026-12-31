@@ -8,7 +8,7 @@ One file, and its name in one list. The planner then finds a place for it on the
 2. Change what it says. Everything you leave out has a sensible default.
 3. Add the name to `src/rooms/index.js`: one line with `import`, and one word in the list.
 4. `node tools/rooms.mjs teahouse` says in plain words what is wrong, and where the room lies on the ship.
-5. `npm run dev`, and open the page with `?test`. Choose the room in the test panel to be taken there.
+5. `node tools/serve.mjs`, and open the page with `?test`. Choose the room in the test panel to be taken there.
 
 A small one that works:
 

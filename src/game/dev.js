@@ -4,7 +4,6 @@ import { layout, doorsOf } from '../ship/layout.js'
 import { planShip } from '../plan/planner.js'
 import { usePlan, plain, revive, allRooms, P as SHIP } from '../ship/sections.js'
 import { blueprint } from '../blueprint/viewer.js'
-import PlanWorker from '../plan/worker.js?worker&inline'
 import { sensed } from './sensors.js'
 import { ROOMNAME, nameOf, sectionName, sectorCondition, moodOf, wetRoom, levelAt, walkersAt, beatOf } from '../ship/plan.js'
 import { buildRoom } from '../ship/rooms.js'
@@ -21,7 +20,7 @@ export function loadConfig() { const P = new URLSearchParams(location.search) //
 export let planning = null // done when the ship is planned. Nothing may be asked about the ship before that.
 export const planTime = { ms: 0 }
 const plan = o => new Promise(done => { const here = () => { const t = performance.now(), p = planShip(o); planTime.ms = performance.now() - t; return plain(p) }, use = p => { usePlan(revive(p)); done() }
-  try { const w = new PlanWorker(); w.onmessage = ({ data }) => { if (data.done || data.kept) w.terminate(); if (data.plan) { planTime.ms = data.ms; use(data.plan) } }; w.onerror = () => { w.terminate(); use(here()) }; w.postMessage(o) } catch { use(here()) } })
+  try { const w = new Worker(new URL('../plan/worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { if (data.done || data.kept) w.terminate(); if (data.plan) { planTime.ms = data.ms; use(data.plan) } }; w.onerror = () => { w.terminate(); use(here()) }; w.postMessage(o) } catch { use(here()) } })
 export const shipName = () => cfg.seed
 export const cap = t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase().replace(/\d+[a-z]\b/g, c => c.toUpperCase())
 const DIAL = { water: 'Flooded decks', creatures: 'Nests and vermin', decay: 'Rust and overgrowth', light: 'Working lights', dens: 'Hideouts', odd: 'Strange rooms', walkers: 'What walks the ship' }, STEPS = [[0, 'None'], [.5, 'Less'], [1, 'Normal'], [2, 'More'], [4, 'A lot']]

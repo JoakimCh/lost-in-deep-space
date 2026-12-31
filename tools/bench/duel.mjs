@@ -1,13 +1,11 @@
 // Is one version really faster than another, or was it luck? Both run by turns, A B B A, so a chip that warms up treats them alike. The first run is thrown away.
 // Then every way of dealing the results into two heaps is tried: how often would chance alone give this difference?   (from the voxel engine's tools/duel.mjs)
-//   npm run duel -- --ref HEAD                      an earlier commit (A) against the code as it is now (B)
-//   npm run duel -- --a medium --b medium,surf:0    two sets of graphics settings, same code
+//   node tools/bench/duel.mjs --ref HEAD                      an earlier commit (A) against the code as it is now (B)
+//   node tools/bench/duel.mjs --a medium --b medium,surf:0    two sets of graphics settings, same code
 //   --rooms kitchen,corridor,arbor*   (a star: with the flashlight)   --rounds 4   (runs of each; with fewer than 4 it can never be sure)   --tier medium
-import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
-import { ROOT, B, arg, sh, site, open } from './browser.mjs'
-const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), n = +arg('rounds', 4), build = (name, from) => sh(`npx vite build --logLevel error --outDir ${B}${name} --emptyOutDir`, from)
-const V = { a: { dir: B + (ref ? 'ref' : 'now'), tier: arg('a', tier) }, b: { dir: B + 'now', tier: arg('b', tier) } }; if (!ref && V.a.tier === V.b.tier) { console.log('Nothing to compare: give --ref, or --a and --b'); process.exit(1) }
-build('now', ROOT); if (ref) { const src = B + 'src'; rmSync(src, { recursive: true, force: true }); mkdirSync(src); sh(`git archive ${JSON.stringify(ref)} | tar -x -C ${src}`); symlinkSync(ROOT + 'node_modules', src + '/node_modules'); build('ref', src) }
+import { ROOT, B, older, arg, sh, site, open } from './browser.mjs'
+const ref = arg('ref'), tier = arg('tier', 'medium'), rooms = arg('rooms', 'corridor*,kitchen,utility,arbor').split(','), n = +arg('rounds', 4)
+const V = { a: { dir: ref ? process.argv.includes('--built') ? B + 'ref' : older(ref) : ROOT, tier: arg('a', tier) }, b: { dir: ROOT, tier: arg('b', tier) } }; if (!ref && V.a.tier === V.b.tier) { console.log('Nothing to compare: give --ref, or --a and --b'); process.exit(1) }
 const b = await open(), got = { a: {}, b: {} }
 async function run(k) { // milliseconds of graphics for each room
   Object.assign(site, { dir: V[k].dir, tier: 'old&gfx=' + V[k].tier, page: '' }); await b.go('&test&ship=new', '!!window.G'); const o = {}
