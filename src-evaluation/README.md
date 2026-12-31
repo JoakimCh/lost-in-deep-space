@@ -81,8 +81,8 @@ To decide by the owner:
 
 Gone: the long duct in `ship/vents`, the second tram car in `ship/tram`, and a dozen constants, fields and imports nobody used. Still there because taking it out would change the dice of a room: a throw for a name in the arcade (`ship/town`).
 
-## Tool used
+## Kept from happening again
 
-[tools/ts.cjs](tools/ts.cjs) lets TypeScript (the one that comes with VS Code) look over the plain JavaScript and lists fields nobody defines. It only reads. Run it before and after a change of names and compare: that finds a field renamed in one place only.
-
-The scripts that did the renaming are deleted, on the owner's wish. Names are changed by hand from now on.
+- `tools/fields.mjs` lists fields that are read and that nobody gives. It finds 17 of 20 of the renaming's mistakes that were tried. It is a part of the check before a push.
+- Git runs that check by itself now and stops the push when something is wrong (`tools/hooks/pre-push`).
+- The scripts that did the renaming are deleted, on the owner's wish. Names are changed by hand.

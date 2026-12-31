@@ -9,6 +9,7 @@
 | `dprint check` | the layout of the code. `dprint fmt` puts it right | 1 s |
 | `node tools/short.mjs` | no new names of one or two letters that say nothing | 5 s |
 | `node tools/names.mjs` | names used but never defined, or defined twice, and imports the other file does not have | 1 s |
+| `node tools/fields.mjs` | nothing new is read that nobody gives (`use.normal`, where a use has a `number`). Compares with the last push and goes by names, so it catches most such mistakes and not all: 17 of 20 that were tried. What is right all the same: `node tools/fields.mjs fine use.normal` | 3 s |
 | `node tools/dice.mjs 0` | rooms are the same on phone and computer: every ninth room, 0 to 8 says which. Must say 0 differ | about a minute |
 | `node tools/rooms.mjs` | the files of the rooms are in order: spelling, furniture, sizes. With a name after it: where that room lies. Must say 0 wrong | a second |
 | `node tools/same.mjs keep`, then `node tools/same.mjs` | a rewrite that should change nothing: remembers every ninth room as it is, and compares afterwards. A number from 0 to 8 says which. Must say 0 differ | 25 seconds |

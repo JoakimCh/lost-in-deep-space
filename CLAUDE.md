@@ -102,7 +102,7 @@ Habits that have paid off. Change them when something better turns up.
   - **No script renames things.** An automatic renaming on 31 December 2026 broke some 25 things and made many wrong names. By hand, one name at a time, knowing what it is.
   - `node tools/short.mjs` stops new short names. Old ones that were left stand in `tools/short-names.txt`, which may only get shorter: rename them when that code is being worked on, then `node tools/short.mjs shrink`.
 - **Comments** say why, or what a number means. Not what the line already says.
-- **Before every push:** `node tools/before-push.mjs`. It runs all the checks, a share of the rooms that changes every day, and starts the real page; it must end with All good. What each check is for: [testing.md](docs/notes/testing.md). Look at what was changed in the running game, menus too.
+- **Before every push:** `node tools/before-push.mjs`. Git runs the part without the browser by itself and stops the push when something is wrong; switch that on once on a new computer: `git config core.hooksPath tools/hooks`. Never push with `--no-verify`. Run by hand it does all the checks, a share of the rooms that changes every day, and starts the real page; it must end with All good. What each check is for: [testing.md](docs/notes/testing.md). Look at what was changed in the running game, menus too.
 - **Before and after a change to the picture:** `node tools/bench/bench.mjs --ref HEAD`. Under half a millisecond is noise.
 - Say plainly what was not tested, above all on a phone.
 - A build the player can notice gets a line in `src/game/news.js`.

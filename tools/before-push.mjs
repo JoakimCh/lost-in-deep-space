@@ -1,7 +1,8 @@
 // Everything that has to be right before a push, in one go: node tools/before-push.mjs
 // First what only needs the processor, a few at a time, then the game itself in a browser, one test after the other.
 // Checks that look at a share of the rooms take another share every day. About three minutes.
-//   node tools/before-push.mjs quick      without the browser
+//   node tools/before-push.mjs quick      without the browser. Git runs this by itself before every push
+//     (tools/hooks/pre-push), once it has been told to on that computer: git config core.hooksPath tools/hooks
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 
@@ -10,6 +11,7 @@ const day = Math.floor(Date.now() / 864e5)
 const CHECKS = [
   ['the layout of the code', 'dprint', 'check'],
   ['names used but not defined', 'node', 'tools/names.mjs'],
+  ['fields nobody gives', 'node', 'tools/fields.mjs'],
   ['names that say nothing', 'node', 'tools/short.mjs'],
   ['the files of the rooms', 'node', 'tools/rooms.mjs'],
   ['the ship is the one on the blueprint', 'node', 'tools/ways.mjs'],
