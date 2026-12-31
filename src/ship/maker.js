@@ -313,7 +313,7 @@ export function slab(kit, lamp) {
     const width = 1.15
     const depth = .46
     const height = .9
-    geo.set(CERAMIC, [.72, .76, .72], PAINTED).slab(-.72, .1, -.33, .72, .8, .33, .02)
+    geo.set(CERAMIC, [.72, .76, .72], PAINTED).slab(-.72, .1, -.33, .72, .845, .33, .02)
     geo.set(STEEL, [.2, .2, .2], WORN).slab(-.68, 0, -.28, .68, .1, .28, 0)
     geo.set(CERAMIC, [.6, .64, .6], PAINTED)
     for (const side of [-1, 1]) {

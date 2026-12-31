@@ -22,8 +22,9 @@ const { PANEL, STEEL, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW } = MATERIAL
 const NEAT = { rust: .1, grow: .05 }
 const LIT = { rust: 0, grow: 0, variant: 1 }
 
-const spotlight = ({ site, geo }, x, y, z, col, range = 8) => {
+const spotlight = ({ site, geo, height }, x, y, z, col, range = 8) => {
   geo.solid = false
+  geo.set(STEEL, [.2, .2, .2], NEAT).cyl([x, y + .29, z], [x, height, z], .008, .008, 6)
   geo.set(STEEL, [.3, .3, .3], NEAT).lathe(x, y, z, [[.16, 0], [.15, .1], [.05, .16], [.02, .3], [0, .3]], 18)
   geo.set(LAMP, col, { variant: 1 }).cyl([x, y + .02, z], [x, y + .012, z], .13, .13, 18)
   site.lamp([x, y - .1, z], col, 1, range)

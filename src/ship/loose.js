@@ -10,7 +10,12 @@ export function clutter(site, x, y, z, wide, deep, count) { // small things on a
   const { geo, dice } = site
   geo.solid = false
   for (let i = 0; i < count; i++) {
-    geo.push().move(x + dice.between(-wide, wide) / 2, y, z + dice.between(-deep, deep) / 2).rotY(dice.between(0, 6))
+    // each has a part of the surface to itself, so that no two stand in one another
+    const place = [dice.between(-wide, wide) / 2, dice.between(-deep, deep) / 2]
+    const long = wide >= deep ? 0 : 1
+    const span = [wide, deep][long]
+    place[long] = span * ((i + .5) / count - .5) + place[long] / count * .6
+    geo.push().move(x + place[0], y, z + place[1]).rotY(dice.between(0, 6))
     const kind = dice.whole(0, 6)
     if (kind === 0) {
       geo.set(CERAMIC, dice.pick([BONE, TEAL, [.6, .2, .15]]), { grow: .4 }).lathe(0, 0, 0, [[0, .004], [.034, .003], [
