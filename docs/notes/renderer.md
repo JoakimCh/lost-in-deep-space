@@ -99,6 +99,12 @@ Traps:
 
 - **An empty shape is allowed, but pointless.** Nothing is drawn and nothing breaks (with Three.js the view froze). Better to leave the mesh out.
 
+## The loading bar
+
+`src/game/waking.js`. The bar is the ship from the side, with the windows of the plan. Each step in `src/main.js` calls `wake.step(name)`. A step gets the share of the bar that it took of the time on this device at the last start (`erebos.waking` in the browser's store). A new step needs a line in `STEPS`, `FIRST` and `PHONE`.
+
+The outline is kept as well (`erebos.outline`), since the ship is only planned halfway through loading. It belongs to one ship and one build, so the very first start shows a plain line until then. The browser moves the windows by itself (a transition of `transform`), or the bar would stand still whenever the game's thread is busy.
+
 ## Loading without a stop
 
 The rule: **the main thread builds nothing large.** Workers make rooms, doors and plans, and the main thread takes in at most one heavy thing in each picture.
