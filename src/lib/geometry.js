@@ -52,8 +52,14 @@ export class Attribute {
     } else if (this.to > this.from) {
       const n = 4 / a.BYTES_PER_ELEMENT || 1
       const from = Math.floor(this.from / n) * n
-      const to = Math.min(a.length, Math.ceil(this.to / n) * n)
-      device.queue.writeBuffer(this.buffer, from * a.BYTES_PER_ELEMENT, a, from, to - from)
+      const to = Math.ceil(this.to / n) * n
+      if (to <= a.length) {
+        device.queue.writeBuffer(this.buffer, from * a.BYTES_PER_ELEMENT, a, from, to - from)
+      } else { // a list that does not end on a whole four is filled up with zeros: the chip refuses it otherwise
+        const rest = new a.constructor(to - from)
+        rest.set(a.subarray(from))
+        device.queue.writeBuffer(this.buffer, from * a.BYTES_PER_ELEMENT, rest)
+      }
     }
     this.from = this.to = 0
   }
