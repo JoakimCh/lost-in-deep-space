@@ -397,7 +397,7 @@ export const ODD = {
         tri(along.map(v => -v), center(-half, y, 0), center(-half, y + half / 2, deep), center(-half, y + half, 0))
         tri(along, center(half, y, 0), center(half, y + half, 0), center(half, y + half / 2, deep))
       }
-      const width = half + .03
+      const width = half + .05 // rows can lie 9 cm further apart than a block is high
       geo.quad(center(-width, -width, .012), center(width, -width, .012), center(width, width, .012),
         center(-width, width, .012))
     }

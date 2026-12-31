@@ -40,6 +40,14 @@ export function spaceOf(build) {
     }
     return false
   }
+  // Does anything thin hang in this box? Small pictures and the like are not solid
+  const hangsIn = box => {
+    const flats = geo.flats || []
+    for (let i = 0; i < flats.length; i += 6) {
+      if ([0, 1, 2].every(axis => flats[i + axis] < box[axis + 3] && flats[i + axis + 3] > box[axis])) return true
+    }
+    return false
+  }
   const prints = []
   const posters = []
   const free = (box, draw, list = late) => {
@@ -81,5 +89,6 @@ export function spaceOf(build) {
     const halfZ = alongX ? 1.85 : reach
     fronts.push([fullWidth / 2 - halfX, .1, fullDepth / 2 - halfZ, fullWidth / 2 + halfX, 2, fullDepth / 2 + halfZ])
   }
-  return { late, meets, cross, taken, prints, posters, free, runLate, pinUp, along, stood, thrown, move3, fronts }
+  return { late, meets, cross, taken, hangsIn, prints, posters, free, runLate, pinUp, along, stood, thrown, move3,
+    fronts }
 }

@@ -212,6 +212,8 @@ export class Geo {
     this.colliders = []
     this.solid = true
     this.collide = false
+    // thin things at the height where pictures hang, once somebody asks for them: the same on phone and computer
+    this.flats = null
     this.worn = []
     this.disc = []
     this.squares = []
@@ -594,6 +596,10 @@ export class Geo {
   // Bevelled box. The bevel is a real rounded-normal chamfer: it is what makes hard surface look real up close.
   box(x, y, z, sx, sy, sz, bevel = .012) {
     this.mark(x, y, z, sx, sy, sz)
+    if (this.flats && Math.min(sx, sy, sz) < .05) {
+      const box = this.aabb(x, y, z, sx, sy, sz)
+      if (box[4] > 1.4 && box[1] < 2.3) this.flats.push(...box)
+    }
     if (sx > .25 && sz > .25) {
       const center = this.point([x, y, z])
       this.squares.push(center[0], center[2], Math.min(sx, sz) / 2, center[1] - sy / 2, center[1] + sy / 2)

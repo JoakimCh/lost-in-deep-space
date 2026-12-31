@@ -20,6 +20,9 @@ import { toolBoard, vice, workbench } from './tools.js'
 import { couch } from './ward.js'
 import { lavatory } from './lavatory.js'
 import { Dice, diceFor } from '../lib/chance.js'
+import { each } from '../rooms/index.js'
+
+const stackOf = each('stack') // how many boxes high, where three is too many
 
 const { PANEL, STEEL, RUBBER, FABRIC, DIRT, LAMP, CERAMIC, GLOW, PAPER, TIMBER } = MATERIAL
 
@@ -94,19 +97,22 @@ Object.assign(PROPS, {
     while (x < 1.2) {
       const width = dice.between(.6, 1)
       const depth = dice.between(.6, .9)
+      const count = Math.min(dice.whole(1, 3), stackOf[site.type] || 3)
       let y = 0
-      for (let index = dice.whole(1, 3); index--;) {
+      let size = .95
+      for (let index = count; index--;) {
         const height = dice.between(.45, .7)
         geo.push().move(x + width / 2, 0, .1 + depth / 2).rotY(dice.between(-.12, .12))
         const firstIndex = geo.indexCount
-        const kind = crate(site, 0, y, 0, width * .95, height, depth)
-        geo.hit(0, y + height / 2, 0, width, height, depth)
+        const kind = crate(site, 0, y, 0, width * size, height, depth * size)
+        geo.hit(0, y + height / 2, 0, width * size, height, depth * size)
         if (!index && kind === 'wood') {
           site.crates?.push({ ranges: [firstIndex, geo.indexCount], pos: geo.point([0, y, 0]),
-            size: [width, height, depth], hit: geo.colliders.length - 6 })
+            size: [width * size, height, depth * size], hit: geo.colliders.length - 6 })
         }
         geo.pop()
         y += height
+        size -= .06 // the smaller ones on top
       }
       if (dice.chance(.5)) site.surf([x + width / 2, y + .02, .1 + depth / 2])
       x += width + dice.between(.05, .4)

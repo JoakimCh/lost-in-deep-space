@@ -35,7 +35,7 @@ export function place(build, slot, draw, must) {
   const disc = geo.disc
   const squares = geo.squares
   const lists = [uses, surfs, lamps, parts, crates, turns, pots, stash, site.airs, site.balls, colliders, solids, disc,
-    squares, geo.frag || [], site.tubes, site.holds, geo.made]
+    squares, geo.frag || [], site.tubes, site.holds, geo.made, geo.flats || []]
   const counts = lists.map(from => from.length)
   const hand = [geo.vertexCount, geo.indexCount, build.small, glowBudget.count]
   const [wallX, wallZ, turn] = frames[side]
@@ -103,11 +103,13 @@ export function place(build, slot, draw, must) {
     geo.pos[i * 3] += x
     geo.pos[i * 3 + 2] += z
   }
-  for (let i = count; i < colliderCount; i += 6) {
-    colliders[i] += x
-    colliders[i + 3] += x
-    colliders[i + 2] += z
-    colliders[i + 5] += z
+  for (const [list, index] of [[colliders, 10], [lists[18], 18]]) {
+    for (let i = counts[index]; i < list.length; i += 6) {
+      list[i] += x
+      list[i + 3] += x
+      list[i + 2] += z
+      list[i + 5] += z
+    }
   }
   for (let i = counts[11]; i < solids.length; i += 10) {
     solids[i] += x

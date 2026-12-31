@@ -77,6 +77,7 @@ export function shellAndThings(build) {
     build.built = geo.colliders.length
     build.shell = geo.indexCount
     build.thing0 = geo.vertexCount
+    geo.flats = []
     geo.growBase = .16
     steps()
     deckSigns(build, side)
@@ -109,6 +110,7 @@ export function shellAndThings(build) {
       }
     }
     build.thing0 = geo.vertexCount
+    geo.flats = []
     // from here on it is things, not walls: metal and paint give moss little to hold on to
     geo.growBase = .16
     if (isLadder) {

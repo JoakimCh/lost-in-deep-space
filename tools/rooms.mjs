@@ -12,7 +12,7 @@ const { MIDDLE } = await import(S + 'middle.js')
 const { CROPS } = await import(S + 'crops.js')
 const { ZONES } = await import('../src/plan/aboard.js')
 const TOP =
-  'sign group letter enter notes never rattles crumbs ring rank plan windows highWindows bays hurts burns drain floor walls lamps light door lining wall centre behind moss steam steamLeft lush posters screens loot toy tapes seeds bobble crowbar tracker rail robots sight camera worth cosy common pages kinds sorts pieces'
+  'sign group letter enter notes never rattles crumbs ring rank plan windows highWindows bays hurts burns drain floor walls lamps light door lining wall centre behind moss steam steamLeft lush posters screens loot toy tapes seeds bobble crowbar tracker rail robots sight stack camera worth cosy common pages kinds sorts pieces'
     .split(' ')
 const SORT = 'plan wall centre middle lamps crop farm wares as kinds'.split(' ')
 const PLAN =

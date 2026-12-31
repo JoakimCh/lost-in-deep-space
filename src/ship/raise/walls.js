@@ -277,7 +277,7 @@ export function highDoors(build, col, below, len) {
 }
 
 export function hang(build, x0, x1, z, left, right, side) {
-  const { room, roomDice, geo, big, condName, thick, hung, prints, posters, free, along, nearFrame } = build
+  const { room, roomDice, geo, big, condName, thick, hung, prints, posters, free, along, nearFrame, hangsIn } = build
   // something somebody hung up
   const poster = POSTERS[room.type]
   if (poster && !big && x1 - x0 > .62 && condName !== 'foul' &&
@@ -292,6 +292,7 @@ export function hang(build, x0, x1, z, left, right, side) {
     free([(x0 + x1) / 2 - .3, 1.4, thick, (x0 + x1) / 2 + .3, 2.2, thick + .2], () => {
       const at = geo.point([(x0 + x1) / 2, 0, thick])
       if (along.some(item => Math.hypot(item[0] - at[0], item[2] - at[2]) < 1.05)) return
+      if (hangsIn(geo.aabb((x0 + x1) / 2, 1.8, thick + .06, .56, .72, .1))) return
       hung.push(at)
       geo.solid = false
       geo.push().move((x0 + x1) / 2 + (width - .5) * .08, 1.78 + ((pictureSeed >> 4) % 10) * .008, z).rotZ(

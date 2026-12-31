@@ -372,6 +372,8 @@ export function ceiling(geo, dice, lin, width, depth, fullHeight, girth) {
     const count = Math.round((across - 2 * girth) / (geo.low ? .26 : .17))
     const pitch = (across - 2 * girth) / count
     const parts = lin.wash.map(v => v * 1.05)
+    // half the joint between two boards: wide enough to stay a line on a coarse picture
+    const joint = [.004, .006, .008][geo.low || 0]
     dice.apart(() => {
       for (let i = 0; i < count; i++) {
         let from = girth
@@ -379,14 +381,14 @@ export function ceiling(geo, dice, lin, width, depth, fullHeight, girth) {
         if (dice.chance(gone)) {
           from = dice.between(girth, long * .5)
           to = Math.min(long - girth, from + dice.between(1, 4))
-          geo.set(TIMBER, plank(dice, parts, .84, 1.04), CLEAN)
-          down(girth, girth + i * pitch, from, girth + (i + 1) * pitch, y, i)
+          geo.set(TIMBER, plank(dice, parts, .74, 1.06), CLEAN)
+          down(girth, girth + i * pitch + joint, from, girth + (i + 1) * pitch - joint, y, i)
           from = to
           to = long - girth
         }
-        geo.set(TIMBER, plank(dice, parts, .84, 1.04), CLEAN)
+        geo.set(TIMBER, plank(dice, parts, .74, 1.06), CLEAN)
         if (to - from > .05)
-          down(from, girth + i * pitch, to, girth + (i + 1) * pitch, y - dice.between(0, .004), i * 1.7)
+          down(from, girth + i * pitch + joint, to, girth + (i + 1) * pitch - joint, y - dice.between(0, .004), i * 1.7)
       }
     })
     geo.set(TIMBER, lin.wash.map(v => v * .8), CLEAN)

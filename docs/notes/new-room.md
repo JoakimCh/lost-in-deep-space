@@ -59,6 +59,7 @@ export default {
 | `screens` | what the wall screens show (`screens.js`) |
 | `robots`, `rail` | how likely a robot hatch is; whether the arm on the ceiling rail may be here |
 | `toy`, `tapes`, `seeds`, `bobble`, `crowbar`, `tracker` | small finds that may lie here |
+| `stack` | how many boxes high they stack here, where three is too many |
 | `sight`, `camera`, `worth`, `cosy` | how much the walk behind the menu likes it; seen on the cameras of the terminals; worth a sign in the corridor; he dries and warms up here |
 | `common`, `pages` | may become a hideout; which page of somebody's diary can lie here (0 cabin, 1 work, 2 meals, 3 company, 4 alone) |
 

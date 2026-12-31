@@ -12,5 +12,6 @@ export default {
   lamps: ['cold'],
   behind: [0, .05, .35, 0, .6, 0],
   loot: { can: 9, meds: 1 },
+  stack: 2, // the fans hang above
   camera: 1
 }
