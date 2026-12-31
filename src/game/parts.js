@@ -1186,7 +1186,6 @@ export class Parts {
     const of = length === MATERIAL.CERAMIC && impact?.layer === length ? impact.of : ''
     const fitting = of ? KIND[of] : kindOf(length)
     const before = pos.map((x, i) => x - v[i] * .03)
-    const here = this.ship.rooms.get(this.ship.current?.id)
     for (const loaded of this.ship.collidersNear(eye)) {
       for (const crate of loaded.crates) {
         const eye = this.world(loaded, crate.pos)

@@ -80,10 +80,10 @@ export function banker(geo, variant) { // the shade is a length of green glass w
   }
   geo.cyl([.03, .3, 0], [.03, .235, 0], .0012, .0012, 4).blob(.03, .232, 0, .005, .007, .005, 8)
   const surfaceAt = (u, v, scale) => {
-    const a = -.25 + v * (Math.PI + .5)
+    const angle = -.25 + v * (Math.PI + .5)
     const x = (u - .5) * 2
     const bulge = (1 - Math.abs(x) ** 8 * .55) * scale
-    return [x * .145, .342 + Math.sin(a) * .062 * bulge, Math.cos(a) * .072 * bulge]
+    return [x * .145, .342 + Math.sin(angle) * .062 * bulge, Math.cos(angle) * .072 * bulge]
   }
   // shot out as one thing
   geo.set(CERAMIC, variant ? [.05, .5, .2] : [.03, .2, .09], { ...BARE, variant: 2 }).sheet(18, 14,
@@ -154,9 +154,9 @@ export function reading(site) {
       }
       if (dice.chance(.85)) {
         const pulledOut = dice.chance(.3) ? dice.between(.3, .5) : dice.between(.05, .14)
-        const a = dice.between(-.1, .1) + (pulledOut > .2 ? dice.between(-.5, .5) : 0)
+        const angle = dice.between(-.1, .1) + (pulledOut > .2 ? dice.between(-.5, .5) : 0)
         seats.push([x, side * (depth + pulledOut)])
-        geo.push().move(x, 0, side * (depth + pulledOut)).rotY((side < 0 ? Math.PI : 0) + a)
+        geo.push().move(x, 0, side * (depth + pulledOut)).rotY((side < 0 ? Math.PI : 0) + angle)
         chair(geo, dice, tint)
         geo.pop()
       }

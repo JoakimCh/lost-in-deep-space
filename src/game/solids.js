@@ -1,6 +1,5 @@
 // What stops something: boxes and round things near a place, and the first thing along a line.
 import { leafBox } from './doorways.js'
-import { depth } from './levels.js'
 
 // the loaded rooms he could touch something in: the one he is in and those beside it
 export function collidersNear(world, pos, nextRoom = world.current, out = []) {

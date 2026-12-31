@@ -44,18 +44,19 @@ function winder(site) {
   geo.set(CERAMIC, [.16, .17, .18], PAINTED).lathe(.02, .885, .38, [[0, 0], [.125, 0], [.125, .02], [.105, .03], [0,
     .03]], 28)
   for (let i = 0; i < 3; i++) {
-    const a = i * 2.094 + .5
-    geo.set(STEEL, [1.3, 1.3, 1.32], CLEAN).push().move(.02 + Math.cos(a) * .098, .915, .38 + Math.sin(a) * .098).rotY(
-      -a
-    )
+    const angle = i * 2.094 + .5
+    geo.set(STEEL, [1.3, 1.3, 1.32], CLEAN).push().move(.02 + Math.cos(angle) * .098, .915,
+      .38 + Math.sin(angle) * .098).rotY(
+        -angle
+      )
       .slab(-.014, 0, -.012, .014, .05, .012, .003).pop()
   }
   // rounds, the first turns of the spiral
   shell(geo, .02, .916, .38, true)
   geo.set(CERAMIC, [.62, .45, .16], { ...CLEAN, variant: 2 }).tube(Array.from({ length: 34 }, (_, i) => {
-    const a = i * .42
+    const angle = i * .42
     const radius = .066 - i * .00125
-    return [.02 + Math.cos(a) * radius, .944, .38 + Math.sin(a) * radius]
+    return [.02 + Math.cos(angle) * radius, .944, .38 + Math.sin(angle) * radius]
   }), .0052, 5)
   // the magazine well, three of them waiting in it
   geo.set(CERAMIC, GREEN, PAINTED).slab(-.31, .885, .3, -.19, 1.12, .46, .01).slab(-.2, .95, .35, -.1, .985, .41, .005)

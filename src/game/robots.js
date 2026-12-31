@@ -13,7 +13,6 @@ import { after } from '../lib/clock.js'
 import { TAU, wrap } from '../lib/numbers.js'
 import { floorOf } from './floors.js'
 
-const luck = luckOf('robots')
 const WAIT = 25 /* seconds a dead rat is his to take */
 
 const turn = (robot, yaw, pace) => {
@@ -201,7 +200,7 @@ export class Robots {
       {
         continue
       }
-      const { blocked, columns } = floorOf(item.room)
+      const { blocked } = floorOf(item.room)
       const front = this.front(home)
       let best = null
       let nearest = 1e9
@@ -251,7 +250,6 @@ export class Robots {
     const along = robot.phase * TILT
     const y = SCOOP.y + Math.sin(along) * SCOOP.reach - Math.cos(along) * (SCOOP.y - .009)
     const z = SCOOP.z + Math.cos(along) * SCOOP.reach + Math.sin(along) * (SCOOP.y - .009)
-    const shown = robot.on ??= 0
     const u = [robot.pos[0] + Math.sin(robot.yaw) * z, robot.pos[1] + y, robot.pos[2] + Math.cos(robot.yaw) * z]
     robot.cargo.position.set(u[0] - origin[0], u[1], u[2] - origin[2])
     robot.cargo.quaternion.setFromAxisAngle(new Vec3(0, 1, 0), robot.yaw).multiply(

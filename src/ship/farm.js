@@ -102,16 +102,16 @@ function climber(key, x, top, z, length) { // up its wire and over the top
   const angle0 = dice.between(0, 6.28)
   length = Math.max(length, 1.3)
   for (let i = 0; i <= count; i++) {
-    const a = angle0 + i * 1.3
-    points.push([x + Math.cos(a) * .022, height + (top - height) * i / count, z + Math.sin(a) * .022])
+    const angle = angle0 + i * 1.3
+    points.push([x + Math.cos(angle) * .022, height + (top - height) * i / count, z + Math.sin(angle) * .022])
   }
   points.push([x + dice.between(-.12, .12), top + .05, z * .4], [x + dice.between(-.2, .2), top - .2, z * -.6])
   geo.set(MATERIAL.BARK, [.8, 1.1, .5], { rust: 0, grow: .2 }).tube(points, radius => .009 * (1.3 - radius), 4)
   for (let y = height + .1; y < top + .02; y += .085) {
-    const a = angle0 + y * 21
+    const angle = angle0 + y * 21
     const length = dice.between(.15, .28) * (1.15 - y / top * .35)
     geo.set(LEAF, tint.map(v => v * dice.between(.75, 1.25)), { rust: dice.random() < .12 ? 1 : 0 })
-    geo.leaf([x, y, z], [Math.cos(a), dice.between(.1, .7), Math.sin(a)], length, length * .8, 1.5, 3, .5)
+    geo.leaf([x, y, z], [Math.cos(angle), dice.between(.1, .7), Math.sin(angle)], length, length * .8, 1.5, 3, .5)
   }
 }
 

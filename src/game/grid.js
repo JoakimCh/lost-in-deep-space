@@ -2,7 +2,7 @@
 // (src/ship/junction.js), and the fuse board of a room.
 // They say what is wrong and where. A part or a fuse mended lights everything that hangs on it (mend in
 // src/ship/sections.js), and stays mended for this life.
-import { PLAN, node, under, partAt, fuseOf } from '../ship/sections.js'
+import { PLAN, node, under, fuseOf } from '../ship/sections.js'
 import { ROOMS } from '../plan/aboard.js'
 import { CELL, DECK } from '../ship/core.js'
 
@@ -68,7 +68,6 @@ export class Grid {
     const game = this.game
     const save = game.save
     const circuit = node(u.part)
-    const part = partAt(u.part)
     const title = `${KINDS[circuit.kind]} ${circuit.name}`
     const dead = under(circuit.id).filter(fuse => fuse.kind === 'fuse' && fuse.fault)
     const refuse = text => {

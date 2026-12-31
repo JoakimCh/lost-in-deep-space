@@ -61,7 +61,6 @@ export function standard(geo, aisle) {
   geo.set(CERAMIC, IRON, { rust: .35, grow: .08, variant: 4 })
   const THICK = .017
   const count = CAST.length - 1
-  const scale = v => CAST[Math.round(v * count)]
   for (let i = 0; i < count; i++) {
     const [y0, x0, z0] = CAST[i]
     const [y1, x1, z1] = CAST[i + 1]

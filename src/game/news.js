@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [347, 'The pods agree with the story',
+    'Everybody else was let out long ago, so no plate on an open pod says any more that somebody sleeps in it. A few rooms are furnished a little differently'],
   [346, 'Texts that fit the ship',
     'Notes, books, signs and the start menu no longer speak of places or a size the ship does not have. Names on the lists on the walls have been dealt anew'],
   [346, 'Tidied up once more',

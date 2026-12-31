@@ -31,9 +31,9 @@ function machine_(site, dice, which) {
   const open = dice.chance(.38)
   const full = dice.chance(.55)
   const tone = dice.between(.92, 1.02)
-  const box = a => {
-    const cosine = Math.cos(a)
-    const sine = Math.sin(a)
+  const box = turn => {
+    const cosine = Math.cos(turn)
+    const sine = Math.sin(turn)
     const corner = (Math.abs(cosine) ** 11 + Math.abs(sine) ** 11) ** (-1 / 11)
     return [cosine * corner * HALF_WIDE, .53 + sine * corner * .46]
   }
@@ -57,22 +57,22 @@ function machine_(site, dice, which) {
   geo.set(RUBBER, [.2, .2, .2], CLEAN).slab(-HALF_WIDE + .02, 0, BACK + .02, HALF_WIDE - .02, .075, FRONT - .05, .004)
   // the drum, seen from inside
   geo.set(STEEL, [1.25, 1.27, 1.3], { rust: .12, grow: 0 }).sheet(stepsU >> 1, 3, (u, v) => {
-    const a = u * TAU
-    return [Math.cos(a) * .205, DRUM_Y + Math.sin(a) * .205, FRONT - .03 - v * .36]
+    const turn = u * TAU
+    return [Math.cos(turn) * .205, DRUM_Y + Math.sin(turn) * .205, FRONT - .03 - v * .36]
   }).sheet(stepsU >> 1, 3, (u, v) => {
-    const a = -u * TAU
+    const turn = -u * TAU
     const radius = .02 + v * .185
-    return [Math.cos(a) * radius, DRUM_Y + Math.sin(a) * radius, FRONT - .39 + .03 * (1 - v)]
+    return [Math.cos(turn) * radius, DRUM_Y + Math.sin(turn) * radius, FRONT - .39 + .03 * (1 - v)]
   })
   geo.set(RUBBER, [.03, .03, .03], CLEAN)
   for (let i = 0; i < 18; i++) {
     for (let j = 0; j < 4; j++) {
-      const a = (i + (j & 1) * .5) / 18 * TAU
+      const turn = (i + (j & 1) * .5) / 18 * TAU
       const z = FRONT - .09 - j * .075
-      const cosine = Math.cos(a) * .2035
-      const sine = Math.sin(a) * .2035
-      const alongX = -Math.sin(a) * .006
-      const alongY = Math.cos(a) * .006
+      const cosine = Math.cos(turn) * .2035
+      const sine = Math.sin(turn) * .2035
+      const alongX = -Math.sin(turn) * .006
+      const alongY = Math.cos(turn) * .006
       geo.quad([cosine - alongX, DRUM_Y + sine - alongY, z], [cosine - alongX, DRUM_Y + sine - alongY, z - .012], [
         cosine + alongX,
         DRUM_Y + sine + alongY,
@@ -82,9 +82,9 @@ function machine_(site, dice, which) {
   }
   geo.set(STEEL, [1.2, 1.2, 1.2], WORN)
   for (let i = 0; i < 3; i++) {
-    const a = i / 3 * TAU + dice.between(0, .3)
-    geo.cyl([Math.cos(a) * .2, DRUM_Y + Math.sin(a) * .2, FRONT - .05], [Math.cos(a) * .2, DRUM_Y + Math.sin(a) * .2,
-      FRONT - .37], .024, .024, 8)
+    const turn = i / 3 * TAU + dice.between(0, .3)
+    geo.cyl([Math.cos(turn) * .2, DRUM_Y + Math.sin(turn) * .2, FRONT - .05], [Math.cos(turn) * .2,
+      DRUM_Y + Math.sin(turn) * .2, FRONT - .37], .024, .024, 8)
   }
   // still in there
   if (full) {
@@ -95,14 +95,14 @@ function machine_(site, dice, which) {
       const z = FRONT - .12 - i * .06
       const height = dice.between(.1, .16)
       geo.set(FABRIC, tint, { rust: 0, grow: .12 }).sheet(20, 9, (u, v) => {
-        const a = u * TAU
+        const turn = u * TAU
         const sine = Math.sin(v * 1.5708)
-        const wobble = 1 + .16 * Math.sin(a * 3 + phases[0]) * sine + .1 * Math.sin(a * 7 + phases[1]) * sine
-        const farX = x + Math.cos(a) * .125 * sine * wobble
+        const wobble = 1 + .16 * Math.sin(turn * 3 + phases[0]) * sine + .1 * Math.sin(turn * 7 + phases[1]) * sine
+        const farX = x + Math.cos(turn) * .125 * sine * wobble
         return [farX,
           Math.max(DRUM_Y - Math.sqrt(Math.max(0, .2 ** 2 - farX * farX)) + .004,
-            DRUM_Y - .2 + height * (1 - sine ** 3) * wobble + .012 * Math.sin(a * 5 + v * 9 + phases[0])),
-          z + Math.sin(a) * .07 * sine * wobble]
+            DRUM_Y - .2 + height * (1 - sine ** 3) * wobble + .012 * Math.sin(turn * 5 + v * 9 + phases[0])),
+          z + Math.sin(turn) * .07 * sine * wobble]
       })
     }
   }
@@ -113,24 +113,24 @@ function machine_(site, dice, which) {
     if (open) geo.rotY(-1.95)
     geo.move(.235, 0, 0)
     geo.set(STEEL, [1.55, 1.55, 1.55], { rust: .15, grow: .03 }).sheet(stepsU >> 1, 5, (u, v) => {
-      const a = -u * TAU
+      const turn = -u * TAU
       const radius = .158 + v * .08
-      return [Math.cos(a) * radius, DRUM_Y + Math.sin(a) * radius, .004 + .026 * Math.sin(Math.min(1, .12 + v) * 2.8)]
+      return [Math.cos(turn) * radius, DRUM_Y + Math.sin(turn) * radius,
+        .004 + .026 * Math.sin(Math.min(1, .12 + v) * 2.8)]
     }).sheet(stepsU >> 1, 2, (u, v) => {
-      const a = u * TAU
+      const turn = u * TAU
       const radius = .12 + v * .118
-      return [Math.cos(a) * radius, DRUM_Y + Math.sin(a) * radius, .002]
+      return [Math.cos(turn) * radius, DRUM_Y + Math.sin(turn) * radius, .002]
     })
     geo.set(GLOW, [.045, .055, .06], { rust: 0, grow: .05 }).sheet(24, 6, (u, v) => {
-      const a = -u * TAU
+      const turn = -u * TAU
       const radius = v * .162
-      return [Math.cos(a) * radius, DRUM_Y + Math.sin(a) * radius, .012 + .012 * (1 - v * v)]
+      return [Math.cos(turn) * radius, DRUM_Y + Math.sin(turn) * radius, .012 + .012 * (1 - v * v)]
     })
-    const vertexCount = geo.vertexCount
     geo.sheet(24, 6, (u, v) => {
-      const a = u * TAU
+      const turn = u * TAU
       const radius = v * .15
-      return [Math.cos(a) * radius, DRUM_Y + Math.sin(a) * radius, -.075 * Math.sqrt(1 - v * v * .98)]
+      return [Math.cos(turn) * radius, DRUM_Y + Math.sin(turn) * radius, -.075 * Math.sqrt(1 - v * v * .98)]
     })
     geo.set(STEEL, [1.3, 1.3, 1.3], WORN).slab(.19, DRUM_Y - .05, .022, .222, DRUM_Y + .05, .05, .008)
     for (const y of [-.07, .07]) {

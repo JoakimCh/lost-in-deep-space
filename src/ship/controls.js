@@ -1,6 +1,6 @@
 // Screens, keys and small lamps, for desks and machines.
 import { MATERIAL } from './geo.js'
-import { picture, alive } from './screens.js'
+import { alive } from './screens.js'
 import * as V from '../lib/vectors.js'
 
 const { PANEL, SCREEN, LAMP, CERAMIC } = MATERIAL

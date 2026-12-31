@@ -37,7 +37,7 @@ export const plain = plan => {
 }
 
 export function revive(plan) {
-  const { cellsLong, cellsWide, deckCount, cell, above, rooms } = plan
+  const { cellsLong, cellsWide, deckCount, cell, above } = plan
   plan.at = (x, z, y) => x + cellsLong * (z + cellsWide * y)
   plan.get = (x, z, y) =>
     x < 0 || z < 0 || y < 0 || x >= cellsLong || z >= cellsWide || y >= deckCount ? -1 : cell[plan.at(x, z, y)]
@@ -69,7 +69,7 @@ let lines = new Map()
 export const linesAt = (cx, cz, cy) => PLAN && lines.get(cx + PLAN.cellsLong * (cz + PLAN.cellsWide * cy))
 
 function sortLines() {
-  const { cellsLong, cellsWide } = PLAN
+  const { cellsLong } = PLAN
   const sideOf = step =>
     step === -1 ? 0 : step === 1 ? 1 : step === -cellsLong ? 2 : step === cellsLong ? 3 : step < 0 ? 5 : 4
   lines = new Map()
@@ -94,7 +94,7 @@ function sortLines() {
 export function usePlan(plan) {
   PLAN = plan
   sortLines()
-  const { cellsLong, cellsWide, deckCount, cell, above, rooms } = PLAN
+  const { cellsLong, cellsWide, deckCount, rooms } = PLAN
   const cellAt = (x, z, y) => x + cellsLong * (z + cellsWide * y)
   const middle = (cellsWide - 1) / 2
   const cuts = PLAN.cross

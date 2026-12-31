@@ -3,7 +3,6 @@ import { luckOf, diceFor } from '../lib/chance.js'
 import { lastLogin, note, map, person } from './lore.js'
 import { owner, unitList, callUnit, snake, blocks, letters, patients, trends, beds, dump, chart } from './screens.js'
 import { specials } from './term.js'
-import { line } from '../ship/sections.js'
 import { DECKS } from '../ship/core.js'
 
 const luck = luckOf('game')
@@ -11,7 +10,6 @@ const luck = luckOf('game')
 export function terminal(game, u) {
   const save = game.save
   const audio = game.audio
-  const dice = diceFor('terminal', u.sid)
   if (save.ship.power < 5) return game.ui.say('The glass is cold. There is no power for it.')
   audio.clunk(u.worldPos)
   game.freeze()
@@ -23,7 +21,6 @@ export function terminal(game, u) {
     (u.sid % 65536).toString(16).toUpperCase().padStart(4, '0')
   }`
   const crew = 4211
-  const day = Math.floor(save.hours / 24) + 1
   const status =
     () => [head, '', 'RING MAIN',
       ...['power', 'air', 'water', 'heat'].map(roll =>

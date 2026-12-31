@@ -205,7 +205,7 @@ export const CROPS = {
   // sacks of earth on a bench a hand high, a cord for each plant, and the fruit in trusses
   tomato(kit, x0, x1, halfDeep) {
     each(kit, halfDeep, 1.8, () => {
-      const { site, geo, dice, height: roomHeight } = kit
+      const { geo, dice, height: roomHeight } = kit
       const middle = (x0 + x1) / 2
       const top = Math.min(2.2, roomHeight - .6)
       const y = box(geo, x0, x1, .05, .3, .32, 0)
@@ -386,7 +386,7 @@ export const CROPS = {
       geo.hit(middle, 1, 0, x1 - x0, 2, depth * 2)
       geo.solid = false
       geo.set(STEEL, [.9, 1, .95], { rust: .4 })
-      for (let x = x0 + .02, count = Math.max(1, Math.round((x1 - x0) / 1.8)), i = 0; i <= count; i++) {
+      for (let count = Math.max(1, Math.round((x1 - x0) / 1.8)), i = 0; i <= count; i++) {
         for (const z of [-depth, depth]) {
           geo.cyl([x0 + .02 + (x1 - x0 - .04) * i / count, 0, z], [x0 + .02 + (x1 - x0 - .04) * i / count, 2.05, z],
             .016, .016, 7)
@@ -485,7 +485,7 @@ export const CROPS = {
   // tanks in a frame, one after the other, with their air and their feeders overhead
   fish(kit, x0, x1, halfDeep) {
     each(kit, halfDeep, 2.7, () => {
-      const { site, geo, dice, height: roomHeight } = kit
+      const { site, geo, height: roomHeight } = kit
       const count = Math.max(1, Math.floor((x1 - x0) / 2.6))
       for (let i = 0; i < count; i++) {
         const x = x0 + (x1 - x0) * (i + .5) / count

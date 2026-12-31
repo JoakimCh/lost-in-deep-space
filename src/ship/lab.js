@@ -70,7 +70,6 @@ const bottle = (geo, dice, x, y, z) => {
 export const TOOLS = {
   microscope(geo, room) { // looks along -z: the eyepieces lean towards the room
     geo.set(CERAMIC, [.8, .8, .74], PAINTED).slab(-.085, 0, -.12, .085, .035, .1, .014)
-    const firstVertex = geo.vertexCount
     geo.sheet(14, 10, (u, v) => {
       const angle = u * TAU
       const phase = v
@@ -628,7 +627,7 @@ export const LAB = {
         geo.blob(dice.between(-.3, .3), .13, dice.between(.15, .5), dice.between(.03, .08), dice.between(.008, .02),
           dice.between(.03, .08), 9, .3)
       }
-      const id = site.part([x0, .12, .61], 'door', () => {
+      site.part([x0, .12, .61], 'door', () => {
         geo.push().move(x0, .12, .61)
         if (open) geo.rotY(-angle)
         geo.set(CERAMIC, tint, PAINTED).slab(0, 0, 0, width * 2, 1.65, .055, .016)

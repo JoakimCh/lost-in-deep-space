@@ -428,7 +428,7 @@ export class Crane {
     const origin = this.game.renderer.origin
     const top = crane.top
     const side = crane.flip ? Math.PI : 0
-    const putAt = (mesh, x, yy, z) => mesh.position.set(x - origin[0], yy - origin[1], z - origin[2])
+    const putAt = (mesh, x, height, z) => mesh.position.set(x - origin[0], height - origin[1], z - origin[2])
     const swing = crane.open * 1.9
     const width = crane.flip ? -1 : 1
     putAt(crane.box, ...crane.pos)

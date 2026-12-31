@@ -11,7 +11,6 @@ import { GUNS } from './arms.js'
 import { ITEMS } from './items.js'
 import { TAPES, Tape } from './tapes.js'
 import { percent } from '../lib/numbers.js'
-import { water } from './living.js'
 
 const luck = luckOf('game')
 

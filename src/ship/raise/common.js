@@ -60,3 +60,12 @@ export function lampGrid(list, across, height, share = 1) {
 // the ship's colour code: ribs of a corridor and door frames towards it wear the colour of the section, old and
 // chipped, so quieter than the signs
 export const codeTint = col => col.map(v => .1 + v * 1.35)
+
+// Draws something with dice of its own: afterwards those of the room stand as they stood
+export function ownDice({ site, geo }, dice, draw) {
+  const was = [site.dice, geo.dice]
+  site.dice = geo.dice = dice
+  const drawn = draw()
+  ;[site.dice, geo.dice] = was
+  return drawn
+}

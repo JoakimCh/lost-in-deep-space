@@ -1,5 +1,6 @@
 // What the regulations hang up: first aid, eye wash, extinguisher, drain; and the boxes of the power net.
 // One step of raise() in rooms.js. `build` is the room so far: each step takes what it needs from it.
+import { ownDice } from './common.js'
 import { diceFor, numberOf } from '../../lib/chance.js'
 import { needs as needsOf } from '../../plan/manifest.js'
 import { CELL } from '../core.js'
@@ -8,7 +9,6 @@ import { wide, junction } from '../junction.js'
 import { HANGS, hang as hangKit, floorDrain } from '../kit.js'
 import { hosePipe } from '../pipes.js'
 import { lineBoard } from '../trails.js'
-import { wall } from './walls.js'
 
 // a thing that needs a pipe: where it stands on its wall and how far it reaches, for branches() in pipes.js
 export function tap(build, side, u, name, innerVertexCount) {
@@ -170,10 +170,9 @@ export function gridBox(build, part) {
     along.push(pos)
     geo.push().move(onward, 0, thick)
     if (fire) {
-      const was = [site.dice, geo.dice]
-      const dice = site.dice = geo.dice = diceFor('services', room.seed, part.id)
-      ;(part.kind === 'hose' ? hose : part.kind === 'lines' ? lineBoard : extinguisher)(site, geo, dice, part)
-      ;[site.dice, geo.dice] = was
+      const dice = diceFor('services', room.seed, part.id)
+      const draw = part.kind === 'hose' ? hose : part.kind === 'lines' ? lineBoard : extinguisher
+      ownDice(build, dice, () => draw(site, geo, dice, part))
     } else {
       junction(site, part)
     }

@@ -86,9 +86,9 @@ Object.assign(PROPS, alone({
           geo.set(STEEL, BRASS, WORN).cyl([x, y - .082, z + .038], [x, y - .055, z + .038], .0185, .0185, 14).cyl([x,
             y + .055, z + .038], [x, y + .082, z + .038], .0185, .0185, 14)
         } else {geo.set(CERAMIC, [.1, .08, .06], SMOOTH).sheet(8, 8, (u, v) => {
-            const a = -u * 6.2832
-            const radius = v * (.024 + .008 * Math.sin(a * 3))
-            return [x + .004 + Math.cos(a) * radius, y + .02 + Math.sin(a) * radius * 1.5, z + .0184]
+            const angle = -u * 6.2832
+            const radius = v * (.024 + .008 * Math.sin(angle * 3))
+            return [x + .004 + Math.cos(angle) * radius, y + .02 + Math.sin(angle) * radius * 1.5, z + .0184]
           })}
       })
     }
@@ -134,12 +134,12 @@ Object.assign(PROPS, alone({
     // two leaves with a folded edge; inside the left one, the drawing of what goes where
     for (const side of [-1, 1]) {
       const x = side * .5
-      const a = dice.between(1.75, 2.5)
+      const angle = dice.between(1.75, 2.5)
       const width = -side * .495
       const ordered = (first,
         second) => [Math.min(width * first, width * second), Math.max(width * first, width * second)]
       site.part([x, 1.35, depth], 'door', () => {
-        geo.push().move(x, BOTTOM, depth).rotY(side * a)
+        geo.push().move(x, BOTTOM, depth).rotY(side * angle)
         const height = tall - BOTTOM
         const box = (share, x1, y0, y1, z0, z1, bevel = 0) => {
           const [from, to] = ordered(share, x1)
@@ -175,8 +175,8 @@ Object.assign(PROPS, alone({
             -.006,
             -.03
           ], [-.006, -.03]]]) {
-            geo.quad(...line.map(([a, b]) => [middle + a, y + b, .0098]).reverse(), [0, 0, 1]).quad(
-              ...line.map(([a, b]) => [middle + a, y + b, .0098]),
+            geo.quad(...line.map(([across, up]) => [middle + across, y + up, .0098]).reverse(), [0, 0, 1]).quad(
+              ...line.map(([across, up]) => [middle + across, y + up, .0098]),
               [0, 0, 1]
             )
           }
@@ -210,7 +210,7 @@ Object.assign(PROPS, alone({
           line(.08, .06, .4, .06)
         }
         geo.pop()
-      }, { to: side * a, open: 1, at: [side * .75, 1.35, depth + .2], name: 'leaf' })
+      }, { to: side * angle, open: 1, at: [side * .75, 1.35, depth + .2], name: 'leaf' })
     }
     geo.solid = true
     site.hold?.('volts', 0, 1.35, .13, 1, 1.3, .24)

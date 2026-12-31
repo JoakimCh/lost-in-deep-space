@@ -11,7 +11,7 @@ const SMOOTH = { rust: 0, grow: 0, variant: 2 }
 const LAST = 90
 const RUST = 2.6
 const WARM = 6
-const pick = a => luck.pick(a)
+const pick = choices => luck.pick(choices)
 
 export class Showers {
   constructor(game) {
@@ -124,10 +124,10 @@ export class Showers {
       shower.drops += dt * (see ? audio.phone ? 110 : 260 : 0)
       for (; shower.drops > 1; shower.drops--) {
         if (this.fly.length > 290) continue
-        const a = luck.random() * 6.283
+        const angle = luck.random() * 6.283
         const ring = .085 * Math.sqrt(luck.random())
-        const x = Math.cos(a) * ring
-        const z = Math.sin(a) * ring
+        const x = Math.cos(angle) * ring
+        const z = Math.sin(angle) * ring
         const length = luck.random() * dt
         this.fly.push({ pos: [shower.pos[0] + x, shower.pos[1] - 2.4 * length, shower.pos[2] + z],
           velocity: [x * 1.5, -2.4, z * 1.5], y: shower.pos[1] - 1.97, b: shower.time < RUST, life: 0 })
@@ -159,12 +159,12 @@ export class Showers {
       const y = him ? top + .06 : drop.y
       if (drop.pos[1] < y || him) {
         if (drop.life || luck.chance(.5)) return false
-        const a = luck.random() * 6.283
+        const angle = luck.random() * 6.283
         const v = .25 + luck.random() * .5
         drop.life = 1
         drop.y = him ? pos[1] + .06 : drop.y
         drop.pos[1] = y + .004
-        drop.velocity = [Math.cos(a) * v, .4 + luck.random() * .7, Math.sin(a) * v]
+        drop.velocity = [Math.cos(angle) * v, .4 + luck.random() * .7, Math.sin(angle) * v]
         if (him) {
           for (const i of [0, 2]) drop.pos[i] = pos[i] + (drop.velocity[i] / v) * .19
         }

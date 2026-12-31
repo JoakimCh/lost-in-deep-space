@@ -8,21 +8,21 @@ This file holds what always applies. **New here? Read [docs/notes/README.md](doc
 |---|---|
 | a new kind of room, or what a kind is like (`src/rooms/`) | [new-room.md](docs/notes/new-room.md) |
 | a room, furniture, anything drawn | [building.md](docs/notes/building.md), and [rooms.md](docs/notes/rooms.md) for what exists |
-| layout, water, lifts, trams, windows | [ship.md](docs/notes/ship.md) |
-| the plan of the new ship, its map | [new-ship.md](docs/notes/new-ship.md) |
+| the plan of the ship, its map, water, power, lifts, trams, windows | [ship.md](docs/notes/ship.md) |
 | anything taken from the owner's other project | [best-of-both.md](docs/notes/best-of-both.md) |
 | materials, moss, rust, dirt | [look.md](docs/notes/look.md) |
 | lamps, shadows, fog, glass, the dark | [light.md](docs/notes/light.md) |
 | a small helper, a sum, a search, chance | [library.md](docs/notes/library.md) |
 | shaders, speed, loading, memory | [renderer.md](docs/notes/renderer.md), [SLOW-DEVICES.md](docs/SLOW-DEVICES.md) |
 | animals, creatures, robots | [creatures.md](docs/notes/creatures.md) |
-| survival, weapons, using things, menus, touch | [play.md](docs/notes/play.md), [SURVIVAL.md](docs/SURVIVAL.md) |
+| survival, weapons, using things, menus, touch | [play.md](docs/notes/play.md) |
 | sound | [sound.md](docs/notes/sound.md) |
+| large parts of the code at once | [state-of-the-code.md](docs/notes/state-of-the-code.md) |
 | how to test and measure | [testing.md](docs/notes/testing.md) |
 
 How it all fits together: [DESIGN.md](docs/DESIGN.md). How an improvement run goes: [IMPROVE.md](docs/IMPROVE.md). Loose ideas: [IDEAS.md](docs/IDEAS.md).
 
-`src/rooms/` says what every kind of room is like, `src/ship/` builds the ship (in workers), `src/plan/` plans the new one, `src/game/` is play, `src/render/` is the picture, `src/lib/` is our library (maths, shapes, materials, passes), `tools/` is for testing.
+`src/rooms/` says what every kind of room is like, `src/ship/` builds the ship (in workers), `src/plan/` plans it, `src/game/` is play, `src/render/` is the picture, `src/lib/` is our library (sums, chance, maths, shapes, materials, passes), `tools/` is for testing.
 
 **No build tools, no packages.** The game is plain modern JavaScript that any web server can hand out as it lies there: no `package.json`, no `node_modules`, nothing to install. The tools and tests use Node by itself.
 
@@ -38,7 +38,7 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - Performance: smarter code, not a worse picture. Test an assumption before making a shader slower.
 - Never more than one test at a time on a device, and never on a phone or tablet with another tab open. Do not close the owner's tabs: say how many are open and ask. Do not unlock the phone.
 - "Do an improvement run" means the way of working in `docs/IMPROVE.md`.
-- Code is laid out by a formatter, and every name is one a human can read and understand (31 December 2026). The rules stand under Habits below.
+- Code is laid out by a formatter, and every name is one a human can read and understand. No scripts that rename things. The code stays lean: nothing unused, nothing written twice, files and documents short. The rules stand under Habits below.
 
 ## The game
 - Bleak yet beautiful, mindful, immersive. It should feel like being on a real, planned ship.
@@ -69,25 +69,22 @@ The owner is the person whose game this is. Only they change these. "He" is the 
 - As little on it as possible. Bars show only when they matter. Anything new goes in the menu (`game.menu`).
 - Touch: no fire or aim button. With a weapon out, one finger turns and a second one outside the stick fires.
 
-## The new ship (decided 30 December 2026)
-- The ship is planned once, as a whole, the way the owner's other project `procedural-webgpu-voxel-engine` does it. World, map and signs only read that plan. It replaces the 8 km ship.
+## The ship
+- It is planned once, as a whole, the way the owner's other project `procedural-webgpu-voxel-engine` does it. World, map and signs only read that plan.
 - **Best of both is the rule:** take what that project does better, keep what is more real here, and make it better on the way where there is need.
-- Overlooks on the Hollow go. Lookouts lie at the hull and look out into space. Most rooms along the hull have windows, and so do corridors that end there. Space is seen all the way round.
-- Longer, wider and with a few more decks than the 396 m and five decks of that project, so that most of our own rooms fit. Size, seed and what is aboard can be set. What is optional is marked, and a smaller ship does without it.
-- Air tunnels with fans: large ones to walk in, small ones to crawl in between the decks.
-- The Hollow goes, and everything painted for it. Rooms are no larger than in that project. Larger halls are an experiment for later.
-- Robots may mend each other in their own bays. The ship itself they still never visibly repair.
-- A ship this size can run out, so replicators slowly make more ammunition and other supplies.
-- The grid stays 4 m. Crawlways for robots run in one wall of the main corridors; side corridors have none.
-- The map and minimap of that project are used in the game too, with our own additions.
-- Ladders are climbed as in that project: see [new-ship.md](docs/notes/new-ship.md#for-step-2).
-- It is the game's own ship since build 318. The old one is out of the code since build 333.
-- No tally marks on the walls.
+- **The ship matches the blueprint.** Where the blueprint is flawed, the blueprint is mended (`src/plan/`), not the ship. No door leads to anything that does not exist, locked or not, and no grille is without a duct.
+- Longer, wider and with a few more decks than the 396 m and five decks of that project. Size, seed and what is aboard can be set. What is optional is marked, and a smaller ship does without it. Rooms are no larger than in that project; larger halls are an experiment for later.
+- Lookouts lie at the hull and look out into space. Most rooms along the hull have windows, and so do corridors that end there. Space is seen all the way round.
 - No sunlight and no hard starlight: this is deep space. No bright, perfect halls or rooms.
+- Air tunnels with fans: large ones to walk in, small ones to crawl in between the decks. Spiders live in some of them.
+- The grid stays 4 m. Crawlways for robots run in one wall of the main corridors; side corridors have none.
+- Robots may mend each other in their own bays. The ship itself they never visibly repair.
+- A ship this size can run out, so replicators slowly make more ammunition and other supplies.
+- Ladders, map and minimap work as in that project, with our own additions.
 - A large ship has some shops and a few kiosks, a small one a single shop and several kiosks. Our kiosks are our own design.
 - The colour of a section shows on some things, such as ribs and door frames, always worn.
-- **The ship matches the blueprint.** Where the blueprint is flawed, the blueprint is mended (`src/plan/`), not the ship. No door leads to anything that does not exist, locked or not, and no grille is without a duct.
-
+- No tally marks on the walls.
+- Every pod but his own stood open long before he woke. Nobody sleeps in them.
 
 # How the work is done
 
@@ -100,8 +97,8 @@ Habits that have paid off. Change them when something better turns up.
   - The same thing has the same name everywhere, and one name never means two things in one file.
   - No name of a type or a number where the meaning is known: `side`, not `value` or `size2`. A wrong name is worse than a short one: if the use changes, change the name.
   - A thing that is stored or handed over by name is renamed in every place at once: search for `.name`, `name:` and `{ name }`, then run `node tools/bench/explore.mjs all`. JavaScript does not complain about a field that is not there.
-  - **No script renames things.** An automatic renaming on 31 December 2026 broke some 25 things and made many wrong names. By hand, one name at a time, knowing what it is.
-  - `node tools/short.mjs` stops new short names. Old ones that were left stand in `tools/short-names.txt`, which may only get shorter: rename them when that code is being worked on, then `node tools/short.mjs shrink`.
+  - **No script renames things.** One that did broke some 25 things. By hand, one name at a time, knowing what it is.
+  - `node tools/short.mjs` stops names that are too short, `node tools/names.mjs` those that are never used.
 - **Look in `src/lib/` before writing a helper:** [library.md](docs/notes/library.md) says what is there. When new code has a part others could use (a sum, a search, a way of placing or drawing), put it in the library, use it wherever the same was done by hand, and add it to that page.
 - **One file, one subject.** `game.js` and `world.js` only hold things together: what belongs to a subject goes in the file of that subject beside them, as a function that takes `game` or `world`. A room is built step by step in `src/ship/raise/`.
 - **Comments** say why, or what a number means. Not what the line already says.

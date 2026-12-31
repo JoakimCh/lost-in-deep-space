@@ -588,7 +588,7 @@ export const MIDDLE = {
     site.use('look', [0, .85, .2], { what: 'patience', label: 'A game of patience' })
   },
   cryo(kit) { // the column the sleepers are watched from
-    const { site, geo, dice, height: roomHeight } = kit
+    const { site, geo, height: roomHeight } = kit
     geo.set(CERAMIC, [.95, .97, .95], { rust: 0, grow: .3, variant: 2 }).lathe(0, 0, 0, [[0, 0], [.62, 0], [.62, .06], [
       .5,
       .12
@@ -768,7 +768,7 @@ export const MIDDLE = {
     pendant(kit, 0, 0, 2, [1, .85, .6], 2)
   },
   morgue(kit) { // the table, tilted a little towards the drain
-    const { site, geo, dice, height: roomHeight } = kit
+    const { site, geo, dice } = kit
     slabtable(site)
     geo.set(TILE, [.9, .95, .95], { rust: 0 }).slab(-.35, 0, -.25, .35, .84, .25, .02)
     geo.hit(0, .46, 0, 2.1, .92, .84)

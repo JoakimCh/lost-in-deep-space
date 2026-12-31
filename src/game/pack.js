@@ -163,8 +163,8 @@ export class Pack {
     if (!room || game.player.onLadder || game.player.swim) return null
     let best = null
     for (let i = 0; i < 9 && !best; i++) {
-      const a = game.player.yaw + (luck.random() - .5) * (.5 + i * .5)
-      const v = [-Math.sin(a), 0, -Math.cos(a)]
+      const angle = game.player.yaw + (luck.random() - .5) * (.5 + i * .5)
+      const v = [-Math.sin(angle), 0, -Math.cos(angle)]
       const [far] = world.ray([pos[0], pos[1] + .5, pos[2]], v, 1.1)
       const length = Math.min(.45 + luck.random() * .4, far - .2)
       if (length < .15) continue
@@ -321,10 +321,10 @@ export class Pack {
     } else if (type === 'fish' || type === 'grilled') {
       const center = type === 'fish' ? [.72, .7, .66] : [.62, .38, .18]
       geo.set(MATERIAL.CERAMIC, center, STATE).sheet(18, 14, (u, v) => {
-        const a = u * 6.2832
+        const angle = u * 6.2832
         const z = v
         const radius = Math.sin(Math.PI * Math.min(1, .04 + z * .9)) ** .7
-        return [Math.cos(a) * .05 * radius, .024 + Math.sin(a) * .021 * radius, .15 - z * .3]
+        return [Math.cos(angle) * .05 * radius, .024 + Math.sin(angle) * .021 * radius, .15 - z * .3]
       }).blob(.012, .043, .118, .006, .004, .006, 8, 0)
       geo.slab(-.045, .018, -.2, .045, .024, -.145, .002).slab(.035, .02, -.02, .07, .025, .03, .002)
     } else if (type === 'algae') {

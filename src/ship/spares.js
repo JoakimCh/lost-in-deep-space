@@ -255,7 +255,6 @@ Object.assign(PROPS, alone({
     }
     // blocks
     {
-      const x = 0
       const y = .55
       geo.set(STEEL, [.5, .5, .5], WORN).slab(-1.1, y, .012, 1.1, y + .05, .03, .002)
       for (let i = 0; i < 4; i++) {

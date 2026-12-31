@@ -101,7 +101,7 @@ Object.assign(PROPS, alone({
       const x = -.71 + i * .284
       if (dice.chance(.17)) continue
       const z = .205 + dice.between(-.008, .008)
-      const a = dice.between(0, 6)
+      const angle = dice.between(0, 6)
       const empty = dice.chance(.4)
       site.hold?.('gas', x, .74, z, .23, 1.34, .23)
       geo.set(CERAMIC, tint.map(v => v * dice.between(.88, 1.05)), { ...PAINTED, rust: .55 }).lathe(x, .06, z, [[0, 0],
@@ -109,9 +109,9 @@ Object.assign(PROPS, alone({
       geo.set(CERAMIC, [.88, .87, .8], PAINTED).lathe(x, .06, z, [[.1155, .9], [.1158, .905], [.1158, .985], [.1155,
         .99]], 20)
       geo.set(STEEL, [1.5, 1.1, .55], WORN).cyl([x, 1.31, z], [x, 1.4, z], .022, .019, 10).cyl([x, 1.36, z], [
-        x + Math.sin(a) * .055,
+        x + Math.sin(angle) * .055,
         1.36,
-        z + Math.cos(a) * .055
+        z + Math.cos(angle) * .055
       ], .013, .013, 8)
       geo.set(CERAMIC, [.1, .1, .1], SMOOTH).lathe(x, 1.4, z, [[0, 0], [.042, 0], [.048, .008], [.042, .018], [0,
         .018]], 12)
@@ -124,12 +124,12 @@ Object.assign(PROPS, alone({
     const pointAt =
       u => [-.86 + 1.72 * u, .92 - .1 * (1 - (2 * u - 1) ** 2), .07 + .29 * Math.min(1, Math.min(u, 1 - u) * 14)]
     for (let i = 0; i < 46; i++) {
-      const a = pointAt(i / 46)
-      const b = pointAt((i + 1.25) / 46)
+      const start = pointAt(i / 46)
+      const end = pointAt((i + 1.25) / 46)
       const dir = i & 1 ? [0, .009, 0] : [0, 0, .009]
-      geo.tube([a.map((v, index) => v + dir[index]), b.map((v, index) => v + dir[index]), b.map((v, index) =>
+      geo.tube([start.map((v, index) => v + dir[index]), end.map((v, index) => v + dir[index]), end.map((v, index) =>
         v - dir[index]
-      ), a.map((v, index) => v - dir[index]), a.map((v, index) => v + dir[index])], .0028, 3)
+      ), start.map((v, index) => v - dir[index]), start.map((v, index) => v + dir[index])], .0028, 3)
     }
     geo.solid = true
     geo.hit(0, .68, .2, 1.76, 1.36, .38)
@@ -150,10 +150,11 @@ Object.assign(PROPS, alone({
     geo.solid = false
     const firstVertex = geo.vertexCount
     geo.set(FABRIC, cloth, { rust: .3, grow: .06 }).sheet(12, 18, (u, v) => {
-      const a = u * TAU
+      const angle = u * TAU
       const x = -.618 + 1.274 * (.5 - .5 * Math.cos(v * Math.PI))
       const width = wide(x)
-      return [x, height + Math.sin(a) * .017, depth + Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5 * width]
+      return [x, height + Math.sin(angle) * .017,
+        depth + Math.sign(Math.cos(angle)) * Math.abs(Math.cos(angle)) ** .5 * width]
     })
     geo.laid(firstVertex, 3)
     geo.set(STEEL, CHROME, WORN)
@@ -238,10 +239,10 @@ Object.assign(PROPS, alone({
     geo.set(CERAMIC, dice.pick([[.8, .78, .7], [.4, .58, .62], [.78, .45, .3]]), PAINTED).lathe(0, 0, 0, [[0, 0], [.17,
       0], [.18, .012], [.215, .3], [.23, .305], [.23, .318], [.208, .318], [.172, .02], [0, .018]], 24)
     for (let i = 0; i < 4; i++) {
-      const a = dice.between(0, 6)
+      const angle = dice.between(0, 6)
       const firstVertex = geo.vertexCount
-      geo.set(FABRIC, dice.pick(LINEN), CLEAN).blob(Math.cos(a) * .07, .25 + i * .03, Math.sin(a) * .07, .115, .05, .1,
-        14, .28)
+      geo.set(FABRIC, dice.pick(LINEN), CLEAN).blob(Math.cos(angle) * .07, .25 + i * .03, Math.sin(angle) * .07, .115,
+        .05, .1, 14, .28)
       geo.weave(firstVertex, 1.5)
     }
     geo.pop()

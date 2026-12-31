@@ -5,7 +5,7 @@ import { made } from './made.js'
 import { MATERIAL, curve } from './geo.js'
 import { pipe, gauge } from './fittings.js'
 import { text } from './signs.js'
-import { Dice, diceFor } from '../lib/chance.js'
+import { diceFor } from '../lib/chance.js'
 import { TAU } from '../lib/numbers.js'
 
 const { STEEL, CERAMIC, RUBBER } = MATERIAL
@@ -132,18 +132,19 @@ function gears_(site, x, z) { // three wheels in line, still in mesh, and the mo
       0, z - .5, x + 7.3, .09, z + 1.4, .02)
     for (const [x, hereY, bearing] of [[...big, .27], [...third, .15], [...fourth, .16]]) {
       const width = .5 + hereY * .1
-      for (const zz of [z + .5, z + 1.02]) {
-        geo.set(CERAMIC, paint.map(v => v * .7), PAINTED).quad([x + width, .3, zz], [x - width, .3, zz], [x - .24,
-          hereY, zz], [x + .24, hereY, zz], [0, 0, -1]).quad([x - width, .3, zz + .1], [x + width, .3, zz + .1], [
-            x + .24,
-            hereY,
-            zz + .1
-          ], [x - .24, hereY, zz + .1], [0, 0, 1])
+      for (const endZ of [z + .5, z + 1.02]) {
+        geo.set(CERAMIC, paint.map(v => v * .7), PAINTED).quad([x + width, .3, endZ], [x - width, .3, endZ], [x - .24,
+          hereY, endZ], [x + .24, hereY, endZ], [0, 0, -1]).quad([x - width, .3, endZ + .1], [x + width, .3, endZ + .1],
+            [
+              x + .24,
+              hereY,
+              endZ + .1
+            ], [x - .24, hereY, endZ + .1], [0, 0, 1])
         for (const side of [-1, 1]) {
-          const u = [[x + side * width, .3, zz + .1], [x + side * width, .3, zz], [x + side * .24, hereY, zz], [
+          const u = [[x + side * width, .3, endZ + .1], [x + side * width, .3, endZ], [x + side * .24, hereY, endZ], [
             x + side * .24,
             hereY,
-            zz + .1
+            endZ + .1
           ]]
           geo.quad(...(side > 0 ? u : u.reverse()), null)
         }
@@ -169,9 +170,9 @@ function gears_(site, x, z) { // three wheels in line, still in mesh, and the mo
     {
       const motorX = third[0] + 2.6
       const y = 1.5
-      const zz = z + .8
-      geo.set(CERAMIC, [.24, .36, .5], PAINTED).slab(motorX - 1, .34, zz - .5, motorX + 1, .7, zz + .42, .03)
-      geo.push().move(motorX, y, zz).rotZ(-Math.PI / 2)
+      const motorZ = z + .8
+      geo.set(CERAMIC, [.24, .36, .5], PAINTED).slab(motorX - 1, .34, motorZ - .5, motorX + 1, .7, motorZ + .42, .03)
+      geo.push().move(motorX, y, motorZ).rotZ(-Math.PI / 2)
       geo.lathe(0, 0, 0, [[0, -1.12], [.3, -1.12], [.56, -1.02], [.66, -.92], [.66, .82], [.56, .95], [.24, 1.02], [0,
         1.02]], 34)
       for (let i = 0; i < 26; i++) {
@@ -183,19 +184,20 @@ function gears_(site, x, z) { // three wheels in line, still in mesh, and the mo
       }
       geo.set(STEEL, BRIGHT, BARE).cyl([0, -1.5, 0], [0, -1.1, 0], .11, .11, 18)
       geo.pop()
-      geo.set(CERAMIC, [.2, .3, .42], PAINTED).slab(motorX - .25, y + .6, zz - .28, motorX + .4, y + .95, zz + .22, .02)
-      geo.set(CERAMIC, INK, PAINTED).slab(motorX - .3, y - .25, zz - .735, motorX + .3, y + .12, zz - .69, .006)
+      geo.set(CERAMIC, [.2, .3, .42], PAINTED).slab(motorX - .25, y + .6, motorZ - .28, motorX + .4, y + .95,
+        motorZ + .22, .02)
+      geo.set(CERAMIC, INK, PAINTED).slab(motorX - .3, y - .25, motorZ - .735, motorX + .3, y + .12, motorZ - .69, .006)
       const width = third[0]
       geo.set(CERAMIC, YEL, PAINTED)
       geo.push().move(width, third[1], z + 1.35).rotX(-Math.PI / 2)
       geo.lathe(0, 0, 0, [[0, -.02], [.62, -.02], [.62, .3], [.5, .34], [0, .34]], 28)
       geo.pop()
-      const points = [[motorX - 1.4, y, zz], [motorX - 1.75, y, zz]]
-      geo.push().move(motorX - 1.62, y, zz).rotZ(Math.PI / 2)
+      const points = [[motorX - 1.4, y, motorZ], [motorX - 1.75, y, motorZ]]
+      geo.push().move(motorX - 1.62, y, motorZ).rotZ(Math.PI / 2)
       geo.set(CERAMIC, YEL, PAINTED).lathe(0, 0, 0, [[0, -.16], [.36, -.16], [.4, -.1], [.4, .1], [.36, .16], [0, .16]],
         26)
       geo.pop()
-      geo.set(STEEL, BRIGHT, BARE).cyl(points[0], [width, y, zz], .1, .1, 16)
+      geo.set(STEEL, BRIGHT, BARE).cyl(points[0], [width, y, motorZ], .1, .1, 16)
       geo.set(CERAMIC, YEL, PAINTED).slab(width - .55, .34, z + 1.05, width + .55, third[1] + .2, z + 1.6, .05)
     }
     geo.set(CERAMIC, YEL, PAINTED)
@@ -336,53 +338,54 @@ function press_(site, x, z, y, paint) { // y: how far down the ram has come
     }
     {
       const width = x + 3.35
-      const zz = z - 1.2
+      const frontZ = z - 1.2
       const green = [.3, .42, .36]
-      geo.set(CERAMIC, green, PAINTED).slab(width, 0, zz - .7, width + 1.05, .95, zz + 1.5, .03)
-      geo.push().move(width + .52, 1.32, zz + .6).rotX(Math.PI / 2)
+      geo.set(CERAMIC, green, PAINTED).slab(width, 0, frontZ - .7, width + 1.05, .95, frontZ + 1.5, .03)
+      geo.push().move(width + .52, 1.32, frontZ + .6).rotX(Math.PI / 2)
       geo.lathe(0, 0, 0, [[0, -.62], [.26, -.6], [.33, -.5], [.33, .4], [.26, .5], [0, .52]], 26)
       geo.pop()
       for (let i = 0; i < 3; i++) {
-        geo.push().move(width - .002, .6, zz - .4 + i * .3).rotY(-Math.PI / 2)
+        geo.push().move(width - .002, .6, frontZ - .4 + i * .3).rotY(-Math.PI / 2)
         gauge(site, 0, 0, 0)
         geo.pop()
       }
-      gauge(site, width + .3, .65, zz - .72)
-      geo.push().move(width + .3, .65, zz - .7).rotY(Math.PI)
+      gauge(site, width + .3, .65, frontZ - .72)
+      geo.push().move(width + .3, .65, frontZ - .7).rotY(Math.PI)
       gauge(site, 0, 0, 0)
       gauge(site, -.3, 0, 0)
       geo.pop()
       // the pump that fed it
       for (const [high, index, col] of [[.3, .075, [.62, .2, .12]], [.62, .055, [.7, .55, .2]]]) {
-        pipe(site, [[width + high, .95, zz - .35], [width + high, tall + 1, zz - .35], [width + high, tall + 3.2 + high,
-          zz - .35], [x + .9, tall + 3.2 + high, z - .1 + high * .3]], index, col, CERAMIC)
+        pipe(site, [[width + high, .95, frontZ - .35], [width + high, tall + 1, frontZ - .35], [width + high,
+          tall + 3.2 + high, frontZ - .35], [x + .9, tall + 3.2 + high, z - .1 + high * .3]], index, col, CERAMIC)
       }
-      geo.hit(width + .52, .85, zz + .4, 1.05, 1.7, 2.2)
+      geo.hit(width + .52, .85, frontZ + .4, 1.05, 1.7, 2.2)
     }
     {
       const left = x - 3.28
-      const zz = z + .2
+      const poleZ = z + .2
       geo.set(CERAMIC, YEL, PAINTED)
-      for (const place of [-.23, .23]) geo.cyl([left, 0, zz + place], [left, tall + 3.1, zz + place], .024, .024, 8)
+      for (const place of [-.23, .23])
+        geo.cyl([left, 0, poleZ + place], [left, tall + 3.1, poleZ + place], .024, .024, 8)
       for (let index = .3; index < tall + 2.1; index += .3) {
-        geo.cyl([left, index, zz - .23], [left, index, zz + .23], .014, .014, 6, false)
+        geo.cyl([left, index, poleZ - .23], [left, index, poleZ + .23], .014, .014, 6, false)
       }
       for (const high of [2.4, 4.6, 6.8, tall + .4]) {
         for (const place of [-.23, .23]) {
-          if (high > tall) geo.cyl([left, high, zz + place], [x - 3, high, zz + place], .016, .016, 6)
+          if (high > tall) geo.cyl([left, high, poleZ + place], [x - 3, high, poleZ + place], .016, .016, 6)
         }
       }
       for (let i = 0; i < 5; i++) {
         const high = 2.6 + i * 1.35
         geo.tube(Array.from({ length: 9 }, (_, i) => {
           const u = i / 8 * Math.PI
-          return [left - SIN(u) * .62, high, zz - COS(u) * .3]
+          return [left - SIN(u) * .62, high, poleZ - COS(u) * .3]
         }), .014, 5)
       }
       for (let index = 1; index < 4; index++) {
         const u = index / 4 * Math.PI
-        geo.cyl([left - SIN(u) * .62, 2.6, zz - COS(u) * .3], [left - SIN(u) * .62, 8, zz - COS(u) * .3], .012, .012, 5,
-          false)
+        geo.cyl([left - SIN(u) * .62, 2.6, poleZ - COS(u) * .3], [left - SIN(u) * .62, 8, poleZ - COS(u) * .3], .012,
+          .012, 5, false)
       }
       geo.set(CERAMIC, YEL, PAINTED)
       for (const [u0, v0, u1, v1] of [[-2.9, -2.1, 2.9, -2.1], [-2.9, 2.1, 2.9, 2.1], [2.9, -2.1, 2.9, 2.1]]) {
@@ -398,10 +401,12 @@ function press_(site, x, z, y, paint) { // y: how far down the ram has come
     // both hands, so neither can be under it
     {
       const left = x - 1.9
-      const zz = z - 2.95
-      geo.set(CERAMIC, dark, PAINTED).cyl([left, 0, zz], [left, .9, zz], .06, .06, 12).lathe(left, 0, zz, [[.2, 0], [.2,
-        .015], [.07, .05]], 18)
-      geo.push().move(left, .98, zz).rotX(.5)
+      const standZ = z - 2.95
+      geo.set(CERAMIC, dark, PAINTED).cyl([left, 0, standZ], [left, .9, standZ], .06, .06, 12).lathe(left, 0, standZ, [[
+        .2,
+        0
+      ], [.2, .015], [.07, .05]], 18)
+      geo.push().move(left, .98, standZ).rotX(.5)
       geo.slab(-.22, -.1, -.13, .22, .1, .13, .02)
       for (const [u, col, amount] of [[-.13, [.1, .45, .18], .035], [.13, [.1, .45, .18], .035], [0, [.75, .08, .05],
         .055]])
@@ -410,7 +415,7 @@ function press_(site, x, z, y, paint) { // y: how far down the ram has come
           .03], [amount * .9, .05], [0, .055]], 16)
       }
       geo.pop()
-      geo.hit(left, .5, zz, .4, 1.05, .3)
+      geo.hit(left, .5, standZ, .4, 1.05, .3)
     }
   })
   geo.hit(x, .52, z, 6.3, 1.05, 4.7)

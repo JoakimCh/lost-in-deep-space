@@ -98,7 +98,7 @@ function booth(kit, dice) {
 
 export const TOWN = {
   diner(kit) { // booths, a counter, and a coffee machine that has outlived its customers
-    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight, thick: wallThick } = kit
+    const { site, geo, dice, width: roomWidth, depth: roomDepth } = kit
     const col = dice.pick([[.75, .12, .08], [.1, .45, .42], [.75, .45, .1], [.22, .3, .55]])
     const alongX = roomWidth >= roomDepth
     const long = alongX ? roomWidth : roomDepth
@@ -193,7 +193,7 @@ export const TOWN = {
   },
   cinema(kit) { // a dark hall with raised rows, and a screen for the films of src/game/cinema.js
     // screen on the short wall at x = 0
-    const { site, geo, dice: ownDice, width: roomWidth, depth: roomDepth, height: roomHeight, thick: wallThick } = kit
+    const { site, geo, dice: ownDice, width: roomWidth, depth: roomDepth, thick: wallThick } = kit
     const dice = diceFor('sales hall', kit.room.seed)
     const alongX = roomWidth >= roomDepth
     const long = alongX ? roomWidth : roomDepth
@@ -303,7 +303,7 @@ export const TOWN = {
   },
   // an arcade: shopfronts both ways round, a gallery above nobody reaches, something planted in the middle
   mall(kit) {
-    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight, thick: wallThick } = kit
+    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight } = kit
     const SHOPS = dice.shuffle(['TAILOR', 'RECORDS', 'TOYS', 'BARBER', 'SEEDS', 'SHOES', 'CLOCKS', 'BOOKS', 'SWEETS',
       'REPAIRS', 'FLOWERS', 'HATS', 'OPTICIAN', 'PAWN'])
     let i = 0

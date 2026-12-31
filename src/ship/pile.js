@@ -20,7 +20,6 @@ function pile_(site, round, { pipe, copper, yellow, dark }) {
   const seg = geo.low ? 28 : 48
   const y0 = 2.62
   const y1 = roomHeight - 2.25
-  const top = roomHeight - 2.45
   const at = (angle, radius, y) => [Math.cos(angle) * radius, y, Math.sin(angle) * radius]
   const ringAt = (radius, y, count = seg) => Array.from({ length: count + 1 }, (_, i) => at(i / count * TAU, radius, y))
   geo.dice = new Dice(dice.whole(0, 1e9))
@@ -187,7 +186,7 @@ export function slabtable(...args) {
 
 // a steel table with a hollow top that runs down to a drain, a block for the head, and a hose
 function slabtable_(site) {
-  const { geo, dice } = site
+  const { geo } = site
   const halfLong = 1.06
   const WIDE = .4
   const was = geo.solid

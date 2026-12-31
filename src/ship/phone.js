@@ -41,9 +41,9 @@ export function phone(site, x, y, z, { hot, off }) { // on a board whose face is
   geo.set(CERAMIC, wheel, PAINTED)
   dot(0, 0, .0132, .0485, 20)
   for (let i = 0; i < 10; i++) {
-    const a = 1.05 + dialTurn + i * .5
-    const u = Math.cos(a) * .0355
-    const v = Math.sin(a) * .0355
+    const angle = 1.05 + dialTurn + i * .5
+    const u = Math.cos(angle) * .0355
+    const v = Math.sin(angle) * .0355
     geo.set(PAPER, CARD, { rust: 0, grow: 0, variant: 99 })
     dot(u, v, .0138, .0076, 7)
     geo.set(CERAMIC, [.06, .05, .05], PAINTED).slab(u - .0009, v - .0028, .0138, u + .0009, v + .0028, .014, 0)

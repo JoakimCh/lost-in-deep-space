@@ -114,7 +114,7 @@ The rule: **the main thread builds nothing large.** Workers make rooms, doors an
 - How far ahead rooms are loaded is a graphics setting (`ahead`): 24, 32 or 44 m along corridors.
 - `World.ahead()` and `World.outer` have the sections around the player planned in good time. Calling `layout()` on the main thread for an unplanned section makes a visible stop.
 - **Work that can wait** goes through `World.soon(loaded, draw)`: one piece in each picture. Anything over a millisecond or two when a room loads belongs there. It runs later, so check first that the thing is still wanted.
-- Large rooms go to the graphics chip in pieces (`src/render/send.js`), and other large data through `src/render/carry.js`. A new texture format needs a line in `TEXEL` there.
+- Large rooms go to the graphics chip in pieces (`src/lib/send.js`), and other large data through `src/lib/carry.js`. A new texture format needs a line in `TEXEL` there.
 - **Shaders** are all made behind the loading screen, later ones in the background. A shape that is first made when needed goes in the `later` list in `src/game/game.js`, or the first cat stops the game for a tenth of a second.
 - The first picture's shaders are made side by side (`renderer.together`), not one after the other. An older Brave on the phone did not remember shaders made in the background; 1.101 on the tablet does, as long as they fit in its store, and ours do not: see [SLOW-DEVICES.md](../SLOW-DEVICES.md), the new ship on the old tablet.
 - An animal kind that is not in view must have `mesh.visible` off, not only a count of 0.

@@ -39,8 +39,8 @@ export function extinguisher(site, geo, dice) { // red, on a bracket at the heig
   )
   geo.tube(Array.from({ length: 13 }, (_, i) => {
     const share = i / 12
-    const a = share * 3.1
-    return [x + .02 + Math.sin(a) * .1, y + .505 - share * .36, z + .02 + Math.sin(a) * .03]
+    const angle = share * 3.1
+    return [x + .02 + Math.sin(angle) * .1, y + .505 - share * .36, z + .02 + Math.sin(angle) * .03]
   }), .009, 7).cyl([x + .03, y + .15, z + .02], [x + .026, y + .03, z + .025], .011, .02, 10)
   geo.tough = was
   site.hold?.('foam', x, y + .25, z, .18, .56, .2)
@@ -60,9 +60,9 @@ export function hose(site, geo, dice) {
   const open = dice.between(0, 1) < .3 ? dice.between(1.2, 2.2) : 0
   const tube = Array.from({ length: geo.low ? 40 : 90 }, (_, i, all) => {
     const share = i / (geo.low ? 39 : 89)
-    const a = share * 25
+    const angle = share * 25
     const coil = .13 + share * .15
-    return [Math.cos(a) * coil, 1.45 + Math.sin(a) * coil, .13]
+    return [Math.cos(angle) * coil, 1.45 + Math.sin(angle) * coil, .13]
   })
   geo.set(PANEL, RED, worn).slab(-width, y0, .005, width, top, .02, .003).slab(-width, y0, .02, -width + .015, top, .2,
     .003).slab(width - .015, y0, .02, width, top, .2, .003).slab(-width, y0, .02, width, y0 + .015, .2, .003).slab(

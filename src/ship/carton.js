@@ -57,8 +57,8 @@ function carton_(geo, dice, wide, high, deep, say = '', surelyOpen = false) {
     wall(-fullWidth, -fullDepth, -fullWidth + depth, fullDepth)
     wall(fullWidth - depth, -fullDepth, fullWidth, fullDepth)
     geo.set(CERAMIC, inside, PAINTED).slab(-fullWidth, 0, -fullDepth, fullWidth, .006, fullDepth, 0)
-    const flap = (pos, otherEnd, out, length, a) => {
-      const normal = [out[0] * Math.cos(a) * length, Math.sin(a) * length, out[1] * Math.cos(a) * length]
+    const flap = (pos, otherEnd, out, length, angle) => {
+      const normal = [out[0] * Math.cos(angle) * length, Math.sin(angle) * length, out[1] * Math.cos(angle) * length]
       const place = [pos, otherEnd, [otherEnd[0] + normal[0], otherEnd[1] + normal[1], otherEnd[2] + normal[2]], [
         pos[0] + normal[0],
         pos[1] + normal[1],

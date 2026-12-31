@@ -68,26 +68,26 @@ export function touch(loaded, origin, second, max, all) { // all: light, liquid 
       }
       for (let i = index * 16, count = Math.min(indices.length, i + 96); i < count; i += 3) { // Möller and Trumbore
         const corner = indices[i] * 3
-        const ax = points[corner]
-        const ay = points[corner + 1]
-        const az = points[corner + 2]
+        const pointX = points[corner]
+        const pointY = points[corner + 1]
+        const pointZ = points[corner + 2]
         const cornerB = indices[i + 1] * 3
         const cornerC = indices[i + 2] * 3
-        const edgeUx = points[cornerB] - ax
-        const edgeUy = points[cornerB + 1] - ay
-        const edgeUz = points[cornerB + 2] - az
-        const edgeVx = points[cornerC] - ax
-        const edgeVy = points[cornerC + 1] - ay
-        const edgeVz = points[cornerC + 2] - az
+        const edgeUx = points[cornerB] - pointX
+        const edgeUy = points[cornerB + 1] - pointY
+        const edgeUz = points[cornerB + 2] - pointZ
+        const edgeVx = points[cornerC] - pointX
+        const edgeVy = points[cornerC + 1] - pointY
+        const edgeVz = points[cornerC + 2] - pointZ
         const crossX = dirY * edgeVz - dirZ * edgeVy
         const crossY = dirZ * edgeVx - dirX * edgeVz
         const crossZ = dirX * edgeVy - dirY * edgeVx
         const det = edgeUx * crossX + edgeUy * crossY + edgeUz * crossZ
         if (det < 1e-10) continue /* edge on, or its back, which is never drawn */
         const inverse = 1 / det
-        const sx = fromX - ax
-        const sy = fromY - ay
-        const sz = fromZ - az
+        const sx = fromX - pointX
+        const sy = fromY - pointY
+        const sz = fromZ - pointZ
         const u = inverse * (sx * crossX + sy * crossY + sz * crossZ)
         if (u < 0 || u > 1) continue
         const sideX = sy * edgeUz - sz * edgeUy
@@ -268,7 +268,6 @@ export class Crawlers {
   }
 
   one(bug, dt, noise, beam, far, pos, time, KIND) {
-    const origin = bug.room.origin
     bug.center = bug.pos
     if (bug.state === 'dead') {
       return !far(bug) && bug.time > 0 && ((bug.time -= dt), bug.time < .5 && (bug.size *= 1 - dt * 6), true)
@@ -338,7 +337,6 @@ export class Crawlers {
       const bend = Math.sin(time * (run ? 5 : 1.7) + bug.quirk * 40) * (run ? .22 : .16)
       const heading = along(add(bug.heading, cross(bug.normal, bug.heading), bend), bug.normal)
       const stepped = step(bug.room, bug.spot, bug.normal, heading, run ? KIND.hop * 1.7 : KIND.hop)
-      const size = bug.room.size
       const pos = stepped?.pos
       const wet = bug.room.wet ? this.bugs.world.level(bug.room) + .02 : -1
       if (!stepped || pos[1] < wet || !this.inside(bug.room, pos) ||

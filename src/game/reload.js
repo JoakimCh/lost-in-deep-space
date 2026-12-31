@@ -38,11 +38,11 @@ class Script {
     if (!track.length) return null
     let i = 0
     while (i < track.length - 1 && track[i + 1][0] <= time) i++
-    const a = track[i]
-    const b = track[i + 1]
-    if (!b) return [a[1], a[1], 0]
-    const x = Math.max(0, Math.min(1, (time - a[0]) / Math.max(1e-4, b[0] - a[0])))
-    return [a[1], b[1], part === 'slide' ? x : x * x * (3 - 2 * x)]
+    const from = track[i]
+    const to = track[i + 1]
+    if (!to) return [from[1], from[1], 0]
+    const x = Math.max(0, Math.min(1, (time - from[0]) / Math.max(1e-4, to[0] - from[0])))
+    return [from[1], to[1], part === 'slide' ? x : x * x * (3 - 2 * x)]
   }
 }
 

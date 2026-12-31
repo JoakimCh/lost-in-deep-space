@@ -86,7 +86,7 @@ function beast(matron) {
       ], [side * (out + .03), .0, z + dz * 1.2]], time => .034 * (1.12 - time * .85), 7)
       geo.set(MATERIAL.CERAMIC, [.6, .45, .36], clean).cyl([side * out, y * .5, z + dz], [side * (out + .04), 0,
         z + dz * 1.2], .016, .002, 6, false)
-      put(firstVertex, i2 => [1 - Math.min(1, geo.pos[i2 * 3 + 1] / y), 0, phase, 0])
+      put(firstVertex, vertex => [1 - Math.min(1, geo.pos[vertex * 3 + 1] / y), 0, phase, 0])
     }
   }
   // feelers

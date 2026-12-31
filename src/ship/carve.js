@@ -60,7 +60,6 @@ const HEAD = [[.575, 1.815, .004, .004], [.59, 1.805, .05, .042], [.64, 1.775, .
 export function horse(geo, dice, tint) {
   const COAT = [.8, .77, .7]
   const RAW = [1.5, 1.12, .74]
-  const low = geo.low
   const part = (entries, stepsU, stepsV, off = 0, from = () => 0) =>
     geo.sheet(stepsU, stepsV, (u, v) => {
       const angle = from(u)

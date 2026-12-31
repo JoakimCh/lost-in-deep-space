@@ -8,7 +8,6 @@ import { toGeometry } from '../render/shape.js'
 import { doorGeo } from '../ship/doors.js'
 import { depth } from './levels.js'
 import { FAN } from '../ship/tunnels.js'
-import { bounds } from './solids.js'
 
 // where the walls of a room stand and the openings in them, so that its lamps do not shine on the edges of the room
 // next door (shade.js). A side open to space has no wall

@@ -28,8 +28,8 @@ const NOTE = [['WHO HAS', 'MY SPOON?'], ['THE PAN IS', 'NOT A LID'], ['LESS SALT
 export const spin = (geo, stepsU, [[radius0, y0], [radius1, y1]]) =>
   geo.sheet(stepsU, 1, (u, v) => {
     const radius = radius0 + (radius1 - radius0) * v
-    const a = u * TAU
-    return [Math.sin(a) * radius, y0 + (y1 - y0) * v, Math.cos(a) * radius]
+    const angle = u * TAU
+    return [Math.sin(angle) * radius, y0 + (y1 - y0) * v, Math.cos(angle) * radius]
   })
 
 // the same for a whole outline: [[radius, height], ...]
@@ -104,9 +104,9 @@ Object.assign(PROPS, alone({
             const thick = .032
             const angle0 = Math.asin(Math.min(.95, .04 / radius))
             geo.sheet(6, 1, (u, v) => {
-              const a = -angle0 + u * angle0 * 2
-              return [x + Math.sin(a) * (radius + .0008), 1.807 + height * .5 - thick / 2 + v * thick,
-                .105 + Math.cos(a) * (radius + .0008)]
+              const angle = -angle0 + u * angle0 * 2
+              return [x + Math.sin(angle) * (radius + .0008), 1.807 + height * .5 - thick / 2 + v * thick,
+                .105 + Math.cos(angle) * (radius + .0008)]
             })
           }
           text(geo, word, x, 1.807 + height * .5, .105 + radius + .0014, .02, CREAM, { ink: 1, pad: 0 })

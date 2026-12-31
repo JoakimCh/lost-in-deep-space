@@ -83,13 +83,13 @@ export class Numbers {
   // two paintings, one fading into the other. Painting 0 is always texture 0: what is swapped is where each was painted
   // from
   away({ far }, origin) {
-    const a = far.origin[far.front] || [0, 0, 0]
-    const b = far.origin[1 - far.front] || a
+    const shown = far.origin[far.front] || [0, 0, 0]
+    const older = far.origin[1 - far.front] || shown
     const first = far.front === 0
     const from = point => [point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]]
     const win = far.win
-    this.set(12, ...from(first ? a : b), far.front)
-    this.set(13, ...from(first ? b : a), far.blend >= 1 ? +first : first ? far.blend : 1 - far.blend)
+    this.set(12, ...from(first ? shown : older), far.front)
+    this.set(13, ...from(first ? older : shown), far.blend >= 1 ? +first : first ? far.blend : 1 - far.blend)
     this.set(14, far.active ? 1 : 0, far.ready ? 1 : 0, far.hemi, 0)
     if (win?.center) {
       this.set(23, ...win.center, win.tile, win.weight)

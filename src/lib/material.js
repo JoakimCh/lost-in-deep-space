@@ -119,7 +119,7 @@ const only = (fields, names) => Object.fromEntries(names.map(name => [name, fiel
 export class Material {
   constructor(stage, options) {
     // own: what it is given in group 2
-    const { name, attributes, each, own, sees = 'front', blend, placed = ['position'] } = options
+    const { name, attributes, each, sees = 'front', blend, placed = ['position'] } = options
     this.name = name
     this.stage = stage
     this.options = options

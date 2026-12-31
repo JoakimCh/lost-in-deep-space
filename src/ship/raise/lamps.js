@@ -3,7 +3,7 @@
 import { chanceOf } from '../../lib/chance.js'
 import { curve, MATERIAL } from '../geo.js'
 import { fitting } from '../walls.js'
-import { LAMPCOL } from './common.js'
+import { LAMPCOL, lampGrid, lampShare } from './common.js'
 
 const { PANEL, STEEL, LAMP } = MATERIAL
 
@@ -95,4 +95,34 @@ export function ceilingLamp(build, x, z, lit, y, strength = 1) {
   site.lamp([0, -.22, 0], col.map(v => v * reach * strength), variant, big ? 16 : 9 * (.6 + .4 * strength))
   geo.solid = true
   geo.pop()
+}
+
+// as many as the size and the kind of the room ask for
+export function ceilingLamps(build) {
+  const { room, fullWidth, fullDepth, corr, big, fullHeight, lit } = build
+  const often = room.type === 'garden' || room.type === 'machinehall' ? .85 : lit < .12 ? .1 : .62
+  if (big || corr) {
+    const step = big ? 6 : 5
+    for (let z = Math.min(fullDepth / 2, step / 2); z < fullDepth; z += step) {
+      for (let x = Math.min(fullWidth / 2, step / 2); x < fullWidth; x += step) {
+        ceilingLamp(build, Math.min(x, fullWidth - 1), Math.min(z, fullDepth - 1), often)
+      }
+    }
+    return
+  }
+  // the floor says how many there can be at the most. Each room has its own number up to that, and fewer are not made
+  // stronger: dark corners belong to it
+  const alongX = fullWidth >= fullDepth
+  const [long, across] = alongX ? [fullWidth, fullDepth] : [fullDepth, fullWidth]
+  const [along0, across0] = lampGrid(long, across, fullHeight)
+  const [count, rows] = lampGrid(long, across, fullHeight, lampShare(room))
+  const strength = Math.min(1.7, Math.max(1, (long * across / along0 / across0 / 16) ** .7))
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < count; i++) {
+      const u = long * (i + .5) / count
+      const v = across * (j + .5) / rows
+      const [x, z] = clear(build, alongX ? u : v, alongX ? v : u, alongX)
+      ceilingLamp(build, x, z, often, undefined, strength)
+    }
+  }
 }

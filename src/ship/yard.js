@@ -33,21 +33,21 @@ function bench(site, geo) { // origin on the floor, facing +z
 function flowers(geo, dice, x, y, z, size, col) { // a clump of one kind
   const count = geo.low ? 5 : 9
   for (let i = 0; i < count; i++) {
-    const a = dice.between(0, 6.283)
+    const turn = dice.between(0, 6.283)
     const away = Math.sqrt(dice.random()) * size
-    const farX = x + Math.cos(a) * away
-    const farZ = z + Math.sin(a) * away
+    const farX = x + Math.cos(turn) * away
+    const farZ = z + Math.sin(turn) * away
     const length = dice.between(.16, .34)
     const lean = dice.between(-.05, .05)
     geo.set(LEAF, [.35, .6, .22], { rust: 0 }).leaf([farX, y - .03, farZ], [lean, 1, lean], length + .05, .024, .1, 2,
       .8)
     for (let index = 0; index < 2; index++) {
-      geo.leaf([farX, y, farZ], [Math.cos(a + index * 3), .9, Math.sin(a + index * 3)], length * .6, length * .16, .9,
-        2, .5)
+      geo.leaf([farX, y, farZ], [Math.cos(turn + index * 3), .9, Math.sin(turn + index * 3)], length * .6, length * .16,
+        .9, 2, .5)
     }
     geo.set(LEAF, col.map(v => v * dice.between(.8, 1.15)), { rust: 0 })
     for (let index = 0; index < 5; index++) {
-      const angle = a + index * 1.257
+      const angle = turn + index * 1.257
       geo.leaf([farX + lean * length, y + length, farZ + lean * length], [Math.cos(angle), .45, Math.sin(angle)], .065,
         .045, .5, 2, 1)
     }
@@ -71,28 +71,28 @@ export function yard(site, geo, room, x, z, width, depth) {
   const top = away => .5 * Math.sqrt(Math.max(0, 1 - (away / reach) ** 2)) - .04
   geo.own(dice, site)
   for (let i = Math.round(reach * reach * 5); i--;) {
-    const a = dice.between(0, 6.283)
+    const angle = dice.between(0, 6.283)
     const away = Math.sqrt(dice.between(.06, .92)) * reach
-    grass(kit, x + Math.cos(a) * away, top(away), z + Math.sin(a) * away, 7, dice.between(.16, .34))
+    grass(kit, x + Math.cos(angle) * away, top(away), z + Math.sin(angle) * away, 7, dice.between(.16, .34))
   }
   for (let i = Math.round(reach * 3.6); i--;) {
-    const a = dice.between(0, 6.283)
+    const angle = dice.between(0, 6.283)
     const away = dice.between(.4, .9) * reach
     const size = dice.between(.2, .45)
     const col = dice.pick(BLOOM)
-    dice.apart(() => flowers(geo, dice, x + Math.cos(a) * away, top(away), z + Math.sin(a) * away, size, col))
+    dice.apart(() => flowers(geo, dice, x + Math.cos(angle) * away, top(away), z + Math.sin(angle) * away, size, col))
   }
   // flagstones, no two alike, sunk in the grass and worn hollow where people stepped
   const round = reach + .62
   const total = Math.round(round * 6.283 / .78)
   for (let i = 0; i < total; i++) {
     if (dice.chance(.08)) continue
-    const a = i / total * 6.283
+    const turn = i / total * 6.283
     const radius = round + dice.between(-.09, .09)
-    const farX = x + Math.cos(a) * radius
-    const farZ = z + Math.sin(a) * radius
+    const farX = x + Math.cos(turn) * radius
+    const farZ = z + Math.sin(turn) * radius
     if (farX < .9 || farZ < .9 || farX > width - .9 || farZ > depth - .9) continue
-    geo.push().move(farX, 0, farZ).rotY(-a + dice.between(-.35, .35)).rotX(dice.between(-.03, .03))
+    geo.push().move(farX, 0, farZ).rotY(-turn + dice.between(-.35, .35)).rotX(dice.between(-.03, .03))
     const tint = dice.pick([[2.3, 2.25, 2.1], [2.1, 2.2, 2.25], [2.5, 2.3, 1.95]]).map(v => v * dice.between(.8, 1.15))
     const points = dice.whole(5, 8)
     const CORNERS = Array.from({ length: points },
@@ -131,25 +131,25 @@ export function yard(site, geo, room, x, z, width, depth) {
   let count = 0
   for (const j of [off, off + 2, off + 1, off + 3]) {
     if (count > 1) break
-    const a = .785 + j * 1.571
+    const angle = .785 + j * 1.571
     const radius = round + 1.05
-    const farX = x + Math.cos(a) * radius
-    const farZ = z + Math.sin(a) * radius
+    const farX = x + Math.cos(angle) * radius
+    const farZ = z + Math.sin(angle) * radius
     if (farX < 1.7 || farZ < 1.7 || farX > width - 1.7 || farZ > depth - 1.7 ||
       ways.some(way => Math.hypot(way[0] - farX, way[1] - farZ) < 3.2))
     {
       continue
     }
-    geo.push().move(farX, 0, farZ).rotY(-a - Math.PI / 2)
+    geo.push().move(farX, 0, farZ).rotY(-angle - Math.PI / 2)
     bench(site, geo)
     geo.pop()
     count++
   }
   // at the edge of the grass, for whoever knows
   for (let i = 0; i < 2; i++) {
-    const a = .5 + i * 2.6 + numberOf('yard stone', room.seed, i) % 100 / 60
+    const angle = .5 + i * 2.6 + numberOf('yard stone', room.seed, i) % 100 / 60
     const radius = reach * .88
-    site.use('plot', [x + Math.cos(a) * radius, top(radius) + .03, z + Math.sin(a) * radius], {
+    site.use('plot', [x + Math.cos(angle) * radius, top(radius) + .03, z + Math.sin(angle) * radius], {
       wild: i ? 'radish' : 'strawberry'
     })
   }

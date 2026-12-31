@@ -132,7 +132,7 @@ export function tunnelDoors({ trunks, rooms, near, join, has, dice, PRIVATE }) {
 // high x, 2 low z, 3 high z).
 // fans: where a plant room opens into it. grilles: where one can drop out into the corridor below
 export function lofts(plan, dice) {
-  const { cellsLong, cellsWide, deckCount, rooms, cell, lines, at, get } = plan
+  const { cellsLong, cellsWide, deckCount, rooms, cell, lines, get } = plan
   const used = new Uint8Array(cellsLong * cellsWide * deckCount)
   const hall = innerCell => rooms[cell[innerCell]]?.type === 'corridor'
   const side = (from, to) => to - from === -1 ? 0 : to - from === 1 ? 1 : to < from ? 2 : 3

@@ -47,11 +47,11 @@ export class Parlour {
   bars(pos, which, v = 1) { // which: which four bars. A little out of tune, each key in its own way
     const audio = this.game.audio
     const from = which % 4 * 5
-    TUNE.slice(from, from + 5).forEach(([note, beat], i, a) => {
+    TUNE.slice(from, from + 5).forEach(([note, beat], i, played) => {
       const freq = 440 * 2 ** ((note - 69 + ((note * 7) % 5 - 2) * .035) / 12)
       for (const [first, amount] of [[1, .2], [2, .07], [3.01, .03]]) {
         audio.tone(pos, amount * v, 2.6 / first, freq * first, freq * first * .998, first > 1 ? 'sine' : 'triangle',
-          v > 1 ? 1.5 : .7, .004, beat - a[0][1])
+          v > 1 ? 1.5 : .7, .004, beat - played[0][1])
       }
     })
   }

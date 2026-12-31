@@ -119,9 +119,9 @@ export class Air {
     }
     if (hum && (this.time -= dt) < 0) {
       this.time = 1.1
-      const b = hum.radius === 1
-      this.audio.noise(hum.worldPos, b ? .11 : .08, 1.9, b ? 130 : 420, .7, 'lowpass', .5, .6)
-      this.audio.tone(hum.worldPos, .018, 1.9, b ? 41 : 96, b ? 42 : 97, 'triangle', .4, .6)
+      const large = hum.radius === 1
+      this.audio.noise(hum.worldPos, large ? .11 : .08, 1.9, large ? 130 : 420, .7, 'lowpass', .5, .6)
+      this.audio.tone(hum.worldPos, .018, 1.9, large ? 41 : 96, large ? 42 : 97, 'triangle', .4, .6)
     }
     for (const herd of this.herds) herd.sync(this.renderer.origin)
   }

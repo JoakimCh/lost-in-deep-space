@@ -43,7 +43,7 @@ export async function start(page, gfx) {
   renderer.tier.scale = renderer.scale
   // the biggest plain room near where he wakes
   let home = null
-  const [homeX, homeY, homeZ] = starts()[0]
+  const [homeX, homeY] = starts()[0]
   for (const offset of [0, 1, -1].flatMap(x => [0, 1].map(z => [homeX + x, homeY, z]))) {
     for (const room of layout(...offset).rooms) {
       if (room.height === 1 && Math.min(room.width, room.depth) >= 2 && room.width * room.depth <= 24 &&

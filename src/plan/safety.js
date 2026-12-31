@@ -39,8 +39,8 @@ export function safetyOf({ rooms, doors, cellsLong, cellsWide, deckCount, at, ge
   // first beside the rooms that burn easily, then wherever none is near enough. Counted in steps along the corridors
   for (const kind of ['extinguisher', 'hose']) {
     const far = new Map()
-    const order = spots.map(spot => [spot, (kind === 'extinguisher' && spot.near ? 0 : 1) + dice()]).sort((a, b) =>
-      a[1] - b[1]
+    const order = spots.map(spot => [spot, (kind === 'extinguisher' && spot.near ? 0 : 1) + dice()]).sort((one,
+      other) => one[1] - other[1]
     )
       .map(entry => entry[0])
     for (const spot of order) {

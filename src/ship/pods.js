@@ -90,7 +90,8 @@ function pane(geo, total, no, mine) {
   }
 }
 
-function capsule(site, { open, on, mine, no, edge }) {
+// mine: his own, the only one with its light on
+function capsule(site, { mine, no, edge }) {
   const { geo, dice } = site
   const count = geo.low ? 28 : 44
   const smooth = { rust: mine ? .08 : .3, grow: .15, variant: 2 }
@@ -111,106 +112,75 @@ function capsule(site, { open, on, mine, no, edge }) {
     geo.slab(-width, y, .2, -.012, y + .18, .325, .035).slab(.012, y, .2, width, y + .18, .325, .035)
   }
   geo.set(FABRIC, mine ? [.85, .87, .84] : [.5, .54, .54], CLEAN).blob(0, 2.02, .33, .17, .11, .05, 14, .03)
-  geo.set(on ? LAMP : CERAMIC, on ? mine ? [.5, .92, 1] : [.3, .7, .8] : [.09, .11, .12], { ...CLEAN,
-    variant: on ? 1 : 0 })
+  geo.set(mine ? LAMP : CERAMIC, mine ? [.5, .92, 1] : [.09, .11, .12], { ...CLEAN, variant: mine ? 1 : 0 })
   const firstIndex = geo.indexCount
   const firstVertex = geo.vertexCount
   loop(geo, count, .9, .622, geo.low > 1 ? .017 : .009, 5)
-  if (on) geo.lit(HOOP, firstIndex, firstVertex)
+  if (mine) geo.lit(HOOP, firstIndex, firstVertex)
   geo.set(STEEL, [.9, .9, .88], { rust: .3 })
   for (const y of [.75, 1.95]) {
     geo.cyl([-.57, y - .07, .56], [-.57, y + .07, .56], .025, .025, 10)
   }
-  const lid = scale => {
-    geo.set(CERAMIC, WHITE, smooth)
-    loop(geo, count, .97, .66, .032, 7)
-    if (scale !== 1) {
-      pane(geo, count, no, mine)
-      geo.set(GLOW, [1, 1, 1], CLEAN)
-      site.turning([0, MIDDLE_Y, .8], () => run(geo, count, DOME), 'y', 'glass')
-      geo.set(CERAMIC, WHITE, smooth)
-    } else {
-      geo.set(GLOW, [.012, .018, .022], face)
-      run(geo, count, DOME)
-      geo.set(CERAMIC, WHITE, smooth)
-    }
-    for (const y of [-.42, .42]) {
-      geo.tube(Array.from({ length: 13 }, (_, i) => {
-        const angle = i / 12 * Math.PI
-        return [-Math.cos(angle) * .5, MIDDLE_Y + y, .66 + Math.sin(angle) * .215]
-      }), .016, 6)
-    }
-    geo.set(STEEL, [1.2, 1.2, 1.2], { rust: .3 }).slab(.45, MIDDLE_Y - .13, .68, .52, MIDDLE_Y + .13, .74, .015)
+  geo.set(CERAMIC, WHITE, smooth)
+  // the lid, wide open
+  const lidOpen = mine ? 2.6 : edge ? 1.36 + dice.random() * .34 : 1.5 + dice.random() * .8
+  geo.push().move(-.57, 0, .6).rotY(-lidOpen).move(.57, 0, -.6)
+  loop(geo, count, .97, .66, .032, 7)
+  pane(geo, count, no, mine)
+  geo.set(GLOW, [1, 1, 1], CLEAN)
+  site.turning([0, MIDDLE_Y, .8], () => run(geo, count, DOME), 'y', 'glass')
+  geo.set(CERAMIC, WHITE, smooth)
+  for (const y of [-.42, .42]) {
+    geo.tube(Array.from({ length: 13 }, (_, i) => {
+      const angle = i / 12 * Math.PI
+      return [-Math.cos(angle) * .5, MIDDLE_Y + y, .66 + Math.sin(angle) * .215]
+    }), .016, 6)
   }
-  let lidOpen = 2.6
-  if (open) {
-    if (!mine) lidOpen = edge ? 1.36 + dice.random() * .34 : 1.5 + dice.random() * .8
-    geo.push().move(-.57, 0, .6).rotY(-lidOpen).move(.57, 0, -.6)
-    lid(2)
-    geo.pop()
-    geo.set(RUBBER, [.7, .72, .72], CLEAN)
-    for (const side of [-1, 1]) {
-      geo.tube(
-        curve([[side * .3, 1.75, .3], [side * .24, 1.45, .4], [side * (.2 + dice.random() * .12), 1.1, .42], [side * .3,
-          .8, .36]], 10),
-        .013,
-        5
-      )
-    }
-  } else {
-    const who = on
-    if (who) {
-      geo.set(FABRIC, [.62, .5, .42], CLEAN).blob(0, 1.98, .42, .085, .12, .1, 14, .03)
-      geo.set(FABRIC, [.34, .4, .43], CLEAN).blob(0, 1.5, .4, .23, .32, .13, 14, .03).blob(0, .98, .38, .19, .42, .12,
-        14, .03)
-      for (const side of [-1, 1]) geo.blob(side * .23, 1.4, .4, .06, .32, .07, 10, .03)
-      geo.set(FABRIC, dice.pick([[.2, .14, .1], [.5, .36, .2], [.12, .11, .11], [.6, .58, .54]]), CLEAN).blob(0, 2.04,
-        .39, .096, .085, .1, 12, .06)
-      geo.set(RUBBER, [1.2, 1.3, 1.3], CLEAN).blob(0, 1.93, .5, .04, .035, .035, 9, .02)
-    }
-    lid(who ? 0 : 1)
+  geo.set(STEEL, [1.2, 1.2, 1.2], { rust: .3 }).slab(.45, MIDDLE_Y - .13, .68, .52, MIDDLE_Y + .13, .74, .015)
+  geo.pop()
+  geo.set(RUBBER, [.7, .72, .72], CLEAN)
+  for (const side of [-1, 1]) {
+    geo.tube(
+      curve([[side * .3, 1.75, .3], [side * .24, 1.45, .4], [side * (.2 + dice.random() * .12), 1.1, .42], [side * .3,
+        .8, .36]], 10),
+      .013,
+      5
+    )
   }
   geo.set(CERAMIC, [.12, .14, .15], face).slab(-.24, .1, .74, .24, .27, .752, .004)
-  text(geo, 'S ' + String(no).padStart(3, '0'), -.09, .185, .7535, .085, [.12, .14, .15], { lamp: 1, ink: on ? 2 : 0,
+  text(geo, 'S ' + String(no).padStart(3, '0'), -.09, .185, .7535, .085, [.12, .14, .15], { lamp: 1, ink: mine ? 2 : 0,
     pad: 0 })
-  geo.set(on ? LAMP : CERAMIC, on ? [.35, 1, .6] : [.5, .1, .07], { ...CLEAN, variant: on ? 1 : 0 }).cyl([.17, .185,
-    .75], [.17, .185, .758], .018, .018, 12)
+  geo.set(mine ? LAMP : CERAMIC, mine ? [.35, 1, .6] : [.5, .1, .07], { ...CLEAN, variant: mine ? 1 : 0 }).cyl([.17,
+    .185, .75], [.17, .185, .758], .018, .018, 12)
   geo.solid = true
   for (const x of [-.18, .18]) pipe(site, [[x, 2.48, .2], [x, site.height, .2]], .045, COPPER)
   geo.hit(0, 1.2, .4, 1.14, 2.4, .72)
-  if (open) {
-    const radius = mine ? 2.6 : 1.9
-    geo.hit(-.57 + Math.cos(radius) * .5, 1.3, .6 + Math.sin(radius) * .5, .3, 2, .8)
-  }
+  const turn = mine ? 2.6 : 1.9
+  geo.hit(-.57 + Math.cos(turn) * .5, 1.3, .6 + Math.sin(turn) * .5, .3, 2, .8)
 }
 
 Object.assign(PROPS, {
-  pod(site) { // most are dark, a few are not
-    // the left lid stands straight out, and nothing gets in its way
+  // Two side by side, dark and wide open: everybody else was let out long ago
+  pod(site) {
     const { geo, dice } = site
     const no = dice.whole(3, 880)
-    let swung = false
-    ;[-.72, .72].forEach((x, i) => {
-      const roll = dice.random() * .19
-      const open = roll < .2
-      const on = roll > .7
-      if (open && !i) swung = true
+    for (const [i, x] of [-.72, .72].entries()) {
       geo.push().move(x, 0, 0)
-      capsule(site, { open, on, no: no + i, edge: !i })
-      if (on) site.lamp([0, 1.7, .95], [.25, .65, .8], 1, 3.4)
+      capsule(site, { no: no + i, edge: !i })
       geo.pop()
-    })
+    }
     if (dice.chance(.4)) site.use('pod', [0, 1.4, .8])
-    if (swung) site.front(-1.3, 1.2, .3, 1)
+    // the left lid stands straight out, and nothing gets in its way
+    site.front(-1.3, 1.2, .3, 1)
   },
   mypod(site) { // yours: the only one with its lights on
     // somebody else's bay, or his own in another life
     const { geo, dice } = site
     if (site.start !== 2) {
-      capsule(site, { open: true, on: false, no: 214 })
+      capsule(site, { no: 214 })
       return site.use('pod', [0, 1.4, .8])
     }
-    capsule(site, { open: true, on: true, mine: true, no: 214 })
+    capsule(site, { mine: true, no: 214 })
     site.lamp([0, 1.9, 1.05], [.2, .46, .56], 1, 6.5)
     geo.solid = false
     for (let i = 0; i < 4; i++) {

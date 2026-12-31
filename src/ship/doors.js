@@ -329,9 +329,9 @@ function lockGeo(door, low) {
     geo.tube(ring, .02, 8)
     geo.set(steel, [1, 1, 1], { rust: .6 }).cyl([0, y, side * .07], [0, y, farZ], .035, .035, 12)
     for (let i = 0; i < 3; i++) {
-      const a = i * 1.047
-      geo.cyl([Math.cos(a) * radius, y + Math.sin(a) * radius, farZ], [-Math.cos(a) * radius, y - Math.sin(a) * radius,
-        farZ], .012, .012, 7)
+      const angle = i * 1.047
+      geo.cyl([Math.cos(angle) * radius, y + Math.sin(angle) * radius, farZ], [-Math.cos(angle) * radius,
+        y - Math.sin(angle) * radius, farZ], .012, .012, 7)
     }
     const wet = door.signature[side > 0 ? 0 : 1] === '1'
     geo.set(steel, [.4, .4, .4]).cyl([0, 1.95, side * .07], [0, 1.95, side * .13], .085, .085, 18)

@@ -1,6 +1,5 @@
 // Which lamps count for this picture: through which doorways they shine, and how much each is worth.
 import { luckOf } from '../lib/chance.js'
-import { depth } from './levels.js'
 import { flick, FLAME } from '../ship/core.js'
 import { ray } from './solids.js'
 
@@ -216,7 +215,6 @@ export function collectLamps(world, pos) {
   // ceiling lamps are on or off
   const kept = big.filter(lamp => pick.has(lamp))
   const want = new Set(small.filter(lamp => pick.has(lamp)))
-  const size = want.size
   for (const lamp of lamps) {
     if (lamp.reach > SOFT) lamp.glow = 0
   }

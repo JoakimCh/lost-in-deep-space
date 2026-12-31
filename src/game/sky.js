@@ -183,7 +183,6 @@ export class Sky {
     }
     const origin = this.game.renderer.origin
     const loaded = thisShow.loaded
-    const room = loaded.room
     const sky = SKIES[thisShow.showing]
     const dome = loaded.dome
     const time = Math.max(0, thisShow.time)

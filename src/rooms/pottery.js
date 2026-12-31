@@ -117,9 +117,9 @@ export default {
         geo.set(MATERIAL.TIMBER, [.9, .65, .45], { rust: .1, grow: .2 }).cyl([.12, .46, 1.02], [.12, .5, 1.02], .17,
           .17, 20)
           .times(3, i => {
-            const a = i * 2.09
-            geo.cyl([.12 + Math.cos(a) * .15, 0, 1.02 + Math.sin(a) * .15], [.12 + Math.cos(a) * .1, .46,
-              1.02 + Math.sin(a) * .1], .016, .016, 8)
+            const angle = i * 2.09
+            geo.cyl([.12 + Math.cos(angle) * .15, 0, 1.02 + Math.sin(angle) * .15], [.12 + Math.cos(angle) * .1, .46,
+              1.02 + Math.sin(angle) * .1], .016, .016, 8)
           })
       }
     },

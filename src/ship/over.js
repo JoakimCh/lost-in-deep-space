@@ -25,11 +25,13 @@ function chair(geo, dice, x, z, yaw, wood, seat) {
   }
   for (const y of [.62, .74, .88]) {
     geo.sheet(8, 2, (u, v) => {
-      const a = (u - .5) * .35
-      return [a, y + (v - .5) * -.06 + .012 * Math.cos(a * 9), .185 + (y - .6) * .17 + .03 * Math.cos(a * 8) - .012]
+      const angle = (u - .5) * .35
+      return [angle, y + (v - .5) * -.06 + .012 * Math.cos(angle * 9),
+        .185 + (y - .6) * .17 + .03 * Math.cos(angle * 8) - .012]
     }).sheet(8, 2, (u, v) => {
-      const a = (.5 - u) * .35
-      return [a, y + (v - .5) * -.06 + .012 * Math.cos(a * 9), .185 + (y - .6) * .17 + .03 * Math.cos(a * 8)]
+      const angle = (.5 - u) * .35
+      return [angle, y + (v - .5) * -.06 + .012 * Math.cos(angle * 9),
+        .185 + (y - .6) * .17 + .03 * Math.cos(angle * 8)]
     })
   }
   geo.set(FABRIC, seat, CLEAN).push().move(0, .434, 0)
@@ -50,11 +52,11 @@ function laid(geo, dice, wood) { // for two, with the good cups
   geo.set(TIMBER, wood, CLEAN).cyl([0, .72, 0], [0, .742, 0], .455, .455, 36)
   let firstVertex = geo.vertexCount
   geo.set(FABRIC, linen, CLEAN).sheet(48, 10, (u, v) => {
-    const a = u * TAU
+    const angle = u * TAU
     const round = Math.max(0, (v - .55) / .45)
-    const radius = v < .55 ? .512 * v / .55 : .512 + .012 * Math.sin(a * 9) * round + .02 * round
-    const square = 1 + .25 * Math.abs(Math.cos(a * 2))
-    return [Math.cos(a) * radius, .746 - .2 * round * square, Math.sin(a) * radius]
+    const radius = v < .55 ? .512 * v / .55 : .512 + .012 * Math.sin(angle * 9) * round + .02 * round
+    const square = 1 + .25 * Math.abs(Math.cos(angle * 2))
+    return [Math.cos(angle) * radius, .746 - .2 * round * square, Math.sin(angle) * radius]
   }).laid(firstVertex, 3)
   for (const side of [-1, 1]) {
     const z = side * .3
@@ -85,10 +87,10 @@ function laid(geo, dice, wood) { // for two, with the good cups
   lathe(geo, [.2, .36, .42], { rust: 0, grow: 0, variant: 2 }, .1, .748, .02, [[.03, 0], [.045, .03], [.04, .08], [.018,
     .11], [.022, .125]], 18)
   for (let i = 0; i < 4; i++) {
-    const a = i * 1.7 + .4
-    const pos = [.1 + Math.cos(a) * .07, 1.02 + (i % 2) * .05, .02 + Math.sin(a) * .07]
+    const angle = i * 1.7 + .4
+    const pos = [.1 + Math.cos(angle) * .07, 1.02 + (i % 2) * .05, .02 + Math.sin(angle) * .07]
     geo.set(FABRIC, [.12, .24, .08], CLEAN).tube(
-      curve([[.1, .85, .02], [.1 + Math.cos(a) * .02, .95, .02 + Math.sin(a) * .02], pos], 6),
+      curve([[.1, .85, .02], [.1 + Math.cos(angle) * .02, .95, .02 + Math.sin(angle) * .02], pos], 6),
       .003,
       4
     )
@@ -153,16 +155,16 @@ export function upside(kit, PROPS) {
   const rug = dice.pick([[.5, .13, .09], [.12, .22, .32]])
   const firstVertex = geo.vertexCount
   geo.set(FABRIC, rug, CLEAN).sheet(40, 2, (u, v) => {
-    const a = u * TAU
-    return [Math.cos(a) * v * 1.3, .004, Math.sin(a) * v * 1.3]
+    const angle = u * TAU
+    return [Math.cos(angle) * v * 1.3, .004, Math.sin(angle) * v * 1.3]
   }).laid(firstVertex, 3)
   geo.set(FABRIC, [.75, .62, .38], CLEAN)
   for (const place of [1.18, .8]) {
     const vertexCount = geo.vertexCount
     geo.sheet(40, 1, (u, v) => {
-      const a = u * TAU
+      const angle = u * TAU
       const radius = place + (v - .5) * .05
-      return [Math.cos(a) * radius, .0065, Math.sin(a) * radius]
+      return [Math.cos(angle) * radius, .0065, Math.sin(angle) * radius]
     }).laid(vertexCount, 3)
   }
   // one of them pushed back, as if somebody had got up
@@ -220,14 +222,15 @@ export function upside(kit, PROPS) {
     .036
   ], [.2, .03], [.17, .05], [.07, .055], [.05, .075], [0, .08]], 36)
   for (let i = 0; i < 16; i++) {
-    const a = i * TAU / 16
-    geo.blob(farX + Math.cos(a) * .235, .034, farZ + Math.sin(a) * .235, .026, .012, .026, 8, 0)
+    const angle = i * TAU / 16
+    geo.blob(farX + Math.cos(angle) * .235, .034, farZ + Math.sin(angle) * .235, .026, .012, .026, 8, 0)
   }
   geo.set(MATERIAL.RUBBER, [1.2, .8, .5], CLEAN).cyl([farX, .07, farZ], [farX, .62, farZ], .005, .005, 6, false)
   geo.set(STEEL, BRASS, CLEAN).lathe(farX, .6, farZ, [[.012, 0], [.03, .02], [.035, .06], [.02, .07]], 14)
   const profile = [[.05, .64], [.1, .66], [.21, .78], [.24, .86]]
   geo.set(LAMP, [.5, .26, .09], { variant: 1 }).lathe(farX, 0, farZ, profile, 30)
-  geo.set(LAMP, [1, .82, .5], { variant: 1 }).lathe(farX, 0, farZ, profile.map(([a, b]) => [a - .004, b]).reverse(), 30)
+  geo.set(LAMP, [1, .82, .5], { variant: 1 }).lathe(farX, 0, farZ,
+    profile.map(([radius, height]) => [radius - .004, height]).reverse(), 30)
     .blob(farX, .72, farZ, .04, .055, .04, 14, 0)
   otherSite.lamp([farX, 1.2, farZ], [.85, .63, .38], 1, 12)
   geo.back()

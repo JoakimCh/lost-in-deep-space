@@ -238,7 +238,7 @@ const away = (key, side, u, len) => {
 // kit: { site, geo, room, width, depth, thick, sides, crossing, inWall, wet, cond, live, tears }. Runs after the
 // furniture, takes only what floor is left. Returns the hatches.
 export function homes(kit) {
-  const { site, geo, room, width: roomWidth, depth: roomDepth, thick: wallThick, sides, crossing, inWall, cond } = kit
+  const { site, geo, room, width: roomWidth, depth: roomDepth, thick: wallThick, crossing, inWall, cond } = kit
   const out = []
   const dice = diceFor('robots', room.seed)
   const was = [geo.dice, geo.solid, site.dice]

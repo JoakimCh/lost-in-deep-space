@@ -145,7 +145,6 @@ export class Tracks {
     } else if (stepped === 'walk' && this.wet > 0) {
       this.wet = Math.max(0, this.wet - 1 / LAST)
       if (Math.abs(game.player.velocity[1]) < .1 && !game.sit) {
-        const yaw = game.player.yaw
         const side = this.side ^= 1
         const offset = side ? .1 : -.1
         if (mine.list.length >= mine.max) mine.list.shift()

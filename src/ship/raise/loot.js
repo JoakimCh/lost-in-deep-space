@@ -5,7 +5,6 @@ import { those, KINDS } from '../../rooms/index.js'
 import { noise3 } from '../core.js'
 import { MATERIAL } from '../geo.js'
 import { coldRoom } from '../plan.js'
-import { place } from './stand.js'
 
 const SEEDED = those('seeds') // where a packet of seeds may lie
 

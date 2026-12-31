@@ -82,9 +82,24 @@ The first word says what the throw is for. Use each word for one thing only, or 
 
 - **When you write a helper, ask who else could use it.** If it knows nothing about the ship and the same sum stands, or soon will, in a second file, it belongs here. Write a line above it that says what it gives back, and add it to the table on this page.
 - **The old way goes at the same time.** Search for the places that do it by hand and let them use the new one. Two ways side by side are worse than one bad one.
-- Prove that nothing changed: `node tools/same.mjs` compares the rooms with those of the last commit, `node tools/repeat.mjs` plays a journey twice.
+- Prove that nothing changed: `node tools/same.mjs keep` before and `node tools/same.mjs` after compare the rooms, `node tools/repeat.mjs` plays a journey twice.
 - **It must not become a framework.** If a helper needs a long explanation, the plain code was better. Two lines that only look alike may stay two.
 - What knows the ship but is used by several files has a place too: `src/ship/shared.js` (round shapes, small furniture parts), `src/ship/palette.js` (colours), `src/ship/names.js` (names), `src/game/items.js` (what he can carry), `src/game/floors.js`.
 - What a piece of furniture needs is not here but on `site` and `geo`: see [building.md](building.md).
 
-Why there is a library at all, and what may still come: [LIBRARY.md](../LIBRARY.md).
+## What may still come
+
+Ideas from when the library was planned. Each only counts as done when no file does it by hand any more.
+
+| Helper | Instead of |
+|---|---|
+| Buttons, rows and paragraphs for the menu | 46 buttons and 26 paragraphs built by hand |
+| A prop that comes and goes with its room and cleans up after itself | 60 times in and out of the scene |
+| Common parts: a cup, a book, legs, a wheel | cups drawn in 6 files, books and pots in 7. This changes how things look, so the owner sees it first, BEFORE and AFTER. Parts must take size, colour and wear, or the ship gets duller |
+| The camera taken off in one place | 38 places that do it by hand |
+
+Measured before we began: the code is large because the ship is full of different things. Helpers for everything would make it 3 to 5 % shorter. Clear and safe is the reason for them, not short.
+
+**Left as they are on purpose:** the 380 places that switch `solid` off by hand. They are right, and new furniture in `src/rooms/` does not need it.
+
+**One shader text with switches in it** (`override`, as the other project does it) was looked at and left: what is not used is compiled away anyway, and every further version of the large shader costs an old tablet 3 s at the start.

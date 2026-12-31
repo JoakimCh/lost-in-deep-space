@@ -36,30 +36,18 @@ The ship is planned once from a seed (`src/plan/`) and kept as a small plan. Wha
 
 ## The ship
 
-- 480 x 92 m on seven decks, about 3,000 rooms. [notes/new-ship.md](notes/new-ship.md) says how it is planned.
-- `src/plan/` makes the blueprint: corridors, shafts, rooms, doors, windows, pipes, cables, air. `src/ship/sections.js` cuts it into sections, and `layout.js` answers questions about it. `src/ship/plan.js` knows districts, conditions and names.
-- **Condition.** Every section is kept, worn, overgrown or foul, and single rooms can differ. Rust and growth are scaled per vertex; grime and flesh travel in the unused fourth byte of the normal, so it costs nothing extra.
-- **Nests.** `later.js` marks some foul sections, never near the start. `nestAt()` tells the rooms around, so shells and claw marks can spill into the next section. There are no signs: nobody was left to hang them. `brood.js` runs the creatures: hearing, routes through open doors only, eggs that hatch if you linger. `arms.js` runs the guns.
+- How it is planned, and what is made of the plan: [notes/ship.md](notes/ship.md).
+- **Condition.** Every section is kept, worn, overgrown or foul, and single rooms can differ. Rust and growth are scaled per corner; grime and flesh travel in the unused fourth byte of the normal, so it costs nothing extra.
+- **Nests.** `later.js` marks some foul sections, never near the start. `nestAt()` tells the rooms around, so shells and claw marks can spill into the next section. There are no signs: nobody was left to hang them. `brood.js` runs the creatures: hearing, routes through open doors only, eggs that hatch if you linger.
 - **Moods.** `moodOf()` gives each section its own lighting (amber, bright, alarm red, dying, dark), and some rooms ignore it. There is no day or night.
-- **Secrets** (`later.js`): crawl hatches, dead doors that take a battery, and hideouts, which are lockers whose only way in is a hatch. They use their own random stream, so they never move a wall.
-- **Insects** (`insects.js`) are instanced decoration tied to lamps and room condition. Crickets go quiet when you are hunted.
-- **Ship time.** There are no bells and no announcements (the owner had them removed). Frames are numbered from the stern, the engines are louder aft, and the hull shifts now and then.
-- `signs.js` hangs direction boards and names doors. Arrows are computed by searching the real doors, so they are always right.
-- **Section boards** take one fuse and relight a section for good (rooms are rebuilt in the background and swapped in place). A **tram** runs the length of the ship below the great halls. **Caretakers** are why kept places are still kept.
-
-## How some of it works
-
-**Water.** The bow end of the lowest deck stands under water behind watertight doors (`src/plan/basin.js`); `save.tide` holds what the pump has changed since. Water is one quad per room in the shared material (`WATER`), so `World.waterLevels` can move the surface while the pump runs (`pour`, `mix`). `World.lockGeo` builds the watertight doors and is rebuilt when a lamp changes.
-
-**Lifts.** The lift cab has the same seed, state and lamps on every deck, so `liftTick` can move him by whole decks while the gate is shut and the lamps drop out; the target cab is loaded first (`World.hold`).
-
-**Ships and amounts.** `configure` in `core.js` sets `SEED` and `OPT` once, before anything is generated, in the page and in each worker. One save per ship name.
-
-**Hideouts live.** `save.dens` holds when each was last left. After five ship hours something small has changed; a can left there is answered with something useful. Who answers is never shown.
+- **Insects** are decoration tied to lamps and the condition of a room. Crickets go quiet when he is hunted.
+- `signs.js` hangs direction boards and names doors. Arrows are worked out by searching the real doors, so they are always right.
+- **Hideouts live.** `save.dens` holds when each was last left. After five ship hours something small has changed, and a can left there is answered with something useful. Who answers is never shown.
+- **Ships and amounts.** `configure` in `core.js` sets `SEED` and `OPT` once, before anything is made, in the page and in each worker. One save per ship name.
 
 ## Play
 
-- He gets hungry, thirsty, cold, tired and ill, and death ends the life for good (`death.js`, `body.js`, `warmth.js`). The next life begins in another suspension bay. [SURVIVAL.md](SURVIVAL.md) has the owner's wish for all of it.
+- He gets hungry, thirsty, cold, tired and ill, and death ends the life for good (`death.js`, `body.js`, `warmth.js`). The next life begins in another suspension bay. [notes/play.md](notes/play.md) has the owner's wishes for all of it.
 - Dangerous are the brood in the nests, the weavers in some tunnels and the walkers on patrol. Everything else that moves is harmless.
 - Robots come out of hatches in the walls and go about their work.
 - What he changes (broken glass, moved furniture, plants, a cabin of his own) is kept in the save, by room.

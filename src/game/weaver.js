@@ -617,7 +617,6 @@ export class Weavers {
     const was = this.lastX
     this.lastX = pos[0]
     if (!room?.sheets?.length || was === undefined || Math.abs(was - pos[0]) > 1) return
-    const tube = TUBE[+!!here.big]
     for (const [x, side, amount] of room.sheets) {
       const farX = room.origin[0] + x
       if ((was - farX) * (pos[0] - farX) > 0 || was === pos[0] ||

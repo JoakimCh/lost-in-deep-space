@@ -241,7 +241,6 @@ export function trough(...args) {
 }
 
 function drawTrough(site) { // two bowls and a drainer in one steel top, 2.6 wide
-  const { geo } = site
   const height = .9
   const deep = .13
   const depth = .6

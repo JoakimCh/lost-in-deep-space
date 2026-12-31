@@ -215,7 +215,6 @@ Object.assign(PROPS, {
         }
       }
       geo.hit(0, .45, 0, .74, .9, .3)
-      const at = geo.point([0, .98, .1])
       geo.pop()
       site.use('wick', [farX, 1, farZ], { cups, facing: [0, 0, -1] })
     }
@@ -355,7 +354,6 @@ Object.assign(MIDDLE, {
       const y = .62
       const at = (place, scale) => {
         const width = Math.pow(Math.max(0, 1 - Math.abs(place) ** 2.6), .62)
-        const eased = scale * scale
         return [place * lines, y + height * (scale < .02 ? 0 : scale ** 1.7) + .2 * place * place * scale +
           (Math.abs(place) > .9 ? (Math.abs(place) - .9) * .9 : 0),
           depth * width * Math.sin(Math.min(1, scale * 1.05) * 1.5708)]

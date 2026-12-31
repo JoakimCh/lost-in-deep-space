@@ -1,7 +1,7 @@
 // The map only remembers which rooms were entered and what was found in them; shapes come from layout.js.
 import { CELL, DECK, secX, secZ } from '../ship/core.js'
 import { sectionName, ROOMNAME, levelAt } from '../ship/plan.js'
-import { roomById, roomAt, doorsOf, layout } from '../ship/layout.js'
+import { roomById, roomAt, doorsOf } from '../ship/layout.js'
 import { $, folds } from './ui.js'
 import { PLAN as SHIP, roomIn, partAt } from '../ship/sections.js'
 import { paintDeck, INK } from '../plan/draw.js'

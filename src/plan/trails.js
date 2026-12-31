@@ -108,7 +108,7 @@ export function trailsOf(plan) {
   // The boards: on a piece of wall without a door, as near to the start as there is one. Two starts close to each other
   // share one
   const boards = []
-  for (const [start, list] of told) {
+  for (const [, list] of told) {
     let done = false
     for (const cell of list[0].way.slice(0, 4)) {
       if (!way(cell) || done) continue

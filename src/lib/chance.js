@@ -40,9 +40,9 @@ export function numberFrom(seed, what, ...where) {
   return (hash ^ hash >>> 16) >>> 0
 }
 
-export const numberOf = (...a) => numberFrom(ship, ...a)
-export const chanceOf = (...a) => numberOf(...a) / 4294967296
-export const diceFor = (...a) => new Dice(numberOf(...a))
+export const numberOf = (...purpose) => numberFrom(ship, ...purpose)
+export const chanceOf = (...purpose) => numberOf(...purpose) / 4294967296
+export const diceFor = (...purpose) => new Dice(numberOf(...purpose))
 
 export class Dice {
   constructor(seed) {

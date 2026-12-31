@@ -15,16 +15,16 @@ export function shell(geo, tint, { rust = .04 } = {}) {
   const at = (u, v, thick) => {
     const at = Math.min(count - .001, Math.max(0, v * count))
     const i = at | 0
-    const a = PATH[i]
-    const b = PATH[i + 1]
+    const from = PATH[i]
+    const to = PATH[i + 1]
     const share = at - i
-    const dz = b[0] - a[0]
-    const dy = b[1] - a[1]
+    const dz = to[0] - from[0]
+    const dy = to[1] - from[1]
     const distance = Math.hypot(dz, dy) || 1
     const place = u * 2 - 1
     const lift = .045 * Math.abs(place) ** 3.4 * Math.min(1, (1 - v) * 5) * Math.min(1, v * 6) + thick
     const width = .27 * (1 - .16 * Math.max(0, v * 6 - 5) ** 2 - .1 * Math.max(0, 1 - v * 7) ** 2)
-    return [place * width, a[1] + dy * share - dz / distance * lift, a[0] + dz * share + dy / distance * lift]
+    return [place * width, from[1] + dy * share - dz / distance * lift, from[0] + dz * share + dy / distance * lift]
   }
   geo.set(CERAMIC, tint, { rust, grow: .12, variant: 4 }).sheet(8, 20, (u, v) => at(u, v, 0), .8).sheet(8, 20,
     (u, v) => at(1 - u, v, -.009), .8)

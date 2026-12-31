@@ -647,7 +647,6 @@ export class Welders {
 
   legs(welder, dt, thick) { // in the air, or on its back: they feel for something to hold
     const side = cross(welder.up, welder.forward)
-    const origin = welder.loaded.origin
     const low = .012
     LEGS.forEach((leg, i) => {
       const hand = thick * (welder.fly ? 13 : 6.5) + i * 1.9
@@ -779,7 +778,6 @@ export class Welders {
     // it lies on a table: down from there first
     const { loaded } = welder
     const grid = this.grid(loaded)
-    const bots = this.bots
     const origin = loaded.origin
     const from = add(welder.center, origin)
     if (welder.floor > .12) {

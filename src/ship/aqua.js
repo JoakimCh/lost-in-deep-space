@@ -15,9 +15,9 @@ export const TOP = 2.3
 
 // The glass round x, z in the current frame. ix: half length .5 + ix * .25 (0-11), iz: half depth .3 + iz * .2 (0-4).
 // sides: which faces to draw
-export function glass(geo, x, z, ix, iz, variant, sides = 'fblr') {
-  const width = .5 + ix * .25
-  const depth = .3 + iz * .2
+export function glass(geo, x, z, stepsX, stepsZ, variant, sides = 'fblr') {
+  const width = .5 + stepsX * .25
+  const depth = .3 + stepsZ * .2
   const site = geo.point([x, 0, z])
   const otherX = geo.point([x + 1, 0, z])
   const swap = Math.abs(otherX[2] - site[2]) > .5
@@ -28,7 +28,7 @@ export function glass(geo, x, z, ix, iz, variant, sides = 'fblr') {
   }
   geo.solid = false
   if (variant) {
-    geo.set(WATER, [1, 1, 1], { rust: 0, grow: 0, variant: 132 + ix + 12 * iz + (swap ? 60 : 0) })
+    geo.set(WATER, [1, 1, 1], { rust: 0, grow: 0, variant: 132 + stepsX + 12 * stepsZ + (swap ? 60 : 0) })
   } else {
     geo.solid = was
     dry(geo, x, z, width, depth, sides)
@@ -228,11 +228,11 @@ export const AQUA = {
     const long = along ? roomWidth : roomDepth
     const across = along ? roomDepth : roomWidth
     const variant = site.lampState(.88) && !site.spilt ? 1 : 0
-    const ix = Math.max(2, Math.min(11, Math.floor((long / 2 - wallThick - 1.9 - .5) / .25)))
-    const iz = Math.max(0, Math.min(4, Math.floor((across / 2 - wallThick - 1.75 - .3) / .2)))
+    const stepsX = Math.max(2, Math.min(11, Math.floor((long / 2 - wallThick - 1.9 - .5) / .25)))
+    const stepsZ = Math.max(0, Math.min(4, Math.floor((across / 2 - wallThick - 1.75 - .3) / .2)))
     geo.push().move(roomWidth / 2, 0, roomDepth / 2)
     if (!along) geo.rotY(Math.PI / 2)
-    const [width, depth] = glass(geo, 0, 0, ix, iz, variant)
+    const [width, depth] = glass(geo, 0, 0, stepsX, stepsZ, variant)
     const LIT = { ...WORN, variant: 4 }
     geo.set(CERAMIC, SHELL, LIT).slab(-width - .09, 0, -depth - .09, width + .09, .12, depth + .09, .02).slab(
       -width - .05,
@@ -332,10 +332,10 @@ export function aquawall(site) { // a smaller one in its cabinet, against a wall
   const { geo } = site
   const dice = diceFor('fish tank', site.seed)
   const variant = site.lampState(.75) && !site.spilt ? 1 : 0
-  const ix = 2
+  const stepsX = 2
   const z = .36
   const LIT = { ...WORN, variant: 4 }
-  const [width, depth] = glass(geo, 0, z, ix, 0, variant, 'flr')
+  const [width, depth] = glass(geo, 0, z, stepsX, 0, variant, 'flr')
   geo.set(CERAMIC, SHELL, LIT).slab(-width - .06, 0, .02, width + .06, BOTTOM, z + depth + .04, .035).slab(-width - .06,
     TOP, .02, width + .06, TOP + .16, z + depth + .04, .035)
   geo.hit(0, 1.2, .35, width * 2 + .12, 2.4, .7)

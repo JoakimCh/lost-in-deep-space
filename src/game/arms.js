@@ -349,7 +349,7 @@ export class Arms {
   }
 
   thrown(v, spread = 0) {
-    const dir = new Vec3(...v.map(a => a + (luck.random() - .5) * spread)).applyQuaternion(this.view.quaternion)
+    const dir = new Vec3(...v.map(part => part + (luck.random() - .5) * spread)).applyQuaternion(this.view.quaternion)
     return [dir.x + this.player.velocity[0], dir.y, dir.z + this.player.velocity[2]]
   }
 
@@ -470,8 +470,8 @@ export class Arms {
       this.last = last
       this.stow(kind, last)
     }
-    const [a, second, x] = act.get('hand', act.on)
-    const handFrom = this.place(a, kind, last)
+    const [first, second, x] = act.get('hand', act.on)
+    const handFrom = this.place(first, kind, last)
     const handTo = this.place(second, kind, last)
     this.leftHands[kind].position.copy(handFrom[0].lerp(handTo[0], x))
     this.leftHands[kind].quaternion.copy(handFrom[1].slerp(handTo[1], x))
@@ -513,7 +513,7 @@ export class Arms {
   get shaky() {
     const save = this.game.save
     const player = this.player
-    const ramp = (v, a, full) => Math.max(0, Math.min(1, (v - a) / (full - a)))
+    const ramp = (v, from, full) => Math.max(0, Math.min(1, (v - from) / (full - from)))
     const ill = save.ill
     return 1.5 * ramp(save.drunk || 0, 15, 100) + 1.2 * (this.game.booze.shake || 0) + .8 * ramp(save.rest, 40, 0) +
       (ill ? .8 * ramp(ill.sickness, 5, 80) : 0) + .5 * ramp(save.health, 40, 5) + .5 * ramp(save.warmth, 30, 0) +
@@ -599,7 +599,6 @@ export class Arms {
       this.audio.clang(pos, 1.6, .5)
     } else if (wall < 40) {
       const game = this.game
-      const pos = from.map((v, i) => v + dir[i] * (wall - .05))
       game.parts.hit(from, dir, wall + .15, .02) || this.beyond(this.lands(from, dir, wall, normal), dir, inHand)
     }
     this.audio.shot(inHand, this.late)
@@ -896,7 +895,7 @@ export class Arms {
     const low = 1 - this.up
     const bob = this.player.bob
     const moving = Math.min(1, this.player.moving / 3)
-    const vec = (...a) => new Vec3(...a)
+    const vec = (...numbers) => new Vec3(...numbers)
     const quat = (x, y, z) => new Quat().setFromEuler(new Euler(x, y, z))
     const innerBase = vec(tall ? .12 : .22, -.27, -.5)
     const baseTurn = quat(-.22, .25, .1)
@@ -906,7 +905,7 @@ export class Arms {
     this.view.quaternion.copy(camera.quaternion)
     // Close to something he takes it in: nearer, lower and upright. What is still too far out after that, a blow too,
     // stops against it
-    const put = (pos, dir, owned = BAR) => owned.map(a => vec(...a).applyQuaternion(dir).add(pos))
+    const put = (pos, dir, owned = BAR) => owned.map(point => vec(...point).applyQuaternion(dir).add(pos))
     const want = Math.min(1, this.sunk(put(innerBase, baseTurn), camera) / .26)
     const tuck = this.tuck = (this.tuck || 0) +
       (want - (this.tuck || 0)) * Math.min(1, dt * (want > (this.tuck || 0) ? 14 : 5))

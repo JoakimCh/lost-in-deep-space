@@ -3,7 +3,6 @@
 import { diceFor } from '../../lib/chance.js'
 import { VOX, DECK } from '../core.js'
 import { Geo, MATERIAL, LAYER_RGB } from '../geo.js'
-import { wide } from '../junction.js'
 import { COND } from '../plan.js'
 
 const { PANEL, TREAD } = MATERIAL

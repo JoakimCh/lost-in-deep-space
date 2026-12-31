@@ -152,7 +152,6 @@ export function mendTable(kit) {
   const { site, geo, dice } = kit
   const on = !site.cut
   const was = geo.solid
-  const x = .1
   geo.solid = false
   geo.set(CERAMIC, SHELL, SMOOTH).cyl([0, 0, 0], [0, .03, 0], .42, .4, 36).cyl([0, .03, 0], [0, .56, 0], .13, .11, 28,
     false)

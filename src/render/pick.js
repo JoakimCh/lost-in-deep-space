@@ -82,7 +82,7 @@ export class Pick {
           count = Math.max(1, Math.min(12, Math.round(50 / Math.max(1, Math.min(first, second)))))
         }
       }
-      const med = a => [...a].sort((a, b) => a - b)[a.length >> 1]
+      const med = numbers => [...numbers].sort((numbers, b) => numbers - b)[numbers.length >> 1]
       const ratio = med(otherTimes.map((value, i) => value / times[i]))
       const better = otherTimes.filter((value, i) => value < times[i]).length >= ROUNDS - 1
       const half = ratio < CLEAR && better ? !now : now

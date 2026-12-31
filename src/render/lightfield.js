@@ -345,7 +345,7 @@ export class LightField {
     this.min = least
     const boxes = []
     let cur = [...least, least[0] + VOXELS[0], least[1] + VOXELS[1], least[2] + VOXELS[2]]
-    if (!min || [0, 1, 2].some(a => Math.abs(least[a] - min[a]) >= VOXELS[a])) {
+    if (!min || [0, 1, 2].some(axis => Math.abs(least[axis] - min[axis]) >= VOXELS[axis])) {
       boxes.push(cur)
     } else {
       for (let index = 0; index < 3; index++) {

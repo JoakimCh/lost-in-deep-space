@@ -7,14 +7,14 @@
 | Command | Checks | Time |
 |---|---|---|
 | `dprint check` | the layout of the code. `dprint fmt` puts it right | 1 s |
-| `node tools/short.mjs` | no new names of one or two letters that say nothing | 5 s |
-| `node tools/names.mjs` | names used but never defined, or defined twice, and imports the other file does not have | 1 s |
+| `node tools/short.mjs` | no names of one or two letters that say nothing | 5 s |
+| `node tools/names.mjs` | names used where they are not known, made and never used, defined twice, or hiding the game or the world, and imports the other file does not have | 1 s |
 | `node tools/fields.mjs` | nothing new is read that nobody gives (`use.normal`, where a use has a `number`). Compares with the last push and goes by names, so it catches most such mistakes and not all: 17 of 20 that were tried. What is right all the same: `node tools/fields.mjs fine use.normal` | 3 s |
 | `node tools/dice.mjs 0` | rooms are the same on phone and computer: every ninth room, 0 to 8 says which. Must say 0 differ | about a minute |
 | `node tools/rooms.mjs` | the files of the rooms are in order: spelling, furniture, sizes. With a name after it: where that room lies. Must say 0 wrong | a second |
 | `node tools/same.mjs keep`, then `node tools/same.mjs` | a rewrite that should change nothing: remembers every ninth room as it is, and compares afterwards. A number from 0 to 8 says which. Must say 0 differ | 25 seconds |
 | `node tools/repeat.mjs 200` | the same steps give the same journey: three runs of the walk, the last one held up at random. Animals, robots, save, lamps and pictures must agree | half a minute |
-| `node tools/plan.mjs` | the plan of the new ship, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |
+| `node tools/plan.mjs` | the plan, 40 ships of all sizes: every room reachable, nothing missing. Must say All ships are fine | ten seconds |
 | `node tools/reach.mjs 0 low` | everything can be reached, every ninth room in the same way. Must list nothing | about a minute |
 | `node tools/bench/start.mjs` | how long a start takes, and how long it waits for the ship to be planned | half a minute |
 | `node tools/ways.mjs`, `node tools/fit.mjs` | the ship is the one on the blueprint; nothing stands without the pipe, drain or air it needs | a minute |

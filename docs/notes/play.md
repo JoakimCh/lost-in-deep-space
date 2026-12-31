@@ -1,6 +1,6 @@
 # Playing
 
-What the player can do, what happens to him, and the menu. All in `src/game/` unless a path is given. Each file says at its top what it does. What the owner wants from survival is in [SURVIVAL.md](../SURVIVAL.md).
+What the player can do, what happens to him, and the menu. All in `src/game/` unless a path is given. Each file says at its top what it does. What the owner wants from survival stands at the end.
 
 ## Where things are
 
@@ -118,3 +118,16 @@ Diaries and notes tell of ordinary lives. Dreams and notes never say why he was 
 - While the menu is open the game stands still (`game.still`) and the sound is held, except at terminals.
 - `news.js` is the "What's new" list.
 - The help page says what one needs to get going, and nothing about what lives on board or what happened.
+
+## What the owner asked for (26 December 2026)
+
+All of it is built. It stands here because new things must fit it.
+
+- Real death. The next life is completely fresh, on the same ship, with no trace of the one before, and begins in another suspension bay. Funny, fitting messages, one for each way to die. The camera drifts round the body.
+- Aims ("find a weapon", "find something to drink") show when they come and when they are done, and after that only in the menu.
+- Food from some of the plants, which grow back. Drinking from toilets: not every dispenser works, and it can make him ill. Warmth from a hot plate, slowly in any cosy room.
+- The airlock takes two deliberate steps, and then he floats outside until restart is pressed.
+- Seldom he must pee or poop: a warning in words first, then a bar that runs out. Accidents, new clothes, sickness with a cause, medicine, booze that makes him sway, passing out from lack of sleep.
+- Looking at his own turd gives different texts ("I made that!"), and sometimes one can put a stick in it, which stays until it all goes away.
+- Large weavers are venomous, small spiders stay harmless.
+- Special things to collect, counts and achievements. These outlive him.

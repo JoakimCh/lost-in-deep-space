@@ -34,24 +34,24 @@ export function rescue(geo, seed, thick) { // x along the wall from its middle, 
     const farZ = z + .04 + i * .0155
     const wobble = dice.between(-.012, .012)
     geo.tube(Array.from({ length: 21 }, (_, step) => {
-      const a = step / 20 * TAU + Math.PI / 2
-      const sine = Math.sin(a)
-      return [Math.cos(a) * width * (1 - sine * .22) + wobble * (1 - sine), 1.518 - height + sine * height + .008,
-        farZ + Math.cos(a * 2 + i) * .003]
+      const angle = step / 20 * TAU + Math.PI / 2
+      const sine = Math.sin(angle)
+      return [Math.cos(angle) * width * (1 - sine * .22) + wobble * (1 - sine), 1.518 - height + sine * height + .008,
+        farZ + Math.cos(angle * 2 + i) * .003]
     }), .0085, 6)
   }
   // the end wound round to keep it together
   for (let i = 0; i < 4; i++) {
     const y = 1.36 + i * .019
     geo.tube(Array.from({ length: 13 }, (_, i) => {
-      const a = i / 12 * TAU
-      return [Math.cos(a) * .118, y + Math.sin(a) * .006, z + .08 + Math.sin(a) * .062]
+      const angle = i / 12 * TAU
+      return [Math.cos(angle) * .118, y + Math.sin(angle) * .006, z + .08 + Math.sin(angle) * .062]
     }), .0085, 6)
   }
   geo.tube([[.118, 1.36, z + .08], [.15, 1.3, z + .1], [.165, 1.2, z + .09], [.17, 1.12, z + .07]], .0085, 6)
   geo.set(STEEL, [1.25, 1.25, 1.25], { rust: .12, grow: 0 }).tube(Array.from({ length: 15 }, (_, i) => {
-    const a = i / 14 * TAU + Math.PI / 2
-    return [.17 + Math.cos(a) * .024, 1.07 + Math.sin(a) * .05, z + .068]
+    const angle = i / 14 * TAU + Math.PI / 2
+    return [.17 + Math.cos(angle) * .024, 1.07 + Math.sin(angle) * .05, z + .068]
   }), .006, 6)
   geo.solid = was[1]
   geo.dice = was[0]

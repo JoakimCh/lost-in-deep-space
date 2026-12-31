@@ -45,7 +45,8 @@ const unit = v => {
 function ears(inner) { // cut a polygon that runs anticlockwise into triangles
   const INDICES = inner.map((_, i) => i)
   const out = []
-  const area = (a, here, c) => (here[0] - a[0]) * (c[1] - a[1]) - (here[1] - a[1]) * (c[0] - a[0])
+  const area = (before, here, after) =>
+    (here[0] - before[0]) * (after[1] - before[1]) - (here[1] - before[1]) * (after[0] - before[0])
   let guard = 400
   while (INDICES.length > 3 && guard--) {
     for (let i = 0; i < INDICES.length; i++) {
@@ -111,16 +112,16 @@ export function plate(geo, pts, halfWidth, bevel = .002, x = 0) {
     const next = unit(sub(otherPts[(i + 1) % ptCount], pos))
     return [next[1], -next[0]]
   })
-  const face = (corner1, corner3, d, normalAt) => {
+  const face = (corner1, corner3, corner4, normalAt) => {
     const normal = [0, 1, 2].map(i => geo.pos[corner1 * 3 + i])
     const dir = [0, 1, 2].map(i => geo.pos[corner3 * 3 + i] - normal[i])
-    const step = [0, 1, 2].map(i => geo.pos[d * 3 + i] - normal[i])
+    const step = [0, 1, 2].map(i => geo.pos[corner4 * 3 + i] - normal[i])
     const corner = [dir[1] * step[2] - dir[2] * step[1], dir[2] * step[0] - dir[0] * step[2],
       dir[0] * step[1] - dir[1] * step[0]]
     const was = [0, 1, 2].map(i => geo.nor[normalAt * 4 + i])
     corner[0] * was[0] + corner[1] * was[1] + corner[2] * was[2] > 0
-      ? geo.tri(corner1, corner3, d)
-      : geo.tri(corner1, d, corner3)
+      ? geo.tri(corner1, corner3, corner4)
+      : geo.tri(corner1, corner4, corner3)
   }
   if (geo.low) bevel = 0
   const inner = otherPts.map((pos, i) => {
@@ -334,7 +335,6 @@ export function gunGeo(kind, geo, skin = 0, part) {
       return [outline[i][0] + cosine, outline[i][1] - slope[1] * sine, outline[i][2] + slope[0] * sine]
     }
     const wear = (i, step) => {
-      const y = outline[i][1]
       const wear = Math.max(0, 1 - i / count * 9) + Math.max(0, (i / count - .84) * 6)
       return Math.max(0, Math.min(1, wear + (hash(i * 7 + step * 31) - .84) * 3))
     }

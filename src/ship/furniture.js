@@ -25,7 +25,6 @@ const { PANEL, STEEL, RUBBER, FABRIC, DIRT, LAMP, CERAMIC, GLOW, PAPER, TIMBER }
 
 // a laminate door: raised frame round a panel, a bar handle on two feet, two hinges
 const front_ = (geo, tint, left, right, height, knobX, knobY, up) => {
-  const broad = right - left
   const painted = { rust: .3, grow: .16, variant: 4 }
   const width = .05
   geo.set(CERAMIC, tint.map(v => v * .92), painted).slab(left, 0, 0, right, height, .015, .003)
@@ -324,7 +323,7 @@ Object.assign(PROPS, {
     if (roomDice.chance(.5)) site.surf([roomDice.between(-.9, .9), .9, .35])
   },
   galley(site) {
-    const { geo, dice } = site
+    const { geo } = site
     made('wood', PROPS.cabinet, [site])
     geo.set(STEEL, [1.2, 1.2, 1.2], { rust: .5, grow: .15 }).slab(-.5, .89, .1, .1, .95, .5, .01)
     for (const x of [-.35, -.05]) {

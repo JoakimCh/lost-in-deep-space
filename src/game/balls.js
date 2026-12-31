@@ -24,9 +24,9 @@ const KIND = {
     geo.set(MATERIAL.CERAMIC, [.06, .06, .07], { ...CLEAN, variant: 2 })
     for (let i = 0; i < 12; i++) {
       const y = i === 0 ? 1 : i === 11 ? -1 : i < 6 ? .447 : -.447
-      const a = (i < 6 ? i : i + .5) * 1.2566
+      const angle = (i < 6 ? i : i + .5) * 1.2566
       const ring = Math.sqrt(1 - y * y)
-      const normal = [Math.cos(a) * ring, y, Math.sin(a) * ring]
+      const normal = [Math.cos(angle) * ring, y, Math.sin(angle) * ring]
       geo.cyl(normal.map(v => v * .1), normal.map(v => v * .1105), .032, .03, 5)
     }
   }],

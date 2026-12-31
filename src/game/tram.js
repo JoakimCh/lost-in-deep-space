@@ -177,7 +177,6 @@ export class Trams {
     const game = this.game
     const world = game.world
     const renderer = game.renderer
-    const audio = game.audio
     let ride = this.on
     let here = ride ? world.rooms.get((ride.moved ? ride.to : ride.from).id) : null
     if (!here) {
@@ -334,7 +333,6 @@ export class Trams {
       audio.door(door.pos)
     }
     audio.clunk(null)
-    const section = trip.to.id.split(',').map(Number)
     game.ui.say(`${cap(trip.name)}. Deck ${trip.to.cy}.`, 5)
     game.store()
   }

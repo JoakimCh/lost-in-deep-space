@@ -61,9 +61,10 @@ export class Drips {
     this.waves.push({ worldPos: [pos[0], pos[1], pos[2]], round: drop.radius, time: 0 })
     const count = 2 + (luck.random() * 3 | 0)
     for (let i = 0; i < count && this.fly.length < 30; i++) {
-      const a = luck.random() * 6.3
+      const angle = luck.random() * 6.3
       const v = .15 + luck.random() * .3
-      this.fly.push([pos[0], pos[1] + .004, pos[2], Math.cos(a) * v, .7 + luck.random() * .7, Math.sin(a) * v, pos[1]])
+      this.fly.push([pos[0], pos[1] + .004, pos[2], Math.cos(angle) * v, .7 + luck.random() * .7, Math.sin(angle) * v,
+        pos[1]])
     }
     const pitch = { pail: 760, pot: 980, bowl: 620, floor: 1250 }[kind] * (.92 + luck.random() * .2)
     audio.tone(pos, kind === 'floor' ? .05 : .1, .09, pitch, pitch * 1.85, 'sine', 1.1, .002)

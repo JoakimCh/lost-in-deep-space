@@ -79,7 +79,7 @@ export class Drift {
       if (id) {
         const nearRoom = this.world.rooms.get(id)
         const dice = diceFor('drifting', room.seed)
-        for (const [index, kind] of KINDS.entries()) {
+        for (const [, kind] of KINDS.entries()) {
           const mesh = new Mesh(this.geo(kind), this.renderer.surface)
           mesh.rotation.set(dice.between(0, 6), dice.between(0, 6), dice.between(0, 6))
           this.renderer.scene.add(mesh)

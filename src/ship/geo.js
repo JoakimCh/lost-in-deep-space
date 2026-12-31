@@ -50,9 +50,9 @@ const pack = kind => (toByte(kind[0]) | toByte(kind[1]) << 8 | toByte(kind[2]) <
 // joined over small gaps, 64 at the most: the big shader can draw anything, so a run may hold ordinary triangles too.
 const RARE = new Set([MATERIAL.SCREEN, MATERIAL.LAMP, MATERIAL.FUR, MATERIAL.GLOW, MATERIAL.EYE, MATERIAL.PAPER,
   MATERIAL.SIGN, MATERIAL.WATER])
-const isRare = (id, ex) => RARE.has(id) || id === MATERIAL.CERAMIC && ex > 5
+const isRare = (id, variant) => RARE.has(id) || id === MATERIAL.CERAMIC && variant > 5
 // a space behind a wall: drawn by a shader of its own (HOLE in render/lib.js), so never in one run with the others
-const isHole = (id, ex) => id === MATERIAL.CERAMIC && ex > 7
+const isHole = (id, variant) => id === MATERIAL.CERAMIC && variant > 7
 
 export function rareOf(geo) {
   const { mat, idx } = geo
@@ -649,13 +649,13 @@ export class Geo {
           }
         }
         if (this.kind[0] < 2) this.carry(id[0], this.vertexCount, 1)
-        const face = (a, b, c, d) => {
+        const face = (first, second, third, fourth) => {
           if (side > 0) {
-            this.tri(a, b, c)
-            this.tri(a, c, d)
+            this.tri(first, second, third)
+            this.tri(first, third, fourth)
           } else {
-            this.tri(a, c, b)
-            this.tri(a, d, c)
+            this.tri(first, third, second)
+            this.tri(first, fourth, third)
           }
         }
         face(id[0], id[1], id[2], id[3])

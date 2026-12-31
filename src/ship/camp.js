@@ -27,7 +27,7 @@ Object.assign(PROPS, {
     site.use('bed', [0, .4, .5])
   },
   camp(site) { // a crate, a candle, supper for one
-    const { geo, dice } = site
+    const { geo } = site
     crate(site, 0, 0, .42, .9, .42, .6, 'wood')
     geo.hit(0, .21, .42, .9, .42, .6)
     geo.set(CERAMIC, [1.1, 1, .75], { rust: 0 }).cyl([.22, .42, .35], [.22, .53, .35], .03, .027, 10).cyl([.33, .42,

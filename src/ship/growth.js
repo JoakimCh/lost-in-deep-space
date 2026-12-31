@@ -37,9 +37,9 @@ export function plants({ geo, dice, site, growth, glowBudget }) {
       const count = kind === 'blade' ? dice.whole(9, 16) : dice.whole(6, 11)
       const tint = hue < .7 ? [.35 + hue * .5, .7, .25] : hue < .88 ? [.65, .3, .35] : [.3, .6, .75]
       for (let i = 0; i < count; i++) {
-        const a = i / count * 6.283 + dice.between(-.3, .3)
+        const angle = i / count * 6.283 + dice.between(-.3, .3)
         const long = rise * dice.between(.6, 1.2)
-        const dir = [Math.cos(a), kind === 'blade' ? 2.4 : dice.between(.7, 1.6), Math.sin(a)]
+        const dir = [Math.cos(angle), kind === 'blade' ? 2.4 : dice.between(.7, 1.6), Math.sin(angle)]
         geo.set(LEAF, tint.map(v => v * dice.between(.75, 1.2)), { rust: dice.between(0, 1) })
         if (kind === 'fern') { // midrib with paired leaflets
           let pos = spot
@@ -137,16 +137,16 @@ export function plants({ geo, dice, site, growth, glowBudget }) {
       }
     } else if (kind === 'tendril') {
       for (let i = dice.whole(5, 9); i--;) {
-        const a = dice.between(0, 6.28)
+        const angle = dice.between(0, 6.28)
         const high = rise * dice.between(.7, 1.7)
         geo.set(FLESH, [1.1, .8, .75], { grow: 0, rust: 0 }).tube(
           thinned(
-            curve([[spot[0], spot[1] - .04, spot[2]], [spot[0] + Math.cos(a) * high * .2, spot[1] + high * .5,
-              spot[2] + Math.sin(a) * high * .2], [spot[0] + Math.cos(a) * high * .5,
-              spot[1] + high * dice.between(.4, 1), spot[2] + Math.sin(a) * high * .5], [
-              spot[0] + Math.cos(a + 1) * high * .5,
+            curve([[spot[0], spot[1] - .04, spot[2]], [spot[0] + Math.cos(angle) * high * .2, spot[1] + high * .5,
+              spot[2] + Math.sin(angle) * high * .2], [spot[0] + Math.cos(angle) * high * .5,
+              spot[1] + high * dice.between(.4, 1), spot[2] + Math.sin(angle) * high * .5], [
+              spot[0] + Math.cos(angle + 1) * high * .5,
               spot[1] + high * dice.between(.3, 1.1),
-              spot[2] + Math.sin(a + 1) * high * .5
+              spot[2] + Math.sin(angle + 1) * high * .5
             ]], 11)
           ),
           share => .035 * rise * (1.1 - share),
@@ -156,12 +156,12 @@ export function plants({ geo, dice, site, growth, glowBudget }) {
     } else if (kind === 'polyp') {
       for (let i = dice.whole(7, 16); i--;) {
         const radiusX = rise * dice.between(.05, .16)
-        const a = dice.between(0, 6.28)
+        const angle = dice.between(0, 6.28)
         const width = rise * dice.random() * .5
         geo.set(FLESH, dice.pick([[1.5, 1.05, .8], [1.2, .7, .65], [1, .9, .5]]), { grow: 0, rust: 0 }).blob(
-          spot[0] + Math.cos(a) * width,
+          spot[0] + Math.cos(angle) * width,
           spot[1] + radiusX * .4,
-          spot[2] + Math.sin(a) * width,
+          spot[2] + Math.sin(angle) * width,
           radiusX,
           radiusX * dice.between(.7, 1.4),
           radiusX,
@@ -178,13 +178,13 @@ export function plants({ geo, dice, site, growth, glowBudget }) {
       juicy()
       geo.set(FLESH, [1, .7, .6], { grow: 0 })
       for (let i = 0; i < 6; i++) {
-        const a = i * 1.05 + dice.between(-.3, .3)
+        const angle = i * 1.05 + dice.between(-.3, .3)
         geo.tube(
-          curve([[spot[0] + Math.cos(a) * rise * .8, spot[1] - .02, spot[2] + Math.sin(a) * rise * .8], [
-            spot[0] + Math.cos(a) * rise * .35,
+          curve([[spot[0] + Math.cos(angle) * rise * .8, spot[1] - .02, spot[2] + Math.sin(angle) * rise * .8], [
+            spot[0] + Math.cos(angle) * rise * .35,
             spot[1] + rise * .06,
-            spot[2] + Math.sin(a) * rise * .35
-          ], [spot[0] + Math.cos(a) * rise * .2, spot[1] + rise * .35, spot[2] + Math.sin(a) * rise * .2]], 7),
+            spot[2] + Math.sin(angle) * rise * .35
+          ], [spot[0] + Math.cos(angle) * rise * .2, spot[1] + rise * .35, spot[2] + Math.sin(angle) * rise * .2]], 7),
           share => rise * (.025 + .02 * share),
           6
         )
@@ -255,11 +255,11 @@ export function overgrowth(
     const round = Math.min(roomWidth, roomDepth) * .3
     dice.apart(() => {
       for (let i = Math.round(60 * density); i--;) {
-        const a = dice.between(0, 6.28)
+        const angle = dice.between(0, 6.28)
         const radius = Math.sqrt(dice.random()) * round
         if (radius > .9) {
-          plant([x + Math.cos(a) * radius, .5 * Math.sqrt(Math.max(0, 1 - (radius / round * .92) ** 2)) - .06,
-            z + Math.sin(a) * radius], dice.between(.3, .8))
+          plant([x + Math.cos(angle) * radius, .5 * Math.sqrt(Math.max(0, 1 - (radius / round * .92) ** 2)) - .06,
+            z + Math.sin(angle) * radius], dice.between(.3, .8))
         }
       }
     })
@@ -275,23 +275,24 @@ export function overgrowth(
     geo.solid = true
     geo.hit(x, height / 3, z, .9, height * .66, .9)
     for (let i = 0; i < 9; i++) {
-      const a = i * .698 + dice.between(-.2, .2)
+      const angle = i * .698 + dice.between(-.2, .2)
       const long = dice.between(1.2, Math.min(roomWidth, roomDepth) * .42)
       geo.set(lay, tint, { grow: .8 }).tube(
-        curve([[x + Math.cos(a) * .2, .7, z + Math.sin(a) * .2], [x + Math.cos(a) * .9, .35, z + Math.sin(a) * .9], [
-          x + Math.cos(a + .2) * long * .7,
+        curve([[x + Math.cos(angle) * .2, .7, z + Math.sin(angle) * .2], [x + Math.cos(angle) * .9, .35,
+          z + Math.sin(angle) * .9], [
+          x + Math.cos(angle + .2) * long * .7,
           .1,
-          z + Math.sin(a + .2) * long * .7
-        ], [x + Math.cos(a) * long, -.05, z + Math.sin(a) * long]], 12),
+          z + Math.sin(angle + .2) * long * .7
+        ], [x + Math.cos(angle) * long, -.05, z + Math.sin(angle) * long]], 12),
         share => .2 * (1.1 - share),
         9
       )
     }
     for (let i = 0; i < 11; i++) {
-      const a = i * .571 + dice.between(-.2, .2)
+      const angle = i * .571 + dice.between(-.2, .2)
       const long = dice.between(1.6, Math.min(roomWidth, roomDepth) * .42)
-      const edge = [Math.min(roomWidth - .5, Math.max(.5, x + Math.cos(a) * long)), height * dice.between(.7, .96),
-        Math.min(roomDepth - .5, Math.max(.5, z + Math.sin(a) * long))]
+      const edge = [Math.min(roomWidth - .5, Math.max(.5, x + Math.cos(angle) * long)), height * dice.between(.7, .96),
+        Math.min(roomDepth - .5, Math.max(.5, z + Math.sin(angle) * long))]
       const points = curve([[top[0], top[1] - .5, top[2]], [(top[0] + edge[0]) / 2, height * .74,
         (top[2] + edge[2]) / 2], edge], 9)
       geo.set(lay, tint, { grow: .8 }).tube(points, share => .16 * (1.15 - share), 8)
@@ -372,12 +373,13 @@ export function overgrowth(
           if (dice.random() > frame.growth) continue
           geo.solid = false
           const place = [[u, dice.chance(.7) ? 0 : roomHeight, wallThick + .02]]
-          let a = place[0][1] ? -1.57 : 1.57
+          let angle = place[0][1] ? -1.57 : 1.57
           let spot = place[0]
           const rows = dice.whole(8, 20)
           for (let j = 0; j < rows; j++) {
-            a += dice.between(-.45, .45)
-            spot = [spot[0] + Math.cos(a) * .16, spot[1] + Math.sin(a) * .16, wallThick + dice.between(.012, .035)]
+            angle += dice.between(-.45, .45)
+            spot = [spot[0] + Math.cos(angle) * .16, spot[1] + Math.sin(angle) * .16,
+              wallThick + dice.between(.012, .035)]
             if (spot[1] < 0 || spot[1] > roomHeight || spot[0] < wallThick || spot[0] > len - wallThick ||
               sides[side].some(hole => Math.abs(hole.along - spot[0]) < hole.width / 2 + .1))
             {

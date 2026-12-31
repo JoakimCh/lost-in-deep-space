@@ -7,7 +7,7 @@ These notes are for whoever changes the game. Read this page once, then only the
 | [new-room.md](new-room.md) | adding a kind of room or a piece of furniture, step by step |
 | [building.md](building.md) | how a room is made, the drawing kit, and its rules |
 | [rooms.md](rooms.md) | which file draws what |
-| [ship.md](ship.md) | layout, water, lifts, trams, windows |
+| [ship.md](ship.md) | how the ship is planned, and what is made of the plan: rooms, water, power, lifts, windows |
 | [look.md](look.md) | materials, moss, rust, dirt |
 | [light.md](light.md) | lamps, shadows, bounced light, haze, glass |
 | [library.md](library.md) | small helpers for everybody: sums, places, chance, finding a way |
@@ -15,8 +15,8 @@ These notes are for whoever changes the game. Read this page once, then only the
 | [creatures.md](creatures.md) | animals, monsters, robots |
 | [play.md](play.md) | body, items, weapons, damage, controls, menu |
 | [sound.md](sound.md) | sound |
-| [new-ship.md](new-ship.md) | the planned ship that replaces the old one |
-| [best-of-both.md](best-of-both.md) | what comes from the owner's other project, and what we made of it |
+| [best-of-both.md](best-of-both.md) | what may still come from the owner's other project, and what was skipped |
+| [state-of-the-code.md](state-of-the-code.md) | what is good, what could be better, and what goes wrong easily |
 | [testing.md](testing.md) | tools, and how to trust a measurement |
 
 The notes say **why** things are as they are, and what goes wrong. What a file draws or does stands in the comment at its top, so read that too.
@@ -37,7 +37,6 @@ Nothing is stored about the ship itself. The same seed always gives the same shi
 |---|---|
 | he | the player's character |
 | the owner | the person whose game this is. "Owner's decision" means: ask before changing it |
-| the Hollow | the great canyon through the earlier ship. Gone since build 333, but named in old news |
 | section | a block of 48 x 48 m on one deck, written `sx,sy,sz`. Middle number: the deck. `3,22,2` is on deck 22 |
 | kept, worn, green, foul | the four conditions a section or room can be in. Green means overgrown |
 | bilge | the lowest decks, where the water is |

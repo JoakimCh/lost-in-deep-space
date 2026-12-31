@@ -111,7 +111,6 @@ Object.assign(PROPS, alone({
       const slope = Math.atan2(.13, .48)
       geo.push().move(middleX, .997, .262).rotX(slope)
       geo.set(CERAMIC, [.16, .08, .06], PAINTED).slab(-.24, 0, -.17, .24, .006, .17, .002)
-      const vertexCount = geo.vertexCount
       geo.set(PAPER, [1, .95, .82], SHEET).sheet(18, 2, (u, v) => {
         const x = (u - .5) * .46
         const out = Math.abs(x) / .23

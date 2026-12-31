@@ -172,7 +172,6 @@ export class Death {
       const [distance, normal] = world.ray([pos[0], y, pos[2]], [Math.sin(angle), 0, Math.cos(angle)], 1.3)
       return normal ? distance : 1.3
     }
-    const herd = game.renderer.camera.position.y
     let [distance, normal] = world.ray([pos[0], pos[1] + .4, pos[2]], [0, -1, 0], 7)
     let y = normal ? pos[1] + .4 - distance : pos[1]
     if (room && y < room.origin[1] && !room.room.down) y = room.origin[1]

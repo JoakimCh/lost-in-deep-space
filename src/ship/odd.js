@@ -18,7 +18,7 @@ import { DECKS, CELL } from './core.js'
 import { PLAN } from './sections.js'
 import { chanceOf } from '../lib/chance.js'
 
-const { PANEL, STEEL, RUBBER, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW } = MATERIAL
+const { PANEL, STEEL, FLESH, TIMBER, FABRIC, CERAMIC, LAMP, GLOW } = MATERIAL
 const NEAT = { rust: .1, grow: .05 }
 const LIT = { rust: 0, grow: 0, variant: 1 }
 
@@ -28,25 +28,6 @@ const spotlight = ({ site, geo }, x, y, z, col, range = 8) => {
   geo.set(LAMP, col, { variant: 1 }).cyl([x, y + .02, z], [x, y + .012, z], .13, .13, 18)
   site.lamp([x, y - .1, z], col, 1, range)
   geo.solid = true
-}
-
-const clock = (geo, x, y, radius0, high, minute, rim) => {
-  geo.set(STEEL, rim, NEAT).cyl([x, y, 0], [x, y, .05], radius0, radius0 * .97, 24)
-  geo.set(CERAMIC, [1.55, 1.5, 1.35], { rust: 0, grow: 0 }).cyl([x, y, .05], [x, y, .053], radius0 * .88, radius0 * .88,
-    24)
-  geo.set(RUBBER, [.4, .4, .4], { rust: 0, grow: 0 })
-  for (let i = 0; i < 12; i++) {
-    const angle = i * .5236
-    geo.cyl([x + Math.sin(angle) * radius0 * .72, y + Math.cos(angle) * radius0 * .72, .0545], [
-      x + Math.sin(angle) * radius0 * .82,
-      y + Math.cos(angle) * radius0 * .82,
-      .0545
-    ], radius0 * .02, radius0 * .02, 4, false)
-  }
-  for (const [turn, first, amount] of [[(high + minute / 60) * .5236, .45, .035], [minute * .10472, .7, .022]]) {
-    geo.cyl([x, y, .057], [x + Math.sin(turn) * radius0 * first, y + Math.cos(turn) * radius0 * first, .057],
-      radius0 * amount, radius0 * amount * .6, 5)
-  }
 }
 
 // The view in the hearth: painted on glass in thin layers with a lamp behind, by somebody who had only read about it.
@@ -152,7 +133,7 @@ function meadow(geo, dice, breadth, y0, y1) {
 
 export const ODD = {
   hearth(kit) { // somebody's idea of a living room, with a window onto a place none of them had seen
-    const { site, geo, dice, width: roomWidth, depth: roomDepth, thick: wallThick, each } = kit
+    const { site, geo, dice, width: roomWidth, depth: roomDepth, each } = kit
     let fire = null
     each((u, i, side) => {
       if (i === 0) { // the window
@@ -369,7 +350,7 @@ export const ODD = {
     })
   },
   clockroom(kit) { // every clock that was ever taken off a wall; all but one agree
-    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight, room } = kit
+    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight } = kit
     const height = dice.whole(0, 11)
     const measure = dice.whole(0, 59)
     let first = 1
@@ -392,7 +373,7 @@ export const ODD = {
     spotlight(kit, roomWidth / 2, roomHeight - .4, roomDepth / 2, [1, .78, .5], 10)
   },
   quiet(kit) { // a chamber that swallows sound; the ship stops when the hatch closes
-    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight, thick: wallThick } = kit
+    const { site, geo, width: roomWidth, depth: roomDepth, height: roomHeight, thick: wallThick } = kit
     const radius = .44
     const deep = .3
     geo.solid = false
@@ -572,9 +553,8 @@ export const ODD = {
   },
   upside: kit => upside(kit, PROPS), // furnished with great care, on the ceiling
   phones(kit) { // an exchange with nobody at it
-    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight, thick: wallThick } = kit
+    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight } = kit
     let number = 0
-    const mine = dice.whole(0, 5)
     kit.each(() => {
       geo.set(TIMBER, [1.3, .85, .6], { rust: .1, grow: .1 }).slab(-1.3, .85, 0, 1.3, 2.05, .06, .012)
       geo.solid = false

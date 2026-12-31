@@ -8,7 +8,7 @@ import { luckOf } from '../lib/chance.js'
 const luck = luckOf('fountain')
 // from which rim, how high, down to where, how many threads, drops in each
 const RUNS = [[.35, 2, 1.5, 11, 8], [.73, 1.45, .44, 17, 11]]
-const pick = a => luck.pick(a)
+const pick = choices => luck.pick(choices)
 
 export class Fountains {
   constructor(game) {
@@ -75,13 +75,13 @@ export class Fountains {
           const fall = Math.sqrt((top - low) / 4.9)
           for (let i = 0; i < threads; i++) {
             if (few && i & 1) continue
-            const a = i / threads * 6.283 + Math.sin(i * 7.3) * .13
+            const turn = i / threads * 6.283 + Math.sin(i * 7.3) * .13
             const thin = .75 + .25 * Math.sin(moment * (1.1 + i * .13) + i * 4)
             for (let index = 0; index < drops; index++) {
               const innerFall = (moment / fall + index / drops + i * .37) % 1
               const time = innerFall * fall
               const ring = rimRadius + .16 * time + Math.sin(moment * 9 + i * 3 + index) * .004
-              list.push([x + Math.cos(a) * ring, y0 + top - 4.9 * time * time, z + Math.sin(a) * ring,
+              list.push([x + Math.cos(turn) * ring, y0 + top - 4.9 * time * time, z + Math.sin(turn) * ring,
                 .0042 * thin * (1 - innerFall * .4), Math.min(.1, .02 + time * .2)])
             }
             if (low < 1) {
@@ -89,9 +89,9 @@ export class Fountains {
               const angle = i * 2.4 + Math.floor(moment / .24 + i * .61) * 1.9
               const time = innerFall * .24
               const ring = rimRadius + .16 * fall
-              list.push([x + Math.cos(a) * ring + Math.cos(angle) * time * .4,
-                y0 + low + 1.2 * time - 4.9 * time * time, z + Math.sin(a) * ring + Math.sin(angle) * time * .4, .0035,
-                .0035])
+              list.push([x + Math.cos(turn) * ring + Math.cos(angle) * time * .4,
+                y0 + low + 1.2 * time - 4.9 * time * time, z + Math.sin(turn) * ring + Math.sin(angle) * time * .4,
+                .0035, .0035])
             }
           }
         }

@@ -33,7 +33,6 @@ export function nearby(geo, room) { // geo stands in the wall, facing the corrid
   const names = [...new Map(rooms.filter(nameOf).map(room => [nameOf(room), catOf(room.type)[1]]))].sort((one, other) =>
     one[0] < other[0] ? -1 : 1
   )
-  const has = new Set(rooms)
   const shapes = rooms.map(room => {
     const points = turn(room.cx, room.cz)
     const x1 = turn(room.cx + room.width, room.cz + room.depth)

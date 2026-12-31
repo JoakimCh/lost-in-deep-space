@@ -64,7 +64,7 @@ All in `src/ship/` unless a path is given. The comment at the top of each file s
 | Clothes, shoes, basins, chairs | `home.js` | a chair's back is at its own `+z` |
 | Lockers | `lockers.js` | the parts must keep the name `locker`: hiding and rats look for it |
 | District board, fuse board | `fuse.js` | |
-| Junction box | `junction.js` | a part of the ship's grid, see new-ship.md |
+| Junction box | `junction.js` | a part of the ship's grid, see [ship.md](ship.md#power) |
 | Clocks, telephones, extinguishers | `clocks.js`, `phone.js`, `extinguisher.js` | |
 | Pneumatic post | `post.js`, `src/game/post.js` | answers arrive only while he is near a station |
 | Lift cab, tram car | `cab.js`, `tram.js` | must look the same at every stop, see [ship.md](ship.md) |

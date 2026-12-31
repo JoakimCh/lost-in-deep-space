@@ -62,7 +62,7 @@ export class Hideouts {
     const game = this.game
     const player = game.player
     const save = game.save
-    const known = game.walkers.list.some(a => a.state === 'hunt' && a.level && a.lost < 1.2)
+    const known = game.walkers.list.some(walker => walker.state === 'hunt' && walker.level && walker.lost < 1.2)
     const count = save.felt['hid_' + kind] = (save.felt['hid_' + kind] || 0) + 1
     game.tally('hid')
     this.lamp = game.lampOn
@@ -143,7 +143,8 @@ export class Hideouts {
     const swing = sit.hide.kind === 'locker' ? .5 : .95
     player.yaw = sit.face + Math.max(-swing, Math.min(swing, angle))
     player.pitch = Math.max(-.4, Math.min(.6, player.pitch))
-    const distance = Math.min(99, ...game.walkers.list.filter(a => a.level && a.state !== 'dead').map(a => a.distance))
+    const distance = Math.min(99,
+      ...game.walkers.list.filter(walker => walker.level && walker.state !== 'dead').map(walker => walker.distance))
     if (distance < 14 && (this.beat -= dt) < 0) {
       this.beat = .62 + distance * .035
       game.audio.heart()

@@ -1,8 +1,7 @@
 // The ground: what the floor and ceiling are drawn with, and how moss and rust spread over them.
 // One step of raise() in rooms.js. `build` is the room so far: each step takes what it needs from it.
-import { diceFor, chanceOf } from '../../lib/chance.js'
+import { chanceOf } from '../../lib/chance.js'
 import { growthAt, rustAt } from '../core.js'
-import { corners } from '../corner.js'
 import { MATERIAL } from '../geo.js'
 import { overgrowth } from '../growth.js'
 import { mossMap, rustMap } from '../moss.js'
@@ -21,13 +20,8 @@ export function ground(build) {
   // touched. The floor is cut into squares of a metre to carry that
   const patchy = (condName === 'green' || condName === 'foul') && !['garden', 'arbor'].includes(room.type)
   const floor0 = geo.vertexCount
-  const mossDice = diceFor('moss', room.seed)
-  const lush = mossDice.random()
-  const phase = [mossDice.random() * 9, mossDice.random() * 9, mossDice.random() * 9]
   // shows: as gr in uber(). needs: the other way round
   build.thing0 = 0
-  const reach = Math.min(4, Math.min(fullWidth, fullDepth) * .32)
-  const shows = (item, amount) => 2 * item * (amount + Math.max(item - .52, 0) * 1.5)
   const needs = (area, doubleArea) => {
     const thin = area / Math.max(2 * doubleArea, 1e-6)
     return Math.min(1,

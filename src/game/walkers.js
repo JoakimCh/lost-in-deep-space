@@ -129,7 +129,6 @@ export class Walkers {
       walkersAt(...section.split(',').map(Number)).forEach((kind, i) => {
         const key = section + ':' + i
         if (this.saved[key] === 0 || this.list.some(walker => walker.key === key)) return
-        const sectionKey = thisSection.join()
         const [x, y, z] = thisSection
         const secs = []
         for (let sx = x - 1; sx <= x + 1; sx++) {
@@ -677,7 +676,6 @@ export class Walkers {
       this.look()
     }
     let danger = 0
-    const save = game.save
     this.list = this.list.filter(walker => {
       const pos = game.player.pos
       const sec = [secX(walker.room.cx), walker.room.cy, secZ(walker.room.cz)]

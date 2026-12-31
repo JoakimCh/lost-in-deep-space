@@ -280,12 +280,6 @@ MIDDLE.quarters = (kit, halfWide) => {
   const roll = dice.random()
   const key = { ...kit, dice }
   geo.own(dice, site)
-  const at = (x, draw) => {
-    geo.push().move(x, 0, 0)
-    geo.solid = false
-    draw()
-    geo.pop()
-  }
   if (roll < .45) {
     rug(key, 0, 0, 2.6, 2.1)
     geo.solid = false

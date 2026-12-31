@@ -476,7 +476,6 @@ export class Panes {
       }
       for (const end of [0, 1]) {
         const marks = this.of(door, end)
-        const hisPlace = this.into(door, pos)
         if (marks[0] > 1) {
           see(this.from(door, [end ? .6 : -.6, 1.4, 0]), 1.9, .55, () => this.way(door, end))
         } else {

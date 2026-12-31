@@ -3,7 +3,6 @@
 import { diceFor } from '../../lib/chance.js'
 import { KINDS } from '../../rooms/index.js'
 import { homes } from '../bots.js'
-import { pipe } from '../fittings.js'
 import { MATERIAL } from '../geo.js'
 import { leaks } from '../leak.js'
 import { guides } from '../modern.js'

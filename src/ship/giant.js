@@ -45,7 +45,7 @@ function flood(kit, x, z, yaw, sure) {
 }
 
 function catwalk(kit) { // stairs up the inner wall to a walkway with a control desk at the end
-  const { site, geo, dice, width: roomWidth, height: roomHeight, inner } = kit
+  const { site, geo, dice, width: roomWidth, inner } = kit
   const count = 24
   const run = .32
   const long = count * run
@@ -112,7 +112,7 @@ function catwalk(kit) { // stairs up the inner wall to a walkway with a control 
 
 // travelling crane under the roof, its hook at height y1
 function crane(key, x, z, y1, load, rails) {
-  const { geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight } = key
+  const { geo, width: roomWidth, depth: roomDepth, height: roomHeight } = key
   const y = roomHeight - 3.2
   geo.set(PANEL, YEL, WORN)
   for (const depth of [2.6, roomDepth - 1.6]) {
@@ -199,7 +199,7 @@ function stand(geo, x, side) {
 
 // what all of them share: the window light, masts, markings, things along the walls
 function common(kit, mid) {
-  const { site, geo, dice, width: roomWidth, depth: roomDepth, thick: wallThick } = kit
+  const { site, geo, dice, width: roomWidth, depth: roomDepth } = kit
   const clear = catwalk(kit)
   for (const place of [.27, .73]) site.lamp([roomWidth * place, 8, roomDepth - 2.4], [2.2, 3, 4.4], 1, 28)
   flood(kit, roomWidth - 3.2, roomDepth * .45, -Math.PI / 2, 1)
@@ -831,7 +831,7 @@ export const GIANT = {
   },
   // the biggest machines on the ship: a press, a wall of gears, and something that used to eat asteroids
   works(kit) {
-    const { site, geo, dice, width: roomWidth, depth: roomDepth, height: roomHeight } = kit
+    const { site, geo, dice, width: roomWidth, depth: roomDepth } = kit
     kit.turn(() => {
       common(kit, [3, roomWidth - 3, 3.4, roomDepth - 1.6])
       const z = roomDepth / 2 + 1
@@ -845,9 +845,9 @@ export const GIANT = {
       gears(site, roomWidth * .53, roomDepth - 2.6)
       {
         const x = roomWidth * .78
-        const zz = Math.min(roomDepth - 7.4, roomDepth / 2 - 1.2) + .6
-        borer(site, x, zz)
-        site.use('look', [x + 1, 1.5, zz - 2.4], { what: 'borer', label: 'Teeth' })
+        const borerZ = Math.min(roomDepth - 7.4, roomDepth / 2 - 1.2) + .6
+        borer(site, x, borerZ)
+        site.use('look', [x + 1, 1.5, borerZ - 2.4], { what: 'borer', label: 'Teeth' })
       }
       const x = dice.between(roomWidth * .4, roomWidth * .6)
       crane(kit, x, roomDepth * .4, dice.between(8.5, 10), () => {

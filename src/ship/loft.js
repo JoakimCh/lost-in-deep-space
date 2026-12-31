@@ -63,14 +63,14 @@ export function loft({ geo, room, cond, height: roomHeight, site }, holes) {
       const z = (j + .5) * CELL
       // a length of duct along x (axis 0) or z, from from to to seen from the middle. side: which of its walls stand
       const box = (axis, from, to, side) => {
-        const board = (u0, y, v0, u1, yy, v1, bevel = .004) =>
+        const board = (u0, y, v0, u1, top, v1, bevel = .004) =>
           axis
-            ? geo.slab(x + v0, y, z + u0, x + v1, yy, z + u1, bevel)
-            : geo.slab(x + u0, y, z + v0, x + u1, yy, z + v1, bevel)
-        const hit = (u0, y, v0, u1, yy, v1) =>
+            ? geo.slab(x + v0, y, z + u0, x + v1, top, z + u1, bevel)
+            : geo.slab(x + u0, y, z + v0, x + u1, top, z + v1, bevel)
+        const hit = (u0, y, v0, u1, top, v1) =>
           axis
-            ? geo.hit(x + (v0 + v1) / 2, (y + yy) / 2, z + (u0 + u1) / 2, v1 - v0, yy - y, u1 - u0)
-            : geo.hit(x + (u0 + u1) / 2, (y + yy) / 2, z + (v0 + v1) / 2, u1 - u0, yy - y, v1 - v0)
+            ? geo.hit(x + (v0 + v1) / 2, (y + top) / 2, z + (u0 + u1) / 2, v1 - v0, top - y, u1 - u0)
+            : geo.hit(x + (u0 + u1) / 2, (y + top) / 2, z + (v0 + v1) / 2, u1 - u0, top - y, v1 - v0)
         const hole = holes.find(hole =>
           axis
             ? Math.abs(hole.x - x) < .1 && hole.z - z > from && hole.z - z < to

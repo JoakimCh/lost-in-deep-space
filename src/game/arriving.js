@@ -67,7 +67,6 @@ export function discover(game, cur) { // a room he has never been in: it goes on
   save.seen++
   {
     const room = world.rooms.get(cur.id)
-    const sec = cur.id.split(',').slice(0, 3).join()
     if (cur.den) {
       save.hints++
       game.ui.say(

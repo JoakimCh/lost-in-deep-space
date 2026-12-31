@@ -55,8 +55,8 @@ function table_(kit, x, z, list, mood) { // two metres and more, with a bench on
       0, -.36, x + .03, .03, .36, .006)
   }
   geo.hit(0, .39, 0, list, .78, .78)
-  const bench = (y, zz, flip) => {
-    geo.push().move(0, y, zz)
+  const bench = (y, benchZ, flip) => {
+    geo.push().move(0, y, benchZ)
     if (flip) geo.rotX(Math.PI)
     geo.set(TIMBER, WOOD, { rust: 0, grow: .26 }).slab(-wide + .05, .41, -.15, wide - .05, .45, .15, .01)
     geo.set(STEEL, DARK, WORN)
@@ -191,7 +191,7 @@ const cake = (site, geo, dice) => {
     geo.set(CERAMIC, i % 2 ? [.85, .2, .2] : [.96, .86, .78], { ...CLEAN, variant: 2 }).blob(Math.cos(angle1) * .15,
       y + .16, Math.sin(angle1) * .15, .018, .016, .018, 8, 0).set(CERAMIC, [.96, .86, .78], { ...CLEAN, variant: 2 })
   }
-  for (const [step, index] of [[0, 1], [4.71, -1]]) {
+  for (const [step] of [[0, 1], [4.71, -1]]) {
     const points = [[0, y + .012, 0], [Math.cos(step) * .19, y + .012, Math.sin(step) * .19], [Math.cos(step) * .19,
       y + .15, Math.sin(step) * .19], [0, y + .15, 0]]
     geo.set(CERAMIC, [.6, .36, .2], { ...CLEAN, variant: 2 }).quad(...points).quad(points[3], points[2], points[1],

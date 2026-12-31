@@ -62,7 +62,6 @@ export class Tracker {
   update(dt) {
     const game = this.game
     const saved = this.saved
-    const pos = game.player.pos
     this.time += dt
     if (!saved || !this.on) return
     saved.charge = Math.max(0, saved.charge - dt / LIFE * 100)

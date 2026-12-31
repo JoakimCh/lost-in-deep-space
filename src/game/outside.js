@@ -115,9 +115,9 @@ export class Outside { // drawn from here on, instead of the ship
     this.man = mesh(man(make(347), DRIFT, low), [3, 40, 9])
     this.bits = Array.from({ length: LOOSE }, (_, i) => {
       const body = mesh(loose(make(348), i), [i, 40, 3])
-      const a = i * 2.4
-      body.way = [Math.cos(a) * (.05 + i * .012), Math.sin(a) * (.05 + i * .01), .1 - i * .035]
-      body.from = [Math.cos(a) * (.9 + i * .15), .3 + Math.sin(a) * .8, .4 - i * .3]
+      const angle = i * 2.4
+      body.way = [Math.cos(angle) * (.05 + i * .012), Math.sin(angle) * (.05 + i * .01), .1 - i * .035]
+      body.from = [Math.cos(angle) * (.9 + i * .15), .3 + Math.sin(angle) * .8, .4 - i * .3]
       return body
     })
     group.rotation.y = side > 0 ? 0 : Math.PI
@@ -152,11 +152,11 @@ export class Outside { // drawn from here on, instead of the ship
       bit.position.set(...middle.map((v, index) => v + from[index] + way[index] * time))
       bit.rotation.set(time * (.3 + i * .07), time * .21 + i, time * .13)
     })
-    const a = 1.05 + time * .055
+    const angle = 1.05 + time * .055
     const radius = 3.1 + .5 * Math.sin(time * .09)
     const near = 1 - Math.exp(-time * .8)
-    const center = [middle[0] + Math.sin(a) * radius, middle[1] + .7 + .9 * Math.sin(time * .061 + .4),
-      Math.max(1.2, 6 * (1 - near) + near * (middle[2] + Math.cos(a) * radius))]
+    const center = [middle[0] + Math.sin(angle) * radius, middle[1] + .7 + .9 * Math.sin(time * .061 + .4),
+      Math.max(1.2, 6 * (1 - near) + near * (middle[2] + Math.cos(angle) * radius))]
     const worldPos = this.at(center)
     const lamp = this.at(middle)
     cam.position.set(worldPos[0] - origin[0], worldPos[1], worldPos[2] - origin[2])
@@ -168,9 +168,10 @@ export class Outside { // drawn from here on, instead of the ship
   // his own lamp drifts along with him, still burning. The rest are the lights of the ship
   light(lamp) {
     const origin = this.game.renderer.origin
-    const a = this.time * .06 + .4
+    const angle = this.time * .06 + .4
     const middle = this.at(this.middle)
-    const pos = this.at([this.middle[0] + Math.sin(a) * 1.7, this.middle[1] + .75, this.middle[2] + Math.cos(a) * 1.7])
+    const pos = this.at([this.middle[0] + Math.sin(angle) * 1.7, this.middle[1] + .75,
+      this.middle[2] + Math.cos(angle) * 1.7])
     lamp.pos.set(pos[0] - origin[0], pos[1], pos[2] - origin[2])
     lamp.dir.set(middle[0] - pos[0], middle[1] - pos[1], middle[2] - pos[2]).normalize()
     lamp.power = 4.5

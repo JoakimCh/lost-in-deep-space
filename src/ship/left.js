@@ -33,7 +33,9 @@ export function wheelchair(geo, dice) { // looks along +z
   const ring = (x, y, z, ringRadius, thick) =>
     geo.tube(
       Array.from({ length: geo.low ? 19 : 31 },
-        (_, i, a = i / (geo.low ? 18 : 30) * TAU) => [x, y + Math.sin(a) * ringRadius, z + Math.cos(a) * ringRadius]),
+        (_, i,
+          angle = i / (geo.low ? 18 : 30) * TAU) => [x, y + Math.sin(angle) * ringRadius,
+          z + Math.cos(angle) * ringRadius]),
       thick,
       6
     )
@@ -54,12 +56,15 @@ export function wheelchair(geo, dice) { // looks along +z
     ring(farX, .3, -.06, .27, .006)
     ring(farX + side * .028, .3, -.06, .25, .006)
     for (let i = 0; i < 12; i++) {
-      const a = i / 12 * TAU
-      geo.cyl([farX + (i & 1 ? .012 : -.012), .3 + Math.sin(a + .2) * .02, -.06 + Math.cos(a + .2) * .02], [farX,
-        .3 + Math.sin(a) * .268, -.06 + Math.cos(a) * .268], .0016, .0016, 4, false)
+      const angle = i / 12 * TAU
+      geo.cyl([farX + (i & 1 ? .012 : -.012), .3 + Math.sin(angle + .2) * .02, -.06 + Math.cos(angle + .2) * .02], [
+        farX,
+        .3 + Math.sin(angle) * .268,
+        -.06 + Math.cos(angle) * .268
+      ], .0016, .0016, 4, false)
       if (i % 3 === 0) {
-        geo.cyl([farX, .3 + Math.sin(a) * .268, -.06 + Math.cos(a) * .268], [farX + side * .028, .3 + Math.sin(a) * .25,
-          -.06 + Math.cos(a) * .25], .003, .003, 5, false)
+        geo.cyl([farX, .3 + Math.sin(angle) * .268, -.06 + Math.cos(angle) * .268], [farX + side * .028,
+          .3 + Math.sin(angle) * .25, -.06 + Math.cos(angle) * .25], .003, .003, 5, false)
       }
     }
     geo.cyl([farX - .022, .3, -.06], [farX + .022, .3, -.06], .022, .022, 12)
@@ -113,7 +118,6 @@ export function bust(geo) {
     const y = 1 - v * 2
     const place = 1 - u * 2
     const angle = Math.PI * Math.sign(place) * Math.abs(place) ** 1.8
-    const a = angle
     // most points at the face
     const width = Math.abs(angle)
     const wide = Math.sqrt(Math.max(0, 1 - Math.abs(y) ** 2.3))
@@ -128,10 +132,10 @@ export function bust(geo) {
       .003 * bell(y + .45, .012) * bell(angle, .25) +
       .009 * bell(angle, .32) * bell(y + .76, .13) + hair * (.007 + .0025 * Math.sin(angle * 19 + y * 9))
     const ear = .018 * bell(width - 1.62, .1) * bell(y + .02, .2)
-    return [Math.sin(a) * (.073 * wide * jaw + faceFront * (1 - front) + ear + hair * .004), .424 + y * .122, .012 +
-      Math.cos(a) *
-        (Math.cos(a) > 0 ? .088 * wide ** .8 : .092 * wide * (y < 0 ? 1 - .42 * Math.min(1, -y * 1.5) : 1)) +
-      faceFront * (Math.cos(a) > 0 ? front : Math.cos(a))]
+    return [Math.sin(angle) * (.073 * wide * jaw + faceFront * (1 - front) + ear + hair * .004), .424 + y * .122, .012 +
+      Math.cos(angle) *
+        (Math.cos(angle) > 0 ? .088 * wide ** .8 : .092 * wide * (y < 0 ? 1 - .42 * Math.min(1, -y * 1.5) : 1)) +
+      faceFront * (Math.cos(angle) > 0 ? front : Math.cos(angle))]
   })
 }
 

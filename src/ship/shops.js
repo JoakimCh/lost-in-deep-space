@@ -250,7 +250,6 @@ const SHOP = {
     geo.pop()
     // the pole
     const width = .98
-    const on = site.lampState(.7)
     geo.set(STEEL, CHROME, WORN).cyl([width, 1.02, .4], [width, 1.08, .4], .075, .075, 20).cyl([width, 1.76, .4], [
       width,
       1.82,

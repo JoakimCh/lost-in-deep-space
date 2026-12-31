@@ -107,7 +107,7 @@ export class Waking {
         }
       }
     }
-    return rows.map(a => a.join('')).join()
+    return rows.map(row => row.join('')).join()
   }
 
   // which: what tells one ship from another (its seed and size, and the build that planned it)

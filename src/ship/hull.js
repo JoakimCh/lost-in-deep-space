@@ -33,7 +33,6 @@ export function hull(geo, seed, low) {
       plate(-width, y, width, y + 6, -.09)
     }
   }
-  const lit = []
   for (let y = -count; y < count - .1; y += 3) {
     let x = -width + dice.between(-3, 0)
     const belt = Math.abs((y / 3) % 8) === 3

@@ -6,7 +6,6 @@ import { DECK, secX, secZ, DECKS } from '../core.js'
 import { pipe } from '../fittings.js'
 import { railing } from '../gallery.js'
 import { MATERIAL } from '../geo.js'
-import { wide } from '../junction.js'
 import { roomAt } from '../layout.js'
 import { risers } from '../pipes.js'
 import { districtOf, DISTRICTS, sectionName, lookOf } from '../plan.js'
@@ -18,7 +17,6 @@ import { platform } from '../wait.js'
 import { LAMPCOL } from './common.js'
 import { debris } from './debris.js'
 import { ceilingLamp } from './lamps.js'
-import { place } from './stand.js'
 
 const { PANEL, STEEL, RUBBER, LAMP, CERAMIC, GLOW } = MATERIAL
 
@@ -255,7 +253,6 @@ export function buildStation(build) {
   }
   const works = live || !cut && condName === 'kept' || roomDice.chance(.75)
   const tint = district.color.map(v => .1 + v * 2)
-  const body = [.95, .9, .78]
   geo.solid = false
   geo.set(CERAMIC, [.85, .83, .74], { rust: .2, grow: .1, variant: 4 }).slab(thick, 0, fullDepth - thick - .87,
     fullWidth - thick, .008, fullDepth - thick - .72, .002)

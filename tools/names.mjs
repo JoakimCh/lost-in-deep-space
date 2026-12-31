@@ -1,5 +1,6 @@
-// Names that are used but defined nowhere in their file (a forgotten import): the game stops when it gets there.
+// Names that are used where they are not known (a forgotten import): the game stops when it gets there.
 // node tools/names.mjs
+// And names that are made and never used, or that hide the game, the world and the like.
 // And a class that puts a value where one of its own functions is (this.dry = ... beside dry() {}): calling it then
 // stops everything after it. That kept empty guns silent and in his hand until build 298.
 // And a name written twice in one record or class ({ s: side, ..., s: 1 }): the last one wins without a word. Six
@@ -13,49 +14,135 @@ const KNOWN = new Set(
     .split(' ').concat(Object.getOwnPropertyNames(globalThis))
 )
 
+// Taking one of these names a second time hides the real thing: a diary page called `game` stopped the game
+const WHOLE = new Set(['game', 'world', 'renderer', 'build', 'site', 'save'])
+
+// Goes through a file with the names that are valid at each place: `scope` is a Map of them, `scope.up` the one around it
+function check(tree, say) {
+  const names = (pattern, found = []) => {
+    if (pattern?.type === 'Identifier') {
+      found.push(pattern)
+    } else if (pattern?.type === 'ObjectPattern') {
+      // { side, ...rest }: side is only there to be left out of the rest
+      const last = pattern.properties.at(-1)
+      if (last?.type === 'RestElement') pattern.properties.forEach(one => one.value && (one.value.leftOut = 1))
+      pattern.properties.forEach(property => names(property.value || property.argument, found))
+    } else if (pattern?.type === 'ArrayPattern') {
+      pattern.elements.forEach(element => names(element, found))
+    } else if (pattern?.type === 'AssignmentPattern') {
+      names(pattern.left, found)
+    } else if (pattern?.type === 'RestElement') names(pattern.argument, found)
+    return found
+  }
+  const inside = up => Object.assign(new Map(), { up })
+  const add = (scope, pattern, kind) => {
+    for (const { name, start, leftOut } of names(pattern)) {
+      if (kind !== 'given') {
+        for (let around = scope.up; around; around = around.up) {
+          if (WHOLE.has(name) && around.get(name)?.kind === 'given')
+            say(start, `${name} hides the ${name} it was given`)
+        }
+      }
+      scope.set(name, { start, kind: leftOut ? 'left out' : kind, uses: 0 })
+    }
+  }
+  const declare = (scope, body) => {
+    for (let node of body) {
+      if (/^Export(Named|Default)/.test(node.type)) node = node.declaration && { ...node.declaration, given: 1 }
+      if (!node) continue
+      const kind = node.given ? 'exported' : 'own'
+      if (node.type === 'VariableDeclaration') node.declarations.forEach(one => add(scope, one.id, kind))
+      if (/^(Function|Class)Declaration$/.test(node.type)) add(scope, node.id, kind)
+      if (node.type === 'ImportDeclaration') node.specifiers.forEach(one => add(scope, one.local, kind))
+    }
+  }
+  const leave = scope => {
+    for (const [name, { start, kind, uses }] of scope) {
+      if (kind === 'own' && !uses && name[0] !== '_') say(start, `${name} is never used`)
+    }
+  }
+  const walk = (node, scope, up, key) => {
+    if (Array.isArray(node)) return node.forEach(one => walk(one, scope, up, key))
+    if (!node?.type) return
+    const { type } = node
+    if (/^Import|^ExportSpecifier/.test(type)) return
+    if (type === 'ExportNamedDeclaration') {
+      for (const { local } of node.specifiers) if (!node.source && scope.has(local.name)) scope.get(local.name).uses++
+    }
+    if (type === 'Identifier') {
+      if (up.type === 'MemberExpression' && key === 'property' && !up.computed ||
+        /Property|MethodDefinition/.test(up.type) && key === 'key' && !up.computed ||
+        /Labeled|Break|Continue|Meta/.test(up.type))
+      {
+        return
+      }
+      if (up.type === 'VariableDeclarator' && key === 'id' || /Function|Class|Catch/.test(up.type) && key !== 'body' &&
+          key !== 'superClass') return
+      let around = scope
+      while (around && !around.has(node.name)) around = around.up
+      if (around) around.get(node.name).uses++
+      else if (!KNOWN.has(node.name)) say(node.start, `${node.name} is not known here`)
+      return
+    }
+    if (/Pattern|RestElement/.test(type) && !up.assigns) { // names being made; only what they fall back on is used
+      const parts = type === 'ObjectPattern' ? node.properties : type === 'ArrayPattern' ? node.elements : []
+      for (const part of parts) {
+        if (part?.computed) walk(part.key, scope, part, '')
+        walk(part?.type === 'Property' ? part.value : part, scope, { type: 'Catch' }, 'param')
+      }
+      if (type === 'AssignmentPattern') {
+        walk(node.left, scope, { type: 'Catch' }, 'param')
+        walk(node.right, scope, node, 'right')
+      }
+      return
+    }
+    let own = scope
+    if (/Function/.test(type)) {
+      own = inside(scope)
+      if (type === 'FunctionExpression' && node.id) add(own, node.id, 'called')
+      node.params.forEach(param => add(own, param, 'given'))
+      if (node.body.type === 'BlockStatement') {
+        declare(own, node.body.body)
+        walk(node.params, own, { type: 'Catch' }, 'param')
+        walk(node.body.body, own, node.body, 'body')
+        return leave(own)
+      }
+      walk(node.params, own, { type: 'Catch' }, 'param')
+      return walk(node.body, own, { type: 'Arrow' }, 'body')
+    }
+    if (type === 'Program' || type === 'BlockStatement' || type === 'StaticBlock') {
+      declare(own = inside(scope), node.body)
+    } else if (type === 'SwitchStatement') {
+      declare(own = inside(scope), node.cases.flatMap(one => one.consequent))
+    } else if (/^For/.test(type)) {
+      declare(own = inside(scope), [node.init || node.left].filter(Boolean))
+    } else if (type === 'CatchClause') {
+      own = inside(scope)
+      add(own, node.param, 'caught')
+    }
+    // [a, b] = [b, a] looks like names being made, but uses those there are
+    const around = type === 'AssignmentExpression' || /^For(In|Of)/.test(type) ? { type, assigns: 1 } : up.assigns &&
+        /Pattern|Property|RestElement/.test(type)
+      ? { ...node, assigns: 1 }
+      : node
+    for (const part in node) {
+      if (part !== 'type' && typeof node[part] === 'object') walk(node[part], own, around, part)
+    }
+    if (own !== scope) leave(own)
+  }
+  walk(tree, null, {}, '')
+}
+
 let bad = 0
 
 for (const f of readdirSync('src', { recursive: true }).filter(f => f.endsWith('.js') && !f.startsWith('v2'))) {
   const src = readFileSync('src/' + f, 'utf8')
-  const made = new Set()
-  const used = new Map()
-  const bind = p => {
-    if (!p) return
-    const t = p.type
-    if (t === 'Identifier') {
-      made.add(p.name)
-    } else if (t === 'ObjectPattern') {
-      p.properties.forEach(q => bind(q.value || q.argument))
-    } else if (t === 'ArrayPattern') {
-      p.elements.forEach(bind)
-    } else if (t === 'AssignmentPattern') {
-      bind(p.left)
-    } else if (t === 'RestElement') bind(p.argument)
+  const line = at => src.slice(0, at).split('\n').length
+  const say = (at, what) => {
+    bad++
+    console.log(`src/${f}:${line(at)} ${what}`)
   }
-  const walk = (n, up, key) => {
-    if (Array.isArray(n)) return n.forEach(q => walk(q, up, key))
-    if (!n?.type) return
-    if (n.type === 'VariableDeclarator') bind(n.id)
-    if (/Function|Class/.test(n.type)) {
-      bind(n.id)
-      n.params?.forEach(bind)
-    }
-    if (n.type === 'CatchClause') bind(n.param)
-    if (/^Import.*Specifier$/.test(n.type)) {
-      bind(n.local)
-      return
-    }
-    if (n.type === 'ExportSpecifier') return
-    if (n.type === 'Identifier') {
-      const name = up.type === 'MemberExpression' && key === 'property' && !up.computed ||
-        /Property|MethodDefinition/.test(up.type) && key === 'key' && !up.computed ||
-        /Labeled|Break|Continue|Meta/.test(up.type) && key !== 'body'
-      if (!name && !used.has(n.name)) used.set(n.name, n.start)
-    }
-    for (const k in n) {
-      if (k !== 'type' && typeof n[k] === 'object') walk(n[k], n, k)
-    }
-  }
+  check(parse(src), say)
   const over = (n, own) => {
     if (Array.isArray(n)) return n.forEach(q => over(q, own))
     if (!n?.type) return
@@ -94,13 +181,6 @@ for (const f of readdirSync('src', { recursive: true }).filter(f => f.endsWith('
     }
   }
   over(parse(src), null)
-  walk(parse(src), {}, '')
-  for (const [k, at] of used) {
-    if (!made.has(k) && !KNOWN.has(k)) {
-      bad++
-      console.log(`src/${f}:${src.slice(0, at).split('\n').length} ${k}`)
-    }
-  }
 }
 
 // Every import must ask for something the other file gives away: the browser stops at the first one that does not

@@ -16,9 +16,9 @@ const BLACK = [.05, .05, .055]
 // a casting along x with a round back: rows of [x, half width, height], standing on y
 const casting = (geo, y, rows, stepsV = 14) => {
   const pointAt = ([x, width, height], v) => {
-    const a = .004 + v * (Math.PI - .008)
-    const cosine = Math.cos(a)
-    const sine = Math.sin(a)
+    const angle = .004 + v * (Math.PI - .008)
+    const cosine = Math.cos(angle)
+    const sine = Math.sin(angle)
     return [x, y + height * sine ** .45, width * Math.sign(cosine) * Math.abs(cosine) ** .45]
   }
   const at = u => {
@@ -65,8 +65,8 @@ export const leg = geo => {
       : .018 + .008 * Math.sin((at - .92) / .08 * Math.PI)
   geo.sheet(geo.low ? 60 : 44, 14, (u, v) => {
     const radius = radiusAt(u)
-    const a = -v * TAU
-    return [.15 + u * .59, Math.sin(a) * radius, Math.cos(a) * -radius]
+    const angle = -v * TAU
+    return [.15 + u * .59, Math.sin(angle) * radius, Math.cos(angle) * -radius]
   }, .59)
 }
 
@@ -78,12 +78,12 @@ const wheel = (geo, x, y, height) => { // a hand wheel, its axle along x
     8
   ).cyl([-.03, 0, 0], [.042, 0, 0], .022, .02, 14)
   for (let i = 0; i < 3; i++) {
-    const a = i * TAU / 3 + .4
-    geo.tube([[.015, Math.sin(a) * .015, Math.cos(a) * .015], [.03, Math.sin(a) * height, Math.cos(a) * height]], .009,
-      6)
+    const angle = i * TAU / 3 + .4
+    geo.tube([[.015, Math.sin(angle) * .015, Math.cos(angle) * .015], [.03, Math.sin(angle) * height,
+      Math.cos(angle) * height]], .009, 6)
   }
-  const a = .4
-  geo.set(CERAMIC, BLACK, SMOOTH).push().move(.03, Math.sin(a) * height, Math.cos(a) * height)
+  const angle = .4
+  geo.set(CERAMIC, BLACK, SMOOTH).push().move(.03, Math.sin(angle) * height, Math.cos(angle) * height)
   round(geo, 12, [[0, .008], [.02, .013], [.055, .015], [.075, .009], [.078, .001]])
   geo.pop()
   geo.pop()
@@ -108,10 +108,10 @@ function turner_(site) {
     geo.set(CERAMIC, tint, painted)
     geo.slab(x - width, 0, -.29, x + width, .07, .29, .012)
     geo.sheet(16, 5, (u, v) => {
-      const a = u * TAU
+      const angle = u * TAU
       const waist = 1 - .2 * Math.sin(v * Math.PI) ** 1.4
-      const cosine = Math.cos(a)
-      const sine = Math.sin(a)
+      const cosine = Math.cos(angle)
+      const sine = Math.sin(angle)
       return [x + width * .93 * waist * Math.sign(cosine) * Math.abs(cosine) ** .3, .06 + v * .76,
         -.25 * waist * Math.sign(sine) * Math.abs(sine) ** .3]
     })
@@ -231,10 +231,10 @@ function turner_(site) {
   const phase = dice.between(0, 6)
   const up = away => .055 * Math.max(0, 1 - away * away)
   geo.set(MATERIAL.DIRT, [1.3, .9, .5], CLEAN).sheet(26, 6, (u, v) => {
-    const a = u * TAU
+    const angle = u * TAU
     const depth = v + .001
-    const ring = .17 * (1 + .16 * Math.sin(a * 3 + phase) + .08 * Math.sin(a * 7 + phase))
-    return [heapX + Math.cos(a) * ring * depth * 1.5, .001 + up(depth), .34 + Math.sin(a) * ring * depth]
+    const ring = .17 * (1 + .16 * Math.sin(angle * 3 + phase) + .08 * Math.sin(angle * 7 + phase))
+    return [heapX + Math.cos(angle) * ring * depth * 1.5, .001 + up(depth), .34 + Math.sin(angle) * ring * depth]
   }, .5)
   for (let i = 0; i < 95; i++) { // thick where they fell, fewer further out
     const away = i < 72 ? Math.sqrt(dice.random()) * 1.1 : dice.between(1.2, 3)
@@ -248,10 +248,10 @@ function turner_(site) {
       )
     for (const side of [1, -1]) {
       geo.sheet(geo.low ? 14 : 11, 1, (u, v) => {
-        const a = u * 8 * scale
+        const turn = u * 8 * scale
         const radius = ring * (1 - u * .35)
         const edge = side > 0 ? v : 1 - v
-        return [Math.cos(a) * radius, ring + Math.sin(a) * radius, u * .045 + edge * width]
+        return [Math.cos(turn) * radius, ring + Math.sin(turn) * radius, u * .045 + edge * width]
       })
     }
     geo.pop()

@@ -6,7 +6,6 @@ import { pillow, blanket } from './bedding.js'
 import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
 import { TAU } from '../lib/numbers.js'
-import * as V from '../lib/vectors.js'
 
 const { STEEL, CERAMIC, RUBBER, PAPER, FABRIC, LAMP } = MATERIAL
 const WORN = { rust: .25, grow: .08 }
@@ -196,8 +195,8 @@ export function couch(site) {
   }
   geo.cyl([-.35, .535, hinge], [.35, .535, hinge], .013, .013, 8)
   geo.set(CERAMIC, pad.map(v => v * 1.15), { rust: 0, grow: .1, variant: 4 }).push().move(0, farY, (hinge + .93) / 2)
-  const seat = cushion(geo, dice, .7, .075, .93 - hinge - .02, { sag: .012, crown: .006, stepsU: 12, stepsV: 16,
-    split: .3, piping: pad })
+  cushion(geo, dice, .7, .075, .93 - hinge - .02, { sag: .012, crown: .006, stepsU: 12, stepsV: 16, split: .3,
+    piping: pad })
   geo.pop()
   geo.push().move(0, .535, hinge).rotX(lift)
   geo.set(STEEL, CHROME, WORN)
@@ -212,7 +211,6 @@ export function couch(site) {
   geo.pop()
   // what holds the back up
   {
-    const point = [.0, .3, hinge + .1]
     const end = [0, .535 + Math.sin(lift) * .42 - .03, hinge - Math.cos(lift) * .42]
     geo.set(STEEL, [.5, .5, .5], WORN).cyl([0, .49, -.06], [(0 + end[0]) / 2, (.49 + end[1]) / 2, (-.06 + end[2]) / 2],
       .017, .017, 10)
@@ -259,7 +257,6 @@ export function couch(site) {
   const start = [.72, site.height - .16, .55]
   const finish = [.62, 2.28, .72]
   const end = [.12, 2.12, 1.12]
-  const normal = V.unit([-.12, -1, .02])
   geo.set(CERAMIC, WHITE, PAINTED).lathe(.72, 0, .55,
     [[.1, site.height], [.1, site.height - .03], [.045, site.height - .07], [.045, site.height - .16], [0,
       site.height - .17]].reverse(), 20).cyl(start, finish, .026, .022, 12).cyl(finish, end, .02, .018, 12)

@@ -9,13 +9,13 @@ import { clutter } from './loose.js'
 import { DARK, BONE, RED, YEL, TEAL, OLIVE, COPPER } from './palette.js'
 import { pile } from './pile.js'
 import { PROPS } from './props.js'
-import { sysOf, picture, alive } from './screens.js'
+import { sysOf, picture } from './screens.js'
 import { text } from './signs.js'
 import { tank } from './tanks.js'
 import { turbine } from './turbine.js'
 import { diceFor } from '../lib/chance.js'
 
-const { PANEL, STEEL, RUBBER, FABRIC, DIRT, LAMP, CERAMIC, GLOW, PAPER } = MATERIAL
+const { PANEL, STEEL, DIRT, LAMP, CERAMIC, GLOW, PAPER } = MATERIAL
 
 // The four machines he keeps alive share a control cabinet; what stands beside it tells them apart from across the
 // room.
@@ -200,7 +200,7 @@ Object.assign(PROPS, {
     }
   },
   water(site) { // water reclaimer tap
-    const { geo, dice } = site
+    const { geo } = site
     geo.collide = true
     geo.set(PANEL, TEAL, { rust: .6 }).slab(-.35, 0, .02, .35, 1.7, .5, .03)
     geo.collide = false
@@ -282,7 +282,7 @@ Object.assign(PROPS, {
     if (dice.chance(.7)) site.use('algae', [dice.between(-1, 1), .8, .7])
   },
   sump(site) { // bilge pump: a motor on a volute, two fat pipes, one wheel
-    const { geo, dice } = site
+    const { geo } = site
     geo.set(STEEL, DARK, { rust: .8 }).slab(-1, 0, .1, 1, .42, .95, .03)
     geo.set(PANEL, [.3, .55, .75], { rust: .8 }).cyl([-.75, .78, .52], [.1, .78, .52], .28, .28, 24)
     for (let i = 0; i < 9; i++) {
@@ -439,7 +439,7 @@ Object.assign(PROPS, {
     if (roomDice.chance(.4)) site.surf([.5, 2.1, .3])
   },
   airlock(site) { // inner door of a lock, with its warning lamp
-    const { geo, dice } = site
+    const { geo } = site
     geo.set(STEEL, [.9, .9, .9], { rust: .6 }).cyl([0, 1.2, .02], [0, 1.2, .16], 1.18, 1.12, 40)
     geo.set(PANEL, [1.3, .85, .15], { rust: .6 }).cyl([0, 1.2, .16], [0, 1.2, .24], .95, .92, 40)
     geo.set(GLOW, [.02, .025, .03], { rust: 0 }).cyl([0, 1.45, .24], [0, 1.45, .26], .22, .2, 24)

@@ -72,9 +72,9 @@ function build(kind, stage, seed) {
   const len = [0, .25, .62, .9, 1][stage]
   geo.solid = false
   geo.dirt = 6
-  const leaf = (pos, a, up, len, width, droop = .8) =>
-    geo.set(MATERIAL.LEAF, leafTint.map(v => v * dice.between(.8, 1.2)), clean).leaf(pos, [Math.cos(a), up,
-      Math.sin(a)], len, width, droop, 4, .5)
+  const leaf = (pos, angle, up, len, width, droop = .8) =>
+    geo.set(MATERIAL.LEAF, leafTint.map(v => v * dice.between(.8, 1.2)), clean).leaf(pos, [Math.cos(angle), up,
+      Math.sin(angle)], len, width, droop, 4, .5)
   const blob = (pos, radius, tint, lay = MATERIAL.CERAMIC) =>
     geo.set(lay, tint, { ...clean, variant: lay === MATERIAL.CERAMIC ? 2 : 0 }).blob(...pos, radius, radius, radius, 10,
       .03)
@@ -99,10 +99,11 @@ function build(kind, stage, seed) {
       const height = dice.between(.14, .2) * len
       for (let index = 0; index < 3; index++) leaf([x, 0, z], i + index * 2.1, 4, height * .95, .012, .5)
       if (stage > 2) {
-        const a = dice.between(0, 6)
-        const point = [x + Math.cos(a) * .03, height * 1.02, z + Math.sin(a) * .03]
+        const angle = dice.between(0, 6)
+        const point = [x + Math.cos(angle) * .03, height * 1.02, z + Math.sin(angle) * .03]
         geo.set(MATERIAL.LEAF, leafTint, clean).tube(
-          curve([[x, 0, z], [x, height, z], [x + Math.cos(a) * .015, height * 1.12, z + Math.sin(a) * .015], point], 8),
+          curve([[x, 0, z], [x, height, z], [x + Math.cos(angle) * .015, height * 1.12, z + Math.sin(angle) * .015],
+            point], 8),
           .0022,
           4
         )
@@ -115,16 +116,16 @@ function build(kind, stage, seed) {
     }
   } else if (kind === 'strawberry') {
     for (let i = 0; i < 5 + stage * 3; i++) {
-      const a = i * 2.4
+      const angle = i * 2.4
       const reach = .11 * len * dice.between(.7, 1.2)
-      const pos = [Math.cos(a) * reach, .05 * len + dice.between(.02, .06) * len, Math.sin(a) * reach * .7]
+      const pos = [Math.cos(angle) * reach, .05 * len + dice.between(.02, .06) * len, Math.sin(angle) * reach * .7]
       geo.set(MATERIAL.LEAF, leafTint, clean).tube([[0, 0, 0], [pos[0] * .5, pos[1] * .8, pos[2] * .5], pos], .002, 4)
-      for (const place of [-.8, 0, .8]) leaf(pos, a + place, .5, .052 * len, .042 * len, .6)
+      for (const place of [-.8, 0, .8]) leaf(pos, angle + place, .5, .052 * len, .042 * len, .6)
     }
     if (stage > 2) {
       for (let i = 0; i < 4; i++) {
-        const a = .5 + i * .72
-        const point = [Math.cos(a) * .125, stage === 4 ? .014 : .085, Math.sin(a) * .05 + .035]
+        const angle = .5 + i * .72
+        const point = [Math.cos(angle) * .125, stage === 4 ? .014 : .085, Math.sin(angle) * .05 + .035]
         if (stage === 4) {
           geo.set(MATERIAL.CERAMIC, [1, .09, .07], { ...clean, variant: 2 }).blob(...point, .015, .019, .015, 9, .06)
         } else {
@@ -152,11 +153,11 @@ function build(kind, stage, seed) {
       if (stage === 4) {
         for (const end of [0, 1]) {
           for (let i = 0; i < 17; i++) {
-            const a = i * .3696 + end * .18
-            geo.set(MATERIAL.LEAF, [4, 2.4 - end * .3, .15], clean).leaf([Math.cos(a) * radiusX * .85,
-              Math.sin(a) * radiusX * .85, end * .004], [
-              Math.cos(a),
-              Math.sin(a),
+            const angle = i * .3696 + end * .18
+            geo.set(MATERIAL.LEAF, [4, 2.4 - end * .3, .15], clean).leaf([Math.cos(angle) * radiusX * .85,
+              Math.sin(angle) * radiusX * .85, end * .004], [
+              Math.cos(angle),
+              Math.sin(angle),
               .25 - end * .2
             ], .058, .022, .1, 2, .1)
           }
@@ -189,10 +190,11 @@ function build(kind, stage, seed) {
       }
       if (stage > 2) {
         for (let i = 0; i < (bean ? 4 : 5); i++) {
-          const a = i * 2.1 + 1
+          const angle = i * 2.1 + 1
           const time = .35 + i * .13
           const reach = at(time)
-          const pos = [reach[0] + Math.cos(a) * .045, reach[1] - .02, reach[2] + Math.abs(Math.sin(a)) * .05 + .01]
+          const pos = [reach[0] + Math.cos(angle) * .045, reach[1] - .02,
+            reach[2] + Math.abs(Math.sin(angle)) * .05 + .01]
           if (stage === 3) {
             for (let j = 0; j < 4; j++) {
               blob([pos[0] + Math.cos(j * 1.57) * .005, pos[1] + .02, pos[2] + Math.sin(j * 1.57) * .005], .005,

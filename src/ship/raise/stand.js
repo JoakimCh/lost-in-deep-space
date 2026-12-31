@@ -2,6 +2,15 @@
 // One step of raise() in rooms.js. `build` is the room so far: each step takes what it needs from it.
 import { HUNG } from './common.js'
 
+// Draws with the back against a wall: x along it, z out into the room. away: how far from the middle of the wall
+export function against({ inWall, geo, thick }, side, u, draw, away = thick) {
+  inWall(side, () => {
+    geo.push().move(u, 0, away)
+    draw()
+    geo.pop()
+  })
+}
+
 export function stand(build, slot, draw, must) {
   const { fronts, frames } = build
   build.front = null

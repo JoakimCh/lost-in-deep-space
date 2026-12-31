@@ -20,7 +20,6 @@ function build(cat) {
   }
   const fur = (body, wide = 1) => geo.set(MATERIAL.FUR, body.map(v => v * wide), { rust: 0, grow: 0 })
   const body = cat ? [1.5, 1.35, 1.2] : [1.5, 1.25, 1.05]
-  const scale = cat ? 1 : .5
   const y = cat ? .245 : .062
   let vertex = 0
   geo.solid = false

@@ -67,23 +67,19 @@ So: first the number of dots times what each dot costs, then how edges are smoot
 **Simpler models without drawing them again:** the builder of the shapes has three levels (`Geo.low`): fewer sides on round things, no bevels. Full to simple halves the triangles, simple to simplest takes another 28%, and in four rooms side by side simplest could not be told from simple. Close up, large round things show corners first (the door of a washing machine). See `models.html`.
 
 ## Long stops, and a second tab nobody had noticed
-For a while the walk stopped for 0.3 to 1.9 seconds at a time, always where a room was being sent to the graphics chip. The time was spent inside `writeBuffer` and `writeTexture`. Standing still, 384 KB in every picture (typical / worst time of the call):
+The walk stopped for 0.3 to 1.9 seconds at a time, inside `writeBuffer` and `writeTexture`, wherever a room was sent to the graphics chip. Standing still, 384 KB in every picture (typical / worst time of the call):
 
 | | `writeBuffer` | mapped buffer, then a copy |
 |---|---|---|
 | A second tab with the game open | 16 / 197 ms | 1.1 / 1.7 ms |
 | Only one tab | 1.1 / 1.4 ms | 1.8 / 2.6 ms |
 
-With one tab the stops are gone in the old build too (worst picture 93 and 105 ms on the walk, 85 and 106 in the new one). So it was the second tab, as far as we can tell: both share a small space with the browser's graphics process. Our own tool had opened it.
-
-`src/render/carry.js` sends everything over 16 KB through a mapped buffer. With one tab that gains nothing and costs about 0.7 ms in pictures where a room is sent. It stays as an insurance for players who have other heavy tabs open.
-
-**Before measuring anything: one tab, and let the tool check it.** We believed for an hour that we had found something big.
+Both tabs share a small space with the browser's graphics process. Our own tool had opened the second one. `src/lib/carry.js` still sends everything over 16 KB through a mapped buffer: with one tab it gains nothing and costs about 0.7 ms where a room is sent, but it helps players with other heavy tabs open.
 
 ## Hiccups while walking
-- They came from the processor, not the graphics chip: everything a new room needs was done in the one picture in which it arrived. The slowest were path-finding for a robot and making the shapes of things lying about.
-- The cure is to put such work in a line and do one thing in every picture (`World.soon`). Slowest arrivals on a slowed-down computer: 45, 34 and 32 ms before, about 20 after. On the tablet itself it makes no difference one can measure: five walks each, by turns, one tab, workers running: 33.5 pictures a second and 26 over 50 ms on the way before, 33.0 and 24 after. Single walks of the same build go from 30 to 36, so one or two walks prove nothing.
-- **What an ordinary picture costs decides most of the hiccups.** With smooth edges the same walk had 80 to 119 pictures over 50 ms instead of 15 to 54: when an ordinary picture already takes 33 ms there is no room left for anything extra, and the screen then waits for its next turn on top.
+- They come from the processor: everything a new room needs was done in the one picture in which it arrived. Slowest were path-finding for a robot and making the shapes of things lying about.
+- The cure is a line of such work, one thing in every picture (`World.soon`). Slowest arrivals on a slowed-down computer: 45, 34 and 32 ms before, about 20 after. On the tablet, five walks each: 33.5 pictures a second and 26 over 50 ms before, 33.0 and 24 after, so nothing one can be sure of.
+- **What an ordinary picture costs decides most of the hiccups.** With smooth edges the same walk had 80 to 119 pictures over 50 ms instead of 15 to 54: at 33 ms a picture there is no room left for anything extra.
 - Making a shader or a buffer the moment something is first seen is the other classic. Do it beforehand, with nothing drawn.
 
 ## Making the shading cheaper on the tablet
@@ -212,52 +208,28 @@ Glass and clouds take the even light of lamps from the corners of their mesh now
 
 **A shot** takes the processor 5 to 15 ms, the first two or three up to 40. Running the search for what was hit 150 times beforehand made shots two and three shorter (30 to 39 -> 17 to 24 ms) and nothing after that, so it is not done. The search itself is .2 to .4 ms, which is also why WASM would not help. Skipping rooms the bullet cannot reach gained nothing.
 
-## The new ship on the old tablet (build 334)
-Preset Old (320x444), one tab, on the charger, 15 to 20 degrees. The walk with rooms loading as in the real game (`node tools/phone/phone.mjs route --live --gfx old`), five walks after one that was thrown away:
+## Starting, and the browser's store for shaders (builds 334 and 335)
+**The walk** in build 334, preset Old (320x444), rooms loading as in the real game (`node tools/phone/phone.mjs route --live --gfx old`), five walks: 43.6 pictures a second (40.3 to 45.7), 23.0 ms a picture, 5.2 pictures over 50 ms a walk, processor 13.3 ms. It is another ship and walk than in the tables above, so not a gain over build 304. Rooms arrive .15 to .18 s after being asked for, the slowest .4, with 3.1 m left to the nearest.
 
-| | pictures a second | ms a picture | over 50 ms a walk | processor, ms (middle one) |
-|---|---|---|---|---|
-| Build 334 | 43.6 (40.3 to 45.7) | 23.0 | 5.2 | 13.3 |
+**The start** took 16.4 s the first time and 15.1 later. About ten of these seconds were one wait, for the graphics chip after the first picture (`onSubmittedWorkDone` in `src/main.js`): **shaders being made, again at every start, because the browser's store for them is too small for ours.** Planning the ship (3.2 s, beside the page) cost 1.6 s of waiting, and .2 to .3 s once the plan was kept.
 
-It is another ship and so another walk than in the tables above: do not read it as a gain over build 304. Rooms arrive .15 to .18 s after being asked for, the slowest .4, with 3.1 m left to the nearest. The long pictures come when a room arrives (its textures and buffers are sent over), as before.
+How that was found (Brave 1.101):
+- A recording of the graphics process (Chrome's `Tracing`, categories `gpu`, `gpu.dawn`) shows it making one shader after another: 9.7 s for drawing, 2.1 s for computing. The two large surface shaders (`uber()` in `src/render/lib.js`) take 2.8 and 2.6 s.
+- The text is the same from start to start, yet the browser finds none and stores 105 results anew every time. On an empty page of the same site the store works (48 ms instead of 475), and one start of the game empties it.
 
-**Starting**, the real page, from address to playable:
-
-| | s | |
-|---|---|---|
-| First start of a build | 16.4 | two starts. Planning the ship takes 3.2 s beside the page; the page waits 1.6 s of it |
-| Later starts | 15.1 | four starts. The kept plan is read in .2 to .3 s |
-
-About ten of these seconds are one wait: after the first picture has been sent off, for the graphics chip to be done with it (`onSubmittedWorkDone` in `src/main.js`). **It is shaders being made, again at every start, because the browser's store for them is too small for ours.** How that was found (Brave 1.101 on the tablet):
-
-- A recording of the graphics process (Chrome's `Tracing`, categories `gpu`, `gpu.dawn`) shows it making one shader after another the whole time: 9.7 s for drawing, 2.1 s for computing. The two large surface shaders (`uber()` in `src/render/lib.js`, 57 KB of text each) take 2.8 and 2.6 s.
-- The text of all 33 pieces is the same from start to start, so the browser could know them again. It finds none, and stores 105 results anew every time.
-- On an empty page of the same site the store works: 48 ms instead of 475 on the second load. After one start of the game those shaders are gone from it.
-- The game started twice with its largest shaders left out (the picture is broken then, only the time counts):
-
-| Left out | Text left | Second start | Third, after 12 s of running |
-|---|---|---|---|
-| nothing | 375 KB | 15 s | |
-| one of the two large ones | 319 KB | 12.6 s | 12.9 s |
-| both | 263 KB | 4.0 to 4.2 s | 9.5 s |
-
-The store is full of finished shaders, not of text: see "What fills the store" below. When they do not fit, nothing is kept that helps: each new one pushes out the one needed next. The last column says that fitting at the start is not enough, for what is made while the game runs pushes them out too (probably the 16 and 32-bit trial, `tryBoth`). How large the store is on the phone or on a computer has not been measured.
-
-**Made side by side instead (after build 334).** `R.together` in `src/render/renderer.js` asks for the surface shaders with `createRenderPipelineAsync`, waits for all, and draws the first picture again. Both versions served from the computer over adb, by turns, seconds from address to playable:
+**Side by side instead of one after the other** (`createRenderPipelineAsync`, now in the game), by turns, seconds to playable:
 
 | | starts | average | |
 |---|---|---|---|
 | One after the other | 5 | 16.0 | 13.8 to 18.3 |
 | Side by side | 8 | 11.5 | 9.9 to 13.2 |
 
-The long wait goes from about 10 s to between 3.5 and 5.6. It cannot go below the slowest shader, 2.8 s by itself and up to 5.6 beside the others. With the two large shaders left out, so that the rest fits in the store, later starts are as quick either way (4.1 to 4.3 s): this browser keeps those made in the background too. Not measured on the phone or a computer.
-
-**What fills the store (30 December 2026, build 335).** It was first believed that the length of the text decides, about 260 KB. That was wrong. Tried on the tablet with builds served over adb, 16-bit; seconds from "Waking the ship" to playable, which is nearly all shaders being made (another 5 to 7 s go before it):
+**What fills the store** is how many large shaders there are, not how long their text is. Seconds from "Waking the ship" to playable, which is nearly all shaders:
 
 | | text at the start | starts | seconds |
 |---|---|---|---|
 | As it is | 475 KB | 11 | 6.3 (4.2 to 8.1) |
-| Text halved: comments and every function nobody calls taken out | 243 KB | 11 | 6.3 (3.7 to 7.8) |
+| Text halved: comments and unused functions taken out | 243 KB | 11 | 6.3 (3.7 to 7.8) |
 | As it is, measured again beside the next | 475 KB | 6 | 7.0 (5.4 to 8.2) |
 | Halved, and the two large shaders made the same text | 240 KB | 6 | 6.5 (5.5 to 8.1) |
 | One of the two large ones replaced by a flat colour | 504 KB | 3 | 3.7 |
@@ -265,13 +237,14 @@ The long wait goes from about 10 s to between 3.5 and 5.6. It cannot go below th
 | Both replaced, once they are in the store | 532 KB | 3 | .6 to .7 |
 | Both replaced and 180 KB of unused text added | 713 KB | 3 | .6 to .8 |
 
-- Shorter text gains nothing: the browser throws out what is unused before it makes the shader, and then keeps the result.
-- The same text used in two pipelines (a pipeline is a shader for the corners and one for the dots, made together) is made twice.
-- **What counts is how many large pipelines there are.** Each costs about 3 s at every start and room in the store. So no more versions of the large shader at the start.
-- The first of the two is for things that stand still. The second is for animals and is made behind the loading screen on purpose (`many` in `src/render/renderer.js`). Making it after the start menu is up should save about 3 s. Not tried.
-- The flashlight's code left out while the lamp is off: 1.4 ms less of 28 in the long corridor, against .4 for the same shader compared with itself (24 rounds, 320x444). About 1 ms, for one more large pipeline.
+- Shorter text gains nothing: the browser throws out what is unused before it makes the shader.
+- The same text used in two pipelines (a shader for the corners and one for the dots, made together) is made twice.
+- **Each large pipeline costs about 3 s at every start.** So no more versions of the large shader at the start. The second one, for animals, is made behind the loading screen on purpose (`many` in `src/render/renderer.js`); making it later should save about 3 s. Not tried.
+- What is made while the game runs pushes things out of the store too: with both large ones left out a second start took 4 s, but 9.5 after the game had run for 12 s.
+- The flashlight's code left out while the lamp is off: about 1 ms of 28 in the long corridor (1.4, against .4 for the same shader compared with itself), for one more large pipeline.
+- How large the store is on the phone or a computer has not been measured.
 
-Single rooms, standing still, time of the graphics chip with a wait after every picture (dearer than while playing): long corridor 46 ms, nest 40, flooded room 37, replicator 32 (flashlight off), pump room 25.
+Single rooms, standing still, graphics chip with a wait after every picture (dearer than while playing): long corridor 46 ms, nest 40, flooded room 37, replicator 32 (flashlight off), pump room 25.
 
 ## Without Three.js (build 336)
 

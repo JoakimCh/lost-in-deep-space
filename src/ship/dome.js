@@ -47,7 +47,6 @@ export const DOME = {
     geo.set(STEEL, [1.3, 1.3, 1.3], NEAT)
     ring(radius - .03, RIM - .13, .018)
     for (let i = 0; i < 24; i++) {
-      const angle = i / 24 * 6.2832
       geo.tube([0, .1, .2, .3, .4, .5, .6, .7, .8, .9].map(v => at(i / 24, .03 + v, .13)), .022, 5)
     }
     geo.solid = true

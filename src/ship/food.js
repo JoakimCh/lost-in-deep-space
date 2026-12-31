@@ -240,7 +240,6 @@ export const FOOD = {
         const y = roomHeight - .35
         geo.solid = false
         geo.set(STEEL, BRIGHT, { rust: .3, grow: .15 }).cyl([x, roomHeight - .3, 0], [x, y - .3, 0], .01, .01, 6)
-        const turn = dice.between(-.3, .3)
         if (index === coatHook) {
           const coatColor = [.3, .34, .45]
           const profile = [[.27, -1.32], [.255, -1.1], [.215, -.85], [.225, -.6], [.24, -.46], [.2, -.37], [.08, -.31],

@@ -23,15 +23,15 @@ function blower(site, geo, dice, height) {
   geo.set(PANEL, col, skin)
   const place = Array.from({ length: count + 1 }, (_, i) => at(TAU - i / count * TAU))
   for (let i = 0; i < count; i++) {
-    const [turn, b] = [place[i], place[i + 1]]
-    const distance = Math.hypot(b[0] - turn[0], b[1] - turn[1])
-    const across = [(turn[1] - b[1]) / distance, (b[0] - turn[0]) / distance]
+    const [turn, next] = [place[i], place[i + 1]]
+    const distance = Math.hypot(next[0] - turn[0], next[1] - turn[1])
+    const across = [(turn[1] - next[1]) / distance, (next[0] - turn[0]) / distance]
     const side = across[0] * (turn[0]) + across[1] * (turn[1] - y) < 0 ? -1 : 1
     const normal = [across[0] * side, across[1] * side, 0]
     const angle = i * .1
     const corner1 = [turn[0], turn[1], reach]
-    const corner2 = [b[0], b[1], reach]
-    const corner3 = [b[0], b[1], -reach]
+    const corner2 = [next[0], next[1], reach]
+    const corner3 = [next[0], next[1], -reach]
     const corner4 = [turn[0], turn[1], -reach]
     side > 0
       ? geo.quad(corner1, corner2, corner3, corner4, normal, [angle, 0, angle + .1, 0, angle + .1, .72, angle, .72])

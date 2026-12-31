@@ -126,8 +126,8 @@ const WALLS = {
         .05]], 16)
       if (dice.chance(.85)) {
         const y = i % 2 ? 1.42 : 1.02
-        const zz = gate(site, valve, x, y, z, width, .09 + width * .8)
-        if (dice.chance(.6)) tag(geo, dice, x - .05, y - .1 - width, zz)
+        const gateZ = gate(site, valve, x, y, z, width, .09 + width * .8)
+        if (dice.chance(.6)) tag(geo, dice, x - .05, y - .1 - width, gateZ)
       }
       band(geo, dice, x, 1.86, z, width, dice.chance(.5))
     }
@@ -160,8 +160,8 @@ const WALLS = {
       geo.set(CERAMIC, col, PAINTED).lathe(x, y - .2, z, [[radius, 0], [radius * 1.1, .05], [radius * 1.5, .1]], 16)
       geo.set(STEEL, IRON, OLD).lathe(x, 0, z, [[radius * 1.9, 0], [radius * 1.9, .012], [radius * 1.2, .03], [radius,
         .05]], 16)
-      const zz = gate(site, valve, x, 1.12, z, radius, .15)
-      if (dice.chance(.6)) tag(geo, dice, x - .05, .98, zz)
+      const gateZ = gate(site, valve, x, 1.12, z, radius, .15)
+      if (dice.chance(.6)) tag(geo, dice, x - .05, .98, gateZ)
       band(geo, dice, x, 1.6, z, radius, false)
     }
     for (const x of [-.6, .75]) {
@@ -204,10 +204,10 @@ const WALLS = {
           6
         )
       }
-      const zz = .22
-      geo.set(STEEL, BRASS, WORN).cyl([x, .59, zz], [x, .7, zz], .018, .018, 8).cyl([x, .7, zz - .02], [x, .7,
-        zz + .08], .015, .012, 8)
-      valve(site, x, .7, zz + .13, .045)
+      const tapZ = .22
+      geo.set(STEEL, BRASS, WORN).cyl([x, .59, tapZ], [x, .7, tapZ], .018, .018, 8).cyl([x, .7, tapZ - .02], [x, .7,
+        tapZ + .08], .015, .012, 8)
+      valve(site, x, .7, tapZ + .13, .045)
     }
   }
 }

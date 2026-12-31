@@ -27,9 +27,9 @@ const wheel = (geo, x, y, z, radius0, wide = .025, segments) => {
 const plant = (geo, dice, x, y, z, scale) => {
   const tint = [.42, .72, .28]
   for (let i = 0; i < 9; i++) {
-    const a = i * 2.4
-    geo.set(LEAF, tint.map(v => v * dice.between(.75, 1.15)), { rust: 0 }).leaf([x, y, z], [Math.cos(a),
-      dice.between(1, 3.2), Math.sin(a) + .3], scale * dice.between(.7, 1.1), scale * .3, .9, 4, .5)
+    const angle = i * 2.4
+    geo.set(LEAF, tint.map(v => v * dice.between(.75, 1.15)), { rust: 0 }).leaf([x, y, z], [Math.cos(angle),
+      dice.between(1, 3.2), Math.sin(angle) + .3], scale * dice.between(.7, 1.1), scale * .3, .9, 4, .5)
   }
 }
 
@@ -59,11 +59,11 @@ function coat(geo, tint, length, wide, phase) {
       : wide * (1 + (v - .17) * .22)
   const pointAt = (u, v0) => {
     const v = 1 - v0
-    const a = (u - .5) * 3.5
+    const angle = (u - .5) * 3.5
     const radius = widthAt(v)
-    const fold = Math.sin(a * 5 + phase + v * 1.3) * .013 * v + Math.sin(a * 9 + phase * 2) * .006 * v
-    return [Math.sin(a) * (radius + fold), -.015 - v * length,
-      Math.max(-.05, Math.cos(a) * (.045 + .028 * Math.min(1, v * 5) + fold) - .01)]
+    const fold = Math.sin(angle * 5 + phase + v * 1.3) * .013 * v + Math.sin(angle * 9 + phase * 2) * .006 * v
+    return [Math.sin(angle) * (radius + fold), -.015 - v * length,
+      Math.max(-.05, Math.cos(angle) * (.045 + .028 * Math.min(1, v * 5) + fold) - .01)]
   }
   geo.set(FABRIC, tint, CLEAN).sheet(22, 12, pointAt, length)
   for (const side of [-1, 1]) {
@@ -89,8 +89,8 @@ export const LEFT = {
     const segments = geo.low ? 14 : 20
     geo.set(TIMBER, [1.1, .8, .55], WORN)
     for (let i = 0; i < 14; i++) {
-      const a = i / 14 * 6.2832
-      geo.push().move(-.2 + Math.cos(a) * .165, .23, .22 + Math.sin(a) * .165).rotY(-a)
+      const angle = i / 14 * 6.2832
+      geo.push().move(-.2 + Math.cos(angle) * .165, .23, .22 + Math.sin(angle) * .165).rotY(-angle)
       geo.box(0, 0, 0, .022, .46, .071, .003)
       geo.pop()
     }
@@ -100,11 +100,11 @@ export const LEFT = {
     }
     geo.set(RUBBER, [.2, .2, .2], CLEAN).cyl([-.2, .05, .22], [-.2, .06, .22], .155, .155, segments)
     for (let i = 0; i < 4; i++) {
-      const a = i * 1.7 + .4
-      const x = -.2 + Math.cos(a) * .09
-      const z = .22 + Math.sin(a) * .08
-      const farX = -.2 + Math.cos(a) * dice.between(.2, .32)
-      const farZ = .13 + Math.sin(a) * .09
+      const angle = i * 1.7 + .4
+      const x = -.2 + Math.cos(angle) * .09
+      const z = .22 + Math.sin(angle) * .08
+      const farX = -.2 + Math.cos(angle) * dice.between(.2, .32)
+      const farZ = .13 + Math.sin(angle) * .09
       const height = dice.between(1.75, 2.05)
       const at = share => [x + (farX - x) * share, .07 + (height - .07) * share, z + (farZ - z) * share]
       geo.set(TIMBER, [1.7, 1.15, .6], CLEAN).cyl(at(0), at(1), .009, .003, 8)
@@ -256,9 +256,9 @@ export const LEFT = {
         .2 + Math.sin(i * 1.047) * .13], .005, .005, 5)
     }
     for (let i = 0; i < 4; i++) {
-      const a = i * 1.6 + .4
-      const start = [Math.cos(a) * .05, .03, .2 + Math.sin(a) * .05]
-      const end = [Math.cos(a) * .15, .74, .2 + Math.sin(a) * .11]
+      const angle = i * 1.6 + .4
+      const start = [Math.cos(angle) * .05, .03, .2 + Math.sin(angle) * .05]
+      const end = [Math.cos(angle) * .15, .74, .2 + Math.sin(angle) * .11]
       geo.set(FABRIC, i ? dice.pick([[.12, .12, .14], ...CLOTH]) : [.95, .75, .2], CLEAN).cyl(start, end, .012, .036, 9)
       geo.set(TIMBER, WOOD, WORN).tube(
         curve([end, [end[0] * 1.15, .85, end[2]], [end[0] * 1.15 + .05, .88, end[2]], [end[0] * 1.15 + .07, .82,
@@ -275,7 +275,6 @@ export const LEFT = {
     const count = 6
     const layers = 4
     const width = .2
-    const height = .15
     geo.set(TIMBER, WOOD, WORN).slab(-.62, .95, 0, .62, 1.61, .02, .004)
     for (let i = 0; i <= count; i++) {
       geo.slab(-.61 + i * width - .006, .96, .01, -.61 + i * width + .006, 1.6, .22, .003)

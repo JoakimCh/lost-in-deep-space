@@ -1,18 +1,16 @@
 // Lifts and the tram: choosing where to, the ride, and being set down there.
 import { DECKS, DECK, CELL, secX, secZ } from '../ship/core.js'
 import { liftOn, line } from '../ship/sections.js'
-import { note } from './lore.js'
 import { doorsOf } from '../ship/layout.js'
 import { percent } from '../lib/numbers.js'
 import { cap } from './dev.js'
 import { sectionName } from '../ship/plan.js'
-import { $ } from './ui.js'
 
 // the lift: the cab is the same room on every deck, so he is moved while the gate is shut and the lamps are out
 export function liftMenu(game, u) {
   const save = game.save
   const room = u.room.room
-  const [sx, sy, sz] = room.id.split(',').map(Number)
+  const [, sy] = room.id.split(',').map(Number)
   if (game.liftRide) return
   if (save.ship.power < 6) {
     game.audio.clunk(u.worldPos)

@@ -5,7 +5,6 @@ import { Geo, MATERIAL } from '../ship/geo.js'
 import { toGeometry } from '../render/shape.js'
 import { Dice, luckOf } from '../lib/chance.js'
 
-const luck = luckOf('wicks')
 const LASTS = 9
 
 const FOR = ['For whoever folded the blankets.', 'For the one who painted fish on a wall with no water behind it.',
@@ -102,7 +101,7 @@ export class Wicks {
   // the wind of a bullet takes one, a blast all of them
   snuff(at, radius, count = 1) {
     for (const stand of this.on.values()) {
-      if (stand.burning && stand.at.some(a => Math.hypot(...a.map((v, i) => v - at[i])) < radius)) {
+      if (stand.burning && stand.at.some(flame => Math.hypot(...flame.map((v, i) => v - at[i])) < radius)) {
         stand.burning = Math.max(0, stand.burning - count)
         this.keep(stand)
         this.game.audio.noise(stand.at[0], .06, .3, 2600, .8, 'bandpass', .2, .02, 900)
@@ -121,10 +120,10 @@ export class Wicks {
       const visible = stand.loaded.mesh.visible
       stand.meshes.forEach((mesh, i) => {
         const j = (i * 5 + 2) % 12
-        const a = stand.at[j]
+        const flame = stand.at[j]
         if (!(mesh.visible = visible && i < stand.burning)) return
         const flicker = Math.sin(time * 9 + i * 2.3) * Math.sin(time * 5.3 + i)
-        mesh.position.set(a[0] - origin[0], a[1] - origin[1], a[2] - origin[2])
+        mesh.position.set(flame[0] - origin[0], flame[1] - origin[1], flame[2] - origin[2])
         mesh.scale.set(1, 1 + flicker * .22, 1)
         mesh.rotation.z = flicker * .12
       })

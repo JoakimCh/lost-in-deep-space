@@ -174,7 +174,7 @@ const PIECES = {
       geo.set(RUBBER, [.35, .4, .5], CLEAN).slab(x - .24, 1.23, .096, x + .24, 1.79, .099, 0)
       geo.set(GLOW, variant ? [.3, .38, .42] : [.05, .06, .065], { variant: 1, ...CLEAN })
       const kind = dice.whole(0, 2)
-      const wire = (points, radius) => geo.tube(points.map(([a, b]) => [x + a, 1.5 + b, .101]), radius, 4)
+      const wire = (points, radius) => geo.tube(points.map(([across, up]) => [x + across, 1.5 + up, .101]), radius, 4)
       if (kind === 0) {
         wire([[0, .24], [.008, .1], [-.006, -.05], [0, -.24]], .014)
         for (let j = 0; j < 7; j++) {
@@ -190,25 +190,25 @@ const PIECES = {
         }
       } else if (kind === 1) {
         for (let j = 0; j < 5; j++) {
-          const a = (j - 2) * .24 + (j ? 0 : -.25)
+          const angle = (j - 2) * .24 + (j ? 0 : -.25)
           const length = [.13, .2, .22, .2, .16][j]
           for (let index = 0; index < 3; index++) {
             const u = .04 + index * length * .38
             const v = u + length * .33
-            wire([[Math.sin(a) * u, -.06 + Math.cos(a) * u], [Math.sin(a) * v, -.06 + Math.cos(a) * v]],
+            wire([[Math.sin(angle) * u, -.06 + Math.cos(angle) * u], [Math.sin(angle) * v, -.06 + Math.cos(angle) * v]],
               .011 - index * .002)
           }
         }
         for (const place of [-.028, .028]) wire([[place, -.09], [place * .9, -.25]], .011)
       } else {
         wire(curve(Array.from({ length: 13 }, (_, i) => {
-          const a = i / 12 * 6.283
-          return [Math.sin(a) * .13, .06 + Math.cos(a) * .15]
+          const angle = i / 12 * 6.283
+          return [Math.sin(angle) * .13, .06 + Math.cos(angle) * .15]
         }), 24), .012)
         for (const place of [-.05, .05]) {
           wire(curve(Array.from({ length: 9 }, (_, i) => {
-            const a = i / 8 * 6.283
-            return [place + Math.sin(a) * .03, .03 + Math.cos(a) * .028]
+            const angle = i / 8 * 6.283
+            return [place + Math.sin(angle) * .03, .03 + Math.cos(angle) * .028]
           }), 14), .007)
         }
         wire([[-.07, -.13], [-.05, -.19], [.05, -.19], [.07, -.13]], .012)
@@ -333,10 +333,12 @@ const dish = (geo, x, y, z, radius, variant, col) => {
   geo.set(PANEL, [1.2, 1.2, 1.15], CLEAN).lathe(x, y - .003, z, [[0, .1], [radius * .7, .09], [radius, 0]], 30)
   geo.set(LAMP, variant ? col : [.12, .12, .12], { variant })
   for (let i = 0; i < 7; i++) {
-    const a = i * 1.047
+    const angle = i * 1.047
     const width = i === 6 ? 0 : radius * .58
-    geo.lathe(x + Math.cos(a) * width, y + .035, z + Math.sin(a) * width, [[0, 0], [radius * .17, .004], [radius * .19,
-      .04]], 14)
+    geo.lathe(x + Math.cos(angle) * width, y + .035, z + Math.sin(angle) * width, [[0, 0], [radius * .17, .004], [
+      radius * .19,
+      .04
+    ]], 14)
   }
 }
 
@@ -451,7 +453,7 @@ const shade = (kit, x, z, y) => {
 }
 
 export function billiards(kit) { // the game stopped with four left
-  const { site, geo, dice } = kit
+  const { site, geo } = kit
   const width = 1.25
   const depth = .7
   const y = .8

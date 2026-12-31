@@ -208,7 +208,7 @@ export function walkerGeo(kind, low) {
       share => thinned(.043 + Math.sin(Math.min(1, share * 1.7) * 3.14) * .012 - share * .016), segments)
     if (!low) {
       skin(.8)
-      for (const [step, index] of [[.5, 1], [2.3, 1], [4.2, 1]]) {
+      for (const [step] of [[.5, 1], [2.3, 1], [4.2, 1]]) {
         geo.tube(curve([1.02, .9, .76, .64].map((y, i) => {
           const thick = thinned(.068 - i * .009)
           const angle = step + i * .16

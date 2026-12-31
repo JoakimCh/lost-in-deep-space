@@ -28,8 +28,8 @@ export function nestsOf(plan) {
       ? .35
       : 0) +
     (room.live ? 0 : .15) + Math.min(room.width * room.depth, 9) * .02
-  for (const [, room] of plan.rooms.filter(fit).map(room => [good(room), room]).sort((a, b) =>
-    b[0] - a[0] || a[1].id - b[1].id
+  for (const [, room] of plan.rooms.filter(fit).map(room => [good(room), room]).sort((one, other) =>
+    other[0] - one[0] || one[1].id - other[1].id
   )) {
     if (out.length > 31) break
     if (out.every(other => away(other, room) > 16)) out.push(room)

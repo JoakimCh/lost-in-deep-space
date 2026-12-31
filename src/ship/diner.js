@@ -22,7 +22,6 @@ export function counter(site, col, start, until, z) {
     .slab(until - .03, .1, z - .28, until, .98, z + .3, .004).slab(start, .1, z - .02, until, .125, z + .28, 0)
   const ribs = Math.round(wide / .125)
   const seg = geo.low ? 3 : 6
-  const from = geo.vertexCount
   geo.set(CERAMIC, col, PAINTED)
   {
     const count = ribs * seg

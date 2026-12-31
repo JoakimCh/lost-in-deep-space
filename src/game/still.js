@@ -118,7 +118,6 @@ export class Still {
 
   drink(use, still) {
     const game = this.game
-    const save = game.save
     if (this.pour) return
     this.pour = { use, fill: still.fill, own: still.own, time: 0 }
     game.audio.noise(use.worldPos, .1, 1.6, 900, 1.2, 'bandpass', .3, .1, 1700)

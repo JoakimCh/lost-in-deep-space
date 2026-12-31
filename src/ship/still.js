@@ -42,8 +42,8 @@ const jar = (geo, x, radius, height) => {
     const y = FLOOR + height * i / 9
     const halfAngle = i % 4 ? .16 : .3
     geo.sheet(4, 1, (u, v) => {
-      const a = -.75 + u * halfAngle
-      return [x + Math.sin(a) * (radius + .001), y + v * .0016, OUT + Math.cos(a) * (radius + .001)]
+      const angle = -.75 + u * halfAngle
+      return [x + Math.sin(angle) * (radius + .001), y + v * .0016, OUT + Math.cos(angle) * (radius + .001)]
     })
   }
   geo.set(STEEL, CHROME, WORN).lathe(x, FLOOR - .03, OUT, [[radius + .016, 0], [radius + .016, .02], [radius + .006,

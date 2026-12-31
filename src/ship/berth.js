@@ -29,9 +29,9 @@ export function coat(geo, dice, tint, len) {
     let i = 1
     while (i < SHAPE.length - 1 && SHAPE[i][0] < v) i++
     const row = SHAPE[i - 1]
-    const b = SHAPE[i]
-    const u = Math.min(1, (v - row[0]) / (b[0] - row[0]))
-    return row[across] + (b[across] - row[across]) * u
+    const next = SHAPE[i]
+    const u = Math.min(1, (v - row[0]) / (next[0] - row[0]))
+    return row[across] + (next[across] - row[across]) * u
   }
   const surfaceAt = (u, v) => {
     const angle = (.25 - u) * TAU
@@ -87,14 +87,15 @@ export function coat(geo, dice, tint, len) {
   geo.set(FABRIC, tint.map(v => v * .86), CLEAN)
   for (const u of [-.07, .14]) {
     const point = surfaceAt(u, .66)
-    const b = surfaceAt(u - .07, .66)
-    geo.quad([point[0], point[1] - .05, point[2] + .006], [b[0], b[1] - .05, b[2] + .006], [b[0], b[1], b[2] + .003], [
+    const beside = surfaceAt(u - .07, .66)
+    geo.quad([point[0], point[1] - .05, point[2] + .006], [beside[0], beside[1] - .05, beside[2] + .006], [beside[0],
+      beside[1], beside[2] + .003], [
       point[0],
       point[1],
       point[2] + .003
-    ], null, [0, 0, .3, 0, .3, .15, 0, .15]).quad([b[0], b[1] - .05, b[2] + .006], [point[0], point[1] - .05,
-      point[2] + .006], [point[0], point[1], point[2] + .003], [b[0], b[1], b[2] + .003], null, [0, 0, .3, 0, .3, .15,
-      0, .15])
+    ], null, [0, 0, .3, 0, .3, .15, 0, .15]).quad([beside[0], beside[1] - .05, beside[2] + .006], [point[0],
+      point[1] - .05, point[2] + .006], [point[0], point[1], point[2] + .003], [beside[0], beside[1], beside[2] + .003],
+      null, [0, 0, .3, 0, .3, .15, 0, .15])
   }
 }
 

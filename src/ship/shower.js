@@ -57,9 +57,9 @@ Object.assign(PROPS, alone({
       for (const side of [-1, 1]) {
         geo.cyl([x + side * .15, .995, .058], [x + side * .2, .995, .058], .026, .024, 14)
         for (let i = 0; i < 3; i++) {
-          const a = i * TAU / 3 + side
-          geo.cyl([x + side * .18, .995, .058], [x + side * .18, .995 + Math.cos(a) * .042, .058 + Math.sin(a) * .042],
-            .007, .009, 6)
+          const angle = i * TAU / 3 + side
+          geo.cyl([x + side * .18, .995, .058], [x + side * .18, .995 + Math.cos(angle) * .042,
+            .058 + Math.sin(angle) * .042], .007, .009, 6)
         }
         geo.set(CERAMIC, side < 0 ? [.75, .1, .06] : [.1, .25, .7], SMOOTH).cyl([x + side * .2, .995, .058], [
           x + side * .202,
@@ -181,12 +181,12 @@ Object.assign(PROPS, alone({
       1.445, .33, .028, .034, .028, 12, 0)
     if (on) site.lamp([0, 1.3, .5], [.95, .6, .3], on, 5)
     const cup = (x, z, tint) => {
-      const a = dice.between(0, 6)
+      const turn = dice.between(0, 6)
       geo.set(CERAMIC, tint, SMOOTH).lathe(x, .75, z, [[0, 0], [.028, 0], [.037, .02], [.04, .08], [.036, .08], [.033,
         .025], [0, .02]], 16).tube(Array.from({ length: 6 }, (_, i) => {
           const angle = i / 5 * 3.1416
-          return [x + Math.cos(a) * (.037 + Math.sin(angle) * .026), .765 + i * .01,
-            z + Math.sin(a) * (.037 + Math.sin(angle) * .026)]
+          return [x + Math.cos(turn) * (.037 + Math.sin(angle) * .026), .765 + i * .01,
+            z + Math.sin(turn) * (.037 + Math.sin(angle) * .026)]
         }), .0045, 6)
       geo.set(GLOW, [.03, .015, .006], SMOOTH).cyl([x, .77, z], [x, .777, z], .034, .035, 14)
     }

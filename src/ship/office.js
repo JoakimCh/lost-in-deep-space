@@ -85,7 +85,6 @@ function typewriter(geo, dice) { // .4 wide, its keys towards +z
     geo.set(CERAMIC, [.05, .05, .05], SMOOTH).cyl([side * .115, .15, -.08], [side * .115, .16, -.08], .034, .034, 18)
     geo.set(STEEL, CHROME, WORN).cyl([side * .115, .16, -.08], [side * .115, .165, -.08], .008, .008, 8)
   }
-  const slope = -Math.atan2(.04, .125)
   const row = (j, count, x0) => {
     for (let i = 0; i < count; i++) {
       const z = .062 + j * .027
@@ -120,13 +119,11 @@ function typewriter(geo, dice) { // .4 wide, its keys towards +z
     geo.set(PAPER, [1, .97, .88], { rust: 0, grow: .02, variant: dice.pick([0, 1, 1]) })
     const y1 = .1
     const surfaceAt = (u, v) => {
-      const angle = -.5 + v * 2.2
       return v < .35
         ? [(u - .5) * 2 * y1, .178 + Math.sin(-.2 + v * 5) * .0225, -.125 + Math.cos(-.2 + v * 5) * .0225]
         : [(u - .5) * 2 * y1, .2 + (v - .35) * .27, -.126 - (v - .35) * .09 - (v - .35) ** 2 * .06]
     }
     geo.sheet(4, 12, surfaceAt)
-    const vertexCount = geo.vertexCount
     geo.sheet(4, 12, (u, v) => {
       const pos = surfaceAt(1 - u, v)
       return [pos[0], pos[1], pos[2] - .0006]
@@ -521,8 +518,6 @@ Object.assign(PROPS, alone({
     })
     // sheets that did not turn out well
     {
-      const x = dice.between(-.14, .1)
-      const z = .69
       geo.set(PAPER, [1, .95, .84], SHEET)
       for (let i = 0; i < 3; i++) {
         geo.push().move(-drawerSide * .18 + dice.between(-.3, .3), .004 + i * .0004, 1.25 + dice.between(-.25, .15))
@@ -695,7 +690,6 @@ MIDDLE.office = (kit, halfWide) => {
     }
     geo.slab(-.86, 1.2, -.02, .86, 1.225, .02, .004).slab(-.86, .5, -.02, .86, .52, .02, .004)
     {
-      const vertexCount = geo.vertexCount
       geo.set(FABRIC, cloth, CLEAN).slab(-.845, .52, -.016, .845, 1.2, .016, .003)
     }
     for (const side of [-1, 1]) {

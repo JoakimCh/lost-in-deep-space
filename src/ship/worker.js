@@ -6,7 +6,7 @@ import { usePlan, revive, mend } from './sections.js'
 import { makeSheet } from './pictures.js'
 import { sphereOf, rareOf, boxesOf, FINE } from './geo.js'
 
-const bufs = geo => [geo.pos, geo.nor, geo.uv, geo.col, geo.mat, geo.idx].map(a => a.buffer)
+const bufs = geo => [geo.pos, geo.nor, geo.uv, geo.col, geo.mat, geo.idx].map(list => list.buffer)
 
 self.onmessage = event => {
   if (event.data.sheet) {

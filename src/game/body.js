@@ -211,12 +211,12 @@ export class Body {
     const layers = geometry.attributes.mat.array
     const v = [0, 1, 2].map(age => indices[i + age])
     const [first, second, third] = v.map(j => [points[j * 3], points[j * 3 + 2]])
-    const [ua, ub, uc] = v.map(j => [uvs[j * 2], uvs[j * 2 + 1]])
+    const [uv1, uv2, uv3] = v.map(j => [uvs[j * 2], uvs[j * 2 + 1]])
     const determinant = (second[0] - first[0]) * (third[1] - first[1]) - (third[0] - first[0]) * (second[1] - first[1])
     const uvAt = (x, z) => {
       const share = ((x - first[0]) * (third[1] - first[1]) - (third[0] - first[0]) * (z - first[1])) / determinant
       const time = ((second[0] - first[0]) * (z - first[1]) - (x - first[0]) * (second[1] - first[1])) / determinant
-      return [0, 1].map(age => ua[age] + (ub[age] - ua[age]) * share + (uc[age] - ua[age]) * time)
+      return [0, 1].map(age => uv1[age] + (uv2[age] - uv1[age]) * share + (uv3[age] - uv1[age]) * time)
     }
     const phase0 = luck.random() * 6
     const phase1 = luck.random() * 6

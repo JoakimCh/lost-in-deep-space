@@ -228,7 +228,7 @@ export function utility(...args) {
 }
 
 function utility_(kit, halfWide, halfDeep) {
-  const { site, dice } = kit
+  const { dice } = kit
   const was = kit.geo.solid
   UTIL[dice.weighted({ pumps: 3, boiler: 2, transformer: 2, blower: 2 })](kit, halfWide, halfDeep)
   kit.geo.solid = was
@@ -457,7 +457,7 @@ export function armory(kit, halfWide) {
 
 // What goes around a turbine: a kerb and a line, and the telegraph the bridge gave its orders by.
 export function engineroom(kit, halfLong, radius, withTelegraph) {
-  const { site, geo, dice } = kit
+  const { site, geo } = kit
   const depth = radius * .8 + .2
   plinth(geo, halfLong / 2 + .1, depth, .07)
   if (!withTelegraph) return

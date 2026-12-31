@@ -74,7 +74,6 @@ export function openings(build) {
         kind: 'window' })
     }
   } else if (room.port) {
-    const width = fullWidth
     for (let index = 0; index < room.width; index++) {
       const chance = chanceOf('floor panel', room.seed, index)
       if (room.width > 1 && chance < .2) continue

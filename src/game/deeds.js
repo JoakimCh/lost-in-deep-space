@@ -450,7 +450,6 @@ export class Deeds {
 
   search(u, [, table, often, none]) {
     const game = this.game
-    const state = game.save
     const audio = game.audio
     const seed = numberOf('drawer', u.room.room.seed, u.number)
     if (game.elapsed < (this.next || 0)) return

@@ -97,9 +97,9 @@ export class Laundry {
     const TINTS = [[.5, .46, .36], [.16, .2, .3], [.34, .12, .09], [.62, .62, .58]]
     const firstVertex = game.vertexCount
     game.set(MATERIAL.CERAMIC, [1, 1, 1], SMOOTH).sheet(40, 10, (u, v) => {
-      const a = -u * 6.28318
+      const angle = -u * 6.28318
       const ring = Math.max(.001, v) * .156
-      return [Math.cos(a) * ring, Math.sin(a) * ring, .012 * (1 - v * v)]
+      return [Math.cos(angle) * ring, Math.sin(angle) * ring, .012 * (1 - v * v)]
     })
     game.paint(firstVertex, (u, v) => { // four soft bundles, darker where they meet and towards the edge
       const x = Math.cos(u * 6.28318) * v
@@ -108,10 +108,10 @@ export class Laundry {
       let sum = 0
       let top = 0
       TINTS.forEach((tint, i) => {
-        const a = i * 1.7 + .4
+        const angle = i * 1.7 + .4
         const radius = .42 + .12 * (i & 1)
-        const dx = x - Math.cos(a) * radius
-        const dy = y - Math.sin(a) * radius
+        const dx = x - Math.cos(angle) * radius
+        const dy = y - Math.sin(angle) * radius
         const width = Math.exp(-(dx * dx + dy * dy) * 7) *
           (.86 + .14 * Math.sin((dx * Math.cos(i * 2) + dy * Math.sin(i * 2)) * 15))
         sum += width

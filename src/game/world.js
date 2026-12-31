@@ -488,10 +488,10 @@ export class World {
       const want = new Map([[this.current.id, 0]])
       const queue = [[this.current, 0, 0]]
       while (queue.length) {
-        const [nearRoom, dep, dist] = queue.shift()
+        const [nearRoom, dep] = queue.shift()
         const deep = dep >= tier.deep
         if (dep >= 7 || deep && nearRoom.type !== 'corridor') continue
-        for (const [key, room] of this.others(nearRoom, 1)) {
+        for (const [, room] of this.others(nearRoom, 1)) {
           if (!room || want.has(room.id) || deep && room.type !== 'corridor')
             continue /* corridors run on far ahead, the rooms beside them do not */
           const cx = Math.max(room.cx * CELL - pos[0], 0, pos[0] - (room.cx + room.width) * CELL)

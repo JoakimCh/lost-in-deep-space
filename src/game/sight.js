@@ -2,9 +2,7 @@
 import { Mat4 } from '../lib/maths.js'
 import { DECK, CELL } from '../ship/core.js'
 import { well } from './surroundings.js'
-import { beyond } from './lighting.js'
 import { needle } from '../ship/cab.js'
-import { bounds } from './solids.js'
 import { inView } from './inview.js'
 
 // Portal visibility: walk through open doorways, shrinking a screen rectangle at each one.

@@ -10,7 +10,7 @@ import { text } from './signs.js'
 import { diceFor } from '../lib/chance.js'
 
 const { STEEL, CERAMIC, PAPER, FABRIC } = MATERIAL
-const { sin, cos, min, max, PI: PI, round } = Math
+const { sin, cos, min, max, PI } = Math
 const PAINTED = { rust: .34, grow: .13, variant: 4 }
 const SMOOTH = { rust: 0, grow: .04, variant: 2 }
 const WORN = { rust: .4, grow: .04 }
@@ -52,7 +52,7 @@ Object.assign(PROPS, alone({
       const x = startX + i * fullWidth + .02
       const breadth = .41
       const open = ownDice.chance(.3)
-      const a = ownDice.between(.5, 2)
+      const lean = ownDice.between(.5, 2)
       const take = ownDice.chance(.6)
       const dice = diceFor('locker', site.seed, ...geo.spot([x, 0, 0]))
       const jam = !open && dice.chance(.12)
@@ -62,7 +62,7 @@ Object.assign(PROPS, alone({
       geo.dice = dice
       const id = site.part([x, .085, .5], 'door', () => {
         geo.push().move(x, .09, .5)
-        if (open) geo.rotY(-a)
+        if (open) geo.rotY(-lean)
         const fullHeight = 1.89
         // one sheet, its edges folded back
         geo.set(CERAMIC, paint, PAINTED).slab(0, 0, .004, breadth, fullHeight, .012, .002)
@@ -112,7 +112,7 @@ Object.assign(PROPS, alone({
             geo.slab(.115, 1.355 - index * .021, .002, .15 + ((index * 37) % 8) * .01, 1.358 - index * .021, .0025, 0))
         }
         geo.pop()
-      }, { to: open ? a : -1.75, open, jam, at: [x + .22, 1.05, .52], name: 'locker' })
+      }, { to: open ? lean : -1.75, open, jam, at: [x + .22, 1.05, .52], name: 'locker' })
       // inside: a shelf, a rail, and whatever was there when the door was last shut
       geo.set(CERAMIC, inside, PAINTED).slab(x - .01, 1.63, .05, x + breadth, 1.638, .47, 0)
       geo.set(STEEL, CHROME, WORN).cyl([x - .01, 1.585, .28], [x + breadth, 1.585, .28], .006, .006, 6)

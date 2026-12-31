@@ -30,9 +30,11 @@ function tank_(site, x, { pipe, valve, gauge, rose }) { // upright, its middle .
   site.hold?.('water', x, tall / 2 + .1, farZ, tankRadius * 2, tall - .3, tankRadius * 2)
   geo.own(dice)
   const dome = [[0, 0], [.35, .012], [.62, .04], [.82, .085], [.94, .14], [1, .21]]
-  geo.set(CERAMIC, tint, painted).lathe(x, 0, farZ, [...dome.map(([a, end]) => [a * tankRadius, y0 + end]), [tankRadius,
-    y0 + .24], [tankRadius, tall * .55], [tankRadius, tall - .24],
-    ...dome.slice().reverse().map(([a, end]) => [a * tankRadius, tall - end])], 36)
+  geo.set(CERAMIC, tint, painted).lathe(x, 0, farZ, [...dome.map(([share, end]) => [share * tankRadius, y0 + end]), [
+    tankRadius,
+    y0 + .24
+  ], [tankRadius, tall * .55], [tankRadius, tall - .24],
+    ...dome.slice().reverse().map(([share, end]) => [share * tankRadius, tall - end])], 36)
   // welds
   const hoop = (y, radius, hereY) =>
     geo.tube(Array.from({ length: 37 }, (_, i) => at(i / 36 * TAU, y, hereY)), radius, 5)
@@ -59,9 +61,9 @@ function tank_(site, x, { pipe, valve, gauge, rose }) { // upright, its middle .
         FRONT + .12], [x + .06, y - .05, FRONT + .12], [x + .06, y - .05, FRONT + .08]], .009, 6)
     geo.set(STEEL, [.5, .48, .44], worn)
     for (let i = 0; i < 12; i++) {
-      const a = i / 12 * TAU
-      geo.cyl([x + Math.cos(a) * .18, y + Math.sin(a) * .18, FRONT + .082], [x + Math.cos(a) * .18,
-        y + Math.sin(a) * .18, FRONT + .098], .0125, .0125, 6)
+      const angle = i / 12 * TAU
+      geo.cyl([x + Math.cos(angle) * .18, y + Math.sin(angle) * .18, FRONT + .082], [x + Math.cos(angle) * .18,
+        y + Math.sin(angle) * .18, FRONT + .098], .0125, .0125, 6)
     }
   }
   // how much is left
@@ -110,10 +112,10 @@ function tank_(site, x, { pipe, valve, gauge, rose }) { // upright, its middle .
     geo.pop()
     for (let vertex = from; vertex < geo.vertexCount; vertex++) {
       const pos = [0, 1, 2].map(axis => geo.pos[vertex * 3 + axis] - middle[axis])
-      const a = V.dot(pos, right) / tankRadius
+      const angle = V.dot(pos, right) / tankRadius
       for (const place of [0, 2]) {
         geo.pos[vertex * 3 + place] = middle[place] +
-          (right[place] * Math.sin(a) + z[place] * Math.cos(a)) * (tankRadius + .004)
+          (right[place] * Math.sin(angle) + z[place] * Math.cos(angle)) * (tankRadius + .004)
       }
     }
   }

@@ -170,7 +170,7 @@ const SECRET = { ...CUPBOARD, mops(site) { // the tools of a war that was lost b
   site.surf([.1, .08, .6])
   return ['fort', 'A tent made of blankets', [.35, .6, .7]]
 }, still(site) { // potatoes in, courage out
-  const { geo, dice } = site
+  const { geo } = site
   geo.set(TIMBER, WOOD, WORN).slab(-1, .5, .03, 1, .54, .62, .008)
   for (const x of [-.94, .94]) {
     for (const z of [.08, .56]) geo.slab(x - .03, 0, z - .03, x + .03, .5, z + .03, .005)

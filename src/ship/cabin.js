@@ -47,7 +47,6 @@ const sea = (geo, x, y, width, rise, z, dice) => {
     .42,
     .4
   ]]])
-  const across = dice.between(.45, .62)
   const lay = { ...CLEAN, variant: 2 }
   for (let i = 0; i < 6; i++) {
     const tall = i / 6
@@ -123,7 +122,9 @@ const HOBBY = [
           if (!gone) {
             const face = (side, pts, mirror) => {
               geo.set(CERAMIC, tint.map(foot => foot * mirror), { ...CLEAN, variant: 2 })
-              const hobby = pts.map(([IN, to]) => [u + side * IN * scale, v + to * scale, .02 + IN * scale * .12])
+              const hobby = pts.map((
+                [across, to]
+              ) => [u + side * across * scale, v + to * scale, .02 + across * scale * .12])
               geo.quad(...(side > 0 ? hobby : hobby.reverse()), [0, 0, 1], [0, 0, 1, 0, 1, 1, 0, 1])
             }
             for (const side of [-1, 1]) {

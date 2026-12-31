@@ -164,7 +164,7 @@ export function plumb(
     const alone = ins.length === 1 && room.width * room.depth < 12 && !cells.some(({ room }) => room.up || room.down)
     if (ins.length) {
       const ends = ins.filter(([{ room }]) => alone || room.side.filter(Boolean).length === 1 && !room.up && !room.down)
-      for (const [{ room, i, j, most }, side] of ends) {
+      for (const [{ i, j, most }, side] of ends) {
         if (!open(side, (side > 1 ? i : j) * CELL + AIR.edge - width(most) / 2)) {
           grille(side, (side > 1 ? i : j) * CELL + AIR.edge - width(most) / 2)
         }
@@ -566,7 +566,6 @@ export function branches(
       const place = (v, high) => axis ? [v, high, deep] : [deep, high, v]
       const firstVertex = axis ? z0 : x0
       const v0 = axis ? x0 : z0
-      const sgn = Math.sign(deep - firstVertex) || 1
       // round the lamps
       let v1 = v0
       for (let index = 0; index < 24; index++) {

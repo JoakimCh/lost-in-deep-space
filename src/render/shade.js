@@ -62,7 +62,9 @@ export class Shade {
   // something solid came or went inside it
   changed(box) {
     for (const slot of this.slots) {
-      if (slot.at >= 0 && [0, 1, 2].every(a => slot.reachMin[a] - .3 < box[a + 3] && slot.reachMax[a] + .3 > box[a])) {
+      if (slot.at >= 0 &&
+        [0, 1, 2].every(axis => slot.reachMin[axis] - .3 < box[axis + 3] && slot.reachMax[axis] + .3 > box[axis]))
+      {
         slot.dirty = true
       }
     }
@@ -109,7 +111,9 @@ export class Shade {
       this.done++
       const walls = lamp.min.walls
       const holes = walls
-        ? walls.holes.filter(hole => [0, 1, 2].every(a => hole[a] < due.reachMax[a] && hole[a + 3] > due.reachMin[a]))
+        ? walls.holes.filter(hole =>
+          [0, 1, 2].every(axis => hole[axis] < due.reachMax[axis] && hole[axis + 3] > due.reachMin[axis])
+        )
           .slice(0, 12)
         : []
       const numbers = new Float32Array(116)

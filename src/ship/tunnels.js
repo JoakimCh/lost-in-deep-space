@@ -449,7 +449,6 @@ export function tunnel(kit) {
     geo.solid = false
   }
   // where am I: the section, and which way the others are
-  const col = [.93, .62, .1]
   const mid = ribs.length > 2 ? [ribs[0] + 1, ribs.at(-1) - 1] : [roomWidth / 2]
   for (const x of mid) {
     inWall('z1', () => {

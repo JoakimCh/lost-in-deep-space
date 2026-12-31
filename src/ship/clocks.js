@@ -15,9 +15,9 @@ const FACE = [[1.3, 1.24, 1.08], [1.2, 1.2, 1.15], [1.15, 1.02, .76]]
 const PAINT = [[.5, .1, .06], [.13, .32, .3], [.62, .5, .16], [.7, .68, .6], [.16, .24, .36]]
 
 // a stroke from the middle outwards, clockwise from twelve
-const bar = (geo, x, y, z, a, inner, outer, width0, width1) => {
-  const sine = Math.sin(a)
-  const cosine = Math.cos(a)
+const bar = (geo, x, y, z, angle, inner, outer, width0, width1) => {
+  const sine = Math.sin(angle)
+  const cosine = Math.cos(angle)
   const pointAt = (radius, width) => [x + sine * radius + cosine * width, y + cosine * radius - sine * width, z]
   geo.quad(pointAt(inner, -width0), pointAt(inner, width0), pointAt(outer, width1), pointAt(outer, -width1), [0, 0, 1])
 }
@@ -55,7 +55,6 @@ const bezel = (geo, x, y, z, radius, width, distance, pieces = 30) => {
 
 const pendulum = (site, x, y, z, list, radius0) => {
   const { geo } = site
-  const center = [...geo.point([0, 0, 0])]
   site.swung = (site.swung || 0) + 1
   const draw = () => {
     geo.set(STEEL, BRASS, WORN).cyl([x, y, z], [x, y - list, z], .003, .003, 5, false).cyl([x, y - list, z - .004], [x,
@@ -97,9 +96,9 @@ export const CLOCKS = {
     const count = 24
     const wood = dice.chance(.5)
     for (let i = 0; i < count; i++) {
-      const a = i * TAU / count
+      const angle = i * TAU / count
       const list = i % 2 ? .25 : .325
-      geo.push().move(x, y, .02).rotZ(-a)
+      geo.push().move(x, y, .02).rotZ(-angle)
       if (i % 2 && wood) {
         geo.set(TIMBER, WOOD[0], CLEAN).slab(-.008, .1, -.006, .008, list, .006, .003)
       } else {
@@ -125,8 +124,8 @@ export const CLOCKS = {
         .125, .003)
     geo.set(TIMBER, trim, CLEAN)
     geo.sheet(16, 1, (u, v) => {
-      const a = u * Math.PI
-      return [x + Math.cos(a) * .13, y + .235 + Math.sin(a) * .085 * (1 - v), .1]
+      const angle = u * Math.PI
+      return [x + Math.cos(angle) * .13, y + .235 + Math.sin(angle) * .085 * (1 - v), .1]
     })
     for (const side of [-1, 1]) {
       geo.lathe(x + side * .14, y + .235, .1, [[.014, 0], [.02, .02], [.008, .035], [.016, .055], [0, .08]], 10)
@@ -156,11 +155,11 @@ export const CLOCKS = {
       geo.pop()
     }
     for (let i = 0; i < 9; i++) {
-      const a = -2.5 + i * .625 - 1.571 + 1.571
+      const angle = -2.5 + i * .625 - 1.571 + 1.571
       const list = .055 + (i % 2) * .018
-      const points = [x + Math.sin(a) * .115, y - .01 + Math.cos(a) * -.115]
+      const points = [x + Math.sin(angle) * .115, y - .01 + Math.cos(angle) * -.115]
       geo.set(TIMBER, leaf.map(v => v * dice.between(.85, 1.2)), CLEAN).push().move(points[0], points[1], .122).rotZ(
-        Math.PI - -a
+        Math.PI - -angle
       )
       geo.sheet(6, 4,
         (u,
@@ -201,9 +200,9 @@ export const CLOCKS = {
     geo.set(STEEL, BRASS, { rust: .25, grow: .05 })
     bezel(geo, x, y, 0, .13, .062, .05)
     for (let i = 0; i < 6; i++) {
-      const a = i * TAU / 6
-      geo.cyl([x + Math.cos(a) * .168, y + Math.sin(a) * .168, .025], [x + Math.cos(a) * .168, y + Math.sin(a) * .168,
-        .046], .012, .01, 6)
+      const angle = i * TAU / 6
+      geo.cyl([x + Math.cos(angle) * .168, y + Math.sin(angle) * .168, .025], [x + Math.cos(angle) * .168,
+        y + Math.sin(angle) * .168, .046], .012, .01, 6)
     }
     bezel(geo, x, y, .03, .118, .016, .045)
     dial(geo, dice, x, y, .05, .12, hour, minute, { face: [1.15, 1.13, 1.05] })

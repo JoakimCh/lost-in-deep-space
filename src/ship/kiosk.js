@@ -263,12 +263,13 @@ export function kiosk(kit, sells, farX, farZ, seed) {
       }
     }) /* fewer folds on a phone, so apart from the other dice */
   wave(2 * fullWidth - .12,
-    (a, b, depth) => geo.slab(a, .1, -fullDepth - .02 + depth, b, height - .1, -fullDepth + .01 + depth, .006))
+    (from, to, depth) => geo.slab(from, .1, -fullDepth - .02 + depth, to, height - .1, -fullDepth + .01 + depth, .006))
   for (const side of [-1, 1]) {
-    wave(2 * fullDepth - .12, (a, b, width) =>
-      geo.slab(side * (fullWidth - width) - .015, .1, a, side * (fullWidth - width) + .015, height - .1, b, .006))
+    wave(2 * fullDepth - .12, (from, to, width) =>
+      geo.slab(side * (fullWidth - width) - .015, .1, from, side * (fullWidth - width) + .015, height - .1, to, .006))
   }
-  wave(2 * fullWidth - .12, (a, b, depth) => geo.slab(a, .1, fullDepth - .03 + depth, b, .92, fullDepth + depth, .006))
+  wave(2 * fullWidth - .12,
+    (from, to, depth) => geo.slab(from, .1, fullDepth - .03 + depth, to, .92, fullDepth + depth, .006))
   geo.set(PANEL, coat.map(v => v * .7), OLD).slab(-fullWidth, height - .03, -fullDepth, fullWidth, height, fullDepth,
     .008)
   geo.set(TIMBER, [.5, .38, .28], { rust: 0, grow: .5 }).slab(-fullWidth + .05, .05, -fullDepth + .05, fullWidth - .05,
@@ -276,8 +277,9 @@ export function kiosk(kit, sells, farX, farZ, seed) {
   // The side that was cut out: hinged at the top, held up by two bars. It is the roof over whoever stands there
   geo.push().move(0, height - .02, fullDepth + .05).rotX(-.16)
   wave(2 * fullWidth - .1,
-    (a, b, height) =>
-      geo.set(PANEL, coat.map(v => v * .95), OLD).slab(a, -.015 + height * .6, 0, b, .012 + height * .6, 1.25, .005))
+    (from, to, height) =>
+      geo.set(PANEL, coat.map(v => v * .95), OLD).slab(from, -.015 + height * .6, 0, to, .012 + height * .6, 1.25,
+        .005))
   geo.set(STEEL, IRON, OLD).slab(-fullWidth + .05, -.04, 1.2, fullWidth - .05, .03, 1.25, .006)
   geo.pop()
   geo.solid = false
@@ -368,9 +370,9 @@ export function kiosk(kit, sells, farX, farZ, seed) {
     geo.set(TIMBER, OAK.map(v => v * .8), WORN).cyl([u, .6, z], [u, .64, z], .17, .17, 16)
     geo.set(STEEL, IRON, OLD)
     for (let i = 0; i < 3; i++) {
-      const a = i * 2.094 + .4
-      geo.cyl([u + Math.cos(a) * .2, 0, z + Math.sin(a) * .2], [u + Math.cos(a) * .08, .6, z + Math.sin(a) * .08], .012,
-        .012, 6)
+      const angle = i * 2.094 + .4
+      geo.cyl([u + Math.cos(angle) * .2, 0, z + Math.sin(angle) * .2], [u + Math.cos(angle) * .08, .6,
+        z + Math.sin(angle) * .08], .012, .012, 6)
     }
     geo.hit(u, .32, z, .36, .64, .36)
   }
