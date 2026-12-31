@@ -1,1 +1,12 @@
-systems.need
+Number.parseInt
+box.offsetWidth
+camera.lookAt
+input.value
+more.material
+paper.arc
+paper.beginPath
+paper.clearRect
+paper.lineTo
+paper.moveTo
+paper.stroke
+wall.geometry

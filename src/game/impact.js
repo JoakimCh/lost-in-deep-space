@@ -3,92 +3,20 @@
 // dust, wood splinters, cloth only gets a hole, soil jumps, water splashes, and glass has its own place (panes.js, and
 // shards below). Marks stay as long as the room is loaded.
 import { Vec3, Mat4 } from '../lib/maths.js'
-import { Mesh, Ray } from '../lib/things.js'
-import { Geometry, Attribute } from '../lib/geometry.js'
+import { Ray } from '../lib/things.js'
 import { MATERIAL } from '../ship/geo.js'
 import { scarMat, flyMat } from '../render/scar.js'
+import { Quads, stuff, lie, flatOf, barMark, HOLE, BLOW, IRON, STONE, WOOD, SOFT, SOIL, WET, GLASS } from './marks.js'
 import { touch } from './crawl.js'
 import { luckOf } from '../lib/chance.js'
 import { after } from '../lib/clock.js'
 import { add, dot, cross, unit } from '../lib/vectors.js'
 
 const luck = luckOf('sparks')
-const IRON = 0
-const STONE = 1
-const WOOD = 2
-const SOFT = 3
-const SOIL = 4
-const WET = 5
-const GLASS = 6
-
-const stuff = layer =>
-  layer <= MATERIAL.GRATE || layer === MATERIAL.SIGN
-    ? IRON
-    : layer === MATERIAL.TILE || layer === MATERIAL.CERAMIC || layer === MATERIAL.EYE || layer === MATERIAL.WALLPAPER
-    ? STONE
-    : layer === MATERIAL.TIMBER || layer === MATERIAL.BARK
-    ? WOOD
-    : layer === MATERIAL.MOSS || layer === MATERIAL.DIRT || layer === MATERIAL.LEAF
-    ? SOIL
-    : layer === MATERIAL.WATER
-    ? WET
-    : layer === MATERIAL.LAMP || layer === MATERIAL.GLOW || layer === MATERIAL.SCREEN
-    ? GLASS
-    : SOFT
-
 // their holes are small and clean, nothing bursts out round them
 const REAL = { iron: IRON, wood: WOOD, soft: SOFT, card: SOFT, china: STONE, plastic: STONE }
 const plain = hit => hit.of === 'card' || hit.of === 'plastic'
-const HOLE = [.04, .06, .055, .024, .06]
-const BLOW = [.075, .075, .085, 0, .07]
 const DUST = [[.42, .4, .38], [.8, .77, .7], [.62, .5, .36], [.5, .48, .45], [.3, .24, .16]]
-
-class Quads { // a handful of loose squares in one mesh
-  constructor(renderer, mat, max, order) {
-    this.max = max
-    const count = max * 4
-    const uint16Array = new Uint16Array(max * 6)
-    const list = size => new Attribute(new Float32Array(count * size), size)
-    const geometry = this.geometry = new Geometry({ position: list(3), normal: list(3), uv: list(2), aux: list(4),
-      tone: list(3) }, uint16Array)
-    for (let i = 0; i < max; i++) uint16Array.set([0, 1, 2, 0, 2, 3].map(corner => i * 4 + corner), i * 6)
-    for (let i = 0; i < count; i++) {
-      geometry.attributes.uv.array.set([[-1, -1], [1, -1], [1, 1], [-1, 1]][i & 3], i * 2)
-    }
-    this.mesh = new Mesh(geometry, mat)
-    this.mesh.shadowless = true
-    this.mesh.renderOrder = order
-    this.mesh.frustumCulled = false
-    this.mesh.visible = false
-    renderer.scene.add(this.mesh)
-  }
-
-  put(i, corners, uvs, v, normal, extra, tint) {
-    const attributes = this.geometry.attributes
-    for (let index = 0; index < 4; index++) {
-      const scale = index === 1 || index === 2 ? 1 : -1
-      const share = index > 1 ? 1 : -1
-      const j = i * 4 + index
-      for (let index = 0; index < 3; index++) {
-        attributes.position.array[j * 3 + index] = corners[index] + uvs[index] * scale + v[index] * share
-        attributes.normal.array[j * 3 + index] = normal[index]
-        attributes.tone.array[j * 3 + index] = tint[index]
-      }
-      attributes.aux.array.set(extra, j * 4)
-    }
-  }
-
-  done(count) {
-    this.mesh.visible = count > 0
-    this.geometry.setDrawRange(0, count * 6)
-    if (count) {
-      for (const name of ['position', 'normal', 'aux', 'tone']) {
-        const attribute = this.geometry.attributes[name]
-        attribute.touch(0, count * 4 * attribute.size)
-      }
-    }
-  }
-}
 
 // seconds a mark stays at least. They cost next to nothing (110 in view: .2 ms), so this is only tidying up
 const KEEP = 300
@@ -253,7 +181,7 @@ export class Impacts {
       this.mark(hit, plain(hit) && !bar
         ? SOFT
         : bar
-        ? kind === IRON ? 5 : 10
+        ? barMark(kind)
         : hit.tank && !hit.tank.in || tube && !into && !bar
         ? 7
         : kind,
@@ -420,17 +348,8 @@ export class Impacts {
   // there and loses what lies round it (`cut`), anything else is drawn smaller
   mark(struck, kind, scale, v) {
     const { pos, normal } = struck
-    let u = Math.abs(normal[1]) > .9
-      ? unit(cross(normal, [luck.random() + .1, 0, luck.swing()]))
-      : unit(cross([0, 1, 0], normal))
-    let dir = cross(normal, u)
-    if (kind === 5 || kind === 10 || kind === 1 || kind === 0) {
-      const angle = kind === 5 || kind === 10 ? .5 + luck.swing() * .4 : luck.random() * 6.3
-      const cosine = Math.cos(angle)
-      const sine = Math.sin(angle)
-      ;[u, dir] = [u.map((x, i) => x * cosine + dir[i] * sine), dir.map((x, i) => x * cosine - u[i] * sine)]
-    }
-    const flat = kind === 5 || kind === 10 ? .55 : 1
+    const [u, dir] = lie(normal, kind, luck)
+    const flat = flatOf(kind)
     let cut = 0
     if (struck.loaded && !struck.on && !struck.sheet) {
       for (const [sideA, sideB] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {

@@ -10,6 +10,16 @@
 //   gives  N, alb, rough, metal, h (height, low is darker) as var. Fills in emis and trans (light shines through)
 //   gives  n1, n2, n3, n4 (noise, coarse to fine), spots, grow and gm (moss): special.js reads them
 // The pictures A, B and C come from bake.js
+
+// Which picture each material takes (MATERIAL in ship/geo.js), and how often each picture is repeated in a metre
+const LAYERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 5, 10, 9, 7, 5, 9, 0, 5, 12, 13, 14]
+const SCALES = [.55, .7, .6, 1., 1., 1.4, 1.1, .9, 1.3, 1.6, .8, .6, .9, .8, 1.1]
+export const repeatOf = material => 1 / SCALES[LAYERS[material]] // in metres
+
+// how near one must be, in metres, for what is only drawn close up: scratches begin and are there in full, relief
+export const NEAR = { begin: 5, full: 1.5, relief: 4 }
+const [BEGIN, FULL, RELIEF] = Object.values(NEAR).map(metres => metres.toFixed(1))
+
 export const LOOK = (full, bare) => /* wgsl */ `
     // cotangent frame, no stored tangents
     let pyn = cross(py, N0);
@@ -19,19 +29,19 @@ export const LOOK = (full, bare) => /* wgsl */ `
     let im = inverseSqrt(max(max(dot(T, T), dot(Bt, Bt)), 1e-20));
     T *= im;
     Bt *= im;
-    var LMAP = array<i32, 25>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 5, 5, 10, 9, 7, 5, 9, 0, 5, 12, 13, 14);
+    var LMAP = array<i32, 25>(${LAYERS});
     let bk = id < 12 || id > 21; // bk: a baked surface that dirt, moss and water take hold of
-    var USC = array<f32, 15>(.55, .7, .6, 1., 1., 1.4, 1.1, .9, 1.3, 1.6, .8, .6, .9, .8, 1.1);
+    var USC = array<f32, 15>(${SCALES});
     let layer = LMAP[clamp(id, 0, 24)];
     let us = USC[layer];
     var suv = uv * us;
     let gx = ux * us;
     let gy = uy * us;
-    let near = dist < 4. && q > 1.5 && bk;
+    let near = dist < ${RELIEF} && q > 1.5 && bk;
     if (near) {
       // parallax: walk the baked height field a few steps
       let vt = vec3f(dot(V, T), dot(V, Bt), max(dot(V, N0), .25));
-      let scale = select(.006, .02, id == 4) * us * (1. - dist / 4.) *
+      let scale = select(.006, .02, id == 4) * us * (1. - dist / ${RELIEF}) *
         select(1., smoothstep(.1, .45, abs(dirt) * 1.984), id == 0);
       let d = vt.xy / vt.z * scale;
       var h = 1.;
@@ -76,10 +86,10 @@ export const LOOK = (full, bare) => /* wgsl */ `
       h = mix(h, .8, even);
     }
     var fine = h3(0.);
-    if (q > .5 && dist < select(5., 2.5, id == 15) && (bk || id == 15)) {
+    if (q > .5 && dist < select(${BEGIN}, 2.5, id == 15) && (bk || id == 15)) {
       // close up every material has a second picture, of scratches, threads and pores (CLOSE1 in bake.js)
       let m = (h4(textureSampleGrad(C, As, suv * 5.3, layer, gx * 5.3, gy * 5.3)) - .5) *
-        hf(smoothstep(select(5., 2.5, id == 15), select(1.5, .8, id == 15), dist));
+        hf(smoothstep(select(${BEGIN}, 2.5, id == 15), select(${FULL}, .8, id == 15), dist));
       fine = m.xyz;
       let top = select(hf(1.), .12 + .88 * smoothstep(.5, .75, h), id == 3);
       /* on deck plate only the raised part is bare metal, the grime between hides the rest */ nt += m.xy * 2. *

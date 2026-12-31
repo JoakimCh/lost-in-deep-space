@@ -288,6 +288,23 @@ The owner's idea: doors that shut by themselves, more of them in the corridors. 
 - **5 to 10 % at the very most.** In the game about four doors in five start shut already, so it is less. The time goes into colouring dots, and a shut door has as many dots as the room behind it.
 - What it could really save is loading (a room takes about a quarter of a second, at worst .6) and memory. Not measured.
 
+## The surface shader in three texts (build 362)
+What a surface looks like, special things and the light became three texts, put together into the same one function. Old tablet, preset Old, 31 December 2026, the seven standard views of the texture lab, four loads of each build in the order A B B A, added up:
+
+| | before | after |
+|---|---|---|
+| first series | 126 ms | 107 ms |
+| again, with addresses and order swapped | 118 ms | 114 ms |
+
+- **It costs nothing.** On the computer every dot of ten views was the same.
+- The first series said 15% faster, and by dealing the loads to two heaps that would be luck in only 3% of cases. The second did not bear it out. **Loading a page anew gives up to 5 ms more or less in one view, so a gain nobody can explain is measured again with the roles swapped.**
+
+## What does the look of a wall cost? (bare wall)
+Old tablet, preset Old, 368 x 511, a wall of painted plate from 2 m, by turns within one page (`wall-lab.html`). Against itself: 0 to .02 ms.
+
+- A shader that paints everything plain grey and only does the light: 7.2 instead of 9.2 ms, the middle of the differences 2.6. **So all rust, moss, dirt and pictures together are about a quarter.**
+- Foul and mossy instead of clean: .6 ms more, not sure. Tiles, wood and white plastic against paint: no difference one can be sure of.
+
 ## Taken over from ChatGPT's copy (build 306)
 ChatGPT worked on a copy of build 305. These numbers are its own, from the same tablet on the preset Old; they have not been measured again:
 

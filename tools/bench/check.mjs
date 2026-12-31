@@ -1,5 +1,5 @@
 // Does the real page start and run without an error? Presses start with a real click (or there is no sound), and opens
-// every page of the menu, models.html and texture-lab.html.
+// every page of the menu, models.html, texture-lab.html and wall-lab.html.
 //   node tools/bench/check.mjs
 import { ROOT, B, site, open, sh, wait } from './browser.mjs'
 
@@ -100,6 +100,18 @@ try {
   if (lab) {
     bad = 1
     console.log('texture-lab.html:', lab)
+  }
+  site.page = 'wall-lab.html'
+  await b.go('', '!!window.wallLab || /could not/.test(document.getElementById("lab")?.textContent)')
+  const wall = await b.ev(`if (!window.wallLab) return document.getElementById('lab').textContent
+    for (const material of ['PANEL', 'WATER', 'SCREEN']) wallLab.set({ material, torch: true, grid: true })
+    wallLab.hit([0, 1.7], false)
+    await wallLab.shader('test', code => code.replace('// ---- lighting', ''))
+    await wallLab.use('test')
+    return wallLab.state.system === 'test' ? FAULTS[0] || '' : 'the changed shader is not in use'`)
+  if (wall) {
+    bad = 1
+    console.log('wall-lab.html:', wall)
   }
 } catch (e) {
   bad = 1

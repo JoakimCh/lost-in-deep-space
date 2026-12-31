@@ -7,6 +7,7 @@ import { CATALOGUE } from './catalogue.js'
 import { SYSTEMS, dressers, memory } from './systems.js'
 import { put } from './room.js'
 import { alone, compare } from './measure.js'
+import { CSS, make, button, select, row, title, note, inPicture } from './panel.js'
 
 const CONDITIONS = { kept: 'Kept clean', worn: 'Worn', green: 'Overgrown', foul: 'Foul' }
 const LININGS = { '': 'As built', metal: 'Painted plates', plated: 'Steel sheets', moulded: 'White shells',
@@ -20,45 +21,6 @@ const VIEWS = { samples: 'Samples', wall: 'Wall', floor: 'Floor', room: 'Whole r
 const STANDARD = [['', 'samples'], ['', 'wall'], ['', 'floor'], ['', 'room'], ['corridor', 'room'], ['kitchen', 'room'],
   ['workshop', 'room']]
 const PLACES = { walls: 'Walls', floor: 'Floor', ceiling: 'Ceiling' }
-
-const CSS = `
-  body { overflow: hidden }
-  #c { touch-action: none }
-  #lab, #lab-switch { color: #e8e2d0; font: 15px/1.4 "Roboto Condensed", system-ui, sans-serif }
-  #lab { position: fixed; inset: 0 0 0 auto; width: 340px; box-sizing: border-box; overflow: auto; padding: 14px;
-    background: rgba(5, 6, 5, .88); touch-action: pan-y }
-  #lab h2 { font-size: 13px; font-weight: 400; color: #b5b1a2; margin: 16px 0 6px }
-  #lab h2:first-child { margin-top: 0 }
-  #lab p { margin: 6px 0 0; color: #b5b1a2; font-size: 13px }
-  #lab .row { display: flex; flex-wrap: wrap; gap: 6px }
-  #lab select, #lab button, #lab-switch button { font: inherit; color: #e8e2d0; background: #141713;
-    border: 1px solid #5d6153; padding: 7px 10px; min-height: 38px }
-  #lab select { width: 100% }
-  #lab button:disabled { opacity: .5 }
-  #lab button[aria-pressed=true], #lab-switch button[aria-pressed=true] { background: #e8e2d0; color: #141713 }
-  #lab button i { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border: 1px solid #5d6153;
-    vertical-align: -1px }
-  #lab table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums }
-  #lab td, #lab th { padding: 3px 0 3px 8px; text-align: right; font-weight: 400; font-size: 13px }
-  #lab th { color: #b5b1a2 }
-  #lab td:first-child, #lab th:first-child { text-align: left; padding-left: 0 }
-  #lab-switch { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; display: flex }
-  #lab-switch button { font-size: 16px; min-height: 44px; padding: 8px 16px }
-  #lab-switch span { align-self: center; margin-left: 12px; font-size: 13px; text-shadow: 0 0 3px #000 }
-  #lab-labels span { position: fixed; transform: translate(-50%, 2px); color: #e8e2d0; pointer-events: none;
-    font: 12px "Roboto Condensed", system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap }
-  @media (max-width: 760px) {
-    #lab { inset: auto 0 0 0; width: auto; height: 46% }
-    #lab-switch button { font-size: 14px; padding: 6px 10px }
-    #lab-labels, #lab-switch span { display: none }
-  }
-`
-
-const make = (tag, props = {}, ...children) => {
-  const element = Object.assign(document.createElement(tag), props)
-  element.append(...children)
-  return element
-}
 
 // a plain room of a homely size near where he wakes, without windows or fans: what moves draws the eye
 function demoRoom() {
@@ -158,17 +120,13 @@ export async function start(page) {
     player.pos = at // furniture does not push him aside here
   }
   const name = () => {
-    const { projectionMatrix, matrixWorldInverse } = renderer.camera
-    const through = ({ elements }, point) =>
-      [0, 1, 2, 3].map(i => point.reduce((sum, value, column) => sum + elements[column * 4 + i] * value, 0))
     const { origin } = renderer
     spots.forEach(({ at }, i) => {
-      const [x, y, , ahead] = through(projectionMatrix,
-        through(matrixWorldInverse, [at[0] - origin[0], at[1] - origin[1], at[2] - origin[2], 1]))
+      const [x, y, ahead] = inPicture(renderer.camera, at.map((value, axis) => value - origin[axis]))
       const { style } = labels.children[i]
       style.display = ahead > .3 ? '' : 'none'
-      style.left = `${(x / ahead * .5 + .5) * innerWidth}px`
-      style.top = `${(.5 - y / ahead * .5) * innerHeight}px`
+      style.left = `${x * innerWidth}px`
+      style.top = `${y * innerHeight}px`
     })
   }
   let last = performance.now()
@@ -343,26 +301,6 @@ export async function start(page) {
     })
 
   // ---- the page
-  const button = (textContent, onclick, pressed, tint) => {
-    const element = make('button', { onclick, disabled: busy })
-    if (tint) {
-      const shade = tint.map(value => Math.round(Math.min(1, value * .55) * 255)).join()
-      element.append(make('i', { style: `background: rgb(${shade})` }))
-    }
-    element.append(textContent)
-    if (pressed !== undefined) element.setAttribute('aria-pressed', pressed)
-    return element
-  }
-  const select = (label, list, value, onchange) => {
-    const element = make('select', { ariaLabel: label, disabled: busy, onchange: () => onchange(element.value) },
-      ...Object.entries(list).map(([key, text]) =>
-        make('option', { value: key, textContent: text, selected: key === value })
-      ))
-    return element
-  }
-  const row = (...children) => make('div', { className: 'row' }, ...children)
-  const title = textContent => make('h2', { textContent })
-  const note = textContent => make('p', { textContent })
   const names = Object.keys(CATALOGUE)
   const next = distance => {
     if (busy) return
@@ -428,11 +366,13 @@ export async function start(page) {
         }. Leave the computer alone while it measures.`
       ),
       result,
+      make('p', {}, make('a', { href: './wall-lab.html', textContent: 'Only a bare wall, with sliders for the wear' })),
       title('Keys'),
       note(
         'Space: switch system. Click the picture: look round with the mouse, Escape or a right click lets go of it. W A S D or the wheel: move. Q and E: the material before and after.'
       )
     )
+    for (const element of box.querySelectorAll('button, select')) element.disabled = busy
     box.scrollTop = scrollTop
   }
 

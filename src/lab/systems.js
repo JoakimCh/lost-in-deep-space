@@ -23,12 +23,15 @@ export function dressers(renderer) {
       const changed = code => code.includes('fn uber(') ? system.draw(code) : code
       const way = (material, code) =>
         material.way('back', { name: `${material.name}, ${key}`, code: code.map(changed) })
-      const baked = await bakeMaterials(device, tier.tex, progress, tier.close || 8, system.bake)
+      // only the shader is changed: the same pictures do
+      const baked = system.bake
+        ? await bakeMaterials(device, tier.tex, progress, tier.close || 8, system.bake)
+        : renderer.baked
       const ways = { plain: way(surface, codes.plain), full: way(surface, codes.full),
         many: way(many, many.options.code) }
       await Promise.all([...renderer.wait])
       if (!Object.values(ways).every(way => way.ready)) throw new Error(`the shaders of "${key}" could not be made`)
-      made[key] = { ...ways, group: renderer.dress(baked), baked }
+      made[key] = { ...ways, group: system.bake ? renderer.dress(baked) : made.now.group, baked }
     },
     use(key) {
       const { plain, full, many: herd, group } = made[key]

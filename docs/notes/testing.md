@@ -90,6 +90,7 @@ How far to trust it:
 | `rally "a;b;c"` | several builds (addresses) or settings on the same walk by turns: which of several changes costs what |
 | `features glass,cloud` | what single things cost close up: `glass`, `pods`, `cloud`, `holes`, `hatch`, `shot`; `blast` and `bridge` only give a time, for comparing builds. A new effect gets a test of its own in `tools/phone/features.js` |
 | `lab A B` | two builds (addresses) by turns in the standard views of the texture lab. For changes to how surfaces are painted: no walk, so little luck |
+| `eval file.js` | a piece of code in the page that is open there. With `wall-lab.html` open (`window.wallLab`): materials, wear and changed shaders timed on a bare wall in seconds, see [look.md](look.md) |
 | `try file.js` | runs a piece of code of your own in a fresh test page |
 | `shader`, `look`, `compile` | versions of the surface shader from `tools/phone/edits.js` |
 | `hitches` | the slowest pictures of a walk, and why |
