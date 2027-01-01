@@ -16,19 +16,23 @@ export const WORN_MAP = /* wgsl */ `
 export const WORN = /* wgsl */ `
   ${WORN_MAP}
   // first it loses its shine and its brushing, then it turns dark and stained, and at last it is pitted
-  fn wornSteel(was: Surface, place: Place, map: f32, marks: vec3f) -> Surface {
+  fn wornSteel(was: Surface, place: Place, map: f32, marks: vec3f, amount: f32) -> Surface {
     let here = map + (place.grit.x - .5) * .2 + (place.fine.w - .5) * .1;
-    let dulled = smoothstep(-.4, .12, here);
+    let reached = smoothstep(-.4, .12, here);
+    // air and damp take the shine off all of it, long before hands have got there. That is only how it looks: it is not bare
+    // yet, and holds no more dirt
+    let tired = smoothstep(0., .35, amount) * clamp(.95 + .6 * (place.broad.z - .5) + .5 * (place.small.x - .5), 0., 1.);
+    let dulled = max(reached, tired);
     let worst = smoothstep(.15, .85, here);
     let old = clamp(.5 + (place.small.y - .5) * .6 + (place.grit.w - .5) * .6 + (place.broad.w - .5) * .8, 0., 1.);
     let pits = smoothstep(.24, .32, (place.grit.z - .5) * .7 + (place.fine.x - .5) * .6 + worst * .14) * worst;
     var now = was;
     now.colour = was.colour * mix(1., mix(.76, .55, old), dulled) * (1. - worst * .2) * (1. - pits * .55);
-    now.dull = mix(was.dull, mix(.5, .64, old) + worst * .1, dulled) + pits * .1;
+    now.dull = mix(was.dull, mix(.58, .74, old) + worst * .1, dulled) + pits * .1;
     now.slope = was.slope * (1. - dulled * .5) + marks.xy;
     now.lost = was.lost * (1. - dulled * .5) + .004 * dulled + .01 * pits;
-    now.bare = mix(was.bare, 1., dulled);
-    now.catches = (.1 + .3 * old) * dulled + worst * .3;
+    now.bare = mix(was.bare, 1., reached);
+    now.catches = (.1 + .3 * old) * reached + worst * .3;
     // a scratch goes through all of that, down to bright metal
     now.colour = mix(now.colour, was.colour * 1.15, marks.z);
     now.dull = mix(now.dull, .24, marks.z);

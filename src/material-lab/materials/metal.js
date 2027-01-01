@@ -31,7 +31,7 @@ const WEAR = {
   ${WORN}
   fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    return wornSteel(was, place, wornMap(place, amount), scratches(place, amount));
+    return wornSteel(was, place, wornMap(place, amount), scratches(place, amount), amount);
   }
 `
 }
