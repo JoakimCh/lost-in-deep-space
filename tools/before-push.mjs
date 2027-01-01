@@ -12,7 +12,7 @@ const day = Math.floor(Date.now() / 864e5)
 
 // what the game itself never loads
 const LABS =
-  /^(src\/(material-lab|lab)\/|(material|wall|texture)-lab\.html$|docs\/|[A-Z]+\.md$|tools\/(publish|before-push)\.mjs$|tools\/hooks\/)/
+  /^(src\/(material-lab|lab)\/|(material|wall|texture)-lab\.html$|docs\/|[A-Z]+\.md$|tools\/(publish|before-push|bench\/labs)\.mjs$|tools\/hooks\/)/
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean)
 const changed = [...git('diff', '--name-only', 'origin/main'), ...git('ls-files', '--others', '--exclude-standard')]
 const onlyLabs = changed.length > 0 && changed.every(file => LABS.test(file))
