@@ -99,7 +99,7 @@ export const PAINT = {
     uneven: { words: 'Uneven', from: 0, to: 1, value: .4 }
   },
   under: { material: METAL,
-    look: { colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
+    look: { plate: 0, colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
       brushed: METAL.settings.brushed.value } },
   own: [WEAR],
   effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1, by: 'wear' },

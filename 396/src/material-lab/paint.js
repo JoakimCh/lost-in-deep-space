@@ -131,12 +131,9 @@ export const paintCode = material => {
   const reliefs = reliefsOf(material)
   const effects = effectsOf(material)
   // how much there is of it: what its slider says, but wear may be brought along by others
+  const brought = Object.entries(material.ages ?? {}).map(([by, times]) => `dial.${by} * ${times}`)
   const much = name =>
-    name === 'wear' && material.ages
-      ? `max(dial.wear, min(1., max(${
-        Object.entries(material.ages).map(([by, times]) => `dial.${by} * ${times}`).join(', ')
-      })))`
-      : `dial.${name}`
+    name === 'wear' ? brought.reduce((most, each) => `max(${most}, min(${each}, 1.))`, 'dial.wear') : `dial.${name}`
   return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface,
     material.under ? beneath(material.under) : '', SLOW_NOISE, SHARED(material.size),
     ...effects.map(({ effect }) => effect.code), `fn paint(bare: Place) -> Surface {

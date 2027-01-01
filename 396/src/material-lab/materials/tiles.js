@@ -26,13 +26,7 @@ const WEAR = {
   code: /* wgsl */ `
   ${WORN_MAP}
   // tiles come off in groups, where the wall behind them is bad. 0 to 1, slow over four tiles. middle: in widths of a tile
-  fn badWall(middle: vec2f) -> f32 {
-    let p = middle / 4.;
-    let cell = floor(p);
-    let soft = smoothstep(vec2f(0.), vec2f(1.), p - cell);
-    return mix(mix(chance(cell + 9.1), chance(cell + vec2f(10.1, 9.1)), soft.x),
-      mix(chance(cell + vec2f(9.1, 10.1)), chance(cell + 10.1), soft.x), soft.y);
-  }
+  fn badWall(middle: vec2f) -> f32 { return patches(middle / 4. + 9.1); }
   // over 0 it has fallen off
   fn looseness(id: vec2f, bad: f32, amount: f32) -> f32 { return chance(id + 19.7) * .5 + bad * .6 + amount * .9 - 1.5; }
   // The wall has settled, and one crack runs steeply through several tiles. At most one in a stretch of 1.3 by 1.7 m.
@@ -41,7 +35,7 @@ const WEAR = {
     let stretch = vec2f(1.3, 1.7);
     let at = place.uv * ${SIZE} / stretch;
     let cell = floor(at);
-    if (chance(cell + 5.3) * .8 + amount * .7 < .72) { return vec2f(1., 0.); }
+    if (chance(cell + 5.3) * .7 + amount * .8 < .72) { return vec2f(1., 0.); }
     let inside = (at - cell - .5) * stretch;
     let lean = (chance(cell + 15.1) - .5) * .9;
     // every tile breaks a little beside where the last one did
@@ -56,12 +50,14 @@ const WEAR = {
     let tile = tileHere;
     let map = wornMap(place, amount);
     let bad = badWall(tile.middle);
+    // only what knocks it breaks a tile. Moss and damp come no further than the glaze
+    let knocks = dial.wear;
     let blur = max(place.reach, .0002);
     // no break is straight
     let bent = (place.small.x - .5) * .022 + (place.grit.y - .5) * .008 + (place.fine.z - .5) * .0025;
 
     // a crack right through, and often a second one that starts from it
-    let cracked = smoothstep(0., .05, chance(tile.id + 7.7) * .7 + bad * .45 + amount * .9 - 1.25);
+    let cracked = smoothstep(0., .05, chance(tile.id + 7.7) * .7 + bad * .45 + knocks * .9 - 1.25);
     let turn = chance(tile.id + 31.3) * 6.283;
     let across = vec2f(cos(turn), sin(turn));
     let first = dot(tile.off, across) + (chance(tile.id + 43.9) - .5) * min(tile.size.x, tile.size.y) * .5 + bent;
@@ -70,10 +66,10 @@ const WEAR = {
     let split = select(abs(first), min(abs(first), abs(second)), branch);
 
     // what has gone: the whole tile, a piece between cracks, or a corner. Over 0 inside the hole, in metres
-    let loose = looseness(tile.id, bad, amount);
+    let loose = looseness(tile.id, bad, knocks);
     let toCorner = sign(vec2f(chance(tile.id + 61.1), chance(tile.id + 67.3)) - .5) * .707;
     let corner = dot(tile.off, toCorner) + bent - dot(tile.size, vec2f(.3535)) * mix(.93, .6, chance(tile.id + 71.9));
-    var hole = select(-1., corner, chance(tile.id + 83.1) * .6 + bad * .4 + amount * .7 > 1.08);
+    var hole = select(-1., corner, chance(tile.id + 83.1) * .6 + bad * .4 + knocks * .7 > 1.08);
     var into = toCorner; // which way the hole lies from its edge, as the tile lies
     if (loose > -.16 && cracked > .5) {
       let other = branch && second < first;
@@ -93,7 +89,7 @@ const WEAR = {
       into = -tile.outward;
       if (tile.edge < .025) {
         let beyond = tileBeyond(place, tile, dial.look);
-        if (looseness(beyond.id, badWall(beyond.middle), amount) > 0.) {
+        if (looseness(beyond.id, badWall(beyond.middle), knocks) > 0.) {
           let stump = smoothstep(.6, .68, place.small.y + (place.grit.x - .5) * .35);
           joint *= stump;
           rim = mix(1., rim, stump);
@@ -112,7 +108,7 @@ const WEAR = {
     let hair = smoothstep(.5, .9, net.height) * smoothstep(-.3, .25, map + (chance(tile.id + 91.7) - .6) * 1.1 + (place.small.w - .5) * .5) *
       smoothstep(.003, .0008, place.reach);
     let open = .0003 + .0005 * smoothstep(.2, 1., amount);
-    let settled = longCrack(place, tile, bent, amount);
+    let settled = longCrack(place, tile, bent, knocks);
     let gap = open * 3. * settled.y;
     let crack = max(clamp((open - split) / blur + .5, 0., 1.) * min(open * 2. / blur, 1.) * cracked,
       clamp((gap - settled.x) / blur + .5, 0., 1.) * min(gap * 2. / blur, 1.));
@@ -178,6 +174,7 @@ export const TILES = {
   },
   under: { material: MORTAR, look: { colour: MORTAR.settings.colour.colours.grey, dull: MORTAR.settings.dull.value } },
   own: [WEAR],
+  ages: { moss: .9 },
   effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1 }],
   pattern: /* wgsl */ `
   // glaze has run a little before it set: soft waves of 1 to 3 cm, and a few pinholes
