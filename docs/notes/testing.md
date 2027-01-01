@@ -2,7 +2,7 @@
 
 ## Before every push
 
-`node tools/before-push.mjs` runs everything that has to be right, and must end with All good. With `quick` after it, it leaves out the browser. The checks one by one:
+`node tools/before-push.mjs` runs everything that has to be right, and must end with All good. With `quick` after it, it leaves out the browser. When only the labs and notes have changed (`LABS` in that file), it checks the code and starts the labs (`tools/bench/labs.mjs`), and nothing of the game. The checks one by one:
 
 | Command | Checks | Time |
 |---|---|---|

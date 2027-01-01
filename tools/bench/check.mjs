@@ -1,5 +1,5 @@
 // Does the real page start and run without an error? Presses start with a real click (or there is no sound), and opens
-// every page of the menu, models.html, texture-lab.html and wall-lab.html.
+// every page of the menu, and models.html. The labs: labs.mjs
 //   node tools/bench/check.mjs
 import { ROOT, B, site, open, sh, wait } from './browser.mjs'
 
@@ -90,40 +90,6 @@ try {
   if (wrong) {
     bad = 1
     console.log('models.html:', wrong)
-  }
-  // the texture lab: its proposal is a list of changes to the shader, and must still fit
-  site.page = 'texture-lab.html'
-  await b.go('&system=laid', '!!window.textureLab || /could not/.test(document.getElementById("lab")?.textContent)')
-  const lab = await b.ev(
-    `return window.textureLab?.state.system === 'laid' ? FAULTS[0] || '' : document.getElementById('lab').textContent`
-  )
-  if (lab) {
-    bad = 1
-    console.log('texture-lab.html:', lab)
-  }
-  site.page = 'wall-lab.html'
-  await b.go('', '!!window.wallLab || /could not/.test(document.getElementById("lab")?.textContent)')
-  const wall = await b.ev(`if (!window.wallLab) return document.getElementById('lab').textContent
-    for (const material of ['PANEL', 'WATER', 'SCREEN']) wallLab.set({ material, torch: true, grid: true })
-    wallLab.hit([0, 1.7], false)
-    await wallLab.shader('test', code => code.replace('// ---- lighting', ''))
-    await wallLab.use('test')
-    return wallLab.state.system === 'test' ? FAULTS[0] || '' : 'the changed shader is not in use'`)
-  if (wall) {
-    bad = 1
-    console.log('wall-lab.html:', wall)
-  }
-  site.page = 'material-lab.html'
-  await b.go('', '!!window.materialLab || /could not/.test(document.getElementById("lab")?.textContent)')
-  const material = await b.ev(`if (!window.materialLab) return document.getElementById('lab').textContent
-    for (const [material, noise] of [['metal', 'lumps'], ['metal', 'clouds'], ['paint', 'flakes'], ['paint', 'veins']]) {
-      materialLab.set({ material, noise, shape: 'plate',  rust: .5, wear: .5, flakes: .5 })
-      await materialLab.measure(2)
-    }
-    return FAULTS[0] || ''`)
-  if (material) {
-    bad = 1
-    console.log('material-lab.html:', material)
   }
 } catch (e) {
   bad = 1
