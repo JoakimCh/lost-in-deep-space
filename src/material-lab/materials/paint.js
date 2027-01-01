@@ -1,6 +1,7 @@
 // Paint on steel. Clean it is whole and even. Wear rubs it thin and chips it, and where that lays the real metal of
 // metal.js bare, rust gets in.
 // What a file like this consists of: metal.js
+import { CRACKS } from '../effects/cracks.js'
 import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
@@ -16,56 +17,7 @@ const PRIMER = 'vec3f(.27, .25, .22)' // pale grey. Brown would be taken for rus
 const WEAR = {
   name: 'wear',
   words: 'Worn',
-  key: 'crack',
-  size: .5,
-  // Cracks that meet, as dry paint breaks: pieces of some 7 cm, and in them smaller ones. height: how near the nearest
-  // crack is, 1 on it and 0 from a centimetre away. slope: which way that crack lies, .35 long. lost: a number for every
-  // piece, 0 to .12, and room for the slope: the two together do not jump where the way turns
-  pattern: /* wgsl */ `
-  // how far the nearest crack is, in metres, a number for this piece, and which way the crack lies. many: pieces across a picture
-  fn split(uv: vec2f, many: f32) -> vec4f {
-    let p = uv * many;
-    let cell = floor(p);
-    var mine = vec2f(0.);
-    var number = 0.;
-    var nearest = 99.;
-    for (var i = 0; i < 25; i++) {
-      let other = cell + vec2f(f32(i % 5), f32(i / 5)) - 2.;
-      let round = (other % many + many) % many;
-      let away = other + vec2f(chance(round + 7.3), chance(round + 51.7)) - p;
-      if (dot(away, away) < nearest) {
-        nearest = dot(away, away);
-        mine = away;
-        number = chance(round + 23.1);
-      }
-    }
-    var far = 99.;
-    var way = vec2f(0.);
-    for (var i = 0; i < 25; i++) {
-      let other = cell + vec2f(f32(i % 5), f32(i / 5)) - 2.;
-      let round = (other % many + many) % many;
-      let between = other + vec2f(chance(round + 7.3), chance(round + 51.7)) - p - mine;
-      if (dot(between, between) < .0001) { continue; }
-      let here = dot(mine + between * .5, normalize(between));
-      if (here < far) {
-        far = here;
-        way = normalize(between);
-      }
-    }
-    return vec4f(far * .5 / many, number, way);
-  }
-  fn crackPattern(uv: vec2f, wide: vec2f) -> Pattern {
-    // they wander, and are ragged
-    let bent = vec2f(grain(uv, vec2f(9.), wide).height, grain(uv.yx + .37, vec2f(9.), wide).height) * .03 +
-      vec2f(grain(uv + .61, vec2f(40.), wide).height, grain(uv.yx + .83, vec2f(40.), wide).height) * .005 +
-      vec2f(grain(uv + .17, vec2f(150.), wide).height, grain(uv.yx + .29, vec2f(150.), wide).height) * .0015;
-    let large = split(uv + bent, 7.);
-    let small = split(uv + bent.yx + .5, 17.);
-    let high = max(1. - large.x / .01, .87 - small.x / .01);
-    let way = select(small.zw, large.zw, large.x < small.x + .0013) * .35;
-    return Pattern(high, way, (large.y + small.y) * .06);
-  }
-`,
+  ...CRACKS,
   code: /* wgsl */ `
   ${WORN}
   fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
@@ -164,7 +116,7 @@ export const PAINT = {
   }
 `,
   surface: /* wgsl */ `
-  fn paintSurface(relief: Pattern, look: PaintLook) -> Surface {
+  fn paintSurface(relief: Pattern, look: PaintLook, place: Place) -> Surface {
     var made: Surface;
     made.colour = look.colour.rgb * (1. + (relief.height - .5) * look.uneven * .12);
     made.dull = look.dull;
