@@ -77,7 +77,8 @@ const SCENE = /* wgsl */ `
       shade = 1. - field * .45 * exp(-corner / .018) - seam * .6;
       // hands hold on to the edges, and lean on it at about a metre above the floor, which is at its lower edge
       place.touched = exp(-abs(inside - ${FRAME}) / .012) + .7 * exp(-max(inside, 0.) / .01) +
-        .3 * exp(-pow((at.y - .25) / .22, 2.));
+        .3 * exp(-pow((at.y - .25) / .22, 2.)) +
+        .35 * exp(-abs(inside - ${FRAME}) / .06) + .35 * field * exp(-abs(aside) / .025);
       // dirt stays in the corners, in the seams and low down
       place.sheltered = field * (exp(-corner / .03) + exp(-max(abs(aside) - .003, 0.) / .007)) +
         .45 * smoothstep(-.35, -.8, at.y);

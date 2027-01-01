@@ -19,24 +19,16 @@
 //                so colour and the like can change without baking anew
 import { DIRT } from '../effects/dirt.js'
 import { RUST } from '../effects/rust.js'
+import { WORN } from '../effects/worn.js'
 
-// Rubbed smooth and scratched. It only takes away: the brushing goes, and the metal gets brighter, never darker
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   code: /* wgsl */ `
+  ${WORN}
   fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    let worn = smoothstep(-.2, .45, place.weak * .8 + place.touched * .5 + amount * 1.2 - .95);
-    let marks = scuffs(place, amount);
-    var now = was;
-    now.colour = was.colour * (1. + worn * .1 + marks.z * .25);
-    now.dull = mix(mix(was.dull, max(was.dull * .62, .16) + .1 * place.small.x, worn), .3, marks.z * .6);
-    now.slope = was.slope * (1. - worn * .8) + marks.xy;
-    now.lost = was.lost * (1. - worn * .6) + marks.z * .004;
-    now.bare = was.bare + (1. - was.bare) * max(worn, marks.z * .5);
-    now.catches = max(marks.z * .7, smoothstep(0., .35, worn) * smoothstep(1., .5, worn));
-    return now;
+    return wornSteel(was, place, wornMap(place, amount), scuffs(place, amount));
   }
 `
 }
@@ -53,7 +45,7 @@ export const METAL = {
     brushed: { words: 'Brushed', from: 0, to: 1, value: .5 }
   },
   own: [WEAR],
-  effects: [{ effect: RUST, hold: 1, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .7, by: 'wear' }],
+  effects: [{ effect: RUST, hold: 1.5, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .8, by: 'wear' }],
   pattern: /* wgsl */ `
   // brush strokes: long along u, from 8 mm down to a third of a millimetre wide. The finest are finer than a baked picture
   // can hold

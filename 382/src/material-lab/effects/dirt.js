@@ -42,8 +42,10 @@ export const DIRT = {
     let thick = clamp(soft * (.35 + 1.3 * relief.height) + (relief.height - .5) * .35 * smoothstep(.05, .5, soft), 0., 1.);
     let hides = smoothstep(.7, 1.15, soft + (relief.height - .5) * .8) * .75;
     var now = was;
-    now.colour = mix(was.colour * mix(vec3f(1.), vec3f(.34, .3, .25), thick),
-      vec3f(.034, .029, .022) * (.5 + relief.height), hides);
+    // it takes the colour out of what is below: brown over cream only made it yellower
+    let grey = vec3f(.3, .285, .265) * dot(was.colour, vec3f(.25, .6, .15));
+    now.colour = mix(mix(was.colour, grey, thick),
+      vec3f(.032, .029, .025) * (.5 + relief.height), hides);
     now.dull = mix(was.dull, .88, thick * .8);
     now.metal = was.metal * (1. - hides * .7);
     now.slope = was.slope * (1. - hides) + relief.slope * thick;
