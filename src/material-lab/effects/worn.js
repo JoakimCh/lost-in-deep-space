@@ -1,0 +1,28 @@
+// How far anything is worn, and what that does to steel. Shared by the wear of every material with steel in it, so that a
+// bare plate and the spot where paint came off one look the same at the same place, and go on getting worse together.
+// It goes by one map: under 0 it is on its way, at 0 paint is through, and from there it rises with every further year. So
+// it is worst where it began.
+export const WORN = /* wgsl */ `
+  // edges first, where hands come. The middle follows late, and at the very end all of it
+  fn wornMap(place: Place, amount: f32) -> f32 {
+    return (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .3 + place.touched * .98 - 1.03 +
+      amount * 1.05 + amount * amount * amount * amount * .5;
+  }
+  // first it loses its shine and its brushing, then it turns dark and stained, and at last it is pitted
+  fn wornSteel(was: Surface, place: Place, map: f32, marks: vec3f) -> Surface {
+    let here = map + (place.grit.x - .5) * .2 + (place.fine.w - .5) * .1;
+    let dulled = smoothstep(-.4, .12, here);
+    let worst = smoothstep(.15, .85, here);
+    let old = clamp(.5 + (place.small.y - .5) * .6 + (place.grit.w - .5) * .6 + (place.broad.w - .5) * .8, 0., 1.);
+    let pits = smoothstep(.24, .32, (place.grit.z - .5) * .7 + (place.fine.x - .5) * .6 + worst * .14) * worst;
+    var now = was;
+    now.colour = was.colour * mix(1., mix(.76, .55, old), dulled) * (1. - worst * .2) * (1. - pits * .55) *
+      (1. + marks.z * .9 * dulled);
+    now.dull = mix(was.dull, mix(.5, .64, old) + worst * .1, dulled) + pits * .1 - marks.z * .15 * dulled;
+    now.slope = was.slope * (1. - dulled * .5) + marks.xy * dulled;
+    now.lost = was.lost * (1. - dulled * .5) + .004 * dulled + .01 * pits;
+    now.bare = mix(was.bare, 1., dulled);
+    now.catches = (.1 + .3 * old) * dulled + worst * .3;
+    return now;
+  }
+`
