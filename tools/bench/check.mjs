@@ -116,8 +116,8 @@ try {
   site.page = 'material-lab.html'
   await b.go('', '!!window.materialLab || /could not/.test(document.getElementById("lab")?.textContent)')
   const material = await b.ev(`if (!window.materialLab) return document.getElementById('lab').textContent
-    for (const material of ['metal', 'paint']) {
-      materialLab.set({ material, shape: 'plate', dirt: .5, rust: .5, wear: .5 })
+    for (const [material, noise] of [['metal', 'lumps'], ['metal', 'clouds'], ['paint', 'flakes'], ['paint', 'veins']]) {
+      materialLab.set({ material, noise, shape: 'plate', dirt: .5, rust: .5, wear: .5 })
       await materialLab.measure(2)
     }
     return FAULTS[0] || ''`)

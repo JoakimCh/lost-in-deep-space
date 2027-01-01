@@ -9,6 +9,7 @@ import { compare } from '../lab/measure.js'
 import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
 import { METAL } from './materials/metal.js'
 import { PAINT } from './materials/paint.js'
+import { NOISES } from './noise.js'
 import { effectsOf } from './paint.js'
 import { Stage, WAYS } from './stage.js'
 
@@ -32,8 +33,8 @@ document.body.append(halves, switches, box)
 
 // way: one of WAYS, or both for half and half. side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
 // the same for him who looks
-const state = { material: 'metal', way: 'both', shape: 'ball', distance: 2.4, slant: 0, tilt: 8, side: -35, up: 35,
-  lamp: 2, room: 1, age: 0, round: false, drags: 'lamp' }
+const state = { material: 'metal', noise: 'lumps', way: 'both', shape: 'ball', distance: 2.4, slant: 0, tilt: 8,
+  side: -35, up: 35, lamp: 2, room: 1, age: 0, round: false, drags: 'lamp' }
 // what every material is set to, and how much there is of each effect: that goes along to the next material
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
@@ -52,7 +53,8 @@ const spared = ({ not = [] }) => {
 async function start() {
   const device = await openDevice()
   const stage = new Stage(device, canvas)
-  for (const [key, material] of Object.entries(MATERIALS)) stage.take(material, { ...dials[key], ...amounts })
+  for (const [key, material] of Object.entries(MATERIALS))
+    stage.take(material, { ...dials[key], ...amounts }, state.noise)
   let busy = false
   let stale = false // the panel shows old numbers
   let costs = null
@@ -67,7 +69,7 @@ async function start() {
   function arrange() {
     const material = MATERIALS[state.material]
     stage.take(material, { ...dials[state.material], ...amounts,
-      ...Object.fromEntries(material.effects.filter(spared).map(({ effect }) => [effect.name, 0])) })
+      ...Object.fromEntries(material.effects.filter(spared).map(({ effect }) => [effect.name, 0])) }, state.noise)
     stage.resize()
     // the middle of what the panel leaves free
     const beside = box.offsetWidth < innerWidth
@@ -171,6 +173,9 @@ async function start() {
       age,
       ...wear,
       row(button('Spotless', () => set({ age: 0, ...aged(0) }))),
+      title('Noise: where it wears'),
+      pick('noise', Object.fromEntries(Object.entries(NOISES).map(([key, { name }]) => [key, name]))),
+      note(`${NOISES[state.noise].name}: ${NOISES[state.noise].about}.`),
       title('Light'),
       drag('Lamp', 'lamp', 10),
       drag('Room around it', 'room', 2),

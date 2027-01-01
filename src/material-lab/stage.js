@@ -3,7 +3,7 @@
 // picture, and every dot works out what it looks at. So what is timed here is the material and its light, nothing else.
 import { Pass, Target, Uniform, sampler } from '../lib/gpu.js'
 import { BRDF, CURVE } from '../render/shine.js'
-import { noiseData, NOISE_N } from '../ship/core.js'
+import { makeNoise } from './noise.js'
 import { bake, packed, paintCode, reliefsOf, settingsCode } from './paint.js'
 
 export const PLATE = [1.2, .8] // half of its width and height, in metres
@@ -20,13 +20,6 @@ const VIEW = `
 `
 
 const SCENE = /* wgsl */ `
-  // rounded between its points, or close up its lumps have straight creases
-  fn slowNoise(at: vec3f) -> vec4f {
-    let p = at * ${NOISE_N}. - .5;
-    let f = fract(p);
-    return textureSampleLevel(noise, smoothly, (floor(p) + f * f * (3. - 2. * f) + .5) / ${NOISE_N}., 0.);
-  }
-
   // The room as the surface sees it: dark floor, lighter ceiling with a long light in it, a pale wall to the left. The
   // duller the surface, the softer
   fn around(dir: vec3f, dull: f32) -> vec3f {
@@ -125,21 +118,15 @@ export class Stage {
     this.context = canvas.getContext('webgpu')
     const format = navigator.gpu.getPreferredCanvasFormat()
     this.context.configure({ device, format, alphaMode: 'opaque' })
-    const noise = device.createTexture({ size: [NOISE_N, NOISE_N, NOISE_N], dimension: '3d', format: 'rgba8unorm',
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
-    device.queue.writeTexture({ texture: noise }, noiseData, { bytesPerRow: NOISE_N * 4, rowsPerImage: NOISE_N }, [
-      NOISE_N,
-      NOISE_N,
-      NOISE_N
-    ])
     this.view = new Uniform(device, 24)
 
     this.target = new Target(device, { format: HDR })
     const smoothly = sampler(device, { repeat: true })
-    this.shared = { view: this.view.buffer, noise, smoothly,
+    this.shared = { view: this.view.buffer, smoothly,
       pictured: sampler(device, { repeat: true, mips: true, sharp: 8 }) }
+    this.noises = new Map() // the blocks of slow noise made so far
     this.pictures = new Map() // the baked relief of whatever has one
-    this.made = new Map() // what each material needs: { dials, passes }
+    this.made = new Map() // what each material needs: { dials, passes, bound, groups }, groups for every noise
     this.last = new Pass(device, { name: 'finished picture', given: { drawn: 'texture_2d<f32>', smoothly: 'sampler' },
       format, code: LAST, call: 'finished(uv)', now: true })
     this.smoothly = smoothly
@@ -147,9 +134,10 @@ export class Stage {
     this.split = .5 // where one becomes the other
   }
 
-  // Shows this material from now on, with these settings and amounts. Baked and compiled the first time only
-  take(material, values) {
-    const { device, shared, pictures } = this
+  // Shows this material from now on, with these settings and amounts, and this kind of slow noise. Baked and compiled the
+  // first time only
+  take(material, values, kind) {
+    const { device, shared, pictures, noises } = this
     this.material = material
     if (!this.made.has(material)) {
       const dials = new Uniform(device, packed(material, values).length)
@@ -164,12 +152,18 @@ export class Stage {
         const pass = new Pass(device, { name: `${material.name}, ${way}`, given, format: HDR, now: true,
           head: 'diagnostic(off, derivative_uniformity);',
           code: [VIEW, settingsCode(material), paintCode(material, way), BRDF, SCENE].join('\n'), call: 'scene(uv)' })
-        return [way, { pipeline: pass.pipeline, group: pass.give(bound) }]
+        return [way, pass]
       }))
-      this.made.set(material, { dials, passes })
+      this.made.set(material, { dials, passes, bound, groups: new Map() })
     }
-    Object.assign(this, this.made.get(material))
-    this.dials.set(...packed(material, values))
+    const { dials, passes, bound, groups } = this.made.get(material)
+    if (!noises.has(kind)) noises.set(kind, makeNoise(device, kind))
+    if (!groups.has(kind)) {
+      const all = { ...bound, noise: noises.get(kind) }
+      groups.set(kind, Object.fromEntries(Object.entries(passes).map(([way, pass]) => [way, pass.give(all)])))
+    }
+    Object.assign(this, { passes, groups: groups.get(kind) })
+    dials.set(...packed(material, values))
   }
 
   resize() {
@@ -203,10 +197,10 @@ export class Stage {
     this.ways.forEach((way, i) => {
       const [from, to] = i ? [cut, width] : [0, cut]
       if (to <= from) return
-      const { pipeline, group } = this.passes[way]
+
       pass.setScissorRect(from, 0, to - from, height)
-      pass.setPipeline(pipeline.ready)
-      pass.setBindGroup(0, group)
+      pass.setPipeline(this.passes[way].pipeline.ready)
+      pass.setBindGroup(0, this.groups[way])
       pass.draw(3)
     })
     pass.end()
