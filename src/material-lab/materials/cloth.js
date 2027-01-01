@@ -48,7 +48,7 @@ export const CLOTH = {
   },
   own: [WEAR],
   ages: { moss: .8 },
-  effects: [{ effect: DIRT, hold: 1, by: 'wear' }, { effect: MOSS, hold: 1.15 }],
+  effects: [{ effect: DIRT, hold: 1, by: 'wear' }, { effect: MOSS, hold: 1.31 }],
   pattern: /* wgsl */ `
   // over one thread and under the next, each a little over 2 mm wide and none quite as thick as the other
   fn clothHigh(uv: vec2f, wide: vec2f) -> f32 {

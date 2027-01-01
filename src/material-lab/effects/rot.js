@@ -59,7 +59,7 @@ export const ROT = {
     let streak = alongGrain();
     let relief = rotRelief(board.fibres);
     let uneven = (streak.z - .5) * .9 + (place.small.y - .5) * .1 + (place.grit.x - .5) * .05;
-    let stain = smoothstep(-.55, .05, wet + uneven + (board.fibre.height - .5) * .35);
+    let stain = smoothstep(-.7, .1, wet + uneven + (board.fibre.height - .5) * .35);
     // the cracks run ahead into wood that still looks whole
     let cracked = smoothstep(-.16, .0, wet + uneven * .5) * smoothstep(.3, .05, relief.height);
     let rotten = smoothstep(-.04, .1, wet + uneven + (relief.height - .5) * .55);
@@ -72,7 +72,7 @@ export const ROT = {
     // damp wood is darker all over
     let damp = was.colour * (1. - .4 * smoothstep(-.95, -.2, wet));
     var now = was;
-    now.colour = mix(damp * mix(vec3f(1.), vec3f(.44, .33, .26), stain), brown, rotten) * (1. - cracked * .75);
+    now.colour = mix(damp * mix(vec3f(1.), vec3f(.42, .37, .32), stain), brown, rotten) * (1. - cracked * .75);
     now.dull = mix(mix(was.dull, .75, stain * .7), .96, rotten);
     now.height = mix(was.height, relief.height, rotten);
     now.slope = mix(was.slope, fromBoard(relief.slope) * 1.3, max(rotten, cracked * .6));

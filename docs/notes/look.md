@@ -68,7 +68,38 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
 - **Tread plate** is a choice of `metal.js`, not a material of its own, and so rust, dents and wear came for free. `patches` in `noise.js` is for cloudy colour on clean things, where the slow noise has not been looked up yet.
 - **Helpers for a new material,** so that none writes them anew. In the shader, from `paint.js`: `wornMap` (how far worn it is here), `covered` and `lineOf` (edges and thin lines that do not flicker), `edgeOf` (where something came off, in metres), `instead` (one surface in place of another, all of it), `scratches`, `lightOf`. From `cracks.js`: `crackAt(place, times)`, in metres at any size. In JavaScript, from `noise.js`: `fromHeights`, a relief of which one only writes the heights. Moving them there left 24 pictures of all materials the same.
 - **The values in the lab are only where the sliders start.** When these materials go into the game, every kind of room picks its own (colour, grain, wear), as it does now, and then the rooms are looked at one by one and adjusted there. Decided by the owner.
-- **Not made yet,** by how much the game has of it: earth, wallpaper, carpet, grating, bark, the biomass (`FLESH`), leaves. Glass, screens, papers, signs, water and lamps are special cases of the light and not for this lab.
+- **Kinds of metal** (`kind` in `materials/metal.js`): steel, stainless, chrome, aluminium, brass, copper. The kind decides how it ages, the colour is only a colour; choosing a kind brings the colour and shine that belong to it. Before, rust went by which colour button was pressed, and brass of one's own colour rusted. All share one slider for damp: steel rusts (`effects/rust.js`), the others tarnish (`effects/tarnish.js`), which reads the relief of the rust and so needs no picture of its own. Damp wears the others much less than steel: with as much wear they all ended as the same dark plate.
+- **Grating** is a third choice of plate. Its holes are cut out after all effects (`last`), so that no rust or moss hangs in the air. Beside each bar a little of its side shows, or it is a flat picture of a grating.
+- **Wallpaper, carpet and earth** wear in their own way: wallpaper gets stains with a dark rim, mould and rags with plaster behind them (`MORTAR` in a pale colour); carpet goes flat and then bare down to the jute (`CLOTH`); earth gets packed and cracks where it is dry. What is printed or woven is worked out for every dot, and in a carpet every loop has one colour. Smooth pale stones in earth looked like beans: they must be few, rough and dusty.
+- **Bark, leaves and biomass.** Furrows in bark lie where stretched noise goes through 0, so they split and meet again; plates cut out as cells looked like a stone wall. Leaves (fallen or growing) are worked out one by one in three layers, each with its own colour, tilt and age. The veins of the biomass are the cracks of the paint, drawn thick.
+- **How much moss the same slider gives,** in per cent of the surface that is covered, measured on the plate. A room sets one amount, and every material answers in its own way through its `hold`. Rough and damp things take most, smooth ones little, copper almost none. So if moss looks wrong in a room, first ask whether the room has the wrong amount (all of it is off) or one material the wrong `hold` (only that one is).
+
+  | | .25 | .5 | .75 | 1 | .5 and worn .5 | why |
+  |---|---|---|---|---|---|---|
+  | earth | 13 | 56 | 87 | 97 | 46 | its home. Less where it is trodden |
+  | bark | 7 | 38 | 75 | 93 | 38 | furrows first |
+  | leaves fallen | 5 | 34 | 72 | 92 | 37 | from below, between them |
+  | concrete | 4 | 28 | 66 | 90 | 30 | rough, holds water |
+  | carpet | 2 | 24 | 71 | 94 | 33 | holds water, worn even more |
+  | cloth | 1 | 22 | 68 | 94 | 27 | holds water |
+  | wood | 2 | 22 | 68 | 95 | 30 | from the gaps |
+  | wallpaper | 1 | 15 | 55 | 86 | 18 | paper feeds it |
+  | biomass | 1 | 12 | 41 | 73 | 23 | living and slimy. More once it dries out |
+  | tiles | 1 | 12 | 49 | 84 | 13 | joints first, glaze is smooth |
+  | rubber | 1 | 10 | 42 | 75 | 11 | smooth, a little between the studs |
+  | tread | 1 | 9 | 28 | 60 | 9 | between the lozenges |
+  | steel | 0 | 8 | 28 | 60 | 8 | smooth. More where it has rusted |
+  | paint | 0 | 7 | 29 | 61 | 27 | smooth, but worn paint holds four times as much |
+  | aluminium | 0 | 6 | 25 | 55 | 6 | smooth |
+  | plastic | 0 | 6 | 37 | 75 | 10 | smooth, seams first |
+  | leaves growing | 0 | 5 | 22 | 52 | 6 | living leaves shed it |
+  | stainless | 0 | 4 | 19 | 48 | 4 | smoother than steel |
+  | brass | 0 | 3 | 15 | 40 | 3 | the copper in it is poison to moss |
+  | chrome | 0 | 3 | 14 | 39 | 3 | the smoothest |
+  | copper | 0 | 1 | 9 | 29 | 1 | poison to moss |
+
+  Before this was measured, bare steel had 16 at .5, and wood, cloth, carpet and concrete next to none (0 to 2), then nearly all of it at once towards 1. Three causes: moss clung to half bare metal, which was meant only for the edge of broken paint; the slider did little in its first half (now it goes by the square root); and dirt helped without end, so that worn paint was half covered. A new material gets its `hold` by comparing it with its neighbours in this table.
+- **Not for this lab:** glass, screens, papers, signs, water and lamps, which are special cases of the light.
 - **Rust and moss bring wear along on bare steel** (`ages` in `materials/metal.js`): on steel that shone like new they looked stuck on. It is the ordinary wear, with its dirt, dents and scratches. Stains of its own for the damp were tried first and hardly showed. Wear also drives moss off and lets rust in, so for bare metal moss holds on better and rust less (`hold`); otherwise the moss went and rust took the whole plate.
 - **Steel wears in one way, whatever lay on it** (`effects/worn.js`). `wornMap` says how far a spot has come, edges first, and `wornSteel` what that looks like: dull, then dark and stained, then pitted. All of it loses its shine early, also where nobody comes: with calm spots as bright as new, rust and moss looked stuck on. More of the same wear did not help: it drove off the moss and let rust take over. Bare metal and the steel under paint both use it, so they match spot for spot, and end as the same plate. A new material with steel in it takes these two as well.
 - **Worn paint chips at its edge,** and that is all the flaking there is (`materials/paint.js`). The edge is the map of the wear plus the noise every effect has looked up already, folded in the middle (`abs(noise - .5)`): the creases give it corners. Cracks run out from it, thinner and thinner, and then the paint is whole. They come from a baked texture of pieces that meet, 50 cm wide, so they cost next to nothing. It also holds which way the crack lies, so that the edges curl up and catch the light, and a number for every piece, so that whole ones fall out beside a bare spot. Further off, lone pieces looked like confetti. Cracks made from noise curled into squiggles and led nowhere. Right inside the edge nothing hangs on, so paint goes in whole chips with a crisp, pale edge. When that came later, a spot went through a grey fuzz of primer and specks first. Thin lines and rims go by the height of the map and not by a distance from `dpdx`: that showed as square dots on a phone and as outlines on bare steel. Primer is a thin grey rim, because brown is taken for rust. The steel inside is dull, stained and grimy: shiny steel looked new. **Tried and dropped:** flaking as an effect of its own, with pieces cut out by nearest points. It cost 3.4 to 11.5 ms, and looked like cobbles or like a second pattern across the wear.

@@ -90,11 +90,11 @@ export const PAINT = {
     uneven: { words: 'Uneven', from: 0, to: 1, value: .4 }
   },
   under: { material: METAL,
-    look: { plate: 0, colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
+    look: { kind: 0, plate: 0, colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
       brushed: METAL.settings.brushed.value } },
   own: [WEAR],
   effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1, by: 'wear' },
-    { effect: MOSS, hold: 1 }],
+    { effect: MOSS, hold: 1.2 }],
   pattern: /* wgsl */ `
   // as a roller leaves it: soft lumps of 3 mm on broader ones, and a fine grain
   fn paintPattern(uv: vec2f, wide: vec2f) -> Pattern {

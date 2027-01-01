@@ -143,7 +143,7 @@ export const CONCRETE = {
   under: { material: BROKEN, look: { colour: BROKEN.settings.colour.colours.grey } },
   own: [WEAR],
   ages: { moss: .5 },
-  effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1.1 }],
+  effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1.25 }],
   pattern: /* wgsl */ `
   // soft waves, a fine sand, and here and there a hole where a bubble of air sat against the mould, 2 to 6 mm
   fn bubble(uv: vec2f, many: f32, rare: f32) -> vec3f {

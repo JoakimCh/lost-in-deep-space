@@ -53,7 +53,7 @@ export const PLASTIC = {
   },
   own: [WEAR],
   ages: { moss: .7 },
-  effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1 }],
+  effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1.12 }],
   pattern: /* wgsl */ `
   // as the mould left it: flat bumps of 2 mm, side by side, on a surface that is not quite even
   fn plasticPattern(uv: vec2f, wide: vec2f) -> Pattern {

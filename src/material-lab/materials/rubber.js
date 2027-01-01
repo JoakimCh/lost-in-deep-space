@@ -47,7 +47,7 @@ export const RUBBER = {
   },
   own: [WEAR],
   ages: { moss: .8 },
-  effects: [{ effect: DIRT, hold: .9, by: 'wear' }, { effect: MOSS, hold: 1.1 }],
+  effects: [{ effect: DIRT, hold: .9, by: 'wear' }, { effect: MOSS, hold: 1.18 }],
   pattern: /* wgsl */ `
   // hardly anything: soft lumps and a fine, dull grain
   fn rubberPattern(uv: vec2f, wide: vec2f) -> Pattern {

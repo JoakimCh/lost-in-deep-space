@@ -161,13 +161,15 @@ export const paintCode = material => {
   const brought = Object.entries(material.ages ?? {}).map(([by, times]) => `dial.${by} * ${times}`)
   const much = name =>
     name === 'wear' ? brought.reduce((most, each) => `max(${most}, min(${each}, 1.))`, 'dial.wear') : `dial.${name}`
-  return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface,
+  const { last = '' } = material // what comes after all effects
+  const done = last ? `${material.key}Last(made, place)` : 'made'
+  return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface, last,
     material.under ? beneath(material.under) : '', SLOW_NOISE, SHARED(material.size),
     ...effects.map(({ effect }) => effect.code), `fn paint(bare: Place) -> Surface {
     var place = bare;
     var made = ${material.key}Surface(${material.key}Relief(place), dial.look, place);
     // spotless: nothing to look up
-    if (${slidersOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return made; }
+    if (${slidersOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return ${done}; }
     lookUp(&place);
     ${
     effects.filter(({ effect }) => effect.first).map(({ effect: { first, name }, by = name }) =>
@@ -176,13 +178,15 @@ export const paintCode = material => {
       .join('\n    ')
   }
     ${
-    effects.map(({ effect: { name }, hold, by = name }) =>
-      `if (${much(by)} > 0.) { made = ${name}(made, place, ${much(by)}${hold === undefined ? '' : `, ${hold}`}); }`
+    effects.map(({ effect: { name }, hold, by = name, when }) =>
+      `if (${much(by)} > 0.${when ? ` && ${when}` : ''}) { made = ${name}(made, place, ${much(by)}${
+        hold === undefined ? '' : `, ${hold}`
+      }); }`
     ).join(
       '\n    '
     )
   }
-    return made;
+    return ${done};
   }`].join('\n')
 }
 
