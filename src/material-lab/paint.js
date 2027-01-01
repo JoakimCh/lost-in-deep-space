@@ -13,14 +13,16 @@ const KINDS = /* wgsl */ `
   // height: 0 to 1. slope: how much it rises along u and v. lost: the unevenness that is too fine to be seen from here,
   // as the mean square of its slope. It has not gone: it makes the surface duller (stage.js)
   struct Pattern { height: f32, slope: vec2f, lost: f32 }
-  // bare: how much its metal lies open to the damp. rubbed: how much hands and feet keep it clean
-  struct Surface { colour: vec3f, dull: f32, metal: f32, height: f32, slope: vec2f, lost: f32, bare: f32, rubbed: f32 }
+  // bare: how much its metal lies open to the damp. catches: how well dirt holds on here, in a scratch or along an edge
+  struct Surface { colour: vec3f, dull: f32, metal: f32, height: f32, slope: vec2f, lost: f32, bare: f32, catches: f32 }
   // at: where in the ship, in metres. dx, dy: how uv changes from dot to dot. reach: how many metres one dot covers
   // The slow noise of noise.js, read once for all effects, four values each: lumps of 70 cm (wide), 12 cm (broad), 2 cm
   // (small), 6 mm (grit) and 2 mm (fine), and drawn out downwards (runs)
   // weak: where things give way first, about -.8 to .8. All wear goes by it, and so rust follows wear
+  // touched: where hands and feet come, 0 to about 1. sheltered: where they do not and dirt stays. Both are up to the shape
   struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, wide: vec4f,
-    broad: vec4f, small: vec4f, grit: vec4f, fine: vec4f, runs: vec4f, weak: f32 }
+    broad: vec4f, small: vec4f, grit: vec4f, fine: vec4f, runs: vec4f, weak: f32,
+    touched: f32, sheltered: f32 }
 `
 
 const READ = /* wgsl */ `
@@ -41,6 +43,28 @@ const relief = ({ key, size }, whole, live) => {
 
 // What every effect can use
 const SHARED = size => /* wgsl */ `
+  // at most one scratch in every cell, and none that leaves it. Gives its slope, and how much of it is here
+  fn scratch(place: Place, cells: f32, amount: f32) -> vec3f {
+    let p = place.uv * cells;
+    let cell = floor(p);
+    if (chance(cell + 3.7) > amount * .8 + place.weak * .3) { return vec3f(0.); }
+    let turn = (chance(cell + 17.3) - .5) * 2.4;
+    let along = vec2f(cos(turn), sin(turn));
+    let inCell = p - cell - .5;
+    let far = dot(inCell, along);
+    let bent = (chance(cell + 41.9) - .5) * .5;
+    let beside = dot(inCell, vec2f(-along.y, along.x)) - bent * (far * far - .06);
+    let half = .15 + .28 * chance(cell + 29.1);
+    // a third of a millimetre wide, or one dot where that is more, and then weaker
+    let metres = ${size} / cells;
+    let wide = max(.00035, place.reach);
+    let deep = max(1. - abs(beside) * metres / wide, 0.) * (1. - smoothstep(half * .6, half, abs(far))) * .00035 / wide;
+    return vec3f(vec2f(-along.y, along.x) * sign(beside) * deep * .35, deep);
+  }
+  fn scratches(place: Place, amount: f32) -> vec3f {
+    let all = scratch(place, 5., amount) + scratch(place, 13., amount) + scratch(place, 31., amount);
+    return vec3f(all.xy, min(all.z, 1.));
+  }
   // how much a value rises along u and v for every metre, from how it changes between dots
   fn rise(x: f32, y: f32, place: Place) -> vec2f {
     let right = place.dx * ${size};

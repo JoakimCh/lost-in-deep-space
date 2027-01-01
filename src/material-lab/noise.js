@@ -100,9 +100,10 @@ export const SLOW_NOISE = /* wgsl */ `
     return textureSampleLevel(noise, smoothly, (floor(p) + f * f * (3. - 2. * f) + .5) / points, 0.);
   }
   // lumps too small to be seen from here would flicker, and even out
+  const TURNED = mat3x3f(.36, .48, -.8, -.8, .6, 0., .48, .64, .6);
   fn lookUp(place: ptr<function, Place>) {
     // turned, or the straight rows of the noise show along the edges of a wall
-    let at = mat3x3f(.36, .48, -.8, -.8, .6, 0., .48, .64, .6) * (*place).at;
+    let at = TURNED * (*place).at;
     // each is pushed aside a little by the larger one, or all lumps are equally round
     let wide = slowNoise(at * .047);
     let broad = slowNoise(at * .27 + (wide.xyz - .5) * .09);

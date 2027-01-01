@@ -43,7 +43,8 @@ const amounts = Object.fromEntries(
   Object.values(MATERIALS).flatMap(effectsOf).map(({ effect }) => [effect.name, 0])
 )
 // What years do, for a place neither dry nor wet: wear first, dirt with it, and rust only from halfway
-const aged = age => ({ wear: age, rust: Math.max(0, age * 2 - 1), dirt: age * .5 })
+const aged = age => ({ wear: age * .8, flakes: Math.max(0, age * 1.1 - .2), rust: Math.max(0, age * 2 - 1),
+  dirt: age * .5 })
 // an effect that never happens to this colour: copper does not rust
 const spared = ({ not = [] }) => {
   const { colours } = MATERIALS[state.material].settings.colour

@@ -19,42 +19,23 @@
 import { DIRT } from '../effects/dirt.js'
 import { RUST } from '../effects/rust.js'
 
-// Rubbed and scratched. The brushing goes first, and bare spots are where rust starts
+// Rubbed smooth and scratched. It only takes away: the brushing goes, and the metal gets brighter, never darker
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   code: /* wgsl */ `
   fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    let worn = smoothstep(-.2, .35, place.weak + amount * 1.2 - .85);
-    let marks = scratch(place, 5., amount) + scratch(place, 13., amount) + scratch(place, 31., amount);
-    let cut = min(marks.z, 1.);
+    let worn = smoothstep(-.2, .45, place.weak * .8 + place.touched * .5 + amount * 1.2 - .95);
+    let marks = scratches(place, amount);
     var now = was;
-    now.colour = was.colour * (1. - worn * (.1 + .25 * place.small.x)) * (1. + cut * .25);
-    now.dull = mix(mix(was.dull, .42 + .25 * place.grit.y, worn), .3, cut * .6);
-    now.slope = was.slope * (1. - worn * .75) + marks.xy;
-    now.lost = was.lost * (1. - worn * .5) + cut * .004;
-    now.bare = was.bare + (1. - was.bare) * max(worn, cut * .5);
-    now.rubbed = worn;
+    now.colour = was.colour * (1. + worn * .1 + marks.z * .25);
+    now.dull = mix(mix(was.dull, max(was.dull * .62, .16) + .1 * place.small.x, worn), .3, marks.z * .6);
+    now.slope = was.slope * (1. - worn * .8) + marks.xy;
+    now.lost = was.lost * (1. - worn * .6) + marks.z * .004;
+    now.bare = was.bare + (1. - was.bare) * max(worn, marks.z * .5);
+    now.catches = marks.z;
     return now;
-  }
-  // at most one scratch in every cell, and none that leaves it. Gives its slope, and how much of it is here
-  fn scratch(place: Place, cells: f32, amount: f32) -> vec3f {
-    let p = place.uv * cells;
-    let cell = floor(p);
-    if (chance(cell + 3.7) > amount * .8 + place.weak * .3) { return vec3f(0.); }
-    let turn = (chance(cell + 17.3) - .5) * 2.4;
-    let along = vec2f(cos(turn), sin(turn));
-    let inCell = p - cell - .5;
-    let far = dot(inCell, along);
-    let bent = (chance(cell + 41.9) - .5) * .5;
-    let beside = dot(inCell, vec2f(-along.y, along.x)) - bent * (far * far - .06);
-    let half = .15 + .28 * chance(cell + 29.1);
-    // a third of a millimetre wide, or one dot where that is more, and then weaker
-    let metres = .5 / cells;
-    let wide = max(.00035, place.reach);
-    let deep = max(1. - abs(beside) * metres / wide, 0.) * (1. - smoothstep(half * .6, half, abs(far))) * .00035 / wide;
-    return vec3f(vec2f(-along.y, along.x) * sign(beside) * deep * .35, deep);
   }
 `
 }

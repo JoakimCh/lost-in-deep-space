@@ -7,6 +7,8 @@ import { makeNoise } from './noise.js'
 import { bake, packed, paintCode, reliefsOf, settingsCode } from './paint.js'
 
 export const PLATE = [1.2, .8] // half of its width and height, in metres
+const FRAME = .07 // how wide the raised frame around the plate is
+const SEAM = .6 // how far from the middle the two upright seams are
 export const BALL = .6366 // so that it measures 4 m around, and pictures of half a metre fit a whole number of times
 const AROUND = Math.PI * 2 * BALL
 const OPENING = Math.tan(25 * Math.PI / 180) // from the middle of the picture to its upper edge
@@ -45,6 +47,7 @@ const SCENE = /* wgsl */ `
     // what this dot looks at. Beside the thing it is carried on a little, so that the slopes stay whole at its edge
     var at: vec3f;
     var inside: f32;
+    var shade = 1.;
     var place: Place;
     var alongU = vec3f(1., 0., 0.);
     var alongV = vec3f(0., 1., 0.);
@@ -62,8 +65,22 @@ const SCENE = /* wgsl */ `
       at = eye - dir * eye.z / min(dir.z, -1e-4);
       let gap = vec2f(${PLATE}) - abs(at.xy);
       inside = min(gap.x, gap.y);
-      place.normal = vec3f(0., 0., 1.);
       place.uv = at.xy / size;
+      // the plate is not flat: a raised frame with a slanting inner side, and two seams
+      let inward = select(vec2f(0., -sign(at.y)), vec2f(-sign(at.x), 0.), gap.x < gap.y);
+      let slant = smoothstep(0., .003, inside - ${FRAME}) * smoothstep(.015, .012, inside - ${FRAME});
+      let field = smoothstep(.012, .015, inside - ${FRAME});
+      let aside = abs(at.x) - ${SEAM};
+      let seam = smoothstep(.006, .002, abs(aside)) * field;
+      place.normal = normalize(vec3f(inward * slant * 1.1 - vec2f(sign(at.x) * sign(aside), 0.) * seam * .9, 1.));
+      let corner = max(inside - ${FRAME + .015}, 0.);
+      shade = 1. - field * .45 * exp(-corner / .018) - seam * .6;
+      // hands hold on to the edges, and lean on it at about a metre above the floor, which is at its lower edge
+      place.touched = exp(-abs(inside - ${FRAME}) / .012) + .7 * exp(-max(inside, 0.) / .01) +
+        .3 * exp(-pow((at.y - .25) / .22, 2.));
+      // dirt stays in the corners, in the seams and low down
+      place.sheltered = field * (exp(-corner / .03) + exp(-max(abs(aside) - .003, 0.) / .007)) +
+        .45 * smoothstep(-.35, -.8, at.y);
     }
     place.at = at;
     place.dx = dpdx(place.uv);
@@ -99,7 +116,7 @@ const SCENE = /* wgsl */ `
     let toward = way / sqrt(far);
     let facing = max(dot(normal, toward), 0.);
     thrown += lampLight / (far + .12) * facing * (matt + ggx(normal, back, toward, shine, straight, squarely));
-    light = mix(light, thrown, cover);
+    light = mix(light, thrown * shade, cover);
     return vec4f(light + select(spot, vec3f(0.), dot(toLamp, toLamp) > dot(at - eye, at - eye) && cover > .5), 1.);
   }
 `

@@ -51,7 +51,7 @@ export const RUST = {
     now.slope = was.slope * (1. - eaten) + relief.slope * eaten +
       swell / max(1., length(swell) * 2.) * max(eaten, stain * .4);
     now.lost = mix(was.lost, relief.lost, eaten);
-    now.rubbed = was.rubbed * (1. - eaten); // rough again: dirt holds on
+    now.catches = mix(was.catches, .3, eaten);
     return now;
   }
 `
