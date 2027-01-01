@@ -28,7 +28,7 @@ const WEAR = {
   fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
     let worn = smoothstep(-.2, .45, place.weak * .8 + place.touched * .5 + amount * 1.2 - .95);
-    let marks = scratches(place, amount);
+    let marks = scuffs(place, amount);
     var now = was;
     now.colour = was.colour * (1. + worn * .1 + marks.z * .25);
     now.dull = mix(mix(was.dull, max(was.dull * .62, .16) + .1 * place.small.x, worn), .3, marks.z * .6);
