@@ -43,30 +43,31 @@ const relief = ({ key, size }, whole, live) => {
 
 // What every effect can use
 const SHARED = size => /* wgsl */ `
-  // Scuffs: fine lines that lie together, all about the same way, as something dragged past leaves them. One line in every
-  // long narrow cell at most, and every row of cells is pushed along, or the cells would show. along: which way they go.
-  // many: 0 to 1. Gives their slope, and how much of a line is here
-  fn scuff(place: Place, along: vec2f, cells: vec2f, many: f32) -> vec3f {
-    if (many <= 0.) { return vec3f(0.); }
-    let across = vec2f(-along.y, along.x);
-    var p = vec2f(dot(place.uv, along), dot(place.uv, across) + (place.broad.x - .5) * .05) * cells;
-    let row = floor(p.y);
-    p.x += chance(vec2f(row, cells.y)) * 9.;
-    let cell = vec2f(floor(p.x), row);
+  // Scratches from accidents: something heavy bumped into it or slid past. Few, each its own way, deep where it hit and
+  // running out. At most one in every square, lying anywhere in it. many: how many of the squares have one, 0 to 1.
+  // Gives its slope, and how much of it is here
+  fn scratch(place: Place, cells: f32, many: f32) -> vec3f {
+    let p = place.uv * cells;
+    let cell = floor(p);
     if (chance(cell + 3.7) > many) { return vec3f(0.); }
-    let half = .1 + .38 * chance(cell + 29.1);
-    let far = (fract(p.x) - .5 - (chance(cell + 17.3) - .5) * (1. - 2. * half)) / half;
-    let beside = (fract(p.y) - .5 - (chance(cell + 41.9) - .5) * .8) * ${size} / cells.y;
-    // a fifth of a millimetre wide, or one dot where that is more, and then weaker
-    let wide = max(.0002, place.reach);
-    let deep = max(1. - abs(beside) / wide, 0.) * max(1. - far * far, 0.) * (.3 + .7 * chance(cell + 61.3)) * .0002 / wide;
-    return vec3f(across * sign(beside) * deep * .3, deep);
+    let turn = chance(cell + 17.3) * 6.283;
+    let along = vec2f(cos(turn), sin(turn));
+    let half = .08 + .34 * chance(cell + 29.1) * chance(cell + 61.3);
+    let middle = (vec2f(chance(cell + 41.9), chance(cell + 53.1)) - .5) * (.96 - 2. * half);
+    let away = p - cell - .5 - middle;
+    let far = dot(away, along) / half;
+    if (abs(far) > 1.) { return vec3f(0.); }
+    let bent = (chance(cell + 71.7) - .5) * .25 * half * (far * far - .3);
+    let beside = (dot(away, vec2f(-along.y, along.x)) - bent) * ${size} / cells;
+    // how hard it pressed: suddenly there, less and less, and it skips a little
+    let pressed = smoothstep(-1., -.85, far) * (1. - far) * .5 * smoothstep(.25, .5, place.fine.x + .3 - far * .15);
+    let broad = (.0003 + .0007 * chance(cell + 83.9)) * (.35 + pressed);
+    let wide = max(broad, place.reach);
+    let deep = max(1. - abs(beside) / wide, 0.) * pressed * broad / wide;
+    return vec3f(vec2f(-along.y, along.x) * sign(beside) * deep * .5, deep);
   }
-  fn scuffs(place: Place, amount: f32) -> vec3f {
-    let here = amount * .7;
-    let all = scuff(place, vec2f(.94, .34), vec2f(5., 150.), here * smoothstep(.5, .75, place.broad.x)) +
-      scuff(place, vec2f(.98, -.2), vec2f(9., 260.), here * smoothstep(.45, .7, place.broad.w)) +
-      scuff(place, vec2f(.5, -.87), vec2f(7., 190.), here * smoothstep(.55, .8, place.broad.z));
+  fn scratches(place: Place, amount: f32) -> vec3f {
+    let all = scratch(place, 1.7, amount * .7) + scratch(place, 5.3, amount * .2);
     return vec3f(all.xy, min(all.z, 1.));
   }
   // how much a value rises along u and v for every metre, from how it changes between dots

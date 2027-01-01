@@ -3,21 +3,22 @@
 // What a file like this consists of: metal.js
 import { DIRT } from '../effects/dirt.js'
 import { RUST } from '../effects/rust.js'
+import { WORN } from '../effects/worn.js'
 import { METAL } from './metal.js'
 
 const PRIMER = 'vec3f(.35, .345, .33)' // pale grey. Brown would be taken for rust
 
 // Rubbed thin by hands and feet. Where it is worn through, the paint breaks off at the edge: a crisp, chipped line with a
 // little primer along it, cracks that run out from it and stop, and single chips just outside. Further off the paint is
-// whole. The steel inside has lain open for years: dull and scuffed. hold: not used, this is paint's own
+// whole. The steel inside wears on as bare steel does (../effects/worn.js). hold: not used, this is paint's own
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   code: /* wgsl */ `
+  ${WORN}
   fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    let map = (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .3 + place.touched * .6 -
-      .88 + amount * 1.1;
+    let map = wornMap(place, amount);
     let level = map + (place.grit.x - .5) * .14 + (place.fine.w - .5) * .06;
     // noise folded in the middle has creases, and so the edge gets corners, as of something that broke
     let folded = .05 - abs(place.grit.y - .5) * .2 - abs(place.small.x - .5) * .2;
@@ -40,7 +41,7 @@ const WEAR = {
     let inside = broken / steep;
     let gone = clamp(.5 + inside / max(place.reach, .0002), 0., 1.);
     let smoothed = smoothstep(-.7, 0., level);
-    let marks = scuffs(place, amount);
+    let marks = scratches(place, amount);
     let onPaint = marks * near;
 
     var now = was;
@@ -51,21 +52,20 @@ const WEAR = {
     now.lost = was.lost * (1. - smoothed * .7) + onPaint.z * .003;
     now.colour = mix(was.colour * (1. + lip * .12), ${PRIMER}, onPaint.z * .6) * (1. - crack * .75);
     now.bare = max(onPaint.z, crack) * .5;
-    now.catches = max(crack, smoothstep(-.4, -.02, level));
+    // dirt gathers first where the paint will come off next, in the very shape of it
+    now.catches = max(crack, smoothstep(-.42, -.08, map + folded * .6) * .75);
     if (gone > 0.) {
-      let metal = beneath(place);
+      let steel = wornSteel(beneath(place), place, map, marks);
       let left = smoothstep(.07, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared);
-      let old = clamp(.5 + (place.small.y - .5) * .6 + (place.grit.w - .5) * .6 + (place.broad.w - .5) * .8, 0., 1.);
-      let steel = metal.colour * mix(.78, .55, old) * (1. + marks.z * .9);
       let shadow = 1. - .5 * exp(-max(broken, 0.) / .025) * (1. - cleared);
-      now.colour = mix(now.colour, mix(steel, ${PRIMER} * .85, left) * shadow, gone);
-      now.dull = mix(now.dull, mix(mix(.52, .66, old) - marks.z * .15, .8, left), gone);
+      now.colour = mix(now.colour, mix(steel.colour, ${PRIMER} * .85, left) * shadow, gone);
+      now.dull = mix(now.dull, mix(steel.dull, .8, left), gone);
       now.metal = mix(was.metal, 1. - left, gone);
-      now.height = mix(was.height, metal.height * .4, gone);
-      now.slope = mix(now.slope, metal.slope * (1. - left) + marks.xy, gone);
-      now.lost = mix(now.lost, metal.lost + .004, gone);
-      now.bare = mix(now.bare, 1. - left * .5, gone);
-      now.catches = mix(now.catches, .35 + .35 * old, gone);
+      now.height = mix(was.height, steel.height, gone);
+      now.slope = mix(now.slope, steel.slope * (1. - left), gone);
+      now.lost = mix(now.lost, steel.lost, gone);
+      now.bare = mix(now.bare, steel.bare * (1. - left * .5), gone);
+      now.catches = mix(now.catches, steel.catches, gone);
     }
     return now;
   }
@@ -83,7 +83,9 @@ export const PAINT = {
     dull: { words: 'Dull', from: .1, to: .9, value: .38 },
     uneven: { words: 'Uneven', from: 0, to: 1, value: .4 }
   },
-  under: { material: METAL, look: { colour: [.44, .43, .42], dull: .46, brushed: .35 } },
+  under: { material: METAL,
+    look: { colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
+      brushed: METAL.settings.brushed.value } },
   own: [WEAR],
   effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }],
   pattern: /* wgsl */ `

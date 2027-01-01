@@ -34,8 +34,8 @@ export const DIRT = {
     let uneven = .55 + (place.wide.y - .5) * .9 + (place.broad.x - .5) * .8 + (place.small.z - .5) * .5 +
       (place.grit.w - .5) * .4;
     let runs = side * smoothstep(.5, .8, place.runs.x) * smoothstep(.45, .7, place.broad.z) * .5;
-    let lies = was.catches * .75 + place.sheltered * .9 + up * .8 + runs + .12;
-    let soft = lies * max(uneven, 0.) * amount * (.6 + hold);
+    let lies = place.sheltered * .9 + up * .8 + runs + .12;
+    let soft = (lies * max(uneven, 0.) * amount + was.catches * (.2 + .3 * uneven) * min(amount * 1.8, 1.)) * (.6 + hold);
     if (soft <= .02) { return was; }
     let relief = grimeRelief(place);
     // a film with a fine grain in it. Cut off sharply by the relief it turned into clumps, like mould
