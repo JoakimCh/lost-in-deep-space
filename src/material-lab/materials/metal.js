@@ -18,6 +18,7 @@
 //                so colour and the like can change without baking anew
 import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
+import { MOSS } from '../effects/moss.js'
 import { RUST } from '../effects/rust.js'
 import { WORN } from '../effects/worn.js'
 
@@ -46,7 +47,7 @@ export const METAL = {
   },
   own: [WEAR],
   effects: [{ effect: RUST, hold: 1.5, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .8, by: 'wear' },
-    { effect: DENTS, hold: 1, by: 'wear' }],
+    { effect: DENTS, hold: 1, by: 'wear' }, { effect: MOSS, hold: 1 }],
   pattern: /* wgsl */ `
   // brush strokes: long along u, from 8 mm down to a third of a millimetre wide. The finest are finer than a baked picture
   // can hold

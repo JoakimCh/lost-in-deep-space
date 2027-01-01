@@ -3,6 +3,7 @@
 // What a file like this consists of: metal.js
 import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
+import { MOSS } from '../effects/moss.js'
 import { RUST } from '../effects/rust.js'
 import { WORN } from '../effects/worn.js'
 import { METAL } from './metal.js'
@@ -112,7 +113,8 @@ const WEAR = {
     now.slope = was.slope * (1. - smoothed * .7) + onPaint.xy - climb / steep * lip * .3 + net.slope * curl * 1.6;
     now.lost = was.lost * (1. - smoothed * .7) + onPaint.z * .003;
     now.colour = mix(was.colour * (1. + lip * .4 + curl * .25), ${PRIMER}, onPaint.z * .6) * (1. - min(crack, 1.) * .85);
-    now.bare = max(onPaint.z, crack) * .5;
+    // damp gets in under the lifted edge
+    now.bare = max(max(onPaint.z, crack), lip * .8) * .5;
     // dirt gathers first where the paint will come off next, in the very shape of it
     now.catches = max(max(crack, exp(-off / .005) * near * .9), smoothstep(-.62, -.1, map + folded * .6) * (1. - lip * .6));
     if (gone > 0.) {
@@ -148,8 +150,8 @@ export const PAINT = {
     look: { colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
       brushed: METAL.settings.brushed.value } },
   own: [WEAR],
-  effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1,
-    by: 'wear' }],
+  effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1, by: 'wear' },
+    { effect: MOSS, hold: 1 }],
   pattern: /* wgsl */ `
   // as a roller leaves it: soft lumps of 3 mm on broader ones, and a fine grain
   fn paintPattern(uv: vec2f, wide: vec2f) -> Pattern {
