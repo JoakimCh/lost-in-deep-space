@@ -42,8 +42,8 @@ const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings
 const amounts = Object.fromEntries(
   Object.values(MATERIALS).flatMap(slidersOf).map(({ effect }) => [effect.name, 0])
 )
-// What years do, for a place neither dry nor wet: wear first, then flakes, and rust only from halfway
-const aged = age => ({ wear: age, flakes: Math.max(0, age * 1.1 - .2), rust: Math.max(0, age * 2 - 1) })
+// What years do, for a place neither dry nor wet: wear first, and rust only from halfway
+const aged = age => ({ wear: age, rust: Math.max(0, age * 2 - 1) })
 // an effect that never happens to this colour: copper does not rust
 const spared = ({ not = [] }) => {
   const { colours } = MATERIALS[state.material].settings.colour
