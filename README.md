@@ -131,4 +131,4 @@ Built with WebGPU and nothing else: no engine, no libraries.
 - [docs/IDEAS.md](docs/IDEAS.md): loose ideas
 - [Ship map](https://joakimch.github.io/lost-in-deep-space/blueprint.html): the plan of the ship, deck by deck (it gives everything away), with settings for its size and what is aboard
 
-Every push to `main` is published by `.github/workflows/pages.yml`. The start menu shows the build number, says what is new, and offers to load a newer build when there is one. In a copy of your own, first choose *Settings → Pages → Source: GitHub Actions*.
+`node tools/publish.mjs` checks everything, lays the site out as static files and pushes them to the branch `site`. GitHub only hands them out; no workflow of ours runs there. The start menu shows the build number, says what is new, and offers to load a newer build when there is one. In a copy of your own, first choose *Settings → Pages → Deploy from a branch → `site`* (after publishing once).

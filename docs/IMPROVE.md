@@ -58,7 +58,7 @@ Rules for the test browser: one window with one tab, and never two tests at once
 
 ## 6. Publish and report
 
-- Commit and push each finished stage to `main`, wait for the deploy, and check that `version.json` has the new commit.
+- Commit each finished stage and publish it with `node tools/publish.mjs`. It says when the build is online.
 - Add a line to `src/game/news.js`: what changed and where to find it.
 - Write what was learnt into the fitting file in `docs/notes/`, above all what was tried and did **not** help. Correct old notes instead of adding a second one.
 - Tell the owner the build number, what to look at first, and plainly what is still wrong or was not tested.
