@@ -5,7 +5,8 @@
 export const WORN = /* wgsl */ `
   // edges first, where hands come. The middle follows late, and at the very end all of it
   fn wornMap(place: Place, amount: f32) -> f32 {
-    return (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .3 + place.touched * .98 - 1.03 +
+    return (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .3 + place.touched * .98 + place.hit.z * .4 -
+      1.03 +
       amount * 1.05 + amount * amount * amount * amount * .5;
   }
   // first it loses its shine and its brushing, then it turns dark and stained, and at last it is pitted
@@ -16,13 +17,17 @@ export const WORN = /* wgsl */ `
     let old = clamp(.5 + (place.small.y - .5) * .6 + (place.grit.w - .5) * .6 + (place.broad.w - .5) * .8, 0., 1.);
     let pits = smoothstep(.24, .32, (place.grit.z - .5) * .7 + (place.fine.x - .5) * .6 + worst * .14) * worst;
     var now = was;
-    now.colour = was.colour * mix(1., mix(.76, .55, old), dulled) * (1. - worst * .2) * (1. - pits * .55) *
-      (1. + marks.z * 1.6 * dulled);
-    now.dull = mix(was.dull, mix(.5, .64, old) + worst * .1, dulled) + pits * .1 - marks.z * .25 * dulled;
-    now.slope = was.slope * (1. - dulled * .5) + marks.xy * dulled;
+    now.colour = was.colour * mix(1., mix(.76, .55, old), dulled) * (1. - worst * .2) * (1. - pits * .55);
+    now.dull = mix(was.dull, mix(.5, .64, old) + worst * .1, dulled) + pits * .1;
+    now.slope = was.slope * (1. - dulled * .5) + marks.xy;
     now.lost = was.lost * (1. - dulled * .5) + .004 * dulled + .01 * pits;
     now.bare = mix(was.bare, 1., dulled);
     now.catches = (.1 + .3 * old) * dulled + worst * .3;
+    // a scratch goes through all of that, down to bright metal
+    now.colour = mix(now.colour, was.colour * 1.15, marks.z);
+    now.dull = mix(now.dull, .24, marks.z);
+    now.lost *= 1. - marks.z * .8;
+    now.catches = mix(now.catches, -1., marks.z);
     return now;
   }
 `

@@ -17,6 +17,7 @@
 //                one a dot covers
 //   surface      fn <key>Surface(relief, look) -> Surface: what that looks like. Worked out for every dot in both ways,
 //                so colour and the like can change without baking anew
+import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
 import { RUST } from '../effects/rust.js'
 import { WORN } from '../effects/worn.js'
@@ -45,7 +46,8 @@ export const METAL = {
     brushed: { words: 'Brushed', from: 0, to: 1, value: .5 }
   },
   own: [WEAR],
-  effects: [{ effect: RUST, hold: 1.5, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .8, by: 'wear' }],
+  effects: [{ effect: RUST, hold: 1.5, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .8, by: 'wear' },
+    { effect: DENTS, hold: 1 }],
   pattern: /* wgsl */ `
   // brush strokes: long along u, from 8 mm down to a third of a millimetre wide. The finest are finer than a baked picture
   // can hold

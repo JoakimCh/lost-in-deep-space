@@ -33,7 +33,7 @@ document.body.append(halves, switches, box)
 
 // way: one of WAYS, or both for half and half. side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
 // the same for him who looks. x, y: what he looks at, in metres from the middle
-const state = { material: 'metal', noise: 'lumps', way: 'both', shape: 'plate', distance: 2, slant: 0, tilt: 8, x: 0,
+const state = { material: 'metal', noise: 'lumps', way: 'baked', shape: 'plate', distance: 2, slant: 0, tilt: 8, x: 0,
   y: 0, side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'view' }
 // what every material is set to, and how much there is of each effect: that goes along to the next material
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
@@ -42,6 +42,25 @@ const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings
 const amounts = Object.fromEntries(
   Object.values(MATERIALS).flatMap(slidersOf).map(({ effect }) => [effect.name, 0])
 )
+// All of it is remembered until he comes back. A colour is found again among those of its material: that is how the lab
+// knows which one it is
+const KEPT = 'material-lab'
+const remember = () => localStorage.setItem(KEPT, JSON.stringify({ state, dials, amounts }))
+function recall() {
+  const kept = JSON.parse(localStorage.getItem(KEPT) || '{}')
+  const take = (to, from = {}) => {
+    for (const name of Object.keys(to)) if (typeof from[name] === typeof to[name]) to[name] = from[name]
+  }
+  take(state, kept.state)
+  take(amounts, kept.amounts)
+  if (!MATERIALS[state.material]) state.material = 'metal'
+  if (!NOISES[state.noise]) state.noise = 'lumps'
+  for (const [key, own] of Object.entries(dials)) {
+    take(own, kept.dials?.[key])
+    const { colours } = MATERIALS[key].settings.colour
+    own.colour = Object.values(colours).find(colour => String(colour) === String(own.colour)) ?? own.colour
+  }
+}
 // What years do, for a place neither dry nor wet: wear first, and rust only from halfway
 const aged = age => ({ wear: age, rust: Math.max(0, age * 2 - 1) })
 // an effect that never happens to this colour: copper does not rust
@@ -51,6 +70,7 @@ const spared = ({ not = [] }) => {
 }
 
 async function start() {
+  recall()
   const device = await openDevice()
   const stage = new Stage(device, canvas)
   for (const [key, material] of Object.entries(MATERIALS))
@@ -176,7 +196,7 @@ async function start() {
       title('Wear'),
       age,
       ...wear,
-      row(button('Spotless', () => set({ age: 0, ...aged(0) }))),
+      row(button('Spotless', () => set({ age: 0, dents: 0, ...aged(0) }))),
       title('Noise: where it wears'),
       pick('noise', Object.fromEntries(Object.entries(NOISES).map(([key, { name }]) => [key, name]))),
       note(`${NOISES[state.noise].name}: ${NOISES[state.noise].about}.`),
@@ -247,6 +267,10 @@ async function start() {
     event.preventDefault()
     set({ way: state.way === 'baked' ? 'live' : 'baked' })
   })
+
+  // a phone may never say more than that the page is hidden
+  document.addEventListener('visibilitychange', () => document.hidden && remember())
+  addEventListener('pagehide', remember)
 
   let last = performance.now()
   const loop = now => {
