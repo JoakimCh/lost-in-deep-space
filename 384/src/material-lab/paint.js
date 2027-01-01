@@ -13,16 +13,18 @@ const KINDS = /* wgsl */ `
   // height: 0 to 1. slope: how much it rises along u and v. lost: the unevenness that is too fine to be seen from here,
   // as the mean square of its slope. It has not gone: it makes the surface duller (stage.js)
   struct Pattern { height: f32, slope: vec2f, lost: f32 }
-  // bare: how much its metal lies open to the damp. catches: how well dirt holds on here, in a scratch or along an edge
+  // bare: how much its metal lies open to the damp. catches: how well dirt holds on here. Under 0 it is
+  // freshly scratched, and there is none
   struct Surface { colour: vec3f, dull: f32, metal: f32, height: f32, slope: vec2f, lost: f32, bare: f32, catches: f32 }
   // at: where in the ship, in metres. dx, dy: how uv changes from dot to dot. reach: how many metres one dot covers
   // The slow noise of noise.js, read once for all effects, four values each: lumps of 70 cm (wide), 12 cm (broad), 2 cm
   // (small), 6 mm (grit) and 2 mm (fine), and drawn out downwards (runs)
   // weak: where things give way first, about -.8 to .8. All wear goes by it, and so rust follows wear
   // touched: where hands and feet come, 0 to about 1. sheltered: where they do not and dirt stays. Both are up to the shape
+  // hit: how a blow has bent it, and how hard it was (effects/dents.js)
   struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, wide: vec4f,
     broad: vec4f, small: vec4f, grit: vec4f, fine: vec4f, runs: vec4f, weak: f32,
-    touched: f32, sheltered: f32 }
+    touched: f32, sheltered: f32, hit: vec3f }
 `
 
 const READ = /* wgsl */ `
@@ -43,30 +45,31 @@ const relief = ({ key, size }, whole, live) => {
 
 // What every effect can use
 const SHARED = size => /* wgsl */ `
-  // Scuffs: fine lines that lie together, all about the same way, as something dragged past leaves them. One line in every
-  // long narrow cell at most, and every row of cells is pushed along, or the cells would show. along: which way they go.
-  // many: 0 to 1. Gives their slope, and how much of a line is here
-  fn scuff(place: Place, along: vec2f, cells: vec2f, many: f32) -> vec3f {
-    if (many <= 0.) { return vec3f(0.); }
-    let across = vec2f(-along.y, along.x);
-    var p = vec2f(dot(place.uv, along), dot(place.uv, across) + (place.broad.x - .5) * .05) * cells;
-    let row = floor(p.y);
-    p.x += chance(vec2f(row, cells.y)) * 9.;
-    let cell = vec2f(floor(p.x), row);
+  // Scratches from accidents: something heavy bumped into it or slid past. Few, each its own way, deep where it hit and
+  // running out. At most one in every square, lying anywhere in it. many: how many of the squares have one, 0 to 1.
+  // Gives its slope, and how much of it is here
+  fn scratch(place: Place, cells: f32, many: f32) -> vec3f {
+    let p = place.uv * cells;
+    let cell = floor(p);
     if (chance(cell + 3.7) > many) { return vec3f(0.); }
-    let half = .1 + .38 * chance(cell + 29.1);
-    let far = (fract(p.x) - .5 - (chance(cell + 17.3) - .5) * (1. - 2. * half)) / half;
-    let beside = (fract(p.y) - .5 - (chance(cell + 41.9) - .5) * .8) * ${size} / cells.y;
-    // a fifth of a millimetre wide, or one dot where that is more, and then weaker
-    let wide = max(.0002, place.reach);
-    let deep = max(1. - abs(beside) / wide, 0.) * max(1. - far * far, 0.) * (.3 + .7 * chance(cell + 61.3)) * .0002 / wide;
-    return vec3f(across * sign(beside) * deep * .3, deep);
+    let turn = chance(cell + 17.3) * 6.283;
+    let along = vec2f(cos(turn), sin(turn));
+    let half = .08 + .34 * chance(cell + 29.1) * chance(cell + 61.3);
+    let middle = (vec2f(chance(cell + 41.9), chance(cell + 53.1)) - .5) * (.96 - 2. * half);
+    let away = p - cell - .5 - middle;
+    let far = dot(away, along) / half;
+    if (abs(far) > 1.) { return vec3f(0.); }
+    let bent = (chance(cell + 71.7) - .5) * .25 * half * (far * far - .3);
+    let beside = (dot(away, vec2f(-along.y, along.x)) - bent) * ${size} / cells;
+    // how hard it pressed: suddenly there, less and less, and it skips a little. Hairs, and now and then a broad gouge
+    let pressed = smoothstep(-1., -.85, far) * (1. - far) * .5 * smoothstep(.25, .5, place.fine.x + .3 - far * .15);
+    let broad = (.0003 + .0026 * pow(chance(cell + 83.9), 3.)) * (.3 + pressed) * (.5 + place.grit.y);
+    let wide = max(broad, place.reach);
+    let deep = smoothstep(1., .5, abs(beside) / wide) * min(pressed * 1.6, 1.) * broad / wide;
+    return vec3f(vec2f(-along.y, along.x) * sign(beside) * deep * .5, deep);
   }
-  fn scuffs(place: Place, amount: f32) -> vec3f {
-    let here = amount * .7;
-    let all = scuff(place, vec2f(.94, .34), vec2f(5., 150.), here * smoothstep(.5, .75, place.broad.x)) +
-      scuff(place, vec2f(.98, -.2), vec2f(9., 260.), here * smoothstep(.45, .7, place.broad.w)) +
-      scuff(place, vec2f(.5, -.87), vec2f(7., 190.), here * smoothstep(.55, .8, place.broad.z));
+  fn scratches(place: Place, amount: f32) -> vec3f {
+    let all = scratch(place, 1.7, amount * .7) + scratch(place, 5.3, amount * .2);
     return vec3f(all.xy, min(all.z, 1.));
   }
   // how much a value rises along u and v for every metre, from how it changes between dots
@@ -143,6 +146,12 @@ export const paintCode = (material, way) => {
     // spotless: nothing to look up
     if (${slidersOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return made; }
     lookUp(&place);
+    ${
+    effects.filter(({ effect }) => effect.first).map(({ effect: { first, name }, by = name }) =>
+      `${first}(&place, dial.${by});`
+    )
+      .join('\n    ')
+  }
     ${
     effects.map(({ effect: { name }, hold, by = name }) => `made = ${name}(made, place, dial.${by}, ${hold});`).join(
       '\n    '

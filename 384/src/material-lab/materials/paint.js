@@ -1,6 +1,7 @@
 // Paint on steel. Clean it is whole and even. Wear rubs it thin and chips it, and where that lays the real metal of
 // metal.js bare, rust gets in.
 // What a file like this consists of: metal.js
+import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
 import { RUST } from '../effects/rust.js'
 import { WORN } from '../effects/worn.js'
@@ -39,10 +40,13 @@ const WEAR = {
     let climb = rise(dpdx(broken), dpdy(broken), place);
     let steep = max(length(climb), 1.);
     let inside = broken / steep;
-    let gone = clamp(.5 + inside / max(place.reach, .0002), 0., 1.);
+    var gone = clamp(.5 + inside / max(place.reach, .0002), 0., 1.);
     let smoothed = smoothstep(-.7, 0., level);
-    let marks = scuffs(place, amount);
+    let marks = scratches(place, amount);
     let onPaint = marks * near;
+    // the deep ones go through to the steel
+    let through = smoothstep(.45, .7, onPaint.z);
+    gone = max(gone, through);
 
     var now = was;
     // thin paint is smooth, and along the edge it has lifted a little
@@ -52,10 +56,11 @@ const WEAR = {
     now.lost = was.lost * (1. - smoothed * .7) + onPaint.z * .003;
     now.colour = mix(was.colour * (1. + lip * .12), ${PRIMER}, onPaint.z * .6) * (1. - crack * .75);
     now.bare = max(onPaint.z, crack) * .5;
-    now.catches = max(crack, smoothstep(-.4, -.02, level));
+    // dirt gathers first where the paint will come off next, in the very shape of it
+    now.catches = max(crack, smoothstep(-.62, -.1, map + folded * .6));
     if (gone > 0.) {
       let steel = wornSteel(beneath(place), place, map, marks);
-      let left = smoothstep(.07, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared);
+      let left = smoothstep(.07, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared) * (1. - through);
       let shadow = 1. - .5 * exp(-max(broken, 0.) / .025) * (1. - cleared);
       now.colour = mix(now.colour, mix(steel.colour, ${PRIMER} * .85, left) * shadow, gone);
       now.dull = mix(now.dull, mix(steel.dull, .8, left), gone);
@@ -86,7 +91,8 @@ export const PAINT = {
     look: { colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
       brushed: METAL.settings.brushed.value } },
   own: [WEAR],
-  effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }],
+  effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1,
+    by: 'wear' }],
   pattern: /* wgsl */ `
   // as a roller leaves it: soft lumps of 3 mm on broader ones, and a fine grain
   fn paintPattern(uv: vec2f, wide: vec2f) -> Pattern {

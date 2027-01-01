@@ -34,16 +34,16 @@ export const DIRT = {
     let uneven = .55 + (place.wide.y - .5) * .9 + (place.broad.x - .5) * .8 + (place.small.z - .5) * .5 +
       (place.grit.w - .5) * .4;
     let runs = side * smoothstep(.5, .8, place.runs.x) * smoothstep(.45, .7, place.broad.z) * .5;
-    let lies = was.catches * .75 + place.sheltered * .9 + up * .8 + runs + .12;
-    let soft = lies * max(uneven, 0.) * amount * (.6 + hold);
+    let lies = place.sheltered * .9 + up * .8 + runs + .12;
+    let soft = (lies * max(uneven, 0.) * amount + was.catches * (.3 + .32 * uneven) * min(amount * 3., 1.)) * (.6 + hold);
     if (soft <= .02) { return was; }
     let relief = grimeRelief(place);
     // a film with a fine grain in it. Cut off sharply by the relief it turned into clumps, like mould
-    let thick = clamp(soft * (.35 + 1.3 * relief.height) + (relief.height - .5) * .35 * smoothstep(.05, .5, soft), 0., 1.);
+    let thick = clamp(soft * (.55 + .9 * relief.height) + (relief.height - .5) * .22 * smoothstep(.05, .5, soft), 0., 1.);
     let hides = smoothstep(.7, 1.15, soft + (relief.height - .5) * .8) * .75;
     var now = was;
     // it takes the colour out of what is below: brown over cream only made it yellower
-    let grey = vec3f(.3, .285, .265) * dot(was.colour, vec3f(.25, .6, .15));
+    let grey = mix(vec3f(.43, .395, .345), vec3f(.3, .285, .265), was.metal) * dot(was.colour, vec3f(.25, .6, .15));
     now.colour = mix(mix(was.colour, grey, thick),
       vec3f(.032, .029, .025) * (.5 + relief.height), hides);
     now.dull = mix(was.dull, .88, thick * .8);
