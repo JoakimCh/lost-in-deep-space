@@ -7,7 +7,7 @@ import { RUST } from '../effects/rust.js'
 import { WORN } from '../effects/worn.js'
 import { METAL } from './metal.js'
 
-const PRIMER = 'vec3f(.35, .345, .33)' // pale grey. Brown would be taken for rust
+const PRIMER = 'vec3f(.27, .25, .22)' // pale grey. Brown would be taken for rust
 
 // Rubbed thin by hands and feet. Where it is worn through, the paint breaks off at the edge: a crisp, chipped line with a
 // little primer along it, cracks that run out from it and stop, and single chips just outside. Further off the paint is
@@ -22,20 +22,21 @@ const WEAR = {
     let map = wornMap(place, amount);
     let level = map + (place.grit.x - .5) * .14 + (place.fine.w - .5) * .06;
     // noise folded in the middle has creases, and so the edge gets corners, as of something that broke
-    let folded = .05 - abs(place.grit.y - .5) * .2 - abs(place.small.x - .5) * .2;
+    let folded = .06 - abs(place.grit.y - .5) * .1 - abs(place.small.x - .5) * .34;
     let chips = smoothstep(.68, .76, place.grit.z + (place.fine.x - .5) * .25) * smoothstep(-.22, -.04, map) * .16;
-    // well inside nothing hangs on any more
-    let cleared = smoothstep(.0, .1, map);
+    // well inside nothing hangs on any more. It comes soon after the first hole: so the paint goes in whole chips with a
+    // crisp edge, and not by way of a grey fuzz
+    let cleared = smoothstep(-.05, .03, map);
     // a crack lies where the noise goes through its middle. The paint along it has come off too, less and less further out,
     // and then there is only a hair of it
-    let near = smoothstep(-.22, -.03, map);
+    let near = smoothstep(-.34, -.05, map);
     let one = abs(place.small.x - .5 + (place.grit.x - .5) * .3 + (place.fine.y - .5) * .05);
     let other = abs(place.small.w - .5 + (place.grit.z - .5) * .3 + (place.fine.z - .5) * .05);
     let crooked = min(one, other);
-    let broken = map + folded + (place.fine.w - .5) * .05 + chips - .03 + cleared * .14 +
-      max(1. - crooked / .045, 0.) * near * .15;
+    let broken = map + folded + (place.fine.w - .5) * .025 + chips - .03 + cleared * .26 +
+      max(1. - crooked / .05, 0.) * near * .24;
     let hair = max(.0003, place.reach);
-    let crack = max(1. - crooked / (hair * 30.), 0.) * near * .0003 / hair;
+    let crack = max(1. - crooked / (hair * 30.), 0.) * min(near * near * 1.5, 1.) * .0008 / hair;
     // how many metres from the edge of the paint, more than 0 where it has gone
     let climb = rise(dpdx(broken), dpdy(broken), place);
     let steep = max(length(climb), 1.);
@@ -54,13 +55,13 @@ const WEAR = {
     now.dull = mix(was.dull, max(was.dull * .7, .14), smoothed);
     now.slope = was.slope * (1. - smoothed * .7) + onPaint.xy - climb / steep * lip * .3;
     now.lost = was.lost * (1. - smoothed * .7) + onPaint.z * .003;
-    now.colour = mix(was.colour * (1. + lip * .12), ${PRIMER}, onPaint.z * .6) * (1. - crack * .75);
+    now.colour = mix(was.colour * (1. + lip * .4), ${PRIMER}, onPaint.z * .6) * (1. - min(crack, 1.) * .85);
     now.bare = max(onPaint.z, crack) * .5;
     // dirt gathers first where the paint will come off next, in the very shape of it
-    now.catches = max(crack, smoothstep(-.62, -.1, map + folded * .6));
+    now.catches = max(crack, smoothstep(-.62, -.1, map + folded * .6) * (1. - lip * .6));
     if (gone > 0.) {
       let steel = wornSteel(beneath(place), place, map, marks);
-      let left = smoothstep(.07, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared) * (1. - through);
+      let left = smoothstep(.05, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared) * (1. - through);
       let shadow = 1. - .5 * exp(-max(broken, 0.) / .025) * (1. - cleared);
       now.colour = mix(now.colour, mix(steel.colour, ${PRIMER} * .85, left) * shadow, gone);
       now.dull = mix(now.dull, mix(steel.dull, .8, left), gone);
