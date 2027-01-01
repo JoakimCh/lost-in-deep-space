@@ -3,5 +3,7 @@
 #   git config core.hooksPath tools/hooks
 # It looks at the files as they lie there, not at the commit: commit everything first. The browser is left out: run
 # `node tools/before-push.mjs` for all of it.
+# tools/publish.mjs has just run all of it on this very commit
+[ "$CHECKED" = "$(git rev-parse HEAD)" ] && exit 0
 echo 'Checking before the push, a minute and a half, or a few seconds for the labs...'
 exec node tools/before-push.mjs quick

@@ -57,7 +57,8 @@ rmSync(index, { force: true })
 
 // ---- both at once, or neither
 const push = ['push', '-q', '--atomic', 'origin', 'HEAD:refs/heads/main', `${site}:refs/heads/site`]
-if (spawnSync('git', push, { stdio: 'inherit' }).status) stop('Nothing is published')
+const env = { ...process.env, CHECKED: git(['rev-parse', 'HEAD']) } // or the hook does the same checks again
+if (spawnSync('git', push, { stdio: 'inherit', env }).status) stop('Nothing is published')
 
 for (let i = 0; i < 100; i++) {
   const now = await online()
