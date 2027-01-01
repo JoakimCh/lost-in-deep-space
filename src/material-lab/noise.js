@@ -127,6 +127,13 @@ export const CHANCE = /* wgsl */ `
     var q = fract(p.xyx * vec3f(.1031, .1030, .0973));
     q += dot(q, q.yzx + 33.33);
     return fract((q.x + q.y) * q.z);
+  }
+  // the same, but running softly from one whole number to the next: for patches that never come back
+  fn patches(p: vec2f) -> f32 {
+    let cell = floor(p);
+    let soft = smoothstep(vec2f(0.), vec2f(1.), p - cell);
+    return mix(mix(chance(cell), chance(cell + vec2f(1., 0.)), soft.x),
+      mix(chance(cell + vec2f(0., 1.)), chance(cell + 1.), soft.x), soft.y);
   }`
 
 // Noise that comes back after one picture, so that a baked one fits to itself

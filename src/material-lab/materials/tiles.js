@@ -26,13 +26,7 @@ const WEAR = {
   code: /* wgsl */ `
   ${WORN_MAP}
   // tiles come off in groups, where the wall behind them is bad. 0 to 1, slow over four tiles. middle: in widths of a tile
-  fn badWall(middle: vec2f) -> f32 {
-    let p = middle / 4.;
-    let cell = floor(p);
-    let soft = smoothstep(vec2f(0.), vec2f(1.), p - cell);
-    return mix(mix(chance(cell + 9.1), chance(cell + vec2f(10.1, 9.1)), soft.x),
-      mix(chance(cell + vec2f(9.1, 10.1)), chance(cell + 10.1), soft.x), soft.y);
-  }
+  fn badWall(middle: vec2f) -> f32 { return patches(middle / 4. + 9.1); }
   // over 0 it has fallen off
   fn looseness(id: vec2f, bad: f32, amount: f32) -> f32 { return chance(id + 19.7) * .5 + bad * .6 + amount * .9 - 1.5; }
   // The wall has settled, and one crack runs steeply through several tiles. At most one in a stretch of 1.3 by 1.7 m.

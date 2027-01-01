@@ -1,9 +1,10 @@
-// Metal: rolled, brushed or polished, in any colour. Clean: whatever happens to it later is an effect.
+// Metal: rolled, brushed or polished, in any colour, flat or as tread plate. Clean: whatever happens to it later is an effect.
 //
 // What a material file says (put together in ../paint.js):
 //   key          what its functions in the shader begin with
 //   name, size   size: how many metres one baked picture of it covers
-//   settings     what can be changed while one looks. { words, colours } is a colour, { words, from, to, value } a number.
+//   settings     what can be changed while one looks. { words, colours } is a colour, { words, from, to, value } a number, { words, choices,
+//                value } one of a list, which the shader gets as its place in that.
 //                The shader gets them together, as a <Key>Look
 //   under        what shows where it has come off: { material, look }, look being the settings of that one. The effects
 //                find it as beneath(place)
@@ -24,6 +25,8 @@ import { MOSS } from '../effects/moss.js'
 import { RUST } from '../effects/rust.js'
 import { WORN } from '../effects/worn.js'
 
+const SIZE = .5
+
 const WEAR = {
   name: 'wear',
   words: 'Worn',
@@ -31,7 +34,17 @@ const WEAR = {
   ${WORN}
   fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    return wornSteel(was, place, wornMap(place, amount), scratches(place, amount), amount);
+    let map = wornMap(place, amount);
+    var now = wornSteel(was, place, map, scratches(place, amount), amount);
+    if (dial.look.plate > .5) {
+      // soles keep the tops of a tread plate bright, and push the dirt down between them
+      let trodden = lozenge.z * smoothstep(-.9, .1, map + (place.grit.y - .5) * .4);
+      now.slope = mix(now.slope, was.slope, .7);
+      now.colour = mix(now.colour, was.colour * .95, trodden * .7);
+      now.dull = mix(now.dull, .34, trodden * .7);
+      now.catches = max(now.catches * (1. - trodden), (1. - lozenge.z) * .45 * min(amount * 2., 1.));
+    }
+    return now;
   }
 `
 }
@@ -39,8 +52,9 @@ const WEAR = {
 export const METAL = {
   key: 'metal',
   name: 'Metal',
-  size: .5,
+  size: SIZE,
   settings: {
+    plate: { words: 'Plate', choices: ['Flat', 'Tread'], value: 0 },
     colour: { words: 'Colour',
       colours: { steel: [.56, .55, .53], aluminium: [.78, .79, .8], dark: [.2, .2, .21], brass: [.72, .5, .2],
         copper: [.75, .36, .22] } },
@@ -70,6 +84,23 @@ export const METAL = {
   }
 `,
   surface: /* wgsl */ `
+  // The raised lozenges of a tread plate, each at right angles to the next. How this dot slopes, and how much of a top it is
+  var<private> lozenge: vec3f;
+  fn lozengeAt(at: vec2f, reach: f32) -> vec3f {
+    let p = at / .026;
+    let cell = floor(p);
+    let lies = select(-1., 1., abs((cell.x + cell.y) % 2.) < .5);
+    let along = vec2f(1., lies) * .7071;
+    let beside = vec2f(-along.y, along.x);
+    let away = p - cell - .5;
+    let here = vec2f(dot(away, along) / .6, dot(away, beside) / .17);
+    // pointed at both ends
+    let far = abs(here.y) + here.x * here.x;
+    let seen = smoothstep(.005, .0015, reach);
+    let steep = smoothstep(.45, .8, far) * smoothstep(1.15, .9, far) * seen;
+    let down = normalize(beside * sign(here.y) * .9 + along * here.x * .5 + 1e-5);
+    return vec3f(-down * steep * .55, mix(.25, smoothstep(1., .7, far), seen));
+  }
   fn metalSurface(relief: Pattern, look: MetalLook, place: Place) -> Surface {
     let stroke = (relief.height - .5) * look.brushed;
     var made: Surface;
@@ -79,6 +110,11 @@ export const METAL = {
     made.height = relief.height;
     made.slope = relief.slope * look.brushed;
     made.lost = relief.lost * look.brushed * look.brushed;
+    if (look.plate > .5) {
+      lozenge = lozengeAt(place.uv * ${SIZE}, place.reach);
+      made.slope += lozenge.xy;
+      made.height = made.height * .4 + lozenge.z * .6;
+    }
     made.bare = .7; // its skin still keeps some of the damp off, until that is worn away
     return made;
   }
