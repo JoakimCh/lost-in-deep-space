@@ -7,9 +7,9 @@ import { METAL } from './metal.js'
 
 const PRIMER = 'vec3f(.35, .345, .33)' // pale grey. Brown would be taken for rust
 
-// Rubbed thin by hands and feet, and scratched. Where it is worn through, the paint breaks off at the edge: a crisp,
-// chipped line with a little primer along it, and single chips just outside. The steel inside has lain open for years:
-// dull, stained and grimy. hold: not used, this is paint's own
+// Rubbed thin by hands and feet. Where it is worn through, the paint breaks off at the edge: a crisp, chipped line with a
+// little primer along it, cracks that run out from it and stop, and single chips just outside. Further off the paint is
+// whole. The steel inside has lain open for years: dull and scuffed. hold: not used, this is paint's own
 const WEAR = {
   name: 'wear',
   words: 'Worn',
@@ -24,39 +24,48 @@ const WEAR = {
     let chips = smoothstep(.68, .76, place.grit.z + (place.fine.x - .5) * .25) * smoothstep(-.22, -.04, map) * .16;
     // well inside nothing hangs on any more
     let cleared = smoothstep(.0, .1, map);
-    let broken = map + folded + (place.fine.w - .5) * .05 + chips - .03 + cleared * .14;
+    // a crack lies where the noise goes through its middle. The paint along it has come off too, less and less further out,
+    // and then there is only a hair of it
+    let near = smoothstep(-.22, -.03, map);
+    let one = abs(place.small.x - .5 + (place.grit.x - .5) * .3 + (place.fine.y - .5) * .05);
+    let other = abs(place.small.w - .5 + (place.grit.z - .5) * .3 + (place.fine.z - .5) * .05);
+    let crooked = min(one, other);
+    let broken = map + folded + (place.fine.w - .5) * .05 + chips - .03 + cleared * .14 +
+      max(1. - crooked / .045, 0.) * near * .15;
+    let hair = max(.0003, place.reach);
+    let crack = max(1. - crooked / (hair * 30.), 0.) * near * .0003 / hair;
     // how many metres from the edge of the paint, more than 0 where it has gone
     let climb = rise(dpdx(broken), dpdy(broken), place);
     let steep = max(length(climb), 1.);
     let inside = broken / steep;
     let gone = clamp(.5 + inside / max(place.reach, .0002), 0., 1.);
     let smoothed = smoothstep(-.7, 0., level);
-    let marks = scratches(place, amount);
+    let marks = scuffs(place, amount);
+    let onPaint = marks * near;
 
     var now = was;
     // thin paint is smooth, and along the edge it has lifted a little
-    let lip = exp(-abs(inside) / .0012);
+    let lip = exp(-abs(broken) / .02) * near;
     now.dull = mix(was.dull, max(was.dull * .7, .14), smoothed);
-    now.slope = was.slope * (1. - smoothed * .7) + marks.xy - climb / steep * lip * .3;
-    now.lost = was.lost * (1. - smoothed * .7) + marks.z * .003;
-    now.colour = mix(was.colour * (1. + lip * .12), ${PRIMER}, marks.z * .8);
-    now.bare = marks.z * .5;
-    now.catches = max(marks.z * .7, smoothstep(-.4, -.02, level));
+    now.slope = was.slope * (1. - smoothed * .7) + onPaint.xy - climb / steep * lip * .3;
+    now.lost = was.lost * (1. - smoothed * .7) + onPaint.z * .003;
+    now.colour = mix(was.colour * (1. + lip * .12), ${PRIMER}, onPaint.z * .6) * (1. - crack * .75);
+    now.bare = max(onPaint.z, crack) * .5;
+    now.catches = max(crack, smoothstep(-.4, -.02, level));
     if (gone > 0.) {
       let metal = beneath(place);
-      let left = smoothstep(.0015, 0., inside - .0008 - max(place.fine.y - .4, 0.) * .014) * (1. - cleared);
-      // stains of old damp and hands, and only the scratches still shine
-      let stain = clamp(.5 + (place.small.w - .5) * 1.3 + (place.grit.w - .5) * .9 + (place.broad.w - .5) * .8, 0., 1.);
-      let steel = metal.colour * mix(vec3f(.8, .78, .75), vec3f(.42, .37, .31), stain) * (1. + marks.z * .8);
-      let shadow = 1. - .5 * exp(-max(inside, 0.) / .0012);
+      let left = smoothstep(.07, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared);
+      let old = clamp(.5 + (place.small.y - .5) * .6 + (place.grit.w - .5) * .6 + (place.broad.w - .5) * .8, 0., 1.);
+      let steel = metal.colour * mix(.78, .55, old) * (1. + marks.z * .9);
+      let shadow = 1. - .5 * exp(-max(broken, 0.) / .025) * (1. - cleared);
       now.colour = mix(now.colour, mix(steel, ${PRIMER} * .85, left) * shadow, gone);
-      now.dull = mix(now.dull, mix(mix(.56, .74, stain) - marks.z * .2, .8, left), gone);
+      now.dull = mix(now.dull, mix(mix(.52, .66, old) - marks.z * .15, .8, left), gone);
       now.metal = mix(was.metal, 1. - left, gone);
       now.height = mix(was.height, metal.height * .4, gone);
       now.slope = mix(now.slope, metal.slope * (1. - left) + marks.xy, gone);
       now.lost = mix(now.lost, metal.lost + .004, gone);
       now.bare = mix(now.bare, 1. - left * .5, gone);
-      now.catches = mix(now.catches, .15 + .35 * stain, gone);
+      now.catches = mix(now.catches, .35 + .35 * old, gone);
     }
     return now;
   }
