@@ -35,8 +35,12 @@ export const DIRT = {
       (place.grit.w - .5) * .4;
     let runs = side * smoothstep(.5, .8, place.runs.x) * smoothstep(.45, .7, place.broad.z) * .5;
     let lies = place.sheltered * .9 + up * .8 + runs + .12;
-    let soft = (lies * max(uneven, 0.) * amount + was.catches * (.3 + .32 * uneven) * min(amount * 3., 1.)) * (.6 + hold);
-    if (soft <= .02) { return was; }
+    let soft = (lies * max(uneven, 0.) * amount + was.catches * (.3 + .32 * uneven) * min(amount * 5., 1.)) * (.6 + hold);
+    // thousands of hands: a dark, greasy band where they take hold, fading out around it. It comes before anything else, and
+    // what they have rubbed bare they also keep cleaner
+    let hands = clamp(place.touched * 1.15 * (.55 + .7 * uneven), 0., 1.) * smoothstep(0., .24, amount) *
+      (1. - was.metal * .65) * step(0., was.catches);
+    if (max(soft, hands) <= .02) { return was; }
     let relief = grimeRelief(place);
     // a film with a fine grain in it. Cut off sharply by the relief it turned into clumps, like mould
     let thick = clamp(soft * (.55 + .9 * relief.height) + (relief.height - .5) * .22 * smoothstep(.05, .5, soft), 0., 1.);
@@ -48,6 +52,9 @@ export const DIRT = {
       vec3f(.032, .029, .025) * (.5 + relief.height), hides);
     now.dull = mix(was.dull, .88, thick * .8);
     now.metal = was.metal * (1. - hides * .7);
+    let greasy = hands * (.7 + .5 * relief.height);
+    now.colour *= mix(vec3f(1.), vec3f(.25, .215, .175), min(greasy, 1.));
+    now.dull = mix(now.dull, .42, greasy * .7);
     now.slope = was.slope * (1. - hides) + relief.slope * thick;
     now.lost = was.lost * (1. - hides) + relief.lost * thick;
     return now;
