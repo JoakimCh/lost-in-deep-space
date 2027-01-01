@@ -17,8 +17,8 @@ export const WORN = /* wgsl */ `
     let pits = smoothstep(.24, .32, (place.grit.z - .5) * .7 + (place.fine.x - .5) * .6 + worst * .14) * worst;
     var now = was;
     now.colour = was.colour * mix(1., mix(.76, .55, old), dulled) * (1. - worst * .2) * (1. - pits * .55) *
-      (1. + marks.z * .9 * dulled);
-    now.dull = mix(was.dull, mix(.5, .64, old) + worst * .1, dulled) + pits * .1 - marks.z * .15 * dulled;
+      (1. + marks.z * 1.6 * dulled);
+    now.dull = mix(was.dull, mix(.5, .64, old) + worst * .1, dulled) + pits * .1 - marks.z * .25 * dulled;
     now.slope = was.slope * (1. - dulled * .5) + marks.xy * dulled;
     now.lost = was.lost * (1. - dulled * .5) + .004 * dulled + .01 * pits;
     now.bare = mix(was.bare, 1., dulled);

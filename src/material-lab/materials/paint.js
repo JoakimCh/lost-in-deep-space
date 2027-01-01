@@ -41,7 +41,7 @@ const WEAR = {
     let inside = broken / steep;
     let gone = clamp(.5 + inside / max(place.reach, .0002), 0., 1.);
     let smoothed = smoothstep(-.7, 0., level);
-    let marks = scuffs(place, amount);
+    let marks = scratches(place, amount);
     let onPaint = marks * near;
 
     var now = was;
@@ -52,7 +52,8 @@ const WEAR = {
     now.lost = was.lost * (1. - smoothed * .7) + onPaint.z * .003;
     now.colour = mix(was.colour * (1. + lip * .12), ${PRIMER}, onPaint.z * .6) * (1. - crack * .75);
     now.bare = max(onPaint.z, crack) * .5;
-    now.catches = max(crack, smoothstep(-.4, -.02, level));
+    // dirt gathers first where the paint will come off next, in the very shape of it
+    now.catches = max(crack, smoothstep(-.42, -.08, map + folded * .6) * .75);
     if (gone > 0.) {
       let steel = wornSteel(beneath(place), place, map, marks);
       let left = smoothstep(.07, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared);
