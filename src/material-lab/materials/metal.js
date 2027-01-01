@@ -10,7 +10,8 @@
 //   own          effects that only this material has, written like the shared ones. They come first. Wear is always one
 //                of them, by the name of wear: every material wears in its own way
 //   effects      which shared effects it takes (../effects), one on top of the other, and how well each gets hold of it.
-//                not: the colours that it never happens to
+//                by: the effect it comes along with, and then it has no amount of its own. not: the colours that it
+//                never happens to
 //   pattern      fn <key>Pattern(uv, wide) -> Pattern: its relief. This, and only this, is what gets baked. The shader way
 //                works it out for every dot instead, so both show the same. uv counts in pictures, wide is how much of
 //                one a dot covers
@@ -34,7 +35,7 @@ const WEAR = {
     now.slope = was.slope * (1. - worn * .8) + marks.xy;
     now.lost = was.lost * (1. - worn * .6) + marks.z * .004;
     now.bare = was.bare + (1. - was.bare) * max(worn, marks.z * .5);
-    now.catches = marks.z;
+    now.catches = max(marks.z * .7, smoothstep(0., .35, worn) * smoothstep(1., .5, worn));
     return now;
   }
 `
@@ -52,7 +53,7 @@ export const METAL = {
     brushed: { words: 'Brushed', from: 0, to: 1, value: .5 }
   },
   own: [WEAR],
-  effects: [{ effect: RUST, hold: 1, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .7 }],
+  effects: [{ effect: RUST, hold: 1, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .7, by: 'wear' }],
   pattern: /* wgsl */ `
   // brush strokes: long along u, from 8 mm down to a third of a millimetre wide. The finest are finer than a baked picture
   // can hold

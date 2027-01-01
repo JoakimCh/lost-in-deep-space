@@ -11,7 +11,7 @@ const FRAME = .07 // how wide the raised frame around the plate is
 const SEAM = .6 // how far from the middle the two upright seams are
 export const BALL = .6366 // so that it measures 4 m around, and pictures of half a metre fit a whole number of times
 const AROUND = Math.PI * 2 * BALL
-const OPENING = Math.tan(25 * Math.PI / 180) // from the middle of the picture to its upper edge
+export const OPENING = Math.tan(25 * Math.PI / 180) // from the middle of the picture to its upper edge
 const HDR = 'rgba16float'
 export const WAYS = { baked: 'Texture', live: 'Shader' }
 
@@ -191,11 +191,11 @@ export class Stage {
     this.group = this.last.give({ drawn: this.target.view, smoothly: this.smoothly })
   }
 
-  // eye, lamp: where they are. ball: or else a plate. middle: where in the picture the thing stands, from the middle.
+  // target: what the eye looks at. eye, lamp: where they are. ball: or else a plate. middle: where in the picture the thing stands, from the middle.
   // lampLight, room: how bright
-  set({ eye, lamp, ball, middle, lampLight, room }) {
-    const far = Math.hypot(...eye)
-    const ahead = eye.map(each => -each / far)
+  set({ eye, target, lamp, ball, middle, lampLight, room }) {
+    const gaze = eye.map((each, i) => target[i] - each)
+    const ahead = gaze.map(each => each / Math.hypot(...gaze))
     const level = Math.hypot(ahead[0], ahead[2])
     const right = [-ahead[2] / level, 0, ahead[0] / level]
     const above = [right[1] * ahead[2] - right[2] * ahead[1], right[2] * ahead[0] - right[0] * ahead[2],

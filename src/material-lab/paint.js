@@ -74,7 +74,9 @@ const SHARED = size => /* wgsl */ `
   }
 `
 
-export const effectsOf = ({ own, effects }) => [...own.map(effect => ({ effect, hold: 1 })), ...effects]
+const effectsOf = ({ own, effects }) => [...own.map(effect => ({ effect, hold: 1 })), ...effects]
+// those with an amount of their own. The others come along with one of these
+export const slidersOf = material => effectsOf(material).filter(({ by }) => !by)
 
 // Everything with a relief that this material needs: itself, what is under it, and some effects
 export const reliefsOf =
@@ -94,7 +96,7 @@ const packedLook = (material, values) => {
 }
 // values: the settings of the material and the amount of every effect
 export const packed = (material,
-  values) => [...packedLook(material, values), ...filled(effectsOf(material).map(({ effect }) => values[effect.name]))]
+  values) => [...packedLook(material, values), ...filled(slidersOf(material).map(({ effect }) => values[effect.name]))]
 
 const lookName = ({ key }) => `${key[0].toUpperCase()}${key.slice(1)}Look`
 const lookCode = material => {
@@ -107,7 +109,7 @@ const lookCode = material => {
 export const settingsCode = material =>
   `${lookCode(material)}
   struct Settings { look: ${lookName(material)}, ${
-    effectsOf(material).map(({ effect }) => `${effect.name}: f32`).join(', ')
+    slidersOf(material).map(({ effect }) => `${effect.name}: f32`).join(', ')
   } }`
 
 const beneath = ({ material, look }) => {
@@ -135,9 +137,13 @@ export const paintCode = (material, way) => {
     var place = bare;
     var made = ${material.key}Surface(${material.key}Relief(place), dial.look);
     // spotless: nothing to look up
-    if (${effects.map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return made; }
+    if (${slidersOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return made; }
     lookUp(&place);
-    ${effects.map(({ effect: { name }, hold }) => `made = ${name}(made, place, dial.${name}, ${hold});`).join('\n    ')}
+    ${
+    effects.map(({ effect: { name }, hold, by = name }) => `made = ${name}(made, place, dial.${by}, ${hold});`).join(
+      '\n    '
+    )
+  }
     return made;
   }`].join('\n')
 }

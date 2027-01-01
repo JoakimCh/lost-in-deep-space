@@ -7,19 +7,23 @@ import { METAL } from './metal.js'
 
 const PRIMER = 'vec3f(.35, .345, .33)' // pale grey. Brown would be taken for rust
 
-// Rubbed thin by hands and feet, and scratched. It goes smoothly and first where hands come: shiny paint, then a little
+// Rubbed thin by hands and feet, and scratched. It goes smoothly, and first where hands come: shiny paint, then a little
 // primer, then metal. hold: not used, this is paint's own
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   code: /* wgsl */ `
+  // where it goes first. Flakes go by the same map, without the finest lumps: those would cover the holes in specks
+  fn rubbed(place: Place) -> f32 {
+    return (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .22 +
+      place.touched * .6 - .88;
+  }
   fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    let rubbed = (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .22 +
-      (place.grit.x - .5) * .14 + (place.fine.w - .5) * .06 + place.touched * .6 + amount * 1.1 - .88;
-    let smoothed = smoothstep(-.7, 0., rubbed);
-    let thin = smoothstep(0., .06, rubbed);
-    let through = smoothstep(.07, .16, rubbed);
+    let level = rubbed(place) + (place.grit.x - .5) * .14 + (place.fine.w - .5) * .06 + amount * 1.1;
+    let smoothed = smoothstep(-.7, 0., level);
+    let thin = smoothstep(0., .06, level);
+    let through = smoothstep(.07, .16, level);
     let marks = scratches(place, amount);
     var now = was;
     now.dull = mix(was.dull, max(was.dull * .7, .14), smoothed);
@@ -35,65 +39,44 @@ const WEAR = {
       now.lost = mix(now.lost, metal.lost, through);
     }
     now.bare = max(through, marks.z * .4);
-    now.catches = marks.z;
+    now.catches = max(marks.z * .7, smoothstep(-.4, -.02, level) * (1. - through * .7));
     return now;
   }
 `
 }
 
-// Paint is a thin skin, and breaks like one. Age and damp crack it into plates of some 4 cm. Each plate is whole, cracked
-// round its edge, lifting, or gone, all of it at once: cut off by noise alone it crumbled, as if it had corroded
+// Paint is a thin skin, and breaks like one: around what is worn through it cracks, lifts and comes off in pieces of some
+// 2 cm. Further off it is whole. How far it has come is the same map as for wear, and every piece is a little ahead of it
+// or behind: so the edge follows the cracks, and there is no second pattern across the first
 const FLAKES = {
   name: 'flakes',
   words: 'Flaking',
   code: /* wgsl */ `
-  const PLATES = 12.; // in a picture, each way
-  fn middleOf(plate: vec2f) -> vec2f {
-    return plate + .5 + (vec2f(chance(plate + 7.3), chance(plate + 51.7)) - .5) * .85;
+  const PIECES = 22.; // in a picture, each way
+  fn middleOf(piece: vec2f) -> vec2f {
+    return piece + .5 + (vec2f(chance(piece + 7.3), chance(piece + 51.7)) - .5) * .9;
   }
-  fn plateNear(cell: vec2f, i: i32) -> vec2f { return cell + vec2f(f32(i % 3), f32(i / 3)) - 1.; }
-  // how loose a whole plate is: over 0 it has gone. By the same large areas as place.weak, read in its middle
-  fn loose(plate: vec2f, middle: vec2f, amount: f32) -> f32 {
-    let at = TURNED * vec3f(middle / PLATES * .5, 0.);
-    return (slowNoise(at * .047).x - .5) * 1.5 + (slowNoise(at * .27).y - .5) * .8 + (chance(plate + 23.1) - .5) * .4 +
-      amount * 1.35 - .95;
-  }
-  // small plates of some 8 mm. Those whose middle lies near the edge of the paint are still there, as a whole
-  fn primerLeft(p: vec2f, edge: f32, out: vec2f) -> f32 {
-    let small = p * 5.;
-    let cell = floor(small);
-    var nearest = 9.;
-    var middle = vec2f(0.);
-    var mine = vec2f(0.);
-    for (var i = 0; i < 9; i++) {
-      let plate = plateNear(cell, i);
-      let away = middleOf(plate) - small;
-      if (dot(away, away) < nearest) {
-        nearest = dot(away, away);
-        middle = away;
-        mine = plate;
-      }
-    }
-    let fromPaint = edge - dot(middle, out) / 5. * .5 / PLATES;
-    return select(0., 1., fromPaint < .009 * chance(mine + 88.3) - .001);
-  }
+  fn pieceNear(cell: vec2f, i: i32) -> vec2f { return cell + vec2f(f32(i % 3), f32(i / 3)) - 1.; }
   fn flakes(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    // the cracks are a little crooked
-    let p = place.uv * PLATES + (place.small.xy - .5) * .5 + (place.grit.xy - .5) * .1;
+    let level = rubbed(place) + dial.wear * 1.1 + amount * .16;
+    let climb = rise(dpdx(level), dpdy(level), place);
+    if (level < -.5) { return was; }
+    // the cracks are crooked
+    let p = place.uv * PIECES + (place.small.xy - .5) * .9 + (place.grit.xy - .5) * .3;
     let cell = floor(p);
     var mine = 4;
     var nearest = 9.;
     var middles: array<vec2f, 9>;
     for (var i = 0; i < 9; i++) {
-      middles[i] = middleOf(plateNear(cell, i));
+      middles[i] = middleOf(pieceNear(cell, i));
       let away = middles[i] - p;
       if (dot(away, away) < nearest) {
         nearest = dot(away, away);
         mine = i;
       }
     }
-    // the plate across the nearest crack, and how far off that crack is
+    // the piece across the nearest crack, and how far off that crack is
     var next = mine;
     var edge = 9.;
     var out = vec2f(0.);
@@ -107,34 +90,42 @@ const FLAKES = {
         out = toward;
       }
     }
-    edge *= .5 / PLATES; // in metres
-    let here = loose(plateNear(cell, mine), middles[mine], amount);
-    let there = loose(plateNear(cell, next), middles[next], amount);
-    let dot1 = place.reach;
-    let step = clamp(.5 + edge / dot1, 0., 1.);
-    let gone = select(select(0., 1. - step, there > 0.), select(step, 1., there > 0.), here > 0.);
-    let broken = (here > 0.) != (there > 0.); // the crack is the edge of a hole
+    edge *= .5 / PIECES; // in metres
+    let one = pieceNear(cell, mine);
+    let other = pieceNear(cell, next);
+    let here = level + (chance(one + 23.1) - .6) * .22;
+    let there = level + (chance(other + 23.1) - .6) * .22;
+    // over 0 it has come off. Where it ends inside a piece it follows the map
+    // the map rises by about 3 in a metre. Measured from dot to dot that trembles, and leaves specks
+    let steep = 3.;
+    let inside = smoothstep(-.5, .5, here / steep / place.reach);
+    let beyond = smoothstep(-.5, .5, there / steep / place.reach);
+    let gone = mix(beyond, inside, clamp(.5 + edge / place.reach, 0., 1.));
+    // the way to the edge of the paint, and how far: along a crack or along the map
+    let broken = abs(inside - beyond) > .5;
+    let along = abs(here) / steep;
+    let byCrack = broken && edge < along;
+    let rim = select(along, edge, byCrack);
+    let toRim = select(-climb / max(length(climb), steep) * sign(here), out, byCrack);
 
     var now = was;
     if (gone < 1.) {
-      // cracks, a third of a millimetre wide, or one dot and then weaker
-      let wide = max(.00035, dot1);
-      let crack = smoothstep(-.75, -.3, max(here, there)) * max(1. - edge / wide, 0.) * .00035 / wide;
-      // and the rim curls up, most beside a hole
-      let lift = smoothstep(-.6, 0., here) * select(.35, 1., broken);
-      let curl = lift * smoothstep(.009, 0., edge);
-      now.colour = was.colour * (1. - crack * .8);
-      now.slope = was.slope + out * (curl * .3 - crack * .5);
+      // only some of the cracks are there, and only near what has come off
+      let wide = max(.0003, place.reach);
+      let crack = smoothstep(-.3, -.03, max(here, there)) * select(0., 1., chance(one + other + 5.) > .3) *
+        max(1. - edge / wide, 0.) * .0003 / wide;
+      let curl = smoothstep(-.3, 0., here) * smoothstep(.006, 0., rim);
+      now.colour = was.colour * (1. - crack * .7);
+      now.slope = was.slope + toRim * curl * .28 - out * crack * .4;
       now.lost = was.lost + crack * .02;
-      now.bare = max(was.bare, max(crack * .6, select(0., .85 * exp(-edge / .004), broken)));
-      now.catches = max(was.catches, max(crack, curl * .5));
+      now.bare = max(was.bare, max(crack * .5, .85 * exp(-rim / .003)));
+      now.catches = max(was.catches, max(crack, curl * .6));
     }
     if (gone > 0.) {
       let metal = beneath(place);
-      // the primer has gone with it, but for small flakes that still hang on along the paint
-      let left = select(0., primerLeft(p, edge, out), broken && edge < .018);
+      let left = smoothstep(.0035, .0028, rim + (place.grit.z - .5) * .009);
       // the paint around it stands up and throws a shadow
-      let shadow = select(0., .6 * exp(-edge / .0022), broken);
+      let shadow = .55 * exp(-rim / .0016);
       now.colour = mix(now.colour, mix(metal.colour, ${PRIMER}, left) * (1. - shadow), gone);
       now.dull = mix(now.dull, mix(metal.dull, .75, left), gone);
       now.metal = mix(now.metal, 1. - left, gone);
@@ -142,7 +133,7 @@ const FLAKES = {
       now.slope = mix(now.slope, metal.slope * (1. - left), gone);
       now.lost = mix(now.lost, metal.lost * (1. - left) + .002, gone);
       now.bare = mix(now.bare, 1. - left * .5, gone);
-      now.catches = mix(now.catches, select(0., exp(-edge / .004), broken), gone);
+      now.catches = mix(now.catches, exp(-rim / .004), gone);
     }
     return now;
   }
@@ -162,7 +153,7 @@ export const PAINT = {
   },
   under: { material: METAL, look: { colour: [.44, .43, .42], dull: .46, brushed: .35 } },
   own: [WEAR, FLAKES],
-  effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8 }],
+  effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }],
   pattern: /* wgsl */ `
   // as a roller leaves it: soft lumps of 3 mm on broader ones, and a fine grain
   fn paintPattern(uv: vec2f, wide: vec2f) -> Pattern {

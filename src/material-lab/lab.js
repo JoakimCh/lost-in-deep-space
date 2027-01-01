@@ -10,11 +10,11 @@ import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
 import { METAL } from './materials/metal.js'
 import { PAINT } from './materials/paint.js'
 import { NOISES } from './noise.js'
-import { effectsOf } from './paint.js'
-import { Stage, WAYS } from './stage.js'
+import { slidersOf } from './paint.js'
+import { OPENING, PLATE, Stage, WAYS } from './stage.js'
 
 const MATERIALS = { metal: METAL, paint: PAINT }
-const REACH = [5, .25] // how far and how near one can look from, in metres
+const REACH = [8, .25] // how far and how near one can look from, in metres
 const OWN = `
   #lab-halves { position: fixed; top: 0; bottom: 0; width: 1px; background: #e8e2d0; opacity: .5; pointer-events: none }
   #lab-halves span { position: absolute; bottom: 14px; white-space: nowrap; color: #e8e2d0; pointer-events: none;
@@ -32,19 +32,18 @@ const halves = make('div', { id: 'lab-halves' }, ...Object.values(WAYS).map(word
 document.body.append(halves, switches, box)
 
 // way: one of WAYS, or both for half and half. side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
-// the same for him who looks
-const state = { material: 'metal', noise: 'lumps', way: 'both', shape: 'plate', distance: 2, slant: 0, tilt: 8,
-  side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'lamp' }
+// the same for him who looks. x, y: what he looks at, in metres from the middle
+const state = { material: 'metal', noise: 'lumps', way: 'both', shape: 'plate', distance: 2, slant: 0, tilt: 8, x: 0,
+  y: 0, side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'view' }
 // what every material is set to, and how much there is of each effect: that goes along to the next material
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
 )]))
 const amounts = Object.fromEntries(
-  Object.values(MATERIALS).flatMap(effectsOf).map(({ effect }) => [effect.name, 0])
+  Object.values(MATERIALS).flatMap(slidersOf).map(({ effect }) => [effect.name, 0])
 )
-// What years do, for a place neither dry nor wet: wear first, dirt with it, and rust only from halfway
-const aged = age => ({ wear: age * .8, flakes: Math.max(0, age * 1.1 - .2), rust: Math.max(0, age * 2 - 1),
-  dirt: age * .5 })
+// What years do, for a place neither dry nor wet: wear first, then flakes, and rust only from halfway
+const aged = age => ({ wear: age, flakes: Math.max(0, age * 1.1 - .2), rust: Math.max(0, age * 2 - 1) })
 // an effect that never happens to this colour: copper does not rust
 const spared = ({ not = [] }) => {
   const { colours } = MATERIALS[state.material].settings.colour
@@ -79,8 +78,10 @@ async function start() {
     stage.ways = state.way === 'both' ? Object.keys(WAYS) : [state.way, state.way]
     halves.style.left = `${stage.split * 100}%`
     halves.hidden = state.way !== 'both'
-    stage.set({ eye: place(state.slant, state.tilt, state.distance), lamp: place(state.side, state.up, 1.5),
-      ball: state.shape === 'ball', middle, lampLight: state.lamp, room: state.room })
+    const target = [state.x, state.y, 0]
+    stage.set({ target, eye: place(state.slant, state.tilt, state.distance).map((each, i) => each + target[i]),
+      lamp: place(state.side, state.up, 1.5), ball: state.shape === 'ball', middle, lampLight: state.lamp,
+      room: state.room })
   }
   const put = more => {
     if (more.material) state.material = more.material
@@ -90,6 +91,8 @@ async function start() {
       place[name] = value
     }
     state.distance = clamp(state.distance, REACH[1], REACH[0])
+    state.x = clamp(state.x, -PLATE[0], PLATE[0])
+    state.y = clamp(state.y, -PLATE[1], PLATE[1])
     state.slant = clamp(state.slant, -80, 80)
     state.tilt = clamp(state.tilt, -80, 80)
     state.side = clamp(state.side, -180, 180)
@@ -153,7 +156,7 @@ async function start() {
       spared({ not })
         ? note(`${words}: not on this metal.`)
         : sliders[name] = slider(words, amounts[name], [0, 1], value => put({ [name]: value }))
-    const wear = effectsOf(material).map(amount)
+    const wear = slidersOf(material).map(amount)
     // moves the others along, without drawing the panel anew: that would take the slider out of his hand
     const age = slider('Age: all of it, rust from halfway', state.age, [0, 1], value => {
       put({ age: value, ...aged(value) })
@@ -188,7 +191,8 @@ async function start() {
         value => put({ distance: REACH[0] * (REACH[1] / REACH[0]) ** value }),
         value => `${(REACH[0] * (REACH[1] / REACH[0]) ** value).toFixed(2)} m`),
       title('Dragging the picture moves'),
-      pick('drags', { lamp: 'The lamp', view: 'The view' }),
+      pick('drags', { view: 'The view', lamp: 'The lamp' }),
+      row(button('Back to the middle', () => set({ x: 0, y: 0, distance: 2 }))),
       title('What it costs'),
       row(button(busy ? 'Measuring ...' : 'Measure this view', () => measure())),
       ...costs
@@ -227,7 +231,10 @@ async function start() {
       pinch = apart
       stale = true
     } else if (state.drags === 'lamp') put({ side: state.side + right * .3, up: state.up - down * .3, round: false })
-    else put({ slant: state.slant - right * .3, tilt: state.tilt + down * .3 })
+    else { // what lies under the finger stays there
+      const metres = 2 * OPENING * state.distance / innerHeight
+      put({ x: state.x - right * metres, y: state.y + down * metres })
+    }
   }
   canvas.onpointerup = canvas.onpointercancel = event => touches.delete(event.pointerId)
   canvas.addEventListener('wheel', event => {

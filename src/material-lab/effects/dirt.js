@@ -1,5 +1,6 @@
-// Dirt, for any material. It only adds, where wear only takes away: dust settles on what faces up, grime runs down what
-// stands upright, and both stay in low spots, scratches, corners and along edges. Where is decided by the ship's slow noise, so it does not repeat.
+// Dirt, for any material. It comes along with wear: where hands and feet come they leave grime around what they rub bare
+// (was.catches), and what they bring stays in corners and seams and on what faces up. Never loose blotches in the middle
+// of nowhere: those looked like mould. It is a film that darkens what is below, and only where it is thick does it hide it.
 //
 // What an effect file says: name (the shader finds its amount as dial.<name>), words for the slider, and
 //   key, size, pattern   only where it has a relief of its own, as in materials/metal.js. Found as <key>Relief(place)
@@ -12,27 +13,21 @@ export const DIRT = {
   code: /* wgsl */ `
   fn dirt(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    let broad = place.broad;
-    let small = place.small;
-    let grit = place.grit;
     let up = max(place.normal.y, 0.);
     let side = 1. - abs(place.normal.y);
-    // it does not run down everywhere, only below where enough has gathered
-    let runs = (place.runs.x - .5) * side * smoothstep(.35, .7, broad.x * .7 + small.x * .3);
-    let patches = (place.wide.y - .5) * 1.1 + (broad.x - .5) * .6 + (small.z - .5) * .55 + (grit.w - .5) * .3 + runs * .8;
-    let lies = patches + up * .35 + (.5 - was.height) * .3;
-    
-    let thick = smoothstep(-.1, .8, lies + amount * (1. + .9 * hold) - .75 + was.catches * .55 + place.sheltered * .45);
-    let film = amount * hold * (.35 + .3 * grit.y); // thin and nearly everywhere: it only takes the shine away
-    let cover = clamp(max(thick * .86, film * .7), 0., 1.);
+    let uneven = .55 + (place.wide.y - .5) * .9 + (place.broad.x - .5) * .8 + (place.small.z - .5) * .5 +
+      (place.grit.w - .5) * .4;
+    let runs = side * smoothstep(.5, .8, place.runs.x) * smoothstep(.45, .7, place.broad.z) * .5;
+    let lies = was.catches * .75 + place.sheltered * .9 + up * .8 + runs + .12;
+    let thick = clamp(lies * max(uneven, 0.) * amount * (.6 + hold), 0., 1.);
+    let hides = smoothstep(.6, 1., thick) * .7;
     var now = was;
-    now.colour = mix(was.colour, mix(vec3f(.014, .010, .006), vec3f(.055, .045, .032), up * .6 + small.y * .4) *
-      (.7 + .6 * grit.x), cover);
-    now.dull = mix(was.dull, .92, max(cover, film));
-    // thin dirt only darkens metal: half metal, half not, it would turn pale
-    now.metal = was.metal * (1. - smoothstep(.4, .95, cover));
-    now.slope = was.slope * (1. - thick * .8);
-    now.lost = was.lost * (1. - thick * .8);
+    now.colour = mix(was.colour * mix(vec3f(1.), vec3f(.38, .31, .23), thick),
+      vec3f(.03, .024, .016) * (.7 + .6 * place.grit.x), hides);
+    now.dull = mix(was.dull, .85, thick * .75);
+    now.metal = was.metal * (1. - hides * .6);
+    now.slope = was.slope * (1. - hides);
+    now.lost = was.lost * (1. - hides);
     return now;
   }
 `
