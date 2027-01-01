@@ -58,6 +58,25 @@ const FLAKES = {
     return (slowNoise(at * .047).x - .5) * 1.5 + (slowNoise(at * .27).y - .5) * .8 + (chance(plate + 23.1) - .5) * .4 +
       amount * 1.35 - .95;
   }
+  // small plates of some 8 mm. Those whose middle lies near the edge of the paint are still there, as a whole
+  fn primerLeft(p: vec2f, edge: f32, out: vec2f) -> f32 {
+    let small = p * 5.;
+    let cell = floor(small);
+    var nearest = 9.;
+    var middle = vec2f(0.);
+    var mine = vec2f(0.);
+    for (var i = 0; i < 9; i++) {
+      let plate = plateNear(cell, i);
+      let away = middleOf(plate) - small;
+      if (dot(away, away) < nearest) {
+        nearest = dot(away, away);
+        middle = away;
+        mine = plate;
+      }
+    }
+    let fromPaint = edge - dot(middle, out) / 5. * .5 / PLATES;
+    return select(0., 1., fromPaint < .009 * chance(mine + 88.3) - .001);
+  }
   fn flakes(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
     // the cracks are a little crooked
@@ -112,9 +131,8 @@ const FLAKES = {
     }
     if (gone > 0.) {
       let metal = beneath(place);
-      // the primer holds on longer: it is there where plates have only just gone, and as a thin rim everywhere
-      let left = max(select(0., 1., here < .04 + .14 * place.broad.z), smoothstep(.0026, .0018, edge + (place.grit.z - .5) * .0016) *
-        select(0., 1., broken));
+      // the primer has gone with it, but for small flakes that still hang on along the paint
+      let left = select(0., primerLeft(p, edge, out), broken && edge < .018);
       // the paint around it stands up and throws a shadow
       let shadow = select(0., .6 * exp(-edge / .0022), broken);
       now.colour = mix(now.colour, mix(metal.colour, ${PRIMER}, left) * (1. - shadow), gone);

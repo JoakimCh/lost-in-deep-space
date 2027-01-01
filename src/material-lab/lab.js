@@ -33,8 +33,8 @@ document.body.append(halves, switches, box)
 
 // way: one of WAYS, or both for half and half. side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
 // the same for him who looks
-const state = { material: 'metal', noise: 'lumps', way: 'both', shape: 'ball', distance: 2.4, slant: 0, tilt: 8,
-  side: -35, up: 35, lamp: 2, room: 1, age: 0, round: false, drags: 'lamp' }
+const state = { material: 'metal', noise: 'lumps', way: 'both', shape: 'plate', distance: 2, slant: 0, tilt: 8,
+  side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'lamp' }
 // what every material is set to, and how much there is of each effect: that goes along to the next material
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
