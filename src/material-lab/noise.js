@@ -3,7 +3,7 @@
 // Slow noise decides where wear, rust and dirt lie. It is a small block with four independent values everywhere, 0 to 1,
 // that comes back after 32 lumps. What the lumps are like is a choice (NOISES). It is made once, so one can switch while
 // one looks. Lumps is the cheapest: its block is 32 points across, the others need 128.
-// grain() is the other noise: it makes the relief of materials, and is worked out or baked with them (paint.js).
+// grain() is the other noise: it makes the relief of materials, and is baked with them (paint.js).
 import { computePass } from '../lib/gpu.js'
 import { noiseData, NOISE_N } from '../ship/core.js'
 
@@ -129,8 +129,8 @@ export const CHANCE = /* wgsl */ `
     return fract((q.x + q.y) * q.z);
   }`
 
-// Noise that comes back after one picture when it is baked, and only after 64 when it is not
-export const grain = repeat => /* wgsl */ `
+// Noise that comes back after one picture, so that a baked one fits to itself
+export const GRAIN = /* wgsl */ `
   // cells: how many in a picture. Cells smaller than a dot would flicker: they fade out and are counted as lost
   fn grain(uv: vec2f, cells: vec2f, wide: vec2f) -> Pattern {
     let keep = 1. - smoothstep(.35, 1., max(wide.x * cells.x, wide.y * cells.y));
@@ -140,9 +140,8 @@ export const grain = repeat => /* wgsl */ `
     let f = p - i;
     let soft = f * f * f * (f * (f * 6. - 15.) + 10.);
     let steep = 30. * f * f * (f - 1.) * (f - 1.);
-    let every = cells * ${repeat}.;
-    let low = (i % every + every) % every;
-    let high = (low + 1.) % every;
+    let low = (i % cells + cells) % cells;
+    let high = (low + 1.) % cells;
     let a = chance(low);
     let b = chance(vec2f(high.x, low.y));
     let c = chance(vec2f(low.x, high.y));
