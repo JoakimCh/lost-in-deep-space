@@ -177,7 +177,7 @@ async function start() {
       title('Wear'),
       age,
       ...wear,
-      row(button('Spotless', () => set({ age: 0, ...aged(0) }))),
+      row(button('Spotless', () => set({ age: 0, ...aged(0), moss: 0 }))),
       title('Noise: where it wears'),
       pick('noise', Object.fromEntries(Object.entries(NOISES).map(([key, { name }]) => [key, name]))),
       note(`${NOISES[state.noise].name}: ${NOISES[state.noise].about}.`),
