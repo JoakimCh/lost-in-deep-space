@@ -14,13 +14,12 @@ const KINDS = /* wgsl */ `
   struct Pattern { height: f32, slope: vec2f, lost: f32 }
   // bare: how much its metal lies open to the damp. rubbed: how much hands and feet keep it clean
   struct Surface { colour: vec3f, dull: f32, metal: f32, height: f32, slope: vec2f, lost: f32, bare: f32, rubbed: f32 }
-  // at: where in the ship, in metres. dx, dy: how uv changes from dot to dot
-  // reach: how many metres one dot covers.
-  // The ship's slow noise, read once for all effects: four values each, with lumps of 12 cm (broad), 2 cm (small), 6 mm
-  // (grit) and 2 mm (fine), and drawn out downwards (runs)
-  // weak: where things give way first, about -.6 to .6. All wear goes by it, and so rust follows wear
-  struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, broad: vec4f, small: vec4f,
-    grit: vec4f, fine: vec4f, runs: vec4f, weak: f32 }
+  // at: where in the ship, in metres. dx, dy: how uv changes from dot to dot. reach: how many metres one dot covers
+  // The ship's slow noise, read once for all effects, four values each: lumps of 70 cm (wide), 12 cm (broad), 2 cm
+  // (small), 6 mm (grit) and 2 mm (fine), and drawn out downwards (runs)
+  // weak: where things give way first, about -.8 to .8. All wear goes by it, and so rust follows wear
+  struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, wide: vec4f,
+    broad: vec4f, small: vec4f, grit: vec4f, fine: vec4f, runs: vec4f, weak: f32 }
 `
 
 const CHANCE = /* wgsl */ `
@@ -75,13 +74,21 @@ const SHARED = size => /* wgsl */ `
   fn lookUp(place: ptr<function, Place>) {
     // turned, or the straight rows of the noise show along the edges of a wall
     let at = mat3x3f(.36, .48, -.8, -.8, .6, 0., .48, .64, .6) * (*place).at;
-    (*place).broad = slowNoise(at * .27);
-    (*place).small = slowNoise(at * 1.37);
-    (*place).grit = mix(vec4f(.5), slowNoise(at * 5.1), 1. - smoothstep(.003, .012, (*place).reach));
-    (*place).fine = mix(vec4f(.5), slowNoise(at * 17.3), 1. - smoothstep(.0009, .0036, (*place).reach));
+    // each is pushed aside a little by the larger one, or all lumps are equally round
+    let wide = slowNoise(at * .047);
+    let broad = slowNoise(at * .27 + (wide.xyz - .5) * .09);
+    let small = slowNoise(at * 1.37 + (broad.xyz - .5) * .07);
+    let grit = mix(vec4f(.5), slowNoise(at * 5.1 + (small.xyz - .5) * .05), 1. - smoothstep(.003, .012, (*place).reach));
+    let fine = mix(vec4f(.5), slowNoise(at * 17.3), 1. - smoothstep(.0009, .0036, (*place).reach));
+    (*place).wide = wide;
+    (*place).broad = broad;
+    (*place).small = small;
+    (*place).grit = grit;
+    (*place).fine = fine;
     (*place).runs = slowNoise((*place).at * vec3f(2.2, .09, 2.2));
-    (*place).weak = ((*place).broad.y - .5) * .9 + ((*place).small.z - .5) * .8 + ((*place).grit.x - .5) * .4 +
-      ((*place).fine.w - .5) * .16;
+    // the widest counts most: bad corners and quiet ones, not the same sprinkling everywhere
+    (*place).weak = (wide.x - .5) * 1.3 + (broad.y - .5) * .7 + (small.z - .5) * .65 + (grit.x - .5) * .4 +
+      (fine.w - .5) * .16;
   }
   // how much a value rises along u and v for every metre, from how it changes between dots
   fn rise(x: f32, y: f32, place: Place) -> vec2f {

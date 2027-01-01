@@ -54,6 +54,7 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
 - **How near the edge of a patch is, is read from the map itself.** Worked out in metres it was wrong where the map lies flat, and left white specks of paint in the rust.
 - **A brown film on metal leaves it metal.** Made half metal, half not, it turned pale instead of dark.
 - **The noise is read turned.** Straight, its rows showed as level and upright edges on a wall.
+- **Lumps of one size look like camouflage,** even when nothing repeats. Real wear has bad corners and quiet ones, so the widest lumps (70 cm) count most, and each size pushes the next one aside a little. Pushed too far it turns into whirls.
 - **One recipe, two ways:** the same `pattern` is baked into a picture or worked out for every dot, so the two show the same metal and can be timed against each other. Only the relief is baked. Colour, shine and wear are worked out in both, so one picture serves every colour.
 - **Cells smaller than a dot flicker** when nothing is baked. `grain()` fades them out, and what is lost makes the surface duller instead. The smaller copies of a baked picture lose the same, and get it back the same way.
 - It uses the game's own sums for light and colour (`src/render/shine.js`), but plain 32-bit numbers, one lamp, and a made-up room to mirror.

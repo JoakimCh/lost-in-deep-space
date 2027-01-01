@@ -19,7 +19,7 @@ export const DIRT = {
     let side = 1. - abs(place.normal.y);
     // it does not run down everywhere, only below where enough has gathered
     let runs = (place.runs.x - .5) * side * smoothstep(.35, .7, broad.x * .7 + small.x * .3);
-    let patches = (broad.y - .5) * .9 + (small.z - .5) * .55 + (grit.w - .5) * .3 + runs * .8;
+    let patches = (place.wide.y - .5) * 1.1 + (broad.x - .5) * .6 + (small.z - .5) * .55 + (grit.w - .5) * .3 + runs * .8;
     let lies = patches + up * .35 + (.5 - was.height) * .3;
     // hands and feet keep clean what they wear
     let thick = smoothstep(-.1, .8, lies + amount * (1. + .9 * hold) - .75 - was.rubbed * .45);
