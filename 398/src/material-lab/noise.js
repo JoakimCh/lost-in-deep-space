@@ -157,3 +157,14 @@ export const GRAIN = /* wgsl */ `
       steep * (vec2f(b - a, c - a) + twist * soft.yx) * keep, .17 * (1. - keep * keep));
   }
 `
+
+// A relief of which only the heights are worked out, by fn <key>High(uv, wide) -> f32, 0 to 1. deep: how many metres lie
+// between the two. steepest: what it is held to. lost: how uneven it is beyond what the picture can hold
+export const fromHeights = ({ key, size, deep, steepest = .42, lost }) => /* wgsl */ `
+  fn ${key}Pattern(uv: vec2f, wide: vec2f) -> Pattern {
+    let high = ${key}High(uv, wide);
+    let steep = vec2f(${key}High(uv + vec2f(wide.x, 0.), wide) - high, ${key}High(uv + vec2f(0., wide.y), wide) - high) *
+      ${deep / size} / wide;
+    return Pattern(high, steep / max(1., length(steep) / ${steepest}), ${lost});
+  }
+`

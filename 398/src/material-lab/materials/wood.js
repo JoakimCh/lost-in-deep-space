@@ -7,18 +7,15 @@ import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
 import { ROT } from '../effects/rot.js'
-import { WORN_MAP } from '../effects/worn.js'
 
 const SIZE = .5
 const LENGTH = 1.7 // of a board, in metres
 const GAP = .0016 // between two boards
 
-// hold: not used, this is wood's own
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   code: /* wgsl */ `
-  ${WORN_MAP}
   // Slow noise drawn out along the grain, 0 to 1, and in every board its own: damp and wear both go with the fibres
   fn alongGrain() -> vec4f {
     return slowNoise(vec3f(board.along * .11, board.off.y * 1.1 + chance(board.id + 7.9), chance(board.id + 13.7)));
@@ -35,12 +32,9 @@ const WEAR = {
     let beside = abs(board.off.y - (chance(cell + 59.9) - .5) * board.size.y * .8 + sin(board.along * 9. + cell.y) * .003 +
       (place.small.y - .5) * .008 + (place.grit.y - .5) * .0025);
     let open = .0016 * (1. - inside * inside) * min(grown * 3., 1.) * (.4 + chance(cell + 67.7));
-    let blur = max(place.reach, .0002);
-    return vec2f(clamp((open - beside) / blur + .5, 0., 1.) * min(open * 2. / blur, 1.), exp(-beside / .004) * min(open * 900., 1.));
+    return vec2f(lineOf(beside, open, place), exp(-beside / .004) * min(open * 900., 1.));
   }
-  fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
-    let blur = max(place.reach, .0002);
+  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let map = wornMap(place, amount) + (chance(board.id + 73.1) - .5) * .3;
     // varnish goes first from the fibres that stand up, and so in streaks
     let streak = alongGrain();
@@ -53,10 +47,10 @@ const WEAR = {
 
     // a splinter is long: along the grain its edge hardly changes
     let bite = (board.fibre.height - .5) * .008 + (place.small.w - .5) * .014 + (place.grit.z - .5) * .005 + min(map, .5) * .008 - .002;
-    let splintered = clamp((bite - board.edge) / blur + .5, 0., 1.) * smoothstep(.1, .4, amount) * (1. - board.gap);
+    let splintered = covered(bite - board.edge, place) * smoothstep(.1, .4, amount) * (1. - board.gap);
 
     // without varnish it is paler, and the years turn it grey
-    let light = dot(was.colour, vec3f(.25, .6, .15));
+    let light = lightOf(was.colour);
     let pale = mix(was.colour, vec3f(light) * vec3f(1.15, .97, .72), .45) * 1.2 + .01;
     let grey = light * vec3f(1.1, .97, .8) * (.6 + .7 * board.fibre.height) + .008;
     let wood = mix(pale, grey, old * .85);
@@ -85,7 +79,7 @@ export const WOOD = {
     colour: { words: 'Colour',
       colours: { oak: [.29, .175, .088], pine: [.5, .32, .15], teak: [.25, .115, .05], walnut: [.12, .065, .035] } },
     dull: { words: 'Dull', from: .12, to: .95, value: .36 },
-    grained: { words: 'Grain', from: 0, to: 1, value: .6 },
+    grained: { words: 'Grain', from: 0, to: 1, value: .3 },
     uneven: { words: 'Uneven', from: 0, to: 1, value: .5 },
     width: { words: 'Width of a board, in metres', from: .05, to: .4, value: .16 }
   },
@@ -128,8 +122,7 @@ export const WOOD = {
     board.end = away.x;
     board.edge = min(away.x, away.y) - ${GAP / 2};
     board.outward = select(vec2f(0., sign(board.off.y)), vec2f(sign(board.off.x), 0.), away.x < away.y);
-    let blur = max(place.reach, .0002);
-    board.gap = clamp(.5 - board.edge / blur, 0., 1.) * min(${GAP} / blur, 1.);
+    board.gap = covered(-board.edge, place) * min(${GAP} / place.blur, 1.);
     board.fibres = place;
     board.fibres.uv = at / ${SIZE} + vec2f(chance(board.id + 1.7), chance(board.id + 5.9));
     board.fibres.dx = toBoard(place.dx);

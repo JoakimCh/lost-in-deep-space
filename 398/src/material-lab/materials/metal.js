@@ -9,7 +9,8 @@
 //   under        what shows where it has come off: { material, look }, look being the settings of that one. The effects
 //                find it as beneath(place)
 //   own          effects that only this material has, written like the shared ones. They come first. Wear is always one
-//                of them, by the name of wear: every material wears in its own way
+//                of them, by the name of wear: every material wears in its own way. They get no hold, and are only called when
+//                there is some of it
 //   ages         where there is rust or moss it is worn as well, at least this many times their amounts, or they would sit
 //                on metal that shines like new
 //   effects      which shared effects it takes (../effects), one on top of the other, and how well each gets hold of it.
@@ -23,7 +24,7 @@ import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
 import { RUST } from '../effects/rust.js'
-import { WORN } from '../effects/worn.js'
+import { WORN_STEEL } from '../effects/worn.js'
 
 const SIZE = .5
 
@@ -31,9 +32,8 @@ const WEAR = {
   name: 'wear',
   words: 'Worn',
   code: /* wgsl */ `
-  ${WORN}
-  fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
+  ${WORN_STEEL}
+  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let map = wornMap(place, amount);
     var now = wornSteel(was, place, map, scratches(place, amount), amount);
     if (dial.look.plate > .5) {

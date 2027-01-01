@@ -3,16 +3,13 @@
 // What a file like this consists of: metal.js
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
-import { WORN_MAP } from '../effects/worn.js'
+import { fromHeights } from '../noise.js'
 
-// hold: not used, this is cloth's own
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   code: /* wgsl */ `
-  ${WORN_MAP}
-  fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
+  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let map = wornMap(place, amount);
     let faded = smoothstep(-.9, .2, map + (place.wide.w - .5) * .5);
     let thin = smoothstep(-.45, .5, map + (place.small.x - .5) * .25 + (place.broad.y - .5) * .5 + (weave.height - .5) * .3);
@@ -20,7 +17,7 @@ const WEAR = {
     let through = map - .42 + (place.broad.y - .5) * 1.2 + (place.small.z - .5) * .3 + (place.grit.x - .5) * .08 +
       (.55 - weave.height) * .16 + (place.fine.y - .5) * .06;
     let gone = smoothstep(.0, .035, through);
-    let light = dot(was.colour, vec3f(.25, .6, .15));
+    let light = lightOf(was.colour);
 
     var now = was;
     now.colour = mix(was.colour, mix(was.colour, vec3f(light) * vec3f(1.06, 1., .9), .5) * 1.15 + .012, faded * .8);
@@ -67,12 +64,7 @@ export const CLOTH = {
     let lint = grain(uv + .6, vec2f(440.), wide).height * .25;
     return clamp((1. - across * across * 3.2) * (.45 + .55 * cos(along * 3.)) * thick + lint, 0., 1.);
   }
-  fn clothPattern(uv: vec2f, wide: vec2f) -> Pattern {
-    let high = clothHigh(uv, wide);
-    let steep = vec2f(clothHigh(uv + vec2f(wide.x, 0.), wide) - high, clothHigh(uv + vec2f(0., wide.y), wide) - high) *
-      .0005 / (wide * .5);
-    return Pattern(high, steep / max(1., length(steep) / .45), .02);
-  }
+  ${fromHeights({ key: 'cloth', size: .5, deep: .0005, steepest: .45, lost: .02 })}
 `,
   surface: /* wgsl */ `
   var<private> weave: Pattern; // used again by its wear
