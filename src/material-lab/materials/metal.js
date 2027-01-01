@@ -4,13 +4,16 @@
 //   name, size   size: how many metres one baked picture of it covers
 //   settings     what can be changed while one looks. { words, colours } is a colour, { words, from, to, value } a number.
 //                The shader finds them as dial.<name>
-//   effects      which shared effects it takes (../effects), and how well each gets hold of it
+//   own          effects that only this material has, written like the shared ones. They come first
+//   effects      which shared effects it takes (../effects), one on top of the other, and how well each gets hold of it.
+//                not: the colours that it never happens to
 //   pattern      fn pattern(uv, wide) -> Pattern: its relief. This, and only this, is what gets baked. The shader way
 //                works it out for every dot instead, so both show the same. uv counts in pictures, wide is how much of
 //                one a dot covers
 //   surface      fn surface(pattern) -> Surface: what that looks like. Worked out for every dot in both ways, so colour
 //                and the like can change without baking anew
 import { DIRT } from '../effects/dirt.js'
+import { RUST } from '../effects/rust.js'
 
 export const METAL = {
   name: 'Metal',
@@ -22,7 +25,8 @@ export const METAL = {
     dull: { words: 'Dull', from: .12, to: .9, value: .36 },
     brushed: { words: 'Brushed', from: 0, to: 1, value: .5 }
   },
-  effects: [{ effect: DIRT, hold: .7 }],
+  own: [],
+  effects: [{ effect: RUST, hold: 1, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .7 }],
   pattern: /* wgsl */ `
   // brush strokes: long along u, from 8 mm down to a third of a millimetre wide. The finest are finer than a baked picture
   // can hold
@@ -51,6 +55,7 @@ export const METAL = {
     made.height = relief.height;
     made.slope = relief.slope * dial.brushed;
     made.lost = relief.lost * dial.brushed * dial.brushed;
+    made.bare = 1.;
     return made;
   }
 `

@@ -20,7 +20,12 @@ const VIEW = `
 `
 
 const SCENE = /* wgsl */ `
-  fn slowNoise(at: vec3f) -> vec4f { return textureSampleLevel(noise, smoothly, at, 0.); }
+  // rounded between its points, or close up its lumps have straight creases
+  fn slowNoise(at: vec3f) -> vec4f {
+    let p = at * ${NOISE_N}. - .5;
+    let f = fract(p);
+    return textureSampleLevel(noise, smoothly, (floor(p) + f * f * (3. - 2. * f) + .5) / ${NOISE_N}., 0.);
+  }
 
   // The room as the surface sees it: dark floor, lighter ceiling with a long light in it, a pale wall to the left. The
   // duller the surface, the softer
@@ -74,6 +79,7 @@ const SCENE = /* wgsl */ `
       place.dx.x -= round(place.dx.x / view.room.y) * view.room.y;
       place.dy.x -= round(place.dy.x / view.room.y) * view.room.y;
     }
+    place.reach = max(length(place.dx), length(place.dy)) * size;
     let cover = clamp(inside / max(fwidth(inside), 1e-6) + .5, 0., 1.);
 
     var light = vec3f(.010, .011, .012) * (1.3 - length(uv - .5)) * (.3 + view.room.x);
@@ -114,8 +120,8 @@ const LAST = /* wgsl */ `
 `
 
 export class Stage {
-  constructor(device, canvas, material) {
-    Object.assign(this, { device, canvas, material })
+  constructor(device, canvas) {
+    Object.assign(this, { device, canvas })
     this.context = canvas.getContext('webgpu')
     const format = navigator.gpu.getPreferredCanvasFormat()
     this.context.configure({ device, format, alphaMode: 'opaque' })
@@ -127,24 +133,38 @@ export class Stage {
       NOISE_N
     ])
     this.view = new Uniform(device, 24)
-    this.dials = new Uniform(device, roomFor(material))
+
     this.target = new Target(device, { format: HDR })
     const smoothly = sampler(device, { repeat: true })
-    const values = { view: this.view.buffer, dial: this.dials.buffer, noise, smoothly, picture: bake(device, material),
+    this.shared = { view: this.view.buffer, noise, smoothly,
       pictured: sampler(device, { repeat: true, mips: true, sharp: 8 }) }
-    const given = { view: 'uniform View', dial: 'uniform Settings', noise: 'texture_3d<f32>', smoothly: 'sampler',
-      picture: 'texture_2d<f32>', pictured: 'sampler' }
-    // one shader for each way: in a shared one each would pay for the others
-    this.passes = Object.fromEntries([...Object.keys(WAYS), 'plain'].map(way => {
-      const pass = new Pass(device, { name: `${material.name}, ${way}`, given, format: HDR, now: true,
-        code: [VIEW, settingsCode(material), paintCode(material, way), BRDF, SCENE].join('\n'), call: 'scene(uv)' })
-      return [way, { pipeline: pass.pipeline, group: pass.give(values) }]
-    }))
+    this.made = new Map() // what each material needs: { dials, passes }
     this.last = new Pass(device, { name: 'finished picture', given: { drawn: 'texture_2d<f32>', smoothly: 'sampler' },
       format, code: LAST, call: 'finished(uv)', now: true })
     this.smoothly = smoothly
     this.ways = ['baked', 'baked'] // what the left and the right half show
     this.split = .5 // where one becomes the other
+  }
+
+  // Shows this material from now on. Baked and compiled the first time only
+  take(material) {
+    const { device, shared } = this
+    this.material = material
+    if (!this.made.has(material)) {
+      const dials = new Uniform(device, roomFor(material))
+      const values = { ...shared, dial: dials.buffer, picture: bake(device, material) }
+      const given = { view: 'uniform View', dial: 'uniform Settings', noise: 'texture_3d<f32>', smoothly: 'sampler',
+        picture: 'texture_2d<f32>', pictured: 'sampler' }
+      // one shader for each way: in a shared one each would pay for the others
+      const passes = Object.fromEntries([...Object.keys(WAYS), 'plain'].map(way => {
+        const pass = new Pass(device, { name: `${material.name}, ${way}`, given, format: HDR, now: true,
+          head: 'diagnostic(off, derivative_uniformity);',
+          code: [VIEW, settingsCode(material), paintCode(material, way), BRDF, SCENE].join('\n'), call: 'scene(uv)' })
+        return [way, { pipeline: pass.pipeline, group: pass.give(values) }]
+      }))
+      this.made.set(material, { dials, passes })
+    }
+    Object.assign(this, this.made.get(material))
   }
 
   resize() {

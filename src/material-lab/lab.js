@@ -1,4 +1,4 @@
-// material-lab.html: a clean room for making materials, outside the game. One material on a plate or a ball, drawn from
+// material-lab.html: a clean room for making materials, outside the game. One of them on a plate or a ball, drawn from
 // a baked picture or worked out by the shader for every dot, under a lamp one can drag about.
 // What a material consists of: materials/metal.js. What all can share: effects/. How it gets into a shader: paint.js.
 //
@@ -8,9 +8,11 @@ import { clamp } from '../lib/numbers.js'
 import { compare } from '../lab/measure.js'
 import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
 import { METAL } from './materials/metal.js'
+import { PAINT } from './materials/paint.js'
+import { effectsOf } from './paint.js'
 import { Stage, WAYS } from './stage.js'
 
-const MATERIAL = METAL
+const MATERIALS = { metal: METAL, paint: PAINT }
 const REACH = [5, .25] // how far and how near one can look from, in metres
 const OWN = `
   #lab-halves { position: fixed; top: 0; bottom: 0; width: 1px; background: #e8e2d0; opacity: .5; pointer-events: none }
@@ -30,20 +32,25 @@ document.body.append(halves, switches, box)
 
 // way: one of WAYS, or both for half and half. side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
 // the same for him who looks
-const state = { way: 'both', shape: 'ball', distance: 2.4, slant: 0, tilt: 8, side: -35, up: 35, lamp: 2, room: 1,
-  round: false, drags: 'lamp' }
-const values = {
-  ...Object.fromEntries(
-    Object.entries(MATERIAL.settings).map((
-      [name, { colours, value }]
-    ) => [name, colours ? Object.values(colours)[0] : value])
-  ),
-  ...Object.fromEntries(MATERIAL.effects.map(({ effect }) => [effect.name, 0]))
+const state = { material: 'metal', way: 'both', shape: 'ball', distance: 2.4, slant: 0, tilt: 8, side: -35, up: 35,
+  lamp: 2, room: 1, round: false, drags: 'lamp' }
+// what every material is set to, and how much there is of each effect: that goes along to the next material
+const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
+  Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
+)]))
+const amounts = Object.fromEntries(
+  Object.values(MATERIALS).flatMap(effectsOf).map(({ effect }) => [effect.name, 0])
+)
+// an effect that never happens to this colour: copper does not rust
+const spared = ({ not = [] }) => {
+  const { colours } = MATERIALS[state.material].settings.colour
+  return not.some(name => colours[name] === dials[state.material].colour)
 }
 
 async function start() {
   const device = await openDevice()
-  const stage = new Stage(device, canvas, MATERIAL)
+  const stage = new Stage(device, canvas)
+  for (const material of Object.values(MATERIALS)) stage.take(material)
   let busy = false
   let stale = false // the panel shows old numbers
   let costs = null
@@ -56,6 +63,8 @@ async function start() {
     )
   }
   function arrange() {
+    const material = MATERIALS[state.material]
+    stage.take(material)
     stage.resize()
     // the middle of what the panel leaves free
     const beside = box.offsetWidth < innerWidth
@@ -65,10 +74,17 @@ async function start() {
     halves.style.left = `${stage.split * 100}%`
     halves.hidden = state.way !== 'both'
     stage.set({ eye: place(state.slant, state.tilt, state.distance), lamp: place(state.side, state.up, 1.5),
-      ball: state.shape === 'ball', middle, lampLight: state.lamp, room: state.room, values })
+      ball: state.shape === 'ball', middle, lampLight: state.lamp, room: state.room,
+      values: { ...dials[state.material], ...amounts,
+        ...Object.fromEntries(material.effects.filter(spared).map(({ effect }) => [effect.name, 0])) } })
   }
   const put = more => {
-    for (const [name, value] of Object.entries(more)) (name in values ? values : state)[name] = value
+    if (more.material) state.material = more.material
+    const own = dials[state.material]
+    for (const [name, value] of Object.entries(more)) {
+      const place = name in own ? own : name in amounts ? amounts : state
+      place[name] = value
+    }
     state.distance = clamp(state.distance, REACH[1], REACH[0])
     state.slant = clamp(state.slant, -80, 80)
     state.tilt = clamp(state.tilt, -80, 80)
@@ -102,7 +118,7 @@ async function start() {
   const ms = value => `${value > 0 ? '+' : ''}${value.toFixed(2)} ms`
   const hex = colour =>
     '#' + colour.map(each => Math.round(each ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('')
-  const setting = ([name, { words, colours, from, to }]) => {
+  const setting = ([name, { words, colours, from, to }], values) => {
     if (!colours) return [slider(words, values[name], [from, to], value => put({ [name]: value }))]
     const input = make('input', { type: 'color', value: hex(values[name]), ariaLabel: words,
       oninput: () =>
@@ -121,6 +137,12 @@ async function start() {
     )
   function draw() {
     stale = false
+    const material = MATERIALS[state.material]
+    const values = dials[state.material]
+    const amount = ({ effect: { name, words }, not }) =>
+      spared({ not })
+        ? note(`${words}: not on this metal.`)
+        : slider(words, amounts[name], [0, 1], value => put({ [name]: value }))
     switches.replaceChildren(
       ...Object.entries({ ...WAYS, both: 'Half and half' }).map(([way, words]) =>
         button(words, () => set({ way }), state.way === way)
@@ -128,12 +150,13 @@ async function start() {
     )
     const { scrollTop } = box
     box.replaceChildren(
-      title(MATERIAL.name),
-      ...Object.entries(MATERIAL.settings).flatMap(setting),
-      title('Shared effects'),
-      ...MATERIAL.effects.map(({ effect: { name, words } }) =>
-        slider(words, values[name], [0, 1], value => put({ [name]: value }))
-      ),
+      title('Material'),
+      pick('material', Object.fromEntries(Object.entries(MATERIALS).map(([key, { name }]) => [key, name]))),
+      title('Clean'),
+      ...Object.entries(material.settings).flatMap(entry => setting(entry, values)),
+      title('Wear'),
+      ...effectsOf(material).map(amount),
+      row(button('Spotless', () => set(Object.fromEntries(Object.keys(amounts).map(name => [name, 0]))))),
       title('Light'),
       drag('Lamp', 'lamp', 10),
       drag('Room around it', 'room', 2),
@@ -210,7 +233,7 @@ async function start() {
     if (stale) draw()
   }
   draw()
-  window.materialLab = { state, values, set, measure, get busy() {
+  window.materialLab = { state, dials, amounts, set, measure, get busy() {
     return busy
   } }
   requestAnimationFrame(loop)

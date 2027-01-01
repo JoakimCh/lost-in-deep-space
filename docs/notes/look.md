@@ -47,7 +47,10 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
 
 `material-lab.html` (`src/material-lab/`) is where a new material system is tried, outside the game. Nothing in the game uses it yet. The reason: today's pictures have wear baked in, so no room can be spotless. **The rule there: a material is clean, and all wear is an effect on top, where 0 means none at all.**
 
-- **One file for each material** (`materials/metal.js`): its size, settings, relief and surface, and which shared effects get hold of it. What such a file consists of stands at its top. **Shared effects** have files of their own (`effects/dirt.js`). `paint.js` puts them together.
+- **One file for each material** (`materials/metal.js`): its size, settings, relief and surface, and which shared effects get hold of it. What such a file consists of stands at its top. **Shared effects** have files of their own (`effects/dirt.js`, `effects/rust.js`); what only one material has, such as chips in paint, stands in its own file. `paint.js` puts them together and reads the ship's noise once for all of them.
+- **Effects lie on top of each other, and the order counts:** chips, rust, dirt. Each gets the surface the one before left. `bare` says how open the metal lies, so rust starts in the chips and creeps in under the paint without knowing what paint is.
+- **A brown film on metal leaves it metal.** Made half metal, half not, it turned pale instead of dark.
+- **The noise is read turned.** Straight, its rows showed as level and upright edges on a wall.
 - **One recipe, two ways:** the same `pattern` is baked into a picture or worked out for every dot, so the two show the same metal and can be timed against each other. Only the relief is baked. Colour, shine and wear are worked out in both, so one picture serves every colour.
 - **Cells smaller than a dot flicker** when nothing is baked. `grain()` fades them out, and what is lost makes the surface duller instead. The smaller copies of a baked picture lose the same, and get it back the same way.
 - It uses the game's own sums for light and colour (`src/render/shine.js`), but plain 32-bit numbers, one lamp, and a made-up room to mirror.

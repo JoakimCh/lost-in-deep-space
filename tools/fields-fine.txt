@@ -1,12 +1,2 @@
-MATERIAL.effects
-MATERIAL.settings
-both.more
-both.sure
-costs.more
-costs.sure
-material.effects
-material.pattern
-material.surface
-pass.setScissorRect
-settings.colours
-usage.RENDER_ATTACHMENT
+dials.colour
+material.settings

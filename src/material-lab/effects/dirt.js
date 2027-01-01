@@ -2,7 +2,8 @@
 // the low spots. Where is decided by the ship's slow noise, so it does not repeat.
 //
 // What an effect file says: name (the shader finds its amount as dial.<name>), words for the slider, and
-//   code   fn <name>(was, place, amount, hold) -> Surface. An amount of 0 changes nothing at all. hold: how well it gets
+//   code   fn <name>(was, place, amount, hold) -> Surface. An amount of 0 changes nothing at all. Kinds of numbers it can
+//          use: Place and Surface in paint.js. hold: how well it gets
 //          hold of this material, 0 to 1
 export const DIRT = {
   name: 'dirt',
@@ -10,14 +11,13 @@ export const DIRT = {
   code: /* wgsl */ `
   fn dirt(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     if (amount <= 0.) { return was; }
-    let broad = slowNoise(place.at * .27);
-    let small = slowNoise(place.at * 1.37);
-    let grit = slowNoise(place.at * 5.1);
-    let streaks = slowNoise(vec3f(place.at.x * 2.2, place.at.y * .09, place.at.z * 2.2));
+    let broad = place.broad;
+    let small = place.small;
+    let grit = place.grit;
     let up = max(place.normal.y, 0.);
     let side = 1. - abs(place.normal.y);
     // it does not run down everywhere, only below where enough has gathered
-    let runs = (streaks.x - .5) * side * smoothstep(.35, .7, broad.x * .7 + small.x * .3);
+    let runs = (place.runs.x - .5) * side * smoothstep(.35, .7, broad.x * .7 + small.x * .3);
     let patches = (broad.y - .5) * .9 + (small.z - .5) * .55 + (grit.w - .5) * .3 + runs * .8;
     let lies = patches + up * .35 + (.5 - was.height) * .3;
     let thick = smoothstep(-.1, .8, lies + amount * (1. + .9 * hold) - .75);

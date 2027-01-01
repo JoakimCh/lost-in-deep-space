@@ -212,7 +212,8 @@ export class Pipeline {
   }
 }
 
-// Paints a whole picture: for every dot, `call` with its place uv, from 0, 0 at the top left
+// Paints a whole picture: for every dot, `call` with its place uv, from 0, 0 at the top left. head: what must stand at the
+// very top of the shader
 const WHOLE = `
   struct Dot { @builtin(position) spot: vec4f, @location(0) uv: vec2f }
   @vertex fn whole(@builtin(vertex_index) i: u32) -> Dot {
@@ -223,9 +224,10 @@ const WHOLE = `
 `
 
 export class Pass {
-  constructor(device, { name, given, code = '', call, format = 'rgba16float', now = false }) {
+  constructor(device, { name, given, head = '', code = '', call, format = 'rgba16float', now = false }) {
     this.given = new Given(device, 0, given)
     const module = compile(device, `
+      ${head}
       ${this.given.wgsl}\n${WHOLE}${code}\n@fragment fn dots(d: Dot) -> @location(0) vec4f {
         let uv = d.uv;
         return ${call};

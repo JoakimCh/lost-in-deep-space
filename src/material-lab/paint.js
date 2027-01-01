@@ -12,9 +12,14 @@ const KINDS = /* wgsl */ `
   // height: 0 to 1. slope: how much it rises along u and v. lost: the unevenness that is too fine to be seen from here,
   // as the mean square of its slope. It has not gone: it makes the surface duller (stage.js)
   struct Pattern { height: f32, slope: vec2f, lost: f32 }
-  struct Surface { colour: vec3f, dull: f32, metal: f32, height: f32, slope: vec2f, lost: f32 }
+  // bare: how much its metal lies open to the damp
+  struct Surface { colour: vec3f, dull: f32, metal: f32, height: f32, slope: vec2f, lost: f32, bare: f32 }
   // at: where in the ship, in metres. dx, dy: how uv changes from dot to dot
-  struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f }
+  // reach: how many metres one dot covers.
+  // The ship's slow noise, read once for all effects: four values each, with lumps of 12 cm (broad), 2 cm (small), 6 mm
+  // (grit) and 2 mm (fine), and drawn out downwards (runs)
+  struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, broad: vec4f, small: vec4f,
+    grit: vec4f, fine: vec4f, runs: vec4f }
 `
 
 // Noise that comes back after one picture when it is baked, and only after 64 when it is not
@@ -57,11 +62,36 @@ const WORK_OUT = /* wgsl */ `
   fn reliefAt(place: Place) -> Pattern { return pattern(place.uv, max(abs(place.dx), abs(place.dy))); }
 `
 
+// What every effect can use
+const SHARED = size => /* wgsl */ `
+  // lumps too small to be seen from here would flicker, and even out
+  fn lookUp(place: ptr<function, Place>) {
+    // turned, or the straight rows of the noise show along the edges of a wall
+    let at = mat3x3f(.36, .48, -.8, -.8, .6, 0., .48, .64, .6) * (*place).at;
+    (*place).broad = slowNoise(at * .27);
+    (*place).small = slowNoise(at * 1.37);
+    (*place).grit = mix(vec4f(.5), slowNoise(at * 5.1), 1. - smoothstep(.003, .012, (*place).reach));
+    (*place).fine = mix(vec4f(.5), slowNoise(at * 17.3), 1. - smoothstep(.0009, .0036, (*place).reach));
+    (*place).runs = slowNoise((*place).at * vec3f(2.2, .09, 2.2));
+  }
+  // how much a value rises along u and v for every metre, from how it changes between dots
+  fn rise(x: f32, y: f32, place: Place) -> vec2f {
+    let right = place.dx * ${size};
+    let down = place.dy * ${size};
+    let turn = right.x * down.y - right.y * down.x;
+    return vec2f(x * down.y - y * right.y, y * right.x - x * down.x) / select(turn, 1e-12, abs(turn) < 1e-12);
+  }
+`
+
+export const effectsOf = ({ own, effects }) => [...own.map(effect => ({ effect, hold: 1 })), ...effects]
+
 // The settings in the order the shader has them: colours first, four numbers each, then single numbers
-const settingsOf = ({ settings, effects }) => {
+const settingsOf = material => {
+  const { settings } = material
   const names = Object.keys(settings)
   return { colours: names.filter(name => settings[name].colours),
-    numbers: [...names.filter(name => !settings[name].colours), ...effects.map(({ effect }) => effect.name)] }
+    numbers: [...names.filter(name => !settings[name].colours),
+      ...effectsOf(material).map(({ effect }) => effect.name)] }
 }
 export const packed = (material, values) => {
   const { colours, numbers } = settingsOf(material)
@@ -83,18 +113,24 @@ export const settingsCode = material => {
 export const paintCode = (material, way) =>
   way === 'plain'
     ? `${KINDS}
-  fn paint(place: Place) -> Surface { return Surface(vec3f(.5), .4, 1., .5, vec2f(0.), 0.); }
+  fn paint(place: Place) -> Surface { return Surface(vec3f(.5), .4, 1., .5, vec2f(0.), 0., 0.); }
 `
     : `${KINDS}
   ${way === 'live' ? grain(64) + material.pattern + WORK_OUT : READ}
   ${material.surface}
-  ${material.effects.map(({ effect }) => effect.code).join('\n')}
-  fn paint(place: Place) -> Surface {
+  ${SHARED(material.size)}
+  ${effectsOf(material).map(({ effect }) => effect.code).join('\n')}
+  fn paint(bare: Place) -> Surface {
+    var place = bare;
     var made = surface(reliefAt(place));
+    // spotless: nothing to look up
+    if (${effectsOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return made; }
+    lookUp(&place);
     ${
-      material.effects.map(({ effect: { name }, hold }) => `made = ${name}(made, place, dial.${name}, ${hold});`).join(
-        '\n    '
-      )
+      effectsOf(material).map(({ effect: { name }, hold }) => `made = ${name}(made, place, dial.${name}, ${hold});`)
+        .join(
+          '\n    '
+        )
     }
     return made;
   }
