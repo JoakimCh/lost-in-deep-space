@@ -1,10 +1,7 @@
-// Puts a material and its shared effects together into one shader function, paint(place), in one of three ways:
-//   baked   every relief is read from a picture that was made once
-//   live    every relief is worked out for every dot
-//   plain   an even grey, without any of it: what the light alone costs
-// And bakes those pictures. Knows nothing about shapes, light or the page (stage.js, lab.js).
+// Puts a material and its shared effects together into one shader function, paint(place), and bakes the pictures that it
+// reads its reliefs from. Knows nothing about shapes, light or the page (stage.js, lab.js).
 import { computePass, levels, shrink } from '../lib/gpu.js'
-import { CHANCE, grain, SLOW_NOISE } from './noise.js'
+import { CHANCE, GRAIN, SLOW_NOISE } from './noise.js'
 
 const PICTURE = 1024 // dots across, as in the game on a computer
 const STEEPEST = .5 // the steepest slope a baked picture can hold
@@ -36,11 +33,9 @@ const READ = /* wgsl */ `
   }
 `
 // <key>Relief(place), for whatever has a relief: here one of its pictures covers so many of the material's
-const relief = ({ key, size }, whole, live) => {
-  const [uv, dx, dy] = ['uv', 'dx', 'dy'].map(name => `place.${name} * ${(whole / size).toFixed(4)}`)
-  return `fn ${key}Relief(place: Place) -> Pattern { return ${
-    live ? `${key}Pattern(${uv}, max(abs(${dx}), abs(${dy})))` : `readRelief(${key}Picture, ${uv}, ${dx}, ${dy})`
-  }; }`
+const relief = ({ key, size }, whole) => {
+  const given = ['uv', 'dx', 'dy'].map(name => `place.${name} * ${(whole / size).toFixed(4)}`)
+  return `fn ${key}Relief(place: Place) -> Pattern { return readRelief(${key}Picture, ${given.join(', ')}); }`
 }
 
 // What every effect can use
@@ -128,17 +123,14 @@ const beneath = ({ material, look }) => {
     return ${material.key}Surface(${material.key}Relief(place), ${lookName(material)}(${given.join(', ')}));
   }`
 }
-export const paintCode = (material, way) => {
-  if (way === 'plain') {
-    return `${KINDS}
+// an even grey without any of it: what the light alone costs
+export const GREY = `${KINDS}
   fn paint(place: Place) -> Surface { return Surface(vec3f(.5), .4, 1., .5, vec2f(0.), 0., 0., 0.); }
 `
-  }
-  const live = way === 'live'
+export const paintCode = material => {
   const reliefs = reliefsOf(material)
   const effects = effectsOf(material)
-  return [KINDS, CHANCE, live ? grain(64) : READ, ...live ? reliefs.map(({ pattern }) => pattern) : [],
-    ...reliefs.map(each => relief(each, material.size, live)), material.surface,
+  return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface,
     material.under ? beneath(material.under) : '', SLOW_NOISE, SHARED(material.size),
     ...effects.map(({ effect }) => effect.code), `fn paint(bare: Place) -> Surface {
     var place = bare;
@@ -170,7 +162,7 @@ export function bake(device, { key, pattern }) {
   const pass = computePass(device, `
     ${KINDS}
     ${CHANCE}
-    ${grain(1)}
+    ${GRAIN}
     ${pattern}
     @group(0) @binding(0) var made: texture_storage_2d<rgba8unorm, write>;
     @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {

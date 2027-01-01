@@ -4,7 +4,7 @@
 import { Pass, Target, Uniform, sampler } from '../lib/gpu.js'
 import { BRDF, CURVE } from '../render/shine.js'
 import { makeNoise } from './noise.js'
-import { bake, packed, paintCode, reliefsOf, settingsCode } from './paint.js'
+import { bake, GREY, packed, paintCode, reliefsOf, settingsCode } from './paint.js'
 
 export const PLATE = [1.2, .8] // half of its width and height, in metres
 const FRAME = .07 // how wide the raised frame around the plate is
@@ -13,7 +13,6 @@ export const BALL = .6366 // so that it measures 4 m around, and pictures of hal
 const AROUND = Math.PI * 2 * BALL
 export const OPENING = Math.tan(25 * Math.PI / 180) // from the middle of the picture to its upper edge
 const HDR = 'rgba16float'
-export const WAYS = { baked: 'Texture', live: 'Shader' }
 
 // eye: w the shape, 0 plate, 1 ball. right, above, ahead: w where the middle lies (x, y), and how wide the picture is
 // for its height. lamp: w how strong. room: how bright it is, pictures around the ball, metres a picture covers
@@ -148,8 +147,7 @@ export class Stage {
     this.last = new Pass(device, { name: 'finished picture', given: { drawn: 'texture_2d<f32>', smoothly: 'sampler' },
       format, code: LAST, call: 'finished(uv)', now: true })
     this.smoothly = smoothly
-    this.ways = ['baked', 'baked'] // what the left and the right half show
-    this.split = .5 // where one becomes the other
+    this.showing = 'material' // or 'grey', for timing what the light alone costs
   }
 
   // Shows this material from now on, with these settings and amounts, and this kind of slow noise. Baked and compiled the
@@ -165,12 +163,12 @@ export class Stage {
         ...Object.fromEntries(reliefs.map(each => [`${each.key}Picture`, pictures.get(each)])) }
       const given = { view: 'uniform View', dial: 'uniform Settings', noise: 'texture_3d<f32>', smoothly: 'sampler',
         pictured: 'sampler', ...Object.fromEntries(reliefs.map(({ key }) => [`${key}Picture`, 'texture_2d<f32>'])) }
-      // one shader for each way: in a shared one each would pay for the others
-      const passes = Object.fromEntries([...Object.keys(WAYS), 'plain'].map(way => {
-        const pass = new Pass(device, { name: `${material.name}, ${way}`, given, format: HDR, now: true,
+      const codes = { material: paintCode(material), grey: GREY }
+      const passes = Object.fromEntries(Object.entries(codes).map(([what, paint]) => {
+        const pass = new Pass(device, { name: `${material.name}, ${what}`, given, format: HDR, now: true,
           head: 'diagnostic(off, derivative_uniformity);',
-          code: [VIEW, settingsCode(material), paintCode(material, way), BRDF, SCENE].join('\n'), call: 'scene(uv)' })
-        return [way, pass]
+          code: [VIEW, settingsCode(material), paint, BRDF, SCENE].join('\n'), call: 'scene(uv)' })
+        return [what, pass]
       }))
       this.made.set(material, { dials, passes, bound, groups: new Map() })
     }
@@ -178,7 +176,7 @@ export class Stage {
     if (!noises.has(kind)) noises.set(kind, makeNoise(device, kind))
     if (!groups.has(kind)) {
       const all = { ...bound, noise: noises.get(kind) }
-      groups.set(kind, Object.fromEntries(Object.entries(passes).map(([way, pass]) => [way, pass.give(all)])))
+      groups.set(kind, Object.fromEntries(Object.entries(passes).map(([what, pass]) => [what, pass.give(all)])))
     }
     Object.assign(this, { passes, groups: groups.get(kind) })
     dials.set(...packed(material, values))
@@ -209,18 +207,10 @@ export class Stage {
   }
 
   paint(enc) {
-    const { width, height } = this.target.texture
-    const cut = this.ways[0] === this.ways[1] ? width : Math.round(width * this.split)
     const pass = enc.beginRenderPass(this.target.pass)
-    this.ways.forEach((way, i) => {
-      const [from, to] = i ? [cut, width] : [0, cut]
-      if (to <= from) return
-
-      pass.setScissorRect(from, 0, to - from, height)
-      pass.setPipeline(this.passes[way].pipeline.ready)
-      pass.setBindGroup(0, this.groups[way])
-      pass.draw(3)
-    })
+    pass.setPipeline(this.passes[this.showing].pipeline.ready)
+    pass.setBindGroup(0, this.groups[this.showing])
+    pass.draw(3)
     pass.end()
   }
 
