@@ -1,8 +1,8 @@
-// material-lab.html: a clean room for making materials, outside the game. One of them on a plate or a ball, drawn from
-// a baked picture or worked out by the shader for every dot, under a lamp one can drag about.
+// material-lab.html: a clean room for making materials, outside the game. One of them on a plate or a ball, under a
+// lamp one can drag about.
 // What a material consists of: materials/metal.js. What all can share: effects/. How it gets into a shader: paint.js.
 //
-// Everything can be done from outside through window.materialLab: set({ dull: .2, way: 'live' }), await measure()
+// Everything can be done from outside through window.materialLab: set({ dull: .2, wear: .5 }), await measure()
 import { openDevice } from '../lib/gpu.js'
 import { clamp } from '../lib/numbers.js'
 import { compare } from '../lab/measure.js'
@@ -11,30 +11,20 @@ import { METAL } from './materials/metal.js'
 import { PAINT } from './materials/paint.js'
 import { NOISES } from './noise.js'
 import { slidersOf } from './paint.js'
-import { OPENING, PLATE, Stage, WAYS } from './stage.js'
+import { OPENING, PLATE, Stage } from './stage.js'
 
 const MATERIALS = { metal: METAL, paint: PAINT }
 const REACH = [8, .25] // how far and how near one can look from, in metres
-const OWN = `
-  #lab-halves { position: fixed; top: 0; bottom: 0; width: 1px; background: #e8e2d0; opacity: .5; pointer-events: none }
-  #lab-halves span { position: absolute; bottom: 14px; white-space: nowrap; color: #e8e2d0; pointer-events: none;
-    font: 14px "Roboto Condensed", system-ui, sans-serif }
-  #lab-halves span:first-child { right: 10px }
-  #lab-halves span:last-child { left: 10px }
-  @media (max-width: 760px) { #lab-halves { bottom: 46% } }
-`
 
 const canvas = document.getElementById('c')
-document.head.append(make('style', { textContent: CSS + OWN }))
+document.head.append(make('style', { textContent: CSS }))
 const box = make('div', { id: 'lab' }, 'Making the material ...')
-const switches = make('div', { id: 'lab-switch' })
-const halves = make('div', { id: 'lab-halves' }, ...Object.values(WAYS).map(words => make('span', {}, words)))
-document.body.append(halves, switches, box)
+document.body.append(box)
 
-// way: one of WAYS, or both for half and half. side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
+// side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
 // the same for him who looks. x, y: what he looks at, in metres from the middle
-const state = { material: 'metal', noise: 'lumps', way: 'baked', shape: 'plate', distance: 2, slant: 0, tilt: 8, x: 0,
-  y: 0, side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'view' }
+const state = { material: 'metal', noise: 'lumps', shape: 'plate', distance: 2, slant: 0, tilt: 8, x: 0, y: 0,
+  side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'view' }
 // what every material is set to, and how much there is of each effect: that goes along to the next material
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
@@ -94,10 +84,6 @@ async function start() {
     // the middle of what the panel leaves free
     const beside = box.offsetWidth < innerWidth
     const middle = [beside ? box.offsetWidth / innerWidth : 0, beside ? 0 : -box.offsetHeight / innerHeight]
-    stage.split = (1 - middle[0]) / 2
-    stage.ways = state.way === 'both' ? Object.keys(WAYS) : [state.way, state.way]
-    halves.style.left = `${stage.split * 100}%`
-    halves.hidden = state.way !== 'both'
     const target = [state.x, state.y, 0]
     stage.set({ target, eye: place(state.slant, state.tilt, state.distance).map((each, i) => each + target[i]),
       lamp: place(state.side, state.up, 1.5), ball: state.shape === 'ball', middle, lampLight: state.lamp,
@@ -123,19 +109,19 @@ async function start() {
     draw()
   }
 
-  // Each way by turns with an even grey under the same light, and the two with each other
+  // By turns with an even grey under the same light, and that grey with itself: what timing is worth just now
   const measure = async (rounds = 12) => {
     if (busy) throw new Error('still at something else')
     busy = true
     draw()
-    const use = way => stage.ways = [way, way]
+    const use = what => stage.showing = what
     try {
       arrange()
       const against = (first, second) => compare(stage, use, first, second, rounds)
-      costs = { grey: await against('plain', 'plain'), baked: await against('plain', 'baked'),
-        live: await against('plain', 'live'), both: await against('baked', 'live') }
+      costs = { grey: await against('grey', 'grey'), onTop: await against('grey', 'material') }
       return costs
     } finally {
+      use('material')
       busy = false
       draw()
     }
@@ -182,11 +168,6 @@ async function start() {
       put({ age: value, ...aged(value) })
       for (const [name, element] of Object.entries(sliders)) show(element, amounts[name])
     })
-    switches.replaceChildren(
-      ...Object.entries({ ...WAYS, both: 'Half and half' }).map(([way, words]) =>
-        button(words, () => set({ way }), state.way === way)
-      )
-    )
     const { scrollTop } = box
     box.replaceChildren(
       title('Material'),
@@ -216,21 +197,16 @@ async function start() {
       title('What it costs'),
       row(button(busy ? 'Measuring ...' : 'Measure this view', () => measure())),
       ...costs
-        ? [note(`The light alone, on an even grey: ${costs.grey.first.toFixed(2)} ms. On top of that:`),
-          ...Object.entries(WAYS).map(([way, words]) =>
-            note(`${words}: ${ms(costs[way].more)}${costs[way].sure ? '' : ', not sure'}`)
-          ), note(
-            `Shader against texture: ${ms(costs.both.more)}${
-              costs.both.sure ? '' : ', not sure'
-            }. Grey against itself: ${ms(costs.grey.more)}.`
-          )]
+        ? [note(`The light alone, on an even grey: ${costs.grey.first.toFixed(2)} ms.`),
+          note(`This material on top of that: ${ms(costs.onTop.more)}${costs.onTop.sure ? '' : ', not sure'}.`),
+          note(`Grey against itself: ${ms(costs.grey.more)}.`)]
         : [note('It times the view you have now, by turns. Leave the computer alone meanwhile.')]
     )
     box.scrollTop = scrollTop
     if (busy) { for (const element of document.querySelectorAll('#lab button, #lab input')) element.disabled = true }
   }
 
-  // ---- fingers, mouse and keys
+  // ---- fingers and mouse
   const touches = new Map()
   let pinch = 0
   canvas.onpointerdown = event => {
@@ -262,11 +238,6 @@ async function start() {
     put({ distance: state.distance * Math.exp(event.deltaY * .0012) })
     stale = true
   }, { passive: true })
-  addEventListener('keydown', event => {
-    if (event.code !== 'Space' || event.repeat || busy || event.target.tagName === 'INPUT') return
-    event.preventDefault()
-    set({ way: state.way === 'baked' ? 'live' : 'baked' })
-  })
 
   // a phone may never say more than that the page is hidden
   document.addEventListener('visibilitychange', () => document.hidden && remember())

@@ -12,10 +12,9 @@
 //   effects      which shared effects it takes (../effects), one on top of the other, and how well each gets hold of it.
 //                by: the effect it comes along with, and then it has no amount of its own. not: the colours that it
 //                never happens to
-//   pattern      fn <key>Pattern(uv, wide) -> Pattern: its relief. This, and only this, is what gets baked. The shader way
-//                works it out for every dot instead, so both show the same. uv counts in pictures, wide is how much of
-//                one a dot covers
-//   surface      fn <key>Surface(relief, look) -> Surface: what that looks like. Worked out for every dot in both ways,
+//   pattern      fn <key>Pattern(uv, wide) -> Pattern: its relief. This, and only this, is what gets baked. uv
+//                counts in pictures, wide is how much of one a dot covers
+//   surface      fn <key>Surface(relief, look) -> Surface: what that looks like. Worked out for every dot,
 //                so colour and the like can change without baking anew
 import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
