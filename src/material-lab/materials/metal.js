@@ -47,7 +47,7 @@ export const METAL = {
   },
   own: [WEAR],
   effects: [{ effect: RUST, hold: 1.5, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .8, by: 'wear' },
-    { effect: DENTS, hold: 1 }],
+    { effect: DENTS, hold: 1, by: 'wear' }],
   pattern: /* wgsl */ `
   // brush strokes: long along u, from 8 mm down to a third of a millimetre wide. The finest are finer than a baked picture
   // can hold

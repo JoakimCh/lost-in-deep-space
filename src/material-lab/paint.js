@@ -147,7 +147,9 @@ export const paintCode = (material, way) => {
     if (${slidersOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return made; }
     lookUp(&place);
     ${
-    effects.filter(({ effect }) => effect.first).map(({ effect: { first, name } }) => `${first}(&place, dial.${name});`)
+    effects.filter(({ effect }) => effect.first).map(({ effect: { first, name }, by = name }) =>
+      `${first}(&place, dial.${by});`
+    )
       .join('\n    ')
   }
     ${
