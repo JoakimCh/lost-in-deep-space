@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ship map</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #16211f; --raise: #22312e; --ink: #f1eadb; --dim: #a9b5ae; --hot: #f08347 }
+  * { box-sizing: border-box; min-width: 0 }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    color-scheme: dark;
+    font: 16px/1.5 system-ui,sans-serif
+  }
+  header,form,#sheet { padding-left: max(16px,2.5vw); padding-right: max(16px,2.5vw) }
+  header { padding-top: 20px }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 4px; font-weight: 650 }
+  h2 { font-size: 20px; line-height: 1.25; margin: 0; font-weight: 640 }
+  p { margin: 4px 0 0; max-width: 85ch }
+  .dim { color: var(--dim) }
+  button {
+    font: 600 15px/1 system-ui,sans-serif;
+    color: var(--ink);
+    background: var(--raise);
+    border: 0;
+    border-radius: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    cursor: pointer;
+    touch-action: manipulation
+  }
+  button[aria-pressed=true] { background: var(--ink); color: var(--bg) }
+  :focus-visible { outline: 3px solid var(--hot); outline-offset: 2px }
+  .go { background: var(--hot); color: #22100a }
+  form {
+    padding-top: 24px;
+    padding-bottom: 40px;
+    display: grid;
+    gap: 18px 32px;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr))
+  }
+  form>p,fieldset { grid-column: 1/-1 }
+  label b { display: block; font-weight: 620 }
+  input[type=range],input[type=number] { font: inherit; width: 100%; min-height: 44px; accent-color: var(--hot) }
+  input[type=number] {
+    background: var(--raise);
+    color: var(--ink);
+    border: 0;
+    border-radius: 6px;
+    padding: 0 12px
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,270px),1fr))
+  }
+  legend { font-weight: 620; padding: 0 }
+  .tick { display: flex; gap: 10px; align-items: center; min-height: 40px }
+  .tick input { width: 20px; height: 20px; accent-color: var(--hot); flex: none }
+</style>
+</head>
+<body>
+<header><h1>Ship map</h1></header>
+<div id="sheet"></div>
+<form><p class="dim">Ship number 1 is the one in the game.</p>
+<label><b>Length <span></span></b><input id="length" type="range"></label>
+<label><b>Width <span></span></b><input id="width" type="range" step="2"></label>
+<label><b>Decks <span></span></b><input id="decks" type="range"></label>
+<label><b>Ship number</b><input id="seed" type="number" min="1" max="99999"></label>
+<fieldset id="aboard"><legend>What is aboard</legend><p id="skips" class="dim"></p></fieldset></form>
+<script type="module" src="./377/src/blueprint/main.js"></script>
+</body>
+</html>
