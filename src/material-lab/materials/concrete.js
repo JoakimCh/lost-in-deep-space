@@ -4,7 +4,6 @@
 import { CRACKS } from '../effects/cracks.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
-import { WORN_MAP } from '../effects/worn.js'
 
 const SIZE = .5
 
@@ -66,46 +65,34 @@ const BROKEN = {
 `
 }
 
-// hold: not used, this is concrete's own
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   ...CRACKS,
   code: /* wgsl */ `
-  ${WORN_MAP}
   // the bars inside, 12 mm thick and a hand apart. Gives how they slope (x, y), and how much of one is here
-  fn bars(at: vec2f, blur: f32) -> vec3f {
+  fn bars(at: vec2f, place: Place) -> vec3f {
     // none lies quite straight
     let p = (at + vec2f(sin(at.y * 2.3), sin(at.x * 1.9)) * .011) / vec2f(.19, .23) + .31;
     let off = (fract(p) - .5 + (vec2f(chance(vec2f(floor(p.x), 3.)), chance(vec2f(floor(p.y), 8.))) - .5) * .3) * vec2f(.19, .23);
     let upright = abs(off.x) < abs(off.y);
     let far = select(off.y, off.x, upright) / .006;
     let round = far / sqrt(max(1. - far * far, .15)) * .45;
-    return vec3f(select(vec2f(0., -round), vec2f(-round, 0.), upright), clamp((1. - abs(far)) * .006 / blur + .5, 0., 1.));
+    return vec3f(select(vec2f(0., -round), vec2f(-round, 0.), upright), covered((1. - abs(far)) * .006, place));
   }
-  fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
+  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let map = wornMap(place, amount);
-    let blur = max(place.reach, .0002);
-    var far = place;
-    far.uv *= .31;
-    far.dx *= .31;
-    far.dy *= .31;
-    let net = crackRelief(far);
-    let piece = (net.lost + dot(net.slope, net.slope) - .1225) / .12;
-    let off = (1. - net.height) * .032 + (place.grit.y - .5) * .0016;
+    let net = crackAt(place, .31);
+    let off = net.off + (place.grit.y - .5) * .0016;
     // few places give way, but those do so thoroughly. It comes after the stains
     let bad = min(map, .15) * .42 - .3 * (1. - smoothstep(.05, .5, amount)) + (place.wide.w - .5) * 1.1 + (place.broad.x - .5) * .5;
     let near = smoothstep(-.2, .25, bad + (place.small.y - .5) * .2);
     let open = near * near * .0016;
-    let crack = clamp((open - off) / blur + .5, 0., 1.) * min(open * 2. / blur, 1.);
+    let crack = lineOf(off, open, place);
 
-    // where a piece has gone, and how many metres this dot is inside that
-    let broken = bad - .17 + (piece - .5) * .3 + (place.small.x - .5) * .16 + (place.grit.x - .5) * .09 + (place.fine.y - .5) * .03;
-    let climb = rise(dpdx(broken), dpdy(broken), place);
-    let steep = max(length(climb), 1.5);
-    let inside = broken / steep;
-    let gone = clamp(.5 + inside / blur, 0., 1.);
+    // where a piece has gone
+    let broken = bad - .17 + (net.piece - .5) * .3 + (place.small.x - .5) * .16 + (place.grit.x - .5) * .09 + (place.fine.y - .5) * .03;
+    let edge = edgeOf(broken, place, 1.5);
     // the skin that is left has washed out: sand shows, and water left its streaks
     let washed = smoothstep(-.8, .1, map + (place.broad.w - .5) * .6);
     let streak = smoothstep(.5, .78, place.runs.y + (place.small.z - .5) * .12) * smoothstep(.25, .6, place.wide.x);
@@ -116,30 +103,26 @@ const WEAR = {
     var now = was;
     now.colour = was.colour * (1. - washed * (.14 + .3 * streak * amount - sand * .6)) * (1. - crack * .85);
     now.colour = mix(now.colour, was.colour * vec3f(.62, .4, .24) * (.8 + .4 * place.grit.z), weeps * .7);
-    now.slope = was.slope * (1. + washed * .8) - climb / steep * exp(min(inside, 0.) / .002) * .3 * near;
+    now.slope = was.slope * (1. + washed * .8) - edge.into * exp(min(edge.inside, 0.) / .002) * .3 * near;
     now.lost = was.lost + washed * .012;
     now.catches = max(max(was.catches, washed * .3), max(crack, exp(-max(off, 0.) / .005) * near * .5));
-    if (gone > 0.) {
+    if (edge.gone > 0.) {
       let rough = beneath(place);
-      let side = exp(-max(inside, 0.) / .005);
-      let shade = 1. - .5 * exp(-max(inside - .004, 0.) / .012);
+      let side = exp(-max(edge.inside, 0.) / .005);
+      let shade = 1. - .5 * exp(-max(edge.inside - .004, 0.) / .012);
       var deep = rough;
       deep.colour *= shade;
-      deep.slope = rough.slope - climb / steep * side * .45;
+      deep.slope = rough.slope - edge.into * side * .45;
       // only the deepest laid them bare, and here and there cement still sits on them
-      let bar = bars(place.uv * ${SIZE}, blur);
+      let bar = bars(place.uv * ${SIZE}, place);
       let bared = smoothstep(.16, .24, broken + (rough.height - .5) * .12 + (place.small.w - .5) * .2);
       let beside = exp(-max(1. - bar.z, 0.) * 3.);
       let rusty = mix(vec3f(.04, .021, .014), vec3f(.13, .056, .024), smoothstep(.3, .75, place.grit.z)) * (.6 + .8 * place.fine.x);
       deep.colour = mix(deep.colour * mix(vec3f(1.), vec3f(.95, .72, .5), bared * beside), rusty, bar.z * bared);
       deep.slope = mix(deep.slope, bar.xy + rough.slope * .3, bar.z * bared);
       deep.catches *= 1. - bar.z * bared;
-      now.colour = mix(now.colour, deep.colour, gone);
-      now.dull = mix(now.dull, deep.dull, gone);
-      now.height = mix(now.height, deep.height * .5, gone);
-      now.slope = mix(now.slope, deep.slope, gone);
-      now.lost = mix(now.lost, deep.lost, gone);
-      now.catches = mix(now.catches, deep.catches, gone);
+      deep.height *= .5;
+      now = instead(now, deep, edge.gone);
     }
     return now;
   }

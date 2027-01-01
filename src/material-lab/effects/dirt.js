@@ -5,7 +5,7 @@
 //
 // What an effect file says: name (the shader finds its amount as dial.<name>), words for the slider, and
 //   key, size, pattern   only where it has a relief of its own, as in materials/metal.js. Found as <key>Relief(place)
-//   code   fn <name>(was, place, amount, hold) -> Surface. An amount of 0 changes nothing at all. Kinds of numbers it can
+//   code   fn <name>(was, place, amount, hold) -> Surface. Only called when there is some of it. Kinds of numbers it can
 //          use: Place and Surface in paint.js. hold: how well it gets
 //          hold of this material, 0 to 1
 export const DIRT = {
@@ -28,7 +28,6 @@ export const DIRT = {
 `,
   code: /* wgsl */ `
   fn dirt(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
     let up = max(place.normal.y, 0.);
     let side = 1. - abs(place.normal.y);
     let uneven = .55 + (place.wide.y - .5) * .9 + (place.broad.x - .5) * .8 + (place.small.z - .5) * .5 +
@@ -48,7 +47,7 @@ export const DIRT = {
     var now = was;
     // brown, but of what is below only how light it is counts: a brown film over cream made it yellow, a grey one sooty.
     // A little of its own colour stays, or on green it is taken for rust
-    let stained = mix(vec3f(.4, .31, .215), vec3f(.3, .27, .235), was.metal) * dot(was.colour, vec3f(.25, .6, .15));
+    let stained = mix(vec3f(.4, .31, .215), vec3f(.3, .27, .235), was.metal) * lightOf(was.colour);
     now.colour = mix(mix(was.colour, mix(stained, was.colour * .33, .3), thick),
       vec3f(.032, .029, .025) * (.5 + relief.height), hides);
     now.dull = mix(was.dull, .88, thick * .8);

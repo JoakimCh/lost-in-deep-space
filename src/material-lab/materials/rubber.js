@@ -4,37 +4,26 @@
 import { CRACKS } from '../effects/cracks.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
-import { WORN_MAP } from '../effects/worn.js'
 
 const SIZE = .5
 
-// hold: not used, this is rubber's own
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   ...CRACKS,
   code: /* wgsl */ `
-  ${WORN_MAP}
-  fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
+  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let map = wornMap(place, amount);
-    let blur = max(place.reach, .0002);
     let dry = smoothstep(-.75, .15, map + (place.small.w - .5) * .5);
     let trodden = smoothstep(-.35, .3, map) * studs.z;
-    var close = place;
-    close.uv *= 4.;
-    close.dx *= 4.;
-    close.dy *= 4.;
-    let net = crackRelief(close);
     let near = smoothstep(-.35, .3, map + (place.small.y - .5) * .6);
-    let off = (1. - net.height) * .0025;
     let open = near * .0005;
-    let crack = clamp((open - off) / blur + .5, 0., 1.) * min(open * 2. / blur, 1.) * smoothstep(.004, .001, place.reach);
+    let crack = lineOf(crackAt(place, 4.).off, open, place) * smoothstep(.004, .001, place.reach);
     let marks = scratches(place, amount);
 
     var now = was;
     // what dries out looks dusty, and never gets lighter than a dark grey
-    let light = dot(was.colour, vec3f(.25, .6, .15));
+    let light = lightOf(was.colour);
     now.colour = mix(was.colour, mix(was.colour, vec3f(light), .6) * 1.25 + vec3f(.021, .0195, .017) * (.6 + .8 * place.grit.y), dry * .85);
     now.colour *= (1. - crack * .8) * (1. + marks.z * .6);
     now.dull = mix(mix(was.dull, .88, dry), .42, trodden * .7);

@@ -12,9 +12,8 @@ export const WORN_MAP = /* wgsl */ `
       amount * 1.05 + amount * amount * amount * amount * .5;
   }
 `
-// the same, and what it does to steel
-export const WORN = /* wgsl */ `
-  ${WORN_MAP}
+// What it does to steel. Every shader has the map already (../paint.js)
+export const WORN_STEEL = /* wgsl */ `
   // first it loses its shine and its brushing, then it turns dark and stained, and at last it is pitted
   fn wornSteel(was: Surface, place: Place, map: f32, marks: vec3f, amount: f32) -> Surface {
     let here = map + (place.grit.x - .5) * .2 + (place.fine.w - .5) * .1;

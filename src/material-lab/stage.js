@@ -90,6 +90,7 @@ const SCENE = /* wgsl */ `
       place.dy.x -= round(place.dy.x / view.room.y) * view.room.y;
     }
     place.reach = max(length(place.dx), length(place.dy)) * size;
+    place.blur = max(place.reach, .0002);
     let cover = clamp(inside / max(fwidth(inside), 1e-6) + .5, 0., 1.);
 
     var light = vec3f(.010, .011, .012) * (1.3 - length(uv - .5)) * (.3 + view.room.x);

@@ -4,35 +4,26 @@
 import { CRACKS } from '../effects/cracks.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
-import { WORN_MAP } from '../effects/worn.js'
 
-// hold: not used, this is plastic's own
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   ...CRACKS,
   code: /* wgsl */ `
-  ${WORN_MAP}
-  fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
+  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let map = wornMap(place, amount);
-    let blur = max(place.reach, .0002);
     let yellow = smoothstep(.1, 1.1, amount * 1.1 + (place.wide.y - .5) * 1.1 + (place.broad.z - .5) * .3);
     let rubbed = smoothstep(-.7, .05, map + (place.grit.x - .5) * .3);
     // hairs all over, a few deep ones, and black streaks from the soles and wheels that scraped along
     let marks = scratches(place, amount);
     let hairs = scratch(place, 9.7, amount * .8 * rubbed);
-    let soles = scratch(place, 1.3, amount * .5).z * smoothstep(.35, .6, place.grit.w) * smoothstep(.0006, .0016, blur + .001);
+    let soles = scratch(place, 1.3, amount * .5).z * smoothstep(.35, .6, place.grit.w) * smoothstep(.0006, .0016, place.blur + .001);
 
     // It cracks late, in a few long lines, and whitens along them. A whole net of them looked like dried mud
-    var far = place;
-    far.uv *= .23;
-    far.dx *= .23;
-    far.dy *= .23;
     let near = smoothstep(.12, .4, map) * smoothstep(.5, .66, place.broad.x * .6 + place.wide.z * .4 + (place.small.y - .5) * .12);
-    let off = (1. - crackRelief(far).height) * .043 + (place.grit.y - .5) * .0008;
+    let off = crackAt(place, .23).off + (place.grit.y - .5) * .0008;
     let open = near * .0011;
-    let crack = clamp((open - off) / blur + .5, 0., 1.) * min(open * 2. / blur, 1.);
+    let crack = lineOf(off, open, place);
     let strained = exp(-max(off, 0.) / .003) * near;
 
     var now = was;

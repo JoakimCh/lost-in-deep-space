@@ -3,6 +3,8 @@
 // starts where water stays: at the ends of boards, in the gaps, low down and wherever varnish has gone (was.catches).
 // Only for materials with boards: it needs board, fromBoard and alongGrain (../materials/wood.js).
 // What a file like this consists of: dirt.js
+import { fromHeights } from '../noise.js'
+
 export const ROT = {
   key: 'rot',
   name: 'rot',
@@ -38,17 +40,10 @@ export const ROT = {
     let fibre = grain(uv + .2, vec2f(12., 190.), wide).height * .22 + grain(uv + .5, vec2f(40., 400.), wide).height * .15;
     return clamp((.45 + .4 * own + fibre) * (.45 * smoothstep(.0002, .0016, away) + .55 * smoothstep(0., .008, away)), 0., 1.);
   }
-  fn rotPattern(uv: vec2f, wide: vec2f) -> Pattern {
-    let high = rotHigh(uv, wide);
-    // 5 mm from the lowest to the highest
-    let steep = vec2f(rotHigh(uv + vec2f(wide.x, 0.), wide) - high, rotHigh(uv + vec2f(0., wide.y), wide) - high) *
-      .005 / (wide * .5);
-    return Pattern(high, steep / max(1., length(steep) / .42), .015);
-  }
+  ${fromHeights({ key: 'rot', size: .5, deep: .005, lost: .015 })}
 `,
   code: /* wgsl */ `
   fn rot(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
     // every board its own: one holds while the next one crumbles
     let wet = place.weak * .75 + place.sheltered * .25 + exp(-max(board.end, 0.) / .06) * .35 + exp(-max(board.edge, 0.) / .01) * .12 +
       (chance(board.id + 83.3) - .5) * .5 + was.catches * .15 + amount * hold * 1.4 - 1.05;

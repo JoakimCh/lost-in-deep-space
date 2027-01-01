@@ -1,6 +1,7 @@
 // Puts a material and its shared effects together into one shader function, paint(place), and bakes the pictures that it
 // reads its reliefs from. Knows nothing about shapes, light or the page (stage.js, lab.js).
 import { computePass, levels, shrink } from '../lib/gpu.js'
+import { WORN_MAP } from './effects/worn.js'
 import { CHANCE, GRAIN, SLOW_NOISE } from './noise.js'
 
 const PICTURE = 1024 // dots across, as in the game on a computer
@@ -13,13 +14,14 @@ const KINDS = /* wgsl */ `
   // bare: how much its metal lies open to the damp. catches: how well dirt holds on here. Under 0 it is
   // freshly scratched, and there is none
   struct Surface { colour: vec3f, dull: f32, metal: f32, height: f32, slope: vec2f, lost: f32, bare: f32, catches: f32 }
-  // at: where in the ship, in metres. dx, dy: how uv changes from dot to dot. reach: how many metres one dot covers
+  // at: where in the ship, in metres. dx, dy: how uv changes from dot to dot. reach: how many metres one dot covers.
+  // blur: how softly a sharp edge has to end here, in metres, so that it does not flicker
   // The slow noise of noise.js, read once for all effects, four values each: lumps of 70 cm (wide), 12 cm (broad), 2 cm
   // (small), 6 mm (grit) and 2 mm (fine), and drawn out downwards (runs)
   // weak: where things give way first, about -.8 to .8. All wear goes by it, and so rust follows wear
   // touched: where hands and feet come, 0 to about 1. sheltered: where they do not and dirt stays. Both are up to the shape
   // hit: how a blow has bent it, and how hard it was (effects/dents.js)
-  struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, wide: vec4f,
+  struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, blur: f32, wide: vec4f,
     broad: vec4f, small: vec4f, grit: vec4f, fine: vec4f, runs: vec4f, weak: f32,
     touched: f32, sheltered: f32, hit: vec3f }
 `
@@ -33,13 +35,38 @@ const READ = /* wgsl */ `
   }
 `
 // <key>Relief(place), for whatever has a relief: here one of its pictures covers so many of the material's
-const relief = ({ key, size }, whole) => {
+const relief = ({ key, size, reading = '' }, whole) => {
   const given = ['uv', 'dx', 'dy'].map(name => `place.${name} * ${(whole / size).toFixed(4)}`)
-  return `fn ${key}Relief(place: Place) -> Pattern { return readRelief(${key}Picture, ${given.join(', ')}); }`
+  return `fn ${key}Relief(place: Place) -> Pattern { return readRelief(${key}Picture, ${given.join(', ')}); }
+  ${reading}`
 }
 
 // What every effect can use
 const SHARED = size => /* wgsl */ `
+  ${WORN_MAP}
+  // how much of this dot is covered by what ends so many metres from here: more than 0 inside it
+  fn covered(inside: f32, place: Place) -> f32 { return clamp(inside / place.blur + .5, 0., 1.); }
+  // the same for a thin line, off metres away and half so wide to each side. Thinner than a dot it gets fainter
+  fn lineOf(off: f32, half: f32, place: Place) -> f32 {
+    return covered(half - off, place) * min(half * 2. / place.blur, 1.);
+  }
+  // how light the eye finds it
+  fn lightOf(colour: vec3f) -> f32 { return dot(colour, vec3f(.25, .6, .15)); }
+  // one surface in place of the other: all of it, so that nothing is forgotten
+  fn instead(was: Surface, by: Surface, much: f32) -> Surface {
+    return Surface(mix(was.colour, by.colour, much), mix(was.dull, by.dull, much), mix(was.metal, by.metal, much),
+      mix(was.height, by.height, much), mix(was.slope, by.slope, much), mix(was.lost, by.lost, much),
+      mix(was.bare, by.bare, much), mix(was.catches, by.catches, much));
+  }
+  // The edge where something has come off: broken is a map that is over 0 where it has. inside: how many metres from the
+  // edge, over 0 in the hole. into: which way the hole lies, 1 long. gone: how much of this dot has come off
+  // least: how much the map rises in a metre at the very least, or a flat one would have its edges far away
+  struct Edge { inside: f32, into: vec2f, gone: f32 }
+  fn edgeOf(broken: f32, place: Place, least: f32) -> Edge {
+    let climb = rise(dpdx(broken), dpdy(broken), place);
+    let steep = max(length(climb), least);
+    return Edge(broken / steep, climb / steep, covered(broken / steep, place));
+  }
   // Scratches from accidents: something heavy bumped into it or slid past. Few, each its own way, deep where it hit and
   // running out. At most one in every square, lying anywhere in it. many: how many of the squares have one, 0 to 1.
   // Gives its slope, and how much of it is here
@@ -76,7 +103,7 @@ const SHARED = size => /* wgsl */ `
   }
 `
 
-const effectsOf = ({ own, effects }) => [...own.map(effect => ({ effect, hold: 1 })), ...effects]
+const effectsOf = ({ own, effects }) => [...own.map(effect => ({ effect })), ...effects]
 // those with an amount of their own. The others come along with one of these
 export const slidersOf = material => effectsOf(material).filter(({ by }) => !by)
 
@@ -149,7 +176,9 @@ export const paintCode = material => {
       .join('\n    ')
   }
     ${
-    effects.map(({ effect: { name }, hold, by = name }) => `made = ${name}(made, place, ${much(by)}, ${hold});`).join(
+    effects.map(({ effect: { name }, hold, by = name }) =>
+      `if (${much(by)} > 0.) { made = ${name}(made, place, ${much(by)}${hold === undefined ? '' : `, ${hold}`}); }`
+    ).join(
       '\n    '
     )
   }

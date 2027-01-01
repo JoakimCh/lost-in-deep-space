@@ -1,8 +1,22 @@
 // Cracks that meet, as a texture, for the wear of whatever is brittle: paint and glaze. Worked out for every dot they
-// would cost far too much. Read as crackRelief(place).
+// would cost far too much. Read as crackAt(place, times), and everything in it is in metres.
 export const CRACKS = {
   key: 'crack',
   size: .5,
+  // times: how many times closer together than they were baked. Few and far apart for concrete, tiny ones for rubber
+  reading: /* wgsl */ `
+  // off: how far the nearest crack is, in metres, as far as a centimetre (as baked). way: where it lies, .35 long. piece: a
+  // number for the piece that this dot is in, 0 to 1
+  struct Crack { off: f32, way: vec2f, piece: f32 }
+  fn crackAt(place: Place, times: f32) -> Crack {
+    var there = place;
+    there.uv *= times;
+    there.dx *= times;
+    there.dy *= times;
+    let net = crackRelief(there);
+    return Crack((1. - net.height) * .01 / times, net.slope, (net.lost + dot(net.slope, net.slope) - .1225) / .12);
+  }
+`,
   // Cracks that meet, as dry paint breaks: pieces of some 7 cm, and in them smaller ones. height: how near the nearest
   // crack is, 1 on it and 0 from a centimetre away. slope: which way that crack lies, .35 long. lost: a number for every
   // piece, 0 to .12, and room for the slope: the two together do not jump where the way turns
