@@ -10,11 +10,12 @@ import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
 import { METAL } from './materials/metal.js'
 import { PAINT } from './materials/paint.js'
 import { TILES } from './materials/tiles.js'
+import { WOOD } from './materials/wood.js'
 import { NOISES } from './noise.js'
 import { slidersOf } from './paint.js'
 import { OPENING, PLATE, Stage } from './stage.js'
 
-const MATERIALS = { metal: METAL, paint: PAINT, tiles: TILES }
+const MATERIALS = { metal: METAL, paint: PAINT, tiles: TILES, wood: WOOD }
 const REACH = [8, .25] // how far and how near one can look from, in metres
 
 const canvas = document.getElementById('c')
@@ -48,12 +49,16 @@ function recall() {
   if (!NOISES[state.noise]) state.noise = 'lumps'
   for (const [key, own] of Object.entries(dials)) {
     take(own, kept.dials?.[key])
-    const { colours } = MATERIALS[key].settings.colour
-    own.colour = Object.values(colours).find(colour => String(colour) === String(own.colour)) ?? own.colour
+    for (const [name, { colours }] of Object.entries(MATERIALS[key].settings)) {
+      if (colours) own[name] = Object.values(colours).find(colour => String(colour) === String(own[name])) ?? own[name]
+    }
   }
 }
-// What years do, for a place neither dry nor wet: wear first, and rust only from halfway
-const aged = age => ({ wear: age, rust: Math.max(0, age * 2 - 1) })
+// What years do, for a place neither dry nor wet: wear first, and rust or rot only from halfway
+const aged = age => {
+  const damp = Math.max(0, age * 2 - 1)
+  return { wear: age, rust: damp, rot: damp }
+}
 // an effect that never happens to this colour: copper does not rust
 const spared = ({ not = [] }) => {
   const { colours } = MATERIALS[state.material].settings.colour
@@ -132,12 +137,15 @@ async function start() {
   const ms = value => `${value > 0 ? '+' : ''}${value.toFixed(2)} ms`
   const hex = colour =>
     '#' + colour.map(each => Math.round(each ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('')
-  const setting = ([name, { words, colours, from, to }], values) => {
+  const setting = ([name, { words, colours, choices, from, to }], values) => {
+    if (choices) {
+      return [note(words), row(...choices.map((each, i) => button(each, () => set({ [name]: i }), values[name] === i)))]
+    }
     if (!colours) return [slider(words, values[name], [from, to], value => put({ [name]: value }))]
     const input = make('input', { type: 'color', value: hex(values[name]), ariaLabel: words,
       oninput: () =>
         put({ [name]: [1, 3, 5].map(i => (Number.parseInt(input.value.slice(i, i + 2), 16) / 255) ** 2.2) }) })
-    return [row(
+    return [note(words), row(
       ...Object.entries(colours).map(([key, colour]) =>
         button(key[0].toUpperCase() + key.slice(1), () => set({ [name]: colour }), values[name] === colour)
       ),
@@ -165,7 +173,7 @@ async function start() {
         : sliders[name] = slider(words, amounts[name], [0, 1], value => put({ [name]: value }))
     const wear = slidersOf(material).map(amount)
     // moves the others along, without drawing the panel anew: that would take the slider out of his hand
-    const age = slider('Age: all of it, rust from halfway', state.age, [0, 1], value => {
+    const age = slider('Age: all of it, damp from halfway', state.age, [0, 1], value => {
       put({ age: value, ...aged(value) })
       for (const [name, element] of Object.entries(sliders)) show(element, amounts[name])
     })
