@@ -4,7 +4,7 @@
 import { Pass, Target, Uniform, sampler } from '../lib/gpu.js'
 import { BRDF, CURVE } from '../render/shine.js'
 import { noiseData, NOISE_N } from '../ship/core.js'
-import { bake, packed, paintCode, roomFor, settingsCode } from './paint.js'
+import { bake, packed, paintCode, reliefsOf, settingsCode } from './paint.js'
 
 export const PLATE = [1.2, .8] // half of its width and height, in metres
 export const BALL = .6366 // so that it measures 4 m around, and pictures of half a metre fit a whole number of times
@@ -138,6 +138,7 @@ export class Stage {
     const smoothly = sampler(device, { repeat: true })
     this.shared = { view: this.view.buffer, noise, smoothly,
       pictured: sampler(device, { repeat: true, mips: true, sharp: 8 }) }
+    this.pictures = new Map() // the baked relief of whatever has one
     this.made = new Map() // what each material needs: { dials, passes }
     this.last = new Pass(device, { name: 'finished picture', given: { drawn: 'texture_2d<f32>', smoothly: 'sampler' },
       format, code: LAST, call: 'finished(uv)', now: true })
@@ -146,25 +147,29 @@ export class Stage {
     this.split = .5 // where one becomes the other
   }
 
-  // Shows this material from now on. Baked and compiled the first time only
-  take(material) {
-    const { device, shared } = this
+  // Shows this material from now on, with these settings and amounts. Baked and compiled the first time only
+  take(material, values) {
+    const { device, shared, pictures } = this
     this.material = material
     if (!this.made.has(material)) {
-      const dials = new Uniform(device, roomFor(material))
-      const values = { ...shared, dial: dials.buffer, picture: bake(device, material) }
+      const dials = new Uniform(device, packed(material, values).length)
+      const reliefs = reliefsOf(material)
+      for (const each of reliefs) if (!pictures.has(each)) pictures.set(each, bake(device, each))
+      const bound = { ...shared, dial: dials.buffer,
+        ...Object.fromEntries(reliefs.map(each => [`${each.key}Picture`, pictures.get(each)])) }
       const given = { view: 'uniform View', dial: 'uniform Settings', noise: 'texture_3d<f32>', smoothly: 'sampler',
-        picture: 'texture_2d<f32>', pictured: 'sampler' }
+        pictured: 'sampler', ...Object.fromEntries(reliefs.map(({ key }) => [`${key}Picture`, 'texture_2d<f32>'])) }
       // one shader for each way: in a shared one each would pay for the others
       const passes = Object.fromEntries([...Object.keys(WAYS), 'plain'].map(way => {
         const pass = new Pass(device, { name: `${material.name}, ${way}`, given, format: HDR, now: true,
           head: 'diagnostic(off, derivative_uniformity);',
           code: [VIEW, settingsCode(material), paintCode(material, way), BRDF, SCENE].join('\n'), call: 'scene(uv)' })
-        return [way, { pipeline: pass.pipeline, group: pass.give(values) }]
+        return [way, { pipeline: pass.pipeline, group: pass.give(bound) }]
       }))
       this.made.set(material, { dials, passes })
     }
     Object.assign(this, this.made.get(material))
+    this.dials.set(...packed(material, values))
   }
 
   resize() {
@@ -177,7 +182,7 @@ export class Stage {
 
   // eye, lamp: where they are. ball: or else a plate. middle: where in the picture the thing stands, from the middle.
   // lampLight, room: how bright
-  set({ eye, lamp, ball, middle, lampLight, room, values }) {
+  set({ eye, lamp, ball, middle, lampLight, room }) {
     const far = Math.hypot(...eye)
     const ahead = eye.map(each => -each / far)
     const level = Math.hypot(ahead[0], ahead[2])
@@ -189,7 +194,6 @@ export class Stage {
     const round = ball ? 2 ** Math.round(Math.log2(AROUND / size)) : 0
     this.view.set(...eye, ball ? 1 : 0, ...right, middle[0], ...above, middle[1], ...ahead, width / height, ...lamp,
       lampLight, room, round, size, 0)
-    this.dials.set(...packed(this.material, values))
   }
 
   paint(enc) {

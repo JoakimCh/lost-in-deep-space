@@ -33,7 +33,7 @@ document.body.append(halves, switches, box)
 // way: one of WAYS, or both for half and half. side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
 // the same for him who looks
 const state = { material: 'metal', way: 'both', shape: 'ball', distance: 2.4, slant: 0, tilt: 8, side: -35, up: 35,
-  lamp: 2, room: 1, round: false, drags: 'lamp' }
+  lamp: 2, room: 1, age: 0, round: false, drags: 'lamp' }
 // what every material is set to, and how much there is of each effect: that goes along to the next material
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
@@ -41,6 +41,8 @@ const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings
 const amounts = Object.fromEntries(
   Object.values(MATERIALS).flatMap(effectsOf).map(({ effect }) => [effect.name, 0])
 )
+// What years do, for a place neither dry nor wet: wear first, dirt with it, and rust only from halfway
+const aged = age => ({ wear: age, rust: Math.max(0, age * 2 - 1), dirt: age * .5 })
 // an effect that never happens to this colour: copper does not rust
 const spared = ({ not = [] }) => {
   const { colours } = MATERIALS[state.material].settings.colour
@@ -50,7 +52,7 @@ const spared = ({ not = [] }) => {
 async function start() {
   const device = await openDevice()
   const stage = new Stage(device, canvas)
-  for (const material of Object.values(MATERIALS)) stage.take(material)
+  for (const [key, material] of Object.entries(MATERIALS)) stage.take(material, { ...dials[key], ...amounts })
   let busy = false
   let stale = false // the panel shows old numbers
   let costs = null
@@ -64,7 +66,8 @@ async function start() {
   }
   function arrange() {
     const material = MATERIALS[state.material]
-    stage.take(material)
+    stage.take(material, { ...dials[state.material], ...amounts,
+      ...Object.fromEntries(material.effects.filter(spared).map(({ effect }) => [effect.name, 0])) })
     stage.resize()
     // the middle of what the panel leaves free
     const beside = box.offsetWidth < innerWidth
@@ -74,9 +77,7 @@ async function start() {
     halves.style.left = `${stage.split * 100}%`
     halves.hidden = state.way !== 'both'
     stage.set({ eye: place(state.slant, state.tilt, state.distance), lamp: place(state.side, state.up, 1.5),
-      ball: state.shape === 'ball', middle, lampLight: state.lamp, room: state.room,
-      values: { ...dials[state.material], ...amounts,
-        ...Object.fromEntries(material.effects.filter(spared).map(({ effect }) => [effect.name, 0])) } })
+      ball: state.shape === 'ball', middle, lampLight: state.lamp, room: state.room })
   }
   const put = more => {
     if (more.material) state.material = more.material
@@ -131,6 +132,11 @@ async function start() {
     )]
   }
   const drag = (words, key, to, from = 0) => slider(words, state[key], [from, to], value => put({ [key]: value }))
+  const show = (label, value) => {
+    const input = label.querySelector('input')
+    input.value = value
+    label.querySelector('span').textContent = value.toFixed(2)
+  }
   const pick = (key, list) =>
     row(
       ...Object.entries(list).map(([value, words]) => button(words, () => set({ [key]: value }), state[key] === value))
@@ -139,10 +145,17 @@ async function start() {
     stale = false
     const material = MATERIALS[state.material]
     const values = dials[state.material]
+    const sliders = {}
     const amount = ({ effect: { name, words }, not }) =>
       spared({ not })
         ? note(`${words}: not on this metal.`)
-        : slider(words, amounts[name], [0, 1], value => put({ [name]: value }))
+        : sliders[name] = slider(words, amounts[name], [0, 1], value => put({ [name]: value }))
+    const wear = effectsOf(material).map(amount)
+    // moves the others along, without drawing the panel anew: that would take the slider out of his hand
+    const age = slider('Age: all of it, rust from halfway', state.age, [0, 1], value => {
+      put({ age: value, ...aged(value) })
+      for (const [name, element] of Object.entries(sliders)) show(element, amounts[name])
+    })
     switches.replaceChildren(
       ...Object.entries({ ...WAYS, both: 'Half and half' }).map(([way, words]) =>
         button(words, () => set({ way }), state.way === way)
@@ -155,8 +168,9 @@ async function start() {
       title('Clean'),
       ...Object.entries(material.settings).flatMap(entry => setting(entry, values)),
       title('Wear'),
-      ...effectsOf(material).map(amount),
-      row(button('Spotless', () => set(Object.fromEntries(Object.keys(amounts).map(name => [name, 0]))))),
+      age,
+      ...wear,
+      row(button('Spotless', () => set({ age: 0, ...aged(0) }))),
       title('Light'),
       drag('Lamp', 'lamp', 10),
       drag('Room around it', 'room', 2),

@@ -117,7 +117,7 @@ try {
   await b.go('', '!!window.materialLab || /could not/.test(document.getElementById("lab")?.textContent)')
   const material = await b.ev(`if (!window.materialLab) return document.getElementById('lab').textContent
     for (const material of ['metal', 'paint']) {
-      materialLab.set({ material, shape: 'plate', dirt: .5, rust: .5, chips: .5 })
+      materialLab.set({ material, shape: 'plate', dirt: .5, rust: .5, wear: .5 })
       await materialLab.measure(2)
     }
     return FAULTS[0] || ''`)
