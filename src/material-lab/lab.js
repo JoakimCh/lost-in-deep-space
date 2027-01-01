@@ -48,8 +48,9 @@ function recall() {
   if (!NOISES[state.noise]) state.noise = 'lumps'
   for (const [key, own] of Object.entries(dials)) {
     take(own, kept.dials?.[key])
-    const { colours } = MATERIALS[key].settings.colour
-    own.colour = Object.values(colours).find(colour => String(colour) === String(own.colour)) ?? own.colour
+    for (const [name, { colours }] of Object.entries(MATERIALS[key].settings)) {
+      if (colours) own[name] = Object.values(colours).find(colour => String(colour) === String(own[name])) ?? own[name]
+    }
   }
 }
 // What years do, for a place neither dry nor wet: wear first, and rust only from halfway
@@ -132,12 +133,15 @@ async function start() {
   const ms = value => `${value > 0 ? '+' : ''}${value.toFixed(2)} ms`
   const hex = colour =>
     '#' + colour.map(each => Math.round(each ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('')
-  const setting = ([name, { words, colours, from, to }], values) => {
+  const setting = ([name, { words, colours, choices, from, to }], values) => {
+    if (choices) {
+      return [note(words), row(...choices.map((each, i) => button(each, () => set({ [name]: i }), values[name] === i)))]
+    }
     if (!colours) return [slider(words, values[name], [from, to], value => put({ [name]: value }))]
     const input = make('input', { type: 'color', value: hex(values[name]), ariaLabel: words,
       oninput: () =>
         put({ [name]: [1, 3, 5].map(i => (Number.parseInt(input.value.slice(i, i + 2), 16) / 255) ** 2.2) }) })
-    return [row(
+    return [note(words), row(
       ...Object.entries(colours).map(([key, colour]) =>
         button(key[0].toUpperCase() + key.slice(1), () => set({ [name]: colour }), values[name] === colour)
       ),
