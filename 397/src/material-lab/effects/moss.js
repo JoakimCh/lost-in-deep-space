@@ -3,6 +3,8 @@
 // wore the surface wears off the moss too, bare steel is too smooth, and rust that is still at work sheds it. On old rust
 // there are a few cushions. Before it comes a thin green film. Lies on top of everything else.
 // What a file like this consists of: dirt.js
+import { fromHeights } from '../noise.js'
+
 export const MOSS = {
   key: 'moss',
   name: 'moss',
@@ -30,17 +32,10 @@ export const MOSS = {
       grain(uv + .8, vec2f(470.), wide).height * .2;
     return clamp(.12 + lumps(bent, 10.) * .3 + lumps(bent + .3, 43.) * .32 + fuzz, 0., 1.);
   }
-  fn mossPattern(uv: vec2f, wide: vec2f) -> Pattern {
-    let high = mossHigh(uv, wide);
-    // 6 mm from the lowest to the highest, over the width of a dot
-    let steep = vec2f(mossHigh(uv + vec2f(wide.x, 0.), wide) - high, mossHigh(uv + vec2f(0., wide.y), wide) - high) *
-      .006 / (wide * .5);
-    return Pattern(high, steep / max(1., length(steep) / .42), .02);
-  }
+  ${fromHeights({ key: 'moss', size: .5, deep: .006, lost: .02 })}
 `,
   code: /* wgsl */ `
   fn moss(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
     let bare = clamp(was.bare, 0., 1.);
     let rusty = bare * (1. - was.metal);
     let holds = clamp(was.catches, 0., 1.) * (1. - bare) * .8 + bare * (1. - bare) * 2.6 + rusty * .45 + place.sheltered * .5 +
@@ -55,7 +50,7 @@ export const MOSS = {
     // the cushions stand up and throw a little shade beside them
     let shade = smoothstep(-.16, .0, here) * (1. - grown);
     let film = smoothstep(-.55, .0, here) * (1. - grown);
-    let light = dot(was.colour, vec3f(.25, .6, .15));
+    let light = lightOf(was.colour);
     // lush here, dry there, and lighter at the tips
     let lush = clamp(.5 + (place.broad.x - .5) * 1.4 + (place.small.w - .5) * .7, 0., 1.);
     let tips = smoothstep(.25, .85, relief.height);

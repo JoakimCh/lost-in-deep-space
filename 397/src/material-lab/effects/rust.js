@@ -22,7 +22,6 @@ export const RUST = {
 `,
   code: /* wgsl */ `
   fn rust(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
     let lies = place.weak * .9 + (place.small.y - .5) * .5 + (place.grit.z - .5) * .4 + (.5 - was.height) * .15 +
       amount * hold * 1.35 - .85 - (1. - was.bare) * 1.15;
     let climb = rise(dpdx(lies), dpdy(lies), place);

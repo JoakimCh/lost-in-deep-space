@@ -6,22 +6,21 @@ import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
 import { RUST } from '../effects/rust.js'
-import { WORN } from '../effects/worn.js'
+import { WORN_STEEL } from '../effects/worn.js'
 import { METAL } from './metal.js'
 
 const PRIMER = 'vec3f(.27, .25, .22)' // pale grey. Brown would be taken for rust
 
 // Rubbed thin by hands and feet. Where it is worn through, the paint breaks off at the edge: a crisp, chipped line with a
 // little primer along it, cracks that run out from it and stop, and single chips just outside. Further off the paint is
-// whole. The steel inside wears on as bare steel does (../effects/worn.js). hold: not used, this is paint's own
+// whole. The steel inside wears on as bare steel does (../effects/worn.js).
 const WEAR = {
   name: 'wear',
   words: 'Worn',
   ...CRACKS,
   code: /* wgsl */ `
-  ${WORN}
-  fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
+  ${WORN_STEEL}
+  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let map = wornMap(place, amount);
     let level = map + (place.grit.x - .5) * .14 + (place.fine.w - .5) * .06;
     // noise folded in the middle has creases, and so the edge gets corners, as of something that broke
@@ -31,56 +30,48 @@ const WEAR = {
     // crisp edge, and not by way of a grey fuzz
     let cleared = smoothstep(-.05, .03, map);
     // cracks run out from there into the paint, some further than others, wide at first and then only a hair
-    let net = crackRelief(place);
+    let net = crackAt(place, 1.);
     let near = smoothstep(-.33, -.02, map + (place.small.y - .5) * .07);
-    let piece = (net.lost + dot(net.slope, net.slope) - .1225) / .12;
-    let off = (1. - net.height) * .01;
     let open = near * (.0007 + .0009 * near * near);
-    let hair = max(place.reach, .0002);
-    let crack = clamp((open - off) / hair + .5, 0., 1.) * min(open * 2. / hair, 1.);
+    let crack = lineOf(net.off, open, place);
     // what comes off ends at a crack where there is one
     let broken = map + folded + (place.fine.w - .5) * .025 + chips - .03 + cleared * .26 +
-      max(1. - off / .005, 0.) * near * .12 +
+      max(1. - net.off / .005, 0.) * near * .12 +
       // and close to where it is bare already, whole pieces have fallen out
-      (piece - .5) * .2 + smoothstep(0.62, 0.64, piece) * smoothstep(0.88, 0.92, near + (place.grit.x - .5) * 0.3 + (place.fine.y - .5) * .1) * .22;
-    // how many metres from the edge of the paint, more than 0 where it has gone
-    let climb = rise(dpdx(broken), dpdy(broken), place);
-    let steep = max(length(climb), 1.);
-    let inside = broken / steep;
-    var gone = clamp(.5 + inside / max(place.reach, .0002), 0., 1.);
+      (net.piece - .5) * .2 + smoothstep(0.62, 0.64, net.piece) * smoothstep(0.88, 0.92, near + (place.grit.x - .5) * 0.3 + (place.fine.y - .5) * .1) * .22;
+    // where the paint ends
+    let edge = edgeOf(broken, place, 1.);
     let smoothed = smoothstep(-.7, 0., level);
     let marks = scratches(place, amount);
     let onPaint = marks * near;
     // the deep ones go through to the steel
     let through = smoothstep(.45, .7, onPaint.z);
-    gone = max(gone, through);
+    let gone = max(edge.gone, through);
 
     // along a crack the paint curls up
-    let curl = exp(-off / .0025) * smoothstep(.3, .9, near) * (1. - crack);
+    let curl = exp(-net.off / .0025) * smoothstep(.3, .9, near) * (1. - crack);
 
     var now = was;
     // thin paint is smooth, and along the edge it has lifted a little
     let lip = exp(-abs(broken) / .02) * near;
     now.dull = mix(was.dull, max(was.dull * .7, .14), smoothed);
-    now.slope = was.slope * (1. - smoothed * .7) + onPaint.xy - climb / steep * lip * .3 + net.slope * curl * 1.6;
+    now.slope = was.slope * (1. - smoothed * .7) + onPaint.xy - edge.into * lip * .3 + net.way * curl * 1.6;
     now.lost = was.lost * (1. - smoothed * .7) + onPaint.z * .003;
-    now.colour = mix(was.colour * (1. + lip * .4 + curl * .25), ${PRIMER}, onPaint.z * .6) * (1. - min(crack, 1.) * .85);
+    now.colour = mix(was.colour * (1. + lip * .4 + curl * .25), ${PRIMER}, onPaint.z * .6) * (1. - crack * .85);
     // damp gets in under the lifted edge
     now.bare = max(max(onPaint.z, crack), lip * .8) * .5;
     // dirt gathers first where the paint will come off next, in the very shape of it
-    now.catches = max(max(crack, exp(-off / .005) * near * .9), smoothstep(-.62, -.1, map + folded * .6) * (1. - lip * .6));
+    now.catches = max(max(crack, exp(-net.off / .005) * near * .9), smoothstep(-.62, -.1, map + folded * .6) * (1. - lip * .6));
     if (gone > 0.) {
-      let steel = wornSteel(beneath(place), place, map, marks, amount);
+      var steel = wornSteel(beneath(place), place, map, marks, amount);
       let left = smoothstep(.05, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared) * (1. - through);
       let shadow = 1. - .5 * exp(-max(broken, 0.) / .025) * (1. - cleared);
-      now.colour = mix(now.colour, mix(steel.colour, ${PRIMER} * .85, left) * shadow, gone);
-      now.dull = mix(now.dull, mix(steel.dull, .8, left), gone);
-      now.metal = mix(was.metal, 1. - left, gone);
-      now.height = mix(was.height, steel.height, gone);
-      now.slope = mix(now.slope, steel.slope * (1. - left), gone);
-      now.lost = mix(now.lost, steel.lost, gone);
-      now.bare = mix(now.bare, steel.bare * (1. - left * .5), gone);
-      now.catches = mix(now.catches, steel.catches, gone);
+      steel.colour = mix(steel.colour, ${PRIMER} * .85, left) * shadow;
+      steel.dull = mix(steel.dull, .8, left);
+      steel.metal = 1. - left;
+      steel.slope *= 1. - left;
+      steel.bare *= 1. - left * .5;
+      now = instead(now, steel, gone);
     }
     return now;
   }
@@ -99,7 +90,7 @@ export const PAINT = {
     uneven: { words: 'Uneven', from: 0, to: 1, value: .4 }
   },
   under: { material: METAL,
-    look: { colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
+    look: { plate: 0, colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
       brushed: METAL.settings.brushed.value } },
   own: [WEAR],
   effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1, by: 'wear' },

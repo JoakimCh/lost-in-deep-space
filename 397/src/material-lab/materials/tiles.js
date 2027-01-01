@@ -5,14 +5,13 @@
 import { CRACKS } from '../effects/cracks.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
-import { WORN_MAP } from '../effects/worn.js'
 import { MORTAR } from './mortar.js'
 import { choicesOf, LAID, MIXED, PATTERNS } from './tile-patterns.js'
 
 const SIZE = .5
 const JOINT = .0035 // how wide the joints are, in metres
 
-// Hands and knocks. hold: not used, this is the tiles' own
+// Hands and knocks.
 const WHITE = [.66, .66, .62]
 const CREAM = [.55, .49, .36]
 const GREEN = [.1, .24, .17]
@@ -24,15 +23,8 @@ const WEAR = {
   words: 'Worn',
   ...CRACKS,
   code: /* wgsl */ `
-  ${WORN_MAP}
   // tiles come off in groups, where the wall behind them is bad. 0 to 1, slow over four tiles. middle: in widths of a tile
-  fn badWall(middle: vec2f) -> f32 {
-    let p = middle / 4.;
-    let cell = floor(p);
-    let soft = smoothstep(vec2f(0.), vec2f(1.), p - cell);
-    return mix(mix(chance(cell + 9.1), chance(cell + vec2f(10.1, 9.1)), soft.x),
-      mix(chance(cell + vec2f(9.1, 10.1)), chance(cell + 10.1), soft.x), soft.y);
-  }
+  fn badWall(middle: vec2f) -> f32 { return patches(middle / 4. + 9.1); }
   // over 0 it has fallen off
   fn looseness(id: vec2f, bad: f32, amount: f32) -> f32 { return chance(id + 19.7) * .5 + bad * .6 + amount * .9 - 1.5; }
   // The wall has settled, and one crack runs steeply through several tiles. At most one in a stretch of 1.3 by 1.7 m.
@@ -50,15 +42,13 @@ const WEAR = {
     return vec2f(abs(beside) / sqrt(1. + lean * lean),
       smoothstep(1., .6, abs(inside.y) / (.45 + .35 * chance(cell + 35.9))));
   }
-  fn wear(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
-    if (amount <= 0.) { return was; }
+  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let width = dial.look.width;
     let tile = tileHere;
     let map = wornMap(place, amount);
     let bad = badWall(tile.middle);
     // only what knocks it breaks a tile. Moss and damp come no further than the glaze
     let knocks = dial.wear;
-    let blur = max(place.reach, .0002);
     // no break is straight
     let bent = (place.small.x - .5) * .022 + (place.grit.y - .5) * .008 + (place.fine.z - .5) * .0025;
 
@@ -102,27 +92,22 @@ const WEAR = {
         }
       }
     }
-    let gone = clamp(hole / blur + .5, 0., 1.) * (1. - joint);
+    let gone = covered(hole, place) * (1. - joint);
 
     // the glaze: dull where it is rubbed, and then full of hair cracks that dirt gets into
     let dulled = smoothstep(-.5, .25, map + (place.grit.x - .5) * .2);
-    var close = place;
-    close.uv *= 7.;
-    close.dx *= 7.;
-    close.dy *= 7.;
-    let net = crackRelief(close);
-    let hair = smoothstep(.5, .9, net.height) * smoothstep(-.3, .25, map + (chance(tile.id + 91.7) - .6) * 1.1 + (place.small.w - .5) * .5) *
+    let hair = smoothstep(.00071, .00014, crackAt(place, 7.).off) * smoothstep(-.3, .25, map + (chance(tile.id + 91.7) - .6) * 1.1 + (place.small.w - .5) * .5) *
       smoothstep(.003, .0008, place.reach);
     let open = .0003 + .0005 * smoothstep(.2, 1., amount);
     let settled = longCrack(place, tile, bent, knocks);
     let gap = open * 3. * settled.y;
-    let crack = max(clamp((open - split) / blur + .5, 0., 1.) * min(open * 2. / blur, 1.) * cracked,
-      clamp((gap - settled.x) / blur + .5, 0., 1.) * min(gap * 2. / blur, 1.));
+    let crack = max(lineOf(split, open, place) * cracked,
+      lineOf(settled.x, gap, place));
 
     // glaze springs off along every edge, and the clay shows
     let edge = min(tile.edge, min(min(select(1., split * 2.2, cracked > .5), select(1., settled.x * 2.2, settled.y > .3)), max(-hole, 0.) * 1.5));
     let bite = (place.grit.z - .6) * .02 + (place.small.w - .5) * .012 + (place.fine.x - .5) * .006 + clamp(map + .35, 0., .8) * .006 - .0015;
-    let chipped = clamp((bite - edge) / blur + .5, 0., 1.) * smoothstep(.1, .35, amount) * (1. - tile.joint);
+    let chipped = covered(bite - edge, place) * smoothstep(.1, .35, amount) * (1. - tile.joint);
 
     var now = was;
     let glaze = 1. - tile.joint;
@@ -137,7 +122,7 @@ const WEAR = {
     now.colour *= 1. - crack * .85;
     now.catches = max(now.catches, crack);
     if (gone > 0.) {
-      let bed = beneath(place);
+      var bed = beneath(place);
       // it was spread with a comb, in long level strokes that run on behind the tiles and waver a little with the hand.
       // Some of it came off with the tile
       let way = normalize(vec2f(.09, 1.));
@@ -146,16 +131,15 @@ const WEAR = {
       // As deep as a tile is thick. Its edge is cut a little slanting, so that it catches the light on one side and not on
       // the other, and in the corner below it is dark
       let thick = .0022 * (.6 + .8 * place.grit.y);
-      let side = clamp((thick - rim) / blur + .5, 0., 1.) * min(thick / blur, 1.);
+      let side = covered(thick - rim, place) * min(thick / place.blur, 1.);
       let shade = 1. - .65 * exp(-max(rim - thick, 0.) / .004) * (1. - side);
-      now.colour = mix(now.colour, bed.colour * (.8 + .2 * sin(ridge) * left) * shade, gone);
-      now.dull = mix(now.dull, bed.dull, gone);
-      now.height = mix(now.height, bed.height * .3, gone);
-      now.slope = mix(now.slope, bed.slope + way * cos(ridge) * .35 * left, gone);
-      now.lost = mix(now.lost, bed.lost, gone);
-      now.catches = mix(now.catches, bed.catches, gone);
+      let mortar = bed.colour;
+      bed.colour *= (.8 + .2 * sin(ridge) * left) * shade;
+      bed.height *= .3;
+      bed.slope += way * cos(ridge) * .35 * left;
+      now = instead(now, bed, gone);
       let cut = side * gone;
-      now.colour = mix(now.colour, select(clay, bed.colour, loose > 0.) * 1.15, cut);
+      now.colour = mix(now.colour, select(clay, mortar, loose > 0.) * 1.15, cut);
       now.slope = mix(now.slope, -into * 1.3 + (place.fine.xy - .5) * .5, cut);
     }
     return now;
@@ -219,10 +203,11 @@ export const TILES = {
     tile.outward = turnTiles(tile.outward, look.turned, -1.);
     // from afar a dot is wider than the joint: then it gets its share of it
     let away = tile.size * .5 - abs(tile.off);
-    let blur = max(place.reach, .0002);
-    let share = clamp((min(away + blur * .5, vec2f(${JOINT / 2})) - max(away - blur * .5, vec2f(-${JOINT / 2}))) / blur,
+    let share = clamp((min(away + place.blur * .5, vec2f(${JOINT / 2})) - max(away - place.blur * .5, vec2f(-${
+    JOINT / 2
+  }))) / place.blur,
       vec2f(0.), vec2f(1.));
-    tile.joint = max(max(share.x, share.y), clamp(.5 - tile.edge / blur, 0., 1.) * step(blur, ${JOINT}));
+    tile.joint = max(max(share.x, share.y), covered(-tile.edge, place) * step(place.blur, ${JOINT}));
     return tile;
   }
   // the one on the other side of its nearest edge

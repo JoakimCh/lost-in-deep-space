@@ -7,15 +7,20 @@ import { openDevice } from '../lib/gpu.js'
 import { clamp } from '../lib/numbers.js'
 import { compare } from '../lab/measure.js'
 import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
+import { CLOTH } from './materials/cloth.js'
+import { CONCRETE } from './materials/concrete.js'
 import { METAL } from './materials/metal.js'
 import { PAINT } from './materials/paint.js'
+import { PLASTIC } from './materials/plastic.js'
+import { RUBBER } from './materials/rubber.js'
 import { TILES } from './materials/tiles.js'
 import { WOOD } from './materials/wood.js'
 import { NOISES } from './noise.js'
 import { slidersOf } from './paint.js'
 import { OPENING, PLATE, Stage } from './stage.js'
 
-const MATERIALS = { metal: METAL, paint: PAINT, tiles: TILES, wood: WOOD }
+const MATERIALS = { metal: METAL, paint: PAINT, plastic: PLASTIC, tiles: TILES, wood: WOOD, concrete: CONCRETE,
+  rubber: RUBBER, cloth: CLOTH }
 const REACH = [8, .25] // how far and how near one can look from, in metres
 
 const canvas = document.getElementById('c')
