@@ -120,7 +120,7 @@ const beneath = ({ material, look }) => {
   return `${lookCode(material)}
   ${material.surface}
   fn beneath(place: Place) -> Surface {
-    return ${material.key}Surface(${material.key}Relief(place), ${lookName(material)}(${given.join(', ')}));
+    return ${material.key}Surface(${material.key}Relief(place), ${lookName(material)}(${given.join(', ')}), place);
   }`
 }
 // an even grey without any of it: what the light alone costs
@@ -130,22 +130,29 @@ export const GREY = `${KINDS}
 export const paintCode = material => {
   const reliefs = reliefsOf(material)
   const effects = effectsOf(material)
+  // how much there is of it: what its slider says, but wear may be brought along by others
+  const much = name =>
+    name === 'wear' && material.ages
+      ? `max(dial.wear, min(1., max(${
+        Object.entries(material.ages).map(([by, times]) => `dial.${by} * ${times}`).join(', ')
+      })))`
+      : `dial.${name}`
   return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface,
     material.under ? beneath(material.under) : '', SLOW_NOISE, SHARED(material.size),
     ...effects.map(({ effect }) => effect.code), `fn paint(bare: Place) -> Surface {
     var place = bare;
-    var made = ${material.key}Surface(${material.key}Relief(place), dial.look);
+    var made = ${material.key}Surface(${material.key}Relief(place), dial.look, place);
     // spotless: nothing to look up
     if (${slidersOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return made; }
     lookUp(&place);
     ${
     effects.filter(({ effect }) => effect.first).map(({ effect: { first, name }, by = name }) =>
-      `${first}(&place, dial.${by});`
+      `${first}(&place, ${much(by)});`
     )
       .join('\n    ')
   }
     ${
-    effects.map(({ effect: { name }, hold, by = name }) => `made = ${name}(made, place, dial.${by}, ${hold});`).join(
+    effects.map(({ effect: { name }, hold, by = name }) => `made = ${name}(made, place, ${much(by)}, ${hold});`).join(
       '\n    '
     )
   }

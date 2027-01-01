@@ -46,7 +46,7 @@ export const MOSS = {
     let holds = clamp(was.catches, 0., 1.) * (1. - bare) * .8 + bare * (1. - bare) * 2.6 + rusty * .45 + place.sheltered * .5 +
       max(place.normal.y, 0.) * .5;
     let sheds = was.metal * (.1 + .1 * bare) + rusty * .3 + min(place.touched, 1.) * .4;
-    let lies = holds * hold - sheds + (place.wide.z - .5) * .9 + (place.broad.w - .5) * .7 + (place.small.x - .5) * .5 +
+    let lies = holds + hold - 1. - sheds + (place.wide.z - .5) * .9 + (place.broad.w - .5) * .7 + (place.small.x - .5) * .5 +
       (place.grit.y - .5) * .3 + amount * 1.65 - 1.72;
     if (lies < -.6) { return was; }
     let relief = mossRelief(place);
@@ -63,7 +63,7 @@ export const MOSS = {
       (.75 + .5 * place.grit.z);
     // and here and there it has dried up
     let dried = smoothstep(.53, .62, place.broad.y * .55 + place.small.y * .3 + place.grit.x * .15) * .8;
-    let colour = mix(green, vec3f(.085, .05, .02) * (.25 + tips), dried);
+    let colour = mix(green, vec3f(.074, .055, .027) * (.25 + tips), dried);
     var now = was;
     now.colour = mix(mix(was.colour, vec3f(.3, .36, .15) * light, film * .75) * (1. - shade * .55), colour, grown);
     now.dull = mix(mix(was.dull, .8, film * .6), .97, grown);
