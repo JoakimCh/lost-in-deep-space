@@ -43,12 +43,13 @@ export const DIRT = {
     if (max(soft, hands) <= .02) { return was; }
     let relief = grimeRelief(place);
     // a film with a fine grain in it. Cut off sharply by the relief it turned into clumps, like mould
-    let thick = clamp(soft * (.55 + .9 * relief.height) + (relief.height - .5) * .22 * smoothstep(.05, .5, soft), 0., 1.);
-    let hides = smoothstep(.7, 1.15, soft + (relief.height - .5) * .8) * .75;
+    let thick = clamp(soft * (.75 + .5 * relief.height) + (relief.height - .5) * .14 * smoothstep(.05, .5, soft), 0., 1.);
+    let hides = smoothstep(.75, 1.5, soft + (relief.height - .5) * .35) * .6;
     var now = was;
-    // it takes the colour out of what is below: brown over cream only made it yellower
-    let grey = mix(vec3f(.43, .395, .345), vec3f(.3, .285, .265), was.metal) * dot(was.colour, vec3f(.25, .6, .15));
-    now.colour = mix(mix(was.colour, grey, thick),
+    // brown, but of what is below only how light it is counts: a brown film over cream made it yellow, a grey one sooty.
+    // A little of its own colour stays, or on green it is taken for rust
+    let stained = mix(vec3f(.4, .31, .215), vec3f(.3, .27, .235), was.metal) * dot(was.colour, vec3f(.25, .6, .15));
+    now.colour = mix(mix(was.colour, mix(stained, was.colour * .33, .3), thick),
       vec3f(.032, .029, .025) * (.5 + relief.height), hides);
     now.dull = mix(was.dull, .88, thick * .8);
     now.metal = was.metal * (1. - hides * .7);
