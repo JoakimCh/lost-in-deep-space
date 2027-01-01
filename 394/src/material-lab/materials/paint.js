@@ -70,7 +70,7 @@ const WEAR = {
     // dirt gathers first where the paint will come off next, in the very shape of it
     now.catches = max(max(crack, exp(-off / .005) * near * .9), smoothstep(-.62, -.1, map + folded * .6) * (1. - lip * .6));
     if (gone > 0.) {
-      let steel = wornSteel(beneath(place), place, map, marks);
+      let steel = wornSteel(beneath(place), place, map, marks, amount);
       let left = smoothstep(.05, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared) * (1. - through);
       let shadow = 1. - .5 * exp(-max(broken, 0.) / .025) * (1. - cleared);
       now.colour = mix(now.colour, mix(steel.colour, ${PRIMER} * .85, left) * shadow, gone);
