@@ -34,9 +34,9 @@ const WEAR = {
     let other = abs(place.small.w - .5 + (place.grit.z - .5) * .3 + (place.fine.z - .5) * .05);
     let crooked = min(one, other);
     let broken = map + folded + (place.fine.w - .5) * .025 + chips - .03 + cleared * .26 +
-      max(1. - crooked / .045, 0.) * near * .15;
+      max(1. - crooked / .05, 0.) * near * .24;
     let hair = max(.0003, place.reach);
-    let crack = max(1. - crooked / (hair * 30.), 0.) * min(near * 1.6, 1.) * .00045 / hair;
+    let crack = max(1. - crooked / (hair * 30.), 0.) * min(near * near * 1.5, 1.) * .0008 / hair;
     // how many metres from the edge of the paint, more than 0 where it has gone
     let climb = rise(dpdx(broken), dpdy(broken), place);
     let steep = max(length(climb), 1.);
@@ -55,7 +55,7 @@ const WEAR = {
     now.dull = mix(was.dull, max(was.dull * .7, .14), smoothed);
     now.slope = was.slope * (1. - smoothed * .7) + onPaint.xy - climb / steep * lip * .3;
     now.lost = was.lost * (1. - smoothed * .7) + onPaint.z * .003;
-    now.colour = mix(was.colour * (1. + lip * .4), ${PRIMER}, onPaint.z * .6) * (1. - crack * .75);
+    now.colour = mix(was.colour * (1. + lip * .4), ${PRIMER}, onPaint.z * .6) * (1. - min(crack, 1.) * .85);
     now.bare = max(onPaint.z, crack) * .5;
     // dirt gathers first where the paint will come off next, in the very shape of it
     now.catches = max(crack, smoothstep(-.62, -.1, map + folded * .6) * (1. - lip * .6));
