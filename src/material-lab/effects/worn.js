@@ -5,7 +5,9 @@
 export const WORN = /* wgsl */ `
   // edges first, where hands come. The middle follows late, and at the very end all of it
   fn wornMap(place: Place, amount: f32) -> f32 {
-    return (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .3 + place.touched * .98 + place.hit.z * .4 -
+    // their lead builds up: all at once, the paint there was gone before it had been dirty
+    let lead = min(place.touched, 1.3) * .98 * smoothstep(0., .45, amount);
+    return (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .3 + lead + place.hit.z * .4 -
       1.03 +
       amount * 1.05 + amount * amount * amount * amount * .5;
   }
