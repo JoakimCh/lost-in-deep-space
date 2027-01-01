@@ -10,11 +10,12 @@ import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
 import { METAL } from './materials/metal.js'
 import { PAINT } from './materials/paint.js'
 import { TILES } from './materials/tiles.js'
+import { WOOD } from './materials/wood.js'
 import { NOISES } from './noise.js'
 import { slidersOf } from './paint.js'
 import { OPENING, PLATE, Stage } from './stage.js'
 
-const MATERIALS = { metal: METAL, paint: PAINT, tiles: TILES }
+const MATERIALS = { metal: METAL, paint: PAINT, tiles: TILES, wood: WOOD }
 const REACH = [8, .25] // how far and how near one can look from, in metres
 
 const canvas = document.getElementById('c')
@@ -53,8 +54,11 @@ function recall() {
     }
   }
 }
-// What years do, for a place neither dry nor wet: wear first, and rust only from halfway
-const aged = age => ({ wear: age, rust: Math.max(0, age * 2 - 1) })
+// What years do, for a place neither dry nor wet: wear first, and rust or rot only from halfway
+const aged = age => {
+  const damp = Math.max(0, age * 2 - 1)
+  return { wear: age, rust: damp, rot: damp }
+}
 // an effect that never happens to this colour: copper does not rust
 const spared = ({ not = [] }) => {
   const { colours } = MATERIALS[state.material].settings.colour
@@ -169,7 +173,7 @@ async function start() {
         : sliders[name] = slider(words, amounts[name], [0, 1], value => put({ [name]: value }))
     const wear = slidersOf(material).map(amount)
     // moves the others along, without drawing the panel anew: that would take the slider out of his hand
-    const age = slider('Age: all of it, rust from halfway', state.age, [0, 1], value => {
+    const age = slider('Age: all of it, damp from halfway', state.age, [0, 1], value => {
       put({ age: value, ...aged(value) })
       for (const [name, element] of Object.entries(sliders)) show(element, amounts[name])
     })
