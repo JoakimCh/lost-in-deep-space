@@ -9,11 +9,12 @@ import { compare } from '../lab/measure.js'
 import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
 import { METAL } from './materials/metal.js'
 import { PAINT } from './materials/paint.js'
+import { TILES } from './materials/tiles.js'
 import { NOISES } from './noise.js'
 import { slidersOf } from './paint.js'
 import { OPENING, PLATE, Stage } from './stage.js'
 
-const MATERIALS = { metal: METAL, paint: PAINT }
+const MATERIALS = { metal: METAL, paint: PAINT, tiles: TILES }
 const REACH = [8, .25] // how far and how near one can look from, in metres
 
 const canvas = document.getElementById('c')
@@ -177,7 +178,7 @@ async function start() {
       title('Wear'),
       age,
       ...wear,
-      row(button('Spotless', () => set({ age: 0, ...aged(0) }))),
+      row(button('Spotless', () => set({ age: 0, ...aged(0), moss: 0 }))),
       title('Noise: where it wears'),
       pick('noise', Object.fromEntries(Object.entries(NOISES).map(([key, { name }]) => [key, name]))),
       note(`${NOISES[state.noise].name}: ${NOISES[state.noise].about}.`),

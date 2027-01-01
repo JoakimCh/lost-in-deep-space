@@ -2,7 +2,7 @@
 // bare plate and the spot where paint came off one look the same at the same place, and go on getting worse together.
 // It goes by one map: under 0 it is on its way, at 0 paint is through, and from there it rises with every further year. So
 // it is worst where it began.
-export const WORN = /* wgsl */ `
+export const WORN_MAP = /* wgsl */ `
   // edges first, where hands come. The middle follows late, and at the very end all of it
   fn wornMap(place: Place, amount: f32) -> f32 {
     // their lead builds up: all at once, the paint there was gone before it had been dirty
@@ -11,6 +11,10 @@ export const WORN = /* wgsl */ `
       1.03 +
       amount * 1.05 + amount * amount * amount * amount * .5;
   }
+`
+// the same, and what it does to steel
+export const WORN = /* wgsl */ `
+  ${WORN_MAP}
   // first it loses its shine and its brushing, then it turns dark and stained, and at last it is pitted
   fn wornSteel(was: Surface, place: Place, map: f32, marks: vec3f) -> Surface {
     let here = map + (place.grit.x - .5) * .2 + (place.fine.w - .5) * .1;

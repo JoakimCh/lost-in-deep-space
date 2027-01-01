@@ -9,15 +9,18 @@
 //                find it as beneath(place)
 //   own          effects that only this material has, written like the shared ones. They come first. Wear is always one
 //                of them, by the name of wear: every material wears in its own way
+//   ages         where there is rust or moss it is worn as well, at least this many times their amounts, or they would sit
+//                on metal that shines like new
 //   effects      which shared effects it takes (../effects), one on top of the other, and how well each gets hold of it.
 //                by: the effect it comes along with, and then it has no amount of its own. not: the colours that it
 //                never happens to
 //   pattern      fn <key>Pattern(uv, wide) -> Pattern: its relief. This, and only this, is what gets baked. uv
 //                counts in pictures, wide is how much of one a dot covers
-//   surface      fn <key>Surface(relief, look) -> Surface: what that looks like. Worked out for every dot,
+//   surface      fn <key>Surface(relief, look, place) -> Surface: what that looks like. Worked out for every dot,
 //                so colour and the like can change without baking anew
 import { DENTS } from '../effects/dents.js'
 import { DIRT } from '../effects/dirt.js'
+import { MOSS } from '../effects/moss.js'
 import { RUST } from '../effects/rust.js'
 import { WORN } from '../effects/worn.js'
 
@@ -45,8 +48,9 @@ export const METAL = {
     brushed: { words: 'Brushed', from: 0, to: 1, value: .5 }
   },
   own: [WEAR],
-  effects: [{ effect: RUST, hold: 1.5, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .8, by: 'wear' },
-    { effect: DENTS, hold: 1, by: 'wear' }],
+  ages: { rust: 1.25, moss: 1.1 },
+  effects: [{ effect: RUST, hold: 1.15, not: ['aluminium', 'brass', 'copper'] }, { effect: DIRT, hold: .8, by: 'wear' },
+    { effect: DENTS, hold: 1, by: 'wear' }, { effect: MOSS, hold: 1.43 }],
   pattern: /* wgsl */ `
   // brush strokes: long along u, from 8 mm down to a third of a millimetre wide. The finest are finer than a baked picture
   // can hold
@@ -66,7 +70,7 @@ export const METAL = {
   }
 `,
   surface: /* wgsl */ `
-  fn metalSurface(relief: Pattern, look: MetalLook) -> Surface {
+  fn metalSurface(relief: Pattern, look: MetalLook, place: Place) -> Surface {
     let stroke = (relief.height - .5) * look.brushed;
     var made: Surface;
     made.colour = look.colour.rgb * (1. + stroke * .25);

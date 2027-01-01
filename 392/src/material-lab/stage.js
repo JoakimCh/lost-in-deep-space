@@ -158,9 +158,10 @@ export class Stage {
     if (!this.made.has(material)) {
       const dials = new Uniform(device, packed(material, values).length)
       const reliefs = reliefsOf(material)
-      for (const each of reliefs) if (!pictures.has(each)) pictures.set(each, bake(device, each))
+      // two materials with the same relief, such as the cracks, share its picture
+      for (const each of reliefs) if (!pictures.has(each.key)) pictures.set(each.key, bake(device, each))
       const bound = { ...shared, dial: dials.buffer,
-        ...Object.fromEntries(reliefs.map(each => [`${each.key}Picture`, pictures.get(each)])) }
+        ...Object.fromEntries(reliefs.map(each => [`${each.key}Picture`, pictures.get(each.key)])) }
       const given = { view: 'uniform View', dial: 'uniform Settings', noise: 'texture_3d<f32>', smoothly: 'sampler',
         pictured: 'sampler', ...Object.fromEntries(reliefs.map(({ key }) => [`${key}Picture`, 'texture_2d<f32>'])) }
       const codes = { material: paintCode(material), grey: GREY }
