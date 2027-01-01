@@ -79,7 +79,7 @@ export const WOOD = {
     colour: { words: 'Colour',
       colours: { oak: [.29, .175, .088], pine: [.5, .32, .15], teak: [.25, .115, .05], walnut: [.12, .065, .035] } },
     dull: { words: 'Dull', from: .12, to: .95, value: .36 },
-    grained: { words: 'Grain', from: 0, to: 1, value: .6 },
+    grained: { words: 'Grain', from: 0, to: 1, value: .3 },
     uneven: { words: 'Uneven', from: 0, to: 1, value: .5 },
     width: { words: 'Width of a board, in metres', from: .05, to: .4, value: .16 }
   },
