@@ -951,9 +951,8 @@ export const uber = (look, full, water = full, bare = false) => /* wgsl */ `
         t += .16 + t * .16;
       }
     }
-    let ab = vec4f(-1., -.0275, -.572, .022) * ro + vec4f(1., .0425, 1.04, -.04);
-    let a4 = min(ab.x * ab.x, exp2(-9.28 * nv)) * ab.x + ab.y;
-    let env = F0 * lf(-1.04 * a4 + ab.z) + lf(1.04 * a4 + ab.w);
+    let glance = allAround(ro, nv);
+    let env = F0 * lf(glance.x) + lf(glance.y);
     Lo += l3(min(spec, vec3f(4000.))) * env * occ;
     // lamps
     let nd = i32(gl(20).y);
@@ -1066,19 +1065,4 @@ export const OPENING = `
     }
   }
   if (open < .01) { continue; }
-`
-
-export const BRDF = /* wgsl */ `
-  fn ggx(N: vec3f, V: vec3f, L: vec3f, a: f32, F0: vec3f, nv: f32) -> vec3f {
-    let H = normalize(V + L);
-    let nh = max(dot(N, H), 0.);
-    let nl = max(dot(N, L), .001);
-    let a2 = a * a;
-    let d = nh * nh * (a2 - 1.) + 1.;
-    let D = a2 / (3.14159 * d * d + 1e-6);
-    let v = .5 / mix(2. * nl * nv, nl + nv, a);
-    let F = F0 + (1. - F0) * pow(1. - max(dot(V, H), 0.), 5.);
-    // only water glints that hard: glazed and painted things seen edge on burnt out
-    return min(D * v * F, vec3f(mix(40., 4., smoothstep(.01, .06, a))));
-  }
 `

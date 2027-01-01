@@ -3,6 +3,7 @@
 import { Pass, Target, readBack, sampler } from '../lib/gpu.js'
 import { fromHalf } from '../lib/maths.js'
 import { LIB, GL_DRAW, NUMBERS } from './lib.js'
+import { CURVE } from './shine.js'
 
 // Smoothing without extra samples: where neighbours differ, the picture is averaged along the edge, never across it.
 // Takes the place of the sharpening there
@@ -76,6 +77,7 @@ const BLUR = `
 const FRINGE = 'vec3f(textureSampleLevel(t, s, uv + ca, 0.).r, a.g, textureSampleLevel(t, s, uv - ca, 0.).b)'
 
 const FINAL = `
+  ${CURVE}
   fn fin(uv0: vec2f) -> vec4f {
     let q = uv0 - .5;
     let un = gl(21).z;
@@ -144,11 +146,7 @@ const FINAL = `
     // under water, and darker still in the bilges
     c = mix(vec3f(lum), c, .92 - vit.x * .5) * mix(vec3f(1.), vec3f(.5, .95, .82) * (1. - 1.1 * dot(q, q)), un) *
       (1. - .55 * smoothstep(.7, 1., un));
-    // AgX-like curve: long shoulder, muted highlights
-    let x = max(c, vec3f(0.));
-    c = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14);
-    c = mix(c, c * c * (3. - 2. * c), .55);
-    c *= mix(vec3f(.93, 1.02, 1.03), vec3f(1.03, 1., .95), smoothstep(.0, .5, lum));
+    c = curve(c, lum);
     c *= 1. - vit.y;
     c = pow(clamp(c, vec3f(0.), vec3f(1.)), vec3f(1. / 2.2));
     let gr = hash2(floor(uv * vec2f(textureDimensions(t))) + fract(time * 13.7) * 61.) - .5;

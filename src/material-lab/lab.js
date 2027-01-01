@@ -1,0 +1,222 @@
+// material-lab.html: a clean room for making materials, outside the game. One material on a plate or a ball, drawn from
+// a baked picture or worked out by the shader for every dot, under a lamp one can drag about.
+// What a material consists of: materials/metal.js. What all can share: effects/. How it gets into a shader: paint.js.
+//
+// Everything can be done from outside through window.materialLab: set({ dull: .2, way: 'live' }), await measure()
+import { openDevice } from '../lib/gpu.js'
+import { clamp } from '../lib/numbers.js'
+import { compare } from '../lab/measure.js'
+import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
+import { METAL } from './materials/metal.js'
+import { Stage, WAYS } from './stage.js'
+
+const MATERIAL = METAL
+const REACH = [5, .25] // how far and how near one can look from, in metres
+const OWN = `
+  #lab-halves { position: fixed; top: 0; bottom: 0; width: 1px; background: #e8e2d0; opacity: .5; pointer-events: none }
+  #lab-halves span { position: absolute; bottom: 14px; white-space: nowrap; color: #e8e2d0; pointer-events: none;
+    font: 14px "Roboto Condensed", system-ui, sans-serif }
+  #lab-halves span:first-child { right: 10px }
+  #lab-halves span:last-child { left: 10px }
+  @media (max-width: 760px) { #lab-halves { bottom: 46% } }
+`
+
+const canvas = document.getElementById('c')
+document.head.append(make('style', { textContent: CSS + OWN }))
+const box = make('div', { id: 'lab' }, 'Making the material ...')
+const switches = make('div', { id: 'lab-switch' })
+const halves = make('div', { id: 'lab-halves' }, ...Object.values(WAYS).map(words => make('span', {}, words)))
+document.body.append(halves, switches, box)
+
+// way: one of WAYS, or both for half and half. side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
+// the same for him who looks
+const state = { way: 'both', shape: 'ball', distance: 2.4, slant: 0, tilt: 8, side: -35, up: 35, lamp: 2, room: 1,
+  round: false, drags: 'lamp' }
+const values = {
+  ...Object.fromEntries(
+    Object.entries(MATERIAL.settings).map((
+      [name, { colours, value }]
+    ) => [name, colours ? Object.values(colours)[0] : value])
+  ),
+  ...Object.fromEntries(MATERIAL.effects.map(({ effect }) => [effect.name, 0]))
+}
+
+async function start() {
+  const device = await openDevice()
+  const stage = new Stage(device, canvas, MATERIAL)
+  let busy = false
+  let stale = false // the panel shows old numbers
+  let costs = null
+
+  // so far from the middle, turned and lifted by so many degrees
+  const place = (side, up, distance) => {
+    const [turn, lift] = [side, up].map(degrees => degrees * Math.PI / 180)
+    return [Math.sin(turn) * Math.cos(lift), Math.sin(lift), Math.cos(turn) * Math.cos(lift)].map(each =>
+      each * distance
+    )
+  }
+  function arrange() {
+    stage.resize()
+    // the middle of what the panel leaves free
+    const beside = box.offsetWidth < innerWidth
+    const middle = [beside ? box.offsetWidth / innerWidth : 0, beside ? 0 : -box.offsetHeight / innerHeight]
+    stage.split = (1 - middle[0]) / 2
+    stage.ways = state.way === 'both' ? Object.keys(WAYS) : [state.way, state.way]
+    halves.style.left = `${stage.split * 100}%`
+    halves.hidden = state.way !== 'both'
+    stage.set({ eye: place(state.slant, state.tilt, state.distance), lamp: place(state.side, state.up, 1.5),
+      ball: state.shape === 'ball', middle, lampLight: state.lamp, room: state.room, values })
+  }
+  const put = more => {
+    for (const [name, value] of Object.entries(more)) (name in values ? values : state)[name] = value
+    state.distance = clamp(state.distance, REACH[1], REACH[0])
+    state.slant = clamp(state.slant, -80, 80)
+    state.tilt = clamp(state.tilt, -80, 80)
+    state.side = clamp(state.side, -180, 180)
+    state.up = clamp(state.up, -85, 85)
+  }
+  const set = more => {
+    put(more)
+    draw()
+  }
+
+  // Each way by turns with an even grey under the same light, and the two with each other
+  const measure = async (rounds = 12) => {
+    if (busy) throw new Error('still at something else')
+    busy = true
+    draw()
+    const use = way => stage.ways = [way, way]
+    try {
+      arrange()
+      const against = (first, second) => compare(stage, use, first, second, rounds)
+      costs = { grey: await against('plain', 'plain'), baked: await against('plain', 'baked'),
+        live: await against('plain', 'live'), both: await against('baked', 'live') }
+      return costs
+    } finally {
+      busy = false
+      draw()
+    }
+  }
+
+  // ---- the panel
+  const ms = value => `${value > 0 ? '+' : ''}${value.toFixed(2)} ms`
+  const hex = colour =>
+    '#' + colour.map(each => Math.round(each ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('')
+  const setting = ([name, { words, colours, from, to }]) => {
+    if (!colours) return [slider(words, values[name], [from, to], value => put({ [name]: value }))]
+    const input = make('input', { type: 'color', value: hex(values[name]), ariaLabel: words,
+      oninput: () =>
+        put({ [name]: [1, 3, 5].map(i => (Number.parseInt(input.value.slice(i, i + 2), 16) / 255) ** 2.2) }) })
+    return [row(
+      ...Object.entries(colours).map(([key, colour]) =>
+        button(key[0].toUpperCase() + key.slice(1), () => set({ [name]: colour }), values[name] === colour)
+      ),
+      input
+    )]
+  }
+  const drag = (words, key, to, from = 0) => slider(words, state[key], [from, to], value => put({ [key]: value }))
+  const pick = (key, list) =>
+    row(
+      ...Object.entries(list).map(([value, words]) => button(words, () => set({ [key]: value }), state[key] === value))
+    )
+  function draw() {
+    stale = false
+    switches.replaceChildren(
+      ...Object.entries({ ...WAYS, both: 'Half and half' }).map(([way, words]) =>
+        button(words, () => set({ way }), state.way === way)
+      )
+    )
+    const { scrollTop } = box
+    box.replaceChildren(
+      title(MATERIAL.name),
+      ...Object.entries(MATERIAL.settings).flatMap(setting),
+      title('Shared effects'),
+      ...MATERIAL.effects.map(({ effect: { name, words } }) =>
+        slider(words, values[name], [0, 1], value => put({ [name]: value }))
+      ),
+      title('Light'),
+      drag('Lamp', 'lamp', 10),
+      drag('Room around it', 'room', 2),
+      row(button('Lamp goes round', () => set({ round: !state.round }), state.round)),
+      title('View'),
+      pick('shape', { ball: 'Ball', plate: 'Plate' }),
+      // even steps are even shares of the way
+      slider('Closeness', Math.log(state.distance / REACH[0]) / Math.log(REACH[1] / REACH[0]), [0, 1],
+        value => put({ distance: REACH[0] * (REACH[1] / REACH[0]) ** value }),
+        value => `${(REACH[0] * (REACH[1] / REACH[0]) ** value).toFixed(2)} m`),
+      title('Dragging the picture moves'),
+      pick('drags', { lamp: 'The lamp', view: 'The view' }),
+      title('What it costs'),
+      row(button(busy ? 'Measuring ...' : 'Measure this view', () => measure())),
+      ...costs
+        ? [note(`The light alone, on an even grey: ${costs.grey.first.toFixed(2)} ms. On top of that:`),
+          ...Object.entries(WAYS).map(([way, words]) =>
+            note(`${words}: ${ms(costs[way].more)}${costs[way].sure ? '' : ', not sure'}`)
+          ), note(
+            `Shader against texture: ${ms(costs.both.more)}${
+              costs.both.sure ? '' : ', not sure'
+            }. Grey against itself: ${ms(costs.grey.more)}.`
+          )]
+        : [note('It times the view you have now, by turns. Leave the computer alone meanwhile.')]
+    )
+    box.scrollTop = scrollTop
+    if (busy) { for (const element of document.querySelectorAll('#lab button, #lab input')) element.disabled = true }
+  }
+
+  // ---- fingers, mouse and keys
+  const touches = new Map()
+  let pinch = 0
+  canvas.onpointerdown = event => {
+    document.activeElement?.blur()
+    canvas.setPointerCapture(event.pointerId)
+    touches.set(event.pointerId, [event.clientX, event.clientY])
+    pinch = 0
+  }
+  canvas.onpointermove = event => {
+    const from = touches.get(event.pointerId)
+    if (!from || busy) return
+    const [right, down] = [event.clientX - from[0], event.clientY - from[1]]
+    touches.set(event.pointerId, [event.clientX, event.clientY])
+    if (touches.size === 2) {
+      const [one, other] = [...touches.values()]
+      const apart = Math.hypot(one[0] - other[0], one[1] - other[1])
+      if (pinch) put({ distance: state.distance * pinch / apart })
+      pinch = apart
+      stale = true
+    } else if (state.drags === 'lamp') put({ side: state.side + right * .3, up: state.up - down * .3, round: false })
+    else put({ slant: state.slant - right * .3, tilt: state.tilt + down * .3 })
+  }
+  canvas.onpointerup = canvas.onpointercancel = event => touches.delete(event.pointerId)
+  canvas.addEventListener('wheel', event => {
+    if (busy) return
+    put({ distance: state.distance * Math.exp(event.deltaY * .0012) })
+    stale = true
+  }, { passive: true })
+  addEventListener('keydown', event => {
+    if (event.code !== 'Space' || event.repeat || busy || event.target.tagName === 'INPUT') return
+    event.preventDefault()
+    set({ way: state.way === 'baked' ? 'live' : 'baked' })
+  })
+
+  let last = performance.now()
+  const loop = now => {
+    requestAnimationFrame(loop)
+    const dt = Math.min(.05, (now - last) / 1000)
+    last = now
+    if (busy || document.hidden) return
+    if (state.round) state.side = (state.side + dt * 40 + 180) % 360 - 180
+    arrange()
+    stage.render()
+    if (stale) draw()
+  }
+  draw()
+  window.materialLab = { state, values, set, measure, get busy() {
+    return busy
+  } }
+  requestAnimationFrame(loop)
+}
+
+start().catch(error => {
+  console.error(error)
+  box.textContent = `This page could not start: ${error.message}. It needs WebGPU.`
+})

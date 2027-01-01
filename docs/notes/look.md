@@ -43,6 +43,17 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
 - **The proposal now (`src/looks/laid.js`):** paint, steel, tread plate and tiles are baked without damage, and the shader decides with slow noise where they are worn. Not decided yet. First timing on the owner's computer (Iris Plus 655, 'medium', while it was in use, so only a hint): about half a millisecond to one more on a picture of 6 to 13, on nearly every material, also those it leaves alone. The same memory. On the old tablet a painted wall is 1 ms of 9 faster with it, steel and tiles the same ([SLOW-DEVICES.md](../SLOW-DEVICES.md)). Until build 364 it did not compile with 16-bit numbers, so not on phones: a new look is tried with `tools/wgsl.mjs`.
 - If it is taken over, `src/render/farmemory.js` must change too: it reads the colours of the same pictures for the hull outside, and in the proposal two of the three colour channels hold something else.
 
+## The clean room for materials
+
+`material-lab.html` (`src/material-lab/`) is where a new material system is tried, outside the game. Nothing in the game uses it yet. The reason: today's pictures have wear baked in, so no room can be spotless. **The rule there: a material is clean, and all wear is an effect on top, where 0 means none at all.**
+
+- **One file for each material** (`materials/metal.js`): its size, settings, relief and surface, and which shared effects get hold of it. What such a file consists of stands at its top. **Shared effects** have files of their own (`effects/dirt.js`). `paint.js` puts them together.
+- **One recipe, two ways:** the same `pattern` is baked into a picture or worked out for every dot, so the two show the same metal and can be timed against each other. Only the relief is baked. Colour, shine and wear are worked out in both, so one picture serves every colour.
+- **Cells smaller than a dot flicker** when nothing is baked. `grain()` fades them out, and what is lost makes the surface duller instead. The smaller copies of a baked picture lose the same, and get it back the same way.
+- It uses the game's own sums for light and colour (`src/render/shine.js`), but plain 32-bit numbers, one lamp, and a made-up room to mirror.
+- **Timed here, a material looks cheaper than it is.** In the game all of them share one shader, and its size costs every dot. What wins here must be tried there too.
+- From outside: `window.materialLab`, as in the wall lab.
+
 ## Close up
 
 Every layer has a second picture, 20 to 35 cm wide, that fades in within 5 m: scratches, threads, pores (`CLOSE1` in `src/render/bake.js`). The idea is from the voxel engine. Before it the ordinary picture was simply read again 5.3 times smaller, and one saw tiny tiles inside the tiles. It costs nothing extra on walls and floors, because it replaces that read. The white housings read it only within 2.5 m, or a room full of machines gets 1 ms slower.

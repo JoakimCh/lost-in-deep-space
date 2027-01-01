@@ -9,6 +9,7 @@ How a picture is made, and how rooms arrive without the game stopping. What was 
 | `finish.js` | what is done to it afterwards: glow, outer space behind it, film grain, measuring how bright it is |
 | `numbers.js` | the list of numbers every shader can ask for with `gl(i)` |
 | `lib.js` | the text of the shaders |
+| `shine.js` | how a surface answers light and how light becomes a picture: sums the game shares with the material lab |
 | `special.js` | a piece of the surface shader: screens, water, signs, mirrors and the like |
 | `shape.js` | from what a builder made to a shape that can be drawn |
 | `bake.js`, `atlas.js`, `prints.js` | make the materials, screens, papers and prints at the start |

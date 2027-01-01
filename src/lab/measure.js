@@ -19,7 +19,7 @@ async function time(renderer, count) {
 
 // How long one picture of this view takes, and how far the rounds lie apart, in ms
 export async function alone(renderer, rounds = 9) {
-  const count = Math.max(1, Math.min(24, Math.round(60 / await time(renderer, 3))))
+  const count = Math.max(1, Math.min(200, Math.round(60 / await time(renderer, 3))))
   const times = []
   for (let round = 0; round < rounds; round++) {
     times.push(await time(renderer, count))
@@ -38,7 +38,7 @@ export async function compare(renderer, use, first, second, rounds = 12) {
     return time(renderer, count)
   }
   const once = Math.max(await run('a', 3), await run('b', 3))
-  const count = Math.max(1, Math.min(24, Math.round(50 / once)))
+  const count = Math.max(1, Math.min(200, Math.round(50 / once)))
   for (let round = 0; round < rounds; round++) {
     for (const which of round % 2 ? 'ba' : 'ab') times[which].push(await run(which, count))
     await new Promise(done => setTimeout(done, 30))

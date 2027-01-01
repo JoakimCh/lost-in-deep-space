@@ -4,13 +4,14 @@ import { writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 const L = await import('../src/render/lib.js')
+const { BRDF } = await import('../src/render/shine.js')
 const { LOOKS } = await import('../src/looks/index.js')
 const { given } = await import('../src/lib/gpu.js')
 const { EYE } = await import('../src/lib/material.js')
 
 const head = (h, l) =>
   `${h || l ? 'enable f16;\n' : ''}diagnostic(off, derivative_uniformity);\n${
-    [EYE, given(0, L.GIVEN), given(2, L.SHEET), L.GL_DRAW, L.LIB, L.SMALL(h, l), L.BRDF, L.FIELD].join('\n')
+    [EYE, given(0, L.GIVEN), given(2, L.SHEET), L.GL_DRAW, L.LIB, L.SMALL(h, l), BRDF, L.FIELD].join('\n')
   }\n`
 
 const C = []

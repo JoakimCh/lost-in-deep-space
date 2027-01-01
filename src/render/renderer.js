@@ -6,8 +6,8 @@ import { openDevice, pictureOf, repaint, sampler, Target, Given, Uniform, making
 import { Material } from '../lib/material.js'
 import { carry } from '../lib/carry.js'
 import { Sender } from '../lib/send.js'
-import { LIB, FIELD, BRDF, surfaceShaders, SMALL, SIGHTS, HOLES, HOLE, GL_DRAW, NUMBERS, GIVEN, SHEET,
-  SLOTS } from './lib.js'
+import { LIB, FIELD, surfaceShaders, SMALL, SIGHTS, HOLES, HOLE, GL_DRAW, NUMBERS, GIVEN, SHEET, SLOTS } from './lib.js'
+import { BRDF } from './shine.js'
 import { DIALS } from './gfx.js'
 import { Pick } from './pick.js'
 import { bakeMaterials } from './bake.js'

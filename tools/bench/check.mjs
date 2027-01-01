@@ -113,6 +113,16 @@ try {
     bad = 1
     console.log('wall-lab.html:', wall)
   }
+  site.page = 'material-lab.html'
+  await b.go('', '!!window.materialLab || /could not/.test(document.getElementById("lab")?.textContent)')
+  const material = await b.ev(`if (!window.materialLab) return document.getElementById('lab').textContent
+    materialLab.set({ shape: 'plate', dirt: .5 })
+    await materialLab.measure(2)
+    return FAULTS[0] || ''`)
+  if (material) {
+    bad = 1
+    console.log('material-lab.html:', material)
+  }
 } catch (e) {
   bad = 1
   console.log('FAIL', e.message.slice(0, 600))
