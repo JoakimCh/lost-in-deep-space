@@ -126,5 +126,5 @@ export function cell(site) {
   for (const index of [-1.43, 1.43]) geo.hit(index, 1.1, .9, .06, 2.2, 1.7)
   lavatory(site, .72, open)
   if (ownDice.chance(.5) && open) site.use('tally', [.6, 1.4, .1])
-  if (ownDice.chance(.4) && open) site.surf([-.6, .55, .4])
+  if (ownDice.chance(.4) && open) site.surf([-.6, .52, .4])
 }
