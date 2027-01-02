@@ -23,12 +23,16 @@ import { WALLPAPER } from './materials/wallpaper.js'
 import { WOOD } from './materials/wood.js'
 import { NOISES } from './noise.js'
 import { AMOUNTS } from './paint.js'
-import { OPENING, PLATE, Stage } from './stage.js'
+import { FAR, OPENING, PLATE, Stage } from './stage.js'
 
 const MATERIALS = { metal: METAL, paint: PAINT, plastic: PLASTIC, tiles: TILES, wood: WOOD, concrete: CONCRETE,
   rubber: RUBBER, cloth: CLOTH, carpet: CARPET, wallpaper: WALLPAPER, earth: EARTH, bark: BARK, leaves: LEAVES,
   biomass: BIOMASS }
 const REACH = [8, .25] // how far and how near one can look from, in metres
+
+// where the far picture of the plate begins: how many metres one dot covers
+const FARS = { picture: ['Read from a picture', FAR], never: ['Worked out', 1e9],
+  always: ['Picture, close up too', 1e-6] }
 
 const canvas = document.getElementById('c')
 document.head.append(make('style', { textContent: CSS }))
@@ -38,7 +42,7 @@ document.body.append(box)
 // side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
 // the same for him who looks. x, y: what he looks at, in metres from the middle
 const state = { material: 'metal', noise: 'lumps', shape: 'plate', distance: 2, slant: 0, tilt: 8, x: 0, y: 0,
-  side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'view' }
+  side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'view', far: 'picture' }
 // what every material is set to, and how much there is of each effect: that goes along to the next material
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
@@ -57,6 +61,7 @@ function recall() {
   take(amounts, kept.amounts)
   if (!MATERIALS[state.material]) state.material = 'metal'
   if (!NOISES[state.noise]) state.noise = 'lumps'
+  if (!FARS[state.far]) state.far = 'picture'
   for (const [key, own] of Object.entries(dials)) {
     take(own, kept.dials?.[key])
     for (const [name, { colours }] of Object.entries(MATERIALS[key].settings)) {
@@ -94,7 +99,7 @@ async function start() {
     const target = [state.x, state.y, 0]
     stage.set({ target, eye: place(state.slant, state.tilt, state.distance).map((each, i) => each + target[i]),
       lamp: place(state.side, state.up, 1.5), ball: state.shape === 'ball', middle, lampLight: state.lamp,
-      room: state.room })
+      room: state.room, far: FARS[state.far][1] })
   }
   const put = more => {
     if (more.material) state.material = more.material
@@ -202,6 +207,8 @@ async function start() {
       slider('Closeness', Math.log(state.distance / REACH[0]) / Math.log(REACH[1] / REACH[0]), [0, 1],
         value => put({ distance: REACH[0] * (REACH[1] / REACH[0]) ** value }),
         value => `${(REACH[0] * (REACH[1] / REACH[0]) ** value).toFixed(2)} m`),
+      title('What is far away (only on the plate)'),
+      pick('far', Object.fromEntries(Object.entries(FARS).map(([key, [words]]) => [key, words]))),
       title('Dragging the picture moves'),
       pick('drags', { view: 'The view', lamp: 'The lamp' }),
       row(button('Back to the middle', () => set({ x: 0, y: 0, distance: 2 }))),

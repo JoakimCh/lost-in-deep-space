@@ -1,7 +1,7 @@
 // The clean room itself: a plate or a ball of one material, one lamp, and a plain grey room around it. Nothing of the
 // ship is in it but the sums for light (render/shine.js) and the slow noise. There is no model: one triangle covers the
 // picture, and every dot works out what it looks at. So what is timed here is the material and its light, nothing else.
-import { Pass, Target, Uniform, sampler } from '../lib/gpu.js'
+import { levels, Pass, shrink, Target, Uniform, sampler } from '../lib/gpu.js'
 import { BRDF, CURVE } from '../render/shine.js'
 import { makeNoise } from './noise.js'
 import { bake, GREY, packed, paintCode, reliefsOf, settingsCode, shaderOf } from './paint.js'
@@ -13,11 +13,70 @@ export const BALL = .6366 // so that it measures 4 m around, and pictures of hal
 const AROUND = Math.PI * 2 * BALL
 export const OPENING = Math.tan(25 * Math.PI / 180) // from the middle of the picture to its upper edge
 const HDR = 'rgba16float'
+// From far away the plate is read from a picture of itself, made once and this coarse, in metres a dot. Stains stay
+// where
+// they are when one comes closer, and every material costs the same
+const COARSE = .012
+export const FAR = COARSE * .75
+const FAR_SIZE = PLATE.map(half => Math.round(half * 2 / COARSE))
 
 // eye: w the shape, 0 plate, 1 ball. right, above, ahead: w where the middle lies (x, y), and how wide the picture is
-// for its height. lamp: w how strong. room: how bright it is, pictures around the ball, metres a picture covers
+// for its height. lamp: w how strong. room: how bright it is, pictures around the ball, metres a picture covers,
+// how many metres a dot covers where the far picture begins
 const VIEW = `
   struct View { eye: vec4f, right: vec4f, above: vec4f, ahead: vec4f, lamp: vec4f, room: vec4f }
+`
+
+// What the plate is like at one of its places, and how it is packed into the far picture
+const PLATE_CODE = /* wgsl */ `
+  // inside: how far from its edge. shade: how much of the light gets into its corners
+  struct Seen { place: Place, inside: f32, shade: f32 }
+  fn plateAt(at: vec3f) -> Seen {
+    let gap = vec2f(${PLATE}) - abs(at.xy);
+    let inside = min(gap.x, gap.y);
+    var place: Place;
+    place.at = at;
+    place.uv = at.xy / view.room.z;
+    // the plate is not flat: a raised frame with a slanting inner side, and two seams
+    let inward = select(vec2f(0., -sign(at.y)), vec2f(-sign(at.x), 0.), gap.x < gap.y);
+    let slant = smoothstep(0., .003, inside - ${FRAME}) * smoothstep(.015, .012, inside - ${FRAME});
+    let field = smoothstep(.012, .015, inside - ${FRAME});
+    let aside = abs(at.x) - ${SEAM};
+    let seam = smoothstep(.006, .002, abs(aside)) * field;
+    place.normal = normalize(vec3f(inward * slant * 1.1 - vec2f(sign(at.x) * sign(aside), 0.) * seam * .9, 1.));
+    let corner = max(inside - ${FRAME + .015}, 0.);
+    let shade = 1. - field * .45 * exp(-corner / .018) - seam * .6;
+    // hands hold on to the edges, and lean on it at about a metre above the floor, which is at its lower edge
+    place.touched = exp(-abs(inside - ${FRAME}) / .012) + .7 * exp(-max(inside, 0.) / .01) +
+      .3 * exp(-pow((at.y - .25) / .22, 2.)) +
+      .35 * exp(-abs(inside - ${FRAME}) / .06) + .35 * field * exp(-abs(aside) / .025);
+    // dirt stays in the corners, in the seams and low down
+    place.sheltered = field * (exp(-corner / .03) + exp(-max(abs(aside) - .003, 0.) / .007)) +
+      .45 * smoothstep(-.35, -.8, at.y);
+    return Seen(place, inside, shade);
+  }
+  fn sized(place: ptr<function, Place>) {
+    (*place).reach = max(length((*place).dx), length((*place).dy)) * view.room.z;
+    (*place).blur = max((*place).reach, .0002);
+  }
+`
+const BAKED = /* wgsl */ `
+  fn baked(uv: vec2f) -> Surface {
+    var place = plateAt(vec3f((uv * 2. - 1.) * vec2f(${PLATE}), 0.)).place;
+    place.dx = dpdx(place.uv);
+    place.dy = dpdy(place.uv);
+    sized(&place);
+    return paint(place);
+  }
+  // roots, so that what is dark or small keeps its steps in eight bits
+  fn farColourOf(uv: vec2f) -> vec4f {
+    let made = baked(uv);
+    return vec4f(sqrt(clamp(made.colour, vec3f(0.), vec3f(1.))), made.dull);
+  }
+  fn farShapeOf(uv: vec2f) -> vec4f {
+    let made = baked(uv);
+    return vec4f(made.slope * .5 + .5, made.metal, sqrt(clamp(made.lost * 4., 0., 1.)));
+  }
 `
 
 const SCENE = /* wgsl */ `
@@ -62,25 +121,10 @@ const SCENE = /* wgsl */ `
       alongV = cross(place.normal, alongU);
     } else {
       at = eye - dir * eye.z / min(dir.z, -1e-4);
-      let gap = vec2f(${PLATE}) - abs(at.xy);
-      inside = min(gap.x, gap.y);
-      place.uv = at.xy / size;
-      // the plate is not flat: a raised frame with a slanting inner side, and two seams
-      let inward = select(vec2f(0., -sign(at.y)), vec2f(-sign(at.x), 0.), gap.x < gap.y);
-      let slant = smoothstep(0., .003, inside - ${FRAME}) * smoothstep(.015, .012, inside - ${FRAME});
-      let field = smoothstep(.012, .015, inside - ${FRAME});
-      let aside = abs(at.x) - ${SEAM};
-      let seam = smoothstep(.006, .002, abs(aside)) * field;
-      place.normal = normalize(vec3f(inward * slant * 1.1 - vec2f(sign(at.x) * sign(aside), 0.) * seam * .9, 1.));
-      let corner = max(inside - ${FRAME + .015}, 0.);
-      shade = 1. - field * .45 * exp(-corner / .018) - seam * .6;
-      // hands hold on to the edges, and lean on it at about a metre above the floor, which is at its lower edge
-      place.touched = exp(-abs(inside - ${FRAME}) / .012) + .7 * exp(-max(inside, 0.) / .01) +
-        .3 * exp(-pow((at.y - .25) / .22, 2.)) +
-        .35 * exp(-abs(inside - ${FRAME}) / .06) + .35 * field * exp(-abs(aside) / .025);
-      // dirt stays in the corners, in the seams and low down
-      place.sheltered = field * (exp(-corner / .03) + exp(-max(abs(aside) - .003, 0.) / .007)) +
-        .45 * smoothstep(-.35, -.8, at.y);
+      let seen = plateAt(at);
+      place = seen.place;
+      shade = seen.shade;
+      inside = seen.inside;
     }
     place.at = at;
     place.dx = dpdx(place.uv);
@@ -89,8 +133,7 @@ const SCENE = /* wgsl */ `
       place.dx.x -= round(place.dx.x / view.room.y) * view.room.y;
       place.dy.x -= round(place.dy.x / view.room.y) * view.room.y;
     }
-    place.reach = max(length(place.dx), length(place.dy)) * size;
-    place.blur = max(place.reach, .0002);
+    sized(&place);
     let cover = clamp(inside / max(fwidth(inside), 1e-6) + .5, 0., 1.);
 
     var light = vec3f(.010, .011, .012) * (1.3 - length(uv - .5)) * (.3 + view.room.x);
@@ -101,7 +144,19 @@ const SCENE = /* wgsl */ `
     let spot = lampLight * (smoothstep(.022, .016, off) * .5 + .00004 / (off * off + .0006));
     if (cover <= 0.) { return vec4f(light + spot, 1.); }
 
-    let made = paint(place);
+    // near it is worked out, far it is read, and between the two it is a little of both
+    let distant = select(0., smoothstep(view.room.w, view.room.w / .75, place.reach), HAS_FAR && !isBall);
+    var made: Surface;
+    if (distant < 1.) { made = paint(place); }
+    if (distant > 0.) {
+      let reads = size / (2. * vec2f(${PLATE}));
+      let at = place.uv * reads + .5;
+      let first = textureSampleGrad(farColour, edged, at, place.dx * reads, place.dy * reads);
+      let second = textureSampleGrad(farShape, edged, at, place.dx * reads, place.dy * reads);
+      let pictureOfIt = Surface(first.rgb * first.rgb, first.a, second.z, 0., second.xy * 2. - 1.,
+        second.w * second.w / 4., 0., 0.);
+      made = instead(made, pictureOfIt, distant);
+    }
     let normal = normalize(place.normal - alongU * made.slope.x - alongV * made.slope.y);
     let back = -dir;
     let squarely = max(dot(normal, back), .02);
@@ -142,16 +197,26 @@ export class Stage {
     const smoothly = sampler(device, { repeat: true })
     this.shared = { view: this.view.buffer, smoothly,
       pictured: sampler(device, { repeat: true, mips: true, sharp: 8 }) }
+    this.edged = sampler(device, { mips: true, sharp: 8 }) // and does not go round
+    // colour and dullness, then slope, metal and what is lost
+    this.far = Object.fromEntries(
+      ['farColour', 'farShape'].map(
+        label => [label,
+          device.createTexture({ label, size: FAR_SIZE, format: 'rgba8unorm', mipLevelCount: levels(...FAR_SIZE),
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })]
+      )
+    )
     this.noises = new Map() // the blocks of slow noise made so far
     this.pictures = new Map() // the baked relief of whatever has one
-    this.made = new Map() // what each material needs, with what was picked for it: { dials, passes, bound, groups }, groups for every noise
+    this.made = new Map() // what each material needs, with what was picked for it: { dials, passes, bakers, bound, groups }, groups for every noise
     this.last = new Pass(device, { name: 'finished picture', given: { drawn: 'texture_2d<f32>', smoothly: 'sampler' },
       format, code: LAST, call: 'finished(uv)', now: true })
     this.smoothly = smoothly
     this.showing = 'material' // or 'grey', for timing what the light alone costs
   }
 
-  // Shows this material from now on, with these settings and amounts, and this kind of slow noise. Baked and compiled the
+  // Shows this material from now on, with these settings and amounts, and this kind of slow noise. Baked and
+  // compiled the
   // first time only
   take(material, values, kind) {
     const { device, shared, pictures, noises } = this
@@ -166,23 +231,48 @@ export class Stage {
         ...Object.fromEntries(reliefs.map(each => [`${each.key}Picture`, pictures.get(each.key)])) }
       const given = { view: 'uniform View', dials: 'uniform Settings', noise: 'texture_3d<f32>', smoothly: 'sampler',
         pictured: 'sampler', ...Object.fromEntries(reliefs.map(({ key }) => [`${key}Picture`, 'texture_2d<f32>'])) }
-      const codes = { material: paintCode(material, values), grey: GREY }
+      const head = 'diagnostic(off, derivative_uniformity);'
+      const code = paintCode(material, values)
+      const codes = { material: `const HAS_FAR = true;${code}`, grey: `const HAS_FAR = false;${GREY}` }
+      const bakers = Object.fromEntries(
+        Object.keys(this.far).map(
+          name => [name,
+            new Pass(device, { name: `${material.name}, ${name}`, given, format: 'rgba8unorm', now: true, head,
+              code: [VIEW, settingsCode(material), code, PLATE_CODE, BAKED].join('\n'), call: `${name}Of(uv)` })]
+        )
+      )
+      Object.assign(bound, this.far, { edged: this.edged })
       const passes = Object.fromEntries(Object.entries(codes).map(([what, paint]) => {
-        const pass = new Pass(device, { name: `${material.name}, ${what}`, given, format: HDR, now: true,
-          head: 'diagnostic(off, derivative_uniformity);',
-          code: [VIEW, settingsCode(material), paint, BRDF, SCENE].join('\n'), call: 'scene(uv)' })
+        const pass = new Pass(device, { name: `${material.name}, ${what}`, format: HDR, now: true, head,
+          given: { ...given, farColour: 'texture_2d<f32>', farShape: 'texture_2d<f32>', edged: 'sampler' },
+          code: [VIEW, settingsCode(material), paint, PLATE_CODE, BRDF, SCENE].join('\n'), call: 'scene(uv)' })
         return [what, pass]
       }))
-      this.made.set(key, { dials, passes, bound, groups: new Map() })
+      this.made.set(key, { dials, passes, bakers, bound, groups: new Map() })
     }
-    const { dials, passes, bound, groups } = this.made.get(key)
+    const { dials, passes, bakers, bound, groups } = this.made.get(key)
     if (!noises.has(kind)) noises.set(kind, makeNoise(device, kind))
     if (!groups.has(kind)) {
       const all = { ...bound, noise: noises.get(kind) }
-      groups.set(kind, Object.fromEntries(Object.entries(passes).map(([what, pass]) => [what, pass.give(all)])))
+      const every = Object.entries({ ...passes, ...bakers })
+      groups.set(kind, Object.fromEntries(every.map(([what, pass]) => [what, pass.give(all)])))
     }
-    Object.assign(this, { passes, groups: groups.get(kind) })
-    dials.set(...packed(material, values))
+    Object.assign(this, { passes, bakers, groups: groups.get(kind) })
+    const given = packed(material, values)
+    dials.set(...given)
+    const now = [key, kind, ...given].join(' ')
+    this.stale ||= now !== this.baked // the far picture shows something else
+    this.baked = now
+  }
+
+  bakeFar() {
+    this.stale = false
+    const enc = this.device.createCommandEncoder()
+    for (const [name, picture] of Object.entries(this.far)) {
+      this.bakers[name].run(enc, picture.createView({ baseMipLevel: 0, mipLevelCount: 1 }), this.groups[name])
+    }
+    this.device.queue.submit([enc.finish()])
+    for (const picture of Object.values(this.far)) shrink(this.device, picture)
   }
 
   resize() {
@@ -193,9 +283,10 @@ export class Stage {
     this.group = this.last.give({ drawn: this.target.view, smoothly: this.smoothly })
   }
 
-  // target: what the eye looks at. eye, lamp: where they are. ball: or else a plate. middle: where in the picture the thing stands, from the middle.
-  // lampLight, room: how bright
-  set({ eye, target, lamp, ball, middle, lampLight, room }) {
+  // target: what the eye looks at. eye, lamp: where they are. ball: or else a plate. middle: where in the picture
+  // the thing stands, from the middle.
+  // lampLight, room: how bright. far: how many metres a dot covers where the far picture begins
+  set({ eye, target, lamp, ball, middle, lampLight, room, far = FAR }) {
     const gaze = eye.map((each, i) => target[i] - each)
     const ahead = gaze.map(each => each / Math.hypot(...gaze))
     const level = Math.hypot(ahead[0], ahead[2])
@@ -206,10 +297,11 @@ export class Stage {
     const { size } = this.material
     const round = ball ? 2 ** Math.round(Math.log2(AROUND / size)) : 0
     this.view.set(...eye, ball ? 1 : 0, ...right, middle[0], ...above, middle[1], ...ahead, width / height, ...lamp,
-      lampLight, room, round, size, 0)
+      lampLight, room, round, size, far)
   }
 
   paint(enc) {
+    if (this.stale) this.bakeFar()
     const pass = enc.beginRenderPass(this.target.pass)
     pass.setPipeline(this.passes[this.showing].pipeline.ready)
     pass.setBindGroup(0, this.groups[this.showing])

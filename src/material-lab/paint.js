@@ -24,6 +24,12 @@ const KINDS = /* wgsl */ `
   struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, blur: f32, wide: vec4f,
     broad: vec4f, small: vec4f, grit: vec4f, fine: vec4f, runs: vec4f, weak: f32,
     touched: f32, sheltered: f32, hit: vec3f }
+  // one surface in place of the other: all of it, so that nothing is forgotten
+  fn instead(was: Surface, by: Surface, much: f32) -> Surface {
+    return Surface(mix(was.colour, by.colour, much), mix(was.dull, by.dull, much), mix(was.metal, by.metal, much),
+      mix(was.height, by.height, much), mix(was.slope, by.slope, much), mix(was.lost, by.lost, much),
+      mix(was.bare, by.bare, much), mix(was.catches, by.catches, much));
+  }
 `
 
 const READ = /* wgsl */ `
@@ -52,12 +58,6 @@ const SHARED = size => /* wgsl */ `
   }
   // how light the eye finds it
   fn lightOf(colour: vec3f) -> f32 { return dot(colour, vec3f(.25, .6, .15)); }
-  // one surface in place of the other: all of it, so that nothing is forgotten
-  fn instead(was: Surface, by: Surface, much: f32) -> Surface {
-    return Surface(mix(was.colour, by.colour, much), mix(was.dull, by.dull, much), mix(was.metal, by.metal, much),
-      mix(was.height, by.height, much), mix(was.slope, by.slope, much), mix(was.lost, by.lost, much),
-      mix(was.bare, by.bare, much), mix(was.catches, by.catches, much));
-  }
   // The edge where something has come off: broken is a map that is over 0 where it has. inside: how many metres from the
   // edge, over 0 in the hole. into: which way the hole lies, 1 long. gone: how much of this dot has come off
   // least: how much the map rises in a metre at the very least, or a flat one would have its edges far away
