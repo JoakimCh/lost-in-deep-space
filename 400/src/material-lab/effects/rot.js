@@ -1,14 +1,14 @@
 // Rot, what damp does to wood: rust for boards. First a dark stain. Then the wood shrinks and breaks up, along the grain and
 // across it, into brown blocks that one could crumble between two fingers, and in the worst spots they have fallen out. It
 // starts where water stays: at the ends of boards, in the gaps, low down and wherever varnish has gone (was.catches).
-// Only for materials with boards: it needs board, fromBoard and alongGrain (../materials/wood.js).
+// Only for materials with boards: it needs board, fromBoard and streak (../materials/wood.js).
 // What a file like this consists of: dirt.js
 import { fromHeights } from '../noise.js'
 
 export const ROT = {
   key: 'rot',
   name: 'rot',
-  words: 'Rot, from damp',
+  by: 'damp',
   size: .5,
   // blocks with flat tops, each at a height of its own, like worn stairs. u runs along the grain: long gaps lie that way,
   // and short straight cracks go across, in every row elsewhere. height: 0 in the gaps
@@ -54,12 +54,11 @@ export const ROT = {
   fn rot(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     // every board its own: one holds while the next one crumbles
     let wet = place.weak * .75 + place.sheltered * .25 + exp(-max(board.end, 0.) / .06) * .35 + exp(-max(board.edge, 0.) / .01) * .12 +
-      (chance(board.id + 83.3) - .5) * .5 + was.catches * .15 + amount * hold * 1.4 - 1.05;
+      (board.more.w - .5) * .5 + was.catches * .15 + amount * hold * 1.6 - 1.24;
     if (wet < -.95) { return was; }
-    let streak = alongGrain();
     let relief = rotRelief(board.fibres);
     let uneven = (streak.z - .5) * .9 + (place.small.y - .5) * .1 + (place.grit.x - .5) * .05;
-    let stain = smoothstep(-.55, .05, wet + uneven + (board.fibre.height - .5) * .35);
+    let stain = smoothstep(-.55, .1, wet + uneven + (board.fibre.height - .5) * .35);
     // the cracks run ahead into wood that still looks whole
     let cracked = smoothstep(-.16, .0, wet + uneven * .5) * smoothstep(.3, .05, relief.height);
     let rotten = smoothstep(-.04, .1, wet + uneven + (relief.height - .5) * .55);
@@ -72,7 +71,7 @@ export const ROT = {
     // damp wood is darker all over
     let damp = was.colour * (1. - .4 * smoothstep(-.95, -.2, wet));
     var now = was;
-    now.colour = mix(damp * mix(vec3f(1.), vec3f(.44, .33, .26), stain), brown, rotten) * (1. - cracked * .75);
+    now.colour = mix(damp * mix(vec3f(1.), vec3f(.42, .37, .32), stain), brown, rotten) * (1. - cracked * .75);
     now.dull = mix(mix(was.dull, .75, stain * .7), .96, rotten);
     now.height = mix(was.height, relief.height, rotten);
     now.slope = mix(was.slope, fromBoard(relief.slope) * 1.3, max(rotten, cracked * .6));

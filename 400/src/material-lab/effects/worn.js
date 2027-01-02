@@ -3,13 +3,14 @@
 // It goes by one map: under 0 it is on its way, at 0 paint is through, and from there it rises with every further year. So
 // it is worst where it began.
 export const WORN_MAP = /* wgsl */ `
-  // edges first, where hands come. The middle follows late, and at the very end all of it
+  // edges first, where hands come. The middle follows late, and even at the very end some is left: one should
+  // still see what it was
   fn wornMap(place: Place, amount: f32) -> f32 {
     // their lead builds up: all at once, the paint there was gone before it had been dirty
     let lead = min(place.touched, 1.3) * .98 * smoothstep(.05, .6, amount);
     return (place.wide.x - .5) * .7 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .3 + lead + place.hit.z * .4 -
       1.03 +
-      amount * 1.05 + amount * amount * amount * amount * .5;
+      amount * 1.05 + amount * amount * amount * amount * .2;
   }
 `
 // What it does to steel. Every shader has the map already (../paint.js)

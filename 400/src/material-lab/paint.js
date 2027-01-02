@@ -5,7 +5,7 @@ import { WORN_MAP } from './effects/worn.js'
 import { CHANCE, GRAIN, SLOW_NOISE } from './noise.js'
 
 const PICTURE = 1024 // dots across, as in the game on a computer
-const STEEPEST = .5 // the steepest slope a baked picture can hold
+export const STEEPEST = .5 // the steepest slope a baked picture can hold
 
 const KINDS = /* wgsl */ `
   // height: 0 to 1. slope: how much it rises along u and v. lost: the unevenness that is too fine to be seen from here,
@@ -73,26 +73,30 @@ const SHARED = size => /* wgsl */ `
   fn scratch(place: Place, cells: f32, many: f32) -> vec3f {
     let p = place.uv * cells;
     let cell = floor(p);
-    if (chance(cell + 3.7) > many) { return vec3f(0.); }
-    let turn = chance(cell + 17.3) * 6.283;
+    let dice = chances(cell + 3.7);
+    if (dice.x > many) { return vec3f(0.); }
+    let more = chances(cell + 41.9);
+    let turn = dice.y * 6.283;
     let along = vec2f(cos(turn), sin(turn));
-    let half = .08 + .34 * chance(cell + 29.1) * chance(cell + 61.3);
-    let middle = (vec2f(chance(cell + 41.9), chance(cell + 53.1)) - .5) * (.96 - 2. * half);
+    let half = .05 + .4 * dice.z * dice.w;
+    let middle = (more.xy - .5) * (.96 - 2. * half);
     let away = p - cell - .5 - middle;
     let far = dot(away, along) / half;
     if (abs(far) > 1.) { return vec3f(0.); }
-    let bent = (chance(cell + 71.7) - .5) * .25 * half * (far * far - .3);
+    let bent = (more.z - .5) * .25 * half * (far * far - .3);
     let beside = (dot(away, vec2f(-along.y, along.x)) - bent) * ${size} / cells;
     // how hard it pressed: suddenly there, less and less, and it skips a little. Hairs, and now and then a broad gouge
     let pressed = smoothstep(-1., -.85, far) * (1. - far) * .5 * smoothstep(.25, .5, place.fine.x + .3 - far * .15);
-    let broad = (.0003 + .0026 * pow(chance(cell + 83.9), 3.)) * (.3 + pressed) * (.5 + place.grit.y);
+    let broad = (.0003 + .0026 * more.w * more.w * more.w) * (.3 + pressed) * (.5 + place.grit.y);
     let wide = max(broad, place.reach);
     let deep = smoothstep(1., .5, abs(beside) / wide) * min(pressed * 1.6, 1.) * broad / wide;
     return vec3f(vec2f(-along.y, along.x) * sign(beside) * deep * .5, deep);
   }
   fn scratches(place: Place, amount: f32) -> vec3f {
-    let all = scratch(place, 1.7, amount * .7) + scratch(place, 5.3, amount * .2);
-    return vec3f(all.xy, min(all.z, 1.));
+    // from afar there is nothing to see of them
+    let seen = smoothstep(.006, .003, place.reach);
+    if (seen <= 0.) { return vec3f(0.); }
+    return scratch(place, 2.6, amount * .6) * seen;
   }
   // how much a value rises along u and v for every metre, from how it changes between dots
   fn rise(x: f32, y: f32, place: Place) -> vec2f {
@@ -104,8 +108,8 @@ const SHARED = size => /* wgsl */ `
 `
 
 const effectsOf = ({ own, effects }) => [...own.map(effect => ({ effect })), ...effects]
-// those with an amount of their own. The others come along with one of these
-export const slidersOf = material => effectsOf(material).filter(({ by }) => !by)
+// All that a room has to say about the years, 0 to 1 each. Every material answers in its own way
+export const AMOUNTS = ['wear', 'damp', 'moss']
 
 // Everything with a relief that this material needs: itself, what is under it, and some effects
 export const reliefsOf =
@@ -125,7 +129,7 @@ const packedLook = (material, values) => {
 }
 // values: the settings of the material and the amount of every effect
 export const packed = (material,
-  values) => [...packedLook(material, values), ...filled(slidersOf(material).map(({ effect }) => values[effect.name]))]
+  values) => [...packedLook(material, values), ...filled(AMOUNTS.map(name => values[name]))]
 
 const lookName = ({ key }) => `${key[0].toUpperCase()}${key.slice(1)}Look`
 const lookCode = material => {
@@ -137,9 +141,7 @@ const lookCode = material => {
 // Needs in the shader: dial (the settings), <key>Picture for every relief, pictured (their sampler), noise and smoothly
 export const settingsCode = material =>
   `${lookCode(material)}
-  struct Settings { look: ${lookName(material)}, ${
-    slidersOf(material).map(({ effect }) => `${effect.name}: f32`).join(', ')
-  } }`
+  struct Settings { look: ${lookName(material)}, ${AMOUNTS.map(name => `${name}: f32`).join(', ')} }`
 
 const beneath = ({ material, look }) => {
   const { colours, numbers } = namesOf(material)
@@ -157,32 +159,38 @@ export const GREY = `${KINDS}
 export const paintCode = material => {
   const reliefs = reliefsOf(material)
   const effects = effectsOf(material)
-  // how much there is of it: what its slider says, but wear may be brought along by others
-  const brought = Object.entries(material.ages ?? {}).map(([by, times]) => `dial.${by} * ${times}`)
+  // How much there is of it: what its slider says, or what another one brings along. Where it has long been damp, moss comes
+  // by itself, late and little
   const much = name =>
-    name === 'wear' ? brought.reduce((most, each) => `max(${most}, min(${each}, 1.))`, 'dial.wear') : `dial.${name}`
-  return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface,
+    [...Object.entries(material.along?.[name] ?? {}).map(([by, times]) => `min(dial.${by} * ${times}, 1.)`),
+      ...name === 'moss' ? ['(dial.damp - .5) * .6'] : []].reduce((most, each) => `max(${most}, ${each})`,
+        `dial.${name}`)
+  const { last = '' } = material // what comes after all effects
+  const done = last ? `${material.key}Last(made, place)` : 'made'
+  return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface, last,
     material.under ? beneath(material.under) : '', SLOW_NOISE, SHARED(material.size),
     ...effects.map(({ effect }) => effect.code), `fn paint(bare: Place) -> Surface {
     var place = bare;
     var made = ${material.key}Surface(${material.key}Relief(place), dial.look, place);
     // spotless: nothing to look up
-    if (${slidersOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return made; }
+    if (${AMOUNTS.map(name => `dial.${name}`).join(' + ')} <= 0.) { return ${done}; }
     lookUp(&place);
     ${
-    effects.filter(({ effect }) => effect.first).map(({ effect: { first, name }, by = name }) =>
+    effects.filter(({ effect }) => effect.first).map(({ effect: { first, by = 'wear' } }) =>
       `${first}(&place, ${much(by)});`
     )
       .join('\n    ')
   }
     ${
-    effects.map(({ effect: { name }, hold, by = name }) =>
-      `if (${much(by)} > 0.) { made = ${name}(made, place, ${much(by)}${hold === undefined ? '' : `, ${hold}`}); }`
+    effects.map(({ effect: { name, by = 'wear' }, hold, when }) =>
+      `if (${much(by)} > 0.${when ? ` && ${when}` : ''}) { made = ${name}(made, place, ${much(by)}${
+        hold === undefined ? '' : `, ${hold}`
+      }); }`
     ).join(
       '\n    '
     )
   }
-    return made;
+    return ${done};
   }`].join('\n')
 }
 

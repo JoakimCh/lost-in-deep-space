@@ -6,7 +6,7 @@
 export const RUST = {
   key: 'rust',
   name: 'rust',
-  words: 'Rust, from damp',
+  by: 'damp',
   size: .5,
   // crumbs on crusts, and pits
   pattern: /* wgsl */ `
