@@ -171,8 +171,8 @@ export const CONCRETE = {
   surface: /* wgsl */ `
   fn concreteSurface(relief: Pattern, look: ConcreteLook, place: Place) -> Surface {
     let at = place.uv * ${SIZE};
-    let clouds = patches(at * 2.3 + patches(at * 3.1) * .9) * .55 + patches(vec2f(at.x + at.y, at.y - at.x) * 6.1 + 40.) * .3 +
-      patches(at * 17. + 80.) * .15 - .5;
+    let drift = patches4(at * 3.1);
+    let clouds = patches(at * 2.3 + drift.x * .9) * .55 + patches(vec2f(at.x + at.y, at.y - at.x) * 7.3 + 40.) * .4 + drift.y * .05 - .5;
     var made: Surface;
     made.colour = look.colour.rgb * (1. + clouds * look.uneven * .9) * (.7 + .5 * relief.height);
     made.dull = look.dull;

@@ -17,27 +17,27 @@ const WEAR = {
   words: 'Worn',
   code: /* wgsl */ `
   // Slow noise drawn out along the grain, 0 to 1, and in every board its own: damp and wear both go with the fibres
-  fn alongGrain() -> vec4f {
-    return slowNoise(vec3f(board.along * .11, board.off.y * 1.1 + chance(board.id + 7.9), chance(board.id + 13.7)));
-  }
+  var<private> streak: vec4f; // found by the wear, which comes first, and used again by rot
+  fn alongGrain() -> vec4f { return slowNoise(vec3f(board.along * .11, board.off.y * 1.1 + board.dice.x, board.dice.y)); }
   // A split along the grain, at most one in every 70 cm of a board. How much of this dot it is, and how near it is, 0 to 1
   fn splitWood(place: Place, amount: f32) -> vec2f {
     let far = board.along / .7;
     let cell = vec2f(floor(far), board.id.y);
-    let grown = amount * 1.1 - chance(cell + 41.3);
+    let dice = chances(cell + 41.3);
+    let grown = amount * 1.1 - dice.x;
     if (grown <= 0.) { return vec2f(0.); }
-    let half = .08 + .25 * chance(cell + 47.1);
+    let half = .08 + .25 * dice.y;
     let inside = (far - cell.x - .5) * .7 / half;
     if (abs(inside) >= 1.) { return vec2f(0.); }
-    let beside = abs(board.off.y - (chance(cell + 59.9) - .5) * board.size.y * .8 + sin(board.along * 9. + cell.y) * .003 +
+    let beside = abs(board.off.y - (dice.z - .5) * board.size.y * .8 + sin(board.along * 9. + cell.y) * .003 +
       (place.small.y - .5) * .008 + (place.grit.y - .5) * .0025);
-    let open = .0016 * (1. - inside * inside) * min(grown * 3., 1.) * (.4 + chance(cell + 67.7));
+    let open = .0016 * (1. - inside * inside) * min(grown * 3., 1.) * (.4 + dice.w);
     return vec2f(lineOf(beside, open, place), exp(-beside / .004) * min(open * 900., 1.));
   }
   fn wear(was: Surface, place: Place, amount: f32) -> Surface {
-    let map = wornMap(place, amount) + (chance(board.id + 73.1) - .5) * .3;
+    let map = wornMap(place, amount) + (board.more.z - .5) * .3;
     // varnish goes first from the fibres that stand up, and so in streaks
-    let streak = alongGrain();
+    streak = alongGrain();
     let level = map + (streak.x - .5) * .7 + (board.fibre.height - .5) * .45 + (place.grit.x - .5) * .12 + (place.fine.x - .5) * .08;
     let thin = smoothstep(-.7, -.05, level);
     let through = smoothstep(-.06, .05, level);
@@ -106,8 +106,8 @@ export const WOOD = {
   surface: /* wgsl */ `
   // The board this dot is in, with the fibres running along x. id: which one. off: how far from its middle. along: how far
   // along its row. edge: how far to its nearest edge, all in metres. outward: which way that is. gap: how much of this dot
-  // lies between two. fibres: this place as its fibres lie, and fibre: their relief there
-  struct Board { id: vec2f, off: vec2f, along: f32, size: vec2f, edge: f32, end: f32, outward: vec2f, gap: f32, fibres: Place,
+  // lies between two. dice, more: numbers of its own. fibres: this place as its fibres lie, and fibre: their relief there
+  struct Board { id: vec2f, off: vec2f, along: f32, size: vec2f, edge: f32, end: f32, outward: vec2f, gap: f32, dice: vec4f, more: vec4f, fibres: Place,
     fibre: Pattern }
   var<private> board: Board; // found by the clean wood, and used again by all that happens to it
   fn toBoard(way: vec2f) -> vec2f { return select(way, vec2f(way.y, -way.x), dial.look.upright > .5); }
@@ -117,6 +117,8 @@ export const WOOD = {
     let row = floor(at.y / width);
     board.along = at.x + chance(vec2f(row, 3.3)) * ${LENGTH};
     board.id = vec2f(floor(board.along / ${LENGTH}), row);
+    board.dice = chances(board.id + 1.7);
+    board.more = chances(board.id + 47.3);
     board.size = vec2f(${LENGTH}, width);
     board.off = vec2f(board.along, at.y) - (board.id + .5) * board.size;
     let away = board.size * .5 - abs(board.off);
@@ -125,7 +127,7 @@ export const WOOD = {
     board.outward = select(vec2f(0., sign(board.off.y)), vec2f(sign(board.off.x), 0.), away.x < away.y);
     board.gap = covered(-board.edge, place) * min(${GAP} / place.blur, 1.);
     board.fibres = place;
-    board.fibres.uv = at / ${SIZE} + vec2f(chance(board.id + 1.7), chance(board.id + 5.9));
+    board.fibres.uv = at / ${SIZE} + board.dice.xy;
     board.fibres.dx = toBoard(place.dx);
     board.fibres.dy = toBoard(place.dy);
     board.fibre = woodRelief(board.fibres);
@@ -133,8 +135,8 @@ export const WOOD = {
   // How dark the year rings make it, 0 to 1, and how much of it is a knot. The saw went through the trunk so far beside its
   // heart, which wanders along the board: that makes the long arches
   fn rings(reach: f32) -> vec2f {
-    let own = chance(board.id + 11.1);
-    let other = chance(board.id + 21.3);
+    let own = board.dice.z;
+    let other = board.dice.w;
     let beside = board.off.y + (own - .5) * 1.1 * board.size.y;
     let deep = .012 + .05 * other + .018 * sin(board.along * 2.3 + own * 40.) + .007 * sin(board.along * 6.1 + other * 40.) +
       board.off.x * (own - .5) * .06;
@@ -143,9 +145,10 @@ export const WOOD = {
     let cell = vec2f(floor(board.along / .8), board.id.y);
     var knot = 0.;
     var rim = 0.;
-    if (chance(cell + 31.7) < .4) {
-      let round = .004 + .008 * chance(cell + 33.1);
-      let middle = vec2f(.2 + .4 * chance(cell + 35.3), (chance(cell + 37.9) - .5) * board.size.y * .7);
+    let dice = chances(cell + 31.7);
+    if (dice.x < .4) {
+      let round = .004 + .008 * dice.y;
+      let middle = vec2f(.2 + .4 * dice.z, (dice.w - .5) * board.size.y * .7);
       let away = length((vec2f(board.along - cell.x * .8, board.off.y) - middle) * vec2f(.55, 1.));
       far += exp(-away * away / (round * round * 7.)) * round * 2.5;
       knot = smoothstep(round * 1.15, round * .8, away);
@@ -161,7 +164,7 @@ export const WOOD = {
   fn woodSurface(relief: Pattern, look: WoodLook, place: Place) -> Surface {
     findBoard(place, look.width);
     let ring = rings(place.reach);
-    let own = vec2f(chance(board.id + 3.1), chance(board.id + 23.9)) - .5;
+    let own = board.more.xy - .5;
     let bare = look.colour.rgb * (1. + own.x * look.uneven * .7) * (1. + vec3f(.12, 0., -.16) * own.y * look.uneven * 2.);
     var made: Surface;
     made.colour = bare * mix(vec3f(1.12), vec3f(.62, .5, .4), ring.x * look.grained) *

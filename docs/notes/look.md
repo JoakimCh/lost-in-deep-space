@@ -71,18 +71,18 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
 - **Kinds of metal** (`kind` in `materials/metal.js`): steel, stainless, chrome, aluminium, brass, copper. The kind decides how it ages, the colour is only a colour; choosing a kind brings the colour and shine that belong to it. Before, rust went by which colour button was pressed, and brass of one's own colour rusted. All share one slider for damp: steel rusts (`effects/rust.js`), the others tarnish (`effects/tarnish.js`), which reads the relief of the rust and so needs no picture of its own. Damp wears the others much less than steel: with as much wear they all ended as the same dark plate.
 - **Grating** is a third choice of plate. Its holes are cut out after all effects (`last`), so that no rust or moss hangs in the air. Beside each bar a little of its side shows, or it is a flat picture of a grating.
 - **Wallpaper, carpet and earth** wear in their own way: wallpaper gets stains with a dark rim, mould and rags with plaster behind them (`MORTAR` in a pale colour); carpet goes flat and then bare down to the jute (`CLOTH`); earth gets packed and cracks where it is dry. What is printed or woven is worked out for every dot, and in a carpet every loop has one colour. Smooth pale stones in earth looked like beans: they must be few, rough and dusty.
-- **Bark, leaves and biomass.** Furrows in bark lie where stretched noise goes through 0, so they split and meet again; plates cut out as cells looked like a stone wall. Leaves (fallen or growing) are worked out one by one in three layers, each with its own colour, tilt and age. The veins of the biomass are the cracks of the paint, drawn thick.
+- **Bark, leaves and biomass.** Furrows in bark lie where stretched noise goes through 0, so they split and meet again; plates cut out as cells looked like a stone wall. Leaves (fallen or growing) are one baked layer, laid three times, each time turned and scaled another way. The veins of the biomass are the cracks of the paint, drawn thick.
 - **How much moss the same slider gives,** in per cent of the surface that is covered, measured on the plate. A room sets one amount, and every material answers in its own way through its `hold`. Rough and damp things take most, smooth ones little, copper almost none. So if moss looks wrong in a room, first ask whether the room has the wrong amount (all of it is off) or one material the wrong `hold` (only that one is).
 
   | | .25 | .5 | .75 | 1 | .5 and worn .5 | why |
   |---|---|---|---|---|---|---|
   | earth | 13 | 56 | 87 | 97 | 46 | its home. Less where it is trodden |
   | bark | 7 | 38 | 75 | 93 | 38 | furrows first |
-  | leaves fallen | 5 | 34 | 72 | 92 | 37 | from below, between them |
+  | leaves fallen | 5 | 33 | 70 | 91 | 36 | from below, between them |
   | concrete | 4 | 28 | 66 | 90 | 30 | rough, holds water |
   | carpet | 2 | 24 | 70 | 94 | 32 | holds water, worn even more |
   | cloth | 1 | 22 | 67 | 93 | 26 | holds water |
-  | wood | 2 | 22 | 67 | 94 | 29 | from the gaps |
+  | wood | 2 | 23 | 67 | 94 | 30 | from the gaps |
   | wallpaper | 1 | 15 | 54 | 85 | 19 | paper feeds it |
   | biomass | 1 | 12 | 41 | 73 | 20 | living and slimy. More once it dries out |
   | tiles | 1 | 12 | 47 | 83 | 13 | joints first, glaze is smooth |
@@ -92,7 +92,7 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
   | paint | 0 | 7 | 29 | 61 | 26 | smooth, but worn paint holds four times as much |
   | aluminium | 0 | 6 | 25 | 55 | 6 | smooth |
   | plastic | 0 | 6 | 36 | 74 | 9 | smooth, seams first |
-  | leaves growing | 0 | 5 | 22 | 52 | 5 | living leaves shed it |
+  | leaves growing | 0 | 5 | 22 | 52 | 6 | living leaves shed it |
   | stainless | 0 | 4 | 20 | 48 | 4 | smoother than steel |
   | brass | 0 | 3 | 15 | 40 | 3 | the copper in it is poison to moss |
   | chrome | 0 | 3 | 14 | 39 | 3 | the smoothest |
@@ -107,49 +107,71 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
   | Stainless | 100 / 7 | 100 / 50 | 100 / 77 | 100 / 97 | as steel |
   | Chrome | 100 / 25 | 100 / 79 | 100 / 93 | 100 / 100 | as steel, but it had most shine to lose |
   | Aluminium | 100 / 4 | 100 / 39 | 100 / 68 | 100 / 94 | as steel |
-  | Brass | 100 / 12 | 100 / 61 | 100 / 85 | 100 / 98 | as steel |
+  | Brass | 100 / 12 | 100 / 61 | 100 / 85 | 100 / 99 | as steel |
   | Copper | 100 / 19 | 100 / 71 | 100 / 90 | 100 / 99 | as steel |
   | Painted metal | 39 / 7 | 81 / 39 | 99 / 79 | 100 / 97 | grime, then flakes. Scraps of paint are left at 1 |
   | Plastic | 44 / 7 | 82 / 21 | 100 / 43 | 100 / 60 | yellows, never breaks |
-  | Tiles | 47 / 10 | 65 / 19 | 96 / 41 | 100 / 70 | joints, then cracks, then whole tiles |
-  | Wood | 46 / 8 | 79 / 23 | 98 / 43 | 100 / 78 | varnish, then grey |
+  | Tiles | 47 / 10 | 65 / 19 | 96 / 42 | 100 / 75 | joints, then cracks, then whole tiles |
+  | Wood | 48 / 8 | 80 / 23 | 98 / 44 | 100 / 79 | varnish, then grey |
   | Concrete | 69 / 12 | 89 / 35 | 98 / 50 | 99 / 58 | breaks early, in few large pieces |
   | Rubber | 13 / 0 | 42 / 0 | 76 / 1 | 79 / 2 | hardly shows: black stays black |
   | Cloth | 42 / 8 | 46 / 11 | 55 / 16 | 75 / 21 | holes late |
   | Carpet | 66 / 23 | 95 / 59 | 100 / 87 | 100 / 85 | flat and dirty early, bare late |
   | Wallpaper | 43 / 8 | 53 / 15 | 65 / 29 | 80 / 50 | stains, then rags |
-  | Earth | 4 / 0 | 56 / 0 | 89 / 1 | 89 / 2 | packed, same colour |
-  | Bark | 2 / 0 | 10 / 3 | 28 / 12 | 61 / 36 | lichen, then bare wood |
-  | Leaves, fallen | 16 / 0 | 49 / 4 | 75 / 26 | 81 / 60 | each leaf in its own time |
-  | Leaves, growing | 38 / 5 | 81 / 23 | 93 / 52 | 93 / 75 | yellow first |
-  | Biomass | 17 / 4 | 81 / 51 | 100 / 97 | 100 / 100 | dries from one side to the other |
+  | Earth | 3 / 0 | 55 / 0 | 88 / 1 | 88 / 2 | packed, same colour |
+  | Bark | 2 / 0 | 10 / 3 | 28 / 12 | 60 / 36 | lichen, then bare wood |
+  | Leaves, fallen | 18 / 0 | 54 / 4 | 80 / 29 | 86 / 65 | each leaf in its own time |
+  | Leaves, growing | 41 / 5 | 80 / 22 | 87 / 49 | 87 / 72 | yellow first |
+  | Biomass | 17 / 4 | 80 / 51 | 100 / 97 | 100 / 100 | dries from one side to the other |
 
 - **How much damp gives,** in the same way. On whole paint rust came only in the last quarter of the slider, and wood was half rotten at .25; both now come step by step.
 
   | damp | .25 | .5 | .75 | 1 | what one sees |
   |---|---|---|---|---|---|
-  | Steel | 100 / 29 | 100 / 77 | 100 / 100 | 100 / 100 | rust |
+  | Steel | 100 / 29 | 100 / 78 | 100 / 100 | 100 / 100 | rust |
   | Stainless | 25 / 0 | 100 / 38 | 100 / 96 | 100 / 100 | stains only |
   | Chrome | 32 / 2 | 100 / 39 | 100 / 98 | 100 / 100 | pits, then patches |
   | Aluminium | 68 / 12 | 100 / 81 | 100 / 100 | 100 / 100 | grey, then white crusts |
   | Brass | 81 / 26 | 100 / 96 | 100 / 100 | 100 / 100 | brown, then green |
   | Copper | 84 / 32 | 100 / 98 | 100 / 100 | 100 / 100 | brown, then green |
-  | Wood | 71 / 26 | 99 / 78 | 100 / 99 | 100 / 100 | rot |
+  | Wood | 72 / 29 | 98 / 80 | 100 / 99 | 100 / 100 | rot |
   | Painted metal | 0 / 0 | 8 / 1 | 41 / 23 | 81 / 66 | rust, but whole paint keeps most of it out |
-  | Carpet | 17 / 7 | 54 / 25 | 76 / 51 | 91 / 76 | dark stains, pale mould |
+  | Carpet | 17 / 7 | 54 / 26 | 76 / 51 | 91 / 76 | dark stains, pale mould |
   | Wallpaper | 27 / 3 | 49 / 12 | 61 / 22 | 78 / 43 | stains with a rim, then black mould |
   | Cloth | 16 / 0 | 49 / 16 | 64 / 30 | 82 / 54 | the same |
   | Concrete | 12 / 0 | 53 / 8 | 76 / 31 | 89 / 55 | the same |
   | Tiles | 15 / 0 | 46 / 9 | 52 / 13 | 65 / 26 | dirty joints |
-  | Leaves, fallen | 8 / 0 | 22 / 0 | 47 / 8 | 73 / 32 | they rot |
+  | Leaves, fallen | 8 / 0 | 24 / 0 | 51 / 8 | 77 / 34 | they rot |
   | Bark | 1 / 0 | 2 / 0 | 15 / 3 | 44 / 12 | lichen |
   | Plastic | 0 / 0 | 7 / 0 | 24 / 2 | 43 / 9 | next to nothing |
-  | Earth | 0 / 0 | 0 / 0 | 24 / 3 | 59 / 16 | dark and wet, no cracks |
+  | Earth | 0 / 0 | 0 / 0 | 24 / 4 | 60 / 17 | dark and wet, no cracks |
   | Biomass | 0 / 0 | 0 / 0 | 5 / 1 | 22 / 10 | stays fresh when the years would dry it |
   | Rubber | 0 / 0 | 0 / 0 | 8 / 0 | 21 / 1 | nothing |
   | Leaves, growing | 0 / 0 | 0 / 0 | 1 / 0 | 6 / 1 | nothing |
 
 - **A room says three things: wear, damp and moss** (`AMOUNTS` in `paint.js`), and every material has all three. Damp is rust on steel, rot on wood and so on; before, it had another name on each, and most had none. For most materials damp is mainly a share of their wear (`along`), for it softens and dirties but does not knock tiles off a wall, and from .5 up a little moss comes by itself. What soaks up water also gets stains and mould (`effects/stains.js`: paper, cloth, carpet, concrete). Earth and biomass go the other way, since their wear is drying out. Mould has to be separate dots that crowd together; as one black patch it looked burnt. What tarnished must count as all bare (`bare` 1), or moss takes it for the edge of broken paint and covers green copper, which is poison to it.
+- **What the materials cost.** In ms on top of a plain grey, on the owner's laptop (Intel Iris Plus 655) at 1 m, before and after they were evened out. Worn is wear .6. All is that with damp .6 and moss .5. Nothing of this was measured on a phone or tablet.
+
+  | | clean | worn | all |
+  |---|---|---|---|
+  | metal | 1.4 → 1.4 | 5.4 → 4.6 | 7.1 → 6.0 |
+  | paint | 1.2 → 1.2 | 6.0 → 5.2 | 7.4 → 6.3 |
+  | plastic | 1.2 → 1.1 | 4.9 → 4.4 | 5.9 → 5.2 |
+  | tiles | 2.5 → 2.4 | 7.6 → 6.2 | 8.3 → 7.0 |
+  | wood | 3.0 → 2.5 | 7.7 → 6.3 | 9.6 → 7.8 |
+  | concrete | 3.3 → 2.4 | 6.3 → 5.4 | 7.0 → 6.3 |
+  | rubber | 1.5 → 1.5 | 4.7 → 4.3 | 5.2 → 4.7 |
+  | cloth | 1.2 → 1.2 | 3.6 → 3.7 | 4.5 → 4.7 |
+  | carpet | 1.7 → 1.4 | 3.9 → 3.8 | 4.8 → 4.7 |
+  | wallpaper | 2.4 → 1.9 | 4.8 → 4.7 | 5.7 → 5.2 |
+  | earth | 2.4 → 1.9 | 3.9 → 3.3 | 4.5 → 4.3 |
+  | bark | 2.4 → 1.7 | 4.0 → 3.4 | 4.8 → 4.0 |
+  | leaves | 9.2 → 2.2 | 11.4 → 4.5 | 12.1 → 5.1 |
+  | biomass | 3.0 → 2.0 | 4.6 → 3.4 | 4.8 → 4.4 |
+
+- **What made them dear, and what did not.** Baked pictures cost next to nothing. Throwing dice does: `chance` one by one, up to ten times for every scratch, tile or leaf. So ask for four numbers at once (`chances`), and take soft clouds from the noise block (`patches`, `patches4`) instead of throwing for each corner. Leaves were twelve candidates for every dot, in any way of writing it far dearer than the rest. Now one layer of leaves is baked and laid three times, turned and scaled: one read for each layer, and no repeat to be seen. Detail finer than a dot is not worked out (`lookUp`, `scratches`). What is left is honest work: Mesa says nothing spills (`INTEL_DEBUG=fs`), and no single part of wood, tiles or paint is worth more than half a millisecond.
+- **Hair cracks in glaze** have to be thin as a hair, uneven, and gone in places. An even net of wide lines looked like dried mud close up.
+- **Timing one change against another** only works when all are drawn by turns many times over. One after the other, the chip's own clock made differences of 3 ms.
 - **Not for this lab:** glass, screens, papers, signs, water and lamps, which are special cases of the light.
 - **Rust and moss bring wear along on bare steel** (`along` in `materials/metal.js`): on steel that shone like new they looked stuck on. It is the ordinary wear, with its dirt, dents and scratches. Stains of its own for the damp were tried first and hardly showed. Wear also drives moss off and lets rust in, so for bare metal moss holds on better and rust less (`hold`); otherwise the moss went and rust took the whole plate.
 - **Steel wears in one way, whatever lay on it** (`effects/worn.js`). `wornMap` says how far a spot has come, edges first, and `wornSteel` what that looks like: dull, then dark and stained, then pitted. All of it loses its shine early, also where nobody comes: with calm spots as bright as new, rust and moss looked stuck on. More of the same wear did not help: it drove off the moss and let rust take over. Bare metal and the steel under paint both use it, so they match spot for spot, and end as the same plate. A new material with steel in it takes these two as well.

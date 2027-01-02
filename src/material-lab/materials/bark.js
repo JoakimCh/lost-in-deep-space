@@ -72,14 +72,15 @@ export const BARK = {
   surface: /* wgsl */ `
   fn barkSurface(relief: Pattern, look: BarkLook, place: Place) -> Surface {
     let at = place.uv * ${SIZE};
-    let tone = patches(at * vec2f(26., 7.) + 3.) * .55 + patches(at * 3.1 + 17.) * .45;
+    let flakes = patches4(at * vec2f(38., 12.) + 3.);
+    let tone = flakes.x * .55 + patches(at * 3.1 + 17.) * .45;
     let deep = smoothstep(.42, .08, relief.height) * look.furrowed;
     var made: Surface;
     // weathered grey on top, warmer where it has lately split, and dark down in the furrows
     let grey = vec3f(lightOf(look.colour.rgb)) * vec3f(1.1, 1., .88) * .95;
     made.colour = mix(look.colour.rgb, grey, smoothstep(.45, .85, relief.height) * .5 * tone + .1) * (.7 + .6 * tone) * (.12 + 1.15 * relief.height);
     // the inner bark shows red-brown where a flake came off
-    made.colour = mix(made.colour, look.colour.rgb * vec3f(1.25, .85, .6) * .7, smoothstep(.55, .7, patches(at * vec2f(61., 23.)) * .6 + tone * .4) * .4);
+    made.colour = mix(made.colour, look.colour.rgb * vec3f(1.25, .85, .6) * .7, smoothstep(.55, .7, flakes.y * .6 + tone * .4) * .4);
     made.colour *= 1. - deep * .8;
     made.dull = .94;
     made.height = relief.height;

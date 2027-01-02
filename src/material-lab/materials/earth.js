@@ -76,15 +76,18 @@ export const EARTH = {
   fn stoneAt(at: vec2f, many: f32, ragged: f32, place: Place) -> vec4f {
     let p = at / .06;
     let cell = floor(p);
-    if (chance(cell + 3.3) > many * .6) { return vec4f(0.); }
-    let size = .003 + .016 * chance(cell + 11.9) * chance(cell + 13.3) * chance(cell + 17.7);
-    let turn = chance(cell + 23.9) * 3.1416;
+    let dice = chances(cell + 3.3);
+    if (dice.x > many * .6) { return vec4f(0.); }
+    let more = chances(cell + 31.1);
+    let size = .003 + .016 * dice.y * dice.z * dice.w;
+    let away = (p - cell - .5 - (more.xy - .5) * .4) * .06;
+    if (dot(away, away) > size * size * 5.) { return vec4f(0.); }
+    let turn = more.z * 3.1416;
     let along = vec2f(cos(turn), sin(turn));
-    let away = (p - cell - .5 - (vec2f(chance(cell + 31.1), chance(cell + 41.7)) - .5) * .4) * .06;
     let q = vec2f(dot(away, along) * .75, dot(away, vec2f(-along.y, along.x)) * 1.15);
     // a little square, as broken stones are
     let far = pow(pow(abs(q.x), 2.6) + pow(abs(q.y), 2.6), 1. / 2.6) + (ragged - .4) * size * 1.1;
-    return vec4f(-away / max(length(away), 1e-5) * smoothstep(.35, 1., far / size) * .5, covered(size - far, place), chance(cell + 51.3));
+    return vec4f(-away / max(length(away), 1e-5) * smoothstep(.35, 1., far / size) * .5, covered(size - far, place), more.w);
   }
   fn earthSurface(relief: Pattern, look: EarthLook, place: Place) -> Surface {
     let at = place.uv * ${SIZE};

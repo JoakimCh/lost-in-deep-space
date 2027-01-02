@@ -73,9 +73,11 @@ export const BIOMASS = {
   surface: /* wgsl */ `
   fn biomassSurface(relief: Pattern, look: BiomassLook, place: Place) -> Surface {
     let at = place.uv * ${SIZE};
-    let clouds = patches(at * 4.3 + 7.) * .6 + patches(at * 17. + 31.) * .4;
+    let large = patches4(at * 5.1 + 7.);
+    let small = patches4(at * 19. + 31.);
+    let clouds = large.x * .6 + small.x * .4;
     // thick veins that lie on top, thicker here than there, and a finer net of them under the skin
-    let thick = .0085 * look.veined * smoothstep(.3, .85, patches(at * 6.1 + 51.) * .75 + patches(at * 23. + 5.) * .35);
+    let thick = .0085 * look.veined * smoothstep(.3, .85, large.y * .75 + small.y * .35);
     let net = crackAt(place, .6);
     let vein = covered(thick - net.off, place);
     let fine = crackAt(place, 2.1);

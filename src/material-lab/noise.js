@@ -99,6 +99,10 @@ export const SLOW_NOISE = /* wgsl */ `
     let f = fract(p);
     return textureSampleLevel(noise, smoothly, (floor(p) + f * f * (3. - 2. * f) + .5) / points, 0.);
   }
+  // Soft patches on a flat thing, one lump to a whole number: four kinds of them at once, or only the first. They come back
+  // after 32 lumps
+  fn patches4(p: vec2f) -> vec4f { return slowNoise(vec3f(p, 12.5) / 32.); }
+  fn patches(p: vec2f) -> f32 { return patches4(p).x; }
   // lumps too small to be seen from here would flicker, and even out
   const TURNED = mat3x3f(.36, .48, -.8, -.8, .6, 0., .48, .64, .6);
   fn lookUp(place: ptr<function, Place>) {
@@ -108,8 +112,12 @@ export const SLOW_NOISE = /* wgsl */ `
     let wide = slowNoise(at * .047);
     let broad = slowNoise(at * .27 + (wide.xyz - .5) * .09);
     let small = slowNoise(at * 1.37 + (broad.xyz - .5) * .07);
-    let grit = mix(vec4f(.5), slowNoise(at * 5.1 + (small.xyz - .5) * .05), 1. - smoothstep(.003, .012, (*place).reach));
-    let fine = mix(vec4f(.5), slowNoise(at * 17.3), 1. - smoothstep(.0009, .0036, (*place).reach));
+    var grit = vec4f(.5);
+    var fine = vec4f(.5);
+    if ((*place).reach < .012) {
+      grit = mix(slowNoise(at * 5.1 + (small.xyz - .5) * .05), grit, smoothstep(.003, .012, (*place).reach));
+    }
+    if ((*place).reach < .0036) { fine = mix(slowNoise(at * 17.3), fine, smoothstep(.0009, .0036, (*place).reach)); }
     (*place).wide = wide;
     (*place).broad = broad;
     (*place).small = small;
@@ -128,12 +136,11 @@ export const CHANCE = /* wgsl */ `
     q += dot(q, q.yzx + 33.33);
     return fract((q.x + q.y) * q.z);
   }
-  // the same, but running softly from one whole number to the next: for patches that never come back
-  fn patches(p: vec2f) -> f32 {
-    let cell = floor(p);
-    let soft = smoothstep(vec2f(0.), vec2f(1.), p - cell);
-    return mix(mix(chance(cell), chance(cell + vec2f(1., 0.)), soft.x),
-      mix(chance(cell + vec2f(0., 1.)), chance(cell + 1.), soft.x), soft.y);
+  // Four numbers in one throw, for the price of one. Ask for them together: throwing the dice is the dearest thing a material does
+  fn chances(p: vec2f) -> vec4f {
+    var q = fract(p.xyxy * vec4f(.1031, .1030, .0973, .1099));
+    q += dot(q, q.wzxy + 33.33);
+    return fract((q.xxyz + q.yzzw) * q.zywx);
   }`
 
 // Noise that comes back after one picture, so that a baked one fits to itself

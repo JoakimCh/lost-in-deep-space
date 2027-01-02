@@ -33,14 +33,15 @@ const WEAR = {
     let stretch = vec2f(1.3, 1.7);
     let at = place.uv * ${SIZE} / stretch;
     let cell = floor(at);
-    if (chance(cell + 5.3) * .7 + amount * .8 < .72) { return vec2f(1., 0.); }
+    let dice = chances(cell + 5.3);
+    if (dice.x * .7 + amount * .8 < .72) { return vec2f(1., 0.); }
     let inside = (at - cell - .5) * stretch;
-    let lean = (chance(cell + 15.1) - .5) * .9;
+    let lean = (dice.y - .5) * .9;
     // every tile breaks a little beside where the last one did
-    let beside = inside.x - (chance(cell + 25.7) - .5) * .3 - lean * inside.y - (place.broad.z - .5) * .1 - bent +
-      (chance(tile.id + 97.3) - .5) * .01;
+    let beside = inside.x - (dice.z - .5) * .3 - lean * inside.y - (place.broad.z - .5) * .1 - bent +
+      (tile.dice.w - .5) * .01;
     return vec2f(abs(beside) / sqrt(1. + lean * lean),
-      smoothstep(1., .6, abs(inside.y) / (.45 + .35 * chance(cell + 35.9))));
+      smoothstep(1., .6, abs(inside.y) / (.45 + .35 * dice.w)));
   }
   fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     let width = dial.look.width;
@@ -52,20 +53,22 @@ const WEAR = {
     // no break is straight
     let bent = (place.small.x - .5) * .022 + (place.grit.y - .5) * .008 + (place.fine.z - .5) * .0025;
 
+    let dice = chances(tile.id + 7.7);
+    let more = chances(tile.id + 61.1);
     // a crack right through, and often a second one that starts from it
-    let cracked = smoothstep(0., .05, chance(tile.id + 7.7) * .7 + bad * .45 + knocks * .9 - 1.25);
-    let turn = chance(tile.id + 31.3) * 6.283;
+    let cracked = smoothstep(0., .05, dice.x * .7 + bad * .45 + knocks * .9 - 1.25);
+    let turn = dice.y * 6.283;
     let across = vec2f(cos(turn), sin(turn));
-    let first = dot(tile.off, across) + (chance(tile.id + 43.9) - .5) * min(tile.size.x, tile.size.y) * .5 + bent;
+    let first = dot(tile.off, across) + (dice.z - .5) * min(tile.size.x, tile.size.y) * .5 + bent;
     let second = dot(tile.off, vec2f(-across.y, across.x)) + across.x * first * .5 + bent;
-    let branch = chance(tile.id + 53.7) > .45 && first > 0.;
+    let branch = dice.w > .45 && first > 0.;
     let split = select(abs(first), min(abs(first), abs(second)), branch);
 
     // what has gone: the whole tile, a piece between cracks, or a corner. Over 0 inside the hole, in metres
     let loose = looseness(tile.id, bad, knocks);
-    let toCorner = sign(vec2f(chance(tile.id + 61.1), chance(tile.id + 67.3)) - .5) * .707;
-    let corner = dot(tile.off, toCorner) + bent - dot(tile.size, vec2f(.3535)) * mix(.93, .6, chance(tile.id + 71.9));
-    var hole = select(-1., corner, chance(tile.id + 83.1) * .6 + bad * .4 + knocks * .7 > 1.08);
+    let toCorner = sign(more.xy - .5) * .707;
+    let corner = dot(tile.off, toCorner) + bent - dot(tile.size, vec2f(.3535)) * mix(.93, .6, more.z);
+    var hole = select(-1., corner, more.w * .6 + bad * .4 + knocks * .7 > 1.08);
     var into = toCorner; // which way the hole lies from its edge, as the tile lies
     if (loose > -.16 && cracked > .5) {
       let other = branch && second < first;
@@ -96,8 +99,11 @@ const WEAR = {
 
     // the glaze: dull where it is rubbed, and then full of hair cracks that dirt gets into
     let dulled = smoothstep(-.5, .25, map + (place.grit.x - .5) * .2);
-    let hair = smoothstep(.00071, .00014, crackAt(place, 7.).off) * smoothstep(-.3, .25, map + (chance(tile.id + 91.7) - .6) * 1.1 + (place.small.w - .5) * .5) *
-      smoothstep(.003, .0008, place.reach);
+    // thin as a hair, and it fades out and comes again. As an even net of wide lines it looked like dried mud
+    let net = crackAt(place, 4.5);
+    let crazed = smoothstep(-.3, .25, map + (tile.dice.w - .6) * 1.1 + (place.small.w - .5) * .5);
+    let hair = (lineOf(net.off, .00011, place) + .22 * exp(-net.off / .0004)) * crazed *
+      smoothstep(.25, .6, place.small.y * .55 + place.grit.x * .45 + crazed * .1);
     let open = .0003 + .0005 * smoothstep(.2, 1., amount);
     let settled = longCrack(place, tile, bent, knocks);
     let gap = open * 3. * settled.y;
@@ -111,7 +117,7 @@ const WEAR = {
 
     var now = was;
     let glaze = 1. - tile.joint;
-    now.colour = was.colour * (1. - hair * .36 * glaze) * (1. - .12 * dulled * glaze);
+    now.colour = was.colour * (1. - min(hair, 1.) * .75 * glaze) * (1. - .12 * dulled * glaze);
     now.dull = mix(was.dull, max(was.dull, .46), dulled * glaze);
     now.catches = max(was.catches, glaze * max(hair * .3, dulled * .25));
     let clay = vec3f(.36, .3, .235) * (.7 + .6 * place.fine.y);
@@ -183,14 +189,15 @@ export const TILES = {
     return select(way, vec2f(way.x - way.y * by, way.y + way.x * by) * .7071, turned > .5);
   }
   // id: which one. other: 1 for every second, or the other kind. middle: where it is, in widths of a tile. off: how far from its middle. size: its width and height. edge:
-  // how far to its nearest edge, all in metres. outward: which way that is. joint: how much of this dot is mortar, 0 to 1
-  struct Tile { id: vec2f, other: f32, middle: vec2f, off: vec2f, size: vec2f, edge: f32, outward: vec2f, joint: f32 }
+  // how far to its nearest edge, all in metres. outward: which way that is. joint: how much of this dot is mortar, 0 to 1. dice: numbers of its own
+  struct Tile { id: vec2f, other: f32, middle: vec2f, off: vec2f, size: vec2f, edge: f32, outward: vec2f, joint: f32, dice: vec4f }
   var<private> tileHere: Tile; // found by the clean tile, and used again by its wear
   fn tileAt(place: Place, look: TilesLook) -> Tile {
     let at = turnTiles(place.uv * ${SIZE} / look.width, look.turned, 1.);
     let laid = layTile(at, look.laid);
     var tile: Tile;
     tile.id = laid.id;
+    tile.dice = chances(laid.id + 3.1);
     tile.other = laid.other;
     tile.middle = at - laid.off;
     tile.off = laid.off * look.width;
@@ -222,8 +229,9 @@ export const TILES = {
     let tile = tileAt(place, look);
     tileHere = tile;
     let glaze = mix(look.colour.rgb, look.second.rgb, secondColour(tile.id, tile.middle, tile.other, look.mixed));
-    let joint = beneath(place);
-    let own = vec3f(chance(tile.id + 3.1), chance(tile.id + 11.3), chance(tile.id + 23.9)) - .5;
+    var joint: Surface;
+    if (tile.joint > 0.) { joint = beneath(place); }
+    let own = tile.dice.xyz - .5;
     let glazed = 1. - tile.joint;
     var made: Surface;
     made.colour = mix(glaze * (1. + own.x * look.uneven * .3 + (relief.height - .5) * look.uneven * .08),

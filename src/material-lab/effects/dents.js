@@ -9,25 +9,27 @@ export const DENTS = {
   fn blow(place: Place, cells: f32, many: f32, steep: f32) -> vec3f {
     let p = place.uv * cells;
     let cell = floor(p);
+    let dice = chances(cell + 5.9);
     // it gets deeper while the slider moves, instead of jumping out
-    let here = smoothstep(0., .06, many - chance(cell + 5.9));
+    let here = smoothstep(0., .06, many - dice.x);
     if (here <= 0.) { return vec3f(0.); }
-    let size = .07 + .25 * chance(cell + 23.3) * chance(cell + 31.9);
-    let middle = (vec2f(chance(cell + 37.1), chance(cell + 47.9)) - .5) * (.9 - 2.6 * size);
-    let turn = chance(cell + 13.7) * 6.283;
+    let more = chances(cell + 37.1);
+    let size = .04 + .3 * dice.y * dice.z;
+    let middle = (more.xy - .5) * (.9 - 2.6 * size);
+    let turn = dice.w * 6.283;
     let along = vec2f(cos(turn), sin(turn));
     // longer than wide, and not quite round
     let away = p - cell - .5 - middle + (place.small.xy - .5) * size * .7;
-    let long = dot(away, along) * mix(.45, 1., chance(cell + 67.3));
+    let long = dot(away, along) * mix(.45, 1., more.z);
     let wide = dot(away, vec2f(-along.y, along.x)) * 1.2;
     let far = (long * long + wide * wide) / (size * size);
     if (far >= 1.) { return vec3f(0.); }
-    let hard = here * (.5 + .5 * chance(cell + 79.1));
+    let hard = here * (.5 + .5 * more.w);
     return vec3f(away / size * (1. - far) * 2.6 * steep * hard, (1. - far) * hard);
   }
   fn strike(place: ptr<function, Place>, amount: f32) {
     if (amount <= 0.) { return; }
-    (*place).hit = blow(*place, .9, amount * .5, .11) + blow(*place, 3.1, amount * .07, .17);
+    (*place).hit = blow(*place, 1.3, amount * .45, .13);
   }
   fn dents(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     var now = was;

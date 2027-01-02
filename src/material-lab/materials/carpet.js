@@ -81,6 +81,7 @@ export const CARPET = {
     // one loop, one colour
     // the slope leads to the middle of the loop, or its colour would end in a square
     let loop1 = floor(place.uv * ${LOOPS}. + relief.slope * 1.3);
+    let dice = chances(loop1 + 3.3);
     let at = (loop1 + .5) * ${SIZE / LOOPS};
     let seen = smoothstep(.006, .0025, place.reach);
     var other = 0.;
@@ -92,11 +93,11 @@ export const CARPET = {
       let far = p.x + p.y;
       other = max(step(abs(far - .5), .05), step(far, .13));
     } else if (look.woven > .5) {
-      other = mix(.13, step(chance(loop1 + 3.3), .16) * (.5 + .5 * chance(loop1 + 9.1)), seen);
+      other = mix(.13, step(dice.x, .16) * (.5 + .5 * dice.y), seen);
     }
     var made: Surface;
     let yarn = mix(look.colour.rgb, look.second.rgb, other);
-    made.colour = yarn * (.3 + .95 * relief.height) * (.86 + .28 * mix(.5, chance(loop1 + 13.7), seen));
+    made.colour = yarn * (.3 + .95 * relief.height) * (.86 + .28 * mix(.5, dice.z, seen));
     made.dull = .98;
     made.height = relief.height;
     made.slope = relief.slope;

@@ -89,16 +89,17 @@ export const WALLPAPER = {
     let up = fract(y) * .26;
     let bend = 6.2832 / .26;
     var ink = lineOf(abs(x - .017 * sin(up * bend)), .0016, place);
-    for (var i = 0; i < 6; i++) {
-      let side = f32(i % 2) * 2. - 1.;
-      let root = (f32(i) + .5) * .26 / 6.;
-      var away = vec2f(x - .017 * sin(root * bend), up - root);
-      away.y -= round(away.y / .26) * .26;
+    // six of them in every stretch, left and right by turns. Only the nearest on each side can reach this dot
+    for (var i = 0.; i < 1.5; i += 1.) {
+      let side = i * 2. - 1.;
+      let nearest = i + 2. * round((up / .26 * 6. - i - .9) / 2.);
+      let root = (nearest + .5) * .26 / 6.;
+      let away = vec2f(x - .017 * sin(root * bend), up - root);
       let way = normalize(vec2f(side, .75));
       ink = max(ink, leaf(away - way * .029, way, .027, place));
       // a berry on a short stalk on the other side
       let berry = away - vec2f(-side * .022, .012);
-      ink = max(ink, covered(.0046 - length(berry), place) * step(f32(i % 3), .5));
+      ink = max(ink, covered(.0046 - length(berry), place) * step(abs(nearest - 3. * round(nearest / 3.)), .5));
     }
     return ink;
   }

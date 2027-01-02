@@ -1,7 +1,7 @@
 // Rot, what damp does to wood: rust for boards. First a dark stain. Then the wood shrinks and breaks up, along the grain and
 // across it, into brown blocks that one could crumble between two fingers, and in the worst spots they have fallen out. It
 // starts where water stays: at the ends of boards, in the gaps, low down and wherever varnish has gone (was.catches).
-// Only for materials with boards: it needs board, fromBoard and alongGrain (../materials/wood.js).
+// Only for materials with boards: it needs board, fromBoard and streak (../materials/wood.js).
 // What a file like this consists of: dirt.js
 import { fromHeights } from '../noise.js'
 
@@ -54,9 +54,8 @@ export const ROT = {
   fn rot(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     // every board its own: one holds while the next one crumbles
     let wet = place.weak * .75 + place.sheltered * .25 + exp(-max(board.end, 0.) / .06) * .35 + exp(-max(board.edge, 0.) / .01) * .12 +
-      (chance(board.id + 83.3) - .5) * .5 + was.catches * .15 + amount * hold * 1.6 - 1.24;
+      (board.more.w - .5) * .5 + was.catches * .15 + amount * hold * 1.6 - 1.24;
     if (wet < -.95) { return was; }
-    let streak = alongGrain();
     let relief = rotRelief(board.fibres);
     let uneven = (streak.z - .5) * .9 + (place.small.y - .5) * .1 + (place.grit.x - .5) * .05;
     let stain = smoothstep(-.55, .1, wet + uneven + (board.fibre.height - .5) * .35);

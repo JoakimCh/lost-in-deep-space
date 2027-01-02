@@ -5,7 +5,7 @@ import { WORN_MAP } from './effects/worn.js'
 import { CHANCE, GRAIN, SLOW_NOISE } from './noise.js'
 
 const PICTURE = 1024 // dots across, as in the game on a computer
-const STEEPEST = .5 // the steepest slope a baked picture can hold
+export const STEEPEST = .5 // the steepest slope a baked picture can hold
 
 const KINDS = /* wgsl */ `
   // height: 0 to 1. slope: how much it rises along u and v. lost: the unevenness that is too fine to be seen from here,
@@ -73,26 +73,30 @@ const SHARED = size => /* wgsl */ `
   fn scratch(place: Place, cells: f32, many: f32) -> vec3f {
     let p = place.uv * cells;
     let cell = floor(p);
-    if (chance(cell + 3.7) > many) { return vec3f(0.); }
-    let turn = chance(cell + 17.3) * 6.283;
+    let dice = chances(cell + 3.7);
+    if (dice.x > many) { return vec3f(0.); }
+    let more = chances(cell + 41.9);
+    let turn = dice.y * 6.283;
     let along = vec2f(cos(turn), sin(turn));
-    let half = .08 + .34 * chance(cell + 29.1) * chance(cell + 61.3);
-    let middle = (vec2f(chance(cell + 41.9), chance(cell + 53.1)) - .5) * (.96 - 2. * half);
+    let half = .05 + .4 * dice.z * dice.w;
+    let middle = (more.xy - .5) * (.96 - 2. * half);
     let away = p - cell - .5 - middle;
     let far = dot(away, along) / half;
     if (abs(far) > 1.) { return vec3f(0.); }
-    let bent = (chance(cell + 71.7) - .5) * .25 * half * (far * far - .3);
+    let bent = (more.z - .5) * .25 * half * (far * far - .3);
     let beside = (dot(away, vec2f(-along.y, along.x)) - bent) * ${size} / cells;
     // how hard it pressed: suddenly there, less and less, and it skips a little. Hairs, and now and then a broad gouge
     let pressed = smoothstep(-1., -.85, far) * (1. - far) * .5 * smoothstep(.25, .5, place.fine.x + .3 - far * .15);
-    let broad = (.0003 + .0026 * pow(chance(cell + 83.9), 3.)) * (.3 + pressed) * (.5 + place.grit.y);
+    let broad = (.0003 + .0026 * more.w * more.w * more.w) * (.3 + pressed) * (.5 + place.grit.y);
     let wide = max(broad, place.reach);
     let deep = smoothstep(1., .5, abs(beside) / wide) * min(pressed * 1.6, 1.) * broad / wide;
     return vec3f(vec2f(-along.y, along.x) * sign(beside) * deep * .5, deep);
   }
   fn scratches(place: Place, amount: f32) -> vec3f {
-    let all = scratch(place, 1.7, amount * .7) + scratch(place, 5.3, amount * .2);
-    return vec3f(all.xy, min(all.z, 1.));
+    // from afar there is nothing to see of them
+    let seen = smoothstep(.006, .003, place.reach);
+    if (seen <= 0.) { return vec3f(0.); }
+    return scratch(place, 2.6, amount * .6) * seen;
   }
   // how much a value rises along u and v for every metre, from how it changes between dots
   fn rise(x: f32, y: f32, place: Place) -> vec2f {
