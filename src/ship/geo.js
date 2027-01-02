@@ -1,6 +1,6 @@
 // Tiny geometry kit. Everything in the ship is merged into one vertex format so a whole room is one draw call.
 // Vertex: position f32x3 | normal snorm8x4 | uv f32x2 (metres) | color unorm8x4 (tint, ao) | mat uint8x4 (layer, rust,
-// growth, extra)
+// growth, extra) | face snorm16x4 (where on its flat face, as uv runs, and half the size of that; 0: on none)
 import * as V from '../lib/vectors.js'
 
 export const BLANK = 99 // ex for PAPER with nothing printed on it
@@ -34,6 +34,19 @@ export const MATERIAL = {
   WALLPAPER: 23,
   CARPET: 24
 }
+
+// Which of the material lab's finishes (looks/finishes.js) each of them gets, where those are in use. What is not here stays
+// with the old shader: leaves, screens, lamps, water and the like. Its place in the list is its number, 0 is the old one
+const { PANEL, STEEL, RUST, TREAD, GRATE, RUBBER, MOSS, FLESH, BARK, FABRIC, TILE, DIRT, CERAMIC, TIMBER, WALLPAPER,
+  CARPET } = MATERIAL
+export const FINISHED = { panel: [PANEL], steel: [STEEL, RUST], tread: [TREAD], grate: [GRATE], rubber: [RUBBER],
+  earth: [DIRT, MOSS], flesh: [FLESH], bark: [BARK], cloth: [FABRIC], tiles: [TILE], shell: [CERAMIC], timber: [TIMBER],
+  wallpaper: [WALLPAPER], carpet: [CARPET] }
+// by material
+export const FINISHES = Array.from({ length: 25 },
+  (_, id) => Object.values(FINISHED).findIndex(ids => ids.includes(id)) + 1)
+export const PLAIN_CERAMIC = 5 // the last of its variants that is only a surface: after it come mirrors, domes and holes
+const finishOf = (id, variant) => id === CERAMIC && variant > PLAIN_CERAMIC ? 0 : FINISHES[id] ?? 0
 
 // not a material either: what glows on a plant. It bursts wet, and its share of the plant's light goes with it
 export const BULB = 115
@@ -84,6 +97,22 @@ export function rareOf(geo) {
     round.splice(section, 1)
   }
   return round
+}
+
+// The runs of the index that each finish has, by its number. Over a small gap they go on: the corners of others are thrown
+// away by the shader (render/finished.js), and that is cheaper than one more run
+const GAP = 24 * 3
+
+export function finishRuns({ mat, idx }) {
+  const kinds = Array.from({ length: Object.keys(FINISHED).length + 1 }, () => [])
+  for (let start = 0; start < idx.length; start += 3) {
+    const corner = idx[start] * 4
+    const runs = kinds[finishOf(mat[corner], mat[corner + 3])]
+    const last = runs.at(-1)
+    if (last && start - last.start - last.count <= GAP) last.count = start + 3 - last.start
+    else runs.push({ start, count: 3 })
+  }
+  return kinds
 }
 
 // A room is one mesh, but built thing by thing, so triangles that follow each other lie close together. A box round
@@ -171,6 +200,8 @@ export const plank = (dice, along, dark, bright) => {
   return along.map((v, i) => v * shade * (1 + (1 - i) * wide))
 }
 
+export const FACE = 16 // metres: the largest half face that fits in `face`
+
 // Shapes drawn many times over (seats in a cinema, sweets in a jar) are only worked out once: every corner's place and
 // normal, by a name that holds all that changes the shape. '' for one of a kind
 const SHAPES = new Map()
@@ -201,6 +232,7 @@ export class Geo {
     this.uv = new Float32Array(this.cap * 2)
     this.col = new Uint8Array(this.cap * 4)
     this.mat = new Uint8Array(this.cap * 4)
+    this.face = new Int16Array(this.cap * 4)
     this.idx = new Uint32Array(this.icap)
     this.col32 = new Uint32Array(this.col.buffer)
     this.mat32 = new Uint32Array(this.mat.buffer)
@@ -358,6 +390,7 @@ export class Geo {
     this.uv = grown(this.uv, Float32Array, 2)
     this.col = grown(this.col, Uint8Array, 4)
     this.mat = grown(this.mat, Uint8Array, 4)
+    this.face = grown(this.face, Int16Array, 4)
     this.col32 = new Uint32Array(this.col.buffer)
     this.mat32 = new Uint32Array(this.mat.buffer)
   }
@@ -381,6 +414,13 @@ export class Geo {
     this.col32[i] = this.packedTint
     this.mat32[i] = this.packedKind
     return i
+  }
+
+  // where corner i lies on its flat face: so far from the middle, as uv runs, and half the size of that
+  faced(i, x, y, halfX, halfY) {
+    for (const [j, metres] of [x, y, halfX, halfY].entries()) {
+      this.face[i * 4 + j] = Math.max(-1, Math.min(1, metres / FACE)) * 32767
+    }
   }
 
   tri(first, second, third) {
@@ -453,7 +493,9 @@ export class Geo {
   half(first, second) {
     if (this.vertexCount >= this.cap) this.grow()
     const i = this.vertexCount++
-    for (const [list, rows] of [[this.pos, 3], [this.uv, 2], [this.nor, 4], [this.col, 4], [this.mat, 4]]) {
+    for (const [list, rows] of [[this.pos, 3], [this.uv, 2], [this.nor, 4], [this.col, 4], [this.mat, 4], [this.face,
+      4]])
+    {
       for (let j = 0; j < rows; j++) list[i * rows + j] = (list[first * rows + j] + list[second * rows + j]) / 2
     }
     return i
@@ -468,6 +510,11 @@ export class Geo {
     this.vertex(corner2, normal, uvs[2], uvs[3])
     this.vertex(corner3, normal, uvs[4], uvs[5])
     this.vertex(corner4, normal, uvs[6], uvs[7])
+    const sideways = Math.abs(uvs[2] - uvs[0]) < Math.abs(uvs[3] - uvs[1]) // v runs along its first edge
+    for (const [j, sx, sy] of [[0, -1, -1], [1, 1, -1], [2, 1, 1], [3, -1, 1]]) {
+      const [x, y] = [edgeU / 2, window / 2]
+      this.faced(i + j, ...sideways ? [sy * y, sx * x, y, x] : [sx * x, sy * y, x, y])
+    }
     const firstIndex = this.indexCount
     this.tri(i, i + 1, i + 2)
     this.tri(i, i + 2, i + 3)
@@ -637,20 +684,27 @@ export class Geo {
             normal[0] /= distance
             normal[1] /= distance
             normal[2] /= distance
+            let across = u // which way u runs on this face, and v
+            let along = wide
             let shiftU = at[u] + how
             let shiftV = at[wide] + how * 1.7
             if (this.kind[0] === 10) {
               shiftU = at[u] + cells[u]
               shiftV = at[wide] + cells[wide]
             } /* tiles follow one grid, wherever a panel begins */
-            if (flip) [shiftU, shiftV] = [shiftV, shiftU]
+            if (flip) {
+              ;[shiftU, shiftV] = [shiftV, shiftU]
+              ;[across, along] = [along, across]
+            }
             if (this.kind[0] === 10 && this.skip) {
               shiftU += this.skip[0] * TILED
               shiftV += this.skip[1] * TILED
             }
             // timber: grain runs the long way
-            if (this.kind[0] === 22 && heading[u] !== heading[wide] && (heading[u] > heading[wide]) !== flip)
-              [shiftU, shiftV] = [shiftV, shiftU]
+            if (this.kind[0] === 22 && heading[u] !== heading[wide] && (heading[u] > heading[wide]) !== flip) {
+              ;[shiftU, shiftV] = [shiftV, shiftU]
+              ;[across, along] = [along, across]
+            }
             // paper: the whole print, upright and readable from every side; thin edges stay blank
             if (this.kind[0] === 19) {
               const share = i => .5 + at[i] / heading[i] * .495
@@ -666,7 +720,9 @@ export class Geo {
                 shiftV = 1 - share(1)
               }
             }
-            id.push(this.vertex([cells[0] + at[0], cells[1] + at[1], cells[2] + at[2]], normal, shiftU, shiftV))
+            const corner = this.vertex([cells[0] + at[0], cells[1] + at[1], cells[2] + at[2]], normal, shiftU, shiftV)
+            this.faced(corner, at[across], at[along], heading[across], heading[along])
+            id.push(corner)
           }
         }
         if (this.kind[0] < 2) this.carry(id[0], this.vertexCount, 1)
@@ -725,8 +781,12 @@ export class Geo {
         const x = across + dx * (cut - rise)
         const y = cornerY + dy * (cut - rise)
         const [alongU, alongV] = turned & 4 ? [y, x] : [x, y]
-        return this.vertex([x, y, back], V.unit([dx * along, dy * along, rows]), (turned & 1 ? -alongU : alongU) + how,
-          (turned & 2 ? -alongV : alongV) + how * 1.7)
+        const corner = this.vertex([x, y, back], V.unit([dx * along, dy * along, rows]),
+          (turned & 1 ? -alongU : alongU) + how, (turned & 2 ? -alongV : alongV) + how * 1.7)
+        const [halfX, halfY] = [(x1 - x0) / 2, (y1 - y0) / 2]
+        const [fromX, fromY] = [x - x0 - halfX, y - y0 - halfY]
+        this.faced(corner, ...turned & 4 ? [fromY, fromX, halfY, halfX] : [fromX, fromY, halfX, halfY])
+        return corner
       })
     const inn = ring(edge, z, 0, 1)
     const out = ring(0, sunk, .7, 1)
@@ -1332,7 +1392,8 @@ export class Geo {
     this.idx.fill(0, firstIndex, lastIndex)
     return { pos, nor: this.nor.slice(firstVertex * 4, lastVertex * 4),
       uv: this.uv.slice(firstVertex * 2, lastVertex * 2), col: this.col.slice(firstVertex * 4, lastVertex * 4),
-      mat: this.mat.slice(firstVertex * 4, lastVertex * 4), idx }
+      mat: this.mat.slice(firstVertex * 4, lastVertex * 4), face: this.face.slice(firstVertex * 4, lastVertex * 4),
+      idx }
   }
 
   finish() {
@@ -1343,6 +1404,7 @@ export class Geo {
       uv: this.uv.slice(0, firstVertex * 2),
       col: this.col.slice(0, firstVertex * 4),
       mat: this.mat.slice(0, firstVertex * 4),
+      face: this.face.slice(0, firstVertex * 4),
       idx: firstVertex < 65536
         ? Uint16Array.from(this.idx.subarray(0, this.indexCount))
         : this.idx.slice(0, this.indexCount)

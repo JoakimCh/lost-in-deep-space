@@ -81,6 +81,7 @@ export class Geometry {
     this.count = Infinity // the part of the index that is drawn
     this.instanceCount = 1
     this.rare = null
+    this.kinds = null
     this.ball = null
   }
 
@@ -147,6 +148,7 @@ export class Geometry {
     const points = this.attributes.position.array.map((v, i) => v - mid[i % 3])
     const geometry = new Geometry({ ...this.attributes, position: new Attribute(points, 3) }, this.index)
     geometry.rare = this.rare
+    geometry.kinds = this.kinds
     return { geometry, middle: new Vec3(...mid) }
   }
 }

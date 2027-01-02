@@ -224,27 +224,30 @@ export function glimpsed(world, door, cam) {
 // there are never many runs.
 export function trim(world, mesh, rect, v, key = 'runs') {
   const ranges = inView(mesh.boxes, mesh.fine, mesh.position, rect, v, mesh.geometry.index.count, mesh[key] ||= [])
-  const put = (list, i, start, end) => {
-    const range = list[i] ||= { start: 0, count: 0 }
-    range.start = start
-    range.count = end - start
-  }
-  // the few surfaces that are drawn once more in full, as far as they are in view
-  if (key === 'runs' && mesh.geometry.rare) {
-    const innerRare = mesh.rare ||= []
-    let used = 0
-    for (const rare of mesh.geometry.rare) {
-      for (const range of ranges) {
-        const start = Math.max(rare.start, range.start)
-        const end = Math.min(rare.start + rare.count, range.start + range.count)
-        if (end > start) {
-          put(innerRare, used, start, end)
-          innerRare[used++].hole = rare.hole
-        }
-      }
+  if (key !== 'runs') return
+  // the few surfaces that are drawn once more in full, and those of each finish, as far as they are in view
+  const { rare, kinds } = mesh.geometry
+  if (rare) overlap(rare, ranges, mesh.rare ||= [])
+  if (kinds) kinds.forEach((runs, i) => overlap(runs, ranges, (mesh.kinds ||= [])[i] ||= []))
+}
+
+// What two lists of runs have in common, both from the start of the index to its end
+export function overlap(runs, ranges, out) {
+  let used = 0
+  let first = 0
+  for (const run of runs) {
+    const end = run.start + run.count
+    while (first < ranges.length && ranges[first].start + ranges[first].count <= run.start) first++
+    for (let i = first; i < ranges.length && ranges[i].start < end; i++) {
+      const start = Math.max(run.start, ranges[i].start)
+      const both = out[used++] ||= { start: 0, count: 0, hole: false }
+      both.start = start
+      both.count = Math.min(end, ranges[i].start + ranges[i].count) - start
+      both.hole = run.hole
     }
-    innerRare.length = used
   }
+  out.length = used
+  return out
 }
 
 // Animals and loose bits are drawn a kind at a time. A kind with nobody in or right beside a room in view, or only

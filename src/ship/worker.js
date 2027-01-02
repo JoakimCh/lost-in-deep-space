@@ -4,9 +4,9 @@ import { roomById } from './layout.js'
 import { doorGeo } from './doors.js'
 import { usePlan, revive, mend } from './sections.js'
 import { makeSheet } from './pictures.js'
-import { sphereOf, rareOf, boxesOf, FINE } from './geo.js'
+import { sphereOf, rareOf, finishRuns, boxesOf, FINE } from './geo.js'
 
-const bufs = geo => [geo.pos, geo.nor, geo.uv, geo.col, geo.mat, geo.idx].map(list => list.buffer)
+const bufs = geo => [geo.pos, geo.nor, geo.uv, geo.col, geo.mat, geo.face, geo.idx].map(list => list.buffer)
 
 self.onmessage = event => {
   if (event.data.sheet) {
@@ -18,6 +18,7 @@ self.onmessage = event => {
     const geo = doorGeo(key, key.low)
     geo.ball = sphereOf(geo.pos)
     geo.rare = rareOf(geo)
+    geo.kinds = finishRuns(geo)
     geo.door = key.key
     geo.signature = key.signature
     return self.postMessage(geo, bufs(geo))
@@ -38,6 +39,7 @@ self.onmessage = event => {
   delete room.doors
   geo.ball = sphereOf(geo.pos)
   geo.rare = rareOf(geo)
+  geo.kinds = finishRuns(geo)
   geo.boxes = boxesOf(geo)
   geo.fine = boxesOf(geo, FINE)
   if (room.skin) room.skin.ball = sphereOf(room.skin.pos)

@@ -11,6 +11,7 @@ import { BRDF } from './shine.js'
 import { DIALS } from './gfx.js'
 import { Pick } from './pick.js'
 import { bakeMaterials } from './bake.js'
+import { addFinishes, giveFinishes } from './finished.js'
 import { TODAY } from '../looks/today.js'
 import { LightField } from './lightfield.js'
 import { Shade } from './shade.js'
@@ -118,6 +119,7 @@ export class Renderer {
         fog: this.light.fog, Fs: clamped, shad: this.shadowRT.view })
     this.stage.scene.group = this.dress(baked)
     this.stage.lamp.group = this.stage.lamp.given[0].with({ GB: buffer, eye: this.eyes.lamp })
+    if (this.surface.finishes) giveFinishes(this)
     this.surface.own = this.sheet(pictureOf(dev, drawAtlas(), 1024, 2560))
     this.many.own = this.surface.own
 
@@ -168,6 +170,7 @@ export class Renderer {
     const base = { ...SURFACE, own, small }
     const codes = this.codesOf(TODAY)
     const surface = this.surface = new Material(stage, { ...base, name: 'surface', code: codes.plain })
+    if (this.tier.finished) addFinishes(this, base)
     surface.depth = surface.depthWay()
     surface.full = surface.way('back', { name: 'surface, full', code: codes.full })
     surface.hole = surface.way('back', { name: 'hole', code: [GL_DRAW, LIB, FIELD, HOLES, HOLE], dot: IN_HOLE,

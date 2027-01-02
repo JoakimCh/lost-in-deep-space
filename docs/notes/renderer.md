@@ -11,6 +11,7 @@ How a picture is made, and how rooms arrive without the game stopping. What was 
 | `lib.js` | the text of the shaders |
 | `shine.js` | how a surface answers light and how light becomes a picture: sums the game shares with the material lab |
 | `special.js` | a piece of the surface shader: screens, water, signs, mirrors and the like |
+| `finished.js` | the lab's materials in the game, a trial: one way of drawing for each ([look.md](look.md)) |
 | `shape.js` | from what a builder made to a shape that can be drawn |
 | `bake.js`, `atlas.js`, `prints.js` | make the materials, screens, papers and prints at the start |
 | `lightfield.js`, `shade.js` | bounced light, haze, lamp shadows |

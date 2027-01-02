@@ -263,12 +263,12 @@ export class Picture {
     }
     if (this.mesh !== mesh) {
       pass.setBindGroup(1, this.slots.group, [mesh.slot * SLOT])
-      const own = mesh.own || mesh.material.own
-      if (own && own !== this.own) {
-        pass.setBindGroup(2, own)
-        this.own = own
-      }
       this.mesh = mesh
+    }
+    const own = way.own || mesh.own || mesh.material.own
+    if (own && own !== this.own) {
+      pass.setBindGroup(2, own)
+      this.own = own
     }
     if (this.geometry !== geometry) {
       pass.setIndexBuffer(geometry.index.buffer, geometry.index.array.BYTES_PER_ELEMENT === 2 ? 'uint16' : 'uint32')
@@ -319,9 +319,8 @@ export class Picture {
     // Until all ways of a material are there nothing of it is drawn, or its depth alone would leave a black shape
     const there = mesh => {
       const material = mesh.material
-      return material.there ||= [material.depth, material.full, material.hole, ...material.ways].every(way =>
-        !way || way.ready
-      )
+      return material.there ||= [material.depth, material.full, material.hole, ...material.finishes || NONE,
+        ...material.ways].every(way => !way || way.ready)
     }
     const runs = mesh => mesh.runs || this.all(mesh.geometry)
     if (!this.once) {
@@ -329,9 +328,20 @@ export class Picture {
         if (mesh.material.depth && there(mesh)) this.draw(mesh, mesh.material.depth, runs(mesh))
       }
     }
+    // what the lab's materials draw (finished.js) is left out of the ordinary way
+    const finishes = this.renderer.surface.finishes || NONE
+    // only water is ever drawn in part, and that is always ordinary
+    const kindsOf = ({ material, geometry, runs, kinds }) =>
+      material.finishes && !geometry.start && (runs ? kinds : geometry.kinds)
     for (const mesh of solid) {
-      if (there(mesh)) this.draw(mesh, mesh.material.ways[0], runs(mesh))
+      if (there(mesh)) this.draw(mesh, mesh.material.ways[0], kindsOf(mesh)?.[0] || runs(mesh))
     }
+    finishes.forEach((way, i) => {
+      for (const mesh of solid) {
+        const kind = kindsOf(mesh)?.[i + 1]
+        if (kind?.length && there(mesh)) this.draw(mesh, way, kind)
+      }
+    })
     for (const hole of [false, true]) {
       for (const mesh of solid) {
         const material = mesh.material

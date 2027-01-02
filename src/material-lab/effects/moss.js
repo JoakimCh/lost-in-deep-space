@@ -60,10 +60,13 @@ export const MOSS = {
       (.75 + .5 * place.grit.z);
     // and here and there it has dried up
     let dried = smoothstep(.53, .62, place.broad.y * .55 + place.small.y * .3 + place.grit.x * .15) * .8;
-    let colour = mix(green, vec3f(.074, .055, .027) * (.25 + tips), dried);
+    var colour = mix(green, vec3f(.074, .055, .027) * (.25 + tips), dried);
+    if (place.living > .5) { // the foul parts of the ship: a wet mat of flesh, paler on top
+      colour = mix(vec3f(.03, .008, .007), mix(vec3f(.17, .055, .04), vec3f(.25, .12, .085), lush), tips) * (.7 + .6 * place.grit.z);
+    }
     var now = was;
-    now.colour = mix(mix(was.colour, vec3f(.3, .36, .15) * light, film * .75) * (1. - shade * .55), colour, grown);
-    now.dull = mix(mix(was.dull, .8, film * .6), .97, grown);
+    now.colour = mix(mix(was.colour, mix(vec3f(.3, .36, .15), vec3f(.4, .25, .2), place.living) * light, film * .75) * (1. - shade * .55), colour, grown);
+    now.dull = mix(mix(was.dull, .8, film * .6), mix(.97, .38, place.living), grown);
     now.metal = was.metal * (1. - grown);
     now.height = mix(was.height, relief.height, grown);
     now.slope = was.slope * (1. - grown) + relief.slope * grown * 1.3;

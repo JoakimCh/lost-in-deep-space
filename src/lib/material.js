@@ -25,7 +25,7 @@ export const BLEND = {
 }
 
 const TYPE = { float32x2: 'vec2f', float32x3: 'vec3f' }
-const BYTES = { float32x2: 8, float32x3: 12, float32x4: 16, unorm8x4: 4, snorm8x4: 4 }
+const BYTES = { float32x2: 8, float32x3: 12, float32x4: 16, unorm8x4: 4, snorm8x4: 4, snorm16x4: 8 }
 
 const members = fields =>
   Object.entries(fields).map(([name, type], i) =>

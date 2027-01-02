@@ -10,9 +10,9 @@ import { availableParallelism } from 'node:os'
 
 const day = Math.floor(Date.now() / 864e5)
 
-// what the game itself never loads
+// what the game itself never loads. Materials and their effects it does load (looks/finishes.js)
 const LABS =
-  /^(src\/(material-lab|lab)\/|(material|wall|texture)-lab\.html$|docs\/|[A-Z]+\.md$|tools\/(publish|before-push|bench\/labs)\.mjs$|tools\/fields-fine\.txt$|tools\/hooks\/)/
+  /^(src\/(lab\/|material-lab\/(lab|stage)\.js$)|(material|wall|texture)-lab\.html$|docs\/|[A-Z]+\.md$|tools\/(publish|before-push|bench\/labs)\.mjs$|tools\/fields-fine\.txt$|tools\/hooks\/)/
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean)
 const changed = [...git('diff', '--name-only', 'origin/main'), ...git('ls-files', '--others', '--exclude-standard')]
 const onlyLabs = changed.length > 0 && changed.every(file => LABS.test(file))

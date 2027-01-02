@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [401, 'New materials to try out',
+    'Settings, Graphics, Materials: New. Walls, floors and furniture are then made of clean materials, with wear, rust and moss on top. It is a trial, and takes more of the graphics chip'],
   [361, 'Tidier benches',
     'Small things on benches and tables rarely stand inside one another any more. The bright lamp in the odd rooms, such as the quiet room, hangs from a cord, and the examining table with the specimens rests on its base'],
   [360, 'Nothing hangs in the air any more',

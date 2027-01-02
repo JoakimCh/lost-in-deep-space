@@ -4,7 +4,6 @@ import { computePass, levels, shrink } from '../lib/gpu.js'
 import { WORN_MAP } from './effects/worn.js'
 import { CHANCE, GRAIN, SLOW_NOISE } from './noise.js'
 
-const PICTURE = 1024 // dots across, as in the game on a computer
 export const STEEPEST = .5 // the steepest slope a baked picture can hold
 
 const KINDS = /* wgsl */ `
@@ -21,9 +20,10 @@ const KINDS = /* wgsl */ `
   // weak: where things give way first, about -.8 to .8. All wear goes by it, and so rust follows wear
   // touched: where hands and feet come, 0 to about 1. sheltered: where they do not and dirt stays. Both are up to the shape
   // hit: how a blow has bent it, and how hard it was (effects/dents.js)
+  // living: 1 where flesh grows instead of moss, in the foul parts of the ship
   struct Place { uv: vec2f, dx: vec2f, dy: vec2f, at: vec3f, normal: vec3f, reach: f32, blur: f32, wide: vec4f,
     broad: vec4f, small: vec4f, grit: vec4f, fine: vec4f, runs: vec4f, weak: f32,
-    touched: f32, sheltered: f32, hit: vec3f }
+    touched: f32, sheltered: f32, hit: vec3f, living: f32 }
   // one surface in place of the other: all of it, so that nothing is forgotten
   fn instead(was: Surface, by: Surface, much: f32) -> Surface {
     return Surface(mix(was.colour, by.colour, much), mix(was.dull, by.dull, much), mix(was.metal, by.metal, much),
@@ -32,18 +32,21 @@ const KINDS = /* wgsl */ `
   }
 `
 
-const READ = /* wgsl */ `
-  fn readRelief(picture: texture_2d<f32>, uv: vec2f, dx: vec2f, dy: vec2f) -> Pattern {
-    let read = textureSampleGrad(picture, pictured, uv, dx, dy);
+// layers: all reliefs lie in one picture with so many layers, by key, as in the game. Without: each in its own
+const readCode = layers => /* wgsl */ `
+  fn readRelief(${layers ? 'layer: i32' : 'picture: texture_2d<f32>'}, uv: vec2f, dx: vec2f, dy: vec2f) -> Pattern {
+    let read = textureSampleGrad(${layers ? 'reliefs, pictured, uv, layer' : 'picture, pictured, uv'}, dx, dy);
     let slope = (read.xy * 2. - 1.) * ${STEEPEST};
     // the mean of the squares less the square of the mean: what the smaller copies have evened out
     return Pattern(read.a, slope, max(read.z * ${STEEPEST * STEEPEST} - dot(slope, slope) - .0005, 0.));
   }
 `
 // <key>Relief(place), for whatever has a relief: here one of its pictures covers so many of the material's
-const relief = ({ key, size, reading = '' }, whole) => {
+const relief = ({ key, size, reading = '' }, whole, layers) => {
   const given = ['uv', 'dx', 'dy'].map(name => `place.${name} * ${(whole / size).toFixed(4)}`)
-  return `fn ${key}Relief(place: Place) -> Pattern { return readRelief(${key}Picture, ${given.join(', ')}); }
+  return `fn ${key}Relief(place: Place) -> Pattern { return readRelief(${layers ? layers[key] : `${key}Picture`}, ${
+    given.join(', ')
+  }); }
   ${reading}`
 }
 
@@ -131,6 +134,15 @@ const packedLook = (material, values) => {
 export const packed = (material,
   values) => [...packedLook(material, values), ...filled(AMOUNTS.map(name => values[name]))]
 
+// The settings a material starts with, as WGSL, for whoever fills them in for each surface
+export const startOf = material => {
+  const { settings } = material
+  const values = Object.fromEntries(
+    Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
+  )
+  return `Settings(${lookWith(material, values)}, ${AMOUNTS.map(() => '0.').join(', ')})`
+}
+
 const lookName = ({ key }) => `${key[0].toUpperCase()}${key.slice(1)}Look`
 const lookCode = material => {
   const { colours, numbers } = namesOf(material)
@@ -139,31 +151,38 @@ const lookCode = material => {
   } }`
 }
 // What was picked from a list. Every pick has a shader of its own, in which the others do not stand: eight ways to lay tiles
-// cost a millisecond as long as every dot had to ask which one it was
+// cost a millisecond as long as every dot had to ask which one it was. What has no number here is only known to each surface
 const picked = ({ settings }, values) =>
-  Object.entries(settings).filter(([, { choices }]) => choices).map(([name]) => [name, values[name]])
+  Object.entries(settings).filter(([name, { choices }]) => choices && typeof values[name] === 'number').map((
+    [name]
+  ) => [name, values[name]])
 export const shaderOf = (material, values) => [material.key, ...picked(material, values).flat()].join(' ')
 
-// Needs in the shader: dials (the settings; everything reads them as dial, where the picks are fixed), <key>Picture for every relief, pictured (their sampler), noise and smoothly
+// Needs in the shader: <key>Picture for every relief, or reliefs if they are layers of one; pictured (their sampler),
+// noise and smoothly
+// paint(place, settings): everything reads the settings as dial, where the picks are fixed
 export const settingsCode = material =>
   `${lookCode(material)}
   struct Settings { look: ${lookName(material)}, ${AMOUNTS.map(name => `${name}: f32`).join(', ')} }
   var<private> dial: Settings;`
 
-const beneath = ({ material, look }) => {
+const lookWith = (material, look) => {
   const { colours, numbers } = namesOf(material)
   const given = [...colours.map(name => `vec4f(${look[name].join(', ')}, 1.)`), ...numbers.map(name => look[name])]
+  return `${lookName(material)}(${given.join(', ')})`
+}
+const beneath = ({ material, look }) => {
   return `${lookCode(material)}
   ${material.surface}
   fn beneath(place: Place) -> Surface {
-    return ${material.key}Surface(${material.key}Relief(place), ${lookName(material)}(${given.join(', ')}), place);
+    return ${material.key}Surface(${material.key}Relief(place), ${lookWith(material, look)}, place);
   }`
 }
 // an even grey without any of it: what the light alone costs
 export const GREY = `${KINDS}
-  fn paint(place: Place) -> Surface { return Surface(vec3f(.5), .4, 1., .5, vec2f(0.), 0., 0., 0.); }
+  fn paint(place: Place, settings: Settings) -> Surface { return Surface(vec3f(.5), .4, 1., .5, vec2f(0.), 0., 0., 0.); }
 `
-export const paintCode = (material, values) => {
+export const paintCode = (material, values, layers) => {
   const reliefs = reliefsOf(material)
   const effects = effectsOf(material)
   // How much there is of it: what its slider says, or what another one brings along. Where it has long been damp, moss comes
@@ -174,11 +193,11 @@ export const paintCode = (material, values) => {
         `dial.${name}`)
   const { last = '' } = material // what comes after all effects
   const done = last ? `${material.key}Last(made, place)` : 'made'
-  return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface, last,
-    material.under ? beneath(material.under) : '', SLOW_NOISE, SHARED(material.size),
-    ...effects.map(({ effect }) => effect.code), `fn paint(bare: Place) -> Surface {
+  return [KINDS, CHANCE, readCode(layers), ...reliefs.map(each => relief(each, material.size, layers)),
+    material.surface, last, material.under ? beneath(material.under) : '', SLOW_NOISE, SHARED(material.size),
+    ...effects.map(({ effect }) => effect.code), `fn paint(bare: Place, settings: Settings) -> Surface {
     var place = bare;
-    dial = dials;
+    dial = settings;
     ${picked(material, values).map(([name, value]) => `dial.look.${name} = ${value.toFixed(1)};`).join(' ')}
     var made = ${material.key}Surface(${material.key}Relief(place), dial.look, place);
     // spotless: nothing to look up
@@ -203,12 +222,12 @@ export const paintCode = (material, values) => {
   }`].join('\n')
 }
 
-// thing: a material or an effect with a relief
-export function bake(device, { key, pattern }) {
+// thing: a material or an effect with a relief. across: how many dots
+export function bake(device, { key, pattern }, across = 1024) {
   const usage = GPUTextureUsage
-  const texture = device.createTexture({ size: [PICTURE, PICTURE], format: 'rgba8unorm',
-    mipLevelCount: levels(PICTURE, PICTURE),
-    usage: usage.STORAGE_BINDING | usage.TEXTURE_BINDING | usage.RENDER_ATTACHMENT })
+  const texture = device.createTexture({ size: [across, across], format: 'rgba8unorm',
+    mipLevelCount: levels(across, across),
+    usage: usage.STORAGE_BINDING | usage.TEXTURE_BINDING | usage.RENDER_ATTACHMENT | usage.COPY_SRC })
   const pass = computePass(device, `
     ${KINDS}
     ${CHANCE}
@@ -216,14 +235,14 @@ export function bake(device, { key, pattern }) {
     ${pattern}
     @group(0) @binding(0) var made: texture_storage_2d<rgba8unorm, write>;
     @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
-      let dot1 = 1. / ${PICTURE}.;
+      let dot1 = 1. / ${across}.;
       let all = ${key}Pattern((vec2f(id.xy) + .5) * dot1, vec2f(dot1));
       let steep = (dot(all.slope, all.slope) + all.lost) / ${STEEPEST * STEEPEST};
       textureStore(made, id.xy, vec4f(all.slope / ${STEEPEST} * .5 + .5, steep, all.height));
     }
   `, `baking ${key}`)
   const enc = device.createCommandEncoder()
-  pass.run(enc, [texture.createView({ baseMipLevel: 0, mipLevelCount: 1 })], PICTURE / 8, PICTURE / 8)
+  pass.run(enc, [texture.createView({ baseMipLevel: 0, mipLevelCount: 1 })], across / 8, across / 8)
   device.queue.submit([enc.finish()])
   shrink(device, texture)
   return texture

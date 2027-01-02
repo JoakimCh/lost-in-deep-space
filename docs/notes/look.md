@@ -187,15 +187,27 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
 - **The shader decides where, a texture what it looks like there.** Under the paint lies the real metal of `metal.js` (`under`), and rust has a relief of its own. The patches do not repeat, so one does not see that what fills them does. Where nearly all is rust it did show, until its age varied in large patches too.
 - **How near the edge of a patch is, is read from the map itself.** Worked out in metres it was wrong where the map lies flat, and left white specks of paint in the rust.
 - **A brown film on metal leaves it metal.** Made half metal, half not, it turned pale instead of dark.
-- **The noise has a file of its own** (`noise.js`): the kinds one can choose on the page, how they are read, once for all effects, and the map of weak spots. A kind is a small block made once, so switching compiles nothing. All are made equally strong, or the sliders would mean something else for each.
+- **There is one slow noise, the ship's own** (`noise.js` reads it, once for all effects, and makes the map of weak spots). Three others were tried in the lab, with rounder lumps, plates and veins: 8 MB instead of an eighth of one, half a millisecond more, and no better.
 - **The noise is read turned.** Straight, its rows showed as level and upright edges on a wall.
 - **Lumps of one size look like camouflage,** even when nothing repeats. Real wear has bad corners and quiet ones, so the widest lumps (70 cm) count most, and each size pushes the next one aside a little. Pushed too far it turns into whirls.
 - **Only the relief is baked,** from the `pattern` of a material or effect. Colour, shine and wear are worked out for every dot, so one picture serves every colour.
 - **What is too fine to be seen from here makes the surface duller instead.** `grain()` leaves out cells smaller than a dot of the picture, the smaller copies of the picture even out more, and both count it as `lost`.
 - It uses the game's own sums for light and colour (`src/render/shine.js`), but plain 32-bit numbers, one lamp, and a made-up room to mirror.
 - **Timed here, a material looks cheaper than it is.** In the game all of them share one shader, and its size costs every dot. What wins here must be tried there too.
-- **Timed on the computer** (Iris Plus 655, painted plate from 1 m, whole window, a clean one takes 2.9 ms): worn with its dirt costs 3.7 ms, of which 1.6 for the noise that all effects share; and some dents; with rust 4.1. Plain metal with all of it: 3.9. Any noise but Lumps costs 0.5 ms more: 8 MB instead of an eighth of one. Rust from a texture costs 0.1 ms more than plain noise, and looks far better.
+- **Timed on the computer** (Iris Plus 655, painted plate from 1 m, whole window, a clean one takes 2.9 ms): worn with its dirt costs 3.7 ms, of which 1.6 for the noise that all effects share; and some dents; with rust 4.1. Plain metal with all of it: 3.9. Rust from a texture costs 0.1 ms more than plain noise, and looks far better.
 - From outside: `window.materialLab`, as in the wall lab.
+
+## The lab's materials in the game
+
+A trial, behind the setting Materials (`made` in `render/gfx.js`, off by default; `?gfx=medium,made:new`). Not decided yet.
+
+- **Which surface gets which material** stands in `src/looks/finishes.js`, and how the builder's colour, dirt, rust and growth become colour, wear, damp and moss. So rooms keep their colours, and each kind of room already has its own amounts through its condition. Changing how a room looks is changing those numbers, not the material.
+- **One shader for each material** (`src/render/finished.js`), 14 of them, beside the ordinary one. It cannot be one shader: all of them together would make every dot pay for the largest. Leaves, screens, lamps, water, fur, signs, paper, mirrors and holes stay with the ordinary one, and so do animals. The light is the same text for both.
+- **The index is not put in order by material,** because drawers, doors and lamps remember their place in it. Instead a list of runs is made for each material (`finishRuns` in `ship/geo.js`). Runs go on over small gaps, and the shader throws away the corners that are not its own.
+- **Edges come from the shape:** boxes, squares and plates write down for every corner where it lies on its face (`face`). From that the shader knows edges, joints and the middle of a floor (`lived` in `finishes.js`). Small things are worn at their edges; along the edge of a whole wall dirt stays, for that is the corner of the room. Round things have no edges yet.
+- **The reliefs lie in one picture with 18 layers or so,** as a shader may only be given 16 pictures in all, and the light needs 11.
+- **Damp was mapped too weakly at first,** and moss went by the field alone: gardens were brown. Where a builder asks for much growth, it now grows whatever the field says.
+- **What it costs** on the computer (Iris Plus 655, 1920 x 900, flashlight on): 3.5 to 4.5 ms on a picture of 11 to 20. A walk through the ship at `medium` had 46 pictures of 1017 that took over 34 ms, without it 4. Of the cost the noise takes about half; wear and dirt, rust and moss share the rest, and none of them stands out. Leaving out the two finest noises saves 0.9 ms, throwing them away sooner only 0.3. The materials' own sums are in 32 bits also where the light is in 16: whether changing that helps can only be seen on a phone. **Not timed on a phone or tablet.**
 
 ## Close up
 

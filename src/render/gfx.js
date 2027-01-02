@@ -38,6 +38,9 @@ export const DIALS = [
     of: { simple: ['Simple', { fine: 0, bare: 1, close: 8 }], plain: ['Ordinary', { fine: 0, bare: 0, close: 8 }],
       fine: ['Fine', { fine: 1, bare: 0, close: 512 }], deep: ['Fine and deep', { fine: 2, bare: 0, close: 512 }] }
   },
+  { key: 'made', title: 'Materials',
+    say: 'New is being tried out: every surface is made from a clean material, and wear, rust and moss come on top.',
+    of: { old: ['As before', { finished: 0 }], new: ['New', { finished: 1 }] } },
   { key: 'tex', title: 'Textures', say: 'Size of the pictures on walls, floors and things.',
     of: { 256: ['Small', { tex: 256 }], 512: ['Medium', { tex: 512 }], 1024: ['Large', { tex: 1024 }] } },
   { key: 'slant', title: 'Textures at a slant', say: 'How clear a floor stays far ahead.',
@@ -103,18 +106,18 @@ export const DIALS = [
 ]
 
 export const PRESETS = {
-  old: ['Old phone or tablet', { sharp: 40, auto: 'on', edge: 'soft', last: 'more', surf: 'simple', tex: 512, slant: 2,
-    lights: 5, beam: 'off', shade: 'coarse', bounce: 'slow', rays: 6, fog: 'rough', glow: 'on', view: 512,
-    paint: 'quarter', shape: 'simplest', plants: 20, life: 'few', ahead: 'near' }],
-  low: ['Phone', { sharp: 62, auto: 'on', edge: 'on', last: 'more', surf: 'plain', tex: 512, slant: 4, lights: 5,
-    beam: 512, shade: 'coarse', bounce: 'calm', rays: 8, fog: 'coarse', glow: 'on', view: 1024, paint: 1,
+  old: ['Old phone or tablet', { sharp: 40, auto: 'on', edge: 'soft', last: 'more', surf: 'simple', made: 'old',
+    tex: 512, slant: 2, lights: 5, beam: 'off', shade: 'coarse', bounce: 'slow', rays: 6, fog: 'rough', glow: 'on',
+    view: 512, paint: 'quarter', shape: 'simplest', plants: 20, life: 'few', ahead: 'near' }],
+  low: ['Phone', { sharp: 62, auto: 'on', edge: 'on', last: 'more', surf: 'plain', made: 'old', tex: 512, slant: 4,
+    lights: 5, beam: 512, shade: 'coarse', bounce: 'calm', rays: 8, fog: 'coarse', glow: 'on', view: 1024, paint: 1,
     shape: 'simple', plants: 45, life: 'some', ahead: 'mid' }],
-  medium: ['Laptop', { sharp: 80, auto: 'on', edge: 'on', last: 'more', surf: 'fine', tex: 1024, slant: 8, lights: 7,
-    beam: 1024, shade: 'fine', bounce: 'quick', rays: 12, fog: 'good', glow: 'on', view: 1536, paint: 2, shape: 'full',
-    plants: 80, life: 'many', ahead: 'far' }],
-  high: ['Desktop', { sharp: 100, auto: 'on', edge: 'on', last: 'more', surf: 'deep', tex: 1024, slant: 9, lights: 10,
-    beam: 1536, shade: 'fine', bounce: 'fast', rays: 16, fog: 'fine', glow: 'on', view: 2048, paint: 4, shape: 'full',
-    plants: 100, life: 'most', ahead: 'far' }]
+  medium: ['Laptop', { sharp: 80, auto: 'on', edge: 'on', last: 'more', surf: 'fine', made: 'old', tex: 1024, slant: 8,
+    lights: 7, beam: 1024, shade: 'fine', bounce: 'quick', rays: 12, fog: 'good', glow: 'on', view: 1536, paint: 2,
+    shape: 'full', plants: 80, life: 'many', ahead: 'far' }],
+  high: ['Desktop', { sharp: 100, auto: 'on', edge: 'on', last: 'more', surf: 'deep', made: 'old', tex: 1024, slant: 9,
+    lights: 10, beam: 1536, shade: 'fine', bounce: 'fast', rays: 16, fog: 'fine', glow: 'on', view: 2048, paint: 4,
+    shape: 'full', plants: 100, life: 'most', ahead: 'far' }]
 }
 
 // A choice of settings: { base: preset, set: { what differs from it } }

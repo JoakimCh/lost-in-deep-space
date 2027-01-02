@@ -1051,6 +1051,8 @@ export const SMALL = (halves, lights) =>
 // [the ordinary one, the one for rare surfaces]
 export const surfaceShaders = (look, bare) =>
   bare ? [uber(look, false, false, true), uber(look, true, true, true)] : [uber(look, false), uber(look, true)]
+// with a look of one material (render/finished.js)
+export const finishedShader = (look, bare) => uber(look, false, false, bare)
 // For see-through things with a lamp loop of their own (m: where the lamp's numbers begin, lo, hi: its box). The box
 // reaches half a metre past the walls of the lamp's room, for the doorways: there it shines only in front of an opening
 export const OPENING = `

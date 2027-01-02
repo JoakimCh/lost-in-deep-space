@@ -14,8 +14,7 @@ const AROUND = Math.PI * 2 * BALL
 export const OPENING = Math.tan(25 * Math.PI / 180) // from the middle of the picture to its upper edge
 const HDR = 'rgba16float'
 // From far away the plate is read from a picture of itself, made once and this coarse, in metres a dot. Stains stay
-// where
-// they are when one comes closer, and every material costs the same
+// where they are when one comes closer, and every material costs the same
 const COARSE = .012
 export const FAR = COARSE * .75
 const FAR_SIZE = PLATE.map(half => Math.round(half * 2 / COARSE))
@@ -66,7 +65,7 @@ const BAKED = /* wgsl */ `
     place.dx = dpdx(place.uv);
     place.dy = dpdy(place.uv);
     sized(&place);
-    return paint(place);
+    return paint(place, dials);
   }
   // roots, so that what is dark or small keeps its steps in eight bits
   fn farColourOf(uv: vec2f) -> vec4f {
@@ -147,7 +146,7 @@ const SCENE = /* wgsl */ `
     // near it is worked out, far it is read, and between the two it is a little of both
     let distant = select(0., smoothstep(view.room.w, view.room.w / .75, place.reach), HAS_FAR && !isBall);
     var made: Surface;
-    if (distant < 1.) { made = paint(place); }
+    if (distant < 1.) { made = paint(place, dials); }
     if (distant > 0.) {
       let reads = size / (2. * vec2f(${PLATE}));
       let at = place.uv * reads + .5;
@@ -195,7 +194,7 @@ export class Stage {
 
     this.target = new Target(device, { format: HDR })
     const smoothly = sampler(device, { repeat: true })
-    this.shared = { view: this.view.buffer, smoothly,
+    this.shared = { view: this.view.buffer, smoothly, noise: makeNoise(device),
       pictured: sampler(device, { repeat: true, mips: true, sharp: 8 }) }
     this.edged = sampler(device, { mips: true, sharp: 8 }) // and does not go round
     // colour and dullness, then slope, metal and what is lost
@@ -206,20 +205,17 @@ export class Stage {
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })]
       )
     )
-    this.noises = new Map() // the blocks of slow noise made so far
     this.pictures = new Map() // the baked relief of whatever has one
-    this.made = new Map() // what each material needs, with what was picked for it: { dials, passes, bakers, bound, groups }, groups for every noise
+    this.made = new Map() // what each material needs, with what was picked for it: { dials, passes, bakers, groups }
     this.last = new Pass(device, { name: 'finished picture', given: { drawn: 'texture_2d<f32>', smoothly: 'sampler' },
       format, code: LAST, call: 'finished(uv)', now: true })
     this.smoothly = smoothly
     this.showing = 'material' // or 'grey', for timing what the light alone costs
   }
 
-  // Shows this material from now on, with these settings and amounts, and this kind of slow noise. Baked and
-  // compiled the
-  // first time only
-  take(material, values, kind) {
-    const { device, shared, pictures, noises } = this
+  // Shows this material from now on, with these settings and amounts. Baked and compiled the first time only
+  take(material, values) {
+    const { device, shared, pictures } = this
     this.material = material
     const key = shaderOf(material, values)
     if (!this.made.has(key)) {
@@ -248,19 +244,16 @@ export class Stage {
           code: [VIEW, settingsCode(material), paint, PLATE_CODE, BRDF, SCENE].join('\n'), call: 'scene(uv)' })
         return [what, pass]
       }))
-      this.made.set(key, { dials, passes, bakers, bound, groups: new Map() })
+      const groups = Object.fromEntries(
+        Object.entries({ ...passes, ...bakers }).map(([what, pass]) => [what, pass.give(bound)])
+      )
+      this.made.set(key, { dials, passes, bakers, groups })
     }
-    const { dials, passes, bakers, bound, groups } = this.made.get(key)
-    if (!noises.has(kind)) noises.set(kind, makeNoise(device, kind))
-    if (!groups.has(kind)) {
-      const all = { ...bound, noise: noises.get(kind) }
-      const every = Object.entries({ ...passes, ...bakers })
-      groups.set(kind, Object.fromEntries(every.map(([what, pass]) => [what, pass.give(all)])))
-    }
-    Object.assign(this, { passes, bakers, groups: groups.get(kind) })
+    const { dials, passes, bakers, groups } = this.made.get(key)
+    Object.assign(this, { passes, bakers, groups })
     const given = packed(material, values)
     dials.set(...given)
-    const now = [key, kind, ...given].join(' ')
+    const now = [key, ...given].join(' ')
     this.stale ||= now !== this.baked // the far picture shows something else
     this.baked = now
   }
@@ -283,9 +276,9 @@ export class Stage {
     this.group = this.last.give({ drawn: this.target.view, smoothly: this.smoothly })
   }
 
-  // target: what the eye looks at. eye, lamp: where they are. ball: or else a plate. middle: where in the picture
-  // the thing stands, from the middle.
-  // lampLight, room: how bright. far: how many metres a dot covers where the far picture begins
+  // target: what the eye looks at. eye, lamp: where they are. ball: or else a plate. middle: where in the picture the
+  // thing stands, from the middle. lampLight, room: how bright. far: how many metres a dot covers where the far
+  // picture begins
   set({ eye, target, lamp, ball, middle, lampLight, room, far = FAR }) {
     const gaze = eye.map((each, i) => target[i] - each)
     const ahead = gaze.map(each => each / Math.hypot(...gaze))

@@ -922,7 +922,7 @@ export const TABS = [['map', 'Map'], ['bag', 'Bag'], ['book', 'Journal', [['now'
 ], ['record', 'Record']]], ['opt', 'Settings', OPTIONS], ['help', 'Help']]
 
 // the groups on the graphics page
-const PARTS = { Picture: ['sharp', 'auto', 'edge', 'last', 'surf', 'tex', 'slant'],
+const PARTS = { Picture: ['sharp', 'auto', 'edge', 'last', 'surf', 'made', 'tex', 'slant'],
   'Light and shadow': ['lights', 'glow', 'beam', 'shade', 'bounce', 'rays', 'fog'],
   'The ship': ['ahead', 'view', 'paint', 'shape', 'plants', 'life'] }
 const tag = () => $('small', { className: 'tag' }, 'restarts')

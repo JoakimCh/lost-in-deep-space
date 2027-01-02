@@ -24,6 +24,31 @@ export const repeatOf = material => 1 / SCALES[LAYERS[material]] // in metres
 export const NEAR = { begin: 5, full: 1.5, relief: 4 }
 const [BEGIN, FULL, RELIEF] = Object.values(NEAR).map(metres => metres.toFixed(1))
 
+// Water on a finished surface: pooled on floors, weeping down walls. It changes alb, rough, metal and nt (the slope), and gives N
+export const PUDDLES = /* wgsl */ `
+    var pud = hf(0.);
+    let soak = saturate(1. - ch.a * 2.86); // nothing is shaded below .4: what is less stands in water
+    if (bk) {
+      pud = smoothstep(.50, .60, wet * .5 + n1.x * .55 + (n2.w - .5) * .16 - h * .16 - .04) *
+        smoothstep(.9, .99, hf(N0.y)) * (1. - gm * .7);
+      pud = max(pud, smoothstep(.18, .42, soak - h * .16 + (n1.x - .5) * .5)); // a puddle of its own (leak.js)
+      let weep = wet * side * smoothstep(.45, .62, str.z) * .8;
+      let w = max(pud, weep);
+      rough = mix(rough, select(hf(.05), hf(.62), id == 24), w);
+      alb *= 1. - .5 * max(w, wet * .4) - .22 * soak * pud;
+      nt *= 1. - pud * .93;
+      metal *= 1. - pud;
+    }
+    let nl = length(nt);
+    if (nl > .95) { nt *= .95 / nl; }
+    var N = normalize(T * f32(nt.x) + Bt * f32(nt.y) + N0 * f32(sqrt(max(1. - dot(nt, nt), .05))));
+    if (pud > .3) {
+      let t = time * .7;
+      let w = textureSampleLevel(N3, Vs, vec3f(ap.x * .5, t * .2, ap.z * .5), 0.).xy - .5;
+      N = normalize(N + vec3f(w.x, 0., w.y) * .02);
+    }
+`
+
 export const framed = ({ read, mended, noise, worn }) => (full, bare) => /* wgsl */ `
     // cotangent frame, no stored tangents
     let pyn = cross(py, N0);
@@ -325,26 +350,5 @@ export const framed = ({ read, mended, noise, worn }) => (full, bare) => /* wgsl
     if (id == 9 && abs(ex - 3.) < .5) {
       trans = .6;
     } // one layer of cloth on a line: light comes through
-    // water: pooled on floors, weeping down walls
-    var pud = hf(0.);
-    let soak = saturate(1. - ch.a * 2.86); // nothing is shaded below .4: what is less stands in water
-    if (bk) {
-      pud = smoothstep(.50, .60, wet * .5 + n1.x * .55 + (n2.w - .5) * .16 - h * .16 - .04) *
-        smoothstep(.9, .99, hf(N0.y)) * (1. - gm * .7);
-      pud = max(pud, smoothstep(.18, .42, soak - h * .16 + (n1.x - .5) * .5)); // a puddle of its own (leak.js)
-      let weep = wet * side * smoothstep(.45, .62, str.z) * .8;
-      let w = max(pud, weep);
-      rough = mix(rough, select(hf(.05), hf(.62), id == 24), w);
-      alb *= 1. - .5 * max(w, wet * .4) - .22 * soak * pud;
-      nt *= 1. - pud * .93;
-      metal *= 1. - pud;
-    }
-    let nl = length(nt);
-    if (nl > .95) { nt *= .95 / nl; }
-    var N = normalize(T * f32(nt.x) + Bt * f32(nt.y) + N0 * f32(sqrt(max(1. - dot(nt, nt), .05))));
-    if (pud > .3) {
-      let t = time * .7;
-      let w = textureSampleLevel(N3, Vs, vec3f(ap.x * .5, t * .2, ap.z * .5), 0.).xy - .5;
-      N = normalize(N + vec3f(w.x, 0., w.y) * .02);
-    }
+    ${PUDDLES}
 `

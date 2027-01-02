@@ -21,7 +21,6 @@ import { RUBBER } from './materials/rubber.js'
 import { TILES } from './materials/tiles.js'
 import { WALLPAPER } from './materials/wallpaper.js'
 import { WOOD } from './materials/wood.js'
-import { NOISES } from './noise.js'
 import { AMOUNTS } from './paint.js'
 import { FAR, OPENING, PLATE, Stage } from './stage.js'
 
@@ -41,8 +40,8 @@ document.body.append(box)
 
 // side, up: where the lamp is, turned and lifted in degrees. slant, tilt:
 // the same for him who looks. x, y: what he looks at, in metres from the middle
-const state = { material: 'metal', noise: 'lumps', shape: 'plate', distance: 2, slant: 0, tilt: 8, x: 0, y: 0,
-  side: -20, up: 25, lamp: 2, room: 1, age: 0, round: false, drags: 'view', far: 'picture' }
+const state = { material: 'metal', shape: 'plate', distance: 2, slant: 0, tilt: 8, x: 0, y: 0, side: -20, up: 25,
+  lamp: 2, room: 1, age: 0, round: false, drags: 'view', far: 'picture' }
 // what every material is set to, and how much there is of each effect: that goes along to the next material
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
@@ -60,7 +59,6 @@ function recall() {
   take(state, kept.state)
   take(amounts, kept.amounts)
   if (!MATERIALS[state.material]) state.material = 'metal'
-  if (!NOISES[state.noise]) state.noise = 'lumps'
   if (!FARS[state.far]) state.far = 'picture'
   for (const [key, own] of Object.entries(dials)) {
     take(own, kept.dials?.[key])
@@ -77,7 +75,7 @@ async function start() {
   const device = await openDevice()
   const stage = new Stage(device, canvas)
   for (const [key, material] of Object.entries(MATERIALS))
-    stage.take(material, { ...dials[key], ...amounts }, state.noise)
+    stage.take(material, { ...dials[key], ...amounts })
   let busy = false
   let stale = false // the panel shows old numbers
   let costs = null
@@ -91,7 +89,7 @@ async function start() {
   }
   function arrange() {
     const material = MATERIALS[state.material]
-    stage.take(material, { ...dials[state.material], ...amounts }, state.noise)
+    stage.take(material, { ...dials[state.material], ...amounts })
     stage.resize()
     // the middle of what the panel leaves free
     const beside = box.offsetWidth < innerWidth
@@ -194,9 +192,6 @@ async function start() {
       age,
       ...wear,
       row(button('Spotless', () => set({ age: 0, ...aged(0), moss: 0 }))),
-      title('Noise: where it wears'),
-      pick('noise', Object.fromEntries(Object.entries(NOISES).map(([key, { name }]) => [key, name]))),
-      note(`${NOISES[state.noise].name}: ${NOISES[state.noise].about}.`),
       title('Light'),
       drag('Lamp', 'lamp', 10),
       drag('Room around it', 'room', 2),
