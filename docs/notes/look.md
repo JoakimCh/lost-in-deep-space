@@ -154,22 +154,25 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
 
   | | clean | worn | all |
   |---|---|---|---|
-  | metal | 1.4 → 1.4 | 5.4 → 4.6 | 7.1 → 6.0 |
-  | paint | 1.2 → 1.2 | 6.0 → 5.2 | 7.4 → 6.3 |
-  | plastic | 1.2 → 1.1 | 4.9 → 4.4 | 5.9 → 5.2 |
-  | tiles | 2.5 → 2.4 | 7.6 → 6.2 | 8.3 → 7.0 |
-  | wood | 3.0 → 2.5 | 7.7 → 6.3 | 9.6 → 7.8 |
-  | concrete | 3.3 → 2.4 | 6.3 → 5.4 | 7.0 → 6.3 |
-  | rubber | 1.5 → 1.5 | 4.7 → 4.3 | 5.2 → 4.7 |
-  | cloth | 1.2 → 1.2 | 3.6 → 3.7 | 4.5 → 4.7 |
-  | carpet | 1.7 → 1.4 | 3.9 → 3.8 | 4.8 → 4.7 |
-  | wallpaper | 2.4 → 1.9 | 4.8 → 4.7 | 5.7 → 5.2 |
-  | earth | 2.4 → 1.9 | 3.9 → 3.3 | 4.5 → 4.3 |
+  | metal | 1.4 → 1.2 | 5.4 → 4.7 | 7.1 → 5.8 |
+  | paint | 1.2 → 1.2 | 6.0 → 5.3 | 7.4 → 6.8 |
+  | plastic | 1.2 → 1.2 | 4.9 → 4.6 | 5.9 → 5.1 |
+  | tiles | 2.5 → 1.9 | 7.6 → 5.6 | 8.3 → 6.2 |
+  | wood | 3.0 → 2.4 | 7.7 → 6.0 | 9.6 → 7.5 |
+  | concrete | 3.3 → 2.2 | 6.3 → 5.3 | 7.0 → 6.1 |
+  | rubber | 1.5 → 1.4 | 4.7 → 4.0 | 5.2 → 4.5 |
+  | cloth | 1.2 → 1.2 | 3.6 → 3.7 | 4.5 → 4.6 |
+  | carpet | 1.7 → 1.4 | 3.9 → 3.7 | 4.8 → 4.8 |
+  | wallpaper | 2.4 → 1.9 | 4.8 → 4.6 | 5.7 → 5.2 |
+  | earth | 2.4 → 1.9 | 3.9 → 3.4 | 4.5 → 4.0 |
   | bark | 2.4 → 1.7 | 4.0 → 3.4 | 4.8 → 4.0 |
-  | leaves | 9.2 → 2.2 | 11.4 → 4.5 | 12.1 → 5.1 |
-  | biomass | 3.0 → 2.0 | 4.6 → 3.4 | 4.8 → 4.4 |
+  | leaves | 9.2 → 2.2 | 11.4 → 4.4 | 12.1 → 5.1 |
+  | biomass | 3.0 → 2.0 | 4.6 → 3.4 | 4.8 → 4.0 |
 
 - **What made them dear, and what did not.** Baked pictures cost next to nothing. Throwing dice does: `chance` one by one, up to ten times for every scratch, tile or leaf. So ask for four numbers at once (`chances`), and take soft clouds from the noise block (`patches`, `patches4`) instead of throwing for each corner. Leaves were twelve candidates for every dot, in any way of writing it far dearer than the rest. Now one layer of leaves is baked and laid three times, turned and scaled: one read for each layer, and no repeat to be seen. Detail finer than a dot is not worked out (`lookUp`, `scratches`). What is left is honest work: Mesa says nothing spills (`INTEL_DEBUG=fs`), and no single part of wood, tiles or paint is worth more than half a millisecond.
+- **Every pick from a list has a shader of its own** (`shaderOf` in `paint.js`), in which the other picks do not stand. Eight ways to lay tiles cost 1 ms while every dot had to ask which one it was. The price: the first time a pick is used it is compiled, a tenth of a second on the laptop, .4 at worst. In the game it therefore matters how many different picks are aboard, and they should be made while loading.
+- **Detail by distance** goes by how many metres a dot covers (`place.reach`), so nothing ever switches: fine noise, scratches, dents and splits in wood fade and are then skipped. With all of them skipped, metal, paint and wood cost 1.3 to 2.2 ms less. There is no simpler version of a whole material for far away yet.
+- **Gained nothing:** scratches and dents out of the same throw of the dice, pictures read without their sharper filter, rings in wood without waves.
 - **Hair cracks in glaze** have to be thin as a hair, uneven, and gone in places. An even net of wide lines looked like dried mud close up.
 - **Timing one change against another** only works when all are drawn by turns many times over. One after the other, the chip's own clock made differences of 3 ms.
 - **Not for this lab:** glass, screens, papers, signs, water and lamps, which are special cases of the light.

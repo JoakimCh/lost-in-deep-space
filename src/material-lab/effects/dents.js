@@ -28,8 +28,10 @@ export const DENTS = {
     return vec3f(away / size * (1. - far) * 2.6 * steep * hard, (1. - far) * hard);
   }
   fn strike(place: ptr<function, Place>, amount: f32) {
-    if (amount <= 0.) { return; }
-    (*place).hit = blow(*place, 1.3, amount * .45, .13);
+    // far off there is nothing to see of them
+    let seen = smoothstep(.016, .008, (*place).reach);
+    if (amount * seen <= 0.) { return; }
+    (*place).hit = blow(*place, 1.3, amount * .45, .13) * seen;
   }
   fn dents(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     var now = was;

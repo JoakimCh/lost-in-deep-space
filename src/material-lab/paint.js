@@ -138,10 +138,17 @@ const lookCode = material => {
     [...colours.map(name => `${name}: vec4f`), ...numbers.map(name => `${name}: f32`)].join(', ')
   } }`
 }
-// Needs in the shader: dial (the settings), <key>Picture for every relief, pictured (their sampler), noise and smoothly
+// What was picked from a list. Every pick has a shader of its own, in which the others do not stand: eight ways to lay tiles
+// cost a millisecond as long as every dot had to ask which one it was
+const picked = ({ settings }, values) =>
+  Object.entries(settings).filter(([, { choices }]) => choices).map(([name]) => [name, values[name]])
+export const shaderOf = (material, values) => [material.key, ...picked(material, values).flat()].join(' ')
+
+// Needs in the shader: dials (the settings; everything reads them as dial, where the picks are fixed), <key>Picture for every relief, pictured (their sampler), noise and smoothly
 export const settingsCode = material =>
   `${lookCode(material)}
-  struct Settings { look: ${lookName(material)}, ${AMOUNTS.map(name => `${name}: f32`).join(', ')} }`
+  struct Settings { look: ${lookName(material)}, ${AMOUNTS.map(name => `${name}: f32`).join(', ')} }
+  var<private> dial: Settings;`
 
 const beneath = ({ material, look }) => {
   const { colours, numbers } = namesOf(material)
@@ -156,7 +163,7 @@ const beneath = ({ material, look }) => {
 export const GREY = `${KINDS}
   fn paint(place: Place) -> Surface { return Surface(vec3f(.5), .4, 1., .5, vec2f(0.), 0., 0., 0.); }
 `
-export const paintCode = material => {
+export const paintCode = (material, values) => {
   const reliefs = reliefsOf(material)
   const effects = effectsOf(material)
   // How much there is of it: what its slider says, or what another one brings along. Where it has long been damp, moss comes
@@ -171,6 +178,8 @@ export const paintCode = material => {
     material.under ? beneath(material.under) : '', SLOW_NOISE, SHARED(material.size),
     ...effects.map(({ effect }) => effect.code), `fn paint(bare: Place) -> Surface {
     var place = bare;
+    dial = dials;
+    ${picked(material, values).map(([name, value]) => `dial.look.${name} = ${value.toFixed(1)};`).join(' ')}
     var made = ${material.key}Surface(${material.key}Relief(place), dial.look, place);
     // spotless: nothing to look up
     if (${AMOUNTS.map(name => `dial.${name}`).join(' + ')} <= 0.) { return ${done}; }

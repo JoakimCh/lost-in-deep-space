@@ -4,7 +4,7 @@
 import { Pass, Target, Uniform, sampler } from '../lib/gpu.js'
 import { BRDF, CURVE } from '../render/shine.js'
 import { makeNoise } from './noise.js'
-import { bake, GREY, packed, paintCode, reliefsOf, settingsCode } from './paint.js'
+import { bake, GREY, packed, paintCode, reliefsOf, settingsCode, shaderOf } from './paint.js'
 
 export const PLATE = [1.2, .8] // half of its width and height, in metres
 const FRAME = .07 // how wide the raised frame around the plate is
@@ -144,7 +144,7 @@ export class Stage {
       pictured: sampler(device, { repeat: true, mips: true, sharp: 8 }) }
     this.noises = new Map() // the blocks of slow noise made so far
     this.pictures = new Map() // the baked relief of whatever has one
-    this.made = new Map() // what each material needs: { dials, passes, bound, groups }, groups for every noise
+    this.made = new Map() // what each material needs, with what was picked for it: { dials, passes, bound, groups }, groups for every noise
     this.last = new Pass(device, { name: 'finished picture', given: { drawn: 'texture_2d<f32>', smoothly: 'sampler' },
       format, code: LAST, call: 'finished(uv)', now: true })
     this.smoothly = smoothly
@@ -156,25 +156,26 @@ export class Stage {
   take(material, values, kind) {
     const { device, shared, pictures, noises } = this
     this.material = material
-    if (!this.made.has(material)) {
+    const key = shaderOf(material, values)
+    if (!this.made.has(key)) {
       const dials = new Uniform(device, packed(material, values).length)
       const reliefs = reliefsOf(material)
       // two materials with the same relief, such as the cracks, share its picture
       for (const each of reliefs) if (!pictures.has(each.key)) pictures.set(each.key, bake(device, each))
-      const bound = { ...shared, dial: dials.buffer,
+      const bound = { ...shared, dials: dials.buffer,
         ...Object.fromEntries(reliefs.map(each => [`${each.key}Picture`, pictures.get(each.key)])) }
-      const given = { view: 'uniform View', dial: 'uniform Settings', noise: 'texture_3d<f32>', smoothly: 'sampler',
+      const given = { view: 'uniform View', dials: 'uniform Settings', noise: 'texture_3d<f32>', smoothly: 'sampler',
         pictured: 'sampler', ...Object.fromEntries(reliefs.map(({ key }) => [`${key}Picture`, 'texture_2d<f32>'])) }
-      const codes = { material: paintCode(material), grey: GREY }
+      const codes = { material: paintCode(material, values), grey: GREY }
       const passes = Object.fromEntries(Object.entries(codes).map(([what, paint]) => {
         const pass = new Pass(device, { name: `${material.name}, ${what}`, given, format: HDR, now: true,
           head: 'diagnostic(off, derivative_uniformity);',
           code: [VIEW, settingsCode(material), paint, BRDF, SCENE].join('\n'), call: 'scene(uv)' })
         return [what, pass]
       }))
-      this.made.set(material, { dials, passes, bound, groups: new Map() })
+      this.made.set(key, { dials, passes, bound, groups: new Map() })
     }
-    const { dials, passes, bound, groups } = this.made.get(material)
+    const { dials, passes, bound, groups } = this.made.get(key)
     if (!noises.has(kind)) noises.set(kind, makeNoise(device, kind))
     if (!groups.has(kind)) {
       const all = { ...bound, noise: noises.get(kind) }

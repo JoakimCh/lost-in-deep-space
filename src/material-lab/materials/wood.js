@@ -24,7 +24,8 @@ const WEAR = {
     let far = board.along / .7;
     let cell = vec2f(floor(far), board.id.y);
     let dice = chances(cell + 41.3);
-    let grown = amount * 1.1 - dice.x;
+    // too thin to be seen from far off
+    let grown = (amount * 1.1 - dice.x) * smoothstep(.008, .004, place.reach);
     if (grown <= 0.) { return vec2f(0.); }
     let half = .08 + .25 * dice.y;
     let inside = (far - cell.x - .5) * .7 / half;
@@ -146,8 +147,9 @@ export const WOOD = {
     var knot = 0.;
     var rim = 0.;
     let dice = chances(cell + 31.7);
-    if (dice.x < .4) {
-      let round = .004 + .008 * dice.y;
+    let round = .004 + .008 * dice.y;
+    // none of it is felt further off than this
+    if (dice.x < .4 && abs(board.along - cell.x * .8 - .2 - .4 * dice.z) < round * 11.) {
       let middle = vec2f(.2 + .4 * dice.z, (dice.w - .5) * board.size.y * .7);
       let away = length((vec2f(board.along - cell.x * .8, board.off.y) - middle) * vec2f(.55, 1.));
       far += exp(-away * away / (round * round * 7.)) * round * 2.5;
