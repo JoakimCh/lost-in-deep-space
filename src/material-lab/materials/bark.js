@@ -23,12 +23,12 @@ const WEAR = {
     let edge = edgeOf(broken, place, 1.5);
     now.colour *= 1. - .3 * exp(min(edge.inside, 0.) / .004);
     if (edge.gone > 0.) {
-      let fibre = barkRelief(Place(place.uv * vec2f(2.7, .12), place.dx * vec2f(2.7, .12), place.dy * vec2f(2.7, .12), place.at, place.normal,
+      let fibre = barkRelief(Place(place.uv * vec2f(7.3, .31), place.dx * vec2f(7.3, .31), place.dy * vec2f(7.3, .31), place.at, place.normal,
         place.reach, place.blur, place.wide, place.broad, place.small, place.grit, place.fine, place.runs, place.weak, place.touched,
         place.sheltered, place.hit));
       // the thick bark throws its shade on the wood
       let shade = 1. - .75 * exp(-max(edge.inside, 0.) / .008);
-      let wood = mix(vec3f(.3, .215, .13), vec3f(.2, .175, .14), place.broad.w) * (.6 + .6 * fibre.height) * shade;
+      let wood = mix(vec3f(.3, .215, .13), vec3f(.2, .175, .14), place.broad.w) * (.75 + .3 * fibre.height) * shade;
       now = instead(now, Surface(wood, .8, 0., .2, vec2f(fibre.slope.x * .35, 0.) - edge.into * exp(-max(edge.inside, 0.) / .002) * .5,
         .01, 0., .25), edge.gone);
     }

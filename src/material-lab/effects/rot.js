@@ -54,12 +54,12 @@ export const ROT = {
   fn rot(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     // every board its own: one holds while the next one crumbles
     let wet = place.weak * .75 + place.sheltered * .25 + exp(-max(board.end, 0.) / .06) * .35 + exp(-max(board.edge, 0.) / .01) * .12 +
-      (chance(board.id + 83.3) - .5) * .5 + was.catches * .15 + amount * hold * 1.4 - 1.05;
+      (chance(board.id + 83.3) - .5) * .5 + was.catches * .15 + amount * hold * 1.6 - 1.24;
     if (wet < -.95) { return was; }
     let streak = alongGrain();
     let relief = rotRelief(board.fibres);
     let uneven = (streak.z - .5) * .9 + (place.small.y - .5) * .1 + (place.grit.x - .5) * .05;
-    let stain = smoothstep(-.7, .1, wet + uneven + (board.fibre.height - .5) * .35);
+    let stain = smoothstep(-.55, .1, wet + uneven + (board.fibre.height - .5) * .35);
     // the cracks run ahead into wood that still looks whole
     let cracked = smoothstep(-.16, .0, wet + uneven * .5) * smoothstep(.3, .05, relief.height);
     let rotten = smoothstep(-.04, .1, wet + uneven + (relief.height - .5) * .55);

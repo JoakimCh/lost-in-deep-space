@@ -80,25 +80,63 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
   | bark | 7 | 38 | 75 | 93 | 38 | furrows first |
   | leaves fallen | 5 | 34 | 72 | 92 | 37 | from below, between them |
   | concrete | 4 | 28 | 66 | 90 | 30 | rough, holds water |
-  | carpet | 2 | 24 | 71 | 94 | 33 | holds water, worn even more |
-  | cloth | 1 | 22 | 68 | 94 | 27 | holds water |
-  | wood | 2 | 22 | 68 | 95 | 30 | from the gaps |
-  | wallpaper | 1 | 15 | 55 | 86 | 18 | paper feeds it |
-  | biomass | 1 | 12 | 41 | 73 | 23 | living and slimy. More once it dries out |
-  | tiles | 1 | 12 | 49 | 84 | 13 | joints first, glaze is smooth |
-  | rubber | 1 | 10 | 42 | 75 | 11 | smooth, a little between the studs |
-  | tread | 1 | 9 | 28 | 60 | 9 | between the lozenges |
-  | steel | 0 | 8 | 28 | 60 | 8 | smooth. More where it has rusted |
-  | paint | 0 | 7 | 29 | 61 | 27 | smooth, but worn paint holds four times as much |
+  | carpet | 2 | 24 | 70 | 94 | 32 | holds water, worn even more |
+  | cloth | 1 | 22 | 67 | 93 | 26 | holds water |
+  | wood | 2 | 22 | 67 | 94 | 29 | from the gaps |
+  | wallpaper | 1 | 15 | 54 | 86 | 18 | paper feeds it |
+  | biomass | 1 | 12 | 41 | 73 | 20 | living and slimy. More once it dries out |
+  | tiles | 1 | 12 | 47 | 83 | 13 | joints first, glaze is smooth |
+  | rubber | 1 | 10 | 41 | 75 | 11 | smooth, a little between the studs |
+  | tread | 1 | 10 | 29 | 60 | 10 | between the lozenges |
+  | steel | 0 | 8 | 29 | 60 | 8 | smooth. More where it has rusted |
+  | paint | 0 | 7 | 29 | 61 | 26 | smooth, but worn paint holds four times as much |
   | aluminium | 0 | 6 | 25 | 55 | 6 | smooth |
-  | plastic | 0 | 6 | 37 | 75 | 10 | smooth, seams first |
-  | leaves growing | 0 | 5 | 22 | 52 | 6 | living leaves shed it |
-  | stainless | 0 | 4 | 19 | 48 | 4 | smoother than steel |
+  | plastic | 0 | 6 | 36 | 74 | 9 | smooth, seams first |
+  | leaves growing | 0 | 5 | 22 | 52 | 5 | living leaves shed it |
+  | stainless | 0 | 4 | 20 | 48 | 4 | smoother than steel |
   | brass | 0 | 3 | 15 | 40 | 3 | the copper in it is poison to moss |
   | chrome | 0 | 3 | 14 | 39 | 3 | the smoothest |
-  | copper | 0 | 1 | 9 | 29 | 1 | poison to moss |
+  | copper | 0 | 1 | 10 | 29 | 1 | poison to moss |
 
   Before this was measured, bare steel had 16 at .5, and wood, cloth, carpet and concrete next to none (0 to 2), then nearly all of it at once towards 1. Three causes: moss clung to half bare metal, which was meant only for the edge of broken paint; the slider did little in its first half (now it goes by the square root); and dirt helped without end, so that worn paint was half covered. A new material gets its `hold` by comparing it with its neighbours in this table.
+- **How much wear the same slider gives.** In per cent of the surface: how much one can see has changed / how much has changed strongly, compared with the clean material dot by dot (colour, shine, metal). These are for comparing, not goals: black rubber scores low because black stays black, and metals high because losing their shine counts. The rule by eye: **.25 is touched, .5 clearly used, .75 worn out, and 1 a ruin in which one still sees what it was.** Before, `wornMap` gave an extra push at the end, and at 1 no paint, pile or leaf was left.
+
+  | worn | .25 | .5 | .75 | 1 | what one sees |
+  |---|---|---|---|---|---|
+  | Steel | 100 / 5 | 100 / 44 | 100 / 72 | 100 / 95 | dull all over at once, then stained |
+  | Stainless | 100 / 7 | 100 / 50 | 100 / 77 | 100 / 97 | as steel |
+  | Chrome | 100 / 25 | 100 / 79 | 100 / 93 | 100 / 100 | as steel, but it had most shine to lose |
+  | Aluminium | 100 / 4 | 100 / 39 | 100 / 68 | 100 / 94 | as steel |
+  | Brass | 100 / 12 | 100 / 61 | 100 / 85 | 100 / 98 | as steel |
+  | Copper | 100 / 19 | 100 / 71 | 100 / 90 | 100 / 99 | as steel |
+  | Painted metal | 39 / 7 | 81 / 39 | 99 / 79 | 100 / 97 | grime, then flakes. Scraps of paint are left at 1 |
+  | Plastic | 44 / 7 | 82 / 21 | 100 / 43 | 100 / 60 | yellows, never breaks |
+  | Tiles | 47 / 10 | 65 / 19 | 96 / 41 | 100 / 70 | joints, then cracks, then whole tiles |
+  | Wood | 46 / 8 | 79 / 23 | 98 / 43 | 100 / 78 | varnish, then grey |
+  | Concrete | 69 / 12 | 89 / 35 | 98 / 50 | 99 / 58 | breaks early, in few large pieces |
+  | Rubber | 13 / 0 | 42 / 0 | 76 / 1 | 79 / 2 | hardly shows: black stays black |
+  | Cloth | 42 / 8 | 46 / 11 | 55 / 16 | 75 / 21 | holes late |
+  | Carpet | 66 / 23 | 95 / 59 | 100 / 87 | 100 / 85 | flat and dirty early, bare late |
+  | Wallpaper | 43 / 7 | 53 / 14 | 64 / 28 | 80 / 50 | stains, then rags |
+  | Earth | 4 / 0 | 56 / 0 | 89 / 1 | 89 / 2 | packed, same colour |
+  | Bark | 2 / 0 | 10 / 3 | 28 / 12 | 61 / 36 | lichen, then bare wood |
+  | Leaves, fallen | 16 / 0 | 49 / 4 | 75 / 26 | 81 / 60 | each leaf in its own time |
+  | Leaves, growing | 38 / 5 | 81 / 23 | 93 / 52 | 93 / 75 | yellow first |
+  | Biomass | 17 / 4 | 81 / 51 | 100 / 97 | 100 / 100 | dries from one side to the other |
+
+- **How much damp gives,** in the same way. Only metals, painted metal and wood have an effect of their own for damp. All others show a damp room by their moss and wear alone. On whole paint rust came only in the last quarter of the slider, and wood was half rotten at .25; both now come step by step.
+
+  | damp | .25 | .5 | .75 | 1 | what one sees |
+  |---|---|---|---|---|---|
+  | Steel | 100 / 29 | 100 / 77 | 100 / 100 | 100 / 100 | rust |
+  | Stainless | 25 / 0 | 100 / 38 | 100 / 96 | 100 / 100 | stains only |
+  | Chrome | 32 / 2 | 100 / 39 | 100 / 98 | 100 / 100 | pits, then patches |
+  | Aluminium | 68 / 12 | 100 / 81 | 100 / 100 | 100 / 100 | grey, then white crusts |
+  | Brass | 81 / 26 | 100 / 96 | 100 / 100 | 100 / 100 | brown, then green |
+  | Copper | 84 / 32 | 100 / 98 | 100 / 100 | 100 / 100 | brown, then green |
+  | Painted metal | 0 / 0 | 8 / 1 | 40 / 23 | 78 / 64 | whole paint keeps it out. Worn paint does not |
+  | Wood | 71 / 26 | 99 / 78 | 100 / 99 | 100 / 100 | rot |
+
 - **Not for this lab:** glass, screens, papers, signs, water and lamps, which are special cases of the light.
 - **Rust and moss bring wear along on bare steel** (`ages` in `materials/metal.js`): on steel that shone like new they looked stuck on. It is the ordinary wear, with its dirt, dents and scratches. Stains of its own for the damp were tried first and hardly showed. Wear also drives moss off and lets rust in, so for bare metal moss holds on better and rust less (`hold`); otherwise the moss went and rust took the whole plate.
 - **Steel wears in one way, whatever lay on it** (`effects/worn.js`). `wornMap` says how far a spot has come, edges first, and `wornSteel` what that looks like: dull, then dark and stained, then pitted. All of it loses its shine early, also where nobody comes: with calm spots as bright as new, rust and moss looked stuck on. More of the same wear did not help: it drove off the moss and let rust take over. Bare metal and the steel under paint both use it, so they match spot for spot, and end as the same plate. A new material with steel in it takes these two as well.

@@ -21,7 +21,9 @@ const WEAR = {
   code: /* wgsl */ `
   ${WORN_STEEL}
   fn wear(was: Surface, place: Place, amount: f32) -> Surface {
-    let map = wornMap(place, amount);
+    let worn = wornMap(place, amount);
+    // in the calmest spots some paint is left to the end, or one could not tell that there ever was any
+    let map = worn - pow(amount, 5.) * .26;
     let level = map + (place.grit.x - .5) * .14 + (place.fine.w - .5) * .06;
     // noise folded in the middle has creases, and so the edge gets corners, as of something that broke
     let folded = .06 - abs(place.grit.y - .5) * .1 - abs(place.small.x - .5) * .34;
@@ -63,7 +65,7 @@ const WEAR = {
     // dirt gathers first where the paint will come off next, in the very shape of it
     now.catches = max(max(crack, exp(-net.off / .005) * near * .9), smoothstep(-.62, -.1, map + folded * .6) * (1. - lip * .6));
     if (gone > 0.) {
-      var steel = wornSteel(beneath(place), place, map, marks, amount);
+      var steel = wornSteel(beneath(place), place, worn, marks, amount);
       let left = smoothstep(.05, .02, broken - max(place.fine.y - .4, 0.) * .3) * (1. - cleared) * (1. - through);
       let shadow = 1. - .5 * exp(-max(broken, 0.) / .025) * (1. - cleared);
       steel.colour = mix(steel.colour, ${PRIMER} * .85, left) * shadow;
@@ -93,8 +95,11 @@ export const PAINT = {
     look: { kind: 0, plate: 0, colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
       brushed: METAL.settings.brushed.value } },
   own: [WEAR],
-  effects: [{ effect: RUST, hold: 1.5 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1, by: 'wear' },
-    { effect: MOSS, hold: 1.2 }],
+  effects: [{ effect: RUST, hold: 'mix(2.1, 1.45, dial.rust)' }, { effect: DIRT, hold: .8, by: 'wear' }, {
+    effect: DENTS,
+    hold: 1,
+    by: 'wear'
+  }, { effect: MOSS, hold: 1.2 }],
   pattern: /* wgsl */ `
   // as a roller leaves it: soft lumps of 3 mm on broader ones, and a fine grain
   fn paintPattern(uv: vec2f, wide: vec2f) -> Pattern {

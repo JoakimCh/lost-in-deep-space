@@ -14,7 +14,7 @@ const WEAR = {
   fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     if (leaf.number < 0.) { return was; }
     // each leaf has its own time
-    let old = amount * 1.35 - leaf.number * .6 + (place.wide.x - .5) * .5 - .2;
+    let old = amount * 1.15 - leaf.number * .6 + (place.wide.x - .5) * .5 - .1;
     let spots = (place.small.x - .5) * .5 + (place.grit.y - .5) * .5 + (place.fine.z - .5) * .15;
     let brown = smoothstep(-.1, .25, old - leaf.inside / .02 * .5 + spots + .15);
     let light = lightOf(was.colour);
@@ -25,7 +25,7 @@ const WEAR = {
     now.colour = mix(now.colour, dry * (.7 + .6 * place.grit.w), brown);
     now.dull = mix(was.dull, .93, max(brown, smoothstep(-.2, .4, old)));
     // the veins last longest
-    let eaten = old - .42 + spots * 1.1 - leaf.vein * .25 - leaf.inside * 4.;
+    let eaten = old - .6 + spots * 1.1 - leaf.vein * .25 - leaf.inside * 4.;
     let hole = smoothstep(.0, .04, eaten);
     now.colour *= 1. - .5 * smoothstep(-.08, .0, eaten);
     now = instead(now, groundOf(place), hole);

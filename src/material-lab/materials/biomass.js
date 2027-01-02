@@ -13,7 +13,7 @@ const WEAR = {
   ...CRACKS,
   code: /* wgsl */ `
   fn wear(was: Surface, place: Place, amount: f32) -> Surface {
-    let dry = smoothstep(-.1, .35, amount * 1.3 - .45 + (place.wide.x - .5) * .9 + (place.broad.y - .5) * .7 + (.5 - was.height) * .3);
+    let dry = smoothstep(-.1, .35, amount * 1.35 - .6 + (place.wide.x - .5) * .9 + (place.broad.y - .5) * .7 + (.5 - was.height) * .3);
     let skin = smoothstep(.0, .5, amount + (place.broad.z - .5) * .5);
     let net = crackAt(place, 1.7);
     let crack = lineOf(net.off + (place.fine.y - .5) * .0006, smoothstep(.5, 1., dry) * .0011 * (.4 + 1.2 * place.small.y), place);
