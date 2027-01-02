@@ -104,8 +104,8 @@ const SHARED = size => /* wgsl */ `
 `
 
 const effectsOf = ({ own, effects }) => [...own.map(effect => ({ effect })), ...effects]
-// those with an amount of their own. The others come along with one of these
-export const slidersOf = material => effectsOf(material).filter(({ by }) => !by)
+// All that a room has to say about the years, 0 to 1 each. Every material answers in its own way
+export const AMOUNTS = ['wear', 'damp', 'moss']
 
 // Everything with a relief that this material needs: itself, what is under it, and some effects
 export const reliefsOf =
@@ -125,7 +125,7 @@ const packedLook = (material, values) => {
 }
 // values: the settings of the material and the amount of every effect
 export const packed = (material,
-  values) => [...packedLook(material, values), ...filled(slidersOf(material).map(({ effect }) => values[effect.name]))]
+  values) => [...packedLook(material, values), ...filled(AMOUNTS.map(name => values[name]))]
 
 const lookName = ({ key }) => `${key[0].toUpperCase()}${key.slice(1)}Look`
 const lookCode = material => {
@@ -137,9 +137,7 @@ const lookCode = material => {
 // Needs in the shader: dial (the settings), <key>Picture for every relief, pictured (their sampler), noise and smoothly
 export const settingsCode = material =>
   `${lookCode(material)}
-  struct Settings { look: ${lookName(material)}, ${
-    slidersOf(material).map(({ effect }) => `${effect.name}: f32`).join(', ')
-  } }`
+  struct Settings { look: ${lookName(material)}, ${AMOUNTS.map(name => `${name}: f32`).join(', ')} }`
 
 const beneath = ({ material, look }) => {
   const { colours, numbers } = namesOf(material)
@@ -157,10 +155,12 @@ export const GREY = `${KINDS}
 export const paintCode = material => {
   const reliefs = reliefsOf(material)
   const effects = effectsOf(material)
-  // how much there is of it: what its slider says, but wear may be brought along by others
-  const brought = Object.entries(material.ages ?? {}).map(([by, times]) => `dial.${by} * ${times}`)
+  // How much there is of it: what its slider says, or what another one brings along. Where it has long been damp, moss comes
+  // by itself, late and little
   const much = name =>
-    name === 'wear' ? brought.reduce((most, each) => `max(${most}, min(${each}, 1.))`, 'dial.wear') : `dial.${name}`
+    [...Object.entries(material.along?.[name] ?? {}).map(([by, times]) => `min(dial.${by} * ${times}, 1.)`),
+      ...name === 'moss' ? ['(dial.damp - .5) * .6'] : []].reduce((most, each) => `max(${most}, ${each})`,
+        `dial.${name}`)
   const { last = '' } = material // what comes after all effects
   const done = last ? `${material.key}Last(made, place)` : 'made'
   return [KINDS, CHANCE, READ, ...reliefs.map(each => relief(each, material.size)), material.surface, last,
@@ -169,16 +169,16 @@ export const paintCode = material => {
     var place = bare;
     var made = ${material.key}Surface(${material.key}Relief(place), dial.look, place);
     // spotless: nothing to look up
-    if (${slidersOf(material).map(({ effect }) => `dial.${effect.name}`).join(' + ')} <= 0.) { return ${done}; }
+    if (${AMOUNTS.map(name => `dial.${name}`).join(' + ')} <= 0.) { return ${done}; }
     lookUp(&place);
     ${
-    effects.filter(({ effect }) => effect.first).map(({ effect: { first, name }, by = name }) =>
+    effects.filter(({ effect }) => effect.first).map(({ effect: { first, by = 'wear' } }) =>
       `${first}(&place, ${much(by)});`
     )
       .join('\n    ')
   }
     ${
-    effects.map(({ effect: { name }, hold, by = name, when }) =>
+    effects.map(({ effect: { name, by = 'wear' }, hold, when }) =>
       `if (${much(by)} > 0.${when ? ` && ${when}` : ''}) { made = ${name}(made, place, ${much(by)}${
         hold === undefined ? '' : `, ${hold}`
       }); }`

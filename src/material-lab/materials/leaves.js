@@ -51,6 +51,8 @@ export const LEAVES = {
   },
   under: { material: EARTH, look: { colour: [.05, .035, .022], wet: .4, stones: 0 } },
   own: [WEAR],
+  damp: 'fallen ones rot',
+  along: { wear: { damp: 'mix(.6, 0., dial.look.grows)' } },
   effects: [{ effect: MOSS, hold: 'mix(1.24, .9, dial.look.grows)' }],
   pattern: /* wgsl */ `
   // the skin of a leaf: it bulges a little between its finest veins

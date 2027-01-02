@@ -11,11 +11,11 @@
 //   own          effects that only this material has, written like the shared ones. They come first. Wear is always one
 //                of them, by the name of wear: every material wears in its own way. They get no hold, and are only called when
 //                there is some of it
-//   ages         where there is rust or moss it is worn as well, at least this many times their amounts (a number, or a line for the shader), or they would sit
-//                on metal that shines like new
+//   damp         what damp does to it, in words, for its slider
+//   along        what brings what along: { wear: { damp: .5 } } is worn at least half as much as it is damp. A number, or a line
+//                for the shader
 //   effects      which shared effects it takes (../effects), one on top of the other, and how well each gets hold of it.
-//                by: the effect it comes along with, and then it has no amount of its own. when: a condition in the
-//                shader, for what only happens to some. words: what its slider is called here
+//                when: a condition in the shader, for what only happens to some
 //   last         fn <key>Last(made, place) -> Surface, called after all effects: for what none of them may cover
 //   pattern      fn <key>Pattern(uv, wide) -> Pattern: its relief. This, and only this, is what gets baked. uv
 //                counts in pictures, wide is how much of one a dot covers
@@ -71,14 +71,13 @@ export const METAL = {
   },
   own: [WEAR],
   // damp eats steel. The others it hardly wears
-  ages: { rust: 'select(.4, 1.25, dial.look.kind < .5)', moss: 1.1 },
-  effects: [{ effect: RUST, hold: 1.15, words: 'Damp: rust or tarnish', when: 'dial.look.kind < .5' }, {
+  damp: 'rust or tarnish',
+  along: { wear: { damp: 'select(.4, 1.25, dial.look.kind < .5)', moss: 1.1 } },
+  effects: [{ effect: RUST, hold: 1.15, when: 'dial.look.kind < .5' }, {
     effect: TARNISH,
     hold: 1.1,
-    by: 'rust',
     when: 'dial.look.kind > .5'
-  }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1, by: 'wear' }, { effect: MOSS,
-    hold: 'MOSS_HOLDS[u32(dial.look.kind)]' }],
+  }, { effect: DIRT, hold: .8 }, { effect: DENTS, hold: 1 }, { effect: MOSS, hold: 'MOSS_HOLDS[u32(dial.look.kind)]' }],
   pattern: /* wgsl */ `
   // brush strokes: long along u, from 8 mm down to a third of a millimetre wide. The finest are finer than a baked picture
   // can hold

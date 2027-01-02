@@ -8,7 +8,7 @@ import { fromHeights } from '../noise.js'
 export const MOSS = {
   key: 'moss',
   name: 'moss',
-  words: 'Moss, from damp',
+  by: 'moss',
   size: .5,
   // uneven cushions of some 5 cm, on them tufts of 1 cm, and on those the fuzz of single shoots, 1 to 4 mm
   pattern: /* wgsl */ `

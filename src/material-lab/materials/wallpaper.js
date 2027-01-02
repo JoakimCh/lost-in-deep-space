@@ -3,6 +3,7 @@
 // What a file like this consists of: metal.js
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
+import { STAINS } from '../effects/stains.js'
 import { MORTAR } from './mortar.js'
 
 const SIZE = .5
@@ -15,14 +16,6 @@ const WEAR = {
     let map = wornMap(place, amount);
     let light = lightOf(was.colour);
     let faded = smoothstep(.0, .9, amount + (place.wide.w - .5) * .6);
-    // Water came through and dried: pale brown inside, and a dark rim where it stopped. Twice, one within the other
-    let soaked = (place.wide.y - .5) * 1.2 + (place.broad.x - .5) * .5 + (place.runs.x - .5) * .5 + (place.small.y - .5) * .16 + amount * .55 - .42;
-    let stain = smoothstep(.0, .03, soaked);
-    let rim = exp(-abs(soaked - .01) / .014) + .6 * exp(-abs(soaked - .16) / .02);
-    // mould, in crowds of black specks, and only in what has been wet
-    let crowd = smoothstep(.1, .5, soaked + (place.broad.z - .5) * .9) * smoothstep(.25, .7, amount);
-    let mould = smoothstep(.52, .66, place.grit.x * .45 + place.fine.z * .3 + place.small.w * .25 + crowd * .2) * crowd;
-
     // It tears in long rags, and first along the seams between two lengths
     let broken = map * .55 - .13 + (place.wide.z - .5) * 1.1 + (place.runs.y - .5) * .45 + (place.small.x - .5) * .2 + (place.grit.z - .5) * .07 +
       exp(-seamOff / .035) * .16;
@@ -30,12 +23,10 @@ const WEAR = {
 
     var now = was;
     now.colour = mix(was.colour, mix(was.colour, vec3f(light) * vec3f(1.1, 1., .82), .55) * 1.05, faded);
-    now.colour *= mix(vec3f(1.), vec3f(.84, .71, .5), clamp(stain * .55 + rim * .5, 0., 1.));
-    now.colour = mix(now.colour, vec3f(.014, .015, .012), mould * .88);
     // beside a tear the paper has come loose and stands off the wall a little. Torn, its edge is white
     let loose = exp(min(edge.inside, 0.) / .014);
     now.slope = was.slope * (1. + faded) - edge.into * loose * .55;
-    now.catches = max(max(faded * .2, mould * .4), loose * .4);
+    now.catches = max(faded * .2, loose * .4);
     let torn = covered(edge.inside + .0035 * (.3 + 1.4 * place.grit.y), place);
     now.colour = mix(now.colour, vec3f(.5, .46, .37) * (.75 + .4 * place.fine.x), torn);
     now.dull = mix(now.dull, .95, torn);
@@ -44,8 +35,7 @@ const WEAR = {
       // glue and the thinnest layer of the paper still stick to it in places
       let left = smoothstep(.5, .6, place.small.z * .6 + place.broad.w * .4);
       wall.colour = mix(wall.colour, vec3f(.42, .37, .28) * (.8 + .3 * place.grit.w), left * .6);
-      wall.colour *= mix(vec3f(1.), vec3f(.8, .68, .5), stain * .6) * (1. - .5 * exp(-max(edge.inside, 0.) / .007));
-      wall.colour = mix(wall.colour, vec3f(.02, .021, .017), mould * .7);
+      wall.colour *= (1. - .5 * exp(-max(edge.inside, 0.) / .007));
       wall.slope *= 1. - left * .6;
       now = instead(now, wall, edge.gone);
     }
@@ -70,8 +60,9 @@ export const WALLPAPER = {
   },
   under: { material: MORTAR, look: { colour: [.43, .4, .34], dull: .95 } },
   own: [WEAR],
-  ages: { moss: .8 },
-  effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1.24 }],
+  damp: 'stains and mould',
+  along: { wear: { damp: .6, moss: .8 }, damp: { wear: 1 } },
+  effects: [{ effect: STAINS, hold: .55 }, { effect: DIRT, hold: .8 }, { effect: MOSS, hold: 1.24 }],
   pattern: /* wgsl */ `
   // paper over a wall that is not quite even, with a fine tooth
   fn wallpaperPattern(uv: vec2f, wide: vec2f) -> Pattern {

@@ -95,10 +95,10 @@ export const PAINT = {
     look: { kind: 0, plate: 0, colour: METAL.settings.colour.colours.steel, dull: METAL.settings.dull.value,
       brushed: METAL.settings.brushed.value } },
   own: [WEAR],
-  effects: [{ effect: RUST, hold: 'mix(2.1, 1.45, dial.rust)' }, { effect: DIRT, hold: .8, by: 'wear' }, {
+  damp: 'rust',
+  effects: [{ effect: RUST, hold: 'mix(2.1, 1.45, dial.damp)' }, { effect: DIRT, hold: .8 }, {
     effect: DENTS,
-    hold: 1,
-    by: 'wear'
+    hold: 1
   }, { effect: MOSS, hold: 1.2 }],
   pattern: /* wgsl */ `
   // as a roller leaves it: soft lumps of 3 mm on broader ones, and a fine grain

@@ -3,6 +3,7 @@
 // What a file like this consists of: metal.js
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
+import { STAINS } from '../effects/stains.js'
 import { fromHeights } from '../noise.js'
 import { CLOTH } from './cloth.js'
 
@@ -52,8 +53,9 @@ export const CARPET = {
   },
   under: { material: CLOTH, look: { colour: [.34, .26, .155], woven: 1 } },
   own: [WEAR],
-  ages: { moss: .7 },
-  effects: [{ effect: DIRT, hold: 1, by: 'wear' }, { effect: MOSS, hold: 1.33 }],
+  damp: 'stains and mould',
+  along: { wear: { damp: .3, moss: .7 } },
+  effects: [{ effect: STAINS, hold: 0.6 }, { effect: DIRT, hold: 1 }, { effect: MOSS, hold: 1.33 }],
   pattern: /* wgsl */ `
   // every loop a short, fat worm, lying its own way, with the twist of the yarn on it
   fn carpetHigh(uv: vec2f, wide: vec2f) -> f32 {

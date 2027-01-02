@@ -83,7 +83,7 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
   | carpet | 2 | 24 | 70 | 94 | 32 | holds water, worn even more |
   | cloth | 1 | 22 | 67 | 93 | 26 | holds water |
   | wood | 2 | 22 | 67 | 94 | 29 | from the gaps |
-  | wallpaper | 1 | 15 | 54 | 86 | 18 | paper feeds it |
+  | wallpaper | 1 | 15 | 54 | 85 | 19 | paper feeds it |
   | biomass | 1 | 12 | 41 | 73 | 20 | living and slimy. More once it dries out |
   | tiles | 1 | 12 | 47 | 83 | 13 | joints first, glaze is smooth |
   | rubber | 1 | 10 | 41 | 75 | 11 | smooth, a little between the studs |
@@ -117,14 +117,14 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
   | Rubber | 13 / 0 | 42 / 0 | 76 / 1 | 79 / 2 | hardly shows: black stays black |
   | Cloth | 42 / 8 | 46 / 11 | 55 / 16 | 75 / 21 | holes late |
   | Carpet | 66 / 23 | 95 / 59 | 100 / 87 | 100 / 85 | flat and dirty early, bare late |
-  | Wallpaper | 43 / 7 | 53 / 14 | 64 / 28 | 80 / 50 | stains, then rags |
+  | Wallpaper | 43 / 8 | 53 / 15 | 65 / 29 | 80 / 50 | stains, then rags |
   | Earth | 4 / 0 | 56 / 0 | 89 / 1 | 89 / 2 | packed, same colour |
   | Bark | 2 / 0 | 10 / 3 | 28 / 12 | 61 / 36 | lichen, then bare wood |
   | Leaves, fallen | 16 / 0 | 49 / 4 | 75 / 26 | 81 / 60 | each leaf in its own time |
   | Leaves, growing | 38 / 5 | 81 / 23 | 93 / 52 | 93 / 75 | yellow first |
   | Biomass | 17 / 4 | 81 / 51 | 100 / 97 | 100 / 100 | dries from one side to the other |
 
-- **How much damp gives,** in the same way. Only metals, painted metal and wood have an effect of their own for damp. All others show a damp room by their moss and wear alone. On whole paint rust came only in the last quarter of the slider, and wood was half rotten at .25; both now come step by step.
+- **How much damp gives,** in the same way. On whole paint rust came only in the last quarter of the slider, and wood was half rotten at .25; both now come step by step.
 
   | damp | .25 | .5 | .75 | 1 | what one sees |
   |---|---|---|---|---|---|
@@ -134,11 +134,24 @@ In the shader the variant is called `ex`. Round it before using it as a whole nu
   | Aluminium | 68 / 12 | 100 / 81 | 100 / 100 | 100 / 100 | grey, then white crusts |
   | Brass | 81 / 26 | 100 / 96 | 100 / 100 | 100 / 100 | brown, then green |
   | Copper | 84 / 32 | 100 / 98 | 100 / 100 | 100 / 100 | brown, then green |
-  | Painted metal | 0 / 0 | 8 / 1 | 40 / 23 | 78 / 64 | whole paint keeps it out. Worn paint does not |
   | Wood | 71 / 26 | 99 / 78 | 100 / 99 | 100 / 100 | rot |
+  | Painted metal | 0 / 0 | 8 / 1 | 41 / 23 | 81 / 66 | rust, but whole paint keeps most of it out |
+  | Carpet | 17 / 7 | 54 / 25 | 76 / 51 | 91 / 76 | dark stains, pale mould |
+  | Wallpaper | 27 / 3 | 49 / 12 | 61 / 22 | 78 / 43 | stains with a rim, then black mould |
+  | Cloth | 16 / 0 | 49 / 16 | 64 / 30 | 82 / 54 | the same |
+  | Concrete | 12 / 0 | 53 / 8 | 76 / 31 | 89 / 55 | the same |
+  | Tiles | 15 / 0 | 46 / 9 | 52 / 13 | 65 / 26 | dirty joints |
+  | Leaves, fallen | 8 / 0 | 22 / 0 | 47 / 8 | 73 / 32 | they rot |
+  | Bark | 1 / 0 | 2 / 0 | 15 / 3 | 44 / 12 | lichen |
+  | Plastic | 0 / 0 | 7 / 0 | 24 / 2 | 43 / 9 | next to nothing |
+  | Earth | 0 / 0 | 0 / 0 | 24 / 3 | 59 / 16 | dark and wet, no cracks |
+  | Biomass | 0 / 0 | 0 / 0 | 5 / 1 | 22 / 10 | stays fresh when the years would dry it |
+  | Rubber | 0 / 0 | 0 / 0 | 8 / 0 | 21 / 1 | nothing |
+  | Leaves, growing | 0 / 0 | 0 / 0 | 1 / 0 | 6 / 1 | nothing |
 
+- **A room says three things: wear, damp and moss** (`AMOUNTS` in `paint.js`), and every material has all three. Damp is rust on steel, rot on wood and so on; before, it had another name on each, and most had none. For most materials damp is mainly a share of their wear (`along`), for it softens and dirties but does not knock tiles off a wall, and from .5 up a little moss comes by itself. What soaks up water also gets stains and mould (`effects/stains.js`: paper, cloth, carpet, concrete). Earth and biomass go the other way, since their wear is drying out. Mould has to be separate dots that crowd together; as one black patch it looked burnt. What tarnished must count as all bare (`bare` 1), or moss takes it for the edge of broken paint and covers green copper, which is poison to it.
 - **Not for this lab:** glass, screens, papers, signs, water and lamps, which are special cases of the light.
-- **Rust and moss bring wear along on bare steel** (`ages` in `materials/metal.js`): on steel that shone like new they looked stuck on. It is the ordinary wear, with its dirt, dents and scratches. Stains of its own for the damp were tried first and hardly showed. Wear also drives moss off and lets rust in, so for bare metal moss holds on better and rust less (`hold`); otherwise the moss went and rust took the whole plate.
+- **Rust and moss bring wear along on bare steel** (`along` in `materials/metal.js`): on steel that shone like new they looked stuck on. It is the ordinary wear, with its dirt, dents and scratches. Stains of its own for the damp were tried first and hardly showed. Wear also drives moss off and lets rust in, so for bare metal moss holds on better and rust less (`hold`); otherwise the moss went and rust took the whole plate.
 - **Steel wears in one way, whatever lay on it** (`effects/worn.js`). `wornMap` says how far a spot has come, edges first, and `wornSteel` what that looks like: dull, then dark and stained, then pitted. All of it loses its shine early, also where nobody comes: with calm spots as bright as new, rust and moss looked stuck on. More of the same wear did not help: it drove off the moss and let rust take over. Bare metal and the steel under paint both use it, so they match spot for spot, and end as the same plate. A new material with steel in it takes these two as well.
 - **Worn paint chips at its edge,** and that is all the flaking there is (`materials/paint.js`). The edge is the map of the wear plus the noise every effect has looked up already, folded in the middle (`abs(noise - .5)`): the creases give it corners. Cracks run out from it, thinner and thinner, and then the paint is whole. They come from a baked texture of pieces that meet, 50 cm wide, so they cost next to nothing. It also holds which way the crack lies, so that the edges curl up and catch the light, and a number for every piece, so that whole ones fall out beside a bare spot. Further off, lone pieces looked like confetti. Cracks made from noise curled into squiggles and led nowhere. Right inside the edge nothing hangs on, so paint goes in whole chips with a crisp, pale edge. When that came later, a spot went through a grey fuzz of primer and specks first. Thin lines and rims go by the height of the map and not by a distance from `dpdx`: that showed as square dots on a phone and as outlines on bare steel. Primer is a thin grey rim, because brown is taken for rust. The steel inside is dull, stained and grimy: shiny steel looked new. **Tried and dropped:** flaking as an effect of its own, with pieces cut out by nearest points. It cost 3.4 to 11.5 ms, and looked like cobbles or like a second pattern across the wear.
 - **The shader decides where, a texture what it looks like there.** Under the paint lies the real metal of `metal.js` (`under`), and rust has a relief of its own. The patches do not repeat, so one does not see that what fills them does. Where nearly all is rust it did show, until its age varied in large patches too.

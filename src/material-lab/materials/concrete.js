@@ -4,6 +4,7 @@
 import { CRACKS } from '../effects/cracks.js'
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
+import { STAINS } from '../effects/stains.js'
 
 const SIZE = .5
 
@@ -142,8 +143,9 @@ export const CONCRETE = {
   },
   under: { material: BROKEN, look: { colour: BROKEN.settings.colour.colours.grey } },
   own: [WEAR],
-  ages: { moss: .5 },
-  effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1.25 }],
+  damp: 'stains and mould',
+  along: { wear: { damp: .3, moss: .5 } },
+  effects: [{ effect: STAINS, hold: 0.55 }, { effect: DIRT, hold: .8 }, { effect: MOSS, hold: 1.25 }],
   pattern: /* wgsl */ `
   // soft waves, a fine sand, and here and there a hole where a bubble of air sat against the mould, 2 to 6 mm
   fn bubble(uv: vec2f, many: f32, rare: f32) -> vec3f {

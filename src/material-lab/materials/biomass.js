@@ -12,7 +12,9 @@ const WEAR = {
   words: 'Dried out',
   ...CRACKS,
   code: /* wgsl */ `
-  fn wear(was: Surface, place: Place, amount: f32) -> Surface {
+  fn wear(was: Surface, place: Place, years: f32) -> Surface {
+    // where it is damp it does not dry
+    let amount = years * (1. - dial.damp);
     let dry = smoothstep(-.1, .35, amount * 1.35 - .6 + (place.wide.x - .5) * .9 + (place.broad.y - .5) * .7 + (.5 - was.height) * .3);
     let skin = smoothstep(.0, .5, amount + (place.broad.z - .5) * .5);
     let net = crackAt(place, 1.7);
@@ -42,6 +44,7 @@ export const BIOMASS = {
     wet: { words: 'Wet', from: 0, to: 1, value: .7 }
   },
   own: [WEAR],
+  damp: 'keeps it fresh',
   effects: [{ effect: MOSS, hold: 1.14 }],
   pattern: /* wgsl */ `
   // soft lumps that press against one another: 1 in the middle of one
@@ -84,7 +87,7 @@ export const BIOMASS = {
     made.colour = mix(look.colour.rgb * .22, mix(look.colour.rgb, pale, clouds), smoothstep(.1, .85, relief.height));
     made.colour = mix(made.colour, look.second.rgb, under * .75);
     made.colour = mix(made.colour, look.second.rgb * (1.25 - .5 * round), vein);
-    made.dull = mix(.6, .1, look.wet) + .12 * clouds;
+    made.dull = mix(.6, .1, max(look.wet, dial.damp)) + .12 * clouds;
     made.height = max(relief.height, vein * .9);
     made.slope = relief.slope * (1. - vein * .6) + net.way * round * vein * 1.5 + net.way * exp(-max(net.off - thick, 0.) / .002) * (1. - vein) * -.3 *
       step(1e-4, thick);

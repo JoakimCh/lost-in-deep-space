@@ -47,7 +47,8 @@ export const BARK = {
     furrowed: { words: 'Furrows', from: 0, to: 1, value: .7 }
   },
   own: [WEAR],
-  ages: { moss: .3 },
+  damp: 'lichen and moss',
+  along: { wear: { damp: .4, moss: .3 } },
   effects: [{ effect: MOSS, hold: 1.31 }],
   pattern: /* wgsl */ `
   // Furrows lie where stretched noise goes through 0: so they run upright, split and meet again. Plates cut out as cells

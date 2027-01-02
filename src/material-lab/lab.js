@@ -22,7 +22,7 @@ import { TILES } from './materials/tiles.js'
 import { WALLPAPER } from './materials/wallpaper.js'
 import { WOOD } from './materials/wood.js'
 import { NOISES } from './noise.js'
-import { slidersOf } from './paint.js'
+import { AMOUNTS } from './paint.js'
 import { OPENING, PLATE, Stage } from './stage.js'
 
 const MATERIALS = { metal: METAL, paint: PAINT, plastic: PLASTIC, tiles: TILES, wood: WOOD, concrete: CONCRETE,
@@ -43,9 +43,7 @@ const state = { material: 'metal', noise: 'lumps', shape: 'plate', distance: 2, 
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
 )]))
-const amounts = Object.fromEntries(
-  Object.values(MATERIALS).flatMap(slidersOf).map(({ effect }) => [effect.name, 0])
-)
+const amounts = Object.fromEntries(AMOUNTS.map(name => [name, 0]))
 // All of it is remembered until he comes back. A colour is found again among those of its material: that is how the lab
 // knows which one it is
 const KEPT = 'material-lab'
@@ -66,11 +64,9 @@ function recall() {
     }
   }
 }
-// What years do, for a place neither dry nor wet: wear first, and rust or rot only from halfway
-const aged = age => {
-  const damp = Math.max(0, age * 2 - 1)
-  return { wear: age, rust: damp, rot: damp }
-}
+// What years do, for a place neither dry nor wet: wear first, and damp only from halfway
+const aged = age => ({ wear: age, damp: Math.max(0, age * 2 - 1) })
+
 async function start() {
   recall()
   const device = await openDevice()
@@ -174,9 +170,10 @@ async function start() {
     const material = MATERIALS[state.material]
     const values = dials[state.material]
     const sliders = {}
-    const amount = ({ effect: { name, words }, words: here = words }) =>
-      sliders[name] = slider(here, amounts[name], [0, 1], value => put({ [name]: value }))
-    const wear = slidersOf(material).map(amount)
+    const words = { wear: material.own[0].words, damp: `Damp: ${material.damp}`, moss: 'Moss' }
+    const wear = AMOUNTS.map(name =>
+      sliders[name] = slider(words[name], amounts[name], [0, 1], value => put({ [name]: value }))
+    )
     // moves the others along, without drawing the panel anew: that would take the slider out of his hand
     const age = slider('Age: all of it, damp from halfway', state.age, [0, 1], value => {
       put({ age: value, ...aged(value) })

@@ -8,7 +8,7 @@ import { fromHeights } from '../noise.js'
 export const ROT = {
   key: 'rot',
   name: 'rot',
-  words: 'Rot, from damp',
+  by: 'damp',
   size: .5,
   // blocks with flat tops, each at a height of its own, like worn stairs. u runs along the grain: long gaps lie that way,
   // and short straight cracks go across, in every row elsewhere. height: 0 in the gaps

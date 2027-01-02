@@ -4,7 +4,7 @@
 // What a file like this consists of: dirt.js
 export const TARNISH = {
   name: 'tarnish',
-  words: 'Tarnish',
+  by: 'damp',
   code: /* wgsl */ `
   fn verdigris(was: Surface, place: Place, lies: f32, amount: f32, copper: f32) -> Surface {
     let relief = rustRelief(place);
@@ -27,7 +27,9 @@ export const TARNISH = {
     now.height = mix(was.height, relief.height, green);
     now.slope = mix(was.slope, relief.slope * .9, smoothstep(.02, .2, here));
     now.lost = mix(was.lost, relief.lost, green);
-    now.catches = mix(was.catches, .3, green);
+    // all bare, or moss would take it for the edge of broken paint. And copper is poison to it
+    now.bare = mix(was.bare, 1., green);
+    now.catches = was.catches * (1. - green);
     return now;
   }
   fn whiteCrust(was: Surface, place: Place, lies: f32) -> Surface {
@@ -44,6 +46,7 @@ export const TARNISH = {
     now.metal = was.metal * (1. - crust * .85);
     now.slope = was.slope * (1. - film * .6) + relief.slope * max(crust, pit);
     now.lost = was.lost + film * .01;
+    now.bare = mix(was.bare, 1., crust);
     now.catches = max(was.catches, crust * .4);
     return now;
   }

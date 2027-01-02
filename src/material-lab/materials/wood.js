@@ -84,8 +84,9 @@ export const WOOD = {
     width: { words: 'Width of a board, in metres', from: .05, to: .4, value: .16 }
   },
   own: [WEAR],
-  ages: { rot: .9, moss: .7 },
-  effects: [{ effect: ROT, hold: 1 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1, by: 'wear' }, {
+  damp: 'rot',
+  along: { wear: { damp: .9, moss: .7 } },
+  effects: [{ effect: ROT, hold: 1 }, { effect: DIRT, hold: .8 }, { effect: DENTS, hold: 1 }, {
     effect: MOSS,
     hold: 1.33
   }],

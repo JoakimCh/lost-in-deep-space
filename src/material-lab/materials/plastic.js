@@ -52,8 +52,9 @@ export const PLASTIC = {
     grained: { words: 'Grain', from: 0, to: 1, value: .4 }
   },
   own: [WEAR],
-  ages: { moss: .7 },
-  effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1.12 }],
+  damp: 'hardly hurts it',
+  along: { wear: { damp: .2, moss: .7 } },
+  effects: [{ effect: DIRT, hold: .8 }, { effect: MOSS, hold: 1.12 }],
   pattern: /* wgsl */ `
   // as the mould left it: flat bumps of 2 mm, side by side, on a surface that is not quite even
   fn plasticPattern(uv: vec2f, wide: vec2f) -> Pattern {

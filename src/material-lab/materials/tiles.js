@@ -164,8 +164,9 @@ export const TILES = {
   },
   under: { material: MORTAR, look: { colour: MORTAR.settings.colour.colours.grey, dull: MORTAR.settings.dull.value } },
   own: [WEAR],
-  ages: { moss: .9 },
-  effects: [{ effect: DIRT, hold: .8, by: 'wear' }, { effect: MOSS, hold: 1.2 }],
+  damp: 'dirty joints',
+  along: { wear: { damp: .45, moss: .9 } },
+  effects: [{ effect: DIRT, hold: .8 }, { effect: MOSS, hold: 1.2 }],
   pattern: /* wgsl */ `
   // glaze has run a little before it set: soft waves of 1 to 3 cm, and a few pinholes
   fn tilesPattern(uv: vec2f, wide: vec2f) -> Pattern {

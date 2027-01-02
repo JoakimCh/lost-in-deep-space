@@ -14,16 +14,17 @@ const WEAR = {
   code: /* wgsl */ `
   fn wear(was: Surface, place: Place, amount: f32) -> Surface {
     // feet go where it is lowest, and not along the edges as hands do
+    let wet = max(dial.look.wet, dial.damp);
     let map = amount * 1.5 - .75 + (place.wide.x - .5) * .9 + (place.broad.y - .5) * .5 + (place.small.z - .5) * .2;
     let packed = smoothstep(-.25, .2, map + (was.height - .5) * -.25);
-    let dry = packed * (1. - dial.look.wet);
+    let dry = packed * (1. - wet);
     let net = crackAt(place, .55);
-    let near = smoothstep(.05, .5, map + (place.broad.w - .5) * .6) * smoothstep(.45, .2, dial.look.wet);
+    let near = smoothstep(.05, .5, map + (place.broad.w - .5) * .6) * smoothstep(.45, .2, wet);
     let off = net.off + (place.fine.y - .5) * .0012;
     let crack = lineOf(off, near * .0022, place);
     var now = was;
     let dust = was.colour * (1.15 + .5 * place.small.x) + vec3f(.016, .013, .009);
-    now.colour = mix(was.colour, mix(dust, was.colour * .8, dial.look.wet) * (.85 + .3 * place.grit.y), packed * .8) * (1. - crack * .8);
+    now.colour = mix(was.colour, mix(dust, was.colour * .8, wet) * (.85 + .3 * place.grit.y), packed * .8) * (1. - crack * .8);
     now.slope = was.slope * (1. - packed * .72) + net.way * exp(-max(off, 0.) / .004) * near * .7;
     now.height = mix(was.height, .5, packed * .7);
     now.dull = mix(was.dull, .93, dry);
@@ -45,6 +46,7 @@ export const EARTH = {
     stones: { words: 'Stones', from: 0, to: 1, value: .25 }
   },
   own: [WEAR],
+  damp: 'wet',
   effects: [{ effect: MOSS, hold: 1.32 }],
   pattern: /* wgsl */ `
   // crumbs, each a little lump, pushed out of their rows by the noise
@@ -87,7 +89,7 @@ export const EARTH = {
   fn earthSurface(relief: Pattern, look: EarthLook, place: Place) -> Surface {
     let at = place.uv * ${SIZE};
     let clouds = patches(at * 2.9 + 7.) * .6 + patches(at * 11. + 31.) * .4;
-    let wet = clamp(look.wet * (.55 + .9 * clouds), 0., 1.);
+    let wet = clamp(max(look.wet, dial.damp) * (.55 + .9 * clouds), 0., 1.);
     let stone = stoneAt(at, look.stones, relief.height, place);
     var made: Surface;
     made.colour = look.colour.rgb * (.15 + 1.6 * relief.height) * (.75 + .5 * clouds);
