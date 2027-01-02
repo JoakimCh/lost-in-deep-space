@@ -4,7 +4,7 @@ export default {
   enter: 'The big fan, and behind it a dark round tunnel that goes on. The blades turn slowly enough to count.',
   never: ['nest', 'walkers', 'tour'],
   rattles: 1,
-  plan: { never: ['hatches'], name: 'fan room', zone: 'transit', size: [3, 2], loud: 1 },
+  plan: { busy: .15, never: ['hatches'], name: 'fan room', zone: 'transit', size: [3, 2], loud: 1 },
   floor: 'GRATE',
   walls: 'PANEL',
   lamps: ['cold', 'sodium'],

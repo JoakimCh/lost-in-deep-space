@@ -62,13 +62,16 @@ const SHARED = size => /* wgsl */ `
   // how light the eye finds it
   fn lightOf(colour: vec3f) -> f32 { return dot(colour, vec3f(.25, .6, .15)); }
   // The edge where something has come off: broken is a map that is over 0 where it has. inside: how many metres from the
-  // edge, over 0 in the hole. into: which way the hole lies, 1 long. gone: how much of this dot has come off
+  // edge, over 0 in the hole. into: which way the hole lies, 1 long, and shorter
+  // the less of the edge can be seen. gone: how much of this dot has come off
   // least: how much the map rises in a metre at the very least, or a flat one would have its edges far away
   struct Edge { inside: f32, into: vec2f, gone: f32 }
   fn edgeOf(broken: f32, place: Place, least: f32) -> Edge {
     let climb = rise(dpdx(broken), dpdy(broken), place);
     let steep = max(length(climb), least);
-    return Edge(broken / steep, climb / steep, covered(broken / steep, place));
+    // where the map jumps from dot to dot, the edge is thinner than a dot: its direction is chance, and showed as blocks
+    let seen = smoothstep(.09, .02, length(climb) * place.blur);
+    return Edge(broken / steep, climb / steep * seen, covered(broken / steep, place));
   }
   // Scratches from accidents: something heavy bumped into it or slid past. Few, each its own way, deep where it hit and
   // running out. At most one in every square, lying anywhere in it. many: how many of the squares have one, 0 to 1.

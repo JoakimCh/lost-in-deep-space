@@ -181,8 +181,12 @@ const vary = (name, { plan, kinds, ...look }) => {
   for (const name in kinds) vary(name, kinds[name])
 }
 
+// How busy a room was when people lived here, 0 to 1, if its file does not say (`busy` in its plan)
+const BUSY = { way: .9, food: .7, live: .55, med: .5, tech: .5, guard: .5, view: .5, store: .25, odd: .3 }
+
 const place = (id, name, { plan, kinds }) => {
-  PLANNED[id] = { ...plan, id: id, as: name, name: plan.name || id, ...(kinds ? { kinds: Object.keys(kinds) } : {}) }
+  PLANNED[id] = { busy: BUSY[KINDS[name].group], ...plan, id: id, as: name, name: plan.name || id,
+    ...(kinds ? { kinds: Object.keys(kinds) } : {}) }
 }
 
 for (const [name, kind] of Object.entries(KINDS)) {

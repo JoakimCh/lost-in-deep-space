@@ -4,7 +4,7 @@ export default {
   letter: '!',
   notes: 'store',
   never: ['nest', 'lent'],
-  plan: { never: ['robots'], name: 'armoury', zone: 'command', vital: 1, size: [2, 2], inside: 1, dry: 1 },
+  plan: { busy: .35, never: ['robots'], name: 'armoury', zone: 'command', vital: 1, size: [2, 2], inside: 1, dry: 1 },
   windows: 'none',
   floor: 'TREAD',
   walls: 'STEEL',

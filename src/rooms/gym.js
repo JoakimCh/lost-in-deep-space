@@ -3,7 +3,7 @@ export default {
   group: 'live',
   letter: 'g',
   notes: 'home',
-  plan: { zone: 'living', size: [3, 2], per: 600, optional: 1500, with: ['shower'], glass: .7, loud: 1 },
+  plan: { busy: .8, zone: 'living', size: [3, 2], per: 600, optional: 1500, with: ['shower'], glass: .7, loud: 1 },
   highWindows: 1,
   bays: 1,
   hurts: 1,

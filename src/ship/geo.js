@@ -200,6 +200,7 @@ export const plank = (dice, along, dark, bright) => {
   return along.map((v, i) => v * shade * (1 + (1 - i) * wide))
 }
 
+const SOAKS = new Set([FABRIC, TILE, WALLPAPER, CARPET, RUBBER, BARK, DIRT])
 export const FACE = 16 // metres: the largest half face that fits in `face`
 
 // Shapes drawn many times over (seats in a cinema, sweets in a jar) are only worked out once: every corner's place and
@@ -254,6 +255,7 @@ export class Geo {
     this.rustScale = this.growScale = 1
     this.growBase = .5
     this.dirt = 48
+    this.damp = 0
   }
 
   set(layer, tint = [1, 1, 1], how = {}) {
@@ -261,9 +263,9 @@ export class Geo {
     this.color = [...tint.map(v => Math.min(255, v * 63.75)), (how.occlusion ?? 1) * 255]
     this.kind = [layer, Math.min(255, (how.rust ?? .5) * 255 * (this.rustScale ?? 1)),
       Math.min(255, (how.grow ?? this.growBase) * 255 * (this.growScale ?? 1)), how.variant ?? 0]
-    if (layer === MATERIAL.TIMBER) {
-      this.kind[1] = this.kind[2] /* wood has no rust: there it is how rotten it is */
-    }
+    // what has no rust has damp there: wood rots of it, and cloth and plaster get stains
+    if (SOAKS.has(layer)) this.kind[1] = this.damp * 255
+    if (layer === MATERIAL.TIMBER) this.kind[1] = Math.max(this.kind[2], this.damp * 255 - 50)
     this.tint = tint
     this.packedTint = pack(this.color)
     this.packedKind = pack(this.kind)
@@ -276,6 +278,7 @@ export class Geo {
   }
 
   place(condition) {
+    this.damp = Math.min(1, condition.damp ?? 0)
     this.rustScale = condition.rust
     this.growScale = condition.grow
     this.dirt = Math.round(Math.min(127, condition.grime * 64)) * (condition.flesh ? -1 : 1)

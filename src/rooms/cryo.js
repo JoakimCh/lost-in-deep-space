@@ -6,7 +6,7 @@ export default {
   never: ['nest', 'two colours', 'rules'],
   ring: 1,
   rank: 22,
-  plan: { name: 'cryo hall', zone: 'cargo', vital: 1, size: [5, 4], tall: 2, per: 1000, likes: 'inner',
+  plan: { busy: .15, name: 'cryo hall', zone: 'cargo', vital: 1, size: [5, 4], tall: 2, per: 1000, likes: 'inner',
     with: ['revival', 'cryocontrol'], uses: ['coolant'], sleepers: 9 },
   windows: 'none',
   floor: 'TILE',

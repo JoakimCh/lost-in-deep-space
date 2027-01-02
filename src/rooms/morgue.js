@@ -3,7 +3,7 @@ export default {
   group: 'med',
   letter: 'x',
   notes: 'care',
-  plan: { zone: 'medical', size: [2, 2], once: 1, likes: 'inner', uses: ['coolant'] },
+  plan: { busy: .25, zone: 'medical', size: [2, 2], once: 1, likes: 'inner', uses: ['coolant'] },
   windows: 'none',
   floor: 'TILE',
   walls: 'TILE',

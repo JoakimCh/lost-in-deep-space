@@ -34,13 +34,13 @@ export default {
     'sheet store': { wall: { panes: 5, tubes: 2, crates: 1 } }
   },
   sorts: {
-    mail: { plan: { name: 'mail room', zone: 'command', size: [2, 2], fill: 1, most: 900, wood: 1 },
+    mail: { plan: { busy: .5, name: 'mail room', zone: 'command', size: [2, 2], fill: 1, most: 900, wood: 1 },
       wall: { cubbies: 3, sacks: 3, letters: 2.4, shelf: 2, crates: 1 } },
-    archive: { plan: { zone: 'command', size: [2, 2], fill: 1, wood: 1, dry: 1, quiet: 1 },
+    archive: { plan: { busy: .15, zone: 'command', size: [2, 2], fill: 1, wood: 1, dry: 1, quiet: 1 },
       wall: { filing: 6, bookshelf: 2, shelf: 1.4 } },
     pantry: { plan: { food: 1, zone: 'living', size: [2, 1], inside: 1, wood: 1 },
       wall: { tins: 4, sacks: 2.4, shelf: 2.4, fridge: 1 } },
-    shop: { plan: { zone: 'living', size: [2, 2], per: 1, likes: 'atrium', wood: 1, glass: .9 }, kinds: {
+    shop: { plan: { busy: .8, zone: 'living', size: [2, 2], per: 1, likes: 'atrium', wood: 1, glass: .9 }, kinds: {
       'general store': { wall: { wares: 3, tins: 2, shelf: 2, counter: 1 },
         wares: ['SWEETS', 'RECORDS', 'REPAIRS', 'CLOCKS'] },
       'clothes shop': { wall: { wares: 4, wardrobe: 1.4, vanity: 1.4, linen: 1 }, wares: ['TAILOR', 'HATS', 'SHOES'] },

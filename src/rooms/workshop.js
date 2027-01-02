@@ -4,7 +4,7 @@ export default {
   letter: 'W',
   notes: 'work',
   rank: 31,
-  plan: { crew: 1, zone: 'engineering', vital: 1, size: [3, 2], per: 250, with: ['tools'], fire: 1, glass: .5,
+  plan: { busy: .9, crew: 1, zone: 'engineering', vital: 1, size: [3, 2], per: 250, with: ['tools'], fire: 1, glass: .5,
     loud: 1 },
   hurts: 1,
   burns: 1,

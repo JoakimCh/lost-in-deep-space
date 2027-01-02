@@ -16,7 +16,7 @@ Planning takes about a second on a computer. It is done in a worker (`src/plan/w
 | `ways.js` | doors, airlocks, walkways and ladders. In the end everything can be reached |
 | `ranks.js` | who lives where, and what sort of store or shop a room becomes |
 | `lines.js` | air, water and power, from the source to whoever uses it |
-| `wear.js` | damp, rust, growth, and the lights that went out |
+| `wear.js` | damp, rust, growth, how much each room was used, and the lights that went out |
 | `power.js` | the electricity, from the reactor to the fuse of each room. `settle` says what still has power after something broke |
 | `crawl.js` | the robots' ways inside the walls |
 | `air.js` | the air tunnels large enough to get into |

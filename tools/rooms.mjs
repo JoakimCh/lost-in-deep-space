@@ -16,7 +16,7 @@ const TOP =
     .split(' ')
 const SORT = 'plan wall centre middle lamps crop farm wares as kinds'.split(' ')
 const PLAN =
-  'never work crew food street name zone size tall once per every but fill most level vital optional likes hull view front with inside open bare beds comfort sleepers wood damp light uses feeds fire glass dry splash hurts loud quiet'
+  'never busy work crew food street name zone size tall once per every but fill most level vital optional likes hull view front with inside open bare beds comfort sleepers wood damp light uses feeds fire glass dry splash hurts loud quiet'
     .split(' ')
 const LAMPS = 'warm cold green red sodium'.split(' ')
 let wrong = 0

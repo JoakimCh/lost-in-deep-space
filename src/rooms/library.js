@@ -4,7 +4,7 @@ export default {
   letter: 'r',
   notes: 'think',
   rank: 20,
-  plan: { work: 1, zone: 'living', size: [3, 3], per: 900, optional: 1500, wood: 1, glass: .7, quiet: 1 },
+  plan: { busy: .4, work: 1, zone: 'living', size: [3, 3], per: 900, optional: 1500, wood: 1, glass: .7, quiet: 1 },
   highWindows: 1,
   bays: 1,
   floor: 'PANEL',

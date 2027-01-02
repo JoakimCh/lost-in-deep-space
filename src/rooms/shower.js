@@ -4,7 +4,7 @@ export default {
   letter: 'w',
   notes: 'home',
   crumbs: 1,
-  plan: { never: ['robots'], name: 'showers', zone: 'living', size: [2, 2], damp: .5, uses: ['water'] },
+  plan: { busy: .85, never: ['robots'], name: 'showers', zone: 'living', size: [2, 2], damp: .5, uses: ['water'] },
   windows: 'none',
   drain: 1,
   floor: 'TILE',

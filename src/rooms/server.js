@@ -5,7 +5,7 @@ export default {
   notes: 'think',
   rattles: 1,
   rank: 32,
-  plan: { never: ['robots'], name: 'server room', zone: 'command', size: [3, 3], per: 700, likes: 'inner',
+  plan: { busy: .25, never: ['robots'], name: 'server room', zone: 'command', size: [3, 3], per: 700, likes: 'inner',
     uses: ['coolant'], feeds: 'network', glass: .6, dry: 1 },
   windows: 'none',
   burns: 1,

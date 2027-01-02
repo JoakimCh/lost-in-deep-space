@@ -1,12 +1,5 @@
-baked.destroy
-base.attributes
-base.corner
-base.dot
-base.gives
-enc.copyTextureToTexture
-last.start
-material.finishes
-plain.corner
-run.hole
-surface.options
-tier.finished
+KINDS.group
+canvas.grime
+condition.damp
+kind.busy
+planned.used

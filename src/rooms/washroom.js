@@ -6,7 +6,7 @@ export default {
   never: ['lent'],
   crumbs: 1,
   rank: 27,
-  plan: { never: ['robots'], zone: 'living', size: [2, 1], per: 60, damp: .5, uses: ['water'] },
+  plan: { busy: .85, never: ['robots'], zone: 'living', size: [2, 1], per: 60, damp: .5, uses: ['water'] },
   windows: 'none',
   drain: 1,
   floor: 'TILE',

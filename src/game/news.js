@@ -1,5 +1,7 @@
 // What changed lately, for whoever tests the game. Newest first: [build, what, where to find it]
 export const NEWS = [
+  [402, 'Rooms wear by how they were used',
+    'Kitchens, mess halls and stairs are more worn than stores and closets. With the new materials (Settings, Graphics, Materials: New) paint flakes more, bare steel rusts, and cloth, wood and plaster show where it is damp'],
   [401, 'New materials to try out',
     'Settings, Graphics, Materials: New. Walls, floors and furniture are then made of clean materials, with wear, rust and moss on top. It is a trial, and takes more of the graphics chip'],
   [361, 'Tidier benches',

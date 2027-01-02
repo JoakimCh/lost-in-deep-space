@@ -4,7 +4,7 @@ export default {
   letter: ',',
   notes: 'store',
   never: ['lent'],
-  plan: { never: ['robots'], crew: 1, zone: 'engineering', size: [1, 1] },
+  plan: { busy: .15, never: ['robots'], crew: 1, zone: 'engineering', size: [1, 1] },
   windows: 'none',
   drain: 1,
   floor: 'TREAD',

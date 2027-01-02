@@ -46,7 +46,10 @@ const DECK = colour('colour', 'vec3f(.5, .49, .47) * mix(vec3f(1.), tint, .6)')
 
 // in the order of FINISHED in ship/geo.js
 export const LAB_FINISHES = {
-  panel: { material: PAINT, look: `${colour('colour', 'tint * vec3f(.43, .42, .39)')} given.look.dull = .52;` },
+  panel: { material: PAINT, look: `${colour('colour', 'tint * vec3f(.43, .42, .39)')} given.look.dull = .52;
+      // it comes off sooner than other things wear: half worn, a wall has bare spots
+      given.wear += smoothstep(.15, .4, given.wear) * (1. - given.wear) * .3;
+      given.damp = max(given.damp, given.wear * .6); // steel that lies open rusts a little in the driest room` },
   steel: { material: METAL, picks: { plate: 0 }, look: STEEL },
   tread: { material: METAL, picks: { kind: 0, plate: 1 }, look: DECK },
   grate: { material: METAL, picks: { kind: 0, plate: 2 }, look: DECK },
@@ -69,7 +72,8 @@ export const LAB_FINISHES = {
   wallpaper: { material: WALLPAPER,
     look: `${colour('colour', 'tint * .42')} ${
       colour('second', 'select(tint * .74 + .025, tint * .18, variant > 3)')
-    } given.look.printed = f32(variant % 4);` },
+    } given.look.printed = f32(variant % 4);
+      if (variant > 7) { given.wear *= .6; } // plaster has nothing to peel off` },
   carpet: { material: CARPET, picks: { woven: 1 },
     look: `${colour('colour', 'tint * vec3f(.24, .232, .216)')} ${colour('second', 'tint * .4 + .03')}` }
 }
@@ -114,7 +118,10 @@ export const lookOf = ({ material, look }) => bare => /* wgsl */ `
     let mossy = id == 6;
     var given = ${startOf(material)};
     given.wear = 1. - exp(-1.05 * f32(filth));
-    given.damp = clamp(mat.y * smoothstep(.2, .75, fld.y) * 2.2, 0., 1.);
+    // what rusts says how rusty it is, and where comes from the field. Everything else says how damp it is
+    given.damp = select(mat.y * (.75 + .6 * smoothstep(.25, .7, fld.y)), mat.y * smoothstep(.2, .75, fld.y) * 2.2,
+      id < 5 || id == 15);
+    given.damp = clamp(given.damp, 0., 1.);
     given.moss = clamp(mat.z * (smoothstep(.3, .68, fld.x) * 1.4 + max(mat.z - .5, 0.) * 1.8), 0., 1.);
     ${look}
     var place: Place;

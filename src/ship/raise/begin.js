@@ -60,11 +60,14 @@ export function begin(room, density, live, low, leave) {
   const sz = secZ(room.cz)
   const condName = home ? 'kept' : conditionOf(room)
   const told = room.told
+  // worn by hands and feet: a busy room twice as much as one nobody had much to do in
+  const usedTo = used => .55 + .9 * used
   const canvas = COND[condName]
   const cond = !told || home || room.nest
-    ? canvas
-    : { ...canvas, rust: canvas.rust * (.75 + .5 * told.rust), grow: canvas.grow * (.7 + .8 * told.growth),
-      plants: canvas.plants * (.7 + .8 * told.growth), wet: canvas.wet * (.7 + .7 * told.damp) }
+    ? { ...canvas, grime: canvas.grime * usedTo(corr ? .8 : .5), damp: canvas.wet * .5 }
+    : { ...canvas, grime: canvas.grime * usedTo(told.used), damp: told.damp, rust: canvas.rust * (.75 + .5 * told.rust),
+      grow: canvas.grow * (.7 + .8 * told.growth), plants: canvas.plants * (.7 + .8 * told.growth),
+      wet: canvas.wet * (.7 + .7 * told.damp) }
   // the plan knows how damp, rusty and overgrown it is; the word for its state is only the rough of it
   const district = isLift || isTram ? DISTRICTS.cargo : lookOf(room)
   const tide = levelAt(sx, room.cy, sz)

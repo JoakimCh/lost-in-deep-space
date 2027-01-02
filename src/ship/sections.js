@@ -237,7 +237,8 @@ export function usePlan(plan) {
         room.beside = planned.beside
         if (planned.type === 'atrium') room.kiosks = PLAN.kiosks.filter(kiosk => kiosk.room === planned.id)
         room.must = planned.asks.must
-        room.told = { damp: planned.damp, rust: planned.rust, growth: Math.max(planned.growth, planned.mould) }
+        room.told = { damp: planned.damp, rust: planned.rust, used: planned.used,
+          growth: Math.max(planned.growth, planned.mould) }
       }
     }
   }

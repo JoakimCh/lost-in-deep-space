@@ -6,7 +6,7 @@ export default {
   enter: 'A kitchen for hundreds. One pot is still on the range, and it has been scrubbed.',
   crumbs: 1,
   rank: 13,
-  plan: { work: 1, food: 1, zone: 'living', vital: 1, size: [3, 2], with: ['freezer', 'pantry'], damp: .4,
+  plan: { busy: .95, work: 1, food: 1, zone: 'living', vital: 1, size: [3, 2], with: ['freezer', 'pantry'], damp: .4,
     uses: ['water'], fire: 1, glass: .5 },
   hurts: 1,
   burns: 1,

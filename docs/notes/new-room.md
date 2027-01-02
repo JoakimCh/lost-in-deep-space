@@ -85,6 +85,7 @@ Sizes are in cells of 4 x 4 m.
 | `glass`, `dry`, `splash` | how likely a window onto the corridor is; no sprinklers; something may splash (eye wash) |
 | `loud`, `quiet` | makes noise; needs peace. Rooms with `beds` count as quiet. The planner keeps the two apart |
 | `never` | what the planner keeps away from it, a list: `panes` (no windows of any kind), `hatches` (for robots), `robots` (they seldom come), `water` (must not lie in the flooded end) |
+| `busy` | how much it was used, 0 to 1: so worn it is by hands and feet. Left out, it goes by `group` (`BUSY` in `src/rooms/index.js`) |
 | `work`, `crew`, `food` | robots have something to do here; the crew has a hatch here; draws the brood |
 | `street` | what a corridor beside it takes after in the living quarters, if not `social`: `store`, `science`, `grow` |
 | `beds`, `comfort`, `sleepers` | how many live here; 0 bunkroom to 4 captain; frozen ones for each cell |

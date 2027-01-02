@@ -4,7 +4,7 @@ export default {
   letter: 'c',
   notes: 'care',
   rank: 23,
-  plan: { zone: 'living', size: [3, 2], per: 1200, optional: 1500, likes: 'window', wood: 1, quiet: 1 },
+  plan: { busy: .35, zone: 'living', size: [3, 2], per: 1200, optional: 1500, likes: 'window', wood: 1, quiet: 1 },
   bays: 1,
   floor: 'PANEL',
   walls: 'PANEL',

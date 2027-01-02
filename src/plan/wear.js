@@ -73,9 +73,16 @@ export function dampOf(ship) {
   return { damp, leaks, cellsOf }
 }
 
-// Condition: follows from damp, daylight and what the room is made of
+// Condition: follows from damp, daylight, how much it was used and what the room is made of
 export function conditionOf(ship) {
-  const { rooms, options, pick, cellsOf, damp, outer, districts } = ship
+  const { rooms, options, pick, cellsOf, damp, outer, districts, doors, own, cellAt } = ship
+  const ways = new Map() // how many doors lead into each room
+  for (const door of doors) {
+    for (const on of [0, 1]) {
+      const id = own(cellAt(door.x + (door.axis ? 0 : on), door.z + (door.axis ? on : 0), door.deck))
+      ways.set(id, (ways.get(id) || 0) + 1)
+    }
+  }
   const burnt = new Set()
   const hot = rooms.filter(room => ROOMS[room.type].fire)
   if (options.extra.includes('fires')) {
@@ -95,6 +102,8 @@ export function conditionOf(ship) {
     room.growth = ramp(.3, .75, wet) * room.light
     room.mould = ramp(.35, .8, wet) * (1 - room.light)
     room.rust = ramp(.15, .6, wet)
+    // hands and feet: what goes on in it, and whoever only passes through
+    room.used = Math.min(1, kind.busy * .9 + .06 * Math.min(3, (ways.get(room.id) || 1) - 1))
     room.rot = kind.wood ? ramp(.12, .55, wet) : 0
     room.state = burnt.has(room.id) && wet < .75
       ? 'burnt'

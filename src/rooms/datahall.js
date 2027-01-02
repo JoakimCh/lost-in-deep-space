@@ -4,7 +4,7 @@ export default {
   notes: 'think',
   enter: 'Two decks of machines, still remembering.',
   ring: 1,
-  plan: { name: 'data hall', zone: 'command', size: [5, 3], tall: 2, once: 1, optional: 9000, likes: 'inner',
+  plan: { busy: .2, name: 'data hall', zone: 'command', size: [5, 3], tall: 2, once: 1, optional: 9000, likes: 'inner',
     uses: ['coolant'], dry: 1 },
   floor: 'GRATE',
   walls: 'STEEL',
