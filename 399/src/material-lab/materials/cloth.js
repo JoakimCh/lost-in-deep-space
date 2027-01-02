@@ -3,6 +3,7 @@
 // What a file like this consists of: metal.js
 import { DIRT } from '../effects/dirt.js'
 import { MOSS } from '../effects/moss.js'
+import { STAINS } from '../effects/stains.js'
 import { fromHeights } from '../noise.js'
 
 const WEAR = {
@@ -47,8 +48,9 @@ export const CLOTH = {
     woven: { words: 'Coarse', from: 0, to: 1, value: .6 }
   },
   own: [WEAR],
-  ages: { moss: .8 },
-  effects: [{ effect: DIRT, hold: 1, by: 'wear' }, { effect: MOSS, hold: 1.15 }],
+  damp: 'stains and mould',
+  along: { wear: { damp: .4, moss: .8 } },
+  effects: [{ effect: STAINS, hold: 0.6 }, { effect: DIRT, hold: 1 }, { effect: MOSS, hold: 1.31 }],
   pattern: /* wgsl */ `
   // over one thread and under the next, each a little over 2 mm wide and none quite as thick as the other
   fn clothHigh(uv: vec2f, wide: vec2f) -> f32 {

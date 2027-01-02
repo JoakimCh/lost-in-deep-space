@@ -3,7 +3,6 @@
 // What a file like this consists of: dirt.js. first: what is called before all effects
 export const DENTS = {
   name: 'dents',
-  words: 'Dents',
   first: 'strike',
   code: /* wgsl */ `
   // at most one blow in every square. Gives how it bends the surface, and how hard it was

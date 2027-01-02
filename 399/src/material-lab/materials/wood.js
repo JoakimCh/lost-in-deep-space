@@ -79,15 +79,16 @@ export const WOOD = {
     colour: { words: 'Colour',
       colours: { oak: [.29, .175, .088], pine: [.5, .32, .15], teak: [.25, .115, .05], walnut: [.12, .065, .035] } },
     dull: { words: 'Dull', from: .12, to: .95, value: .36 },
-    grained: { words: 'Grain', from: 0, to: 1, value: .6 },
+    grained: { words: 'Grain', from: 0, to: 1, value: .3 },
     uneven: { words: 'Uneven', from: 0, to: 1, value: .5 },
     width: { words: 'Width of a board, in metres', from: .05, to: .4, value: .16 }
   },
   own: [WEAR],
-  ages: { rot: .9, moss: .7 },
-  effects: [{ effect: ROT, hold: 1 }, { effect: DIRT, hold: .8, by: 'wear' }, { effect: DENTS, hold: 1, by: 'wear' }, {
+  damp: 'rot',
+  along: { wear: { damp: .9, moss: .7 } },
+  effects: [{ effect: ROT, hold: 1 }, { effect: DIRT, hold: .8 }, { effect: DENTS, hold: 1 }, {
     effect: MOSS,
-    hold: 1
+    hold: 1.33
   }],
   pattern: /* wgsl */ `
   // fibres, long along u, and the pores between them: short dark dashes
@@ -141,18 +142,21 @@ export const WOOD = {
     // at most one knot in every 80 cm, and the rings run round it
     let cell = vec2f(floor(board.along / .8), board.id.y);
     var knot = 0.;
+    var rim = 0.;
     if (chance(cell + 31.7) < .4) {
       let round = .004 + .008 * chance(cell + 33.1);
       let middle = vec2f(.2 + .4 * chance(cell + 35.3), (chance(cell + 37.9) - .5) * board.size.y * .7);
       let away = length((vec2f(board.along - cell.x * .8, board.off.y) - middle) * vec2f(.55, 1.));
       far += exp(-away * away / (round * round * 7.)) * round * 2.5;
       knot = smoothstep(round * 1.15, round * .8, away);
+      rim = .5 + .5 * smoothstep(round * .55, round * .95, away) + .3 * smoothstep(round * .25, 0., away);
       far = mix(far, away * .6, knot);
     }
     let apart = .0045 + .005 * other;
     let ring = fract(far / apart);
     let dark = smoothstep(.1, .85, ring) * smoothstep(1., .92, ring);
-    return vec2f(mix(dark, .42, smoothstep(.2, .6, reach / apart)), knot);
+    // darkest at its rim, where the bark grew in
+    return vec2f(mix(dark, .42, smoothstep(.2, .6, reach / apart)), knot * rim);
   }
   fn woodSurface(relief: Pattern, look: WoodLook, place: Place) -> Surface {
     findBoard(place, look.width);

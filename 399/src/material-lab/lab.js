@@ -7,20 +7,27 @@ import { openDevice } from '../lib/gpu.js'
 import { clamp } from '../lib/numbers.js'
 import { compare } from '../lab/measure.js'
 import { CSS, make, button, row, title, note, slider } from '../lab/panel.js'
+import { BARK } from './materials/bark.js'
+import { BIOMASS } from './materials/biomass.js'
+import { CARPET } from './materials/carpet.js'
 import { CLOTH } from './materials/cloth.js'
 import { CONCRETE } from './materials/concrete.js'
+import { EARTH } from './materials/earth.js'
+import { LEAVES } from './materials/leaves.js'
 import { METAL } from './materials/metal.js'
 import { PAINT } from './materials/paint.js'
 import { PLASTIC } from './materials/plastic.js'
 import { RUBBER } from './materials/rubber.js'
 import { TILES } from './materials/tiles.js'
+import { WALLPAPER } from './materials/wallpaper.js'
 import { WOOD } from './materials/wood.js'
 import { NOISES } from './noise.js'
-import { slidersOf } from './paint.js'
+import { AMOUNTS } from './paint.js'
 import { OPENING, PLATE, Stage } from './stage.js'
 
 const MATERIALS = { metal: METAL, paint: PAINT, plastic: PLASTIC, tiles: TILES, wood: WOOD, concrete: CONCRETE,
-  rubber: RUBBER, cloth: CLOTH }
+  rubber: RUBBER, cloth: CLOTH, carpet: CARPET, wallpaper: WALLPAPER, earth: EARTH, bark: BARK, leaves: LEAVES,
+  biomass: BIOMASS }
 const REACH = [8, .25] // how far and how near one can look from, in metres
 
 const canvas = document.getElementById('c')
@@ -36,9 +43,7 @@ const state = { material: 'metal', noise: 'lumps', shape: 'plate', distance: 2, 
 const dials = Object.fromEntries(Object.entries(MATERIALS).map(([key, { settings }]) => [key, Object.fromEntries(
   Object.entries(settings).map(([name, { colours, value }]) => [name, colours ? Object.values(colours)[0] : value])
 )]))
-const amounts = Object.fromEntries(
-  Object.values(MATERIALS).flatMap(slidersOf).map(({ effect }) => [effect.name, 0])
-)
+const amounts = Object.fromEntries(AMOUNTS.map(name => [name, 0]))
 // All of it is remembered until he comes back. A colour is found again among those of its material: that is how the lab
 // knows which one it is
 const KEPT = 'material-lab'
@@ -59,16 +64,8 @@ function recall() {
     }
   }
 }
-// What years do, for a place neither dry nor wet: wear first, and rust or rot only from halfway
-const aged = age => {
-  const damp = Math.max(0, age * 2 - 1)
-  return { wear: age, rust: damp, rot: damp }
-}
-// an effect that never happens to this colour: copper does not rust
-const spared = ({ not = [] }) => {
-  const { colours } = MATERIALS[state.material].settings.colour
-  return not.some(name => colours[name] === dials[state.material].colour)
-}
+// What years do, for a place neither dry nor wet: wear first, and damp only from halfway
+const aged = age => ({ wear: age, damp: Math.max(0, age * 2 - 1) })
 
 async function start() {
   recall()
@@ -89,8 +86,7 @@ async function start() {
   }
   function arrange() {
     const material = MATERIALS[state.material]
-    stage.take(material, { ...dials[state.material], ...amounts,
-      ...Object.fromEntries(material.effects.filter(spared).map(({ effect }) => [effect.name, 0])) }, state.noise)
+    stage.take(material, { ...dials[state.material], ...amounts }, state.noise)
     stage.resize()
     // the middle of what the panel leaves free
     const beside = box.offsetWidth < innerWidth
@@ -142,9 +138,11 @@ async function start() {
   const ms = value => `${value > 0 ? '+' : ''}${value.toFixed(2)} ms`
   const hex = colour =>
     '#' + colour.map(each => Math.round(each ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('')
-  const setting = ([name, { words, colours, choices, from, to }], values) => {
+  const setting = ([name, { words, colours, choices, brings, from, to }], values) => {
     if (choices) {
-      return [note(words), row(...choices.map((each, i) => button(each, () => set({ [name]: i }), values[name] === i)))]
+      return [note(words), row(...choices.map((each, i) =>
+        button(each, () => set({ [name]: i, ...brings?.[i] }), values[name] === i)
+      ))]
     }
     if (!colours) return [slider(words, values[name], [from, to], value => put({ [name]: value }))]
     const input = make('input', { type: 'color', value: hex(values[name]), ariaLabel: words,
@@ -172,11 +170,10 @@ async function start() {
     const material = MATERIALS[state.material]
     const values = dials[state.material]
     const sliders = {}
-    const amount = ({ effect: { name, words }, not }) =>
-      spared({ not })
-        ? note(`${words}: not on this metal.`)
-        : sliders[name] = slider(words, amounts[name], [0, 1], value => put({ [name]: value }))
-    const wear = slidersOf(material).map(amount)
+    const words = { wear: material.own[0].words, damp: `Damp: ${material.damp}`, moss: 'Moss' }
+    const wear = AMOUNTS.map(name =>
+      sliders[name] = slider(words[name], amounts[name], [0, 1], value => put({ [name]: value }))
+    )
     // moves the others along, without drawing the panel anew: that would take the slider out of his hand
     const age = slider('Age: all of it, damp from halfway', state.age, [0, 1], value => {
       put({ age: value, ...aged(value) })

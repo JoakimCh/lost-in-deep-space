@@ -8,7 +8,7 @@ import { fromHeights } from '../noise.js'
 export const MOSS = {
   key: 'moss',
   name: 'moss',
-  words: 'Moss, from damp',
+  by: 'moss',
   size: .5,
   // uneven cushions of some 5 cm, on them tufts of 1 cm, and on those the fuzz of single shoots, 1 to 4 mm
   pattern: /* wgsl */ `
@@ -38,11 +38,13 @@ export const MOSS = {
   fn moss(was: Surface, place: Place, amount: f32, hold: f32) -> Surface {
     let bare = clamp(was.bare, 0., 1.);
     let rusty = bare * (1. - was.metal);
-    let holds = clamp(was.catches, 0., 1.) * (1. - bare) * .8 + bare * (1. - bare) * 2.6 + rusty * .45 + place.sheltered * .5 +
+    // a little dirt helps much, more of it hardly more: or moss took over half of all worn paint
+    let dirty = clamp(was.catches, 0., 1.);
+    let holds = dirty * (1. - .62 * dirty) * (1. - bare) * .8 + bare * (1. - bare) * (1. - was.metal) * 2.6 + rusty * .45 + place.sheltered * .5 +
       max(place.normal.y, 0.) * .5;
     let sheds = was.metal * (.1 + .1 * bare) + rusty * .3 + min(place.touched, 1.) * .4;
     let lies = holds + hold - 1. - sheds + (place.wide.z - .5) * .9 + (place.broad.w - .5) * .7 + (place.small.x - .5) * .5 +
-      (place.grit.y - .5) * .3 + amount * 1.65 - 1.72;
+      (place.grit.y - .5) * .3 + sqrt(amount) * 1.62 - 1.72;
     if (lies < -.6) { return was; }
     let relief = mossRelief(place);
     let here = lies + (relief.height - .4) * .9;

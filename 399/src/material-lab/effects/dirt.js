@@ -3,14 +3,13 @@
 // of nowhere: those looked like mould. It is a film that darkens what is below, and only where it is thick does it hide it.
 // Where it lies goes by the slow noise, its edges by a relief of its own: without that it looks out of focus close up.
 //
-// What an effect file says: name (the shader finds its amount as dial.<name>), words for the slider, and
+// What an effect file says: name, by (what drives it: wear when nothing is said, damp or moss), and
 //   key, size, pattern   only where it has a relief of its own, as in materials/metal.js. Found as <key>Relief(place)
 //   code   fn <name>(was, place, amount, hold) -> Surface. Only called when there is some of it. Kinds of numbers it can
 //          use: Place and Surface in paint.js. hold: how well it gets
 //          hold of this material, 0 to 1
 export const DIRT = {
   name: 'dirt',
-  words: 'Dirt',
   key: 'grime',
   size: .5,
   // blots, in them smaller ones, down to single specks of a millimetre
